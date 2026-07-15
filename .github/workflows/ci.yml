@@ -9,10 +9,16 @@ name: CI
 on:
   push:
     branches: [main]
+    paths: ["esg-gpt/**", ".github/workflows/ci.yml"]
   pull_request:
+    paths: ["esg-gpt/**", ".github/workflows/ci.yml"]
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: esg-gpt
 
 jobs:
   lint:
@@ -47,6 +53,7 @@ jobs:
         run: uv run --with pip-audit pip-audit
       # Catches committed secrets — relevant since .env.example documents the
       # Entra/Groq/Azure Foundry key names an accidental .env commit would leak.
+      # Runs from repo root (not esg-gpt/) so it covers the whole monorepo.
       - name: TruffleHog (secret scanning)
         uses: trufflesecurity/trufflehog@main
         with:
