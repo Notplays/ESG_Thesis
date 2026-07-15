@@ -27,7 +27,7 @@ class ESGQueryState(TypedDict):
     raw_message: str
     thread_id: str
     trace_id: str
-    user_sub: str
+    user_sub: str  # user_id lógico da API key validada (§5.3, ADR 3)
     # contextualização (§5.18)
     history_window: list[Turn] | None
     rewritten: RewrittenQuestion | None

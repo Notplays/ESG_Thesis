@@ -1,7 +1,7 @@
 # Agentic ESG-GPT
 ## Proposta de Tese (v10.1 — FINAL) — Arquitetura Agentic de Tool-Calling Verificado e RAG para Indicadores ESG do World Bank
 
-> **Nota de versão:** a v10.1 é o plano final — a v10 consolidada com os dois ADRs pós-análise aplicados. **ADR 1:** Docker Compose em todas as fases incluindo produção (o cutover para k3s é removido: single-node sem requisitos de HA nem scaling horizontal não justifica Kubernetes; a decisão entra na tabela de exclusões §5.11 e a migração fica como trabalho futuro documentado — o dia do cutover vai para os agentes). **ADR 2 (confirmado por testes no Azure AI Foundry):** LLM de desenvolvimento = Groq `llama-3.3-70b-versatile` (free tier, API compatível OpenAI — Fases 1–6); LLM de avaliação = **`gpt-5-mini-2025-08-07` via Azure AI Foundry** (o gpt-4o-mini está deprecated para novos deployments no Foundry desde março de 2026; todas as hipóteses H1–H4 são avaliadas exclusivamente com o gpt-5-mini — o Groq nunca aparece nos resultados); embeddings = `text-embedding-3-small` (1536 dims) via Azure Foundry **desde a Fase 1** (mesmo modelo em todas as fases evita re-indexação); a troca de provider é uma variável de ambiente, não código. Orçamento de créditos revisto: ~25–35€ usados (gpt-5-mini 20–30€ + embeddings <1€ + Key Vault cêntimos), **~50–60€ de margem** para re-runs e contingências; OpenAI API direta fica como fallback documentado. Créditos expiram 11/07/2027 — folga sobre o cronograma. Inclui ainda o **Knowledge Mode** (§5.2): perguntas interpretativas sem cobertura no corpus recebem resposta do conhecimento paramétrico com flag explícito ao utilizador — distinto de grounding baixo (que continua a escalar para humano) — mantendo a verificação numérica em ambos os modos. Evolução completa no Apêndice A.
+> **Nota de versão:** a v10.1 é o plano final — a v10 consolidada com os três ADRs pós-análise aplicados. **ADR 1:** Docker Compose em todas as fases incluindo produção (o cutover para k3s é removido: single-node sem requisitos de HA nem scaling horizontal não justifica Kubernetes; a decisão entra na tabela de exclusões §5.11 e a migração fica como trabalho futuro documentado — o dia do cutover vai para os agentes). **ADR 2 (confirmado por testes no Azure AI Foundry):** LLM de desenvolvimento = Groq `llama-3.3-70b-versatile` (free tier, API compatível OpenAI — Fases 1–6); LLM de avaliação = **`gpt-5-mini-2025-08-07` via Azure AI Foundry** (o gpt-4o-mini está deprecated para novos deployments no Foundry desde março de 2026; todas as hipóteses H1–H4 são avaliadas exclusivamente com o gpt-5-mini — o Groq nunca aparece nos resultados); embeddings = `text-embedding-3-small` (1536 dims) via Azure Foundry **desde a Fase 1** (mesmo modelo em todas as fases evita re-indexação); a troca de provider é uma variável de ambiente, não código. Orçamento de créditos revisto: ~25–35€ usados (gpt-5-mini 20–30€ + embeddings <1€ + Key Vault cêntimos), **~50–60€ de margem** para re-runs e contingências; OpenAI API direta fica como fallback documentado. Créditos expiram 11/07/2027 — folga sobre o cronograma. **ADR 3:** autenticação por **API key estática** em vez de Entra ID/OAuth2 — o tenant institucional bloqueia a criação de App Registrations e políticas de Conditional Access necessárias, e identidade federada não é o contributo de investigação da tese (mesmo raciocínio da exclusão de Kubernetes, §5.11); detalhe completo em §5.3. Inclui ainda o **Knowledge Mode** (§5.2): perguntas interpretativas sem cobertura no corpus recebem resposta do conhecimento paramétrico com flag explícito ao utilizador — distinto de grounding baixo (que continua a escalar para humano) — mantendo a verificação numérica em ambos os modos. Evolução completa no Apêndice A.
 
 ---
 
@@ -33,7 +33,7 @@ Métricas por condição: Recall@10 (estágio 1), Recall@3 e MRR (pós-reranker)
 ## 3. Âmbito
 
 ### 3.1 Implementado a fundo
-Camada de agentes completa (LangGraph): Contextualizador, Supervisor com routing condicional, Planeamento com cascata híbrida e clarificação retomável, Recuperação Estruturada com cache e coverage explícito, Análise em sandbox, Contexto RAG multi-stage, Verificador (duas camadas), Relatório com lineage — todos com contratos Pydantic. Pipeline de ingestão LlamaIndex separado. Camada de produção: OAuth2 Entra ID, rate limiting, trace IDs, error handling com fallback graduado, caching, prompt versioning, lineage e snapshots, observabilidade em quatro pilares. Qualidade: pytest + testcontainers, DeepEval no CI, Alembic, GitHub Actions. Deployment Compose de produção endurecido. Avaliação empírica das 4 hipóteses.
+Camada de agentes completa (LangGraph): Contextualizador, Supervisor com routing condicional, Planeamento com cascata híbrida e clarificação retomável, Recuperação Estruturada com cache e coverage explícito, Análise em sandbox, Contexto RAG multi-stage, Verificador (duas camadas), Relatório com lineage — todos com contratos Pydantic. Pipeline de ingestão LlamaIndex separado. Camada de produção: autenticação por API key (§5.3, ADR 3), rate limiting, trace IDs, error handling com fallback graduado, caching, prompt versioning, lineage e snapshots, observabilidade em quatro pilares. Qualidade: pytest + testcontainers, DeepEval no CI, Alembic, GitHub Actions. Deployment Compose de produção endurecido. Avaliação empírica das 4 hipóteses.
 
 ### 3.2 Protótipo simplificado / documentado
 Corpus RAG: 20–30 documentos curados. Interface: OpenWebUI via Pipe Function (integração da clarificação: ~2–3 dias). Multi-tenant: desenhado, não implementado. A/B de prompts: versionamento implementado, automação como extensão.
@@ -46,11 +46,11 @@ Routing probabilístico com agentes em competição (§11); cobertura dos ~1.600
 ```text
 Utilizador
     ↓ HTTPS (nginx + certificados Let's Encrypt via companion ACME)
-OpenWebUI  (login Entra ID OAuth2; histórico persistido para display)
+OpenWebUI  (login local; histórico persistido para display)
     ↓ Pipe Function: mensagem atual + thread_id + últimos N turnos (token-capped)
-    ↓ + access token Entra do utilizador (forwarding)
-FastAPI  (valida o JWT Entra contra o JWKS do tenant; rate limiting por sub;
-          trace ID; headers de identidade extraídos do token validado)
+    ↓ + API key do utilizador (forwarding, §5.3 ADR 3)
+FastAPI  (valida a API key contra o Key Vault/.env; rate limiting por user_id;
+          trace ID; headers de identidade extraídos da key validada)
     ↓
 Contextualizador  [se a thread tem histórico]
     └── reescreve → pergunta standalone (exibida quando used_history=True)
@@ -113,11 +113,24 @@ Os três regimes do sistema, com o mecanismo de verificação de cada um:
 
 ### 5.3 API, Identidade e Autenticação Serviço-a-Serviço
 
-**Identidade do utilizador — Entra ID (Azure AD):** OAuth2 gerido pelo OpenWebUI (login Microsoft; tier básico gratuito; sessão em Redis com sliding-window TTL; Entra contactado só no login). Segredos no Key Vault. Sem registo público — contas do tenant autorizado; roles user/admin na tabela users.
+> **ADR 3 — Autenticação via API key em vez de Entra ID/OAuth2.**
+> **Contexto:** o desenho original (v1–v10) usava OAuth2 gerido pelo OpenWebUI com login Microsoft, validação de JWT contra o JWKS do tenant no FastAPI, e segredos no Key Vault via Service Principal. Duas restrições invalidam isto para o âmbito da tese:
+> 1. **Governança** — não há controlo administrativo sobre App Registrations nem sobre políticas de Conditional Access do tenant institucional (Nova IMS/Noxus), pelo que a viabilidade de criar e manter essa infraestrutura de identidade não está nas mãos do autor.
+> 2. **Escopo** — identidade federada (OAuth2 + validação JWKS + Key Vault com RBAC) é complexidade de plataforma que não é o contributo de investigação da tese (o contributo é o verificador numérico, o grounding e a avaliação de H1–H4), pelo mesmo raciocínio já aplicado à exclusão de Kubernetes (§5.11).
+>
+> Uma alternativa intermédia — RBAC sobre o Key Vault via conta pessoal do autor (`DefaultAzureCredential`/`az login`) — foi avaliada e descartada: o refresh token cacheado depende de políticas de reautenticação do tenant fora do controlo do autor (MFA periódica, sign-in risk-based por IP/localização), o que introduz um ponto de falha silenciosa num deployment que corre sem supervisão constante durante ~9 meses, e ata a disponibilidade do sistema à sessão pessoal do autor em vez de a uma credencial de serviço.
+>
+> **Decisão:** identidade de utilizador final (login humano no OpenWebUI) e autenticação serviço-a-serviço com a Azure AI Foundry passam a usar **API keys estáticas geridas como segredo**, não tokens OAuth2/Entra.
+>
+> **Consequências:** perde-se identidade federada por utilizador (SSO institucional, revogação centralizada, MFA); ganha-se uma credencial que não expira por inatividade nem depende de sessão humana, apta a correr sem supervisão. Documentado como decisão de engenharia — não substitui identidade federada num sistema multi-tenant real, mas é adequada ao âmbito desta tese (§3.3: multi-tenant desenhado, não implementado).
 
-**Pipe → FastAPI (o elo antes não especificado):** a Pipe Function corre dentro do processo do OpenWebUI e chama o backend — o FastAPI **não confia em headers**: a Pipe reencaminha o **access token Entra do utilizador**, e o FastAPI valida o JWT contra o JWKS do tenant (python-jose, chaves cacheadas), extraindo do token validado a identidade (sub/oid, email) que alimenta o **rate limiting por utilizador** (chave = claim sub) e o audit log. Linha de tese resultante, melhor que a anterior: *"não construas emissão de tokens; a validação é sempre tua."* Em desenvolvimento local sem Entra, um modo degradado com API key estática partilhada (env), explicitamente assinalado como não-produção. NetworkPolicy continua a restringir o tráfego ao pod OpenWebUI — defesa em profundidade, não substituto da validação.
+**Gestão de segredos:** Key Vault é avaliado e descartado pela mesma razão institucional do ADR 3. Segredos (API key da Azure AI Foundry, credenciais de serviços internos) ficam em `.env` local (`.gitignore`) em desenvolvimento e em GitHub Actions Secrets / Docker Compose secrets em CI/deployment. **Rotação:** manual, documentada — a cada 3 meses ou imediatamente após qualquer suspeita de exposição; runbook: gerar nova key no recurso Azure OpenAI → atualizar secret → restart do serviço.
 
-**Referência enterprise (citável na tese):** o projeto `riosengineer/open-webui-on-azure` (OpenWebUI em Container Apps + Entra OIDC + API Management como AI gateway com validação OAuth + Postgres com private endpoints + Managed Identity keyless) é a versão enterprise completa do mesmo padrão — não usamos APIM (custo), mas replicamos o princípio: validar o token de sessão Entra no backend. O mesmo projeto documenta duas "letras pequenas" relevantes: o OpenWebUI não suporta connection string Entra para Postgres (obriga a password), e o suporte keyless para Azure OpenAI exige OpenWebUI ≥ 0.6.30 — **a versão do OpenWebUI é pinada na config** como se pinam modelos.
+**Identidade do utilizador final:** login local no OpenWebUI ou API key estática por papel (utilizador/júri/revisor/experimentador), gerada pelo autor. Cada key mapeia para um `user_id` lógico que alimenta o mesmo rate limiting e audit log que antes usavam o claim `sub` do JWT — muda a origem da identidade, não o que ela alimenta a jusante.
+
+**Pipe → FastAPI (o elo antes não especificado):** a Pipe reencaminha a API key do utilizador (nunca exposta ao browser); o FastAPI valida contra o `.env`/secret store. Linha de tese: *"em ausência de identidade federada institucional, a fronteira de confiança move-se para a posse do segredo — a API key nunca é exposta ao cliente, fica sempre no backend."*
+
+**Referência enterprise (citável na tese):** o projeto `riosengineer/open-webui-on-azure` (OpenWebUI em Container Apps + Entra OIDC + API Management como AI gateway com validação OAuth + Postgres com private endpoints + Managed Identity keyless) mantém-se citável como a versão enterprise completa do padrão de identidade federada — não seguida por restrição de governança (ADR 3), mapeada como extensão futura, mesmo tratamento dado ao k3s (§11).
 
 **Restante camada API:** rate limiting slowapi com backend Redis (multi-réplica), X-Request-ID propagado ponta-a-ponta, logging estruturado JSON com trace_id desde a Fase 1.
 
@@ -161,7 +174,9 @@ pytest unitário (LLM mockado; inclui os testes de confinamento HyDE e de retoma
 | CrewAI / AutoGen | Redundante com LangGraph |
 | OpenSearch (sistema) | Operator exige 3 nós; a *técnica* hybrid entrou via Qdrant sparse (C2 de H3) |
 | ELK | Peso (GB) vs. Loki (~300MB) para o mesmo papel neste âmbito |
-| API Management (Azure) | Custo; o padrão que fornece (validação OAuth no gateway) é replicado na validação JWT do FastAPI (§5.3); referência: riosengineer/open-webui-on-azure |
+| API Management (Azure) | Custo; o padrão que fornece (validação OAuth no gateway) seria replicado na validação de identidade do FastAPI; referência: riosengineer/open-webui-on-azure |
+| Entra ID / OAuth2 (identidade) | Restrição de governança do tenant institucional (sem controlo sobre App Registrations/Conditional Access) + fora do contributo de investigação da tese; substituído por API key estática (§5.3, ADR 3) |
+| Key Vault (via Service Principal ou RBAC pessoal) | Mesma restrição institucional do ADR 3; RBAC via conta pessoal descartado por depender de reautenticação fora do controlo do autor (§5.3); segredos ficam em `.env`/Compose secrets |
 | Azure VM / managed Redis / managed Postgres como backend | Créditos únicos não sustentam renda fixa; free tier Postgres = 750h TOTAIS (§5.12) |
 | **Kubernetes (k3s)** | Single-node sem HA, sem réplicas, sem scaling horizontal — nenhum dos requisitos que justificam K8s se aplica; Compose em produção single-node é prática estabelecida na indústria; o dia do cutover foi realocado aos agentes; migração para k3s documentada como trabalho futuro (§11) |
 | Kafka / streaming | Dados anuais por natureza |
@@ -178,7 +193,7 @@ Créditos Azure: ~88€ TOTAIS/ano → regra: **créditos em consumo, nunca em r
 |---|---|---|
 | Hetzner (bolso) | VPS 8GB (CX32) com **Docker Compose**: OpenWebUI, FastAPI, Qdrant, reranker, Redis (~100MB) e **Postgres self-hosted** | ~8€/mês × 9 ≈ 72€ |
 | Groq (grátis) | **LLM de desenvolvimento** — `llama-3.3-70b-versatile`, free tier, API compatível OpenAI (Fases 1–6) | 0€ |
-| Azure (grátis) | Entra ID (OAuth básico gratuito — a peça de CV) | 0€ |
+| Azure (grátis) | API key da Azure AI Foundry (gerada no recurso) | 0€ |
 | Azure (750h totais — tático, NÃO backend) | Free tier Postgres B1MS = 750h TOTAIS/12m: exercício documentado de migração managed (~10h) e contingência | 0€ |
 | Azure (créditos, ~25–35€ de ≤88€) | **Azure AI Foundry**: `gpt-5-mini-2025-08-07` para a avaliação empírica (~20–30€) + `text-embedding-3-small` desde a Fase 1 (<1€) + Key Vault (cêntimos). Margem de ~50–60€: re-runs, testes de prompt versioning, e Container Apps como contingência se a VPS tiver problemas | ≤ 88€ |
 | Fallback documentado | OpenAI API direta (cartão) — só se o Foundry falhar | 0€ salvo contingência |
@@ -188,7 +203,7 @@ A troca de provider LLM é uma variável de ambiente, não código (`LLM_PROVIDE
 
 Orçamento de RAM da VPS (embeddings via API — sem modelo local; sem k3s): OpenWebUI ~300MB + FastAPI ~300MB + Qdrant ~500MB + reranker ~500MB + Postgres ~400MB + Redis ~100MB ≈ **2.1–2.5GB em 8GB** — folga ampla (o ~1GB do control plane do k3s ficou disponível), que torna o Loki (§5.9) confortável. Limites de memória/CPU obrigatórios em todos os serviços (`deploy.resources` / `mem_limit` no Compose).
 
-**Portabilidade anti-lock-in:** Postgres/Redis acedidos só por connection string (exceção: cliente Key Vault isolado com fallback para env) — o sistema vive deliberadamente em duas clouds; migração total para fora do Azure ≈ 1 dia.
+**Portabilidade anti-lock-in:** Postgres/Redis acedidos só por connection string; segredos em `.env`/Compose secrets por defeito (§5.3, ADR 3) — o sistema vive deliberadamente em duas clouds; migração total para fora do Azure ≈ 1 dia.
 
 **Rede:** nginx como container no Compose termina TLS (certificados Let's Encrypt via companion ACME, ex.: certbot/nginx-proxy-acme, renovação automática) e faz o routing `/`→OpenWebUI, `/api`→FastAPI; **Qdrant, Redis e Postgres apenas na rede interna do Compose — nenhuma porta publicada exceto as do nginx (80/443)** — verificação explícita no checklist da Fase 6. nginx=porteiro, Uvicorn=motor, FastAPI=lógica.
 
@@ -234,7 +249,7 @@ class ESGQueryState(TypedDict):
     raw_message: str                     # o que o utilizador escreveu neste turno
     thread_id: str
     trace_id: str
-    user_sub: str                        # claim do token Entra validado
+    user_sub: str                        # user_id lógico da API key validada (§5.3, ADR 3)
     # contextualização (v9)
     history_window: list[Turn] | None    # só o Contextualizador lê isto
     rewritten: RewrittenQuestion | None  # standalone_question, used_history,
@@ -295,7 +310,7 @@ class ESGQueryState(TypedDict):
 | Validação | Guardrails AI + Verificador custom (exato + citation matching + LLM-judge condicional) | Prateleira vs. domínio; assimetria assumida (§5.2) |
 | Contratos | Pydantic em todos os agentes | Sem texto livre entre passos |
 | Interface | OpenWebUI (versão pinada ≥0.6.30) + Pipe Function | Auth/histórico/streaming de prateleira |
-| Identidade | Entra ID (OAuth2, grátis) + Key Vault; JWT validado no FastAPI via JWKS | "Não construas emissão; validação é tua" |
+| Identidade | API key estática (§5.3, ADR 3); segredos via `.env`/GitHub Secrets/Compose secrets | "A fronteira de confiança é a posse do segredo — nunca exposto ao cliente" |
 | API | FastAPI + slowapi (Redis) + logging JSON | Rate limit por sub do token; trace_id ponta-a-ponta |
 | Cache/sessões | Redis self-hosted (~100MB) | Azure Cache seria renda fixa desnecessária |
 | Persistência | Postgres self-hosted + Alembic | Free tier Azure = 750h totais (tático, não backend) |
@@ -313,7 +328,7 @@ class ESGQueryState(TypedDict):
 
 | Fase | Período | Entregável |
 |---|---|---|
-| 1 | Mês 1 | VPS Hetzner (hardening SSH, Compose remoto) + Entra App Registration + Key Vault + ghcr.io + OpenWebUI (pinado) + Pipe mínima com token forwarding + validação JWT no FastAPI + rate limiting + trace IDs + logging JSON + camada World Bank + cache + Alembic + esqueleto testes/CI |
+| 1 | Mês 1 | VPS Hetzner (hardening SSH, Compose remoto) + geração de API keys (Foundry + keys de utilizador/papel, §5.3 ADR 3) + `.env`/secrets do Compose + ghcr.io + OpenWebUI (pinado) + Pipe mínima com forwarding de API key + validação de key no FastAPI + rate limiting + trace IDs + logging JSON + camada World Bank + cache + Alembic + esqueleto testes/CI |
 | 2 | Mês 2–3 | Contratos Pydantic + camada LLM (versão registada) + prompt versioning + cascata híbrida (coleção de metadados) + clarificação retomável (interrupt+checkpointer) + Contextualizador + scan Tipo A (½ dia) + coverage_ratio + Supervisor + testes (PT/EN, retoma, confinamento) + 1ª medição de latência (calibração provisória) |
 | 3 | Mês 4 | Agente de Análise + sandbox driver Docker + error handling completo + testcontainers |
 | 4 | Mês 5 | Confirmação do modelo de embedding (2 candidatos no subconjunto H4) + ingestão LlamaIndex (dense+sparse) + RAG multi-stage configurável (HyDE, hybrid RRF, reranker) |
@@ -343,7 +358,8 @@ class ESGQueryState(TypedDict):
 | VPS exposta ~9 meses | Hardening dia 1 (chave, sem root, ufw, auto-updates) |
 | Medições contaminadas por dev na mesma máquina | Janelas de medição sem workloads de desenvolvimento |
 | Dados em falta / ambiguidade | coverage_ratio explícito; clarificação com hipóteses; casos no golden dataset |
-| OpenWebUI: letras pequenas de integração | Versão pinada (≥0.6.30); connection strings com password onde Entra não é suportado — documentado (§5.3) |
+| OpenWebUI: letras pequenas de integração | Versão pinada (≥0.6.30) — documentado (§5.3) |
+| Exposição/rotação de API keys (sem identidade federada, ADR 3) | Segredos só em `.env`/Compose secrets, nunca em código; rotação manual trimestral documentada com runbook (§5.3) |
 
 ## 11. Limitações e Trabalho Futuro
 
@@ -368,4 +384,4 @@ Um sistema agentic que responde sobre indicadores ESG com exatidão verificável
 | v8 | Stack enterprise: OpenWebUI, Entra ID, managed services | Buy-vs-build aplicado à operação |
 | v9–v9.1 | Créditos únicos → dual-cloud (consumo, não renda); memória conversacional por contextualization; 4 pilares de observabilidade | Free tiers leem-se nas letras pequenas; a objeção certa era à inferência silenciosa, não à memória |
 | v10 | Consolidação: corpo coerente, auth Pipe→FastAPI, sandbox dual, grounding especificado, detalhes Azure | Um documento é um sistema: também acumula dívida técnica |
-| v10.1 (final) | ADRs aplicados: Compose em todas as fases (k3s excluído com justificação); Groq em dev, gpt-5-mini via Foundry na avaliação; embeddings Foundry desde a Fase 1; margem de créditos ~50–60€ | O plano final otimiza para os contributos centrais — agentes, verificação, avaliação — e converte cada remoção em exclusão justificada |
+| v10.1 (final) | ADRs aplicados: Compose em todas as fases (k3s excluído com justificação); Groq em dev, gpt-5-mini via Foundry na avaliação; embeddings Foundry desde a Fase 1; margem de créditos ~50–60€; **ADR 3** — API key estática em vez de Entra ID/OAuth2 (restrição de governança do tenant + fora do escopo de investigação) | O plano final otimiza para os contributos centrais — agentes, verificação, avaliação — e converte cada remoção em exclusão justificada; identidade federada também se avalia por buy-vs-build, não só por custo |

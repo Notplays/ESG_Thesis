@@ -39,12 +39,7 @@ services:
     image: ghcr.io/open-webui/open-webui:0.6.30   # PINNED (>=0.6.30, proposal §5.3)
     ports: ["127.0.0.1:3000:8080"]
     environment:
-      ENABLE_OAUTH_SIGNUP: "true"
-      OAUTH_PROVIDER_NAME: "Microsoft"
-      OAUTH_CLIENT_ID: ${ENTRA_CLIENT_ID}
-      OAUTH_CLIENT_SECRET: ${ENTRA_CLIENT_SECRET}
-      OPENID_PROVIDER_URL: "https://login.microsoftonline.com/${ENTRA_TENANT_ID}/v2.0"
-      OAUTH_SCOPES: "openid email profile"
+      # Local login (§5.3, ADR 3 — Entra ID blocked on institutional tenant).
       DATABASE_URL: "postgresql://esggpt:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/esggpt"
     depends_on:
       postgres: {condition: service_healthy}

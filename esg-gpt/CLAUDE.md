@@ -6,10 +6,10 @@ multi-stage RAG (qualitative context) + conversational memory by query
 contextualization, with three explicit operating regimes.
 
 ## Architecture (one-paragraph mental model)
-OpenWebUI (Entra ID login; history display-only) → Pipe Function (current
-message + thread_id + token-capped history window + forwarded Entra access
-token) → FastAPI (validates JWT against tenant JWKS; rate-limit key = token
-sub; trace ID) → Contextualizer (rewrites to standalone question when thread
+OpenWebUI (local login; history display-only) → Pipe Function (current
+message + thread_id + token-capped history window + forwarded user API key)
+→ FastAPI (validates API key against Key Vault/.env; rate-limit key =
+user_id; trace ID) → Contextualizer (rewrites to standalone question when thread
 has history; interpretation ALWAYS shown when used) → Supervisor routes
 `lookup | derived_analysis | interpretive` → Query Planning (hybrid cascade:
 fuzzy → semantic over indicator-metadata collection; ambiguous → interrupt()
@@ -49,7 +49,7 @@ Grounding checks SUPPORT-BY-SOURCES, not truth.
    per-step progress events; final text is delivered whole, post-verification.
 
 ## Repository layout
-- `src/api/` — FastAPI, JWKS validation, rate limiting, middleware
+- `src/api/` — FastAPI, API key validation, rate limiting, middleware
 - `src/agents/` — LangGraph graph + one module per agent (see src/agents/CLAUDE.md)
 - `src/ingestion/` — LlamaIndex pipeline (see src/ingestion/CLAUDE.md)
 - `src/tools/` — worldbank.py, llm.py, embeddings.py, qdrant.py, sandbox.py
@@ -82,10 +82,15 @@ Grounding checks SUPPORT-BY-SOURCES, not truth.
   don't reintroduce it. nginx container + ACME companion for TLS; data
   services publish NO ports (internal network only); backups via host cron
   (qdrant snapshots + pg_dump) with a tested restore.
-- Identity: Entra ID OAuth via OpenWebUI (pinned ≥ 0.6.30); FastAPI validates
-  forwarded Entra JWT against tenant JWKS — "don't build token issuance;
-  validation is always yours". Secrets in Azure Key Vault (isolated client,
-  env fallback). Local dev fallback: static API key, marked non-production.
+- Identity: **API key, not Entra ID/OAuth2** (ADR 3, docs/decisions.md —
+  Entra is blocked on the institutional tenant, no control over App
+  Registrations/Conditional Access; federated identity is also out of the
+  thesis's research scope, same reasoning as the Kubernetes exclusion).
+  OpenWebUI (pinned ≥ 0.6.30) does local login; Pipe forwards the user's API
+  key (never exposed to the browser); FastAPI validates it against
+  `.env`/secrets — trust boundary is possession of the secret, not a
+  federated token. Secrets in `.env` (dev) / GitHub Actions Secrets or
+  Compose secrets (CI/deployment); manual rotation every 3 months.
 - Qdrant/Postgres/Redis self-hosted on the VPS (connection strings only —
   never Azure SDKs). Azure Postgres free tier = 750h TOTAL → tactical only.
 - Observability: Prometheus+Grafana (metrics), Grafana Postgres datasource

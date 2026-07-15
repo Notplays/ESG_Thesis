@@ -13,9 +13,10 @@ avançar. Fases = roadmap da proposta (§9). Decisões que contrariem a proposta
     todo o desenvolvimento é na VPS (a máquina local não comporta a stack).
 0.1 Na VPS: uv (curl -LsSf https://astral.sh/uv/install.sh | sh) + Docker
     Engine + compose plugin. `uv sync` cria o .venv (uv.lock commitado).
-0.2 Contas: Groq API key (free) · Azure: Entra App Registration + Key Vault +
-    Foundry (deployments: gpt-5-mini-2025-08-07 [só Fase 7] e
-    text-embedding-3-small [já]) · ghcr.io via GitHub.
+0.2 Contas: Groq API key (free) · Azure: AI Foundry (deployments:
+    gpt-5-mini-2025-08-07 [só Fase 7] e text-embedding-3-small [já]) — API
+    key do recurso, sem Entra/Key Vault (ADR 3, docs/decisions.md) ·
+    ghcr.io via GitHub.
 0.3 `cp .env.example .env` (preencher) → `docker compose up -d` →
     ✅ `make check-env` verde (postgres, redis, qdrant).
 
@@ -24,10 +25,10 @@ avançar. Fases = roadmap da proposta (§9). Decisões que contrariem a proposta
 2. Alembic init + 1ª migração: users, audit_log, indicator_catalog, api_cache,
    data_snapshots, prompt_versions, analysis_queue (fila de análise posterior).
 3. **Logging estruturado JSON com trace_id** (requisito, pré-Loki).
-4. **OpenWebUI (pinado ≥0.6.30) + Entra OAuth** + Pipe Function mínima com
-   **token forwarding**; FastAPI valida o JWT contra o JWKS do tenant
-   (python-jose; chaves cacheadas); rate-limit key = claim sub; fallback dev:
-   API key estática marcada não-produção.
+4. **OpenWebUI (pinado ≥0.6.30) com login local** + Pipe Function mínima com
+   **forwarding de API key**; FastAPI valida a key contra `.env`/secrets
+   (ADR 3, docs/decisions.md — Entra bloqueado no tenant institucional);
+   rate-limit key = user_id lógico da key.
 5. Rate limiting (slowapi+Redis) + middleware X-Request-ID.
 6. Cliente World Bank (LER a skill worldbank-api ANTES): retry, null-checks,
    cache, snapshots imutáveis; ingerir catálogo → indicator_catalog.
