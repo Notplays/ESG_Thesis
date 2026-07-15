@@ -1,0 +1,45 @@
+# src/ingestion/ — LlamaIndex ingestion pipeline conventions
+
+## Scope boundary (important)
+This pipeline BUILDS the Qdrant index. It runs as a Kubernetes Job / `make ingest`,
+completely decoupled from the serving path. Nothing in `src/agents/` may import
+from here; the only shared artifact is the Qdrant collection + its schema.
+
+## Pipeline stages (keep as separate, composable functions)
+1. **Load** — PDF loaders for World Bank publications (`data/corpus/*.pdf`).
+   Use LlamaIndex readers; tables get extracted separately from prose.
+2. **Chunk** — hierarchical: section → paragraph, with overlap. Target
+   50–512 tokens per chunk. Chunks outside that range go to a rejects
+   report (`ingestion_report.json`), not silently into the index.
+3. **Enrich** — metadata per chunk: `{country, theme, publication_date,
+   section_title, source_file, page}`. Country/theme come from a controlled
+   vocabulary in `src/ingestion/vocab.py` — never free-text metadata.
+4. **Index** — upsert to Qdrant collection `esg_corpus_v{N}` with BOTH vectors
+   per chunk: dense (semantic embedding) and sparse (BM25-style via fastembed) —
+   the sparse vectors are what enable hybrid search with server-side RRF fusion
+   at query time (proposal v4, H3 ablation condition C2). Version the
+   collection name; the serving config points at the active version. This
+   makes re-ingestion a blue/green switch, never an in-place mutation.
+
+## Invariants
+- Idempotent: re-running on the same corpus produces the same index
+  (deterministic chunk IDs = hash of source + position).
+- **Embedding model (v10.1 FINAL):** `text-embedding-3-small` (1536 dims)
+  via Azure AI Foundry, from Phase 1 in ALL phases (same model dev→eval =
+  no re-indexing). Multilingual (H4 requirement) covered.
+- **Symmetric model — NO prefixes, NO task_type:** OpenAI-family embeddings
+  are symmetric. A dedicated test confirms the ABSENCE of query/passage
+  prefixes (the E5 prefix rule from earlier versions is obsolete — do not
+  reintroduce it). Dimension check (1536) in the embeddings integration test.
+- **Same embedding model for BOTH Qdrant collections** (qualitative corpus
+  and indicator metadata) — mixing models makes vectors incomparable.
+- Every run writes `ingestion_report.json`: docs processed, chunks created,
+  rejects with reasons, dense AND sparse embedding models + versions used.
+- Both embedding models (dense and sparse) are pinned in config and recorded
+  in the report — a change to either requires a new collection version.
+
+## Testing
+- Unit-test chunking and metadata extraction on the fixture PDFs in
+  `tests/fixtures/corpus_sample/` (2 small real World Bank PDFs).
+- Integration: testcontainers Qdrant, ingest fixtures, assert chunk counts
+  and metadata filters return expected chunks.

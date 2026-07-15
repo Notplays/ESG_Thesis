@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: esggpt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpassword}
+      POSTGRES_DB: esggpt
+    ports: ["127.0.0.1:5432:5432"]   # dev only; prod override removes publish
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U esggpt"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports: ["127.0.0.1:6333:6333", "127.0.0.1:6334:6334"]
+    volumes: [qdrantdata:/qdrant/storage]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  openwebui:
+    image: ghcr.io/open-webui/open-webui:0.6.30   # PINNED (>=0.6.30, proposal §5.3)
+    ports: ["127.0.0.1:3000:8080"]
+    environment:
+      ENABLE_OAUTH_SIGNUP: "true"
+      OAUTH_PROVIDER_NAME: "Microsoft"
+      OAUTH_CLIENT_ID: ${ENTRA_CLIENT_ID}
+      OAUTH_CLIENT_SECRET: ${ENTRA_CLIENT_SECRET}
+      OPENID_PROVIDER_URL: "https://login.microsoftonline.com/${ENTRA_TENANT_ID}/v2.0"
+      OAUTH_SCOPES: "openid email profile"
+      DATABASE_URL: "postgresql://esggpt:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/esggpt"
+    depends_on:
+      postgres: {condition: service_healthy}
+    volumes: [openwebui:/app/backend/data]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  qdrantdata:
+  openwebui:
+# Produção: compose.prod.yml adiciona nginx+ACME, mem limits, remove publishes
+# dos serviços de dados (rede interna apenas) — ver IMPLEMENTATION_PLAN Fase 6.

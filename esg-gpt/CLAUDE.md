@@ -1,0 +1,99 @@
+# ESG-GPT — Agentic system over World Bank ESG indicators (proposal v10.1 FINAL)
+
+MSc thesis project. A verified multi-agent system answering natural-language
+questions about World Bank ESG indicators via tool-calling (exact data) +
+multi-stage RAG (qualitative context) + conversational memory by query
+contextualization, with three explicit operating regimes.
+
+## Architecture (one-paragraph mental model)
+OpenWebUI (Entra ID login; history display-only) → Pipe Function (current
+message + thread_id + token-capped history window + forwarded Entra access
+token) → FastAPI (validates JWT against tenant JWKS; rate-limit key = token
+sub; trace ID) → Contextualizer (rewrites to standalone question when thread
+has history; interpretation ALWAYS shown when used) → Supervisor routes
+`lookup | derived_analysis | interpretive` → Query Planning (hybrid cascade:
+fuzzy → semantic over indicator-metadata collection; ambiguous → interrupt()
++ resumable clarification) → Structured Retrieval (World Bank API, Redis
+cache, Postgres snapshots, explicit coverage_ratio) → [derived] sandboxed
+code exec / [interpretive] RAG (HyDE → hybrid RRF → reranker) → Guardrails +
+Verifier → Report with per-number lineage. Ingestion is a SEPARATE LlamaIndex
+pipeline (one-shot compose service) — never mix into the serving path.
+
+## The three regimes (§5.2 of the proposal — core logic)
+| Regime | When | RAG | Grounding | Numeric verifier | User flag |
+|---|---|---|---|---|---|
+| Lookup | numeric/factual | not used | n/a | runs (deterministic) | — |
+| RAG mode | interpretive, corpus covers | runs | runs; <0.75 → deliver WITH low-confidence warning + audit + posterior-analysis queue (never blocks) | runs | only if grounding low |
+| Knowledge mode | interpretive, no corpus coverage (reranker<0.4 AND recall_risk high) | empty retrieval | skipped (`no_corpus_coverage`) | runs | MANDATORY |
+
+Philosophy in one line: numbers get corrected, weak claims get flagged,
+missing sources get admitted — nothing blocks, everything is audited.
+Grounding checks SUPPORT-BY-SOURCES, not truth.
+
+## Key invariants (never violate)
+1. **No LLM-generated numbers.** Every numeric value comes from the World
+   Bank API and is verified by exact match — in ALL three regimes (Knowledge
+   Mode included). Divergence → auto-correct from source, never LLM "fixes".
+2. **Every agent returns a Pydantic model.** No free text between agents.
+3. **Every answer carries lineage** per number + data_snapshot_id.
+4. **Missing data is reported, never inferred.** coverage_ratio drives a
+   graduated decision (1.0 / 0.5–0.99 partial / <0.5 warn via clarification /
+   0.0 immediate "no data"); missing years appear as N/A, never omitted.
+5. **Inference must be explicit, shown, logged, confirmable.** Contextualizer
+   rewrites are displayed when used_history=True and audited; confidence
+   <0.75 → confirmation via the same interrupt() clarification mechanism.
+   History feeds ONLY the Contextualizer — never Supervisor or answer agents.
+6. **HyDE output is query-path only.** HydeRewrite is never accepted by any
+   answer-path function. Enforced by typing + a dedicated unit test.
+7. **Verify before release — never stream answer tokens.** SSE streams
+   per-step progress events; final text is delivered whole, post-verification.
+
+## Repository layout
+- `src/api/` — FastAPI, JWKS validation, rate limiting, middleware
+- `src/agents/` — LangGraph graph + one module per agent (see src/agents/CLAUDE.md)
+- `src/ingestion/` — LlamaIndex pipeline (see src/ingestion/CLAUDE.md)
+- `src/tools/` — worldbank.py, llm.py, embeddings.py, qdrant.py, sandbox.py
+- `src/models/` — shared Pydantic contracts (the spine — agents never import agents)
+- `evals/` — golden dataset YAML + ci/ subset + run_full.py
+- `tests/` — unit/ (mocked LLM) + integration/ (testcontainers)
+- `migrations/` — Alembic · `deploy/` — compose overrides, nginx, loadtest
+- `docs/thesis/proposta_v10_1.md` — frozen proposal (cite § numbers)
+- `docs/decisions.md` — ADRs; implementation reality vs. proposal intent
+
+## Commands
+- `docker compose up -d` — local/dev stack (postgres, redis, qdrant, openwebui)
+- `make dev` — API hot-reload · `make test` — unit · `make test-integration`
+- `make evals` — DeepEval CI subset · `make lint` · `make migrate` · `make ingest`
+
+## Tech stack decisions (do not re-litigate without asking me)
+- LLM dev (Fases 1–6): Groq `llama-3.3-70b-versatile` (free, OpenAI-compatible).
+  LLM eval (Fase 7): `gpt-5-mini-2025-08-07` via Azure AI Foundry (credits,
+  pinned deployment). ALL reported H1–H4 results come from gpt-5-mini; Groq
+  never appears in results. Provider switch = env vars only (LLM_PROVIDER/
+  LLM_MODEL/LLM_BASE_URL) behind src/tools/llm.py. Exact model string logged
+  per call. Smoke-run evals on gpt-5-mini BEFORE full Phase-7 evaluation.
+- Embeddings: `text-embedding-3-small` (1536d) via Azure Foundry from Phase 1
+  in ALL phases (avoids re-indexing). SYMMETRIC model — NO query/passage
+  prefixes, no task_type; a test confirms their ABSENCE. Same model for both
+  Qdrant collections. Dimension check (1536) in integration tests.
+- Deployment: **Docker Compose in ALL phases incl. production** (Hetzner VPS
+  8GB; compose.prod.yml with mem limits, healthchecks, TLS). Kubernetes was
+  excluded WITH justification (single node, no HA/scaling — proposal §5.11);
+  don't reintroduce it. nginx container + ACME companion for TLS; data
+  services publish NO ports (internal network only); backups via host cron
+  (qdrant snapshots + pg_dump) with a tested restore.
+- Identity: Entra ID OAuth via OpenWebUI (pinned ≥ 0.6.30); FastAPI validates
+  forwarded Entra JWT against tenant JWKS — "don't build token issuance;
+  validation is always yours". Secrets in Azure Key Vault (isolated client,
+  env fallback). Local dev fallback: static API key, marked non-production.
+- Qdrant/Postgres/Redis self-hosted on the VPS (connection strings only —
+  never Azure SDKs). Azure Postgres free tier = 750h TOTAL → tactical only.
+- Observability: Prometheus+Grafana (metrics), Grafana Postgres datasource
+  over audit log (domain analytics), LangSmith (traces; Langfuse excluded —
+  RAM), JSON stdout logs with trace_id from day 1 (Loki conditional, Phase 6).
+- Runaway guards: graph recursion_limit; per-question token budget
+  (`cost_budget_exceeded` → "não sei"); daily cap alert.
+
+## Environment
+Python 3.12 via uv (`uv add`, never pip; uv.lock committed). Secrets in .env
+(see .env.example). Dev happens ON the VPS via VS Code Remote SSH.

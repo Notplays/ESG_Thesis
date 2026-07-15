@@ -1,0 +1,80 @@
+# src/agents/ — LangGraph agent layer conventions
+
+## Structure
+One module per agent: `contextualizer.py`, `supervisor.py`, `query_planning.py`,
+`structured_retrieval.py`, `analysis.py`, `context_rag.py`, `verifier.py`,
+`report.py`. Graph assembled in `graph.py` (recursion_limit set; Postgres
+checkpointer). Shared state in `src/models/state.py` (ESGQueryState).
+
+## Three regimes (proposal §5.2 — read before touching verifier/report)
+Lookup: no RAG, deterministic numeric verify only. RAG mode: grounding runs;
+<0.75 → deliver WITH low-confidence warning + audit + analysis_queue (never
+blocks, never sync human review). Knowledge mode (reranker<0.4 AND recall
+risk high): grounding skipped (`no_corpus_coverage`), MANDATORY user flag,
+numeric verifier STILL runs. Grounding = support-by-sources, not truth.
+
+## Contextualizer (proposal §5.18)
+Runs before Supervisor when thread has history. Input: token-capped window
+(~2000) — history reaches ONLY this node (unit test enforces). Output:
+RewrittenQuestion{standalone_question, used_history, confidence,
+interpretation_note}. used_history=True → interpretation shown in the answer.
+confidence < 0.75 → confirmation via the resumable-clarification interrupt.
+
+## Agent module contract (every agent follows this)
+```python
+async def run(state: ESGQueryState) -> ESGQueryState:
+    """Pure-ish node: reads state, returns updated state. No side effects
+    except through injected tools. Never mutate state in place."""
+```
+- Input/output of every agent step is a Pydantic model defined in `src/models/`.
+- Tools are injected (constructor or dependency), never imported globally —
+  this is what makes unit testing with mocked LLM possible.
+- Every agent records into state: `prompt_versions[agent_name]`,
+  `token_usage[agent_name]`, and its confidence signal.
+
+## Confidence signals & fallbacks (thesis §6.8–6.9 — keep in sync)
+| Agent | Signal | Threshold* | Below-threshold action |
+|---|---|---|---|
+| query_planning | resolution score (hybrid cascade §5.16) | 0.85 auto / 0.10 margin | interrupt() → ClarificationRequest |
+| structured_retrieval | coverage_ratio | 1.0 / 0.5 / 0.0 bands | partial_data flag / warn via clarification / immediate "no data" |
+| structured_retrieval | cache freshness | 30 days | flag stale_data |
+| analysis | sandbox success | — | supervisor falls back to textual |
+| context_rag (stage 1) | top-1 retrieval score pre-rerank | low | flag estimated_recall_risk |
+| context_rag (stage 2) | reranker top-1 | 0.4 | weak context: top-1+flag; AND recall_risk high → Knowledge Mode |
+| verifier (numeric) | exact match | 100% | auto-correct from source |
+| verifier (grounding) | citation score | 0.75 | deliver + low-confidence warning + analysis_queue |
+
+*All thresholds are PROVISIONAL — calibrate in Phase 2, record changes as ADRs.
+
+## Resumable clarification (proposal §6.10)
+- Planning node calls `interrupt()`; Postgres checkpointer persists state
+  under thread_id (session TTL 30 min; expired threads cleaned by job).
+- The user's reply is validated against the ORIGINALLY OFFERED options —
+  anything outside that set is a NEW question, not a resume.
+- Clarification types: indicator_ambiguous | country_ambiguous | topic_broad |
+  low_coverage | incompatible (only if the Phase-2 Type-A scan enables it).
+- Every clarification event (offered/chosen/expired) → audit log with the
+  original trace_id.
+
+## Prompts
+- Live in `src/agents/prompts/`, one file per agent, versioned
+  (`planning_v1.2.0.md`). Active version set in DB config table.
+- NEVER edit a prompt file in place after it has shipped — create a new version.
+- Changing a prompt requires running `make evals` and including the eval
+  diff in the commit message.
+
+## Failure taxonomy (use these exact enum values in audit logs)
+`api_timeout | unresolvable_indicator | low_confidence_routing |
+reranker_below_threshold | llm_timeout | sandbox_error |
+guardrails_validation_failed | injection_suspected | cost_budget_exceeded`
+
+## Runaway guards (proposal §5.5)
+- LangGraph `recursion_limit` set on the graph — hard iteration cap.
+- Per-question token budget: exceeding it aborts to "não sei" with
+  `cost_budget_exceeded`. Daily aggregate cap alerts in Grafana.
+
+## Testing
+- Unit: mock the LLM via `tests/fixtures/llm_mock.py`; test routing decisions,
+  fallback transitions, lineage construction as pure logic.
+- Never test agents by string-matching LLM prose — assert on the Pydantic
+  fields and state transitions.
