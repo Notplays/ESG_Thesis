@@ -1,0 +1,17 @@
+# Golden dataset. Fase 7.1 (IMPLEMENTATION_PLAN.md), proposta §7.1.
+#
+# 30-50 perguntas (lookup/derivada/interpretativa) com respostas obtidas
+# independentemente via API; casos de falha esperada; 5-10 adversariais
+# (incl. 1 chunk plantado); subconjunto de resolução H4 (PT/EN anotado);
+# chunks ouro por pergunta interpretativa; 10-15 sequências multi-turn;
+# 2-3 perguntas deliberadamente fora do corpus (Knowledge Mode esperado).
+#
+# Schema por entrada (a definir na Fase 7):
+# - id: str
+# - question: str
+# - type: lookup | derived_analysis | interpretive
+# - expected_answer: ...
+# - category: normal | expected_failure | adversarial | h4_resolution |
+#             multi_turn | out_of_corpus
+
+cases: []

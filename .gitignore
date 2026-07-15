@@ -216,3 +216,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ESG-GPT (esg-gpt/) project-specific
+esg-gpt/data/corpus/*.pdf
+!esg-gpt/data/corpus/manifest.yaml
+esg-gpt/evals/*_results/
+esg-gpt/*.egg-info/

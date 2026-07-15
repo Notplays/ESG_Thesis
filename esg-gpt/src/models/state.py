@@ -1,0 +1,58 @@
+"""Shared LangGraph state. Fase 2.1 (IMPLEMENTATION_PLAN.md), proposta §6.
+
+Transcrito da proposta v10.1 (congelada) — a spine que todos os agentes em
+src/agents/ leem e escrevem. Não importar agentes daqui; só o inverso.
+"""
+
+from typing import Literal, TypedDict
+
+from src.models.contracts import (
+    AnalysisResult,
+    ClarificationRequest,
+    CompatibilityCheck,
+    GuardrailsReport,
+    LineageEntry,
+    QueryPlan,
+    RankedChunk,
+    RawDataBundle,
+    RetrievedChunk,
+    RewrittenQuestion,
+    Turn,
+    VerificationReport,
+)
+
+
+class ESGQueryState(TypedDict):
+    # entrada e identidade
+    raw_message: str
+    thread_id: str
+    trace_id: str
+    user_sub: str
+    # contextualização (§5.18)
+    history_window: list[Turn] | None
+    rewritten: RewrittenQuestion | None
+    # pipeline
+    question_type: Literal["lookup", "derived_analysis", "interpretive"]
+    query_plan: QueryPlan | None
+    clarification: ClarificationRequest | None
+    awaiting_clarification: bool
+    compatibility_check: CompatibilityCheck | None
+    raw_data: RawDataBundle | None
+    data_snapshot_id: str | None
+    analysis_result: AnalysisResult | None
+    context: list[RetrievedChunk] | None
+    reranked_context: list[RankedChunk] | None
+    verification: VerificationReport | None
+    guardrails_report: GuardrailsReport | None
+    answer_lineage: list[LineageEntry] | None
+    # operação
+    fallback_level: Literal["none", "partial", "no_answer"]
+    prompt_versions: dict[str, str]
+    token_usage: dict[str, int]
+    status: Literal[
+        "pending",
+        "verified",
+        "delivered_low_confidence",
+        "completed",
+        "degraded",
+    ]

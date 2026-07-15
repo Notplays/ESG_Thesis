@@ -1,0 +1,10 @@
+# Dev override (proposal §5.12, root CLAUDE.md). Merged automatically by
+# `docker compose` when this file sits next to docker-compose.yml, or
+# explicitly: `docker compose -f docker-compose.yml -f deploy/compose.override.yml up`.
+#
+# TODO Fase 1+: bind-mount src/ for hot reload, expose extra dev ports,
+# looser healthcheck intervals. Currently the base docker-compose.yml
+# already reflects dev-friendly defaults (ports published on 127.0.0.1);
+# this file stays empty until dev/prod actually diverge.
+
+services: {}

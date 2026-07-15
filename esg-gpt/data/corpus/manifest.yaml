@@ -1,0 +1,15 @@
+# Corpus manifest. Fase 4.3 (IMPLEMENTATION_PLAN.md), proposta §3.2.
+#
+# 20-30 curated World Bank publications (PDFs) live in this directory
+# (gitignored — see root .gitignore) alongside this manifest, which IS
+# committed and tracks provenance for each document.
+#
+# Schema per entry (to fill in during Fase 4):
+# - file: corpus filename (data/corpus/*.pdf)
+# - title:
+# - source_url:
+# - publication_date:
+# - country: (ISO code, or "multi")
+# - theme: (one of src/ingestion/vocab.py THEMES)
+
+documents: []

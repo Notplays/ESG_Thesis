@@ -1,0 +1,14 @@
+# Production override. Fase 6.5 (IMPLEMENTATION_PLAN.md), proposta §5.12, §9.
+#
+# TODO Fase 6:
+# - mem_limit / deploy.resources on every service (proposal §5.12 RAM budget)
+# - remove published ports on postgres/redis/qdrant (internal network only —
+#   verify explicitly, proposal §5.12)
+# - add nginx service (TLS via Let's Encrypt companion ACME) routing
+#   / -> openwebui, /api -> fastapi
+# - restart: unless-stopped + healthcheck already in docker-compose.yml;
+#   confirm they're sufficient under prod load
+# - wire backups (host cron: qdrant snapshot + pg_dump, 7d retention,
+#   restore tested once)
+
+services: {}
