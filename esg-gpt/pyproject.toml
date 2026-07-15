@@ -24,6 +24,7 @@ dependencies = [
     "llama-index-vector-stores-qdrant>=0.3",
     "qdrant-client>=1.12",
     "sentence-transformers>=3.0",   # cross-encoder reranker (LOCAL; embeddings são via API)
+    "torch>=2.0",                    # dependência direta só para fixar build CPU (ver tool.uv.sources)
     "fastembed>=0.3",                # sparse vectors (hybrid RRF)
     # Data & persistence
     "sqlalchemy>=2.0",
@@ -61,3 +62,19 @@ select = ["E", "F", "I", "UP", "B", "SIM", "S"]  # S = flake8-bandit (security)
 asyncio_mode = "auto"
 testpaths = ["tests"]
 markers = ["integration: requires docker (testcontainers)"]
+
+[tool.uv]
+# Único alvo de deploy é a VPS (Linux x86_64) — sem isto o uv gera um lock
+# universal (mac/windows incluídos) e o índice pytorch-cpu abaixo não cobre
+# essas plataformas, caindo de volta ao PyPI normal (torch+CUDA).
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.uv.sources]
+# VPS não tem GPU (Hetzner CX32) — torch CUDA nunca seria usado, só desperdiça
+# ~2GB de download/disco. sentence-transformers (reranker local) só precisa CPU.
+torch = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
