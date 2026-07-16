@@ -1,12 +1,18 @@
-"""Shared async SQLAlchemy engine — one connection pool for the process.
+"""Shared async Postgres/Redis clients — one pool per process, not one per
+call.
 
 Created lazily on first use, not at import time, so importing this module
-never requires DATABASE_URL to already be in the environment (Alembic and
-tests build their own engines against whatever URL they need).
+never requires DATABASE_URL/REDIS_URL to already be in the environment
+(Alembic and tests build their own clients against whatever URL they need).
+Health checks (src/api/health.py) only run occasionally, so a fresh client
+per call was fine there; src/tools/worldbank.py's cache lookups are a hot
+path and shouldn't pay connection-setup cost on every call, hence sharing
+this here instead of duplicating a third ad-hoc client.
 """
 
 import os
 
+import redis.asyncio as redis_asyncio
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -16,6 +22,7 @@ from sqlalchemy.ext.asyncio import (
 
 _engine: AsyncEngine | None = None
 _session_factory: async_sessionmaker[AsyncSession] | None = None
+_redis: redis_asyncio.Redis | None = None
 
 
 def get_engine() -> AsyncEngine:
@@ -30,3 +37,10 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
     if _session_factory is None:
         _session_factory = async_sessionmaker(get_engine(), expire_on_commit=False)
     return _session_factory
+
+
+def get_redis() -> redis_asyncio.Redis:
+    global _redis
+    if _redis is None:
+        _redis = redis_asyncio.from_url(os.environ["REDIS_URL"])
+    return _redis

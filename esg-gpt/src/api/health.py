@@ -10,22 +10,22 @@ runs inside FastAPI's event loop, a blocking call here would stall every
 other in-flight request) and returning a structured per-service status
 instead of exiting the process.
 
-REDIS_URL/QDRANT_URL are read directly from os.environ here, matching
-scripts/check_env.py — Postgres goes through src/api/db.py's shared engine
-(src/api/auth.py needs the same pool; a per-call engine per module would
-mean multiple connection pools open against the same database).
+QDRANT_URL is read directly from os.environ here, matching
+scripts/check_env.py — Postgres/Redis go through src/api/db.py's shared
+clients (src/api/auth.py and src/tools/worldbank.py need the same pools; a
+per-call client per module would mean multiple pools open against the same
+service).
 """
 
 import logging
 import os
 
 import httpx
-import redis.asyncio as redis_asyncio
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from src.api.db import get_engine
+from src.api.db import get_engine, get_redis
 
 logger = logging.getLogger(__name__)
 
@@ -47,14 +47,11 @@ async def _check_postgres() -> str:
 
 
 async def _check_redis() -> str:
-    client = redis_asyncio.from_url(os.environ["REDIS_URL"])
     try:
-        await client.ping()
+        await get_redis().ping()
         return "ok"
     except Exception as exc:
         return f"FAIL: {exc}"
-    finally:
-        await client.aclose()
 
 
 async def _check_qdrant() -> str:
