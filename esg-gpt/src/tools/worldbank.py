@@ -7,9 +7,7 @@ indicator_catalog.
 """
 
 
-async def fetch_indicator(
-    indicator_code: str, country_code: str, timeout: float = 3.0
-) -> dict:
+async def fetch_indicator(indicator_code: str, country_code: str, timeout: float = 3.0) -> dict:
     raise NotImplementedError("Fase 1: cliente World Bank")
 
 
