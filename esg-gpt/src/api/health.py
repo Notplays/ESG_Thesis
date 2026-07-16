@@ -10,10 +10,10 @@ runs inside FastAPI's event loop, a blocking call here would stall every
 other in-flight request) and returning a structured per-service status
 instead of exiting the process.
 
-DATABASE_URL/REDIS_URL/QDRANT_URL are read directly from os.environ here,
-matching scripts/check_env.py — a dedicated pydantic-settings module is
-premature for 3 vars used by one router; revisit once Fase 1.4-1.6 need
-more config (Groq/Foundry keys, API keys) in more than one place.
+REDIS_URL/QDRANT_URL are read directly from os.environ here, matching
+scripts/check_env.py — Postgres goes through src/api/db.py's shared engine
+(src/api/auth.py needs the same pool; a per-call engine per module would
+mean multiple connection pools open against the same database).
 """
 
 import logging
@@ -24,7 +24,8 @@ import redis.asyncio as redis_asyncio
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine
+
+from src.api.db import get_engine
 
 logger = logging.getLogger(__name__)
 
@@ -37,15 +38,12 @@ async def health_live() -> dict[str, str]:
 
 
 async def _check_postgres() -> str:
-    engine = create_async_engine(os.environ["DATABASE_URL"])
     try:
-        async with engine.connect() as conn:
+        async with get_engine().connect() as conn:
             await conn.execute(text("SELECT 1"))
         return "ok"
     except Exception as exc:
         return f"FAIL: {exc}"
-    finally:
-        await engine.dispose()
 
 
 async def _check_redis() -> str:

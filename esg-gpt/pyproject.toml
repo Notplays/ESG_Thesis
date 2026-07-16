@@ -7,8 +7,9 @@ dependencies = [
     # API layer
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
-    "python-jose[cryptography]>=3.3",
-    "passlib[bcrypt]>=1.7",
+    "bcrypt>=4.0",  # API key hashing (§5.3, ADR 3) — direct, not via passlib
+                    # (passlib 1.7.4, last released 2020, is incompatible
+                    # with bcrypt>=4.1's removed __about__ module; unmaintained)
     "slowapi>=0.1.9",
     "python-multipart>=0.0.12",
     # Agents & LLM
@@ -61,6 +62,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "S"]  # S = flake8-bandit (security)
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"]  # assert + test fixture "secrets" are expected
 "scripts/**" = ["S101"]
+"src/api/**" = ["B008"]  # Depends(...)/Query(...) as a default IS the FastAPI pattern
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
