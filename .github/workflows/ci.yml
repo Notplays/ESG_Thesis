@@ -49,8 +49,32 @@ jobs:
       - uses: astral-sh/setup-uv@v3
       - run: uv sync --frozen
       # Known-CVE scan of the resolved dependency set (uv.lock).
+      #
+      # Ignored — checked 2026-07-16, no acceptable fix:
+      # - PYSEC-2026-2132 (click 8.2.0, fix 8.3.3): command injection in
+      #   click.edit(), which nothing in this codebase calls. DO NOT just
+      #   bump click in pyproject.toml to "fix" this — tried it, and forcing
+      #   click>=8.3.3 makes the resolver backtrack typer/langchain/langgraph/
+      #   litellm/lxml/guardrails-ai down to much older, MORE vulnerable
+      #   versions (23 CVEs surfaced, several with fixes available, vs. this
+      #   one low-risk one). If click ever needs bumping for real, it has to
+      #   happen alongside deliberately re-resolving/vetting those packages
+      #   too, not as a one-line pin.
+      # - PYSEC-2026-2447 (diskcache, transitive via ragas, dev-only, already
+      #   at latest release): pickle deserialization if an attacker has write
+      #   access to the cache dir — that already implies a compromised CI
+      #   runner/VPS, a bigger problem than this CVE.
+      # - PYSEC-2026-3046 (ragas, dev-only, eval runs, already at latest
+      #   release): SSRF in the multi_modal_faithfulness metric — this
+      #   project's RAGAS usage is text-only citation matching (proposta
+      #   §5.2); that code path is never invoked.
+      # Re-check periodically: `uv run --with pip-audit pip-audit` locally.
       - name: pip-audit (dependency vulnerabilities)
-        run: uv run --with pip-audit pip-audit
+        run: >
+          uv run --with pip-audit pip-audit
+          --ignore-vuln PYSEC-2026-2132
+          --ignore-vuln PYSEC-2026-2447
+          --ignore-vuln PYSEC-2026-3046
       # Catches committed secrets — relevant since .env.example documents the
       # Entra/Groq/Azure Foundry key names an accidental .env commit would leak.
       # Runs from repo root (not esg-gpt/) so it covers the whole monorepo.
