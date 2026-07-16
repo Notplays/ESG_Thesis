@@ -40,7 +40,11 @@ services:
     ports: ["127.0.0.1:3000:8080"]
     environment:
       # Local login (§5.3, ADR 3 — Entra ID blocked on institutional tenant).
-      DATABASE_URL: "postgresql://esggpt:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/esggpt"
+      # Own database ("openwebui"), never "esggpt" — OpenWebUI runs its own
+      # Alembic-tracked schema (chat, message, user, ...) that collides with
+      # ours (alembic_version is a single table per database, and its "user"
+      # table isn't ours) if they share one.
+      DATABASE_URL: "postgresql://esggpt:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/openwebui"
     depends_on:
       postgres: {condition: service_healthy}
     volumes: [openwebui:/app/backend/data]
