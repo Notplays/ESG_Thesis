@@ -28,7 +28,12 @@ _redis: redis_asyncio.Redis | None = None
 def get_engine() -> AsyncEngine:
     global _engine
     if _engine is None:
-        _engine = create_async_engine(os.environ["DATABASE_URL"])
+        # pool_pre_ping: a long-lived process (make dev) outlives Postgres
+        # restarts (docker compose down/up, a container recreate) — without
+        # this, SQLAlchemy hands out a dead pooled connection and the first
+        # query after a restart fails with OperationalError instead of
+        # transparently reconnecting.
+        _engine = create_async_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)
     return _engine
 
 

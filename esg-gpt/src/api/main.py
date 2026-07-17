@@ -8,8 +8,10 @@ slowapi+Redis) e o middleware X-Request-ID (src/api/middleware.py) — Fase
 Logging (Fase 1.3) é configurado aqui, no entrypoint — o resto do código
 só faz `logging.getLogger(__name__)` e herda o formatter JSON.
 
-/v1/whoami é o endpoint mínimo que prova auth+rate-limit end-to-end antes
-de existir qualquer rota de negócio real (cliente World Bank é Fase 1.6).
+/v1/whoami prova auth+rate-limit; /v1/lookup (src/api/lookup.py) prova o
+cliente World Bank — os dois fecham o critério da Fase 1 (OpenWebUI ->
+Pipe -> FastAPI autenticado -> valor real da API) antes de a Fase 2
+construir o pipeline de NLU a sério.
 """
 
 import logging
@@ -23,6 +25,7 @@ from slowapi.errors import RateLimitExceeded
 from src.api.auth import get_current_user, refresh_user_cache, sync_users_from_env
 from src.api.health import router as health_router
 from src.api.logging_config import configure_logging
+from src.api.lookup import router as lookup_router
 from src.api.middleware import RequestIDMiddleware
 from src.api.rate_limit import DEFAULT_RATE_LIMIT, limiter
 from src.models.db import User
@@ -44,6 +47,7 @@ app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(RequestIDMiddleware)
 app.include_router(health_router)
+app.include_router(lookup_router)
 logger.info("app_startup", extra={"title": app.title})
 
 

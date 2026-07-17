@@ -21,3 +21,27 @@ constante durante ~9 meses.
 **Secções da proposta afetadas:** §3.1, §4, §5.3 (texto completo do ADR),
 §5.11, §5.12, §6.0 (`ESGQueryState.user_sub`), §8, §9 (Fase 1), §10,
 Apêndice A.
+
+## ADR 4 — Regra UFW manual para a Pipe do OpenWebUI alcançar o FastAPI
+**Data:** 2026-07-17
+**Decisão:** aberta a porta 8000 no UFW, mas só para a subnet interna do
+compose (`172.28.0.0/16`), nunca para a internet pública:
+```
+sudo ufw allow from 172.28.0.0/16 to any port 8000 comment 'FastAPI dev - só rede interna do compose (esg-gpt_default)'
+```
+Regra aplicada manualmente na VPS — **não está em nenhum ficheiro
+versionado**; se a VPS for reconstruída de raiz, tem de ser recriada à mão
+(o `docker-compose.yml`/`Makefile` por si só não bastam).
+**Porquê:** o FastAPI corre como processo do host em dev (`make dev`, hot-
+reload — não é serviço do compose, ver Dockerfile só para produção, Fase
+6), e a Pipe do OpenWebUI (`deploy/openwebui/pipe_esg_gpt.py`) corre dentro
+de um container e precisa de o alcançar via `host.docker.internal`. O UFW
+aplica a política de negação por omissão a **todas** as interfaces,
+incluindo a bridge do Docker — não só à interface pública — por isso o
+tráfego do container para a porta 8000 ficava bloqueado tal como ficaria
+vindo da internet, apesar de nunca sair da VPS. A subnet do compose está
+fixa em `docker-compose.yml` (`networks.default.ipam.config`) precisamente
+para esta regra ter um alvo estável.
+**Secções da proposta afetadas:** nenhuma diretamente — §5.12 já pede
+hardening UFW desde o dia 1 (22/80/443); esta é uma exceção adicional,
+estreita, para uma necessidade de desenvolvimento.

@@ -45,6 +45,15 @@ services:
       # ours (alembic_version is a single table per database, and its "user"
       # table isn't ours) if they share one.
       DATABASE_URL: "postgresql://esggpt:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/openwebui"
+    # Pipe Function (deploy/openwebui/pipe_esg_gpt.py) chama o FastAPI, que
+    # corre no host (uv run uvicorn --host 0.0.0.0, não é container). O
+    # valor mágico "host-gateway" resolveu para o gateway da bridge DEFAULT
+    # do Docker (172.17.0.1, sem containers ligados, sem rota válida a
+    # partir desta rede custom) em vez do gateway real desta rede
+    # (verificado ao vivo) — por isso o IP vai fixo abaixo, ligado à
+    # subnet pinada em `networks:` no fim do ficheiro.
+    extra_hosts:
+      - "host.docker.internal:172.28.0.1"
     depends_on:
       postgres: {condition: service_healthy}
     volumes: [openwebui:/app/backend/data]
@@ -54,5 +63,13 @@ volumes:
   pgdata:
   qdrantdata:
   openwebui:
+
+networks:
+  default:
+    name: esg-gpt_default
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+          gateway: 172.28.0.1
 # Produção: compose.prod.yml adiciona nginx+ACME, mem limits, remove publishes
 # dos serviços de dados (rede interna apenas) — ver IMPLEMENTATION_PLAN Fase 6.

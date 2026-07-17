@@ -1,7 +1,11 @@
 .PHONY: dev test test-integration evals lint check-env ingest migrate
 
 dev:
-	uv run --env-file .env uvicorn src.api.main:app --reload --port 8000
+	# --host 0.0.0.0: o container do OpenWebUI precisa de alcançar isto via
+	# host.docker.internal (extra_hosts no docker-compose.yml) — 127.0.0.1
+	# do host não é visível de dentro de um container. Porta 8000 continua
+	# bloqueada externamente pelo UFW (só 22/80/443 permitidos).
+	uv run --env-file .env uvicorn src.api.main:app --reload --host 0.0.0.0 --port 8000
 
 check-env:
 	uv run --env-file .env python scripts/check_env.py
