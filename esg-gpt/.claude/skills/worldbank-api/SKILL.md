@@ -127,24 +127,45 @@ you want to keep it as a deliberately-broken test case, but it should be a
 **documented, deliberate** choice, not an accident inherited from the
 proposal text. Flag to David before touching §H4 wording.
 
-## Sovereign ESG Data Portal ≠ a separate API
+## Sovereign ESG Data Portal indicator list — `source=75`, found 2026-07-20
 
-The proposal's "~60 indicadores em 17 temas" (Sovereign ESG Data Portal,
-`esgdata.worldbank.org`) is a **curated editorial subset**, not a distinct
-API surface. `/v2/topic/{id}/indicator` only exposes the 21 generic WDI
-topics (e.g. topic 19 "Climate Change" alone has 82 indicators — far more,
-and differently grouped, than the ESG portal's ~60). There is no single API
-call that returns "the ESG portal's indicator list with its 17 themes."
+**Correction to this skill's earlier claim** (below, kept for the record):
+`/v2/topic/{id}/indicator` (the 21 generic WDI topics) is indeed not it —
+but the classic API *does* expose a dedicated ESG source, just not via
+`/topic`:
 
-Practical consequence for the Fase 2 "Scan Tipo A" (½ day, IMPLEMENTATION_PLAN.md
-§FASE 2.7) and for seeding `indicator_catalog`: the ~60 indicator codes
-themselves have to be sourced from the ESG portal's own published framework
-(`datatopics.worldbank.org/esg/framework.html`) or its indicator picker, as
-a **hardcoded list** you maintain in this repo (e.g.
-`src/ingestion/vocab.py` or a seed fixture) — then each code is fetched
-individually through the standard `/v2/indicator/{code}` and
-`/v2/country/{c}/indicator/{code}` endpoints documented above. Don't spend
-time hunting for an "ESG-specific" endpoint; it doesn't exist.
+```
+GET /v2/source/75/indicator?format=json&per_page=200
+```
+
+Source 75 is literally named **"Environment, Social and Governance (ESG)
+Data"** (`/v2/sources` lists it alongside source 3 "Worldwide Governance
+Indicators", source 64 "Worldwide Bureaucracy Indicators", etc.) — 80
+indicator codes, curated by the World Bank itself. Verified live: all 80
+resolve real data via the standard `/v2/country/{c}/indicator/{code}` path
+used elsewhere in this skill (Brazil, 2018–2022, 80/80 OK) — **no extra
+`source=` param needed at fetch time**, source 75's own codes already
+resolve correctly through the plain indicator endpoint (e.g. governance
+indicators here are `GOV_WGI_VA.EST`, not bare `VA.EST` — that prefix is
+what makes them resolve; a naive Data360-derived list without it fails).
+The full list with names lives in `scripts/seed_indicator_catalog.py`, run
+via `uv run --env-file .env python -m scripts.seed_indicator_catalog`.
+
+Also evaluated: Data360 (`data360api.worldbank.org/data360/indicators?
+datasetId=WB_ESG`, source code at github.com/worldbank/data360-mcp) — 71
+codes, 11 failing to resolve (the 6 bare-code governance indicators above,
+plus 5 archived climate/legal ones). Source 75 is the better match for this
+project specifically because it needs zero new integration — same base
+URL, same response shape, same client already built.
+
+**Original (now superseded) claim, for context on why this took two
+passes:** *"The proposal's '~60 indicadores em 17 temas' is a curated
+editorial subset, not a distinct API surface... there is no single API
+call that returns the ESG portal's indicator list."* This was wrong —
+it just hadn't been searched for hard enough (checked `/topic`, didn't
+check `/source`). Lesson: when a portal's SPA won't yield its API via
+bundle inspection, check `/v2/sources` for a same-domain dedicated source
+before concluding no API-level shortcut exists.
 
 ## Caching signal already built into the HTTP response
 
