@@ -2,6 +2,16 @@
 
 Mocks get_current_user (FastAPI dependency override) and get_cached_or_fetch
 — real Postgres/Redis/API calls are exercised live, not in this unit suite.
+
+@limiter.limit(...) on the /v1/lookup route binds to the real, Redis-backed
+`limiter` from src.api.rate_limit at import time — setting
+test_app.state.limiter to something else does NOT change what the
+decorator actually checks (confirmed against the installed slowapi source;
+it calls self._check_request_limit, not request.app.state.limiter).
+Passed locally only because the VPS always has a real Redis on
+127.0.0.1:6379; failed in CI (no Redis service) with
+redis.exceptions.ConnectionError. Fix: toggle the real limiter's own
+`enabled` flag off for the duration of these tests instead.
 """
 
 from unittest.mock import AsyncMock, patch
@@ -25,7 +35,8 @@ def app() -> FastAPI:
     test_app.dependency_overrides[get_current_user] = lambda: User(
         user_id="user", role="user", api_key_hash="irrelevant"
     )
-    yield test_app
+    with patch.object(limiter, "enabled", False):
+        yield test_app
     test_app.dependency_overrides.clear()
 
 
