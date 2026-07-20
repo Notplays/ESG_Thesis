@@ -1,0 +1,162 @@
+"""Unit tests for src/tools/llm.py (Fase 2.2, IMPLEMENTATION_PLAN.md).
+
+Mocks the openai.AsyncOpenAI client entirely — no real Groq/Foundry calls.
+Per CLAUDE.md testing discipline: "Unit tests mock LLM calls."
+"""
+
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import openai
+import pytest
+from pydantic import BaseModel, ValidationError
+
+from src.tools import llm
+
+
+class _FakeAnswer(BaseModel):
+    value: int
+
+
+def _fake_response(content: str, model: str = "llama-3.3-70b-versatile"):
+    resp = MagicMock()
+    resp.model = model
+    resp.choices = [MagicMock(message=MagicMock(content=content))]
+    resp.usage = MagicMock(prompt_tokens=10, completion_tokens=5, total_tokens=15)
+    return resp
+
+
+@pytest.fixture(autouse=True)
+def _reset_client_cache():
+    llm._client = None
+    llm._model = None
+    yield
+    llm._client = None
+    llm._model = None
+
+
+@pytest.fixture
+def _groq_env(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    monkeypatch.setenv("LLM_BASE_URL", "https://api.groq.com/openai/v1")
+    monkeypatch.setenv("LLM_MODEL", "llama-3.3-70b-versatile")
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+
+
+def test_provider_config_groq(_groq_env):
+    base_url, api_key, model = llm._provider_config()
+    assert base_url == "https://api.groq.com/openai/v1"
+    assert api_key == "test-key"
+    assert model == "llama-3.3-70b-versatile"
+
+
+def test_provider_config_azure_foundry(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "azure_foundry")
+    monkeypatch.setenv("AZURE_FOUNDRY_ENDPOINT", "https://foundry.example/openai/v1")
+    monkeypatch.setenv("AZURE_FOUNDRY_API_KEY", "foundry-key")
+    monkeypatch.setenv("AZURE_FOUNDRY_EVAL_DEPLOYMENT", "gpt-5-mini-2025-08-07")
+    base_url, api_key, model = llm._provider_config()
+    assert base_url == "https://foundry.example/openai/v1"
+    assert api_key == "foundry-key"
+    assert model == "gpt-5-mini-2025-08-07"
+
+
+def test_provider_config_unknown_provider(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "bedrock")
+    with pytest.raises(ValueError, match="Unknown LLM_PROVIDER"):
+        llm._provider_config()
+
+
+@pytest.mark.asyncio
+async def test_complete_returns_parsed_model_and_version(_groq_env):
+    fake_client = MagicMock()
+    fake_client.chat.completions.create = AsyncMock(return_value=_fake_response('{"value": 42}'))
+    with patch("src.tools.llm.openai.AsyncOpenAI", return_value=fake_client):
+        result = await llm.complete(
+            "what is the answer?", response_model=_FakeAnswer, prompt_version="v1"
+        )
+
+    assert result.parsed == _FakeAnswer(value=42)
+    assert result.model_version == "llama-3.3-70b-versatile"
+    assert result.token_usage == {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "total_tokens": 15,
+    }
+    fake_client.chat.completions.create.assert_awaited_once()
+    _, kwargs = fake_client.chat.completions.create.call_args
+    assert kwargs["response_format"] == {"type": "json_object"}
+    assert kwargs["model"] == "llama-3.3-70b-versatile"
+
+
+@pytest.mark.asyncio
+async def test_complete_reuses_cached_client_across_calls(_groq_env):
+    fake_client = MagicMock()
+    fake_client.chat.completions.create = AsyncMock(return_value=_fake_response('{"value": 1}'))
+    with patch("src.tools.llm.openai.AsyncOpenAI", return_value=fake_client) as ctor:
+        await llm.complete("q1", response_model=_FakeAnswer, prompt_version="v1")
+        await llm.complete("q2", response_model=_FakeAnswer, prompt_version="v1")
+
+    ctor.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_complete_retries_on_timeout_then_succeeds(_groq_env):
+    fake_client = MagicMock()
+    fake_client.chat.completions.create = AsyncMock(
+        side_effect=[
+            openai.APITimeoutError(request=MagicMock()),
+            _fake_response('{"value": 7}'),
+        ]
+    )
+    with patch("src.tools.llm.openai.AsyncOpenAI", return_value=fake_client):
+        result = await llm.complete("retry me", response_model=_FakeAnswer, prompt_version="v1")
+
+    assert result.parsed == _FakeAnswer(value=7)
+    assert fake_client.chat.completions.create.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_complete_raises_timeout_error_after_exhausting_retries(_groq_env):
+    fake_client = MagicMock()
+    fake_client.chat.completions.create = AsyncMock(
+        side_effect=openai.APITimeoutError(request=MagicMock())
+    )
+    with (
+        patch("src.tools.llm.openai.AsyncOpenAI", return_value=fake_client),
+        pytest.raises(TimeoutError, match="unreachable after 2 attempts"),
+    ):
+        await llm.complete("q", response_model=_FakeAnswer, prompt_version="v1")
+
+    assert fake_client.chat.completions.create.await_count == llm.RETRY_ATTEMPTS
+
+
+@pytest.mark.asyncio
+async def test_complete_does_not_retry_on_validation_failure(_groq_env):
+    fake_client = MagicMock()
+    fake_client.chat.completions.create = AsyncMock(
+        return_value=_fake_response('{"value": "not-an-int"}')
+    )
+    with (
+        patch("src.tools.llm.openai.AsyncOpenAI", return_value=fake_client),
+        pytest.raises(ValidationError),
+    ):
+        await llm.complete("q", response_model=_FakeAnswer, prompt_version="v1")
+
+    fake_client.chat.completions.create.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_complete_does_not_retry_on_auth_error(_groq_env):
+    fake_client = MagicMock()
+    fake_client.chat.completions.create = AsyncMock(
+        side_effect=openai.AuthenticationError(
+            "bad key", response=MagicMock(status_code=401), body=None
+        )
+    )
+    with (
+        patch("src.tools.llm.openai.AsyncOpenAI", return_value=fake_client),
+        pytest.raises(openai.AuthenticationError),
+    ):
+        await llm.complete("q", response_model=_FakeAnswer, prompt_version="v1")
+
+    fake_client.chat.completions.create.assert_awaited_once()
