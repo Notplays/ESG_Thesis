@@ -1,0 +1,22 @@
+"""pytest-asyncio gives each test function its own event loop by default.
+src.tools.checkpointer caches AsyncPostgresSaver/AsyncConnectionPool as
+module-level singletons (correct for a long-running FastAPI process — one
+pool per process, not per call) but those objects hold asyncio.Lock/Task
+internals bound to the loop that created them. Reusing the cached instance
+from a previous test's (now-closed) loop raises "bound to a different
+event loop". Force a fresh singleton per test — same fix already applied
+to src.tools.llm's client cache in tests/unit/test_llm.py.
+"""
+
+import pytest
+
+from src.tools import checkpointer
+
+
+@pytest.fixture(autouse=True)
+def _reset_checkpointer_cache():
+    checkpointer._checkpointer = None
+    checkpointer._pool = None
+    yield
+    checkpointer._checkpointer = None
+    checkpointer._pool = None

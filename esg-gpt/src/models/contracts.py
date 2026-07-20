@@ -52,6 +52,7 @@ class ClarificationRequest(BaseModel):
         "topic_broad",
         "low_coverage",
         "incompatible",
+        "context_confirmation",  # Contextualizador, confiança <0.75 (§5.18)
     ]
     options: list[ClarificationOption]
     trace_id: str

@@ -16,13 +16,29 @@ pede o checkpointer.
 
 DATABASE_URL usa o dialect SQLAlchemy (`postgresql+psycopg://`); psycopg_
 pool fala libpq puro e não entende o `+psycopg` — strip antes de passar.
+
+ESGQueryState (src/models/state.py) guarda instâncias Pydantic diretamente
+(RewrittenQuestion, ClarificationRequest, ...) — é o invariante nº2 do
+projeto ("todo agente devolve um Pydantic model"). O serializer msgpack por
+omissão do checkpointer recusa-se (com aviso, e bloqueio numa versão
+futura) a desserializar tipos não registados explicitamente — risco
+genuíno de desserialização arbitrária se fosse aceite por omissão. Como
+são os NOSSOS contratos, não classes de terceiros, registam-se
+automaticamente todos os BaseModel de src.models.contracts — nenhuma
+manutenção manual quando um contrato novo (Fase 3+) passar a viver em
+state.
 """
 
+import inspect
 import os
 
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
+from pydantic import BaseModel
+
+from src.models import contracts
 
 _checkpointer: AsyncPostgresSaver | None = None
 _pool: AsyncConnectionPool | None = None
@@ -30,6 +46,14 @@ _pool: AsyncConnectionPool | None = None
 
 def _conninfo() -> str:
     return os.environ["DATABASE_URL"].replace("postgresql+psycopg://", "postgresql://")
+
+
+def _state_contract_classes() -> list[type]:
+    return [
+        obj
+        for _name, obj in inspect.getmembers(contracts, inspect.isclass)
+        if issubclass(obj, BaseModel) and obj.__module__ == contracts.__name__
+    ]
 
 
 async def get_checkpointer() -> AsyncPostgresSaver:
@@ -41,6 +65,7 @@ async def get_checkpointer() -> AsyncPostgresSaver:
             open=False,
         )
         await _pool.open()
-        _checkpointer = AsyncPostgresSaver(_pool)
+        serde = JsonPlusSerializer(allowed_msgpack_modules=_state_contract_classes())
+        _checkpointer = AsyncPostgresSaver(_pool, serde=serde)
         await _checkpointer.setup()
     return _checkpointer

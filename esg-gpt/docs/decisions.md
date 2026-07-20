@@ -115,3 +115,29 @@ JSON com uma fonte pública). Se o ADR 6 for reaberto (aparecer um caso
 real de incompatibilidade), este ADR tem de ser reavaliado — passar a
 Issue de volta a "revisão obrigatória antes de aplicar", não commit direto.
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 8 — Limitação conhecida: excesso de confiança do Contextualizador quando o histórico não tem o antecedente necessário
+**Data:** 2026-07-20
+**Decisão:** Aceitar como limitação conhecida e documentada, não corrigir
+agora — a calibração do threshold de confiança (0.75) é explicitamente
+provisória na Fase 2 (§6.9 da proposta).
+**Porquê:** verificado ao vivo contra a Groq real (`llama-3.3-70b-
+versatile`): num histórico de 3 turnos completo (Portugal → "e todos os
+países?" → "e a média deles?"), o Contextualizador resolve corretamente
+para "Qual foi a média da emissão de CO2 per capita de todos os países em
+2021?", confiança 0.9 — o caso de uso real funciona bem. Mas isolando o
+mesmo pedido ("e a média deles?") contra um histórico artificialmente
+incompleto (só o turno de Portugal, sem o antecedente plural "todos os
+países"), o modelo não hesita: produz uma reescrita sem sentido ("a média
+de Portugal") com confiança 0.8–0.9 — acima do threshold de 0.75, logo
+NÃO dispara a clarificação de confirmação que devia. É overconfidence
+típico de LLM perante um pronome sem antecedente claro, não um bug do
+código (a lógica de threshold/interrupt está correta e testada). Risco
+residual, não bloqueante: se a reescrita for suficientemente incoerente
+para não resolver no Query Planning, o erro ainda aparece a jusante via
+`coverage_ratio`/indicador não resolvido — mas não da forma mais
+transparente (clarificação) que o mecanismo pretende. Recalibrar o
+threshold (ou pedir confiança auto-avaliada de forma diferente) fica para
+a calibração provisória do item 10 do plano de Fase 2, com mais casos.
+**Secções da proposta afetadas:** nenhuma — §6.9 já assume thresholds
+provisórios, sujeitos a mudança registada por ADR.
