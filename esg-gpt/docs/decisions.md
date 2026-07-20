@@ -45,3 +45,25 @@ para esta regra ter um alvo estável.
 **Secções da proposta afetadas:** nenhuma diretamente — §5.12 já pede
 hardening UFW desde o dia 1 (22/80/443); esta é uma exceção adicional,
 estreita, para uma necessidade de desenvolvimento.
+
+## ADR 5 — Fonte da lista curada de indicadores ESG (desbloqueia Scan Tipo A)
+**Data:** 2026-07-20
+**Decisão:** a lista de indicadores ESG usada por `indicator_catalog`, pelo
+Scan Tipo A (§5.16) e pela futura coleção Qdrant de resolução vem de
+`api.worldbank.org/v2/source/75/indicator` — a fonte "Environment, Social
+and Governance (ESG) Data", dedicada e mantida pelo próprio World Bank
+dentro da mesma API clássica que `src/tools/worldbank.py` já usa. 80
+indicadores (`scripts/seed_indicator_catalog.py`), todos verificados ao
+vivo com dados reais via `fetch_indicator` (Brasil, 2018–2022, 80/80 OK).
+**Porquê:** a proposta (§1) fala em "~60 indicadores" sem especificar a
+fonte exata — a Sovereign ESG Data Portal (`esgdata.worldbank.org`) é uma
+SPA sem API própria fácil de descobrir (tentado; sem sucesso claro). Também
+foi avaliada a plataforma Data360 (`data360api.worldbank.org/data360/
+indicators?datasetId=WB_ESG`, um dataset com 71 códigos) — descartada
+porque tem mais falhas de resolução (11/71, sobretudo os 6 indicadores de
+governação WGI com código antigo tipo `VA.EST` em vez do `GOV_WGI_VA.EST`
+correto). A fonte 75 tem 80 (não ~60 — a proposta é aproximação, não
+contradita) e resolve 100% via o cliente já existente, sem nenhuma
+integração nova.
+**Secções da proposta afetadas:** nenhuma alteração de texto necessária —
+§1 já diz "~60" como aproximação; este ADR só fixa a fonte concreta.
