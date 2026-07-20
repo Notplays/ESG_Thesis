@@ -1,48 +1,92 @@
 """Pydantic contracts exchanged between agents. Fase 2.1 (IMPLEMENTATION_PLAN.md).
 
-Skeleton only — fields listed as TODOs per proposal section; no validation
-logic implemented yet. Every agent in src/agents/ takes/returns one of these
-(or ESGQueryState in state.py); no free text crosses an agent boundary.
+Every agent in src/agents/ takes/returns one of these (or ESGQueryState in
+state.py); no free text crosses an agent boundary.
+
+Only the 6 contracts Fase 2's own agents actually consume are filled in
+(Turn, RewrittenQuestion, ClarificationRequest, QueryPlan,
+CompatibilityCheck, RawDataBundle) — the rest stay TODO stubs until the
+phase that builds their consumer (Análise/Fase 3, RAG/Fase 4,
+Verificação+Relatório/Fase 5); filling them in now would mean guessing
+fields without the agent code that actually shapes them.
 """
 
-from pydantic import BaseModel
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field
 
 
 class Turn(BaseModel):
     """One prior message in a thread. §5.18."""
 
-    # TODO: role, content, timestamp
+    role: Literal["user", "assistant"]
+    content: str
+    timestamp: datetime
 
 
 class RewrittenQuestion(BaseModel):
-    """Contextualizer output. §5.18, §6.0."""
+    """Contextualizer output. §5.18, §6.0. Field names taken verbatim from
+    the proposal's own `RewrittenQuestion {...}` notation."""
 
-    # TODO: standalone_question, used_history, confidence, interpretation_note
+    standalone_question: str
+    used_history: bool
+    confidence: float = Field(ge=0.0, le=1.0)
+    interpretation_note: str | None = None  # shown to user only when used_history=True
+
+
+class ClarificationOption(BaseModel):
+    """One candidate in a ClarificationRequest — value is what a resumed
+    answer is validated against (§5.16), label is what gets shown."""
+
+    value: str
+    label: str
 
 
 class ClarificationRequest(BaseModel):
-    """Resumable clarification, offered via interrupt(). §5.16, §6.10."""
+    """Resumable clarification, offered via interrupt(). §5.16."""
 
-    # TODO: type (indicator_ambiguous | country_ambiguous | topic_broad |
-    # low_coverage | incompatible), options, trace_id
+    type: Literal[
+        "indicator_ambiguous",
+        "country_ambiguous",
+        "topic_broad",
+        "low_coverage",
+        "incompatible",
+    ]
+    options: list[ClarificationOption]
+    trace_id: str
 
 
 class QueryPlan(BaseModel):
-    """Output of the hybrid resolution cascade. §5.16, §6.2."""
+    """Output of the hybrid resolution cascade. §5.16, §6.2. score/margin
+    thresholds (0.85/0.10) are provisional per the proposal — enforced by
+    the resolution agent, not validated here."""
 
-    # TODO: indicator_code, country_code, resolution_method, score, margin
+    indicator_code: str
+    country_code: str
+    resolution_method: Literal["exact", "fuzzy", "semantic"]
+    score: float = Field(ge=0.0, le=1.0)
+    margin: float
 
 
 class CompatibilityCheck(BaseModel):
     """Indicator/country applicability check. §5.16 (Fase 2 scan Tipo A)."""
 
-    # TODO: compatible, reason
+    compatible: bool
+    reason: str | None = None
 
 
 class RawDataBundle(BaseModel):
-    """World Bank API result bundle. §6.3."""
+    """World Bank API result bundle. §6.3. Deliberately doesn't repeat
+    indicator_code/country_code (already on QueryPlan) or data_snapshot_id
+    (its own top-level field on ESGQueryState) — mirrors the shape of
+    src/tools/worldbank.py's CachedWorldBankData minus those three."""
 
-    # TODO: values, coverage_ratio, first_year, last_year, cache_hit
+    values: dict[str, float | None]  # {"2020": 123.4, "2021": None} — null = missing
+    coverage_ratio: float = Field(ge=0.0, le=1.0)
+    first_year: int | None
+    last_year: int | None
+    cache_hit: bool
 
 
 class AnalysisResult(BaseModel):
