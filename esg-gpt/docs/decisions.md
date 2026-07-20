@@ -67,3 +67,51 @@ contradita) e resolve 100% via o cliente já existente, sem nenhuma
 integração nova.
 **Secções da proposta afetadas:** nenhuma alteração de texto necessária —
 §1 já diz "~60" como aproximação; este ADR só fixa a fonte concreta.
+
+## ADR 6 — Scan Tipo A: sem incompatibilidade geográfica real, Tipo B cobre
+**Data:** 2026-07-20
+**Decisão:** o tipo de clarificação `incompatible` (§5.16) não tem lógica
+própria implementada — casos de indicador/país geograficamente incompatível
+caem no `coverage_ratio=0` já existente (`RawDataBundle`), sem `Compatibi
+lityCheck` a fazer trabalho real. `CompatibilityCheck` fica definido (Fase
+2.1) mas sem regras — só `compatible=True` implícito em todos os casos.
+**Porquê:** piloto de 3 dos 80 indicadores mais suscetíveis a este
+problema (indicadores com semântica geográfica condicionada — "costeiro",
+"marinho"), testados ao vivo contra países sem costa (Bolívia, Chade,
+Mongólia):
+- `EN.CLC.CSTP.ZS` (Coastal protection) → `coverage_ratio=0` limpo (todo
+  `None`) nos 3 países sem costa; valor real (62.68%) confirmado nos
+  Países Baixos — o indicador funciona, só não tem dado onde não se
+  aplica, sem ruído nem valor enganador.
+- `ER.PTD.TOTL.ZS` (áreas protegidas terrestres+marinhas) → tem valor real
+  mesmo na Bolívia (30.9%) — combina as duas componentes, nunca chega a
+  ser um caso de incompatibilidade.
+- `EN.H2O.BDYS.ZS` (qualidade de massas de água) → mesmo padrão do
+  primeiro, `coverage_ratio=0` limpo no Chade.
+Nenhum dos 3 produziu um valor confuso ou enganador que exigisse
+sinalização explícita de "não aplicável" distinta de "sem dados". Não é
+uma auditoria exaustiva dos 80 (o scan é tempo-limitado a ½ dia, §5.16) —
+é amostragem dirigida aos casos mais prováveis de dar problema; se um caso
+real aparecer mais tarde (ex.: durante os evals da Fase 7), reabre-se esta
+decisão.
+**Secções da proposta afetadas:** nenhuma — §5.16 já previa esta saída
+("se o scan... não encontrar casos reais, o coverage_ratio=0 do Tipo B
+cobre-os e a decisão fica documentada").
+
+## ADR 7 — Atualização automática da lista de indicadores, sem revisão manual
+**Data:** 2026-07-20
+**Decisão:** `.github/workflows/indicator-drift.yml` corre mensalmente,
+compara `scripts/esg_indicators.json` com o `source=75` ao vivo, e **aplica
+sozinho** qualquer diferença (acrescenta/remove códigos), fazendo commit
+direto a `main` — sem PR, sem aprovação humana. Abre também uma Issue com o
+relatório do que mudou, mas só como registo, não como pedido de ação.
+Sincronizar a `indicator_catalog` real na VPS (a Action não alcança a BD,
+está atrás do UFW) fica a cargo de um cron job no host que corre
+`git pull` + `seed_indicator_catalog` periodicamente.
+**Porquê:** só é seguro por causa do ADR 6 — sem incompatibilidade
+geográfica real encontrada no piloto, não há julgamento de domínio por
+indicador a saltar; a única coisa que resta é mecânica (sincronizar um
+JSON com uma fonte pública). Se o ADR 6 for reaberto (aparecer um caso
+real de incompatibilidade), este ADR tem de ser reavaliado — passar a
+Issue de volta a "revisão obrigatória antes de aplicar", não commit direto.
+**Secções da proposta afetadas:** nenhuma.

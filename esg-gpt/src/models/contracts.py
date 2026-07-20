@@ -70,7 +70,13 @@ class QueryPlan(BaseModel):
 
 
 class CompatibilityCheck(BaseModel):
-    """Indicator/country applicability check. §5.16 (Fase 2 scan Tipo A)."""
+    """Indicator/country applicability check. §5.16 (Fase 2 scan Tipo A).
+
+    ADR 6 (docs/decisions.md): piloted 3 of the geographically-riskiest
+    indicators, found no real incompatibility case that isn't already
+    covered by coverage_ratio=0 — no rule set behind this model yet, it's
+    wired for the future but callers should expect compatible=True unless
+    that decision gets reopened."""
 
     compatible: bool
     reason: str | None = None
