@@ -15,6 +15,7 @@ from src.models.contracts import (
     CompatibilityCheck,
     QueryPlan,
     RawDataBundle,
+    ResolvedEntity,
     RewrittenQuestion,
     Turn,
 )
@@ -71,26 +72,40 @@ def test_clarification_request_rejects_unknown_type():
         ClarificationRequest(type="not_a_real_type", options=[], trace_id="t")
 
 
-def test_query_plan_score_and_margin():
+def test_query_plan_single_entity():
     plan = QueryPlan(
-        indicator_code="SP.POP.TOTL",
-        country_code="BR",
-        resolution_method="exact",
-        score=1.0,
-        margin=1.0,
+        indicators=[
+            ResolvedEntity(code="SP.POP.TOTL", resolution_method="exact", score=1.0, margin=1.0)
+        ],
+        countries=[ResolvedEntity(code="BR", resolution_method="exact", score=1.0, margin=1.0)],
     )
-    assert plan.resolution_method == "exact"
+    assert plan.indicators[0].resolution_method == "exact"
 
 
-def test_query_plan_rejects_invalid_resolution_method():
+def test_query_plan_multi_entity_comparison():
+    plan = QueryPlan(
+        indicators=[
+            ResolvedEntity(code="EN.ATM.CO2E.PC", resolution_method="exact", score=1.0, margin=1.0)
+        ],
+        countries=[
+            ResolvedEntity(code="BRA", resolution_method="exact", score=1.0, margin=1.0),
+            ResolvedEntity(code="IND", resolution_method="exact", score=1.0, margin=1.0),
+        ],
+    )
+    assert len(plan.countries) == 2
+
+
+def test_query_plan_rejects_empty_indicators():
     with pytest.raises(ValidationError):
         QueryPlan(
-            indicator_code="SP.POP.TOTL",
-            country_code="BR",
-            resolution_method="guess",
-            score=0.9,
-            margin=0.2,
+            indicators=[],
+            countries=[ResolvedEntity(code="BR", resolution_method="exact", score=1.0, margin=1.0)],
         )
+
+
+def test_resolved_entity_rejects_invalid_resolution_method():
+    with pytest.raises(ValidationError):
+        ResolvedEntity(code="SP.POP.TOTL", resolution_method="guess", score=0.9, margin=0.2)
 
 
 def test_compatibility_check_reason_optional():

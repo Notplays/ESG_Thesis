@@ -10,27 +10,30 @@ até essa decisão ser reaberta).
 
 Threshold de score é DIFERENTE por camada (ADR 9, docs/decisions.md):
 0.85 para exact/fuzzy (similaridade de string), 0.5 para semântico
-(similaridade cosseno, escala diferente — verificado ao vivo que 0.85
-nunca é atingido por scores semânticos mesmo em matches claramente
-certos). Margem (0.10) é a mesma nas duas. Ambos os valores são
-provisórios — ADR 9 pede testes mais sérios antes de finalizar.
+(similaridade cosseno, escala diferente). Margem (0.10) é a mesma nas
+duas. Ambos os valores são provisórios.
+
+ADR 12 (docs/decisions.md) — mudança de âmbito: uma pergunta pode referir
+MÚLTIPLAS entidades (ex. "compara o Brasil e a Índia"), não só uma. Cada
+recurso (indicador/país) é resolvido em MENÇÕES (src/tools/resolution.py:
+resolve_*_mentions) — uma pergunta comum tem uma única menção implícita
+(comportamento inalterado); uma pergunta com nomes explícitos e distintos
+tem várias, cada uma resolvida independentemente. QueryPlan.indicators/
+.countries são por isso listas de ResolvedEntity, não campos singulares.
 
 DOIS nós, mesmo motivo que src/agents/contextualizer.py: `run` faz a
 resolução (inclui, no pior caso, uma chamada real a embeddings — Azure
-Foundry); `clarify` faz o(s) interrupt(). Reexecutar `run` a cada retoma
-repetiria essa chamada; reexecutar código dentro de `clarify` é seguro
-DESDE QUE seja barato e determinístico (fuzzy/exact, não semântico) —
-verificado ao vivo para o mecanismo genérico em
-tests/integration/test_checkpointer.py.
-
-Caso raro mas suportado: indicador E país ambíguos ao mesmo tempo. Nesse
-caso `clarify` encadeia um SEGUNDO interrupt() dentro da mesma execução
-(seguro — só há trabalho barato/determinístico entre os dois: fuzzy do
-outro recurso). A única exceção aceite: se o indicador só resolveu via
-semântico E o país também estava ambíguo, `clarify` volta a chamar a
-cascata completa do indicador (incl. semântico) para recuperar o código
-confirmado — repete uma chamada de embeddings (não uma chamada LLM), o
-que é seguro e determinístico, ao contrário do caso do Contextualizador.
+Foundry, só quando há uma ÚNICA menção implícita de indicador sem
+resolução literal); `clarify` faz o(s) interrupt(). `clarify` recalcula
+TODAS as menções do zero em cada execução (incl. retomas) — seguro
+mesmo que, no pior caso, repita uma chamada de embeddings (não LLM,
+determinística, sem custo por re-chamada relevante), ao contrário do
+Contextualizador, onde repetir a chamada LLM seria um problema real de
+custo/não-determinismo. Qualquer número de menções ambíguas (indicador
+e/ou país, uma ou várias de cada) é resolvido por interrupts sequenciais
+dentro da mesma execução de `clarify` — seguro porque o LangGraph faz
+replay do resume já dado a cada índice de chamada, sem repetir a
+interação com o utilizador.
 """
 
 import logging
@@ -47,6 +50,7 @@ from src.models.contracts import (
     ClarificationRequest,
     CompatibilityCheck,
     QueryPlan,
+    ResolvedEntity,
 )
 from src.models.state import ESGQueryState
 from src.tools import qdrant, resolution
@@ -66,28 +70,35 @@ def _indicator_is_confident(matches: list[resolution.ScoredMatch]) -> bool:
     return resolution.is_confident(matches)
 
 
-async def _resolve_indicator_with_semantic_fallback(
-    question: str,
+async def _semantic_fallback(
+    question: str, fuzzy_matches: list[resolution.ScoredMatch]
 ) -> list[resolution.ScoredMatch]:
-    matches = await resolution.resolve_indicator(question, top_k=TOP_K)
-    if resolution.is_confident(matches):
-        return matches
-
     if not question.strip():
         # Regressão (teste manual, ADR 10): a API de embeddings da Azure
         # Foundry rejeita string vazia com 400 Bad Request — nada para
-        # embutir mesmo, não vale a pena tentar. Fica só com o fuzzy (já
-        # não confiante), que leva a clarification normalmente.
-        return matches
+        # embutir mesmo, não vale a pena tentar.
+        return fuzzy_matches
 
     query_vectors = await embed([question])
     semantic_results = await qdrant.search_indicators(query_vectors[0], top_k=TOP_K)
     if not semantic_results:
-        return matches
+        return fuzzy_matches
     return [
         resolution.ScoredMatch(code=code, name=name, score=score, method="semantic")
         for code, name, score in semantic_results
     ]
+
+
+async def _indicator_mentions(question: str) -> list[list[resolution.ScoredMatch]]:
+    """ADR 12 — uma ou mais menções de indicador na pergunta. O fallback
+    semântico só se aplica quando há uma ÚNICA menção implícita (sem
+    resolução literal) e ela não é confiante por exact/fuzzy — com
+    múltiplas menções literais (ex. dois códigos exatos), não faz
+    sentido nem é preciso tentar semântico."""
+    mentions = await resolution.resolve_indicator_mentions(question, top_k=TOP_K)
+    if len(mentions) == 1 and not _indicator_is_confident(mentions[0]):
+        mentions = [await _semantic_fallback(question, mentions[0])]
+    return mentions
 
 
 def _clarification_for(
@@ -104,36 +115,32 @@ def _margin(matches: list[resolution.ScoredMatch]) -> float:
     return matches[0].score - matches[1].score if len(matches) > 1 else 1.0
 
 
-def _plan_from(
-    indicator: resolution.ScoredMatch,
-    indicator_matches: list[resolution.ScoredMatch],
-    country: resolution.ScoredMatch,
-) -> QueryPlan:
-    return QueryPlan(
-        indicator_code=indicator.code,
-        country_code=country.code,
-        resolution_method=indicator.method,
-        score=indicator.score,
-        margin=_margin(indicator_matches),
+def _to_resolved_entity(mention: list[resolution.ScoredMatch]) -> ResolvedEntity:
+    best = mention[0]
+    return ResolvedEntity(
+        code=best.code, resolution_method=best.method, score=best.score, margin=_margin(mention)
     )
 
 
 async def run(state: ESGQueryState) -> ESGQueryState:
     question = state["rewritten"].standalone_question
 
-    indicator_matches = await _resolve_indicator_with_semantic_fallback(question)
-    if not _indicator_is_confident(indicator_matches):
-        clarification = _clarification_for(
-            "indicator_ambiguous", indicator_matches, state["trace_id"]
-        )
-        return {**state, "clarification": clarification, "awaiting_clarification": True}
+    indicator_mentions = await _indicator_mentions(question)
+    for mention in indicator_mentions:
+        if not _indicator_is_confident(mention):
+            clarification = _clarification_for("indicator_ambiguous", mention, state["trace_id"])
+            return {**state, "clarification": clarification, "awaiting_clarification": True}
 
-    country_matches = resolution.resolve_country(question, top_k=TOP_K)
-    if not resolution.is_confident(country_matches):
-        clarification = _clarification_for("country_ambiguous", country_matches, state["trace_id"])
-        return {**state, "clarification": clarification, "awaiting_clarification": True}
+    country_mentions = resolution.resolve_country_mentions(question, top_k=TOP_K)
+    for mention in country_mentions:
+        if not resolution.is_confident(mention):
+            clarification = _clarification_for("country_ambiguous", mention, state["trace_id"])
+            return {**state, "clarification": clarification, "awaiting_clarification": True}
 
-    plan = _plan_from(indicator_matches[0], indicator_matches, country_matches[0])
+    plan = QueryPlan(
+        indicators=[_to_resolved_entity(m) for m in indicator_mentions],
+        countries=[_to_resolved_entity(m) for m in country_mentions],
+    )
     return {
         **state,
         "query_plan": plan,
@@ -144,7 +151,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
 
 
 async def _ask_and_resolve(
-    clarification: ClarificationRequest, trace_id: str, thread_id: str
+    clarification: ClarificationRequest, trace_id: str, thread_id: str, *, method: str
 ) -> resolution.ScoredMatch:
     await record_clarification_offered(trace_id, thread_id, clarification)
     resumed_value = interrupt(clarification.model_dump())
@@ -153,55 +160,50 @@ async def _ask_and_resolve(
     await record_clarification_chosen(trace_id, thread_id, resumed_value)
 
     chosen = next(opt for opt in clarification.options if opt.value == resumed_value)
-    method = "semantic" if clarification.type == "indicator_ambiguous" else "fuzzy"
     return resolution.ScoredMatch(code=chosen.value, name=chosen.label, score=1.0, method=method)
+
+
+async def _resolve_all_mentions(
+    kind: str,
+    mentions: list[list[resolution.ScoredMatch]],
+    trace_id: str,
+    thread_id: str,
+) -> list[ResolvedEntity]:
+    is_confident_fn = (
+        _indicator_is_confident if kind == "indicator_ambiguous" else resolution.is_confident
+    )
+    resolved = []
+    for mention in mentions:
+        if is_confident_fn(mention):
+            resolved.append(_to_resolved_entity(mention))
+        else:
+            clarification = _clarification_for(kind, mention, trace_id)
+            match = await _ask_and_resolve(
+                clarification, trace_id, thread_id, method=mention[0].method
+            )
+            resolved.append(_to_resolved_entity([match]))
+    return resolved
 
 
 async def clarify(state: ESGQueryState) -> ESGQueryState:
     """Só alcançado (edge condicional em graph.py) quando run() deixou
-    awaiting_clarification=True."""
-    clarification = state["clarification"]
-    if clarification is None:
-        raise ValueError("clarify called before run() populated state['clarification']")
-
+    awaiting_clarification=True. Recalcula todas as menções do zero (ver
+    docstring do módulo) e resolve as que ainda estiverem ambíguas com o
+    seu próprio interrupt(), uma de cada vez."""
     question = state["rewritten"].standalone_question
     trace_id, thread_id = state["trace_id"], state["thread_id"]
 
-    if clarification.type == "indicator_ambiguous":
-        indicator = await _ask_and_resolve(clarification, trace_id, thread_id)
+    indicator_mentions = await _indicator_mentions(question)
+    resolved_indicators = await _resolve_all_mentions(
+        "indicator_ambiguous", indicator_mentions, trace_id, thread_id
+    )
 
-        country_matches = resolution.resolve_country(question, top_k=TOP_K)
-        if resolution.is_confident(country_matches):
-            country = country_matches[0]
-        else:
-            country_clarification = _clarification_for(
-                "country_ambiguous", country_matches, trace_id
-            )
-            country = await _ask_and_resolve(country_clarification, trace_id, thread_id)
+    country_mentions = resolution.resolve_country_mentions(question, top_k=TOP_K)
+    resolved_countries = await _resolve_all_mentions(
+        "country_ambiguous", country_mentions, trace_id, thread_id
+    )
 
-        plan = QueryPlan(
-            indicator_code=indicator.code,
-            country_code=country.code,
-            resolution_method="semantic",
-            score=1.0,
-            margin=1.0,
-        )
-    else:  # country_ambiguous
-        country = await _ask_and_resolve(clarification, trace_id, thread_id)
-
-        # barato e determinístico se resolver por exact/fuzzy; se precisar
-        # de semântico, repete uma chamada de embeddings (não LLM) — seguro.
-        indicator_matches = await _resolve_indicator_with_semantic_fallback(question)
-        indicator = indicator_matches[0]
-
-        plan = QueryPlan(
-            indicator_code=indicator.code,
-            country_code=country.code,
-            resolution_method=indicator.method,
-            score=indicator.score,
-            margin=_margin(indicator_matches),
-        )
-
+    plan = QueryPlan(indicators=resolved_indicators, countries=resolved_countries)
     return {
         **state,
         "query_plan": plan,

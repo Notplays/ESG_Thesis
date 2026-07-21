@@ -12,7 +12,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from src.tools import resolution
-from src.tools.resolution import ScoredMatch, is_confident, resolve_country, resolve_indicator
+from src.tools.resolution import (
+    ScoredMatch,
+    is_confident,
+    resolve_country,
+    resolve_country_mentions,
+    resolve_indicator,
+    resolve_indicator_mentions,
+)
 
 
 class _FakeSessionCM:
@@ -261,3 +268,141 @@ def test_is_confident_clear_winner():
         ScoredMatch(code="Y", name="y", score=0.5, method="fuzzy"),
     ]
     assert is_confident(matches) is True
+
+
+# --- ADR 12: múltiplas entidades por pergunta ---
+
+
+def test_resolve_country_mentions_detects_two_distinct_entities(
+    tmp_path, monkeypatch, _fake_countries
+):
+    """ "Brasil" e "Índia" batem certo por palavras DISJUNTAS -> duas
+    menções distintas, cada uma resolvida sem ambiguidade nenhuma."""
+    countries = dict(_fake_countries)
+    countries["BRA"] = {"name": "Brazil", "iso2": "BR", "name_pt": "Brasil"}
+    countries["IND"] = {"name": "India", "iso2": "IN", "name_pt": "Índia"}
+    _patch_countries_file(tmp_path, countries, monkeypatch)
+
+    mentions = resolve_country_mentions("Compara o Brasil e a Índia em 2021.")
+
+    assert len(mentions) == 2
+    resolved_codes = {mention[0].code for mention in mentions}
+    assert resolved_codes == {"BRA", "IND"}
+    for mention in mentions:
+        assert len(mention) == 1
+        assert mention[0].method == "exact"
+        assert is_confident(mention) is True
+
+
+def test_resolve_country_mentions_congo_stays_a_single_ambiguous_mention(
+    tmp_path, monkeypatch, _fake_countries
+):
+    """ "Congo" bate certo pela MESMA palavra em dois países -> continua
+    UMA menção ambígua (não duas entidades distintas)."""
+    _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
+
+    mentions = resolve_country_mentions("Qual é o valor para o Congo?")
+
+    assert len(mentions) == 1
+    assert {m.code for m in mentions[0]} == {"COD", "COG"}
+    assert is_confident(mentions[0]) is False
+
+
+def test_resolve_country_mentions_single_entity_stays_one_confident_mention(
+    tmp_path, monkeypatch, _fake_countries
+):
+    _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
+
+    mentions = resolve_country_mentions("Qual foi a emissão de CO2 per capita de Portugal em 2021?")
+
+    assert len(mentions) == 1
+    assert mentions[0][0].code == "PRT"
+    assert is_confident(mentions[0]) is True
+
+
+def test_resolve_country_mentions_no_literal_hits_falls_back_to_single_fuzzy_mention(
+    tmp_path, monkeypatch, _fake_countries
+):
+    _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
+
+    mentions = resolve_country_mentions("quanto emite o país mais poluente da região")
+
+    assert len(mentions) == 1
+    assert len(mentions[0]) > 1  # top_k normal, não um grupo literal
+
+
+@pytest.mark.asyncio
+async def test_resolve_indicator_mentions_detects_two_exact_codes():
+    rows = [
+        _FakeIndicatorRow("SP.DYN.LE00.IN", "Life expectancy at birth, total (years)"),
+        _FakeIndicatorRow("SI.POV.GINI", "Gini index"),
+    ]
+    session = MagicMock()
+    session.scalars = AsyncMock(return_value=MagicMock(all=lambda: rows))
+
+    with patch.object(
+        resolution, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+    ):
+        mentions = await resolve_indicator_mentions(
+            "Quero SP.DYN.LE00.IN e SI.POV.GINI para o Brasil"
+        )
+
+    assert len(mentions) == 2
+    resolved_codes = {mention[0].code for mention in mentions}
+    assert resolved_codes == {"SP.DYN.LE00.IN", "SI.POV.GINI"}
+    for mention in mentions:
+        assert mention[0].method == "exact"
+
+
+@pytest.mark.asyncio
+async def test_resolve_indicator_mentions_single_code_stays_one_mention():
+    rows = [_FakeIndicatorRow("AG.LND.PFLS.HA", "Primary Forest Loss")]
+    session = MagicMock()
+    session.scalars = AsyncMock(return_value=MagicMock(all=lambda: rows))
+
+    with patch.object(
+        resolution, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+    ):
+        mentions = await resolve_indicator_mentions("AG.LND.PFLS.HA")
+
+    assert len(mentions) == 1
+    assert mentions[0] == [
+        ScoredMatch(code="AG.LND.PFLS.HA", name="Primary Forest Loss", score=1.0, method="exact")
+    ]
+
+
+def test_resolve_country_mentions_typo_alongside_a_literal_hit_is_not_dropped(
+    tmp_path, monkeypatch, _fake_countries
+):
+    """Regressão (ADR 13, docs/decisions.md): verificado ao vivo que
+    "Brasil e Portgal" só devolvia o Brasil — o "Portgal" (typo de
+    Portugal) desaparecia silenciosamente porque, havendo pelo menos um
+    hit literal (Brasil), o código deixava de tentar fuzzy para o resto
+    da query. Corrigido: depois dos clusters literais, corre fuzzy sobre
+    os candidatos ainda não capturados; se sobrar do threshold normal,
+    entra como mais uma menção."""
+    countries = dict(_fake_countries)
+    countries["BRA"] = {"name": "Brazil", "iso2": "BR", "name_pt": "Brasil"}
+    _patch_countries_file(tmp_path, countries, monkeypatch)
+
+    mentions = resolution.resolve_country_mentions("SI.POV.GINI para o Brasil e a Portgal.")
+
+    assert len(mentions) == 2
+    resolved_codes = {mention[0].code for mention in mentions if is_confident(mention)}
+    assert resolved_codes == {"BRA", "PRT"}
+
+
+def test_resolve_country_mentions_no_confident_leftover_stays_single_mention(
+    tmp_path, monkeypatch, _fake_countries
+):
+    """Um hit literal (Portugal) + resto da query sem nenhum candidato
+    fuzzy confiante entre os restantes (Congo/Alemanha/Itália) -> não
+    inventa uma segunda menção só porque sobrou texto."""
+    _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
+
+    mentions = resolution.resolve_country_mentions(
+        "Portugal e mais qualquer coisa aleatória sem nenhum país lá dentro"
+    )
+
+    assert len(mentions) == 1
+    assert mentions[0][0].code == "PRT"

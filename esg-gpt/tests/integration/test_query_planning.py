@@ -85,9 +85,31 @@ async def test_confident_query_resolves_without_clarification():
         result = await graph.ainvoke(_base_state(thread_id, question), config=config)
 
         assert "__interrupt__" not in result
-        assert result["query_plan"].indicator_code == "EN.ATM.CO2E.PC"
-        assert result["query_plan"].country_code == "PRT"
+        assert result["query_plan"].indicators[0].code == "EN.ATM.CO2E.PC"
+        assert result["query_plan"].countries[0].code == "PRT"
         assert result["compatibility_check"].compatible is True
+    finally:
+        await checkpointer.adelete_thread(thread_id)
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_multi_country_question_resolves_both_without_clarification():
+    """ADR 12 — mudança de âmbito: "Brasil e Índia" bate certo por
+    palavras disjuntas -> duas menções distintas, ambas resolvidas, sem
+    clarificação nenhuma."""
+    checkpointer = await get_checkpointer()
+    graph = _build_graph(checkpointer)
+    thread_id = f"test-qp-multi-{uuid.uuid4()}"
+    config = {"configurable": {"thread_id": thread_id}}
+
+    try:
+        question = "Compara as emissões de CO2 per capita entre o Brasil e a Índia em 2021."
+        result = await graph.ainvoke(_base_state(thread_id, question), config=config)
+
+        assert "__interrupt__" not in result
+        assert {e.code for e in result["query_plan"].countries} == {"BRA", "IND"}
+        assert result["query_plan"].indicators[0].code == "EN.ATM.CO2E.PC"
     finally:
         await checkpointer.adelete_thread(thread_id)
 
@@ -112,8 +134,8 @@ async def test_ambiguous_country_offers_real_congo_candidates_and_resolves_on_re
 
         result = await graph.ainvoke(Command(resume="COD"), config=config)
 
-        assert result["query_plan"].indicator_code == "EN.ATM.CO2E.PC"
-        assert result["query_plan"].country_code == "COD"
+        assert result["query_plan"].indicators[0].code == "EN.ATM.CO2E.PC"
+        assert result["query_plan"].countries[0].code == "COD"
         assert result["awaiting_clarification"] is False
     finally:
         await checkpointer.adelete_thread(thread_id)
@@ -147,8 +169,8 @@ async def test_double_ambiguity_chains_two_interrupts_in_one_clarify_call():
         assert {"COD", "COG"} <= offered
 
         final = await graph.ainvoke(Command(resume="COG"), config=config)
-        assert final["query_plan"].indicator_code == first_choice
-        assert final["query_plan"].country_code == "COG"
+        assert final["query_plan"].indicators[0].code == first_choice
+        assert final["query_plan"].countries[0].code == "COG"
         assert final["awaiting_clarification"] is False
     finally:
         await checkpointer.adelete_thread(thread_id)

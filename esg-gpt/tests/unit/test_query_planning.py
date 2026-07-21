@@ -3,13 +3,15 @@ IMPLEMENTATION_PLAN.md).
 
 Only `run()` is covered here — `clarify()` calls interrupt(), which needs
 a real compiled graph + checkpointer to mean anything; that round trip
-(single and chained double clarification) is covered in
+(single, chained, and multi-entity clarification) is covered in
 tests/integration/test_query_planning.py, mirroring the split already
 used for src/agents/contextualizer.py.
 
 Patches src.tools.resolution/embeddings/qdrant at their source (module-
 qualified access, same convention as tests/fixtures/llm_mock.py) — no
-real Postgres/Qdrant/Azure Foundry needed for this suite.
+real Postgres/Qdrant/Azure Foundry needed for this suite. Mocks return
+MENTIONS (list[list[ScoredMatch]]) — ADR 12, mudança de âmbito para
+suportar múltiplas entidades por pergunta.
 """
 
 from unittest.mock import AsyncMock, patch
@@ -17,7 +19,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from src.agents import query_planning
-from src.models.contracts import RewrittenQuestion
+from src.models.contracts import ResolvedEntity, RewrittenQuestion
 from src.tools.resolution import ScoredMatch
 
 
@@ -57,38 +59,49 @@ def _base_state(question: str, **overrides) -> dict:
 
 
 @pytest.mark.asyncio
-async def test_run_resolves_confidently_via_fuzzy_only():
-    indicator_matches = [
-        ScoredMatch(code="EN.ATM.CO2E.PC", name="CO2 emissions", score=1.0, method="exact")
+async def test_run_resolves_single_entity_confidently_via_exact():
+    indicator_mentions = [
+        [ScoredMatch(code="EN.ATM.CO2E.PC", name="CO2 emissions", score=1.0, method="exact")]
     ]
-    country_matches = [ScoredMatch(code="PRT", name="Portugal", score=1.0, method="exact")]
+    country_mentions = [[ScoredMatch(code="PRT", name="Portugal", score=1.0, method="exact")]]
 
     with (
-        patch("src.tools.resolution.resolve_indicator", AsyncMock(return_value=indicator_matches)),
-        patch("src.tools.resolution.resolve_country", return_value=country_matches),
+        patch(
+            "src.tools.resolution.resolve_indicator_mentions",
+            AsyncMock(return_value=indicator_mentions),
+        ),
+        patch("src.tools.resolution.resolve_country_mentions", return_value=country_mentions),
         patch("src.tools.embeddings.embed", AsyncMock()) as mock_embed,
     ):
         result = await query_planning.run(_base_state("CO2 emissions Portugal"))
 
     mock_embed.assert_not_awaited()  # não precisou do fallback semântico
-    assert result["query_plan"].indicator_code == "EN.ATM.CO2E.PC"
-    assert result["query_plan"].country_code == "PRT"
-    assert result["query_plan"].resolution_method == "exact"
+    assert result["query_plan"].indicators == [
+        ResolvedEntity(code="EN.ATM.CO2E.PC", resolution_method="exact", score=1.0, margin=1.0)
+    ]
+    assert result["query_plan"].countries == [
+        ResolvedEntity(code="PRT", resolution_method="exact", score=1.0, margin=1.0)
+    ]
     assert result["awaiting_clarification"] is False
     assert result["compatibility_check"].compatible is True
 
 
 @pytest.mark.asyncio
-async def test_run_falls_back_to_semantic_when_fuzzy_not_confident():
+async def test_run_falls_back_to_semantic_for_single_ambiguous_mention():
     ambiguous_fuzzy = [
-        ScoredMatch(code="A.1", name="Something", score=0.3, method="fuzzy"),
-        ScoredMatch(code="A.2", name="Other", score=0.29, method="fuzzy"),
+        [
+            ScoredMatch(code="A.1", name="Something", score=0.3, method="fuzzy"),
+            ScoredMatch(code="A.2", name="Other", score=0.29, method="fuzzy"),
+        ]
     ]
-    country_matches = [ScoredMatch(code="PRT", name="Portugal", score=1.0, method="exact")]
+    country_mentions = [[ScoredMatch(code="PRT", name="Portugal", score=1.0, method="exact")]]
 
     with (
-        patch("src.tools.resolution.resolve_indicator", AsyncMock(return_value=ambiguous_fuzzy)),
-        patch("src.tools.resolution.resolve_country", return_value=country_matches),
+        patch(
+            "src.tools.resolution.resolve_indicator_mentions",
+            AsyncMock(return_value=ambiguous_fuzzy),
+        ),
+        patch("src.tools.resolution.resolve_country_mentions", return_value=country_mentions),
         patch("src.tools.embeddings.embed", AsyncMock(return_value=[[0.1, 0.2]])),
         patch(
             "src.tools.qdrant.search_indicators",
@@ -102,24 +115,27 @@ async def test_run_falls_back_to_semantic_when_fuzzy_not_confident():
     ):
         result = await query_planning.run(_base_state("quanto CO2 emite Portugal"))
 
-    assert result["query_plan"].indicator_code == "EN.ATM.CO2E.PC"
-    assert result["query_plan"].resolution_method == "semantic"
+    assert result["query_plan"].indicators[0].code == "EN.ATM.CO2E.PC"
+    assert result["query_plan"].indicators[0].resolution_method == "semantic"
     assert result["awaiting_clarification"] is False
 
 
 @pytest.mark.asyncio
 async def test_run_offers_indicator_clarification_when_still_not_confident():
-    ambiguous_fuzzy = [ScoredMatch(code="A.1", name="Something", score=0.3, method="fuzzy")]
+    ambiguous_fuzzy = [[ScoredMatch(code="A.1", name="Something", score=0.3, method="fuzzy")]]
     ambiguous_semantic = [
         ("A.1", "Something", 0.4),
         ("A.2", "Other", 0.38),
     ]
 
     with (
-        patch("src.tools.resolution.resolve_indicator", AsyncMock(return_value=ambiguous_fuzzy)),
+        patch(
+            "src.tools.resolution.resolve_indicator_mentions",
+            AsyncMock(return_value=ambiguous_fuzzy),
+        ),
         patch("src.tools.embeddings.embed", AsyncMock(return_value=[[0.1, 0.2]])),
         patch("src.tools.qdrant.search_indicators", AsyncMock(return_value=ambiguous_semantic)),
-        patch("src.tools.resolution.resolve_country") as mock_country,
+        patch("src.tools.resolution.resolve_country_mentions") as mock_country,
     ):
         result = await query_planning.run(_base_state("pergunta vaga"))
 
@@ -136,10 +152,13 @@ async def test_run_does_not_call_embeddings_api_on_empty_question():
     Foundry rejeita string vazia com 400 Bad Request. Não há nada para
     embutir mesmo — skip do fallback semântico, cai para clarificação via
     fuzzy (não confiante) sem crash."""
-    ambiguous_fuzzy = [ScoredMatch(code="A.1", name="Something", score=0.1, method="fuzzy")]
+    ambiguous_fuzzy = [[ScoredMatch(code="A.1", name="Something", score=0.1, method="fuzzy")]]
 
     with (
-        patch("src.tools.resolution.resolve_indicator", AsyncMock(return_value=ambiguous_fuzzy)),
+        patch(
+            "src.tools.resolution.resolve_indicator_mentions",
+            AsyncMock(return_value=ambiguous_fuzzy),
+        ),
         patch("src.tools.embeddings.embed", AsyncMock()) as mock_embed,
     ):
         result = await query_planning.run(_base_state(""))
@@ -150,17 +169,22 @@ async def test_run_does_not_call_embeddings_api_on_empty_question():
 
 @pytest.mark.asyncio
 async def test_run_offers_country_clarification_when_indicator_confident_but_country_not():
-    indicator_matches = [
-        ScoredMatch(code="EN.ATM.CO2E.PC", name="CO2 emissions", score=1.0, method="exact")
+    indicator_mentions = [
+        [ScoredMatch(code="EN.ATM.CO2E.PC", name="CO2 emissions", score=1.0, method="exact")]
     ]
     ambiguous_country = [
-        ScoredMatch(code="COD", name="Congo, Dem. Rep.", score=1.0, method="fuzzy"),
-        ScoredMatch(code="COG", name="Congo, Rep.", score=1.0, method="fuzzy"),
+        [
+            ScoredMatch(code="COD", name="Congo, Dem. Rep.", score=1.0, method="fuzzy"),
+            ScoredMatch(code="COG", name="Congo, Rep.", score=1.0, method="fuzzy"),
+        ]
     ]
 
     with (
-        patch("src.tools.resolution.resolve_indicator", AsyncMock(return_value=indicator_matches)),
-        patch("src.tools.resolution.resolve_country", return_value=ambiguous_country),
+        patch(
+            "src.tools.resolution.resolve_indicator_mentions",
+            AsyncMock(return_value=indicator_mentions),
+        ),
+        patch("src.tools.resolution.resolve_country_mentions", return_value=ambiguous_country),
     ):
         result = await query_planning.run(_base_state("CO2 do Congo"))
 
@@ -168,3 +192,80 @@ async def test_run_offers_country_clarification_when_indicator_confident_but_cou
     assert result["awaiting_clarification"] is True
     assert result["clarification"].type == "country_ambiguous"
     assert {opt.value for opt in result["clarification"].options} == {"COD", "COG"}
+
+
+# --- ADR 12: múltiplas entidades por pergunta ---
+
+
+@pytest.mark.asyncio
+async def test_run_resolves_two_confident_country_mentions_without_clarification():
+    indicator_mentions = [
+        [ScoredMatch(code="EN.ATM.CO2E.PC", name="CO2 emissions", score=1.0, method="exact")]
+    ]
+    country_mentions = [
+        [ScoredMatch(code="BRA", name="Brazil", score=1.0, method="exact")],
+        [ScoredMatch(code="IND", name="India", score=1.0, method="exact")],
+    ]
+
+    with (
+        patch(
+            "src.tools.resolution.resolve_indicator_mentions",
+            AsyncMock(return_value=indicator_mentions),
+        ),
+        patch("src.tools.resolution.resolve_country_mentions", return_value=country_mentions),
+    ):
+        result = await query_planning.run(_base_state("Compara o Brasil e a Índia"))
+
+    assert result["awaiting_clarification"] is False
+    assert {e.code for e in result["query_plan"].countries} == {"BRA", "IND"}
+
+
+@pytest.mark.asyncio
+async def test_run_offers_clarification_for_the_ambiguous_mention_among_several():
+    """Duas menções de país: a 1ª (Brasil) já é confiante, a 2ª (Congo)
+    não é — run() deve parar exatamente nesta, não na primeira."""
+    indicator_mentions = [
+        [ScoredMatch(code="EN.ATM.CO2E.PC", name="CO2 emissions", score=1.0, method="exact")]
+    ]
+    country_mentions = [
+        [ScoredMatch(code="BRA", name="Brazil", score=1.0, method="exact")],
+        [
+            ScoredMatch(code="COD", name="Congo, Dem. Rep.", score=1.0, method="fuzzy"),
+            ScoredMatch(code="COG", name="Congo, Rep.", score=1.0, method="fuzzy"),
+        ],
+    ]
+
+    with (
+        patch(
+            "src.tools.resolution.resolve_indicator_mentions",
+            AsyncMock(return_value=indicator_mentions),
+        ),
+        patch("src.tools.resolution.resolve_country_mentions", return_value=country_mentions),
+    ):
+        result = await query_planning.run(_base_state("Brasil e Congo"))
+
+    assert result["awaiting_clarification"] is True
+    assert {opt.value for opt in result["clarification"].options} == {"COD", "COG"}
+
+
+@pytest.mark.asyncio
+async def test_run_resolves_two_confident_indicator_mentions_without_clarification():
+    indicator_mentions = [
+        [ScoredMatch(code="SP.DYN.LE00.IN", name="Life expectancy", score=1.0, method="exact")],
+        [ScoredMatch(code="SI.POV.GINI", name="Gini index", score=1.0, method="exact")],
+    ]
+    country_mentions = [[ScoredMatch(code="BRA", name="Brazil", score=1.0, method="exact")]]
+
+    with (
+        patch(
+            "src.tools.resolution.resolve_indicator_mentions",
+            AsyncMock(return_value=indicator_mentions),
+        ),
+        patch("src.tools.resolution.resolve_country_mentions", return_value=country_mentions),
+        patch("src.tools.embeddings.embed", AsyncMock()) as mock_embed,
+    ):
+        result = await query_planning.run(_base_state("SP.DYN.LE00.IN e SI.POV.GINI no Brasil"))
+
+    mock_embed.assert_not_awaited()  # múltiplas menções literais -> nunca tenta semântico
+    assert result["awaiting_clarification"] is False
+    assert {e.code for e in result["query_plan"].indicators} == {"SP.DYN.LE00.IN", "SI.POV.GINI"}

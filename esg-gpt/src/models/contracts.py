@@ -58,16 +58,32 @@ class ClarificationRequest(BaseModel):
     trace_id: str
 
 
-class QueryPlan(BaseModel):
-    """Output of the hybrid resolution cascade. §5.16, §6.2. score/margin
-    thresholds (0.85/0.10) are provisional per the proposal — enforced by
-    the resolution agent, not validated here."""
+class ResolvedEntity(BaseModel):
+    """Um indicador ou país resolvido pela cascata híbrida, com a
+    proveniência da própria resolução (ADR 12, docs/decisions.md —
+    mudança de âmbito para suportar múltiplas entidades por pergunta,
+    ex. "CO2 do Brasil e da Índia"). Cada entidade tem a sua própria
+    linhagem porque, numa comparação, uma pode ter resolvido por exact e
+    outra por semântico/clarificação — não faz sentido um score/margin
+    únicos para o QueryPlan inteiro."""
 
-    indicator_code: str
-    country_code: str
+    code: str
     resolution_method: Literal["exact", "fuzzy", "semantic"]
     score: float = Field(ge=0.0, le=1.0)
     margin: float
+
+
+class QueryPlan(BaseModel):
+    """Output of the hybrid resolution cascade. §5.16, §6.2. Listas, não
+    campos singulares — ADR 12: uma pergunta pode legitimamente referir
+    mais do que um indicador e/ou país (comparação entre entidades), não
+    só múltiplos anos de uma mesma entidade (isso já era coberto por
+    RawDataBundle.values ser um dict por ano). thresholds (0.85/0.10 ou
+    0.5/0.10 para semântico) são provisórios per proposta — enforced pelo
+    agente de resolução, não validados aqui."""
+
+    indicators: list[ResolvedEntity] = Field(min_length=1)
+    countries: list[ResolvedEntity] = Field(min_length=1)
 
 
 class CompatibilityCheck(BaseModel):

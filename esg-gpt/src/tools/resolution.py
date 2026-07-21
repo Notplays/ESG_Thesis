@@ -67,6 +67,17 @@ problemas adicionais, ambos corrigidos aqui:
    letras (esses sim colidem com palavras comuns) — por isso só
    indicadores ganham deteção de código como substring literal, não
    países.
+
+ADR 12 (docs/decisions.md) — suporte a MÚLTIPLAS entidades por pergunta
+(ex.: "compara o Brasil e a Índia"): as funções `resolve_*_mentions`
+agrupam os hits literais (substring) por PALAVRAS PARTILHADAS — dois
+candidatos que batem certo pela MESMA palavra competem pela mesma menção
+(ex.: "Congo" -> COD e COG, ambíguo, pergunta ao utilizador); candidatos
+que batem certo por palavras DISJUNTAS são menções distintas explícitas
+(ex.: "Brasil" -> BRA, "Índia" -> IND, ambos resolvidos, sem pergunta
+nenhuma). As funções `resolve_indicator`/`resolve_country` originais
+ficam inalteradas (uma menção implícita só) — usadas onde só interessa
+"qual é o melhor candidato", não deteção de múltiplas entidades.
 """
 
 import json
@@ -161,17 +172,6 @@ def _rank(
     return scored[:top_k]
 
 
-def _code_substring_match(query: str, codes: dict[str, str]) -> ScoredMatch | None:
-    """Código de indicador (formato distintivo, maiúsculas+pontos) como
-    substring literal da query — seguro porque é improvável aparecer por
-    coincidência, ao contrário de códigos de país de 3 letras."""
-    query_upper = query.upper()
-    for code, name in codes.items():
-        if code.upper() in query_upper:
-            return ScoredMatch(code=code, name=name, score=1.0, method="exact")
-    return None
-
-
 async def resolve_indicator(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
     session_factory = get_session_factory()
     async with session_factory() as session:
@@ -180,9 +180,9 @@ async def resolve_indicator(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
     exact_aliases = {code.upper(): (code, name) for code, name in names.items()}
     exact_aliases.update({name.upper(): (code, name) for code, name in names.items()})
 
-    code_hit = _code_substring_match(query, names)
-    if code_hit is not None:
-        return [code_hit]
+    code_hits = _code_substring_matches(query, names)
+    if code_hits:
+        return [code_hits[0]]
 
     variants_by_code = {code: [name] for code, name in names.items()}
     return _rank(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)
@@ -191,6 +191,139 @@ async def resolve_indicator(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
 def resolve_country(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
     exact_aliases, variants_by_code = _load_countries()
     return _rank(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)
+
+
+def _code_substring_matches(query: str, codes: dict[str, str]) -> list[ScoredMatch]:
+    query_upper = query.upper()
+    return [
+        ScoredMatch(code=code, name=name, score=1.0, method="exact")
+        for code, name in codes.items()
+        if code.upper() in query_upper
+    ]
+
+
+def _literal_hit_words(
+    query_lower: str, variants_by_code: dict[str, list[str]]
+) -> dict[str, set[str]]:
+    """code -> conjunto de palavras significativas que bateram certo (da
+    primeira variante do nome que bater certo por inteiro)."""
+    hits: dict[str, set[str]] = {}
+    for code, variants in variants_by_code.items():
+        for variant in variants:
+            words = set(_significant_words(variant))
+            if words and all(re.search(rf"\b{re.escape(w)}\b", query_lower) for w in words):
+                hits[code] = words
+                break
+    return hits
+
+
+def _cluster_by_shared_words(hits: dict[str, set[str]]) -> list[list[str]]:
+    """Union-find: códigos que partilham >=1 palavra ficam no mesmo grupo
+    (competem pela mesma menção, ex. Congo); grupos disjuntos = menções
+    distintas explícitas na query (ex. Brasil e Índia)."""
+    parent = {code: code for code in hits}
+
+    def find(x: str) -> str:
+        while parent[x] != x:
+            x = parent[x]
+        return x
+
+    def union(a: str, b: str) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[ra] = rb
+
+    codes = list(hits)
+    for i, code_a in enumerate(codes):
+        for code_b in codes[i + 1 :]:
+            if hits[code_a] & hits[code_b]:
+                union(code_a, code_b)
+
+    groups: dict[str, list[str]] = {}
+    for code in codes:
+        groups.setdefault(find(code), []).append(code)
+    return list(groups.values())
+
+
+def _detect_mentions(
+    query: str,
+    variants_by_code: dict[str, list[str]],
+    *,
+    exact_aliases: dict[str, tuple[str, str]],
+    top_k: int,
+) -> list[list[ScoredMatch]]:
+    """Deteta uma ou mais MENÇÕES distintas na query (ADR 12). Sem hits
+    literais, devolve uma única menção implícita via fuzzy (comportamento
+    de _rank, inalterado). Grupo de 1 candidato = menção resolvida
+    explicitamente (method="exact", sem ambiguidade); grupo de >1 =
+    ambiguidade genuína dentro dessa menção (method="fuzzy", score 1.0
+    empatado — is_confident() já trata isto corretamente via margem).
+
+    ADR 13 (docs/decisions.md): uma entidade escrita incorretamente ao
+    lado de outra que bate certo literalmente não pode desaparecer
+    silenciosamente — verificado ao vivo que "Brasil e Portgal" só
+    devolvia o Brasil, o "Portgal" (typo de Portugal) ficava de fora sem
+    qualquer sinal. Depois de resolver os hits literais, corre-se fuzzy
+    normal sobre os candidatos AINDA não capturados; se o melhor sobrar
+    do threshold/margem normais, entra como mais uma menção confiante."""
+    normalized_query = query.strip().upper()
+    hit = exact_aliases.get(normalized_query)
+    if hit is not None:
+        code, name = hit
+        return [[ScoredMatch(code=code, name=name, score=1.0, method="exact")]]
+
+    query_lower = query.lower()
+    literal_hits = _literal_hit_words(query_lower, variants_by_code)
+
+    if not literal_hits:
+        return [_rank(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)]
+
+    mentions = []
+    for group_codes in _cluster_by_shared_words(literal_hits):
+        method = "exact" if len(group_codes) == 1 else "fuzzy"
+        candidates = sorted(
+            (
+                ScoredMatch(code=code, name=variants_by_code[code][0], score=1.0, method=method)
+                for code in group_codes
+            ),
+            key=lambda m: m.code,
+        )
+        mentions.append(candidates)
+
+    remaining = {
+        code: variants for code, variants in variants_by_code.items() if code not in literal_hits
+    }
+    if remaining:
+        fuzzy_leftover = _rank(query, remaining, exact_aliases={}, top_k=top_k)
+        if is_confident(fuzzy_leftover):
+            mentions.append(fuzzy_leftover)
+
+    return mentions
+
+
+async def resolve_indicator_mentions(query: str, *, top_k: int = 3) -> list[list[ScoredMatch]]:
+    """Como resolve_indicator, mas deteta múltiplas menções (ADR 12) —
+    ex. dois códigos de indicador na mesma pergunta."""
+    session_factory = get_session_factory()
+    async with session_factory() as session:
+        rows = (await session.scalars(select(IndicatorCatalog))).all()
+    names = {row.indicator_code: row.name for row in rows}
+    exact_aliases = {code.upper(): (code, name) for code, name in names.items()}
+    exact_aliases.update({name.upper(): (code, name) for code, name in names.items()})
+
+    code_hits = _code_substring_matches(query, names)
+    if code_hits:
+        return [[hit] for hit in code_hits]
+
+    variants_by_code = {code: [name] for code, name in names.items()}
+    return _detect_mentions(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)
+
+
+def resolve_country_mentions(query: str, *, top_k: int = 3) -> list[list[ScoredMatch]]:
+    """Como resolve_country, mas deteta múltiplas menções (ADR 12) — ex.
+    "compara o Brasil e a Índia" resolve os dois, sem clarificação."""
+    exact_aliases, variants_by_code = _load_countries()
+    return _detect_mentions(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)
 
 
 def is_confident(

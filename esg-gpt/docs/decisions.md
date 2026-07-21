@@ -274,7 +274,9 @@ genuinamente fora do domínio, mais parecido com uma pergunta de
 propósito geral que o sistema não foi desenhado para responder.
 
 ### 2.2 Múltiplas entidades numa pergunta (ex.: "compara o Brasil e a Índia")
-**Estado atual:** `QueryPlan` (`src/models/contracts.py`) tem
+**Atualização:** decisão tomada e implementada — ver ADR 12. Secção
+mantida como registo do estado ANTES dessa decisão.
+**Estado atual (histórico, ver ADR 12 para o presente):** `QueryPlan` (`src/models/contracts.py`) tem
 `indicator_code: str` e `country_code: str` — singulares, um só de cada.
 Testado ao vivo: "Compara as emissões de CO2 per capita entre o Brasil e
 a Índia" — a deteção de substring encontra os dois países e trata-os
@@ -317,3 +319,126 @@ agentes quando forem construídos.
 precisam de uma decisão explícita (implementar ou excluir com
 justificação, §11) antes de a proposta ser considerada completa nestes
 dois pontos.
+
+## ADR 12 — Mudança de âmbito: suporte a múltiplas entidades por pergunta (implementado)
+**Data:** 2026-07-21
+**Decisão:** A lacuna 2.2 do ADR 11 foi decidida a favor de (b) —
+implementar suporte real, não excluir. Uma pergunta pode agora referir
+mais do que um indicador e/ou mais do que um país (ex.: "compara as
+emissões de CO2 do Brasil e da Índia"), resolvidos independentemente,
+sem forçar uma clarificação artificial entre eles.
+
+**Mecanismo (src/tools/resolution.py):** a deteção de hits literais
+(substring — já existente desde o ADR 9/10) passou a AGRUPAR os
+candidatos por palavras significativas partilhadas (union-find):
+- Candidatos que batem certo pela MESMA palavra competem pela mesma
+  MENÇÃO — ambiguidade real, ex. "Congo" → COD ("Congo, Dem. Rep.") e
+  COG ("Congo, Rep.") partilham a palavra "congo", ficam no mesmo grupo,
+  vão a clarificação exatamente como antes.
+- Candidatos que batem certo por palavras DISJUNTAS são MENÇÕES
+  distintas — ex. "Brasil" → BRA (palavra "brasil") e "Índia" → IND
+  (palavra "índia") não partilham nada, ficam em grupos separados,
+  ambos resolvidos sem pergunta nenhuma.
+- Sem hits literais (pergunta vaga/cross-lingual), cai no comportamento
+  ORIGINAL inalterado: uma única menção implícita via fuzzy/semântico.
+
+Duas novas funções (`resolve_indicator_mentions`, `resolve_country_
+mentions`) devolvem `list[list[ScoredMatch]]` — uma lista de menções, em
+vez do `list[ScoredMatch]` singular de `resolve_indicator`/
+`resolve_country`. As funções antigas ficam INALTERADAS (usadas onde só
+interessa "qual é o melhor candidato", ex. o fallback semântico
+processa sempre uma única menção de cada vez).
+
+**Contrato (src/models/contracts.py):** `QueryPlan.indicator_code: str`
+e `.country_code: str` (singulares) tornaram-se `.indicators: list[
+ResolvedEntity]` e `.countries: list[ResolvedEntity]` (mínimo 1 cada).
+`ResolvedEntity` é um modelo novo — `{code, resolution_method, score,
+margin}` — porque cada entidade resolvida tem a sua PRÓPRIA proveniência
+(uma comparação pode ter um país resolvido por exact e outro por
+clarificação humana; não faz sentido um score/margin únicos para o
+`QueryPlan` inteiro).
+
+**Agente (src/agents/query_planning.py):** `run()` itera as menções de
+indicador e depois de país, na ordem; para na PRIMEIRA menção não
+confiante encontrada (oferece só essa clarificação, sem tocar em
+`interrupt()` — mantém a garantia de não repetir a chamada de
+embeddings ao retomar). `clarify()` recalcula TODAS as menções do zero
+e resolve QUALQUER número delas que ainda esteja ambíguo, cada uma com
+o seu próprio `interrupt()` sequencial — generalização direta do
+encadeamento indicador→país já existente (ADR anterior), agora sem
+limite de dois.
+
+**Porquê não usar LLM para extração de entidades:** o ADR 11 original
+punha a hipótese de a distinção "concorrentes vs. distintas" precisar de
+um passo LLM. Não foi necessário — o agrupamento por palavras
+partilhadas (união-find sobre os hits literais já existentes) resolve os
+casos testados (Congo, Brasil+Índia, códigos múltiplos) sem custo nem
+chamada adicional. Fica por ver se isto generaliza bem a frases mais
+complexas (ex. "CO2 e desflorestação" — nomes de indicador em inglês
+raramente aparecem literalmente numa pergunta em português, por isso
+multi-indicador cross-lingual continua sem cobertura fiável; multi-país
+funciona melhor porque nomes de país aparecem literalmente com muito
+mais frequência).
+
+**O que NÃO mudou (ainda por fazer, fora de âmbito deste ADR):**
+`RawDataBundle`/Recuperação Estruturada (fetch de múltiplas combinações
+indicador×país), `analysis.py` (comparação entre séries, não só entre
+anos de uma série) e `report.py` (lineage por combinação) — estes
+agentes ainda não existem; o `QueryPlan` já os consegue alimentar com a
+forma certa (listas) quando forem construídos, mas a lógica de
+comparação em si fica para essa altura.
+
+**Testes:** regressão completa (todos os casos single-entity já testados
+continuam a passar inalterados) + casos novos, unitários e de
+integração ao vivo (Postgres/Qdrant/Azure Foundry reais): duas menções
+de país confiantes sem clarificação (Brasil+Índia), duas menções de
+indicador confiantes sem clarificação (dois códigos exatos), e
+clarificação corretamente localizada na menção ambígua mesmo quando
+outras menções já são confiantes.
+**Secções da proposta afetadas:** nenhuma diretamente — decisão de
+âmbito registada aqui por não estar coberta em §5.16/§6 nem em §11.
+
+## ADR 13 — Validação do suporte a múltiplas entidades: um bug corrigido, uma limitação nova documentada
+**Data:** 2026-07-21
+**Contexto:** depois de implementar o ADR 12, foi repetido o teste manual
+de 40+10 perguntas e acrescentados ~15 casos novos dirigidos
+especificamente a múltiplas entidades (2-3 países explícitos, 2
+indicadores por código exato, combinações 2×2, uma entidade confiante +
+uma ambígua, duas entidades ambíguas ao mesmo tempo, nomes PT distantes
+do EN em contexto multi-entidade, e uma entidade com erro de escrita ao
+lado de outra exata).
+
+**1. Corrigido — entidade com erro de escrita ao lado de outra exata
+desaparecia silenciosamente.** "SI.POV.GINI para o Brasil e a Portgal."
+só devolvia o Brasil; o "Portgal" (typo de Portugal) não aparecia em
+lado nenhum — nem resolvido, nem como ambiguidade, nem como aviso. Causa:
+assim que existe pelo menos um hit literal (Brasil), `_detect_mentions`
+parava de tentar fuzzy para o resto da query. Isto violava o princípio
+do projeto de nunca deixar dados desaparecerem silenciosamente. Corrigido
+em `src/tools/resolution.py`: depois de resolver os clusters literais,
+corre-se fuzzy normal sobre os candidatos ainda não capturados; se o
+melhor sobrar do threshold/margem habituais (0.85/0.10), entra como mais
+uma menção confiante.
+
+**2. Documentado, não corrigido — assimetria "Coreia do Sul" vs "Coreia
+do Norte".** O filtro de "palavras significativas" (>=4 letras, para
+ignorar conectores como "de"/"of"/"rep") tem um efeito colateral: "Sul"
+(3 letras) é descartado, "Norte" (5 letras) não. Por isso "Coreia do Sul"
+reduz-se só a `{"coreia"}`, enquanto "Coreia do Norte" fica
+`{"coreia", "norte"}` — uma pergunta com só "Coreia" bate certo
+SILENCIOSAMENTE com a Coreia do Sul (nunca pede confirmação), e nunca
+bate com a do Norte (precisaria da frase completa "Coreia do Norte").
+Tentei corrigir baixando o limiar para 3 letras, mas isso introduz um
+problema PIOR, confirmado ao vivo: "Sul" sozinho aparece em 3 países sem
+relação nenhuma entre si (Sudão do Sul, Coreia do Sul, África do Sul) e
+"Norte" noutros 3 (Ilhas Marianas do Norte, Coreia do Norte, Macedónia
+do Norte) — um limiar mais baixo faria estes três agruparem-se como
+"concorrentes pela mesma menção", uma falsa ambiguidade de 3 países só
+por partilharem uma palavra de direção geográfica. Revertido — nenhuma
+mudança de threshold foi aplicada.
+**Decisão:** aceitar como limitação conhecida, mesma postura do ADR 8/9.
+Corrigir isto a sério precisaria de um critério de significância mais
+inteligente do que comprimento de palavra (ex.: frequência da palavra
+entre países distintos, não só o seu tamanho) — fica para a calibração
+séria do golden dataset, não uma correção pontual.
+**Secções da proposta afetadas:** nenhuma.
