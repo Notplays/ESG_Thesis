@@ -1,0 +1,154 @@
+"""Integration test for the Query Planning interrupt()+resume path (Fase
+2.5-2.7, IMPLEMENTATION_PLAN.md). Needs the real dev Postgres/Qdrant/Azure
+Foundry — see tests/integration/test_checkpointer.py for why this isn't
+mocked. Uses the REAL indicator_catalog (80 seeded ESG indicators) and
+countries.json — this is what caught the partial_ratio/WRatio scoring
+bugs documented in src/tools/resolution.py, so it stays live rather than
+mocked here.
+
+Builds a minimal 2-node graph (run -> clarify, conditional on
+awaiting_clarification) exactly like graph.py will eventually wire it.
+"""
+
+import uuid
+from datetime import UTC, datetime
+
+import pytest
+from langgraph.graph import END, StateGraph
+from langgraph.types import Command
+
+from src.agents import query_planning
+from src.models.contracts import RewrittenQuestion, Turn
+from src.models.state import ESGQueryState
+from src.tools.checkpointer import get_checkpointer
+
+
+def _base_state(thread_id: str, question: str) -> ESGQueryState:
+    return {
+        "raw_message": question,
+        "thread_id": thread_id,
+        "trace_id": "trace-1",
+        "user_sub": "user-1",
+        "history_window": [Turn(role="user", content="x", timestamp=datetime.now(UTC))],
+        "rewritten": RewrittenQuestion(
+            standalone_question=question,
+            used_history=False,
+            confidence=1.0,
+            interpretation_note=None,
+        ),
+        "question_type": "lookup",
+        "query_plan": None,
+        "clarification": None,
+        "awaiting_clarification": False,
+        "compatibility_check": None,
+        "raw_data": None,
+        "data_snapshot_id": None,
+        "analysis_result": None,
+        "context": None,
+        "reranked_context": None,
+        "verification": None,
+        "guardrails_report": None,
+        "answer_lineage": None,
+        "fallback_level": "none",
+        "prompt_versions": {},
+        "token_usage": {},
+        "status": "pending",
+    }
+
+
+def _build_graph(checkpointer):
+    return (
+        StateGraph(ESGQueryState)
+        .add_node("run", query_planning.run)
+        .add_node("clarify", query_planning.clarify)
+        .set_entry_point("run")
+        .add_conditional_edges(
+            "run",
+            lambda s: "clarify" if s["awaiting_clarification"] else END,
+            {"clarify": "clarify", END: END},
+        )
+        .add_edge("clarify", END)
+        .compile(checkpointer=checkpointer)
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_confident_query_resolves_without_clarification():
+    checkpointer = await get_checkpointer()
+    graph = _build_graph(checkpointer)
+    thread_id = f"test-qp-confident-{uuid.uuid4()}"
+    config = {"configurable": {"thread_id": thread_id}}
+
+    try:
+        question = "Qual foi a emissão de CO2 per capita de Portugal em 2021?"
+        result = await graph.ainvoke(_base_state(thread_id, question), config=config)
+
+        assert "__interrupt__" not in result
+        assert result["query_plan"].indicator_code == "EN.ATM.CO2E.PC"
+        assert result["query_plan"].country_code == "PRT"
+        assert result["compatibility_check"].compatible is True
+    finally:
+        await checkpointer.adelete_thread(thread_id)
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_ambiguous_country_offers_real_congo_candidates_and_resolves_on_resume():
+    checkpointer = await get_checkpointer()
+    graph = _build_graph(checkpointer)
+    thread_id = f"test-qp-country-{uuid.uuid4()}"
+    config = {"configurable": {"thread_id": thread_id}}
+
+    try:
+        question = "Qual foi a emissão de CO2 per capita do Congo em 2021?"
+        paused = await graph.ainvoke(_base_state(thread_id, question), config=config)
+
+        assert "__interrupt__" in paused
+        payload = paused["__interrupt__"][0].value
+        assert payload["type"] == "country_ambiguous"
+        offered = {opt["value"] for opt in payload["options"]}
+        assert {"COD", "COG"} <= offered
+
+        result = await graph.ainvoke(Command(resume="COD"), config=config)
+
+        assert result["query_plan"].indicator_code == "EN.ATM.CO2E.PC"
+        assert result["query_plan"].country_code == "COD"
+        assert result["awaiting_clarification"] is False
+    finally:
+        await checkpointer.adelete_thread(thread_id)
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_double_ambiguity_chains_two_interrupts_in_one_clarify_call():
+    """indicador vago (cai para semântico e continua ambíguo) E país
+    ambíguo ("Congo") na mesma pergunta — clarify() encadeia um segundo
+    interrupt() dentro da mesma execução em vez de precisar de um loop no
+    grafo (ver docstring de src/agents/query_planning.py)."""
+    checkpointer = await get_checkpointer()
+    graph = _build_graph(checkpointer)
+    thread_id = f"test-qp-double-{uuid.uuid4()}"
+    config = {"configurable": {"thread_id": thread_id}}
+
+    try:
+        question = "Qual foi o valor do indicador de população total para o Congo em 2021?"
+        paused = await graph.ainvoke(_base_state(thread_id, question), config=config)
+        assert "__interrupt__" in paused
+        first_payload = paused["__interrupt__"][0].value
+        assert first_payload["type"] == "indicator_ambiguous"
+        first_choice = first_payload["options"][0]["value"]
+
+        second = await graph.ainvoke(Command(resume=first_choice), config=config)
+        assert "__interrupt__" in second
+        second_payload = second["__interrupt__"][0].value
+        assert second_payload["type"] == "country_ambiguous"
+        offered = {opt["value"] for opt in second_payload["options"]}
+        assert {"COD", "COG"} <= offered
+
+        final = await graph.ainvoke(Command(resume="COG"), config=config)
+        assert final["query_plan"].indicator_code == first_choice
+        assert final["query_plan"].country_code == "COG"
+        assert final["awaiting_clarification"] is False
+    finally:
+        await checkpointer.adelete_thread(thread_id)

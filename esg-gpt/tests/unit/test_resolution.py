@@ -1,0 +1,216 @@
+"""Unit tests for src/tools/resolution.py (Fase 2.5, IMPLEMENTATION_PLAN.md).
+
+Mocks get_session_factory for indicators (same pattern as
+tests/unit/test_worldbank.py) and patches the countries cache directly for
+country tests — no real Postgres/filesystem needed for this suite. Live
+verification (real catalog, real countries.json, real edge cases like
+"Congo" and "PT") already done manually against the dev stack.
+"""
+
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+
+from src.tools import resolution
+from src.tools.resolution import ScoredMatch, is_confident, resolve_country, resolve_indicator
+
+
+class _FakeSessionCM:
+    def __init__(self, session):
+        self._session = session
+
+    async def __aenter__(self):
+        return self._session
+
+    async def __aexit__(self, *args):
+        pass
+
+
+class _FakeIndicatorRow:
+    def __init__(self, indicator_code: str, name: str):
+        self.indicator_code = indicator_code
+        self.name = name
+
+
+@pytest.fixture(autouse=True)
+def _reset_countries_cache():
+    resolution._countries_cache = None
+    yield
+    resolution._countries_cache = None
+
+
+@pytest.fixture
+def _fake_countries():
+    return {
+        "PRT": {"name": "Portugal", "iso2": "PT"},
+        "COD": {"name": "Congo, Dem. Rep.", "iso2": "CD"},
+        "COG": {"name": "Congo, Rep.", "iso2": "CG"},
+    }
+
+
+def _patch_countries_file(tmp_path, data, monkeypatch):
+    import json
+
+    path = tmp_path / "countries.json"
+    path.write_text(json.dumps(data))
+    monkeypatch.setattr(resolution, "COUNTRIES_PATH", path)
+
+
+@pytest.mark.asyncio
+async def test_resolve_indicator_exact_code_match():
+    rows = [_FakeIndicatorRow("SP.POP.TOTL", "Population, total")]
+    session = MagicMock()
+    session.scalars = AsyncMock(return_value=MagicMock(all=lambda: rows))
+
+    with patch.object(
+        resolution, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+    ):
+        matches = await resolve_indicator("sp.pop.totl")
+
+    assert matches == [
+        ScoredMatch(code="SP.POP.TOTL", name="Population, total", score=1.0, method="exact")
+    ]
+    assert is_confident(matches) is True
+
+
+@pytest.mark.asyncio
+async def test_resolve_indicator_exact_name_match_case_insensitive():
+    rows = [_FakeIndicatorRow("AG.LND.PFLS.HA", "Primary Forest Loss")]
+    session = MagicMock()
+    session.scalars = AsyncMock(return_value=MagicMock(all=lambda: rows))
+
+    with patch.object(
+        resolution, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+    ):
+        matches = await resolve_indicator("primary forest loss")
+
+    assert matches[0].method == "exact"
+    assert matches[0].code == "AG.LND.PFLS.HA"
+
+
+@pytest.mark.asyncio
+async def test_resolve_indicator_full_sentence_does_not_false_positive():
+    """Regressão: verificado ao vivo que fuzz.WRatio saturava a 0.855 numa
+    frase inteira contra um indicador NÃO relacionado (falso positivo
+    acima do threshold 0.85) sempre que os dois textos tinham comprimentos
+    muito diferentes — exatamente este caso (frase do utilizador vs. nome
+    curto do indicador). partial_ratio corrige isto."""
+    rows = [
+        _FakeIndicatorRow(
+            "EN.CLC.HEAT.XD",
+            "Level of water stress: freshwater withdrawal as a proportion of "
+            "available freshwater resources",
+        ),
+    ]
+    session = MagicMock()
+    session.scalars = AsyncMock(return_value=MagicMock(all=lambda: rows))
+    sentence = "Qual foi a emissão de CO2 per capita de Portugal em 2021?"
+
+    with patch.object(
+        resolution, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+    ):
+        matches = await resolve_indicator(sentence)
+
+    assert is_confident(matches) is False
+
+
+@pytest.mark.asyncio
+async def test_resolve_indicator_ambiguous_fuzzy_tie_not_confident():
+    rows = [
+        _FakeIndicatorRow("A.1", "Renewable electricity output (% of total electricity output)"),
+        _FakeIndicatorRow(
+            "A.2", "Renewable energy consumption (% of total final energy consumption)"
+        ),
+    ]
+    session = MagicMock()
+    session.scalars = AsyncMock(return_value=MagicMock(all=lambda: rows))
+
+    with patch.object(
+        resolution, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+    ):
+        matches = await resolve_indicator("population total")
+
+    assert is_confident(matches) is False
+
+
+def test_resolve_country_exact_code_match(tmp_path, monkeypatch, _fake_countries):
+    _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
+
+    matches = resolve_country("PRT")
+
+    assert matches == [ScoredMatch(code="PRT", name="Portugal", score=1.0, method="exact")]
+    assert is_confident(matches) is True
+
+
+def test_resolve_country_exact_iso2_alias_match(tmp_path, monkeypatch, _fake_countries):
+    _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
+
+    matches = resolve_country("pt")
+
+    assert matches[0] == ScoredMatch(code="PRT", name="Portugal", score=1.0, method="exact")
+
+
+def test_resolve_country_exact_name_match(tmp_path, monkeypatch, _fake_countries):
+    _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
+
+    matches = resolve_country("portugal")
+
+    assert matches[0] == ScoredMatch(code="PRT", name="Portugal", score=1.0, method="exact")
+
+
+def test_resolve_country_genuine_ambiguity_not_confident(tmp_path, monkeypatch, _fake_countries):
+    _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
+
+    matches = resolve_country("Congo")
+
+    assert {m.code for m in matches[:2]} == {"COD", "COG"}
+    assert is_confident(matches) is False
+
+
+def test_resolve_country_ambiguity_survives_full_sentence(tmp_path, monkeypatch, _fake_countries):
+    """Regressão: verificado ao vivo que partial_ratio sozinho, contra uma
+    frase completa (não só "Congo" isolado), deixava "Togo" (nome curto)
+    pontuar mais alto (0.75) que "Congo, Rep." (0.588) por coincidência de
+    alinhamento de caracteres — e "Congo, Dem. Rep." nem aparecia no
+    top-3. A camada de substring (palavras >=4 letras como fronteira de
+    palavra) corrige isto: ambas as variantes de Congo ficam a 1.0."""
+    countries = dict(_fake_countries)
+    countries["TGO"] = {"name": "Togo", "iso2": "TG"}
+    _patch_countries_file(tmp_path, countries, monkeypatch)
+
+    matches = resolve_country("Qual é o valor para o Congo?")
+
+    assert {m.code for m in matches[:2]} == {"COD", "COG"}
+    assert is_confident(matches) is False
+
+
+def test_resolve_country_unique_substring_in_full_sentence_is_confident(
+    tmp_path, monkeypatch, _fake_countries
+):
+    _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
+
+    matches = resolve_country("Qual foi a emissão de CO2 per capita de Portugal em 2021?")
+
+    assert matches[0] == ScoredMatch(code="PRT", name="Portugal", score=1.0, method="fuzzy")
+    assert is_confident(matches) is True
+
+
+def test_is_confident_empty_list():
+    assert is_confident([]) is False
+
+
+def test_is_confident_single_low_score_fuzzy_match():
+    assert is_confident([ScoredMatch(code="X", name="x", score=0.5, method="fuzzy")]) is False
+
+
+def test_is_confident_single_high_score_fuzzy_match_no_margin():
+    # só um candidato, sem 2º para comparar margem -> não confiante
+    assert is_confident([ScoredMatch(code="X", name="x", score=0.95, method="fuzzy")]) is False
+
+
+def test_is_confident_clear_winner():
+    matches = [
+        ScoredMatch(code="X", name="x", score=0.95, method="fuzzy"),
+        ScoredMatch(code="Y", name="y", score=0.5, method="fuzzy"),
+    ]
+    assert is_confident(matches) is True

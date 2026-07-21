@@ -141,3 +141,54 @@ threshold (ou pedir confiança auto-avaliada de forma diferente) fica para
 a calibração provisória do item 10 do plano de Fase 2, com mais casos.
 **Secções da proposta afetadas:** nenhuma — §6.9 já assume thresholds
 provisórios, sujeitos a mudança registada por ADR.
+
+## ADR 9 — Thresholds e scorer da cascata híbrida de resolução: valores provisórios, calibração séria fica para depois
+**Data:** 2026-07-21
+**Decisão:** Fixar, por agora, três valores empíricos descobertos ao vivo
+durante a implementação — sem testes sistemáticos ainda, só o suficiente
+para não ter falsos positivos óbvios nos casos testados manualmente:
+1. Scorer da camada exact/fuzzy é `rapidfuzz.fuzz.partial_ratio`, não
+   `WRatio` nem `token_set_ratio`.
+2. Camada extra de substring literal (palavras >=4 letras do candidato,
+   todas presentes como fronteira de palavra na query) ANTES do fuzzy —
+   score forçado a 1.0 quando bate.
+3. Threshold de score da camada semântica (Qdrant/embeddings) é 0.5, não
+   0.85 — mantém-se 0.85 só para exact/fuzzy. Margem (0.10) é igual nas
+   duas camadas.
+**Porquê:** cada um destes valores nasceu de um caso concreto que falhou
+ao vivo, não de uma medição sistemática:
+- `WRatio` dava falso positivo (0.855, acima do threshold) numa frase
+  completa do utilizador contra um indicador completamente não
+  relacionado, sempre que os dois textos tinham comprimentos muito
+  diferentes.
+- `token_set_ratio` corrigia isso mas partia o caso "Congo" (RDC vs
+  República do Congo): a variante com mais palavras extra ("Dem. Rep.")
+  ficava penalizada, e nenhuma das duas sobrevivia ao top-3.
+- `partial_ratio` resolvia os dois casos acima, mas introduziu o seu
+  próprio: contra uma frase completa (não só a palavra "Congo" isolada),
+  nomes de país muito curtos ("Togo", 4 caracteres) encontravam
+  alinhamentos por coincidência de caracteres em qualquer sítio de uma
+  frase longa, pontuando mais alto que o candidato certo, mais longo
+  ("Congo, Rep."). Resolvido com a camada de substring literal.
+- O threshold único de 0.85 nunca era atingido por scores semânticos
+  (similaridade cosseno) em queries vagas/cross-lingual reais — tipicamente
+  0.3–0.78 mesmo quando o top resultado estava claramente certo com
+  margem grande sobre o 2º. Sem um threshold próprio, a camada semântica
+  nunca resolvia sozinha, indo sempre a clarificação — o que anula o
+  propósito dela (resolver linguagem vaga sem incomodar o utilizador).
+
+Cada correção resolveu o caso anterior mas só foi descoberta testando
+manualmente um punhado de queries (Congo, Portugal, PT, frases em
+português sobre CO2) — não há ainda um conjunto de teste sistemático nem
+medição de precisão/recall sobre casos reais. **Isto é aceite como
+provisório de propósito** (mesma postura do ADR 8 e da proposta §6.9):
+os valores atuais evitam os falsos positivos concretos já encontrados,
+mas não estão validados contra um dataset maior.
+**Próximo passo (não feito agora):** calibração séria com o golden
+dataset (item 9/10 do plano de Fase 2) — medir precisão/recall dos 3
+níveis da cascata sobre casos reais PT/EN, testar thresholds alternativos
+para a camada semântica, e confirmar que a camada de substring não
+introduz falsos positivos nos ~80 indicadores e 217 países reais (só
+testada manualmente contra um punhado de casos).
+**Secções da proposta afetadas:** nenhuma — §5.16/§6.9 já preveem
+thresholds provisórios sujeitos a calibração e mudança registada por ADR.

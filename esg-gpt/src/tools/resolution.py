@@ -1,0 +1,178 @@
+"""Camada exact/fuzzy da cascata híbrida de resolução. Fase 2.5
+(IMPLEMENTATION_PLAN.md), proposta §5.16.
+
+Dois recursos resolvidos aqui, mesma lógica: exact (código OU nome batem
+certo, case-insensitive) → fuzzy (rapidfuzz sobre o nome) → thresholds
+provisórios (score>=0.85, margem>=0.10, §6.9). Indicador tem um terceiro
+nível (semântico, Qdrant — src/agents/query_planning.py) para linguagem
+vaga/cross-lingual; país fica só exact/fuzzy (a proposta só prevê a
+coleção Qdrant `indicator_metadata`, nenhuma para países — casos como
+"Congo" ambíguo entre RDC e República do Congo vão a clarificação, não a
+um terceiro nível — verificado ao vivo: COD/COG empatam a 0.9, margem 0).
+
+Verificado ao vivo dois casos que o exact-só-por-código deixava escapar:
+"Portugal" (nome exato, não código) só resolvia por coincidência do fuzzy
+dar 1.0; "PT" (ISO2) falhava — scripts/countries.json só tem ISO3. Por
+isso o exact match aqui cobre nome E código, e países ganham ISO2 como
+alias adicional (World Bank devolve os dois — skill worldbank-api).
+
+País é um ficheiro estático (scripts/countries.json, scripts/
+fetch_countries.py) carregado uma vez por processo — ao contrário de
+indicator_catalog, não tem cadência de mudança que justifique ir a
+Postgres a cada chamada.
+
+Scorer é partial_ratio (melhor substring contígua), não WRatio nem
+token_set_ratio — as três tentadas ao vivo, nesta ordem, cada uma a
+resolver um problema e a criar outro:
+- WRatio: falso positivo — uma frase inteira sobre CO2 pontuava 85.5
+  contra um indicador completamente não relacionado (stress hídrico);
+  satura quando os dois textos têm comprimentos muito diferentes
+  (frase completa do utilizador vs. nome curto do indicador).
+- token_set_ratio: corrige o caso acima, mas parte o caso "Congo" (RDC vs
+  República do Congo) — "Congo, Dem. Rep." tem mais palavras extra que
+  "Congo, Rep.", o que penaliza mais o candidato certo e nenhum dos dois
+  sobrevive ao top-3.
+- partial_ratio: sem falso positivo na frase de CO2 (indicador certo
+  pontua acima do errado, nenhum perto do threshold) E dá score igual
+  (100) às duas variantes de Congo quando a query é só "Congo".
+
+Mas partial_ratio TEM o seu próprio problema, verificado ao vivo com a
+frase completa "Qual é o valor para o Congo?" (não só a palavra
+"Congo"): nomes de país muito curtos ("Togo", 4 caracteres) encontram
+janelas de alinhamento por coincidência de caracteres em qualquer sítio
+de uma frase longa e não relacionada, pontuando MAIS alto (0.75) do que
+o candidato certo "Congo, Rep." (0.588) — "Congo, Dem. Rep." nem
+aparecia no top-3. É o mesmo problema de assimetria de comprimento do
+WRatio, só que ao contrário (favorece candidatos curtos, não frases
+longas). Por isso há uma camada extra ANTES do fuzzy: se as palavras
+significativas (>=4 letras) do nome do candidato aparecem todas como
+substring de fronteira de palavra na query (case-insensitive), esse
+candidato ganha score 1.0 automaticamente — "Congo" aparece em ambos
+"Congo, Dem. Rep." e "Congo, Rep." (ambos ficam a 1.0, margem 0,
+ambíguo corretamente); "Togo" não aparece em lado nenhum da query
+(fica com o seu partial_ratio normal, bem abaixo). Um único hit de
+substring domina com margem larga sobre o melhor fuzzy sem substring
+(caso "Portugal").
+"""
+
+import json
+import re
+from pathlib import Path
+from typing import Literal, NamedTuple
+
+from rapidfuzz import fuzz
+from sqlalchemy import select
+
+from src.api.db import get_session_factory
+from src.models.db import IndicatorCatalog
+
+COUNTRIES_PATH = Path(__file__).resolve().parent.parent.parent / "scripts" / "countries.json"
+
+SCORE_THRESHOLD = 0.85
+MARGIN_THRESHOLD = 0.10
+
+_countries_cache: dict[str, tuple[str, str]] | None = None  # alias -> (code, name)
+
+
+class ScoredMatch(NamedTuple):
+    code: str
+    name: str
+    score: float
+    method: Literal["exact", "fuzzy", "semantic"]
+
+
+def _load_countries() -> dict[str, tuple[str, str]]:
+    global _countries_cache
+    if _countries_cache is None:
+        raw: dict[str, dict[str, str]] = json.loads(COUNTRIES_PATH.read_text())
+        aliases: dict[str, tuple[str, str]] = {}
+        for code, entry in raw.items():
+            aliases[code.upper()] = (code, entry["name"])
+            aliases[entry["iso2"].upper()] = (code, entry["name"])
+            aliases[entry["name"].upper()] = (code, entry["name"])
+        _countries_cache = aliases
+    return _countries_cache
+
+
+def _significant_words(name: str) -> list[str]:
+    """Palavras >=4 letras — ignora "de"/"of"/"rep" etc. que dariam falsos
+    positivos por serem demasiado curtas/comuns."""
+    return [w for w in re.findall(r"[a-zà-ÿ]+", name.lower()) if len(w) >= 4]
+
+
+def _has_substring_match(query_lower: str, name: str) -> bool:
+    words = _significant_words(name)
+    if not words:
+        return False
+    return all(re.search(rf"\b{re.escape(w)}\b", query_lower) for w in words)
+
+
+def _rank(
+    query: str, names: dict[str, str], *, exact_aliases: dict[str, tuple[str, str]], top_k: int
+) -> list[ScoredMatch]:
+    normalized_query = query.strip().upper()
+
+    hit = exact_aliases.get(normalized_query)
+    if hit is not None:
+        code, name = hit
+        return [ScoredMatch(code=code, name=name, score=1.0, method="exact")]
+
+    query_lower = query.lower()
+    scored = [
+        ScoredMatch(
+            code=code,
+            name=name,
+            score=1.0
+            if _has_substring_match(query_lower, name)
+            else fuzz.partial_ratio(query, name) / 100.0,
+            method="fuzzy",
+        )
+        for code, name in names.items()
+    ]
+    scored.sort(key=lambda m: m.score, reverse=True)
+    return scored[:top_k]
+
+
+async def resolve_indicator(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
+    session_factory = get_session_factory()
+    async with session_factory() as session:
+        rows = (await session.scalars(select(IndicatorCatalog))).all()
+    names = {row.indicator_code: row.name for row in rows}
+    exact_aliases = {code.upper(): (code, name) for code, name in names.items()}
+    exact_aliases.update({name.upper(): (code, name) for code, name in names.items()})
+    return _rank(query, names, exact_aliases=exact_aliases, top_k=top_k)
+
+
+def resolve_country(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
+    exact_aliases = _load_countries()
+    names = {code: name for code, name in exact_aliases.values()}
+    return _rank(query, names, exact_aliases=exact_aliases, top_k=top_k)
+
+
+def is_confident(
+    matches: list[ScoredMatch],
+    *,
+    score_threshold: float = SCORE_THRESHOLD,
+    margin_threshold: float = MARGIN_THRESHOLD,
+) -> bool:
+    """§6.9 — thresholds provisórios: melhor match >=score_threshold E
+    margem para o 2º >=margin_threshold. Um match "exact" (código ou nome
+    bateram certo) é sempre confiante — não há concorrente por definição,
+    a margem não se aplica. Lista vazia ou com 1 elemento só nunca é
+    confiante além de exact (margem indefinida).
+
+    score_threshold é configurável: verificado ao vivo que 0.85 (calibrado
+    para similaridade de string) nunca é atingido por scores semânticos
+    (similaridade cosseno) em queries vagas/cross-lingual — tipicamente
+    0.3-0.78 mesmo quando o top resultado está claramente certo. Escala
+    diferente, threshold diferente — query_planning.py usa um mais baixo
+    para matches method="semantic"."""
+    if not matches:
+        return False
+    if matches[0].method == "exact":
+        return True
+    if matches[0].score < score_threshold:
+        return False
+    if len(matches) == 1:
+        return False
+    return (matches[0].score - matches[1].score) >= margin_threshold
