@@ -28,6 +28,9 @@ PROMPTS_DIR = Path(__file__).resolve().parent.parent / "src" / "agents" / "promp
 # (name em prompt_versions.name, version, ficheiro em src/agents/prompts/)
 PROMPT_REGISTRY = [
     ("contextualizer_rewrite", "1.0.0", "contextualizer_rewrite_v1.0.0.md"),
+    ("supervisor_classify", "1.0.0", "supervisor_classify_v1.0.0.md"),
+    ("supervisor_classify", "1.1.0", "supervisor_classify_v1.1.0.md"),
+    ("supervisor_classify", "1.2.0", "supervisor_classify_v1.2.0.md"),
 ]
 
 

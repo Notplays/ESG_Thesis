@@ -99,6 +99,19 @@ class CompatibilityCheck(BaseModel):
     reason: str | None = None
 
 
+class SupervisorDecision(BaseModel):
+    """Classificação do Supervisor — despacha o tipo de pergunta. §6.1.
+
+    "off_topic" NÃO está na proposta original (só previa lookup |
+    derived_analysis | interpretive) — extensão registada em ADR 11/12
+    (docs/decisions.md) para recusar perguntas fora do domínio ESG de
+    forma limpa (ex.: "dá-me uma receita de lasanha"), ANTES de gastar
+    recursos a tentar resolver indicador/país para algo que não é ESG."""
+
+    question_type: Literal["lookup", "derived_analysis", "interpretive", "off_topic"]
+    reason: str
+
+
 class RawDataBundle(BaseModel):
     """World Bank API result bundle. §6.3. Deliberately doesn't repeat
     indicator_code/country_code (already on QueryPlan) or data_snapshot_id

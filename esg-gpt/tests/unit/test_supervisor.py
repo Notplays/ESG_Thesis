@@ -1,0 +1,162 @@
+"""Unit tests for src/agents/supervisor.py (Fase 2.8, IMPLEMENTATION_PLAN.md).
+
+Single-node agent (no interrupt()) — unlike Contextualizador/Query
+Planning, there's no confidence threshold or clarification for the
+Supervisor's own classification (§6.9 doesn't list one), so no separate
+integration test is needed here. Live smoke tests against the real Groq
+API (see docs/decisions.md ADR 14) already validated the classification
+prompt itself across lookup/derived_analysis/interpretive/off_topic,
+including the "different indicators can't be combined" boundary — these
+mocked tests only verify supervisor.py's own plumbing (state updates),
+not the LLM's judgment quality.
+"""
+
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from src.agents import supervisor
+from src.models.contracts import RewrittenQuestion, SupervisorDecision
+from src.tools.prompts import LoadedPrompt
+
+
+def _base_state(question: str, **overrides) -> dict:
+    state = {
+        "raw_message": question,
+        "thread_id": "thread-1",
+        "trace_id": "trace-1",
+        "user_sub": "user-1",
+        "history_window": None,
+        "rewritten": RewrittenQuestion(
+            standalone_question=question,
+            used_history=False,
+            confidence=1.0,
+            interpretation_note=None,
+        ),
+        "question_type": "lookup",
+        "query_plan": None,
+        "clarification": None,
+        "awaiting_clarification": False,
+        "compatibility_check": None,
+        "raw_data": None,
+        "data_snapshot_id": None,
+        "analysis_result": None,
+        "context": None,
+        "reranked_context": None,
+        "verification": None,
+        "guardrails_report": None,
+        "answer_lineage": None,
+        "fallback_level": "none",
+        "prompt_versions": {},
+        "token_usage": {},
+        "status": "pending",
+    }
+    state.update(overrides)
+    return state
+
+
+def _loaded_prompt() -> LoadedPrompt:
+    return LoadedPrompt(
+        name="supervisor_classify", version="1.2.0", template="classify: {question}"
+    )
+
+
+async def _run_classified_as(mock_llm, question: str, question_type: str, reason: str) -> dict:
+    decision = SupervisorDecision(question_type=question_type, reason=reason)
+    mock_llm.set_response(decision)
+    with patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_loaded_prompt())):
+        return await supervisor.run(_base_state(question))
+
+
+@pytest.mark.asyncio
+async def test_run_classifies_lookup(mock_llm):
+    result = await _run_classified_as(
+        mock_llm, "CO2 de Portugal em 2021?", "lookup", "Pede um valor único."
+    )
+
+    assert result["question_type"] == "lookup"
+    assert result["prompt_versions"] == {"supervisor": "supervisor_classify:1.2.0"}
+    mock_llm.assert_awaited_once()
+    _, kwargs = mock_llm.call_args
+    assert kwargs["response_model"] is SupervisorDecision
+    assert kwargs["prompt_version"] == "supervisor_classify:1.2.0"
+
+
+@pytest.mark.asyncio
+async def test_run_classifies_derived_analysis_across_years_same_country(mock_llm):
+    result = await _run_classified_as(
+        mock_llm,
+        "Como evoluiu a pobreza no Brasil entre 2010 e 2021?",
+        "derived_analysis",
+        "Pede a evolução do mesmo indicador ao longo dos anos.",
+    )
+
+    assert result["question_type"] == "derived_analysis"
+
+
+@pytest.mark.asyncio
+async def test_run_classifies_derived_analysis_across_countries_same_indicator(mock_llm):
+    """ADR 12/14 — derived_analysis também cobre cálculo do MESMO
+    indicador entre vários países (média, ranking), não só entre anos."""
+    result = await _run_classified_as(
+        mock_llm,
+        "Qual é a média de CO2 per capita entre Portugal, Brasil e Japão?",
+        "derived_analysis",
+        "Pede a média do mesmo indicador entre vários países.",
+    )
+
+    assert result["question_type"] == "derived_analysis"
+
+
+@pytest.mark.asyncio
+async def test_run_classifies_cross_indicator_comparison_as_lookup_not_derived(mock_llm):
+    """O caso excluído (ADR 14, docs/decisions.md): comparar/combinar
+    indicadores DIFERENTES nunca é derived_analysis (unidades e
+    metodologias diferentes, não combináveis) — o prompt instrui o LLM a
+    classificar isso como lookup (cada indicador reportado à parte), não
+    como derived_analysis nem como off_topic. Este teste fixa o
+    comportamento esperado da PLUMBING quando o LLM decide assim — a
+    qualidade do próprio julgamento do LLM foi verificada ao vivo."""
+    result = await _run_classified_as(
+        mock_llm,
+        "Compara as emissões de CO2 e a perda de floresta primária em Portugal.",
+        "lookup",
+        "Dois indicadores diferentes, cada um reportado à parte.",
+    )
+
+    assert result["question_type"] == "lookup"
+
+
+@pytest.mark.asyncio
+async def test_run_classifies_interpretive(mock_llm):
+    result = await _run_classified_as(
+        mock_llm,
+        "Porque abrandou a desflorestação na Amazónia?",
+        "interpretive",
+        "Pede uma explicação qualitativa.",
+    )
+
+    assert result["question_type"] == "interpretive"
+
+
+@pytest.mark.asyncio
+async def test_run_classifies_off_topic(mock_llm):
+    result = await _run_classified_as(
+        mock_llm, "Dá-me uma receita de lasanha.", "off_topic", "Pede uma receita de cozinha."
+    )
+
+    assert result["question_type"] == "off_topic"
+
+
+@pytest.mark.asyncio
+async def test_run_accumulates_token_usage_across_calls(mock_llm):
+    decision = SupervisorDecision(question_type="lookup", reason="x")
+    mock_llm.set_response(
+        decision, token_usage={"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
+    )
+    state = _base_state("q", token_usage={"supervisor": 100, "contextualizer": 50})
+
+    with patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_loaded_prompt())):
+        result = await supervisor.run(state)
+
+    assert result["token_usage"] == {"supervisor": 115, "contextualizer": 50}

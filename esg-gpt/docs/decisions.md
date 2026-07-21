@@ -442,3 +442,55 @@ inteligente do que comprimento de palavra (ex.: frequência da palavra
 entre países distintos, não só o seu tamanho) — fica para a calibração
 séria do golden dataset, não uma correção pontual.
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 14 — Supervisor: classificação em 4 categorias (com off_topic) e âmbito alargado do derived_analysis
+**Data:** 2026-07-21
+**Decisão:** Implementado `src/agents/supervisor.py` — um único nó (sem
+`interrupt()`, ao contrário de Contextualizador/Query Planning; §6.9 não
+lista threshold de confiança para o Supervisor) que classifica a
+`standalone_question` em quatro categorias, não três:
+- `lookup`, `derived_analysis`, `interpretive` (proposta original, §6.1)
+- `off_topic` — extensão sobre a proposta (ADR 11), para recusar
+  perguntas fora do domínio ESG de forma limpa (ex.: "dá-me uma receita
+  de lasanha") antes de gastar recursos na cascata de Query Planning.
+
+**Âmbito de `derived_analysis` alargado:** não fica limitado a evolução
+temporal (entre anos) de um indicador/país — cobre qualquer CÁLCULO sobre
+o MESMO indicador, seja entre anos, entre países (média, ranking), ou
+ambos. Nunca combina indicadores DIFERENTES entre si (unidades e
+metodologias diferentes, não comparáveis) — uma pergunta que nomeie
+vários indicadores distintos é `lookup` (cada um reportado à parte), não
+`derived_analysis`, independentemente de palavras como "compara" ou
+"média" no texto. `QueryPlan` (ADR 12) já suporta múltiplos países para
+o mesmo indicador, o que alimenta bem este caso.
+
+**Prompt corrigido ao vivo em duas iterações antes de fechar (v1.0.0 →
+v1.1.0 → v1.2.0):** a v1.0.0 definia "lookup" como "um indicador" e
+simultaneamente instruía a tratar comparações entre indicadores
+diferentes como "lookup" — uma contradição que confundiu o modelo.
+Testado ao vivo contra a Groq real: as três perguntas "compara CO2 e
+desflorestação em Portugal", "média entre CO2 e pobreza no Brasil",
+"compara Gini com CO2 entre vários países" foram TODAS classificadas
+como `off_topic`, claramente errado (são perguntas sobre indicadores ESG
+reais). A v1.1.0 corrigiu "lookup" para cobrir explicitamente "um OU
+VÁRIOS indicadores diferentes, reportados lado a lado, sem cálculo a
+combiná-los" e deu a "off_topic" uma exclusão explícita — resultado 9/10,
+com um caso a persistir: "qual é a média ENTRE CO2 e pobreza" (pede
+explicitamente uma combinação matemática de unidades incompatíveis)
+ainda caía em `off_topic`. A v1.2.0 tornou este caso explícito no
+próprio texto do "lookup" ("mesmo quando pedido como um único resultado
+combinado, reporta os valores em separado, nunca recusa nem chama
+off_topic") — resultado final 10/10 nos 10 casos testados ao vivo.
+**Testes:** 7 unitários (mocks) cobrindo a plumbing de estado para as 4
+categorias, incluindo o caso explicitamente excluído (comparação entre
+indicadores diferentes). Sem teste de integração — não há `interrupt()`
+neste agente; a qualidade do próprio julgamento do prompt foi validada
+ao vivo contra a Groq real (10/10), não por mocks.
+**O que fica por fazer:** o Supervisor só classifica — não despacha
+diretamente para outros agentes nem produz uma mensagem de recusa para
+`off_topic`. Isso é responsabilidade do grafo (`graph.py`, ainda não
+existe) e de um futuro agente de Relatório; a entrada correspondente na
+failure taxonomy do audit (§5.9) também fica por decidir nessa altura.
+**Secções da proposta afetadas:** nenhuma diretamente — `off_topic` e o
+âmbito alargado de `derived_analysis` são extensões registadas aqui por
+não estarem cobertas em §6.1/§6.9.

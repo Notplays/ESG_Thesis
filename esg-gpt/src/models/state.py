@@ -32,7 +32,10 @@ class ESGQueryState(TypedDict):
     history_window: list[Turn] | None
     rewritten: RewrittenQuestion | None
     # pipeline
-    question_type: Literal["lookup", "derived_analysis", "interpretive"]
+    # "off_topic" não estava na proposta original — extensão (ADR 11/12,
+    # docs/decisions.md) para o Supervisor recusar perguntas fora do
+    # domínio ESG antes de gastar recursos a resolver indicador/país.
+    question_type: Literal["lookup", "derived_analysis", "interpretive", "off_topic"]
     query_plan: QueryPlan | None
     clarification: ClarificationRequest | None
     awaiting_clarification: bool
