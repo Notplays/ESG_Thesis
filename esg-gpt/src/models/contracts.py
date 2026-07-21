@@ -26,9 +26,12 @@ class Turn(BaseModel):
 
 
 class RewrittenQuestion(BaseModel):
-    """Contextualizer output. §5.18, §6.0. Field names taken verbatim from
-    the proposal's own `RewrittenQuestion {...}` notation."""
+    """Contextualizer output. §5.18, §6.0."""
 
+    # ADR 16 (docs/decisions.md): field names taken verbatim from the
+    # proposal's own `RewrittenQuestion {...}` notation — dev note, kept
+    # out of the docstring so it isn't serialized into the JSON schema
+    # injected on every LLM call (src/tools/llm.py).
     standalone_question: str
     used_history: bool
     confidence: float = Field(ge=0.0, le=1.0)
@@ -100,14 +103,15 @@ class CompatibilityCheck(BaseModel):
 
 
 class SupervisorDecision(BaseModel):
-    """Classificação do Supervisor — despacha o tipo de pergunta. §6.1.
+    """Classificação do Supervisor — despacha o tipo de pergunta. §6.1."""
 
-    "off_topic" NÃO está na proposta original (só previa lookup |
-    derived_analysis | interpretive) — extensão registada em ADR 11/12
-    (docs/decisions.md) para recusar perguntas fora do domínio ESG de
-    forma limpa (ex.: "dá-me uma receita de lasanha"), ANTES de gastar
-    recursos a tentar resolver indicador/país para algo que não é ESG."""
-
+    # ADR 16 (docs/decisions.md): o docstring de uma classe Pydantic é
+    # serializado no JSON schema injetado no prompt em CADA chamada
+    # (src/tools/llm.py) — um docstring longo é tokens pagos sempre, não
+    # só documentação. "off_topic" é uma extensão sobre a proposta
+    # original (só previa lookup/derived_analysis/interpretive) — ver ADR
+    # 11/12/14 para o porquê e o que falta construir a jusante; não
+    # repetido aqui para não voltar a inflar o schema.
     question_type: Literal["lookup", "derived_analysis", "interpretive", "off_topic"]
     reason: str
 

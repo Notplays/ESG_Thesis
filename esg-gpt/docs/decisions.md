@@ -539,3 +539,59 @@ projeto, tudo verde.
 **Secções da proposta afetadas:** nenhuma — §6 já descreve o grafo;
 `graph.py` implementa-o parcialmente (só o percurso `lookup`, os outros
 regimes ficam para quando os agentes de Fase 3-4 existirem).
+
+## ADR 16 — 1ª medição de latência por passo (calibração provisória, item 10)
+**Data:** 2026-07-21
+**Decisão:** Criado `scripts/measure_latency.py` — usa `.astream_events()`
+do LangGraph (mesmo mecanismo do streaming SSE de progresso, §5.14) para
+cronometrar cada nó do grafo individualmente. 3 repetições por caso,
+localmente, na VPS de desenvolvimento — ordem de grandeza só, não é a
+calibração final. §5.14 define três momentos de medição: Fase 2 (aqui) →
+Fase 6 (VPS, componentes) → Fase 7 (VPS + Azure Foundry, números finais,
+isolados do fornecedor, load test). Os thresholds de SLO provisórios
+(lookup p50<1.5s/p95<2.5s, etc.) não são avaliados aqui, só reportados os
+tempos observados.
+
+**Números observados** (4 casos: lookup EN sem histórico, lookup PT com
+histórico, lookup PT com fallback semântico, off_topic):
+- `contextualize`: ~0s no caminho rápido (sem histórico, sem chamada
+  LLM); ~0.3-0.5s quando chama a Groq a sério (com histórico).
+- `supervise`: tipicamente 0.25-0.5s (uma chamada Groq).
+- `plan_query`: 0.15-0.6s (inclui, quando necessário, a chamada de
+  embeddings + pesquisa Qdrant).
+- Total ponta-a-ponta: ~0.6-1.7s nos casos que chegam a `plan_query`.
+
+**Achado a registar, não a corrigir:** um dos runs de `off_topic` deu
+4.62s de mediana no Supervisor (vs. <0.5s nos outros casos) — investigado
+à parte com 4 chamadas diretas a `supervisor.run()`, não reproduziu
+(0.20-0.92s). Consistente com variação transitória da rede/API Groq, não
+um problema sistemático da classificação `off_topic` em si.
+
+**Resolvido — bug de custo, não só de estilo:** o Supervisor consumia
+~1120 tokens por chamada. Causa: `src/tools/llm.py` injeta `response_
+model.model_json_schema()` no prompt em CADA chamada, e o *docstring*
+completo de uma classe Pydantic é serializado dentro desse schema como
+`"description"` — o docstring de `SupervisorDecision` (explicação de
+ADRs, contexto interno para programadores) media 780 caracteres,
+pagos como tokens em CADA classificação, para sempre.
+
+Verificado se o mesmo erro afetava outros consumidores de `response_
+model`: só há dois neste momento (`RewrittenQuestion`, Contextualizador;
+`SupervisorDecision`, Supervisor — `query_planning.py` não chama `llm.
+complete`). Ambos corrigidos: docstring reduzido ao mínimo útil (uma
+linha, §-referência só), contexto interno movido para um comentário
+Python normal acima dos campos (nunca serializado no schema).
+- `SupervisorDecision`: schema 780 → 390 caracteres; tokens por chamada
+  ~1120 → ~988 (-12%), reverificado ao vivo contra os mesmos 10 casos:
+  10/10 mantido.
+- `RewrittenQuestion`: schema 632 → 544 caracteres (poupança menor —
+  o docstring original já era mais curto); reescrita do Contextualizador
+  reverificada ao vivo, sem regressão.
+
+O resto do consumo do Supervisor é o próprio texto do prompt
+(`supervisor_classify_v1.2.0.md`, os exemplos que garantem os 10/10) —
+deliberadamente não cortado, para não arriscar reintroduzir os erros de
+classificação já corrigidos nesta mesma fase (ver "Prompt corrigido ao
+vivo" acima).
+**Secções da proposta afetadas:** nenhuma — §5.14 já prevê esta medição
+como "Fase 2 (local, ordem de grandeza)".
