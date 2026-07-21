@@ -73,6 +73,13 @@ async def _resolve_indicator_with_semantic_fallback(
     if resolution.is_confident(matches):
         return matches
 
+    if not question.strip():
+        # Regressão (teste manual, ADR 10): a API de embeddings da Azure
+        # Foundry rejeita string vazia com 400 Bad Request — nada para
+        # embutir mesmo, não vale a pena tentar. Fica só com o fuzzy (já
+        # não confiante), que leva a clarification normalmente.
+        return matches
+
     query_vectors = await embed([question])
     semantic_results = await qdrant.search_indicators(query_vectors[0], top_k=TOP_K)
     if not semantic_results:

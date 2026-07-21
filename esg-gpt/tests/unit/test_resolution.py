@@ -35,16 +35,20 @@ class _FakeIndicatorRow:
 @pytest.fixture(autouse=True)
 def _reset_countries_cache():
     resolution._countries_cache = None
+    resolution._countries_variants_cache = None
     yield
     resolution._countries_cache = None
+    resolution._countries_variants_cache = None
 
 
 @pytest.fixture
 def _fake_countries():
     return {
-        "PRT": {"name": "Portugal", "iso2": "PT"},
-        "COD": {"name": "Congo, Dem. Rep.", "iso2": "CD"},
-        "COG": {"name": "Congo, Rep.", "iso2": "CG"},
+        "PRT": {"name": "Portugal", "iso2": "PT", "name_pt": "Portugal"},
+        "COD": {"name": "Congo, Dem. Rep.", "iso2": "CD", "name_pt": "Congo - Kinshasa"},
+        "COG": {"name": "Congo, Rep.", "iso2": "CG", "name_pt": "República do Congo"},
+        "DEU": {"name": "Germany", "iso2": "DE", "name_pt": "Alemanha"},
+        "ITA": {"name": "Italy", "iso2": "IT", "name_pt": "Itália"},
     }
 
 
@@ -86,6 +90,33 @@ async def test_resolve_indicator_exact_name_match_case_insensitive():
 
     assert matches[0].method == "exact"
     assert matches[0].code == "AG.LND.PFLS.HA"
+
+
+@pytest.mark.asyncio
+async def test_resolve_indicator_exact_code_matches_even_embedded_in_a_sentence():
+    """Regressão: teste manual com 40 perguntas (ADR 9/10) mostrou que um
+    código exato só resolvia via exact quando era a QUERY INTEIRA — assim
+    que aparecia dentro de uma frase mais longa ("...o indicador
+    SP.DYN.LE00.IN para o Japão"), caía para fuzzy e falhava feio. Códigos
+    têm formato distintivo (maiúsculas+pontos), improvável por coincidência
+    em texto livre — seguro detetar como substring literal."""
+    rows = [_FakeIndicatorRow("SP.DYN.LE00.IN", "Life expectancy at birth, total (years)")]
+    session = MagicMock()
+    session.scalars = AsyncMock(return_value=MagicMock(all=lambda: rows))
+
+    with patch.object(
+        resolution, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+    ):
+        matches = await resolve_indicator("Quero o indicador SP.DYN.LE00.IN para o Japão")
+
+    assert matches == [
+        ScoredMatch(
+            code="SP.DYN.LE00.IN",
+            name="Life expectancy at birth, total (years)",
+            score=1.0,
+            method="exact",
+        )
+    ]
 
 
 @pytest.mark.asyncio
@@ -175,7 +206,7 @@ def test_resolve_country_ambiguity_survives_full_sentence(tmp_path, monkeypatch,
     top-3. A camada de substring (palavras >=4 letras como fronteira de
     palavra) corrige isto: ambas as variantes de Congo ficam a 1.0."""
     countries = dict(_fake_countries)
-    countries["TGO"] = {"name": "Togo", "iso2": "TG"}
+    countries["TGO"] = {"name": "Togo", "iso2": "TG", "name_pt": "Togo"}
     _patch_countries_file(tmp_path, countries, monkeypatch)
 
     matches = resolve_country("Qual é o valor para o Congo?")
@@ -192,6 +223,22 @@ def test_resolve_country_unique_substring_in_full_sentence_is_confident(
     matches = resolve_country("Qual foi a emissão de CO2 per capita de Portugal em 2021?")
 
     assert matches[0] == ScoredMatch(code="PRT", name="Portugal", score=1.0, method="fuzzy")
+    assert is_confident(matches) is True
+
+
+def test_resolve_country_resolves_via_pt_name_when_unrelated_to_english_name(
+    tmp_path, monkeypatch, _fake_countries
+):
+    """Regressão: teste manual com 40 perguntas (ADR 9/10) mostrou que
+    nomes de país em português sem semelhança com o inglês ("Itália",
+    "Alemanha") não resolviam de forma nenhuma — nem "Germany" aparecia
+    no top-5 contra "na Alemanha". Cada país passou a ter uma lista de
+    variantes de nome (EN + PT); o melhor score entre variantes resolve."""
+    _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
+
+    matches = resolve_country("Quantos hospitais existem na Alemanha?")
+
+    assert matches[0] == ScoredMatch(code="DEU", name="Germany", score=1.0, method="fuzzy")
     assert is_confident(matches) is True
 
 

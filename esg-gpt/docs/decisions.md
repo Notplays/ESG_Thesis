@@ -192,3 +192,128 @@ introduz falsos positivos nos ~80 indicadores e 217 países reais (só
 testada manualmente contra um punhado de casos).
 **Secções da proposta afetadas:** nenhuma — §5.16/§6.9 já preveem
 thresholds provisórios sujeitos a calibração e mudança registada por ADR.
+
+## ADR 10 — Teste manual de 40 perguntas na cascata: dois bugs reais encontrados e corrigidos
+**Data:** 2026-07-21
+**Decisão:** Corrigir dois problemas concretos encontrados por um teste
+manual de 40 perguntas diversificadas (PT/EN, países diferentes,
+ambíguos, com/sem erros — pedido explicitamente como validação
+preliminar antes de fechar o passo da cascata):
+1. **Nomes de país em português sem semelhança com o inglês não
+   resolviam de forma nenhuma.** "na Alemanha", "na Itália", "no Japão"
+   não davam um match fiável nem por substring nem por fuzzy contra o
+   nome inglês (`Germany`, `Italy`, `Japan`) — a diferença entre as
+   strings é grande demais, o fuzzy vira ruído quase aleatório (ex.: "na
+   Alemanha" rankeava Oman/Ghana/Romania acima de Germany). Corrigido
+   adicionando `name_pt` a `scripts/countries.json` (via
+   `babel.Locale("pt").territories`, nova dependência `babel`) e
+   estendendo `src/tools/resolution.py` para considerar uma LISTA de
+   variantes de nome por país (EN + PT), tomando o melhor score entre
+   ambas — mesmo princípio já usado para código/ISO2.
+2. **Um código de indicador exato só resolvia quando era a query
+   inteira.** "SP.DYN.LE00.IN Japão" ou "...o indicador SP.DYN.LE00.IN
+   para o Japão" caíam para fuzzy (que falha feio contra frases longas)
+   em vez de reconhecer o código embutido. Corrigido com deteção de
+   substring literal para códigos de indicador especificamente — seguro
+   porque o formato (maiúsculas + pontos) é improvável de aparecer por
+   coincidência em texto livre; não se aplica a códigos de país (3
+   letras, colidem com palavras comuns).
+**Porquê:** ambos são falhas de cobertura real, não hipotéticas — um
+utilizador real perguntando em português sobre países com nomes não-
+cognatos do inglês, ou colando um código de indicador numa frase, são
+cenários de uso plausíveis, não extremos artificiais. As restantes
+"clarificações" observadas no teste (ex.: "consumo de energia renovável"
+ambíguo entre indicadores de energia renovável parecidos) são
+ambiguidade genuína entre indicadores próximos, não bugs — ficam cobertas
+pela calibração provisória já registada no ADR 9.
+**Secções da proposta afetadas:** nenhuma.
+
+## ADR 11 — String vazia rebenta a cascata (corrigido) + duas peças arquiteturais em falta, identificadas mas não construídas agora
+**Data:** 2026-07-21
+
+**Parte 1 — corrigido:** `src/agents/query_planning.py` chamava a API de
+embeddings da Azure Foundry com uma string vazia sempre que o fuzzy/exact
+não resolvia e a query estava vazia, e essa API rejeita input vazio com
+400 Bad Request — exceção não tratada, crash. Corrigido com um guard: se
+`question.strip()` for vazio, salta o fallback semântico (não há nada
+para embutir mesmo) e fica só com o resultado do fuzzy, que corretamente
+não é confiante e leva a clarificação sem crash.
+
+**Parte 2 — duas lacunas arquiteturais identificadas por um teste manual
+adicional (10 casos: multi-entidade, input vazio/lixo, texto longo), não
+corrigidas agora porque exigem desenho, não só código:**
+
+### 2.1 Rejeitar perguntas fora do tema (ex.: "dá-me uma receita de lasanha")
+**Estado atual:** não existe nenhum gate explícito. Hoje, uma pergunta
+completamente fora do domínio ESG entra na cascata de resolução de
+indicador/país na mesma, não resolve com confiança (nada bate), e cai
+numa clarificação sem sentido (oferece indicadores aleatórios como se a
+pergunta fosse sobre eles). Não há uma recusa limpa.
+**Onde deve ser implementado:** no **Supervisor** (`src/agents/
+supervisor.py`, Fase 2.8, proposta §6.1 — ainda um `NotImplementedError`).
+É o único agente cujo trabalho já é classificar o tipo de pergunta antes
+de despachar para o resto do pipeline — o sítio natural para um "não
+consigo ajudar com isto" acontecer ANTES de gastar uma chamada de
+embeddings ou tentar resolver indicador/país para algo que não é ESG.
+**O que precisa de mudar:**
+- `ESGQueryState.question_type` (src/models/state.py) é hoje `Literal[
+  "lookup", "derived_analysis", "interpretive"]` — precisa de um 4º valor
+  (ex. `"off_topic"` ou `"unsupported"`; o nome exato fica por decidir).
+- O prompt do Supervisor (ainda por escrever) passa a classificar em
+  4 categorias, não 3.
+- O grafo (graph.py, ainda não existe) precisa de um edge condicional:
+  `question_type == off_topic` → salta Query Planning/Recuperação/RAG
+  inteiramente, vai direto a um Relatório de recusa curto.
+- Provavelmente uma entrada nova na failure taxonomy do audit (§5.9) —
+  a lista atual (`api_timeout | unresolvable_indicator | ...`) não tem
+  uma categoria "fora do domínio"; teria de se decidir se é essa lista
+  ou uma nova.
+**Não é o mesmo problema que prompt injection** (§5.15, Guardrails, Fase
+5) — isso é sobre conteúdo malicioso/adversarial; isto é sobre conteúdo
+genuinamente fora do domínio, mais parecido com uma pergunta de
+propósito geral que o sistema não foi desenhado para responder.
+
+### 2.2 Múltiplas entidades numa pergunta (ex.: "compara o Brasil e a Índia")
+**Estado atual:** `QueryPlan` (`src/models/contracts.py`) tem
+`indicator_code: str` e `country_code: str` — singulares, um só de cada.
+Testado ao vivo: "Compara as emissões de CO2 per capita entre o Brasil e
+a Índia" — a deteção de substring encontra os dois países e trata-os
+como CONCORRENTES pela mesma vaga (margem 0 → "ambíguo, escolhe um"),
+quando na verdade o utilizador quer os dois. O sistema não tem forma de
+representar essa intenção.
+**Isto NÃO é um bug de `resolution.py` para corrigir isoladamente — é uma
+lacuna que a proposta v10.1 não cobre em lado nenhum.** As "3 regimes"
+(§5.2: lookup/RAG/knowledge) e os 3 `question_type` do Supervisor
+assumem sempre UM indicador + UM país. Comparação entre países ou entre
+indicadores não tem regime próprio nem está listada em §11 (Limitações e
+Trabalho Futuro) como exclusão deliberada — é simplesmente um caso não
+contemplado.
+**Decisão necessária, não tomada aqui:** ou (a) documentar
+explicitamente como limitação/exclusão em §11 da proposta (ao lado de
+Kubernetes, multi-tenant, etc. — mesmo padrão de "excluído com
+justificação"), ou (b) desenhar suporte a isto, o que implica mudanças
+em cascata:
+- `QueryPlan`: `indicator_code`/`country_code` passam a listas (ou uma
+  lista de pares indicador×país, se o cruzamento não for sempre
+  produto cartesiano simples).
+- `src/tools/resolution.py`: distinguir "candidatos concorrentes pela
+  mesma vaga" (ambiguidade real → clarificação) de "entidades distintas
+  pedidas explicitamente" (precisa de uma extração de entidades mais
+  robusta do que fuzzy/substring — provavelmente um passo LLM, não
+  string-matching, para interpretar "e" como conjunção de pedido vs.
+  seleção).
+- `RawDataBundle`/Recuperação Estruturada: fetch de múltiplas
+  combinações indicador×país, não uma só.
+- `analysis.py` (Fase 3): comparação entre séries, não só entre anos de
+  uma série (ver conversa: "fazer contas" hoje só cobre evolução
+  temporal de UM indicador/país, não comparação entre entidades).
+- `report.py`: lineage por número já assume um indicador/país só;
+  comparação precisa de lineage por combinação.
+**Porquê não decidir agora:** afeta contratos e agentes que ainda não
+existem (Supervisor, Recuperação Estruturada, Análise, Relatório) — uma
+decisão tomada isoladamente aqui arriscava contradizer o desenho desses
+agentes quando forem construídos.
+**Secções da proposta afetadas:** nenhuma ainda — ambas as lacunas
+precisam de uma decisão explícita (implementar ou excluir com
+justificação, §11) antes de a proposta ser considerada completa nestes
+dois pontos.

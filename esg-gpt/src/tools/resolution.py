@@ -45,14 +45,28 @@ o candidato certo "Congo, Rep." (0.588) — "Congo, Dem. Rep." nem
 aparecia no top-3. É o mesmo problema de assimetria de comprimento do
 WRatio, só que ao contrário (favorece candidatos curtos, não frases
 longas). Por isso há uma camada extra ANTES do fuzzy: se as palavras
-significativas (>=4 letras) do nome do candidato aparecem todas como
-substring de fronteira de palavra na query (case-insensitive), esse
-candidato ganha score 1.0 automaticamente — "Congo" aparece em ambos
-"Congo, Dem. Rep." e "Congo, Rep." (ambos ficam a 1.0, margem 0,
-ambíguo corretamente); "Togo" não aparece em lado nenhum da query
-(fica com o seu partial_ratio normal, bem abaixo). Um único hit de
-substring domina com margem larga sobre o melhor fuzzy sem substring
-(caso "Portugal").
+significativas (>=4 letras) de uma variante do nome do candidato
+aparecem todas como substring de fronteira de palavra na query
+(case-insensitive), esse candidato ganha score 1.0 automaticamente.
+
+Verificado ao vivo com um teste manual de 40 perguntas variadas (PT/EN,
+países diferentes, com/sem erros — ver docs/decisions.md ADR 9/10): dois
+problemas adicionais, ambos corrigidos aqui:
+1. Nomes de país em português sem semelhança com o inglês ("Itália",
+   "Alemanha", "Japão") não resolviam de forma nenhuma — nem por
+   substring nem por fuzzy contra o nome EN, que é ruído quase aleatório
+   entre strings tão diferentes. Cada país passa a ter uma LISTA de
+   variantes de nome (EN + PT via babel.Locale("pt").territories,
+   scripts/fetch_countries.py) — substring/fuzzy tomam o melhor score
+   entre todas as variantes, não só a inglesa.
+2. Um código exato (ex. "SP.DYN.LE00.IN") só resolvia via exact quando
+   era a QUERY INTEIRA — assim que aparecia dentro de uma frase mais
+   longa, caía para fuzzy e falhava. Códigos de indicador têm um formato
+   muito distintivo (maiúsculas com pontos) improvável de aparecer por
+   coincidência em texto livre, ao contrário de códigos de país de 3
+   letras (esses sim colidem com palavras comuns) — por isso só
+   indicadores ganham deteção de código como substring literal, não
+   países.
 """
 
 import json
@@ -71,7 +85,8 @@ COUNTRIES_PATH = Path(__file__).resolve().parent.parent.parent / "scripts" / "co
 SCORE_THRESHOLD = 0.85
 MARGIN_THRESHOLD = 0.10
 
-_countries_cache: dict[str, tuple[str, str]] | None = None  # alias -> (code, name)
+_countries_cache: dict[str, tuple[str, str]] | None = None  # alias -> (code, display_name)
+_countries_variants_cache: dict[str, list[str]] | None = None  # code -> [name, name_pt]
 
 
 class ScoredMatch(NamedTuple):
@@ -81,17 +96,22 @@ class ScoredMatch(NamedTuple):
     method: Literal["exact", "fuzzy", "semantic"]
 
 
-def _load_countries() -> dict[str, tuple[str, str]]:
-    global _countries_cache
+def _load_countries() -> tuple[dict[str, tuple[str, str]], dict[str, list[str]]]:
+    global _countries_cache, _countries_variants_cache
     if _countries_cache is None:
         raw: dict[str, dict[str, str]] = json.loads(COUNTRIES_PATH.read_text())
         aliases: dict[str, tuple[str, str]] = {}
+        variants: dict[str, list[str]] = {}
         for code, entry in raw.items():
-            aliases[code.upper()] = (code, entry["name"])
-            aliases[entry["iso2"].upper()] = (code, entry["name"])
-            aliases[entry["name"].upper()] = (code, entry["name"])
+            name, name_pt = entry["name"], entry["name_pt"]
+            aliases[code.upper()] = (code, name)
+            aliases[entry["iso2"].upper()] = (code, name)
+            aliases[name.upper()] = (code, name)
+            aliases[name_pt.upper()] = (code, name)
+            variants[code] = [name] if name_pt == name else [name, name_pt]
         _countries_cache = aliases
-    return _countries_cache
+        _countries_variants_cache = variants
+    return _countries_cache, _countries_variants_cache
 
 
 def _significant_words(name: str) -> list[str]:
@@ -107,8 +127,18 @@ def _has_substring_match(query_lower: str, name: str) -> bool:
     return all(re.search(rf"\b{re.escape(w)}\b", query_lower) for w in words)
 
 
+def _best_variant_score(query: str, query_lower: str, variants: list[str]) -> float:
+    if any(_has_substring_match(query_lower, variant) for variant in variants):
+        return 1.0
+    return max(fuzz.partial_ratio(query, variant) / 100.0 for variant in variants)
+
+
 def _rank(
-    query: str, names: dict[str, str], *, exact_aliases: dict[str, tuple[str, str]], top_k: int
+    query: str,
+    variants_by_code: dict[str, list[str]],
+    *,
+    exact_aliases: dict[str, tuple[str, str]],
+    top_k: int,
 ) -> list[ScoredMatch]:
     normalized_query = query.strip().upper()
 
@@ -121,16 +151,25 @@ def _rank(
     scored = [
         ScoredMatch(
             code=code,
-            name=name,
-            score=1.0
-            if _has_substring_match(query_lower, name)
-            else fuzz.partial_ratio(query, name) / 100.0,
+            name=variants[0],
+            score=_best_variant_score(query, query_lower, variants),
             method="fuzzy",
         )
-        for code, name in names.items()
+        for code, variants in variants_by_code.items()
     ]
     scored.sort(key=lambda m: m.score, reverse=True)
     return scored[:top_k]
+
+
+def _code_substring_match(query: str, codes: dict[str, str]) -> ScoredMatch | None:
+    """Código de indicador (formato distintivo, maiúsculas+pontos) como
+    substring literal da query — seguro porque é improvável aparecer por
+    coincidência, ao contrário de códigos de país de 3 letras."""
+    query_upper = query.upper()
+    for code, name in codes.items():
+        if code.upper() in query_upper:
+            return ScoredMatch(code=code, name=name, score=1.0, method="exact")
+    return None
 
 
 async def resolve_indicator(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
@@ -140,13 +179,18 @@ async def resolve_indicator(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
     names = {row.indicator_code: row.name for row in rows}
     exact_aliases = {code.upper(): (code, name) for code, name in names.items()}
     exact_aliases.update({name.upper(): (code, name) for code, name in names.items()})
-    return _rank(query, names, exact_aliases=exact_aliases, top_k=top_k)
+
+    code_hit = _code_substring_match(query, names)
+    if code_hit is not None:
+        return [code_hit]
+
+    variants_by_code = {code: [name] for code, name in names.items()}
+    return _rank(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)
 
 
 def resolve_country(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
-    exact_aliases = _load_countries()
-    names = {code: name for code, name in exact_aliases.values()}
-    return _rank(query, names, exact_aliases=exact_aliases, top_k=top_k)
+    exact_aliases, variants_by_code = _load_countries()
+    return _rank(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)
 
 
 def is_confident(

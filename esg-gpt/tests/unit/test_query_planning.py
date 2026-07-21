@@ -131,6 +131,24 @@ async def test_run_offers_indicator_clarification_when_still_not_confident():
 
 
 @pytest.mark.asyncio
+async def test_run_does_not_call_embeddings_api_on_empty_question():
+    """Regressão (teste manual, ADR 10): a API de embeddings da Azure
+    Foundry rejeita string vazia com 400 Bad Request. Não há nada para
+    embutir mesmo — skip do fallback semântico, cai para clarificação via
+    fuzzy (não confiante) sem crash."""
+    ambiguous_fuzzy = [ScoredMatch(code="A.1", name="Something", score=0.1, method="fuzzy")]
+
+    with (
+        patch("src.tools.resolution.resolve_indicator", AsyncMock(return_value=ambiguous_fuzzy)),
+        patch("src.tools.embeddings.embed", AsyncMock()) as mock_embed,
+    ):
+        result = await query_planning.run(_base_state(""))
+
+    mock_embed.assert_not_awaited()
+    assert result["awaiting_clarification"] is True
+
+
+@pytest.mark.asyncio
 async def test_run_offers_country_clarification_when_indicator_confident_but_country_not():
     indicator_matches = [
         ScoredMatch(code="EN.ATM.CO2E.PC", name="CO2 emissions", score=1.0, method="exact")
