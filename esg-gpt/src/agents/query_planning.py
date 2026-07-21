@@ -53,8 +53,7 @@ from src.models.contracts import (
     ResolvedEntity,
 )
 from src.models.state import ESGQueryState
-from src.tools import qdrant, resolution
-from src.tools.embeddings import embed
+from src.tools import embeddings, qdrant, resolution
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +78,7 @@ async def _semantic_fallback(
         # embutir mesmo, não vale a pena tentar.
         return fuzzy_matches
 
-    query_vectors = await embed([question])
+    query_vectors = await embeddings.embed([question])
     semantic_results = await qdrant.search_indicators(query_vectors[0], top_k=TOP_K)
     if not semantic_results:
         return fuzzy_matches
