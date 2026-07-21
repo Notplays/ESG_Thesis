@@ -494,3 +494,48 @@ failure taxonomy do audit (§5.9) também fica por decidir nessa altura.
 **Secções da proposta afetadas:** nenhuma diretamente — `off_topic` e o
 âmbito alargado de `derived_analysis` são extensões registadas aqui por
 não estarem cobertas em §6.1/§6.9.
+
+## ADR 15 — graph.py montado; testes de routing, cascata PT/EN, retoma e confinamento de histórico (item 9)
+**Data:** 2026-07-21
+**Decisão:** Construído `src/agents/graph.py` (até agora só um
+`NotImplementedError`), ligando Contextualizador → Supervisor →
+Planeamento de Query. Só `question_type="lookup"` continua para
+Planeamento — `derived_analysis`/`interpretive` terminam ali mesmo
+(ainda sem agente a jusante, Fases 3-4); `off_topic` termina
+corretamente sem gastar a chamada de embeddings do fallback semântico.
+`RECURSION_LIMIT=25` (§5.5) passa-se como config ao invocar, não ao
+compilar.
+
+**Os 4 testes do item 9:**
+1. **Routing** — `tests/unit/test_graph.py` testa as 3 funções de
+   decisão condicional diretamente (puras, sem grafo a correr); `tests/
+   integration/test_graph.py` prova ao vivo que `lookup` chega a um
+   `QueryPlan` e `off_topic` para no Supervisor sem `query_plan` nenhum.
+2. **Cascata PT/EN** — já coberta extensivamente por `test_resolution.py`
+   (24 testes) e `test_query_planning.py`; `test_graph.py` acrescenta um
+   caso EN e um PT ponta-a-ponta pelo grafo completo (não só a cascata
+   isolada), confirmando que o routing não introduz nenhuma regressão
+   por língua.
+3. **Retoma** — já coberta por `test_checkpointer.py`, `test_
+   contextualizer.py` e `test_query_planning.py` (incl. clarificação
+   dupla dentro do MESMO agente). `test_graph.py` acrescenta o caso em
+   falta: duas clarificações de AGENTES DIFERENTES encadeadas na mesma
+   thread (Contextualizador confirma primeiro, Query Planning esclarece
+   o país a seguir) — confirma que o checkpointer preserva o estado
+   certo através de `interrupt()`s de nós diferentes, não só do mesmo.
+4. **Confinamento de histórico** — "história nunca chega ao Supervisor
+   nem aos agentes de resposta" (src/agents/CLAUDE.md) é um invariante de
+   CÓDIGO, não só de comportamento observado nos testes acima. Testado
+   com o mesmo padrão já usado para o confinamento de `HydeRewrite`
+   ("Enforced by typing + a dedicated unit test"): verifica-se
+   diretamente, por inspeção da fonte (`inspect.getsource`), que
+   `history_window` nunca é referenciado em `supervisor.py` nem em
+   `query_planning.py` — mais rigoroso do que um teste de comportamento
+   (que só prova "não mudou o resultado nestes casos", não "nunca é
+   lido").
+**Testes:** 10 unitários + 4 de integração (grafo real, Postgres/Qdrant/
+Azure Foundry/Groq reais). 137 unit + 13 integration no total do
+projeto, tudo verde.
+**Secções da proposta afetadas:** nenhuma — §6 já descreve o grafo;
+`graph.py` implementa-o parcialmente (só o percurso `lookup`, os outros
+regimes ficam para quando os agentes de Fase 3-4 existirem).
