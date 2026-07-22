@@ -42,7 +42,6 @@ def _base_state(thread_id: str) -> ESGQueryState:
         "awaiting_clarification": False,
         "compatibility_check": None,
         "raw_data": None,
-        "data_snapshot_id": None,
         "analysis_result": None,
         "context": None,
         "reranked_context": None,

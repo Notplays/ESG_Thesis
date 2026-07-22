@@ -117,16 +117,25 @@ class SupervisorDecision(BaseModel):
 
 
 class RawDataBundle(BaseModel):
-    """World Bank API result bundle. §6.3. Deliberately doesn't repeat
-    indicator_code/country_code (already on QueryPlan) or data_snapshot_id
-    (its own top-level field on ESGQueryState) — mirrors the shape of
-    src/tools/worldbank.py's CachedWorldBankData minus those three."""
+    """World Bank API result bundle. §6.3. Mirrors the shape of
+    src/tools/worldbank.py's CachedWorldBankData.
 
+    ADR 22 (docs/decisions.md): the original docstring said this
+    deliberately did NOT repeat indicator_code/country_code/
+    data_snapshot_id since they were "already on QueryPlan" — written
+    before ADR 12 gave QueryPlan LIST fields (multiple indicators/
+    countries per question). One RawDataBundle per (indicator, country)
+    pair is now possible, so each bundle must self-identify, or a list of
+    them is unusable — restored as real fields instead."""
+
+    indicator_code: str
+    country_code: str
     values: dict[str, float | None]  # {"2020": 123.4, "2021": None} — null = missing
     coverage_ratio: float = Field(ge=0.0, le=1.0)
     first_year: int | None
     last_year: int | None
     cache_hit: bool
+    data_snapshot_id: str
 
 
 class AnalysisResult(BaseModel):

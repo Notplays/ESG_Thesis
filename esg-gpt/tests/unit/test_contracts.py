@@ -115,11 +115,14 @@ def test_compatibility_check_reason_optional():
 
 def test_raw_data_bundle_matches_worldbank_shape():
     bundle = RawDataBundle(
+        indicator_code="EN.ATM.CO2E.PC",
+        country_code="BRA",
         values={"2021": 209550294.0, "2020": None},
         coverage_ratio=0.5,
         first_year=2020,
         last_year=2021,
         cache_hit=True,
+        data_snapshot_id="snapshot-1",
     )
     assert bundle.values["2020"] is None
     assert bundle.coverage_ratio == 0.5
@@ -128,9 +131,12 @@ def test_raw_data_bundle_matches_worldbank_shape():
 def test_raw_data_bundle_coverage_ratio_bounds():
     with pytest.raises(ValidationError):
         RawDataBundle(
+            indicator_code="EN.ATM.CO2E.PC",
+            country_code="BRA",
             values={},
             coverage_ratio=1.5,
             first_year=None,
             last_year=None,
             cache_hit=False,
+            data_snapshot_id="snapshot-1",
         )

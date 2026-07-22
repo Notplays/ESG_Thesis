@@ -2,10 +2,15 @@
 
 Fase 2.5 (IMPLEMENTATION_PLAN.md item 5) — camada semântica da cascata
 híbrida (proposta §5.16). Corre depois de scripts/seed_indicator_catalog.py
-(precisa dos ~80 indicadores já em Postgres). Idempotente: upsert_indicators
-usa um UUID5 determinístico por indicator_code (src/tools/qdrant.py), então
+(precisa dos ~80 indicadores já em Postgres). upsert_indicators usa um
+UUID5 determinístico por indicator_code (src/tools/qdrant.py), então
 reingerir depois de uma atualização mensal do catálogo (ADR 7) só atualiza
-os pontos, não duplica.
+os pontos existentes, nunca duplica — mas upsert por si só NUNCA remove
+pontos de indicadores que saíram do catálogo. ADR 23 (docs/decisions.md):
+descoberto ao vivo que isto deixava um ponto fantasma (EN.ATM.CO2E.PC,
+indicador arquivado pelo World Bank, removido do catálogo mas nunca do
+Qdrant) a vencer o fallback semântico sobre o indicador atual correto —
+por isso prune_indicators() corre sempre a seguir ao upsert.
 
 O texto embutido é "{name}. {source_note}" quando há source_note — dá ao
 retrieval semântico mais contexto do que só o nome curto do indicador
@@ -41,8 +46,9 @@ async def main() -> None:
     await qdrant.upsert_indicators(
         [(row.indicator_code, row.name, vector) for row, vector in zip(rows, vectors, strict=True)]
     )
+    pruned = await qdrant.prune_indicators({row.indicator_code for row in rows})
 
-    logger.info("indicator_metadata_seeded", extra={"count": len(rows)})
+    logger.info("indicator_metadata_seeded", extra={"count": len(rows), "pruned": pruned})
 
 
 if __name__ == "__main__":

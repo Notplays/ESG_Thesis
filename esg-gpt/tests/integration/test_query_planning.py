@@ -42,7 +42,6 @@ def _base_state(thread_id: str, question: str) -> ESGQueryState:
         "awaiting_clarification": False,
         "compatibility_check": None,
         "raw_data": None,
-        "data_snapshot_id": None,
         "analysis_result": None,
         "context": None,
         "reranked_context": None,
@@ -81,11 +80,11 @@ async def test_confident_query_resolves_without_clarification():
     config = {"configurable": {"thread_id": thread_id}}
 
     try:
-        question = "Qual foi a emissão de CO2 per capita de Portugal em 2021?"
+        question = "Qual foi o 'access to electricity (% of population)' de Portugal em 2021?"
         result = await graph.ainvoke(_base_state(thread_id, question), config=config)
 
         assert "__interrupt__" not in result
-        assert result["query_plan"].indicators[0].code == "EN.ATM.CO2E.PC"
+        assert result["query_plan"].indicators[0].code == "EG.ELC.ACCS.ZS"
         assert result["query_plan"].countries[0].code == "PRT"
         assert result["compatibility_check"].compatible is True
     finally:
@@ -104,12 +103,15 @@ async def test_multi_country_question_resolves_both_without_clarification():
     config = {"configurable": {"thread_id": thread_id}}
 
     try:
-        question = "Compara as emissões de CO2 per capita entre o Brasil e a Índia em 2021."
+        question = (
+            "Compara o 'access to electricity (% of population)' entre o "
+            "Brasil e a Índia em 2021."
+        )
         result = await graph.ainvoke(_base_state(thread_id, question), config=config)
 
         assert "__interrupt__" not in result
         assert {e.code for e in result["query_plan"].countries} == {"BRA", "IND"}
-        assert result["query_plan"].indicators[0].code == "EN.ATM.CO2E.PC"
+        assert result["query_plan"].indicators[0].code == "EG.ELC.ACCS.ZS"
     finally:
         await checkpointer.adelete_thread(thread_id)
 
@@ -123,7 +125,7 @@ async def test_ambiguous_country_offers_real_congo_candidates_and_resolves_on_re
     config = {"configurable": {"thread_id": thread_id}}
 
     try:
-        question = "Qual foi a emissão de CO2 per capita do Congo em 2021?"
+        question = "Qual foi o 'access to electricity (% of population)' do Congo em 2021?"
         paused = await graph.ainvoke(_base_state(thread_id, question), config=config)
 
         assert "__interrupt__" in paused
@@ -134,7 +136,7 @@ async def test_ambiguous_country_offers_real_congo_candidates_and_resolves_on_re
 
         result = await graph.ainvoke(Command(resume="COD"), config=config)
 
-        assert result["query_plan"].indicators[0].code == "EN.ATM.CO2E.PC"
+        assert result["query_plan"].indicators[0].code == "EG.ELC.ACCS.ZS"
         assert result["query_plan"].countries[0].code == "COD"
         assert result["awaiting_clarification"] is False
     finally:

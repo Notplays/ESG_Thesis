@@ -1,0 +1,174 @@
+"""Unit tests for src/agents/structured_retrieval.py (Fase 2.11,
+IMPLEMENTATION_PLAN.md — ADR 22).
+
+Only `run()` is covered here — `confirm_low_coverage()` calls interrupt(),
+which needs a real compiled graph + checkpointer to mean anything; that
+round trip is covered in tests/integration/test_structured_retrieval.py,
+mirroring the split already used for contextualizer.py/query_planning.py.
+
+Patches src.tools.worldbank at its module (not the bound name) — same
+convention/reason as the CI fix earlier this session (git log: "patch
+embed via module reference, not bound name").
+"""
+
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from src.agents import structured_retrieval
+from src.models.contracts import ResolvedEntity, RewrittenQuestion, QueryPlan
+from src.tools.worldbank import CachedWorldBankData
+
+
+def _base_state(plan: QueryPlan, **overrides) -> dict:
+    state = {
+        "raw_message": "irrelevante para este agente",
+        "thread_id": "thread-1",
+        "trace_id": "trace-1",
+        "user_sub": "user-1",
+        "history_window": None,
+        "rewritten": RewrittenQuestion(
+            standalone_question="irrelevante",
+            used_history=False,
+            confidence=1.0,
+            interpretation_note=None,
+        ),
+        "question_type": "lookup",
+        "query_plan": plan,
+        "clarification": None,
+        "awaiting_clarification": False,
+        "compatibility_check": None,
+        "raw_data": None,
+        "analysis_result": None,
+        "context": None,
+        "reranked_context": None,
+        "verification": None,
+        "guardrails_report": None,
+        "answer_lineage": None,
+        "fallback_level": "none",
+        "prompt_versions": {},
+        "token_usage": {},
+        "status": "pending",
+    }
+    state.update(overrides)
+    return state
+
+
+def _plan(indicator_codes: list[str], country_codes: list[str]) -> QueryPlan:
+    return QueryPlan(
+        indicators=[
+            ResolvedEntity(code=c, resolution_method="exact", score=1.0, margin=1.0)
+            for c in indicator_codes
+        ],
+        countries=[
+            ResolvedEntity(code=c, resolution_method="exact", score=1.0, margin=1.0)
+            for c in country_codes
+        ],
+    )
+
+
+def _cached(
+    indicator_code: str, country_code: str, coverage_ratio: float
+) -> CachedWorldBankData:
+    return {
+        "indicator_code": indicator_code,
+        "country_code": country_code,
+        "values": {"2021": 1.0 if coverage_ratio > 0 else None},
+        "coverage_ratio": coverage_ratio,
+        "first_year": 2021,
+        "last_year": 2021,
+        "cache_hit": False,
+        "data_snapshot_id": f"snap-{indicator_code}-{country_code}",
+    }
+
+
+@pytest.mark.asyncio
+async def test_run_full_coverage_no_clarification():
+    plan = _plan(["EN.ATM.CO2E.PC"], ["BRA"])
+    with patch(
+        "src.tools.worldbank.get_cached_or_fetch",
+        AsyncMock(return_value=_cached("EN.ATM.CO2E.PC", "BRA", 1.0)),
+    ):
+        result = await structured_retrieval.run(_base_state(plan))
+
+    assert result["fallback_level"] == "none"
+    assert result["awaiting_clarification"] is False
+    assert result["clarification"] is None
+    assert len(result["raw_data"]) == 1
+    assert result["raw_data"][0].indicator_code == "EN.ATM.CO2E.PC"
+    assert result["raw_data"][0].country_code == "BRA"
+
+
+@pytest.mark.asyncio
+async def test_run_partial_coverage_flags_without_blocking():
+    plan = _plan(["EN.ATM.CO2E.PC"], ["BRA"])
+    with patch(
+        "src.tools.worldbank.get_cached_or_fetch",
+        AsyncMock(return_value=_cached("EN.ATM.CO2E.PC", "BRA", 0.7)),
+    ):
+        result = await structured_retrieval.run(_base_state(plan))
+
+    assert result["fallback_level"] == "partial"
+    assert result["awaiting_clarification"] is False
+
+
+@pytest.mark.asyncio
+async def test_run_low_coverage_triggers_clarification():
+    plan = _plan(["EN.ATM.CO2E.PC"], ["TUV"])
+    with patch(
+        "src.tools.worldbank.get_cached_or_fetch",
+        AsyncMock(return_value=_cached("EN.ATM.CO2E.PC", "TUV", 0.3)),
+    ):
+        result = await structured_retrieval.run(_base_state(plan))
+
+    assert result["awaiting_clarification"] is True
+    assert result["clarification"].type == "low_coverage"
+    assert {opt.value for opt in result["clarification"].options} == {"proceed", "refine"}
+
+
+@pytest.mark.asyncio
+async def test_run_zero_coverage_is_immediate_no_clarification():
+    plan = _plan(["EN.ATM.CO2E.PC"], ["ATA"])
+    with patch(
+        "src.tools.worldbank.get_cached_or_fetch",
+        AsyncMock(return_value=_cached("EN.ATM.CO2E.PC", "ATA", 0.0)),
+    ):
+        result = await structured_retrieval.run(_base_state(plan))
+
+    assert result["fallback_level"] == "no_answer"
+    assert result["awaiting_clarification"] is False
+    assert result["clarification"] is None
+
+
+@pytest.mark.asyncio
+async def test_run_fetches_cartesian_product_of_indicators_and_countries():
+    plan = _plan(["IND.A", "IND.B"], ["BRA", "PRT"])
+    mock_fetch = AsyncMock(side_effect=lambda ind, ctry: _cached(ind, ctry, 1.0))
+    with patch("src.tools.worldbank.get_cached_or_fetch", mock_fetch):
+        result = await structured_retrieval.run(_base_state(plan))
+
+    assert mock_fetch.await_count == 4
+    called_pairs = {call.args for call in mock_fetch.await_args_list}
+    assert called_pairs == {
+        ("IND.A", "BRA"),
+        ("IND.A", "PRT"),
+        ("IND.B", "BRA"),
+        ("IND.B", "PRT"),
+    }
+    assert len(result["raw_data"]) == 4
+
+
+@pytest.mark.asyncio
+async def test_run_worst_bundle_drives_decision_even_if_others_are_full():
+    plan = _plan(["EN.ATM.CO2E.PC"], ["BRA", "TUV"])
+
+    async def fetch(indicator_code, country_code):
+        ratio = 1.0 if country_code == "BRA" else 0.2
+        return _cached(indicator_code, country_code, ratio)
+
+    with patch("src.tools.worldbank.get_cached_or_fetch", AsyncMock(side_effect=fetch)):
+        result = await structured_retrieval.run(_base_state(plan))
+
+    assert result["awaiting_clarification"] is True
+    assert result["clarification"].type == "low_coverage"
+    assert len(result["raw_data"]) == 2

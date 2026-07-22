@@ -40,8 +40,10 @@ class ESGQueryState(TypedDict):
     clarification: ClarificationRequest | None
     awaiting_clarification: bool
     compatibility_check: CompatibilityCheck | None
-    raw_data: RawDataBundle | None
-    data_snapshot_id: str | None
+    # ADR 22: lista, não RawDataBundle único — QueryPlan pode ter vários
+    # indicadores/países (ADR 12), um bundle por par. data_snapshot_id
+    # deixou de ser campo próprio aqui (cada bundle já tem o seu).
+    raw_data: list[RawDataBundle] | None
     analysis_result: AnalysisResult | None
     context: list[RetrievedChunk] | None
     reranked_context: list[RankedChunk] | None

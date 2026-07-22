@@ -1,15 +1,20 @@
 """Integration tests for src/agents/graph.py (Fase 2.9, IMPLEMENTATION_PLAN.md
-item 9 — routing, cascata PT/EN, retoma, confinamento de histórico).
+item 9 — routing, cascata PT/EN, retoma, confinamento de histórico; Fase
+2.11/ADR 22 estendeu o round-trip até Structured Retrieval).
 
-Real Postgres/Qdrant/Azure Foundry/Groq — matches the rest of this
-project's integration tests (mocking the pieces that caught real bugs
-during development would defeat the point). llm.complete is mocked only
-in the one test that needs a DETERMINISTIC low-confidence Contextualizer
-rewrite to force its own clarification (its exact confidence score isn't
-controllable against the real model) — Query Planning's own resolution in
-that same test stays real, targeting "Congo" for a guaranteed genuine
-ambiguity, consistent with how the rest of the suite validates the
-cascade against live data.
+Real Postgres/Qdrant/Azure Foundry/Groq/World Bank API — matches the rest
+of this project's integration tests (mocking the pieces that caught real
+bugs during development would defeat the point; foi exatamente correr
+isto contra a API real que revelou o ADR 23 — ponto fantasma no Qdrant a
+vencer a resolução semântica). llm.complete é mockado só no teste que
+precisa de uma reescrita de baixa confiança DETERMINÍSTICA do
+Contextualizador para forçar a sua própria clarificação (a confiança
+exata não é controlável contra o modelo real) — a resolução do Query
+Planning nesse mesmo teste continua real, visando "Congo" para uma
+ambiguidade genuína garantida, e o indicador escolhido ("access to
+electricity") tem cobertura real <0.5 para Congo Dem. Rep., encadeando
+também o interrupt de Structured Retrieval — 3 agentes diferentes, um
+checkpointer só.
 """
 
 import uuid
@@ -40,7 +45,6 @@ def _base_state(thread_id: str, question: str, history: list[Turn] | None = None
         "awaiting_clarification": False,
         "compatibility_check": None,
         "raw_data": None,
-        "data_snapshot_id": None,
         "analysis_result": None,
         "context": None,
         "reranked_context": None,
@@ -66,7 +70,7 @@ async def test_full_pipeline_lookup_en_no_history():
     thread_id = f"test-graph-en-{uuid.uuid4()}"
 
     try:
-        question = "What was the CO2 emissions per capita of Portugal in 2021?"
+        question = "What was the access to electricity (% of population) of Portugal in 2021?"
         result = await graph.ainvoke(_base_state(thread_id, question), config=_config(thread_id))
 
         assert result["question_type"] == "lookup"
@@ -74,6 +78,12 @@ async def test_full_pipeline_lookup_en_no_history():
         assert result["query_plan"].countries[0].code == "PRT"
         assert "contextualizer" not in result["prompt_versions"]  # fast path, sem chamada LLM
         assert result["prompt_versions"]["supervisor"].startswith("supervisor_classify:")
+        assert len(result["raw_data"]) == 1
+        bundle = result["raw_data"][0]
+        assert bundle.indicator_code == "EG.ELC.ACCS.ZS"
+        assert bundle.country_code == "PRT"
+        assert bundle.coverage_ratio > 0.0
+        assert result["fallback_level"] in ("none", "partial")
     finally:
         await checkpointer.adelete_thread(thread_id)
 
@@ -91,10 +101,13 @@ async def test_full_pipeline_lookup_pt_with_history_rewrites_and_resolves():
         history = [
             Turn(
                 role="user",
-                content="Qual foi a emissão de CO2 per capita de Portugal em 2021?",
+                content=(
+                    "Qual foi o 'access to electricity (% of population)' "
+                    "de Portugal em 2021?"
+                ),
                 timestamp=datetime.now(UTC),
             ),
-            Turn(role="assistant", content="3.9 toneladas.", timestamp=datetime.now(UTC)),
+            Turn(role="assistant", content="100%.", timestamp=datetime.now(UTC)),
         ]
         result = await graph.ainvoke(
             _base_state(thread_id, "e a Espanha?", history), config=_config(thread_id)
@@ -104,8 +117,10 @@ async def test_full_pipeline_lookup_pt_with_history_rewrites_and_resolves():
         assert "espanha" in result["rewritten"].standalone_question.lower()
         assert result["question_type"] == "lookup"
         assert result["query_plan"].countries[0].code == "ESP"
-        assert result["query_plan"].indicators[0].code == "EN.ATM.CO2E.PC"
+        assert result["query_plan"].indicators[0].code == "EG.ELC.ACCS.ZS"
         assert result["prompt_versions"]["contextualizer"].startswith("contextualizer_rewrite:")
+        assert len(result["raw_data"]) == 1
+        assert result["raw_data"][0].country_code == "ESP"
     finally:
         await checkpointer.adelete_thread(thread_id)
 
@@ -146,7 +161,9 @@ async def test_full_pipeline_chains_context_confirmation_then_query_clarificatio
 
     low_confidence_rewrite = LLMCompletion(
         parsed=RewrittenQuestion(
-            standalone_question="Qual foi a emissão de CO2 per capita do Congo em 2021?",
+            standalone_question=(
+                "Qual foi o 'access to electricity (% of population)' do Congo em 2021?"
+            ),
             used_history=True,
             confidence=0.4,
             interpretation_note="talvez isto",
@@ -172,10 +189,22 @@ async def test_full_pipeline_chains_context_confirmation_then_query_clarificatio
         offered = {opt["value"] for opt in second_payload["options"]}
         assert {"COD", "COG"} <= offered
 
-        final = await graph.ainvoke(Command(resume="COD"), config=_config(thread_id))
+        # Congo, Dem. Rep. tem cobertura real <0.5 para este indicador —
+        # um TERCEIRO interrupt, agora de structured_retrieval, encadeado
+        # com os dois anteriores (contextualizer + query_planning),
+        # confirmando que o checkpointer preserva estado através de 3
+        # agentes diferentes, não só 2.
+        paused3 = await graph.ainvoke(Command(resume="COD"), config=_config(thread_id))
+        assert "__interrupt__" in paused3
+        third_payload = paused3["__interrupt__"][0].value
+        assert third_payload["type"] == "low_coverage"
+
+        final = await graph.ainvoke(Command(resume="proceed"), config=_config(thread_id))
 
         assert final["question_type"] == "lookup"
         assert final["query_plan"].countries[0].code == "COD"
         assert final["awaiting_clarification"] is False
+        assert final["fallback_level"] == "partial"
+        assert final["raw_data"][0].country_code == "COD"
     finally:
         await checkpointer.adelete_thread(thread_id)

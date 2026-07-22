@@ -60,6 +60,38 @@ async def upsert_indicators(indicators: list[tuple[str, str, list[float]]]) -> N
     await client.upsert(INDICATOR_COLLECTION, points=points)
 
 
+async def prune_indicators(current_codes: set[str]) -> int:
+    """Remove pontos cujo `code` já não está em current_codes — achado ao
+    vivo (docs/decisions.md, ADR 23) implementando Structured Retrieval:
+    upsert_indicators é só adição/atualização, nunca limpou pontos órfãos
+    de indicadores removidos do catálogo (ex. EN.ATM.CO2E.PC, arquivado
+    pelo World Bank, ficou como ponto fantasma em indicator_metadata muito
+    depois de sair de indicator_catalog — o fallback semântico encontrava-o
+    e resolvia com confiança para um indicador cuja API de DADOS já não
+    serve nada). Devolve quantos pontos foram removidos."""
+    client = get_client()
+    stale_ids = [
+        point.id
+        async for point in _scroll_all(client)
+        if point.payload["code"] not in current_codes
+    ]
+    if stale_ids:
+        await client.delete(INDICATOR_COLLECTION, points_selector=stale_ids)
+    return len(stale_ids)
+
+
+async def _scroll_all(client: AsyncQdrantClient):
+    offset = None
+    while True:
+        points, offset = await client.scroll(
+            INDICATOR_COLLECTION, with_payload=True, limit=256, offset=offset
+        )
+        for point in points:
+            yield point
+        if offset is None:
+            break
+
+
 async def search_indicators(
     query_vector: list[float], top_k: int = 3
 ) -> list[tuple[str, str, float]]:

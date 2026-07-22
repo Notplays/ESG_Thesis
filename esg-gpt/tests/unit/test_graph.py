@@ -20,7 +20,7 @@ import inspect
 
 from langgraph.graph import END
 
-from src.agents import graph, query_planning, supervisor
+from src.agents import graph, query_planning, structured_retrieval, supervisor
 
 
 def test_route_after_supervisor_lookup_continues_to_query_planning():
@@ -46,7 +46,15 @@ def test_needs_query_clarification_true_when_awaiting():
 
 
 def test_needs_query_clarification_false_when_resolved():
-    assert graph._needs_query_clarification({"awaiting_clarification": False}) == END
+    assert graph._needs_query_clarification({"awaiting_clarification": False}) == "retrieve_data"
+
+
+def test_needs_coverage_confirmation_true_when_awaiting():
+    assert graph._needs_coverage_confirmation({"awaiting_clarification": True}) == "confirm_coverage"
+
+
+def test_needs_coverage_confirmation_false_when_resolved():
+    assert graph._needs_coverage_confirmation({"awaiting_clarification": False}) == END
 
 
 def test_needs_context_confirmation_below_threshold():
@@ -65,3 +73,7 @@ def test_supervisor_source_never_references_history_window():
 
 def test_query_planning_source_never_references_history_window():
     assert "history_window" not in inspect.getsource(query_planning)
+
+
+def test_structured_retrieval_source_never_references_history_window():
+    assert "history_window" not in inspect.getsource(structured_retrieval)

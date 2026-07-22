@@ -995,3 +995,134 @@ precisamente para este tipo de caso).
 
 **Secções da proposta afetadas:** nenhuma — correção de bug na cascata
 de resolução (§6.2), não mudança de contrato ou âmbito.
+
+## ADR 22 — Structured Retrieval implementado (Fase 2.11, o agente que faltava desde a Fase 2)
+**Data:** 2026-07-22
+**Contexto:** `src/agents/structured_retrieval.py` continuava
+`raise NotImplementedError("Fase 2: Recuperação Estruturada")` — o
+próprio docstring do stub já dizia "Fase 1 (client)/Fase 2 (agent)",
+nunca construído durante todo o esforço da Fase 2 (ver prioridades
+discutidas em chat). Sem isto, nenhum agente a jusante (Análise, Fase 3)
+teria dados reais para analisar.
+
+**Decisão:** implementado o âmbito base (país/indicador nomeados) — busca
+em lote NÃO incluída (fica para quando o âmbito populacional, ADR 18, for
+implementado, decisão explícita de sequenciar assim).
+
+**Mudança de contrato necessária, descoberta ao escrever o agente:**
+`RawDataBundle` tinha um docstring próprio a dizer que deliberadamente
+NÃO repetia `indicator_code`/`country_code` ("já no QueryPlan") nem
+`data_snapshot_id` (campo próprio no estado) — desenho escrito ANTES do
+ADR 12 dar a `QueryPlan` campos de LISTA. Com múltiplos indicadores/
+países possíveis por pergunta, uma pergunta pode precisar de vários
+bundles — sem se identificarem a si próprios, uma lista deles é inútil
+(indistinguíveis entre si). Restaurados os 3 campos como campos reais;
+`ESGQueryState.raw_data` passou de `RawDataBundle | None` para
+`list[RawDataBundle] | None`, e o campo `data_snapshot_id` a nível de
+estado foi removido (cada bundle já traz o seu).
+
+**Agente busca o produto cartesiano** `indicators × countries` do
+`QueryPlan` — uma pergunta com 2 indicadores e 2 países produz 4 bundles.
+Decisão graduada por `coverage_ratio` (src/agents/CLAUDE.md) pela PIOR
+bundle entre todas: 1.0 segue (`fallback_level="none"`), 0.5-0.99 segue
+com aviso (`"partial"`, não bloqueia), <0.5 pede clarificação resumível
+(`interrupt()`, tipo `low_coverage` — já definido em `ClarificationRequest`
+mas nunca antes disparado por nenhum agente), 0.0 é imediato
+(`"no_answer"`, sem clarificação — não há nada para "confirmar prosseguir"
+quando não há dado nenhum). Avaliar pela pior bundle (não por-par) é
+simplificação desta ronda, documentada como tal no próprio módulo.
+
+**DOIS nós, mesmo motivo de sempre** (Contextualizador/Query Planning):
+`run` faz o fetch (rede, não determinístico), `confirm_low_coverage` só
+faz o `interrupt()` — reexecutar `run` a cada retoma repetiria fetches já
+feitos.
+
+**Ligado ao `graph.py`**: `plan_query`/`clarify_query` → `retrieve_data` →
+(condicional) `confirm_coverage` → `END`. Os 4 agregados do ADR 19
+(`WLD`/`EUU`/`EMU`/`LCN`) já resolvem como país normal na cascata —
+`get_cached_or_fetch` não precisou de código nenhum específico para eles,
+confirmando a previsão feita antes de começar esta tarefa.
+
+**Testes**: 6 unitários (`run()`, mockado — bandas de cobertura + produto
+cartesiano) + 3 de integração dedicados (`run`/`confirm_low_coverage`
+isolados, mesmo padrão de contextualizer/query_planning) + o teste de
+grafo completo (`test_graph.py`) estendido para a cadeia de 3
+clarificações diferentes (Contextualizador → Query Planning → Structured
+Retrieval) na mesma thread — prova que o checkpointer preserva estado
+através de mais de 2 agentes, não só 2.
+
+**Repetido o erro do início desta sessão, apanhado antes de commitar:**
+importei `get_cached_or_fetch` diretamente
+(`from src.tools.worldbank import get_cached_or_fetch`) — o MESMO padrão
+que causou o bug de CI corrigido no commit `e3dfe4c` ("patch embed via
+module reference, not bound name"). Corrigido para `from src.tools import
+worldbank` antes de escrever os testes, evitando repetir o mesmo mock
+nunca-realmente-mockado.
+
+**Secções da proposta afetadas:** §6.3 (Structured Retrieval) — de stub
+para implementado; §6.2 (`QueryPlan`)/contrato `RawDataBundle` corrigidos
+para refletir o âmbito multi-entidade do ADR 12.
+
+## ADR 23 — Bug real descoberto ao testar Structured Retrieval: ponto fantasma no Qdrant a vencer a resolução semântica
+**Data:** 2026-07-22
+**Contexto:** ao correr os testes de integração de `graph.py`/`query_
+planning.py` contra a API real do World Bank pela primeira vez (Structured
+Retrieval é o primeiro código a chamar mesmo o endpoint de DADOS, não só
+o de metadados que a cascata de resolução usa), "What was the CO2
+emissions per capita of Portugal in 2021?" falhou com `WorldBankAPIError:
+The indicator was not found. It may have been deleted or archived.` para
+o código `EN.ATM.CO2E.PC` — usado em toda a suite de testes e exemplos de
+tese desde o início desta sessão.
+
+**Investigação (confirmada ao vivo, não especulada):**
+1. `EN.ATM.CO2E.PC` NÃO está em `indicator_catalog` (Postgres, fonte da
+   verdade) — 80 linhas, confirmado por query direta.
+2. Mas a coleção Qdrant `indicator_metadata` tinha **81 pontos** — um a
+   mais do que o catálogo. `client.retrieve()` confirmou: um ponto
+   fantasma para `EN.ATM.CO2E.PC`, nome payload "CO2 emissions (metric
+   tons per capita)".
+3. `scripts/seed_indicator_metadata_qdrant.py` só faz `upsert` — nunca
+   remove pontos de indicadores que saíram do catálogo. Quando o catálogo
+   foi corrigido/atualizado nalgum momento anterior desta fase (troca
+   para `EN.GHG.ALL.PC.CE.AR5`, "Total greenhouse gas emissions excluding
+   LULUCF per capita"), o ponto antigo ficou órfão no Qdrant para sempre.
+4. O nome do ponto fantasma ("CO2 emissions (metric tons per capita)") é
+   um match lexical MELHOR para perguntas tipo "CO2 emissions per capita"
+   do que o indicador atual e correto — por isso o fallback semântico
+   encontrava-o e resolvia com confiança total para um código cuja API de
+   DADOS já não serve nada (arquivado — confirmado via
+   `/v2/indicator/{code}`: `source.value == "WDI Database Archives"`).
+
+**Corrigido:** `qdrant.prune_indicators(current_codes)` novo
+(`src/tools/qdrant.py`) — percorre todos os pontos da coleção (`scroll`)
+e apaga os que não estão no conjunto de códigos atual do catálogo.
+`scripts/seed_indicator_metadata_qdrant.py` chama-o sempre a seguir ao
+upsert. Corrido manualmente uma vez para limpar o ponto existente (81→80
+pontos); a partir de agora, corre-se sempre junto com a atualização
+mensal do catálogo (ADR 7), nunca fica para trás outra vez.
+
+**Efeito colateral, não bug novo:** com o ponto fantasma removido, 3
+testes de integração pré-existentes (`test_query_planning.py`) que já
+usavam "CO2 emissões per capita" como exemplo pararam de resolver com
+confiança — só EXISTIAM porque o ponto fantasma vencia a resolução;
+sem ele, nem "CO2 emissions (total)" nem "Total greenhouse gas emissions
+per capita" batem confiantes o suficiente sozinhos (nomes demasiado
+parecidos entre si no catálogo real). Substituído o indicador de exemplo
+nesses testes e nos de `test_graph.py`/`structured_retrieval` por "access
+to electricity (% of population)" (`EG.ELC.ACCS.ZS`) — nome distintivo,
+sem ambiguidade, com dados reais para todos os países usados nos testes.
+
+**Achado extra, corrigido no mesmo lote:** ao correr os testes de
+`graph.py` com Structured Retrieval pela primeira vez, apareceu
+`RuntimeError: Event loop is closed` no cliente Redis — mesmo padrão já
+resolvido para o checkpointer (`tests/integration/conftest.py`):
+`src.api.db._redis` é um singleton a nível de módulo, preso ao event loop
+do primeiro teste que o criou; um teste seguinte (loop diferente,
+pytest-asyncio) rebenta ao tentar reutilizá-lo. Estendido o mesmo fixture
+autouse que já fazia reset do checkpointer para também repor `db._redis
+= None` entre testes.
+
+**Secções da proposta afetadas:** nenhuma — bug de sincronização de
+dados (ingestão, não arquitetura); reforça por que testar contra
+infraestrutura real (em vez de mocks) continua a apanhar problemas que
+testes só-mockados nunca veriam.
