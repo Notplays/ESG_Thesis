@@ -107,6 +107,14 @@ class ScoredMatch(NamedTuple):
     method: Literal["exact", "fuzzy", "semantic"]
 
 
+# ADR 19/21 (docs/decisions.md): palavras isoladas que não batem
+# literalmente com "name"/"name_pt" por serem uma forma gramatical
+# diferente (adjetivo vs. substantivo — "mundial" vs. "Mundo") — não
+# vale a pena um modelo de múltiplos aliases por país só por causa de 1
+# caso conhecido; patch direto aqui em vez disso.
+_EXTRA_ALIASES: dict[str, list[str]] = {"WLD": ["mundial"]}
+
+
 def _load_countries() -> tuple[dict[str, tuple[str, str]], dict[str, list[str]]]:
     global _countries_cache, _countries_variants_cache
     if _countries_cache is None:
@@ -120,15 +128,33 @@ def _load_countries() -> tuple[dict[str, tuple[str, str]], dict[str, list[str]]]
             aliases[name.upper()] = (code, name)
             aliases[name_pt.upper()] = (code, name)
             variants[code] = [name] if name_pt == name else [name, name_pt]
+            for extra in _EXTRA_ALIASES.get(code, []):
+                aliases[extra.upper()] = (code, name)
+                variants[code].append(extra)
         _countries_cache = aliases
         _countries_variants_cache = variants
     return _countries_cache, _countries_variants_cache
 
 
+# ADR 13/21 (docs/decisions.md): "sul" (3 letras) ficava fora do filtro
+# de >=4 letras, "norte" (5 letras) já não — assimetria incidental do
+# comprimento da palavra, não desenho: "África"/"Coreia" sozinhas
+# resolviam confiantes para África do Sul/Coreia do Sul (só exigiam a
+# palavra principal), mas nunca para as variantes "do Norte" (essas já
+# exigiam as duas palavras). Caso especial, não é baixar o threshold
+# geral para 3 — o ADR 13 já mostrou que isso reabre colisões piores
+# (Sul aparece em Sudão do Sul/Coreia do Sul/África do Sul).
+_ALWAYS_SIGNIFICANT = {"sul"}
+
+
 def _significant_words(name: str) -> list[str]:
     """Palavras >=4 letras — ignora "de"/"of"/"rep" etc. que dariam falsos
-    positivos por serem demasiado curtas/comuns."""
-    return [w for w in re.findall(r"[a-zà-ÿ]+", name.lower()) if len(w) >= 4]
+    positivos por serem demasiado curtas/comuns. Exceção: _ALWAYS_SIGNIFICANT."""
+    return [
+        w
+        for w in re.findall(r"[a-zà-ÿ]+", name.lower())
+        if len(w) >= 4 or w in _ALWAYS_SIGNIFICANT
+    ]
 
 
 def _has_substring_match(query_lower: str, name: str) -> bool:

@@ -18,7 +18,33 @@ no fuzzy/substring, exatamente como já fazia com nome EN/código/ISO2.
 
 /v2/country mistura países reais com agregados (regiões, grupos de
 rendimento, "World") — region.value == "Aggregates" distingue-os
-claramente (confirmado ao vivo: 295 entradas totais, 217 países reais).
+claramente (confirmado ao vivo: 295 entradas totais, 217 países reais, 78
+agregados).
+
+ADR 17/18 (docs/decisions.md): perguntas como "média mundial" ou "média da
+União Europeia" são, tecnicamente, lookups de um único país-agregado — o
+World Bank já pré-calcula esses valores, só não estavam no catálogo. Dos
+78 agregados, só 4 são incluídos aqui (AGGREGATE_CODES abaixo) — os que um
+utilizador diria em vez de classificações técnicas do World Bank
+("IBRD-only", "IFC classification", "excluding high income" — haveria
+~10-15 variantes sobrepostas SÓ para "Latin America", por exemplo).
+
+Verificado ao vivo (significant words de cada candidato, resolution.py)
+antes de escolher os 4: qualquer agregado com "Africa"/"África" no nome
+(Sub-Saharan Africa, Middle East & North Africa) colide com "South
+Africa"/"África do Sul" já no catálogo — o clustering por palavra
+partilhada do ADR 12 juntaria os dois como candidatos concorrentes da
+MESMA menção, quebrando a resolução de "África do Sul" sozinha. Do mesmo
+modo, qualquer agregado com "South"/"Central"/"North" no nome reabre o
+tipo de colisão já aceite como limitação no ADR 13 (Coreia Sul/Norte). Os
+4 escolhidos (World, European Union, Euro area, Latin America &
+Caribbean) foram confirmados SEM overlap de significant_words com
+nenhum dos 217 países reais.
+
+name_pt destes 4 é manual (PT_NAMES abaixo) — babel.Locale("pt").
+territories só cobre "EU" (União Europeia); os outros não são códigos
+ISO-3166 reais (são códigos internos do World Bank, ex. "ZJ" para Latin
+America & Caribbean), babel não os reconhece.
 
 Ao contrário de esg_indicators.json (drift check mensal, .github/
 workflows/indicator-drift.yml — ADR 7), a identidade de país é estável o
@@ -39,6 +65,21 @@ from babel import Locale
 SOURCE_URL = "https://api.worldbank.org/v2/country"
 COUNTRIES_PATH = Path(__file__).resolve().parent / "countries.json"
 
+# ADR 17/18 — subconjunto curado de agregados do World Bank, verificado
+# sem colisão de significant_words com nenhum país real (ver docstring).
+AGGREGATE_CODES = {"WLD", "EUU", "EMU", "LCN"}
+
+# babel não cobre estes (não são ISO-3166 reais) — tradução manual.
+PT_NAMES = {
+    "WLD": "Mundo",
+    "EUU": "União Europeia",
+    "EMU": "Zona Euro",
+    "LCN": "América Latina",  # nome curto: "e Caraíbas" falha o match
+    # literal (exige TODAS as palavras significativas — ver
+    # _has_substring_match, resolution.py), e ninguém diz o nome
+    # completo — confirmado ao vivo, ver ADR 17/18.
+}
+
 
 async def main() -> None:
     async with httpx.AsyncClient(timeout=15) as client:
@@ -48,14 +89,17 @@ async def main() -> None:
 
     pt_names = Locale("pt").territories
 
+    def include(e: dict) -> bool:
+        return e["region"]["value"] != "Aggregates" or e["id"] in AGGREGATE_CODES
+
     countries = {
         e["id"]: {
-            "name": e["name"],
+            "name": e["name"].strip(),
             "iso2": e["iso2Code"],
-            "name_pt": pt_names.get(e["iso2Code"], e["name"]),
+            "name_pt": PT_NAMES.get(e["id"], pt_names.get(e["iso2Code"], e["name"].strip())),
         }
         for e in entries
-        if e["region"]["value"] != "Aggregates"
+        if include(e)
     }
 
     COUNTRIES_PATH.write_text(

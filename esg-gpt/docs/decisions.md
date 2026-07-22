@@ -595,3 +595,403 @@ classificação já corrigidos nesta mesma fase (ver "Prompt corrigido ao
 vivo" acima).
 **Secções da proposta afetadas:** nenhuma — §5.14 já prevê esta medição
 como "Fase 2 (local, ordem de grandeza)".
+
+## ADR 17 — Gap arquitetural: perguntas de âmbito populacional (sem país nomeado) não são suportadas
+**Data:** 2026-07-21
+**Contexto:** pergunta direta — "o que acontece se perguntarem para um
+indicador quais países ou quantos países, ou qual o país com maior
+indicador?" Hipótese: a cascata de país (`resolve_country_mentions`) só
+sabe resolver nomes de país EXPLICITAMENTE mencionados na pergunta; nunca
+tem noção de "nenhum país nomeado = pergunta sobre a população toda".
+Testado ao vivo (`resolution.resolve_country_mentions`, sem mocks) antes
+de escrever este ADR — não é especulação.
+
+**Achado — todos os casos abaixo falham hoje, de duas formas distintas:**
+
+1) **Contagem sobre a população** — "Quantos países têm dados de emissões
+   de CO2 per capita?" → `[LAO 0.75, KEN 0.67, SDN 0.67]` (Laos, Quénia,
+   Sudão), não confiante → dispara `country_ambiguous` a perguntar "quis
+   dizer Laos, Quénia ou Sudão?". Sem sentido: a pergunta não menciona
+   país nenhum, mas a cascata tenta na mesma comparar a frase inteira
+   contra ~217 nomes de país (comportamento herdado do fallback fuzzy do
+   `_rank` original — "sem hits literais, devolve uma menção implícita").
+
+2) **Extremo sobre a população** — "Qual o país com maior nível de
+   emissões de CO2?" → `[KEN 0.67, TUV 0.6, CUB 0.57]` (Quénia, Tuvalu,
+   Cuba) — mesmo padrão, mesma clarificação sem sentido.
+
+3) **Top-N sobre a população** — "Quais os 5 países com maior emissão de
+   CO2 per capita?" → `[KEN 0.67, KIR 0.62, NLD 0.62]` — idêntico.
+
+4) **Nome de região, não de país** — "Quais os países da América Latina
+   com maior emissão de CO2?" → `[LVA 0.83, KEN 0.67, MCO 0.67]` — Letónia
+   ganha por colisão coincidental de caracteres ("Latina"/"Latvia"), o
+   mesmo tipo de falso positivo do caso Togo (ADR 13). "América Latina",
+   "União Europeia", "África Subsariana" não existem no catálogo de país
+   de todo (ver achado seguinte) — não há sequer candidato correto a
+   competir.
+
+5) **Agregado global** — "Qual a média mundial de emissões de CO2 per
+   capita?" → `[IND 0.8, KEN 0.67, RWA 0.67]` (Índia, Quénia, Ruanda) —
+   mesmo padrão.
+
+6) **Pior caso — falha silenciosa, sem clarificação nenhuma:** "Compara o
+   Brasil com a média da União Europeia em emissões de CO2." → resolve
+   **só** `BRA` (score 1.0, exact — hit literal do nome "Brasil") e
+   descarta silenciosamente "a média da União Europeia" — nenhum erro,
+   nenhuma clarificação, `QueryPlan` fica com um único país e parece
+   perfeitamente válido. Viola em espírito o invariante "dados em falta
+   nunca inferidos" (`src/agents/CLAUDE.md`): aqui não é dado em falta, é
+   *metade da pergunta* que desaparece sem deixar rasto.
+
+**Achado adicional — parte do problema já tem dados prontos, de graça:**
+o endpoint `/v2/country` do World Bank devolve 78 entradas com
+`region.value == "Aggregates"` que `scripts/fetch_countries.py` filtra
+deliberadamente do catálogo (região real vs. agregado, ver docstring do
+script) — incluindo `WLD` (World), `EUU` (European Union), `LCN` (Latin
+America & Caribbean), `EMU` (Euro area), com valores JÁ pré-calculados
+pelo World Bank. Isto significa que "média mundial" ou "média da União
+Europeia" são, tecnicamente, **lookups de um único país-agregado** —
+resolvíveis pela cascata exact/fuzzy EXISTENTE, sem nenhuma mudança a
+QueryPlan/Structured Retrieval/Analysis, bastando curar um pequeno
+subconjunto desses 78 (só os que um utilizador diria — World, EU, LatAm,
+Sub-Saharan Africa — não os 78, que incluem variantes técnicas
+sobrepostas tipo "IBRD-only"/"IFC classification" e reintroduziriam o
+mesmo tipo de colisão fuzzy que o ADR 9/13 já teve de resolver).
+
+Já os casos 1-3 (contagem/ranking/top-N sobre países individuais) são um
+problema genuinamente mais fundo — não há "país agregado" que o World
+Bank já tenha calculado; requer buscar o indicador para MUITOS países
+individuais e agregar/ordenar do lado da aplicação.
+
+**Decisão:** documentar como gap aberto, não corrigir agora — é uma
+mudança de âmbito (como o ADR 12), não um bug de implementação, e depende
+de peças que ainda não existem (Structured Retrieval, agente de Análise/
+Fase 3). Duas frentes distintas, prioridades diferentes:
+
+- **Barata, isolada da Fase 3:** curar um subconjunto pequeno dos 78
+  agregados do World Bank (World/EU/LatAm/Sub-Saharan Africa/Euro area) e
+  adicioná-los a `scripts/countries.json` — desbloqueia "média mundial"/
+  "média da UE" via a cascata e o `derived_analysis` já existentes, sem
+  tocar em `QueryPlan`, Structured Retrieval ou Analysis. Também corrige
+  o caso 6 (silêncio) — "União Europeia" passaria a resolver como
+  entidade própria em vez de ser descartada.
+- **Profunda, depende da Fase 3:** suportar contagem/ranking/top-N sobre
+  países individuais precisa de (a) `QueryPlan`/Query Planning saberem
+  reconhecer "nenhum país nomeado + frase de ranking/contagem" como um
+  scope explícito em vez de tentar (e falhar) resolver um nome que não
+  existe — hoje `countries: list[ResolvedEntity] = Field(min_length=1)`
+  não tem onde pôr isto; (b) Structured Retrieval, que ainda não existe,
+  precisa de um modo de busca em lote (`country=all` na API do World
+  Bank devolve um valor por país numa só chamada) — forma de dados
+  diferente do `RawDataBundle` atual (`values: dict[ano, valor]` para UM
+  país); (c) o agente de Análise (sandbox, Fase 3) é onde `idxmax`/
+  contagem de não-nulos seriam de facto calculados — reforça que
+  Structured Retrieval não pode nascer com âmbito só de "1 indicador + 1
+  país", já tem de nascer maior se se quiser suportar isto.
+
+**Secções da proposta afetadas:** nenhuma seção existente cobre
+explicitamente perguntas de âmbito populacional — §6.2 (Query Planning) e
+§6.3 (Structured Retrieval) assumem implicitamente país(es) nomeado(s).
+A decidir, quando se entrar em Structured Retrieval/Fase 3, se este ADR
+vira um item explícito do IMPLEMENTATION_PLAN.md ou fica como limitação
+conhecida e não implementada da tese.
+
+## ADR 18 — Design do âmbito populacional (ambas as direções): decisões, ainda sem implementação
+**Data:** 2026-07-22
+**Contexto:** ADR 17 documentou o gap (achado + testado ao vivo) mas não
+decidiu o desenho. Decisão explícita do utilizador: alargar o âmbito para
+resolver a "parte funda", nas DUAS direções — (a) indicador dado, país
+não nomeado ("qual o país com maior X", já coberto pelo ADR 17) e (b)
+país dado, indicador não nomeado ("quantos indicadores há para Portugal",
+"que indicador tem o Brasil pior desempenho") — "quero que o user tenha a
+maior liberdade de perguntar coisas sobre o ESG". Este ADR fixa o desenho;
+a implementação fica explicitamente para uma ronda futura, parando em
+Structured Retrieval (sem tocar no agente de Análise/sandbox, Fase 3).
+
+**Decisões tomadas (por esta ordem, ao longo da conversa):**
+
+1. **Deteção de âmbito populacional → Supervisor, não heurística.**
+   `SupervisorDecision` ganha dois campos novos:
+   ```python
+   country_scope: Literal["named", "all"] = "named"
+   indicator_scope: Literal["named", "all"] = "named"
+   ```
+   Reaproveita a chamada LLM que o Supervisor já faz por pergunta (em vez
+   de regex/keywords em Query Planning, que ficaria frágil a paráfrase —
+   "em quantos países existe X" não bate nenhum padrão fixo). Custo:
+   precisa de re-validação do prompt como no ADR 14 (10/10) antes de
+   confiar na classificação — ainda não feito, fica para a implementação.
+   Combinação inválida a rejeitar explicitamente: `country_scope="all"
+   AND indicator_scope="all"` simultâneos ("dá-me tudo sobre todos") não
+   tem resposta razoável — Query Planning deve tratar isto como
+   `topic_broad` (tipo de clarificação já definido em
+   `ClarificationRequest` mas nunca disparado por nenhum agente até
+   hoje), não tentar responder.
+
+2. **Ano em busca em lote → último ano COMUM a todos os países, nunca
+   MRV por país.** Comparar o valor de 2021 de um país com o de 2018 de
+   outro, silenciosamente, seria inconsistente com o invariante "dados em
+   falta nunca inferidos" (`src/agents/CLAUDE.md`) — aplicado por
+   analogia a "anos misturados nunca comparados sem aviso".
+
+3. **`QueryPlan` deixa de exigir país/indicador nomeado — ganha
+   discriminador de âmbito:**
+   ```python
+   class QueryPlan(BaseModel):
+       indicators: list[ResolvedEntity] = Field(default_factory=list)
+       countries: list[ResolvedEntity] = Field(default_factory=list)
+       country_scope: Literal["named", "all"] = "named"
+       indicator_scope: Literal["named", "all"] = "named"
+   ```
+   `min_length=1` sai; um `model_validator` passa a garantir que, para
+   cada dimensão, OU a lista está preenchida OU o scope é `"all"` — nunca
+   os dois vazios/inconsistentes ao mesmo tempo.
+
+4. **Dois contratos novos para Structured Retrieval (bulk), não um só
+   genérico** — mesma razão do ADR 12 de não misturar semânticas num
+   único dict (ano vs. país como chave são coisas diferentes, confundiam
+   bugs se partilhassem um campo `values` ambíguo):
+   ```python
+   class PopulationDataBundle(BaseModel):
+       """1 indicador, muitos países — 'país com maior X'. §6.3 ext."""
+       values: dict[str, float | None]  # {"BRA": 123.4, ...} country_code -> valor
+       year: int  # último ano comum (decisão 2)
+       coverage_ratio: float  # fração de países com valor não-nulo
+       cache_hit: bool
+
+   class IndicatorSurveyBundle(BaseModel):
+       """1 país, muitos indicadores — 'quantos indicadores há para X'. §6.3 ext."""
+       values: dict[str, float | None]  # {"EN.ATM.CO2E.PC": 4.2, ...} indicator_code -> valor
+       coverage_ratio: float  # fração do catálogo (ou subconjunto por tópico) com valor não-nulo
+       cache_hit: bool
+   ```
+
+5. **Assimetria de custo entre as duas direções, real e a documentar:**
+   `PopulationDataBundle` é 1 chamada à API do World Bank (`country=all`
+   devolve todos os países numa resposta). `IndicatorSurveyBundle` não
+   tem atalho equivalente — a API é por-indicador, exige 1 chamada POR
+   indicador do catálogo (~80, o conjunto curado da Scan Tipo A). Mitiga-
+   -se filtrando primeiro pelo campo `topics` do `IndicatorCatalog` (já
+   ingerido do World Bank, confirmado ao vivo com categorias reais tipo
+   "Environment"/"Climate Change", mas incompleto — vazio para vários
+   indicadores) ANTES de disparar as chamadas — "indicadores ambientais
+   para Portugal" reduz o fan-out ao subconjunto com esse tópico, sem
+   chamada nenhuma à API para fazer esse corte.
+
+6. **"Indicador em que o país tem pior desempenho" — REJEITADO, sem
+   mecanismo nenhum, nem o rank relativo entre países proposto numa
+   versão anterior deste ADR.** Correção explícita do utilizador: mesmo
+   comparar indicadores por RANK relativo (em vez de valor bruto) ainda é
+   comparação entre indicadores diferentes, e isso não é para fazer. Não
+   há desenho nenhum para este caso — Query Planning/Análise devolve
+   diretamente uma mensagem fixa ("não comparamos indicadores diferentes
+   entre si") quando deteta este tipo de pergunta, nunca tenta calcular
+   nada. `PopulationDataBundle`/rank ficam só para a comparação do MESMO
+   indicador entre países (ponto 4), não entre indicadores.
+
+7. **Caso diferente, aceite: "porque é que estes 2 indicadores
+   ambientais estão a diminuir?"** — não é comparação cruzada, é dois
+   indicadores NOMEADOS, cada um julgado pela SUA PRÓPRIA série temporal
+   (já resolve hoje via multi-entidade, ADR 12 — dois indicadores na
+   mesma pergunta não são ambíguos entre si). Os dois pedaços deste tipo
+   de pergunta já têm dono na arquitetura existente, sem desenho novo:
+   - **"Estão a diminuir" (por indicador, independente)** — cálculo de
+     tendência mesmo-indicador-ao-longo-dos-anos, já dentro do âmbito
+     alargado de `derived_analysis` (ADR 14); um por indicador, nunca um
+     contra o outro.
+   - **"Porque" (justificação)** — pergunta interpretativa (§5.2, RAG
+     mode/Knowledge mode), Fase 4 (Context RAG, ainda não construído).
+     A tabela de regimes (`src/agents/CLAUDE.md`) já garante que o
+     verificador numérico corre em TODOS os regimes — a tendência é
+     confirmada contra os dados do World Bank primeiro (nunca inventada
+     pelo LLM), só depois é que a explicação qualitativa do "porquê" usa
+     o corpus ingerido como fundamentação.
+   Nenhuma pergunta ainda testou ao vivo esta frase exata contra o
+   Supervisor — a classificar corretamente como `interpretive` (não
+   `derived_analysis` nem `off_topic`) fica para quando Context RAG
+   entrar em construção (Fase 4), não uma prioridade desta ronda.
+
+**Fora de âmbito nesta ronda (explícito, por pedido direto):** o agente
+de Análise/sandbox (Fase 3) — driver Docker, execução do pandas gerado,
+cálculo real do `idxmax`/rank/contagem. Esta ADR fixa só os contratos e o
+desenho de deteção/busca; a implementação de Query Planning + Structured
+Retrieval (ambas direções) fica para a próxima ronda, e o cálculo em si
+para quando se entrar em Fase 3.
+
+**Secções da proposta afetadas:** as mesmas do ADR 17 (§6.1 Supervisor,
+§6.2 Query Planning, §6.3 Structured Retrieval) — nenhuma previa
+explicitamente âmbito populacional em qualquer direção; este ADR é a
+extensão de desenho, não uma correção ao proposto.
+
+## ADR 19 — Agregados do World Bank implementados (achado barato do ADR 17)
+**Data:** 2026-07-22
+**Decisão:** `scripts/fetch_countries.py` passou a incluir 4 dos 78
+agregados do World Bank — `WLD` (World/Mundo), `EUU` (European Union/
+União Europeia), `EMU` (Euro area/Zona Euro), `LCN` (Latin America &
+Caribbean/América Latina) — `AGGREGATE_CODES`/`PT_NAMES` novos no script.
+Os outros 74 ficam de fora (variantes técnicas tipo "IBRD-only"/"IFC
+classification"/grupos de rendimento — ninguém pergunta nesses termos).
+
+**Verificação de colisão ANTES de escolher os 4** (`_significant_words`
+de cada candidato contra os 217 países reais, resolution.py): qualquer
+agregado com "Africa"/"África" no nome (Sub-Saharan Africa, Middle East &
+North Africa) partilha a palavra com "South Africa"/"África do Sul" já no
+catálogo — o clustering por palavra partilhada (ADR 12) juntaria os dois
+como concorrentes da MESMA menção, quebrando a resolução de "África do
+Sul" sozinha. Do mesmo modo, "North America"/"South Asia" reabririam o
+tipo de colisão já aceite como limitação no ADR 13 (Coreia Sul/Norte).
+Confirmado ao vivo (0 overlaps) que os 4 escolhidos não colidem com
+nenhum dos 217 países reais.
+
+**Ajustes descobertos só ao testar ao vivo, não antecipados no design:**
+- `LCN`: nome_pt inicial "América Latina e Caraíbas" NUNCA batia
+  literalmente — `_has_substring_match` exige TODAS as palavras
+  significativas do nome presentes na pergunta, e ninguém diz
+  "Caraíbas" ao dizer "América Latina". Corrigido para nome_pt curto
+  "América Latina" — resolve exato agora.
+- "média **mundial**" (adjetivo) não batia com "Mundo" (substantivo) —
+  palavras gramaticalmente diferentes para o mecanismo de substring.
+  Em vez de generalizar o modelo de dados para múltiplos aliases por
+  país (mudança estrutural desproporcional para 1 caso conhecido),
+  patch direto e isolado: `_EXTRA_ALIASES = {"WLD": ["mundial"]}` em
+  `resolution.py`, injetado em `_load_countries()` só para este código.
+  Resolve exato agora — decisão explícita do utilizador de não
+  generalizar, só corrigir o caso concreto.
+
+**Resultados ao vivo** (`resolve_country_mentions`, sem mocks): "média
+da UE" ✓, "Brasil + média da UE" agora resolve os DOIS (corrige o caso 6
+do ADR 17 — antes descartava a UE em silêncio), "países da América
+Latina" ✓ (antes perdia para Letónia por colisão fuzzy — hit literal
+ganha agora), "zona euro" ✓, "média mundial" ✓, "África do Sul" sozinha
+continua exata, sem interferência dos agregados novos. 137 testes
+unitários, sem regressão.
+
+**Secções da proposta afetadas:** nenhuma — dado de referência, não
+contrato. §6.2 beneficia indiretamente (mais perguntas resolvem sem
+clarificação).
+
+## ADR 20 — Aceite: pertença a região/grupo (ex. "Europa exceto Espanha", "países da UE com maior indicador")
+**Data:** 2026-07-22
+**Contexto:** ao testar os agregados do ADR 19, descoberto ao vivo que
+"Qual a média da Europa exceto Espanha?" resolve **só** `Spain` — descarta
+"Europa" em silêncio. "União Europeia exceto Espanha" (nome completo)
+resolve os DOIS como menções independentes, sem noção de exclusão —
+tratando "exceto" como "e"/comparação. Mesma causa-raiz identificada num
+segundo caso: "quais países da Europa têm maior indicador" (ranking
+DENTRO de uma região, não exclusão) — falta por completo o dado de que
+países pertencem a cada região/grupo; o `EUU` do ADR 19 é só um valor
+único pré-calculado, não sabe quem são os seus membros.
+
+**Decisão inicial (rejeitar) revertida pelo utilizador — aceite,
+implementar.** A avaliação de custo mudou com um achado: o World Bank já
+devolve o campo `region` por país real na MESMA chamada a `/v2/country`
+que `fetch_countries.py` já faz — de graça, sem chamada nova. Mas essa
+região OPERACIONAL do World Bank é mais larga que a intuição comum
+("Europe & Central Asia" tem 58 países, inclui Turquia/Rússia/
+Cazaquistão — não é "UE"). Perguntado ao utilizador: região operacional
+do WB (grátis, mas imprecisa) vs. lista própria da União Europeia
+(precisa, mas mantida à parte) — escolhida a **lista própria**, com o
+argumento de que pertença política muda raramente e de forma deliberada
+(mesmo argumento já usado em `fetch_countries.py` para não ter drift-job
+de identidade de país — "reconhecimentos ou mudanças de nome são eventos
+raros e deliberados, não uma cadência de manutenção").
+
+**Implementado nesta ronda:** `scripts/fetch_regions.py` (novo) gera
+`scripts/regions.json` a partir de DUAS fontes distintas, nunca
+confundidas entre si:
+- **Blocos políticos, hardcoded** (`POLITICAL_BLOCS`): `EU` (27
+  membros), `G7` (7), `ASEAN` (10), `MERCOSUL` (4 membros plenos) —
+  todos verificados um a um contra os códigos ISO3 já em
+  `scripts/countries.json`. Composição estável, mudança rara e
+  deliberada — mesmo argumento do país (`fetch_countries.py`).
+  **G20 deliberadamente excluído**: tem assentos que são BLOCOS (UE,
+  União Africana desde 2023), não só países — uma lista só de ISO3
+  ficaria incompleta em vez de precisa (decisão do utilizador: "se não
+  dá para estar completo então não se adiciona"). **BRICS, OCDE e União
+  Africana também excluídos**: BRICS expandiu 2x só em 2024-2025
+  (candidatos com estatuto ainda a confirmar) — ao contrário de UE/G7/
+  ASEAN, isto não é "mudança rara e deliberada"; OCDE (38) e União
+  Africana (55) são grandes demais para confiar em recall manual sem
+  fonte a verificar contra.
+- **Classificação geográfica do World Bank, fetched** (`WB_REGION_
+  LABELS`): reaproveita o campo `region` por país real, já disponível de
+  graça na MESMA chamada a `/v2/country` que `fetch_countries.py` já faz
+  — nunca guardado até agora. `WB_EUROPE_CENTRAL_ASIA` (58),
+  `WB_LATIN_AMERICA` (42), `WB_SUB_SAHARAN_AFRICA` (48),
+  `WB_MENA_AFG_PAK` (23), `WB_NORTH_AMERICA` (3), e `ASIA` (43 — única
+  combinação manual de 2 regiões WB, East Asia & Pacific + South Asia,
+  porque "Ásia" sozinha quase certamente quer as duas juntas). **Sem
+  grupo "AFRICA" unificado**: o WB mistura Médio Oriente com Norte de
+  África na mesma categoria — fingir uma "África" completa seria pior
+  que não ter o grupo.
+
+10 grupos no total. `scripts/countries.json` (país individual, ADR 1-19)
+e `scripts/regions.json` (grupo de países, ADR 20) são ficheiros
+separados, consumidos por mecanismos diferentes — não há colisão entre
+eles porque pertença a grupo nunca entra na cascata fuzzy de país.
+
+**Deliberadamente NÃO implementado ainda — ficheiro de dados é inerte até
+aqui existir, mesmo desenho adiado do ADR 18:**
+1. `QueryPlan`/`SupervisorDecision` (ADR 18) precisam de um terceiro
+   valor de `country_scope` — `Literal["named", "all", "region"]` — mais
+   `region_code: str | None` e `region_exclusions: list[ResolvedEntity]
+   = []`. Reaproveita a mesma decisão do ADR 18 ponto 1 (deteção no
+   Supervisor via LLM, não heurística) para parsear "exceto"/"except"
+   como exclusão, e "dentro de"/dentro-da-região como filtro de scope —
+   ainda por desenhar em detalhe.
+2. Structured Retrieval (ainda não construído) precisa de um modo de
+   busca filtrado por lista de membros: para "UE exceto Espanha" ou
+   "países da UE com maior X", NÃO se usa o valor pré-calculado `EUU`
+   (não dá para subtrair um país de um agregado já fechado) — busca-se
+   `PopulationDataBundle` (ADR 18) só para os 27 membros (menos os
+   excluídos), e agrega-se do lado da aplicação.
+3. `EUU` (ADR 19) continua útil só para o caso "grupo inteiro, sem
+   exclusão nenhuma" — os dois mecanismos coexistem, cada um para a sua
+   forma de pergunta.
+
+**Secções da proposta afetadas:** nenhuma — funcionalidade nova, não
+prevista na proposta original. Registo de decisão de âmbito, como o
+ADR 12.
+
+## ADR 21 — Corrigido: "Sul" tratado como caso especial (assimetria com "Norte")
+**Data:** 2026-07-22
+**Contexto:** ao investigar como `regions.json` seria reconhecido,
+descoberto ao vivo que "Quais os dados de CO2 em África?" (sem "do Sul")
+resolvia CONFIANTE e ERRADO para `South Africa`, exact, score 1.0.
+Investigado porquê: "Norte" tem 5 letras, já é significativo pelo filtro
+existente (>=4); "Sul" tem só 3, ficava de fora — assimetria incidental
+do comprimento da palavra, não desenho. `_has_substring_match` exige
+TODAS as palavras significativas do nome — como "Sul" nunca contava,
+"África do Sul" só exigia "África" sozinha para bater certo, mas "Coreia
+do Norte" já exigia "Coreia" E "Norte" (mesmo bug, mesma causa-raiz do
+"Coreia do Sul"/ADR 13, mas nunca antes isolado ao ponto de o corrigir).
+
+**Decisão: corrigir com caso especial, não baixar o threshold geral.**
+`_ALWAYS_SIGNIFICANT = {"sul"}` em `resolution.py`, exceção pontual em
+`_significant_words` — mantém o `_has_substring_match` a exigir "sul"
+tal como já exigia "norte". Deliberadamente NÃO é a mesma coisa que
+baixar o threshold de 4 para 3 letras em geral (isso já foi avaliado e
+rejeitado no ADR 13 — reabriria colisões piores, "Sul"/"Norte" aparecem
+em várias entradas do catálogo sem relação nenhuma entre si). Aqui só UMA
+palavra ganha exceção, e continua a exigir a palavra principal do país
+também (África/Coreia/Sudão) — nunca "sul" sozinha chega para bater
+certo em nada.
+
+**Verificado ao vivo:** "África"/"Coreia" sozinhas já não resolvem
+confiantes (caem em fuzzy não confiante, correto); "África do Sul",
+"Coreia do Sul", "Coreia do Norte" continuam exatas. Confirmado via
+`git stash` que o bug já existia antes de qualquer mudança desta sessão
+— não é regressão de nada feito hoje. 137 testes unitários sem regressão.
+
+**Achado à parte, não é bug — confirmado como comportamento correto:**
+"Sudão do Sul" fica ambíguo entre `Sudan`/`South Sudan` (partilham a
+raiz "sudão", mesmo union-find do ADR 12) — mas ao contrário do caso
+África/Coreia, aqui a ambiguidade É genuína (South Sudan literalmente
+contém o nome de Sudan) e o sistema pede clarificação ao utilizador em
+vez de adivinhar — decisão do utilizador de que isto está correto como
+está, não precisa de fix (o mecanismo de clarificação já existe
+precisamente para este tipo de caso).
+
+**Secções da proposta afetadas:** nenhuma — correção de bug na cascata
+de resolução (§6.2), não mudança de contrato ou âmbito.

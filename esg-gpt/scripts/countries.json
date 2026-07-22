@@ -289,6 +289,11 @@
     "name": "Egypt, Arab Rep.",
     "name_pt": "Egito"
   },
+  "EMU": {
+    "iso2": "XC",
+    "name": "Euro area",
+    "name_pt": "Zona Euro"
+  },
   "ERI": {
     "iso2": "ER",
     "name": "Eritrea",
@@ -308,6 +313,11 @@
     "iso2": "ET",
     "name": "Ethiopia",
     "name_pt": "Etiópia"
+  },
+  "EUU": {
+    "iso2": "EU",
+    "name": "European Union",
+    "name_pt": "União Europeia"
   },
   "FIN": {
     "iso2": "FI",
@@ -558,6 +568,11 @@
     "iso2": "LC",
     "name": "St. Lucia",
     "name_pt": "Santa Lúcia"
+  },
+  "LCN": {
+    "iso2": "ZJ",
+    "name": "Latin America & Caribbean",
+    "name_pt": "América Latina"
   },
   "LIE": {
     "iso2": "LI",
@@ -1053,6 +1068,11 @@
     "iso2": "VU",
     "name": "Vanuatu",
     "name_pt": "Vanuatu"
+  },
+  "WLD": {
+    "iso2": "1W",
+    "name": "World",
+    "name_pt": "Mundo"
   },
   "WSM": {
     "iso2": "WS",
