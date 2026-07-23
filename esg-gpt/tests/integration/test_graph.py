@@ -6,15 +6,25 @@ Real Postgres/Qdrant/Azure Foundry/Groq/World Bank API — matches the rest
 of this project's integration tests (mocking the pieces that caught real
 bugs during development would defeat the point; foi exatamente correr
 isto contra a API real que revelou o ADR 23 — ponto fantasma no Qdrant a
-vencer a resolução semântica). llm.complete é mockado só no teste que
-precisa de uma reescrita de baixa confiança DETERMINÍSTICA do
-Contextualizador para forçar a sua própria clarificação (a confiança
-exata não é controlável contra o modelo real) — a resolução do Query
-Planning nesse mesmo teste continua real, visando "Congo" para uma
-ambiguidade genuína garantida, e o indicador escolhido ("access to
-electricity") tem cobertura real <0.5 para Congo Dem. Rep., encadeando
-também o interrupt de Structured Retrieval — 3 agentes diferentes, um
-checkpointer só.
+vencer a resolução semântica). No teste da cadeia de clarificações,
+llm.complete é mockado só para uma reescrita de baixa confiança
+DETERMINÍSTICA do Contextualizador (a confiança exata não é controlável
+contra o modelo real) — a resolução do Query Planning nesse mesmo teste
+continua real, visando "Congo" para uma ambiguidade genuína garantida, e
+o indicador escolhido ("access to electricity") tem cobertura real <0.5
+para Congo Dem. Rep., encadeando também o interrupt de Structured
+Retrieval — 3 agentes diferentes, um checkpointer só.
+
+ADR 25: todos os testes aqui usam o fixture `llm_cassette`
+(tests/fixtures/llm_cassette.py) para o Supervisor/Contextualizador —
+grava a resposta REAL do LLM da primeira vez (por prompt_version+prompt),
+reproduz-a depois, sem gastar tokens em corridas repetidas por motivos
+não relacionados com o LLM (ex. um bug no Qdrant ou no Redis, como
+aconteceu ao construir Structured Retrieval — ver ADR 23). Marcados
+`@pytest.mark.live_llm`: `pytest -m "not live_llm"` salta-os todos.
+Apagar o(s) ficheiro(s) em tests/fixtures/cassettes/ força uma gravação
+nova (ex. depois de validar à mão que uma mudança de prompt continua
+correta contra o modelo real).
 """
 
 import uuid
@@ -67,8 +77,9 @@ def _config(thread_id: str) -> dict:
 
 
 @pytest.mark.integration
+@pytest.mark.live_llm
 @pytest.mark.asyncio
-async def test_full_pipeline_lookup_en_no_history():
+async def test_full_pipeline_lookup_en_no_history(llm_cassette):
     checkpointer = await get_checkpointer()
     graph = build_graph(checkpointer)
     thread_id = f"test-graph-en-{uuid.uuid4()}"
@@ -93,8 +104,9 @@ async def test_full_pipeline_lookup_en_no_history():
 
 
 @pytest.mark.integration
+@pytest.mark.live_llm
 @pytest.mark.asyncio
-async def test_full_pipeline_lookup_pt_with_history_rewrites_and_resolves():
+async def test_full_pipeline_lookup_pt_with_history_rewrites_and_resolves(llm_cassette):
     """Cascata PT + Contextualizador real (com histórico) + routing até
     ao QueryPlan, tudo na mesma execução."""
     checkpointer = await get_checkpointer()
@@ -130,8 +142,9 @@ async def test_full_pipeline_lookup_pt_with_history_rewrites_and_resolves():
 
 
 @pytest.mark.integration
+@pytest.mark.live_llm
 @pytest.mark.asyncio
-async def test_full_pipeline_off_topic_stops_at_supervisor():
+async def test_full_pipeline_off_topic_stops_at_supervisor(llm_cassette):
     """Routing: off_topic nunca chega ao Planeamento de Query — sem
     query_plan, sem gastar a chamada de embeddings do fallback semântico
     (ADR 11/14)."""
@@ -152,8 +165,9 @@ async def test_full_pipeline_off_topic_stops_at_supervisor():
 
 
 @pytest.mark.integration
+@pytest.mark.live_llm
 @pytest.mark.asyncio
-async def test_full_pipeline_chains_context_confirmation_then_query_clarification():
+async def test_full_pipeline_chains_context_confirmation_then_query_clarification(llm_cassette):
     """Retoma: duas clarificações independentes (Contextualizador,
     depois Query Planning) encadeadas na mesma thread — confirma que o
     checkpointer preserva o estado certo através de múltiplos interrupts
@@ -218,8 +232,9 @@ async def test_full_pipeline_chains_context_confirmation_then_query_clarificatio
 
 
 @pytest.mark.integration
+@pytest.mark.live_llm
 @pytest.mark.asyncio
-async def test_full_pipeline_region_scope_fetches_population_bundle():
+async def test_full_pipeline_region_scope_fetches_population_bundle(llm_cassette):
     """Supervisor real classifica "média da UE" como country_scope="region"
     (v1.3.1 do prompt) — Query Planning nunca resolve país nenhum (não há
     nenhum nomeado), Structured Retrieval busca o bundle em lote para os
@@ -246,8 +261,9 @@ async def test_full_pipeline_region_scope_fetches_population_bundle():
 
 
 @pytest.mark.integration
+@pytest.mark.live_llm
 @pytest.mark.asyncio
-async def test_full_pipeline_all_scope_fetches_population_bundle():
+async def test_full_pipeline_all_scope_fetches_population_bundle(llm_cassette):
     """"Quantos países" não nomeia país nenhum — Supervisor classifica
     country_scope="all", Structured Retrieval busca em lote para todos os
     países reais do World Bank (country=all)."""
@@ -269,8 +285,9 @@ async def test_full_pipeline_all_scope_fetches_population_bundle():
 
 
 @pytest.mark.integration
+@pytest.mark.live_llm
 @pytest.mark.asyncio
-async def test_full_pipeline_region_with_exclusion_resolves_via_existing_cascade():
+async def test_full_pipeline_region_with_exclusion_resolves_via_existing_cascade(llm_cassette):
     """"Excluindo Portugal" é resolvido pela MESMA cascata de país já
     usada para o âmbito nomeado (ADR 24) — aqui confiante, sem
     clarificação extra."""

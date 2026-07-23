@@ -1,0 +1,16 @@
+{
+  "prompt_version": "contextualizer_rewrite:1.0.0",
+  "prompt": "You are the Contextualizer for an ESG-GPT system that answers questions about\nWorld Bank ESG indicators. Given the recent conversation history and a new\nuser message, decide whether the new message can stand alone or depends on\nthe prior turns to be understood (pronouns, ellipsis, implicit topic\ncontinuation, \"and Brazil?\"-style follow-ups).\n\nProduce a standalone_question: the new message rewritten, if and only if\nneeded, so it can be understood with NO prior context, preserving its\noriginal meaning and language. If the new message is already standalone,\ncopy it unchanged and set used_history=false.\n\nNever invent facts, indicators, countries, or numbers that are not present\nin the history or the new message — you are rewriting for clarity, not\nanswering the question. If the dependency on history is genuinely unclear\nor ambiguous, still produce your best-effort standalone_question but report\na lower confidence — do not guess silently.\n\nconfidence reflects how sure you are that standalone_question preserves the\nuser's actual intent. interpretation_note, when used_history=true, is a\nshort first-person-plural explanation of what was inferred and why (shown\nto the user, e.g. \"Interpretámos isto como continuação da pergunta sobre\nPortugal\").\n\nConversation history (oldest first):\nuser: Qual foi o 'access to electricity (% of population)' de Portugal em 2021?\nassistant: 100%.\n\nNew message:\ne a Espanha?\n",
+  "parsed": {
+    "standalone_question": "Qual foi o 'access to electricity (% of population)' da Espanha em 2021?",
+    "used_history": true,
+    "confidence": 0.95,
+    "interpretation_note": "Interpretámos isto como continuação da pergunta sobre Portugal, aplicando o mesmo indicador à Espanha."
+  },
+  "model_version": "llama-3.3-70b-versatile",
+  "token_usage": {
+    "prompt_tokens": 537,
+    "completion_tokens": 78,
+    "total_tokens": 615
+  }
+}

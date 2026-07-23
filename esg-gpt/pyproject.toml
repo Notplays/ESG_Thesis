@@ -68,7 +68,10 @@ select = ["E", "F", "I", "UP", "B", "SIM", "S"]  # S = flake8-bandit (security)
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
-markers = ["integration: requires docker (testcontainers)"]
+markers = [
+    "integration: requires docker (testcontainers)",
+    "live_llm: touches the real Supervisor/Contextualizer LLM call (cassette-replayed by default, ADR 25) — `pytest -m \"not live_llm\"` skips these entirely",
+]
 
 [tool.uv]
 # Único alvo de deploy é a VPS (Linux x86_64) — sem isto o uv gera um lock

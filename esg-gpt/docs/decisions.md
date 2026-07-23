@@ -1220,3 +1220,80 @@ ratio=1.0`, sem clarificação. 154 testes unitários + 19 de integração
 Planning), §6.3 (Structured Retrieval) — nenhuma previa explicitamente
 âmbito populacional; extensão de âmbito registada nos ADR 17/18/20,
 implementada aqui.
+
+## ADR 25 — Cassetes para chamadas LLM em testes de integração (limite diário do Groq esgotado repetidamente)
+**Data:** 2026-07-22/23
+**Contexto:** o tier gratuito do Groq tem um limite de 100k tokens/dia
+(TPD). Numa única sessão de trabalho, esse limite foi esgotado DUAS
+vezes — não por um teste caro isoladamente, mas por correr a suite de
+integração inteira repetidamente por motivos SEM relação nenhuma com o
+LLM: um bug no ponto fantasma do Qdrant (ADR 23), o fix do event loop no
+Redis, a troca do indicador de exemplo nos testes, e o fix de routing do
+`derived_analysis` — cada re-corrida de `test_graph.py` dispara ~8
+chamadas reais (Supervisor em todos os testes, Contextualizador nos que
+têm histórico), e este ficheiro foi corrido ~8-10 vezes ao longo do dia
+só para confirmar mudanças que nada tinham a ver com prompts.
+
+**Decisão: cassetes gravadas, não mocks inventados.**
+`tests/fixtures/llm_cassette.py` — na primeira chamada para um par
+(prompt_version, prompt) ainda não visto, chama `src.tools.llm.complete`
+a sério e grava a resposta em `tests/fixtures/cassettes/*.json`; chamadas
+seguintes com a MESMA prompt_version+prompt reproduzem do disco, sem
+tocar na rede. Deliberadamente diferente de `tests/fixtures/llm_mock.py`
+(mock inventado à mão): a resposta gravada é sempre uma resposta REAL do
+modelo, nunca fabricada — não contradiz o princípio já estabelecido
+("mocking the pieces that caught real bugs during development would
+defeat the point", docstring de `test_graph.py`), só evita repetir a
+MESMA chamada quando nada relacionado com o LLM mudou.
+
+Chave = `prompt_version` + texto do prompt (hash) — uma mudança de
+prompt (`supervisor_classify_v1.3.0.md` → `v1.3.1.md`, por exemplo) muda
+automaticamente a chave, nunca reproduz uma versão retirada de serviço
+silenciosamente. Ficheiros de cassete pensados para serem commitados
+(como um repositório VCR/cassette normal) — `git clone` + correr os
+testes não deveria exigir tocar em serviço nenhum ao vivo à partida.
+
+**Rejeitado explicitamente: mock-por-omissão via variável de ambiente
+genérica (`RUN_LIVE_LLM`).** Foi a primeira sugestão avaliada — inverteria
+o padrão atual (real por omissão) para mockado por omissão, com o LLM
+real só atrás de opt-in manual. Rejeitado: foi exatamente um teste de
+integração a chamar o Supervisor a sério que apanhou a regressão do
+prompt v1.3.0 (país descartado em silêncio ao comparar com uma região,
+ver ADR 24) — se isso estivesse atrás de uma flag desligada por omissão,
+a regressão só seria apanhada se alguém se lembrasse de ligar a flag
+antes de reportar um resultado, o que é frágil precisamente no cenário
+que se quer evitar (sessões longas, sob pressão de tempo). O mecanismo de
+cassete dá o mesmo benefício de custo sem essa fragilidade: a chamada
+real acontece sempre pelo menos uma vez por versão do prompt, sem
+depender de ninguém se lembrar de nada.
+
+**Marker `live_llm`** (`pyproject.toml`) em todos os testes de
+`test_graph.py` — `pytest -m "not live_llm"` salta-os por completo
+quando não há razão nenhuma para sequer tentar tocar no LLM (cassete ou
+não). `tests/integration/test_contextualizer.py` e `test_query_planning.py`
+já não precisavam disto — só mockam o LLM diretamente há muito tempo
+(a razão, já documentada: a confiança exata do modelo não é controlável
+para forçar deterministicamente uma clarificação).
+
+**Reutilizável fora do pytest**: `cassette_context()` é um context
+manager `async with` normal, para os scripts de validação manual
+correntes nesta sessão (`python3 -c "..."` diretos) — mesma cache,
+mesmos ficheiros, evita pagar duas vezes pela mesma pergunta entre lotes
+de teste manual no mesmo dia.
+
+**Validado em isolamento** (real_complete substituído por uma função
+falsa determinística, fora do pytest): 1ª chamada grava, 2ª chamada
+reproduz sem invocar `real_complete` outra vez. **Validado em condições
+reais**: ao tentar gravar as cassetes de `test_graph.py` (bloqueado a
+meio pelo limite diário, ainda esgotado), uma gravação genuína (a
+reescrita do Contextualizador para "e a Espanha?") ficou em disco antes
+do limite bloquear as chamadas seguintes do Supervisor — confirma que o
+mecanismo funciona com a API real, não só com o teste isolado.
+
+**Pendente, não bloqueante**: gravar as restantes cassetes de
+`test_graph.py` (as chamadas do Supervisor) quando o limite diário
+resetar — depois disso, a suite inteira corre sem gastar nenhum token
+novo até a próxima mudança de prompt.
+
+**Secções da proposta afetadas:** nenhuma — infraestrutura de testes,
+não arquitetura do sistema.
