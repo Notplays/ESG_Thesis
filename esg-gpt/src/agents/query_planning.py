@@ -121,8 +121,23 @@ def _to_resolved_entity(mention: list[resolution.ScoredMatch]) -> ResolvedEntity
     )
 
 
+def _country_plan_kwargs(
+    country_scope: str, region_code: str | None, exclusions: list[ResolvedEntity]
+) -> dict:
+    """ADR 24 — kwargs de QueryPlan para a dimensão país, dado o scope já
+    decidido pelo Supervisor. 'named' fica com countries preenchido pelo
+    chamador (mentions resolvidas normalmente); 'all'/'region' nunca têm
+    countries (o validator de QueryPlan exige isto)."""
+    if country_scope == "named":
+        return {"country_scope": "named"}
+    if country_scope == "all":
+        return {"country_scope": "all"}
+    return {"country_scope": "region", "region_code": region_code, "region_exclusions": exclusions}
+
+
 async def run(state: ESGQueryState) -> ESGQueryState:
     question = state["rewritten"].standalone_question
+    country_scope = state["country_scope"]
 
     indicator_mentions = await _indicator_mentions(question)
     for mention in indicator_mentions:
@@ -130,15 +145,30 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             clarification = _clarification_for("indicator_ambiguous", mention, state["trace_id"])
             return {**state, "clarification": clarification, "awaiting_clarification": True}
 
-    country_mentions = resolution.resolve_country_mentions(question, top_k=TOP_K)
-    for mention in country_mentions:
-        if not resolution.is_confident(mention):
-            clarification = _clarification_for("country_ambiguous", mention, state["trace_id"])
-            return {**state, "clarification": clarification, "awaiting_clarification": True}
+    countries: list[ResolvedEntity] = []
+    exclusions: list[ResolvedEntity] = []
+
+    if country_scope == "named":
+        country_mentions = resolution.resolve_country_mentions(question, top_k=TOP_K)
+        for mention in country_mentions:
+            if not resolution.is_confident(mention):
+                clarification = _clarification_for("country_ambiguous", mention, state["trace_id"])
+                return {**state, "clarification": clarification, "awaiting_clarification": True}
+        countries = [_to_resolved_entity(m) for m in country_mentions]
+    elif country_scope == "region" and state["region_exclusion_hint"]:
+        exclusion_mentions = resolution.resolve_country_mentions(
+            state["region_exclusion_hint"], top_k=TOP_K
+        )
+        for mention in exclusion_mentions:
+            if not resolution.is_confident(mention):
+                clarification = _clarification_for("country_ambiguous", mention, state["trace_id"])
+                return {**state, "clarification": clarification, "awaiting_clarification": True}
+        exclusions = [_to_resolved_entity(m) for m in exclusion_mentions]
 
     plan = QueryPlan(
         indicators=[_to_resolved_entity(m) for m in indicator_mentions],
-        countries=[_to_resolved_entity(m) for m in country_mentions],
+        countries=countries,
+        **_country_plan_kwargs(country_scope, state["region_code"], exclusions),
     )
     return {
         **state,
@@ -188,21 +218,39 @@ async def clarify(state: ESGQueryState) -> ESGQueryState:
     """Só alcançado (edge condicional em graph.py) quando run() deixou
     awaiting_clarification=True. Recalcula todas as menções do zero (ver
     docstring do módulo) e resolve as que ainda estiverem ambíguas com o
-    seu próprio interrupt(), uma de cada vez."""
+    seu próprio interrupt(), uma de cada vez. country_scope="region" reusa
+    o mesmo _resolve_all_mentions para a exclusão (ADR 24) — é só mais uma
+    menção de país, a mesma cascata/mecanismo de interrupt."""
     question = state["rewritten"].standalone_question
     trace_id, thread_id = state["trace_id"], state["thread_id"]
+    country_scope = state["country_scope"]
 
     indicator_mentions = await _indicator_mentions(question)
     resolved_indicators = await _resolve_all_mentions(
         "indicator_ambiguous", indicator_mentions, trace_id, thread_id
     )
 
-    country_mentions = resolution.resolve_country_mentions(question, top_k=TOP_K)
-    resolved_countries = await _resolve_all_mentions(
-        "country_ambiguous", country_mentions, trace_id, thread_id
-    )
+    resolved_countries: list[ResolvedEntity] = []
+    resolved_exclusions: list[ResolvedEntity] = []
 
-    plan = QueryPlan(indicators=resolved_indicators, countries=resolved_countries)
+    if country_scope == "named":
+        country_mentions = resolution.resolve_country_mentions(question, top_k=TOP_K)
+        resolved_countries = await _resolve_all_mentions(
+            "country_ambiguous", country_mentions, trace_id, thread_id
+        )
+    elif country_scope == "region" and state["region_exclusion_hint"]:
+        exclusion_mentions = resolution.resolve_country_mentions(
+            state["region_exclusion_hint"], top_k=TOP_K
+        )
+        resolved_exclusions = await _resolve_all_mentions(
+            "country_ambiguous", exclusion_mentions, trace_id, thread_id
+        )
+
+    plan = QueryPlan(
+        indicators=resolved_indicators,
+        countries=resolved_countries,
+        **_country_plan_kwargs(country_scope, state["region_code"], resolved_exclusions),
+    )
     return {
         **state,
         "query_plan": plan,

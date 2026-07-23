@@ -12,6 +12,7 @@ from src.models.contracts import (
     CompatibilityCheck,
     GuardrailsReport,
     LineageEntry,
+    PopulationDataBundle,
     QueryPlan,
     RankedChunk,
     RawDataBundle,
@@ -36,6 +37,13 @@ class ESGQueryState(TypedDict):
     # docs/decisions.md) para o Supervisor recusar perguntas fora do
     # domínio ESG antes de gastar recursos a resolver indicador/país.
     question_type: Literal["lookup", "derived_analysis", "interpretive", "off_topic"]
+    # ADR 24 — âmbito populacional (ADR 18/20): decidido no Supervisor
+    # (LLM), consumido por Query Planning para montar o QueryPlan.
+    # region_exclusion_hint é texto CRU (ex. "Espanha"), resolvido pela
+    # cascata de país já existente, não aqui.
+    country_scope: Literal["named", "all", "region"]
+    region_code: str | None
+    region_exclusion_hint: str | None
     query_plan: QueryPlan | None
     clarification: ClarificationRequest | None
     awaiting_clarification: bool
@@ -44,6 +52,11 @@ class ESGQueryState(TypedDict):
     # indicadores/países (ADR 12), um bundle por par. data_snapshot_id
     # deixou de ser campo próprio aqui (cada bundle já tem o seu).
     raw_data: list[RawDataBundle] | None
+    # ADR 24 — country_scope="all"/"region" (âmbito populacional, ADR 18)
+    # usa este campo em vez de raw_data (formas de dado incompatíveis:
+    # RawDataBundle é 1 indicador+1 país por vários anos, isto é 1
+    # indicador+1 ano por vários países). Nunca ambos preenchidos.
+    population_data: PopulationDataBundle | None
     analysis_result: AnalysisResult | None
     context: list[RetrievedChunk] | None
     reranked_context: list[RankedChunk] | None

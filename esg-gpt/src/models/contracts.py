@@ -14,7 +14,7 @@ fields without the agent code that actually shapes them.
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class Turn(BaseModel):
@@ -83,10 +83,34 @@ class QueryPlan(BaseModel):
     só múltiplos anos de uma mesma entidade (isso já era coberto por
     RawDataBundle.values ser um dict por ano). thresholds (0.85/0.10 ou
     0.5/0.10 para semântico) são provisórios per proposta — enforced pelo
-    agente de resolução, não validados aqui."""
+    agente de resolução, não validados aqui.
+
+    ADR 24 (docs/decisions.md): country_scope estende ADR 12 para o outro
+    sentido — nem sempre há país(es) NOMEADO(S) (ex. "qual o país com
+    maior X", "média da UE exceto Espanha"). countries fica vazio quando
+    country_scope != "named"; region_code referencia scripts/regions.json
+    (ADR 20), region_exclusions são ResolvedEntity porque passam pela
+    MESMA cascata de país já existente, não texto cru. indicator_scope
+    fica de fora nesta ronda (ADR 18 ponto 2b, direção inversa, âmbito
+    próprio, ainda por implementar)."""
 
     indicators: list[ResolvedEntity] = Field(min_length=1)
-    countries: list[ResolvedEntity] = Field(min_length=1)
+    countries: list[ResolvedEntity] = Field(default_factory=list)
+    country_scope: Literal["named", "all", "region"] = "named"
+    region_code: str | None = None
+    region_exclusions: list[ResolvedEntity] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _country_scope_consistent(self) -> "QueryPlan":
+        if self.country_scope == "named" and not self.countries:
+            raise ValueError("country_scope='named' requires at least one resolved country")
+        if self.country_scope != "named" and self.countries:
+            raise ValueError(f"country_scope={self.country_scope!r} must not set countries")
+        if self.country_scope == "region" and not self.region_code:
+            raise ValueError("country_scope='region' requires region_code")
+        if self.country_scope != "region" and (self.region_code or self.region_exclusions):
+            raise ValueError("region_code/region_exclusions only apply to country_scope='region'")
+        return self
 
 
 class CompatibilityCheck(BaseModel):
@@ -111,8 +135,15 @@ class SupervisorDecision(BaseModel):
     # só documentação. "off_topic" é uma extensão sobre a proposta
     # original (só previa lookup/derived_analysis/interpretive) — ver ADR
     # 11/12/14 para o porquê e o que falta construir a jusante; não
-    # repetido aqui para não voltar a inflar o schema.
+    # repetido aqui para não voltar a inflar o schema. country_scope/
+    # region_code/region_exclusion_hint são a extensão do ADR 24 (âmbito
+    # populacional, ADR 18/20) — region_exclusion_hint é o texto CRU de
+    # uma exclusão mencionada (ex. "Espanha"), resolvido depois pela MESMA
+    # cascata de país do Query Planning, não aqui.
     question_type: Literal["lookup", "derived_analysis", "interpretive", "off_topic"]
+    country_scope: Literal["named", "all", "region"] = "named"
+    region_code: str | None = None
+    region_exclusion_hint: str | None = None
     reason: str
 
 
@@ -136,6 +167,23 @@ class RawDataBundle(BaseModel):
     last_year: int | None
     cache_hit: bool
     data_snapshot_id: str
+
+
+class PopulationDataBundle(BaseModel):
+    """1 indicador, muitos países — "país com maior X"/"média da UE
+    exceto Y" (ADR 18 ponto 4, ADR 20, ADR 24). Ano ÚNICO para todos os
+    países (ADR 18 decisão 2 — nunca MRV por país, isso misturaria anos
+    diferentes silenciosamente entre países); coverage_ratio reflete
+    quantos dos países pedidos têm valor não-nulo NESSE ano. Contrato
+    deliberadamente separado de RawDataBundle (não um dict com chave
+    ambígua ano-ou-país) — mesma razão do ADR 12 para não reaproveitar um
+    único campo com dois significados possíveis."""
+
+    indicator_code: str
+    values: dict[str, float | None]  # {"BRA": 4.2, "PRT": None, ...} country_code -> valor
+    year: int
+    coverage_ratio: float = Field(ge=0.0, le=1.0)
+    cache_hit: bool
 
 
 class AnalysisResult(BaseModel):

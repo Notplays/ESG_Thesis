@@ -2,10 +2,18 @@
 de routing/confinamento de histórico, depende disto existir).
 
 Liga Contextualizador → Supervisor → Planeamento de Query → Recuperação
-Estruturada (ADR 22 — Fase 2.11, o agente que faltava desde a Fase 2). Só
-question_type="lookup" continua para Planeamento — derived_analysis/
-interpretive ainda não têm agente a jusante (Análise/Contexto RAG, Fases
-3-4); off_topic termina logo no Supervisor (ADR 11/14).
+Estruturada (ADR 22 — Fase 2.11, o agente que faltava desde a Fase 2).
+question_type in (lookup, derived_analysis) continuam para Planeamento;
+interpretive ainda não tem agente a jusante (Contexto RAG, Fase 4);
+off_topic termina logo no Supervisor (ADR 11/14).
+
+ADR 24: derived_analysis passou a continuar até Structured Retrieval
+também — antes só "lookup" continuava, o que tornava TODO o âmbito
+populacional (ADR 18/20, classificado como derived_analysis pelo
+Supervisor) inatingível, mesmo com o agente já construído. O agente de
+Análise (Fase 3) que faltava para calcular o número derivado em si
+continua sem existir — esta mudança só garante que os dados chegam até
+lá, não que o cálculo final já é feito.
 
 RECURSION_LIMIT é a guarda contra runaway do grafo (§5.5) — passa-se
 como config ao invocar (`config={"recursion_limit": RECURSION_LIMIT, ...}`),
@@ -28,7 +36,7 @@ def _needs_context_confirmation(state: ESGQueryState) -> str:
 
 
 def _route_after_supervisor(state: ESGQueryState) -> str:
-    if state["question_type"] == "lookup":
+    if state["question_type"] in ("lookup", "derived_analysis"):
         return "plan_query"
     return END
 

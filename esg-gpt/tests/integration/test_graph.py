@@ -40,11 +40,15 @@ def _base_state(thread_id: str, question: str, history: list[Turn] | None = None
         "history_window": history,
         "rewritten": None,
         "question_type": "lookup",
+        "country_scope": "named",
+        "region_code": None,
+        "region_exclusion_hint": None,
         "query_plan": None,
         "clarification": None,
         "awaiting_clarification": False,
         "compatibility_check": None,
         "raw_data": None,
+        "population_data": None,
         "analysis_result": None,
         "context": None,
         "reranked_context": None,
@@ -206,5 +210,87 @@ async def test_full_pipeline_chains_context_confirmation_then_query_clarificatio
         assert final["awaiting_clarification"] is False
         assert final["fallback_level"] == "partial"
         assert final["raw_data"][0].country_code == "COD"
+    finally:
+        await checkpointer.adelete_thread(thread_id)
+
+
+# --- ADR 24: âmbito populacional (country_scope="all"/"region") ---
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_full_pipeline_region_scope_fetches_population_bundle():
+    """Supervisor real classifica "média da UE" como country_scope="region"
+    (v1.3.1 do prompt) — Query Planning nunca resolve país nenhum (não há
+    nenhum nomeado), Structured Retrieval busca o bundle em lote para os
+    27 membros da UE."""
+    checkpointer = await get_checkpointer()
+    graph = build_graph(checkpointer)
+    thread_id = f"test-graph-region-{uuid.uuid4()}"
+
+    try:
+        question = (
+            "What is the 'access to electricity (% of population)' "
+            "average for the European Union?"
+        )
+        result = await graph.ainvoke(_base_state(thread_id, question), config=_config(thread_id))
+
+        assert result["query_plan"].country_scope == "region"
+        assert result["query_plan"].region_code == "EU"
+        assert result["query_plan"].countries == []
+        assert result["population_data"] is not None
+        assert result["population_data"].indicator_code == "EG.ELC.ACCS.ZS"
+        assert result["raw_data"] is None
+    finally:
+        await checkpointer.adelete_thread(thread_id)
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_full_pipeline_all_scope_fetches_population_bundle():
+    """"Quantos países" não nomeia país nenhum — Supervisor classifica
+    country_scope="all", Structured Retrieval busca em lote para todos os
+    países reais do World Bank (country=all)."""
+    checkpointer = await get_checkpointer()
+    graph = build_graph(checkpointer)
+    thread_id = f"test-graph-all-{uuid.uuid4()}"
+
+    try:
+        question = "How many countries have data for 'access to electricity (% of population)'?"
+        result = await graph.ainvoke(_base_state(thread_id, question), config=_config(thread_id))
+
+        assert result["query_plan"].country_scope == "all"
+        assert result["query_plan"].countries == []
+        assert result["population_data"] is not None
+        assert result["population_data"].indicator_code == "EG.ELC.ACCS.ZS"
+        assert len(result["population_data"].values) > 100  # população real do World Bank
+    finally:
+        await checkpointer.adelete_thread(thread_id)
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_full_pipeline_region_with_exclusion_resolves_via_existing_cascade():
+    """"Excluindo Portugal" é resolvido pela MESMA cascata de país já
+    usada para o âmbito nomeado (ADR 24) — aqui confiante, sem
+    clarificação extra."""
+    checkpointer = await get_checkpointer()
+    graph = build_graph(checkpointer)
+    thread_id = f"test-graph-region-excl-{uuid.uuid4()}"
+
+    try:
+        question = (
+            "What is the 'access to electricity (% of population)' average "
+            "for the European Union, excluding Portugal?"
+        )
+        result = await graph.ainvoke(_base_state(thread_id, question), config=_config(thread_id))
+
+        plan = result["query_plan"]
+        assert plan.country_scope == "region"
+        assert plan.region_code == "EU"
+        assert len(plan.region_exclusions) == 1
+        assert plan.region_exclusions[0].code == "PRT"
+        assert result["awaiting_clarification"] is False
+        assert result["population_data"] is not None
     finally:
         await checkpointer.adelete_thread(thread_id)

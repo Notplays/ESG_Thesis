@@ -34,11 +34,15 @@ def _base_state(plan: QueryPlan, **overrides) -> dict:
             interpretation_note=None,
         ),
         "question_type": "lookup",
+        "country_scope": "named",
+        "region_code": None,
+        "region_exclusion_hint": None,
         "query_plan": plan,
         "clarification": None,
         "awaiting_clarification": False,
         "compatibility_check": None,
         "raw_data": None,
+        "population_data": None,
         "analysis_result": None,
         "context": None,
         "reranked_context": None,
@@ -172,3 +176,93 @@ async def test_run_worst_bundle_drives_decision_even_if_others_are_full():
     assert result["awaiting_clarification"] is True
     assert result["clarification"].type == "low_coverage"
     assert len(result["raw_data"]) == 2
+
+
+# --- ADR 24: âmbito populacional (country_scope="all"/"region") ---
+
+
+def _plan_all(indicator_code: str) -> QueryPlan:
+    return QueryPlan(
+        indicators=[ResolvedEntity(code=indicator_code, resolution_method="exact", score=1.0, margin=1.0)],
+        countries=[],
+        country_scope="all",
+    )
+
+
+def _plan_region(indicator_code: str, region_code: str, exclusions: list[str] | None = None) -> QueryPlan:
+    return QueryPlan(
+        indicators=[ResolvedEntity(code=indicator_code, resolution_method="exact", score=1.0, margin=1.0)],
+        countries=[],
+        country_scope="region",
+        region_code=region_code,
+        region_exclusions=[
+            ResolvedEntity(code=c, resolution_method="exact", score=1.0, margin=1.0)
+            for c in (exclusions or [])
+        ],
+    )
+
+
+@pytest.mark.asyncio
+async def test_run_population_all_scope_full_coverage():
+    plan = _plan_all("EN.ATM.CO2E.PC")
+    with patch(
+        "src.tools.worldbank.get_cached_or_fetch_bulk",
+        AsyncMock(return_value=({"BRA": 1.0, "PRT": 2.0}, 2024, 1.0, False)),
+    ) as mock_bulk:
+        result = await structured_retrieval.run(_base_state(plan))
+
+    mock_bulk.assert_awaited_once_with("EN.ATM.CO2E.PC", None)
+    assert result["fallback_level"] == "none"
+    assert result["awaiting_clarification"] is False
+    bundle = result["population_data"]
+    assert bundle.indicator_code == "EN.ATM.CO2E.PC"
+    assert bundle.year == 2024
+    assert bundle.values == {"BRA": 1.0, "PRT": 2.0}
+    assert result["raw_data"] is None
+
+
+@pytest.mark.asyncio
+async def test_run_population_region_scope_resolves_members_minus_exclusions():
+    plan = _plan_region("EN.ATM.CO2E.PC", "EU", exclusions=["ESP"])
+    with (
+        patch(
+            "src.tools.regions.get_region_members", return_value=["FRA", "DEU"]
+        ) as mock_members,
+        patch(
+            "src.tools.worldbank.get_cached_or_fetch_bulk",
+            AsyncMock(return_value=({"FRA": 1.0, "DEU": 2.0}, 2024, 1.0, False)),
+        ) as mock_bulk,
+    ):
+        result = await structured_retrieval.run(_base_state(plan))
+
+    mock_members.assert_called_once_with("EU", exclude={"ESP"})
+    mock_bulk.assert_awaited_once_with("EN.ATM.CO2E.PC", ["FRA", "DEU"])
+    assert result["population_data"].values == {"FRA": 1.0, "DEU": 2.0}
+
+
+@pytest.mark.asyncio
+async def test_run_population_low_coverage_triggers_clarification():
+    plan = _plan_all("EN.ATM.CO2E.PC")
+    with patch(
+        "src.tools.worldbank.get_cached_or_fetch_bulk",
+        AsyncMock(return_value=({"BRA": 1.0}, 2024, 0.3, False)),
+    ):
+        result = await structured_retrieval.run(_base_state(plan))
+
+    assert result["awaiting_clarification"] is True
+    assert result["clarification"].type == "low_coverage"
+    assert {opt.value for opt in result["clarification"].options} == {"proceed", "refine"}
+
+
+@pytest.mark.asyncio
+async def test_run_population_zero_coverage_is_immediate_no_clarification():
+    plan = _plan_all("EN.ATM.CO2E.PC")
+    with patch(
+        "src.tools.worldbank.get_cached_or_fetch_bulk",
+        AsyncMock(return_value=({}, 2024, 0.0, False)),
+    ):
+        result = await structured_retrieval.run(_base_state(plan))
+
+    assert result["fallback_level"] == "no_answer"
+    assert result["awaiting_clarification"] is False
+    assert result["clarification"] is None

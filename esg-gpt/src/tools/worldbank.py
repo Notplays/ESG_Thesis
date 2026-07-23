@@ -61,21 +61,17 @@ class WorldBankAPIError(Exception):
     não existe."""
 
 
-async def fetch_indicator(
-    indicator_code: str,
-    country_code: str,
+async def _request_entries(
+    url: str,
+    params: dict[str, str],
     *,
-    date_range: str | None = None,
-    timeout: float = REQUEST_TIMEOUT_SECONDS,
-) -> RawWorldBankData:
+    log_context: dict[str, str],
+    timeout: float,
+) -> list[dict]:
     """Chamada real à API, com retry (transitório: timeout/5xx) — proposta
-    §5.14 (WB API 3s×3). Nunca faz retry de um WorldBankAPIError."""
-    params: dict[str, str] = {"format": "json", "per_page": "1000"}
-    if date_range:
-        params["date"] = date_range
-
-    url = f"{BASE_URL}/country/{country_code}/indicator/{indicator_code}"
-
+    §5.14 (WB API 3s×3). Nunca faz retry de um WorldBankAPIError. Partilhado
+    por fetch_indicator (1 país) e fetch_indicator_bulk (ADR 24, vários
+    países numa só chamada) — mesma forma de resposta/erro nos dois."""
     last_exc: Exception | None = None
     payload = None
     for attempt in range(1, RETRY_ATTEMPTS + 1):
@@ -88,19 +84,11 @@ async def fetch_indicator(
         except (httpx.TimeoutException, httpx.HTTPStatusError) as exc:
             last_exc = exc
             logger.warning(
-                "worldbank_api_retry",
-                extra={
-                    "indicator_code": indicator_code,
-                    "country_code": country_code,
-                    "attempt": attempt,
-                },
+                "worldbank_api_retry", extra={**log_context, "attempt": attempt}
             )
 
     if payload is None:
-        logger.error(
-            "worldbank_api_timeout",
-            extra={"indicator_code": indicator_code, "country_code": country_code},
-        )
+        logger.error("worldbank_api_timeout", extra=log_context)
         raise TimeoutError(
             f"World Bank API unreachable after {RETRY_ATTEMPTS} attempts"
         ) from last_exc
@@ -110,18 +98,33 @@ async def fetch_indicator(
     if len(payload) == 1:
         reason = payload[0].get("message", [{}])[0].get("value", "unknown error")
         logger.warning(
-            "worldbank_unresolvable_indicator",
-            extra={
-                "indicator_code": indicator_code,
-                "country_code": country_code,
-                "reason": reason,
-            },
+            "worldbank_unresolvable_indicator", extra={**log_context, "reason": reason}
         )
         raise WorldBankAPIError(reason)
 
     _metadata, entries = payload
     # skill worldbank-api: zero resultados no range -> entries é None, não []
-    entries = entries or []
+    return entries or []
+
+
+async def fetch_indicator(
+    indicator_code: str,
+    country_code: str,
+    *,
+    date_range: str | None = None,
+    timeout: float = REQUEST_TIMEOUT_SECONDS,
+) -> RawWorldBankData:
+    params: dict[str, str] = {"format": "json", "per_page": "1000"}
+    if date_range:
+        params["date"] = date_range
+
+    url = f"{BASE_URL}/country/{country_code}/indicator/{indicator_code}"
+    entries = await _request_entries(
+        url,
+        params,
+        log_context={"indicator_code": indicator_code, "country_code": country_code},
+        timeout=timeout,
+    )
 
     values: dict[str, float | None] = {entry["date"]: entry["value"] for entry in entries}
     total = len(values)
@@ -224,6 +227,103 @@ async def get_cached_or_fetch(
 
     await get_redis().set(cache_key, json.dumps(result), ex=REDIS_CACHE_TTL_SECONDS)
     return result
+
+
+# ADR 24 (docs/decisions.md) — âmbito populacional (ADR 18/20): 1
+# indicador, vários países numa SÓ chamada (country=all ou lista
+# ';'-separada — skill worldbank-api confirma que a API aceita as duas
+# formas). Janela de anos limitada (BULK_YEAR_WINDOW) em vez do histórico
+# completo — 217 países × todo o histórico seria uma resposta enorme só
+# para escolher 1 ano; os últimos anos já chegam para achar um "último ano
+# comum" razoável.
+BULK_YEAR_WINDOW = 10
+
+
+def _bulk_country_selector(country_codes: list[str] | None) -> str:
+    return "all" if country_codes is None else ";".join(sorted(country_codes))
+
+
+BULK_REQUEST_TIMEOUT_SECONDS = 15.0  # payload maior (até ~217 países x 10 anos), REQUEST_TIMEOUT_SECONDS (3s) é curto demais aqui — confirmado ao vivo (docs/decisions.md, ADR 24)
+
+
+async def fetch_indicator_bulk(
+    indicator_code: str,
+    country_codes: list[str] | None,
+    *,
+    timeout: float = BULK_REQUEST_TIMEOUT_SECONDS,
+) -> dict[int, dict[str, float | None]]:
+    """country_codes=None -> 'all' (todos os países reais do World Bank).
+    Devolve {ano: {country_code: valor}} para os últimos BULK_YEAR_WINDOW
+    anos — a escolha do "ano comum" (ADR 18 decisão 2) fica para
+    _pick_common_year, não aqui."""
+    current_year = datetime.now(UTC).year
+    date_range = f"{current_year - BULK_YEAR_WINDOW}:{current_year}"
+    country_selector = _bulk_country_selector(country_codes)
+
+    params = {"format": "json", "per_page": "20000", "date": date_range}
+    url = f"{BASE_URL}/country/{country_selector}/indicator/{indicator_code}"
+    entries = await _request_entries(
+        url,
+        params,
+        log_context={"indicator_code": indicator_code, "country_selector": country_selector},
+        timeout=timeout,
+    )
+
+    by_year: dict[int, dict[str, float | None]] = {}
+    for entry in entries:
+        code = entry.get("countryiso3code")
+        if not code:
+            continue
+        by_year.setdefault(int(entry["date"]), {})[code] = entry["value"]
+    return by_year
+
+
+def _pick_common_year(
+    by_year: dict[int, dict[str, float | None]], requested_codes: list[str]
+) -> tuple[int | None, dict[str, float | None], float]:
+    """Último ano com a MELHOR cobertura entre requested_codes (ADR 18
+    decisão 2) — nunca o mais recente por país (misturaria anos
+    diferentes entre países silenciosamente). Para no primeiro ano
+    (mais recente) com cobertura total; senão fica com o melhor visto."""
+    best_year, best_values, best_ratio = None, {}, -1.0
+    for year in sorted(by_year, reverse=True):
+        year_values = by_year[year]
+        non_null = sum(1 for code in requested_codes if year_values.get(code) is not None)
+        ratio = non_null / len(requested_codes) if requested_codes else 0.0
+        if ratio > best_ratio:
+            best_year, best_values, best_ratio = year, year_values, ratio
+        if ratio == 1.0:
+            break
+    return best_year, best_values, best_ratio
+
+
+async def get_cached_or_fetch_bulk(
+    indicator_code: str,
+    country_codes: list[str] | None,
+) -> tuple[dict[str, float | None], int | None, float, bool]:
+    """Só Redis (TTL igual à camada hot per-país) — ADR 24: âmbito
+    populacional ainda não tem lineage/Report (Fase 5) a justificar a
+    camada durável Postgres + data_snapshots que o modo por-país tem
+    (get_cached_or_fetch); extensão a fazer quando isso importar, não
+    âmbito desta ronda. Devolve (valores por país, ano escolhido,
+    coverage_ratio, cache_hit)."""
+    country_selector = _bulk_country_selector(country_codes)
+    cache_key = f"worldbank:bulk:{country_selector}:{indicator_code}"
+
+    cached_raw = await get_redis().get(cache_key)
+    if cached_raw is not None:
+        cached = json.loads(cached_raw)
+        return cached["values"], cached["year"], cached["coverage_ratio"], True
+
+    by_year = await fetch_indicator_bulk(indicator_code, country_codes)
+    requested_codes = (
+        country_codes if country_codes is not None else sorted({c for v in by_year.values() for c in v})
+    )
+    year, values, coverage_ratio = _pick_common_year(by_year, requested_codes)
+
+    result = {"values": values, "year": year, "coverage_ratio": coverage_ratio}
+    await get_redis().set(cache_key, json.dumps(result), ex=REDIS_CACHE_TTL_SECONDS)
+    return values, year, coverage_ratio, False
 
 
 async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:

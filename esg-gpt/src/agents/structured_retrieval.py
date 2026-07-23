@@ -40,6 +40,16 @@ sessão (git log: "patch embed via module reference, not bound name"):
 import direto rebentaria mocking em teste (`patch("src.tools.worldbank.
 get_cached_or_fetch", ...)` nunca chega a este módulo se o nome já tiver
 sido vinculado localmente na importação).
+
+ADR 24 (docs/decisions.md) — âmbito populacional (ADR 18/20): quando
+`query_plan.country_scope != "named"`, este agente busca UM
+PopulationDataBundle (1 indicador, vários países, `worldbank.
+get_cached_or_fetch_bulk`) em vez da lista de RawDataBundle por-par.
+`indicator_scope` fica sempre "named" nesta ronda (ADR 18 ponto 2b, ainda
+não implementado) — só o primeiro/único indicador do QueryPlan é usado
+aqui. As duas formas de dado nunca coexistem no mesmo estado (raw_data
+XOR population_data) — a mesma decisão graduada por coverage_ratio aplica-
+se a ambas, só a mensagem da clarificação muda.
 """
 
 import logging
@@ -51,20 +61,22 @@ from src.agents.clarification import (
     record_clarification_offered,
     validate_resumed_choice,
 )
-from src.models.contracts import ClarificationOption, ClarificationRequest, RawDataBundle
+from src.models.contracts import (
+    ClarificationOption,
+    ClarificationRequest,
+    PopulationDataBundle,
+    QueryPlan,
+    RawDataBundle,
+)
 from src.models.state import ESGQueryState
-from src.tools import worldbank
+from src.tools import regions, worldbank
 
 logger = logging.getLogger(__name__)
 
 LOW_COVERAGE_THRESHOLD = 0.5
 
 
-async def _fetch_all(state: ESGQueryState) -> list[RawDataBundle]:
-    plan = state["query_plan"]
-    if plan is None:
-        raise ValueError("structured_retrieval.run called before query_plan was set")
-
+async def _fetch_all(plan: QueryPlan) -> list[RawDataBundle]:
     bundles = []
     for indicator in plan.indicators:
         for country in plan.countries:
@@ -84,6 +96,26 @@ async def _fetch_all(state: ESGQueryState) -> list[RawDataBundle]:
     return bundles
 
 
+async def _fetch_population(plan: QueryPlan) -> PopulationDataBundle:
+    indicator_code = plan.indicators[0].code
+    if plan.country_scope == "all":
+        country_codes = None
+    else:
+        excluded = {e.code for e in plan.region_exclusions}
+        country_codes = regions.get_region_members(plan.region_code, exclude=excluded)
+
+    values, year, coverage_ratio, cache_hit = await worldbank.get_cached_or_fetch_bulk(
+        indicator_code, country_codes
+    )
+    return PopulationDataBundle(
+        indicator_code=indicator_code,
+        values=values,
+        year=year,
+        coverage_ratio=coverage_ratio,
+        cache_hit=cache_hit,
+    )
+
+
 def _low_coverage_clarification(worst: RawDataBundle, trace_id: str) -> ClarificationRequest:
     return ClarificationRequest(
         type="low_coverage",
@@ -101,8 +133,50 @@ def _low_coverage_clarification(worst: RawDataBundle, trace_id: str) -> Clarific
     )
 
 
+def _low_coverage_population_clarification(
+    bundle: PopulationDataBundle, trace_id: str
+) -> ClarificationRequest:
+    return ClarificationRequest(
+        type="low_coverage",
+        options=[
+            ClarificationOption(
+                value="proceed",
+                label=(
+                    f"Sim, mostra os dados disponíveis para {bundle.indicator_code} em "
+                    f"{bundle.year} ({bundle.coverage_ratio:.0%} de cobertura)"
+                ),
+            ),
+            ClarificationOption(value="refine", label="Não, quero refinar a pergunta"),
+        ],
+        trace_id=trace_id,
+    )
+
+
 async def run(state: ESGQueryState) -> ESGQueryState:
-    bundles = await _fetch_all(state)
+    plan = state["query_plan"]
+    if plan is None:
+        raise ValueError("structured_retrieval.run called before query_plan was set")
+
+    if plan.country_scope != "named":
+        bundle = await _fetch_population(plan)
+        if bundle.coverage_ratio == 0.0:
+            logger.info(
+                "structured_retrieval_population_no_data",
+                extra={"indicator_code": bundle.indicator_code},
+            )
+            return {**state, "population_data": bundle, "fallback_level": "no_answer"}
+        if bundle.coverage_ratio < LOW_COVERAGE_THRESHOLD:
+            clarification = _low_coverage_population_clarification(bundle, state["trace_id"])
+            return {
+                **state,
+                "population_data": bundle,
+                "clarification": clarification,
+                "awaiting_clarification": True,
+            }
+        fallback_level = "none" if bundle.coverage_ratio == 1.0 else "partial"
+        return {**state, "population_data": bundle, "fallback_level": fallback_level}
+
+    bundles = await _fetch_all(plan)
     worst = min(bundles, key=lambda b: b.coverage_ratio)
 
     if worst.coverage_ratio == 0.0:
@@ -127,13 +201,20 @@ async def run(state: ESGQueryState) -> ESGQueryState:
 
 async def confirm_low_coverage(state: ESGQueryState) -> ESGQueryState:
     """Só deve ser alcançado (edge condicional em graph.py) quando
-    run() marcou awaiting_clarification=True por cobertura <0.5."""
-    bundles = state["raw_data"]
-    if bundles is None:
-        raise ValueError("confirm_low_coverage called before run() populated state['raw_data']")
-
-    worst = min(bundles, key=lambda b: b.coverage_ratio)
-    clarification = _low_coverage_clarification(worst, state["trace_id"])
+    run() marcou awaiting_clarification=True por cobertura <0.5, em
+    qualquer uma das duas formas de dado (raw_data XOR population_data)."""
+    if state["population_data"] is not None:
+        clarification = _low_coverage_population_clarification(
+            state["population_data"], state["trace_id"]
+        )
+    else:
+        bundles = state["raw_data"]
+        if bundles is None:
+            raise ValueError(
+                "confirm_low_coverage called before run() populated raw_data/population_data"
+            )
+        worst = min(bundles, key=lambda b: b.coverage_ratio)
+        clarification = _low_coverage_clarification(worst, state["trace_id"])
 
     await record_clarification_offered(state["trace_id"], state["thread_id"], clarification)
     resumed_value = interrupt(clarification.model_dump())

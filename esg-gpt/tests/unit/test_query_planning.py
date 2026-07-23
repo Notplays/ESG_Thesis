@@ -37,11 +37,15 @@ def _base_state(question: str, **overrides) -> dict:
             interpretation_note=None,
         ),
         "question_type": "lookup",
+        "country_scope": "named",
+        "region_code": None,
+        "region_exclusion_hint": None,
         "query_plan": None,
         "clarification": None,
         "awaiting_clarification": False,
         "compatibility_check": None,
         "raw_data": None,
+        "population_data": None,
         "analysis_result": None,
         "context": None,
         "reranked_context": None,
@@ -268,3 +272,121 @@ async def test_run_resolves_two_confident_indicator_mentions_without_clarificati
     mock_embed.assert_not_awaited()  # múltiplas menções literais -> nunca tenta semântico
     assert result["awaiting_clarification"] is False
     assert {e.code for e in result["query_plan"].indicators} == {"SP.DYN.LE00.IN", "SI.POV.GINI"}
+
+
+# --- ADR 24: âmbito populacional (country_scope="all"/"region") ---
+
+
+@pytest.mark.asyncio
+async def test_run_with_country_scope_all_skips_country_resolution():
+    indicator_mentions = [
+        [ScoredMatch(code="EN.ATM.CO2E.PC", name="CO2 emissions", score=1.0, method="exact")]
+    ]
+
+    with (
+        patch(
+            "src.tools.resolution.resolve_indicator_mentions",
+            AsyncMock(return_value=indicator_mentions),
+        ),
+        patch("src.tools.resolution.resolve_country_mentions") as mock_country,
+    ):
+        result = await query_planning.run(
+            _base_state("Quantos países têm dados de CO2?", country_scope="all")
+        )
+
+    mock_country.assert_not_called()  # sem país nomeado, nada a resolver
+    assert result["awaiting_clarification"] is False
+    assert result["query_plan"].country_scope == "all"
+    assert result["query_plan"].countries == []
+
+
+@pytest.mark.asyncio
+async def test_run_with_country_scope_region_no_exclusion():
+    indicator_mentions = [
+        [ScoredMatch(code="EN.ATM.CO2E.PC", name="CO2 emissions", score=1.0, method="exact")]
+    ]
+
+    with (
+        patch(
+            "src.tools.resolution.resolve_indicator_mentions",
+            AsyncMock(return_value=indicator_mentions),
+        ),
+        patch("src.tools.resolution.resolve_country_mentions") as mock_country,
+    ):
+        result = await query_planning.run(
+            _base_state(
+                "Qual a média da UE para CO2?", country_scope="region", region_code="EU"
+            )
+        )
+
+    mock_country.assert_not_called()
+    plan = result["query_plan"]
+    assert plan.country_scope == "region"
+    assert plan.region_code == "EU"
+    assert plan.region_exclusions == []
+
+
+@pytest.mark.asyncio
+async def test_run_with_region_exclusion_resolves_it_via_existing_cascade():
+    indicator_mentions = [
+        [ScoredMatch(code="EN.ATM.CO2E.PC", name="CO2 emissions", score=1.0, method="exact")]
+    ]
+    exclusion_match = [[ScoredMatch(code="ESP", name="Spain", score=1.0, method="exact")]]
+
+    with (
+        patch(
+            "src.tools.resolution.resolve_indicator_mentions",
+            AsyncMock(return_value=indicator_mentions),
+        ),
+        patch(
+            "src.tools.resolution.resolve_country_mentions", return_value=exclusion_match
+        ) as mock_country,
+    ):
+        result = await query_planning.run(
+            _base_state(
+                "Qual a média da UE para CO2, excluindo a Espanha?",
+                country_scope="region",
+                region_code="EU",
+                region_exclusion_hint="Espanha",
+            )
+        )
+
+    mock_country.assert_called_once_with("Espanha", top_k=query_planning.TOP_K)
+    plan = result["query_plan"]
+    assert plan.region_exclusions == [
+        ResolvedEntity(code="ESP", resolution_method="exact", score=1.0, margin=1.0)
+    ]
+
+
+@pytest.mark.asyncio
+async def test_run_with_ambiguous_region_exclusion_triggers_clarification():
+    indicator_mentions = [
+        [ScoredMatch(code="EN.ATM.CO2E.PC", name="CO2 emissions", score=1.0, method="exact")]
+    ]
+    ambiguous_exclusion = [
+        [
+            ScoredMatch(code="COD", name="Congo, Dem. Rep.", score=1.0, method="fuzzy"),
+            ScoredMatch(code="COG", name="Congo, Rep.", score=1.0, method="fuzzy"),
+        ]
+    ]
+
+    with (
+        patch(
+            "src.tools.resolution.resolve_indicator_mentions",
+            AsyncMock(return_value=indicator_mentions),
+        ),
+        patch("src.tools.resolution.resolve_country_mentions", return_value=ambiguous_exclusion),
+    ):
+        result = await query_planning.run(
+            _base_state(
+                "Qual a média da UE para CO2, excluindo o Congo?",
+                country_scope="region",
+                region_code="EU",
+                region_exclusion_hint="Congo",
+            )
+        )
+
+    assert result["query_plan"] is None
+    assert result["awaiting_clarification"] is True
+    assert result["clarification"].type == "country_ambiguous"
+    assert {opt.value for opt in result["clarification"].options} == {"COD", "COG"}

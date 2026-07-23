@@ -31,10 +31,13 @@ def test_route_after_supervisor_off_topic_ends():
     assert graph._route_after_supervisor({"question_type": "off_topic"}) == END
 
 
-def test_route_after_supervisor_derived_analysis_ends():
-    """Ainda não há agente a jusante para este regime (Fase 3) — termina
-    corretamente em vez de tentar despachar para algo que não existe."""
-    assert graph._route_after_supervisor({"question_type": "derived_analysis"}) == END
+def test_route_after_supervisor_derived_analysis_continues_to_query_planning():
+    """ADR 24 — derived_analysis passou a continuar até Structured
+    Retrieval (âmbito populacional, ADR 18/20, é sempre classificado como
+    derived_analysis). O agente de Análise (Fase 3) que faltava para
+    calcular o número derivado continua sem existir; isto só garante que
+    os dados chegam até lá."""
+    assert graph._route_after_supervisor({"question_type": "derived_analysis"}) == "plan_query"
 
 
 def test_route_after_supervisor_interpretive_ends():

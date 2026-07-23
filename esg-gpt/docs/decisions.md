@@ -1126,3 +1126,97 @@ autouse que já fazia reset do checkpointer para também repor `db._redis
 dados (ingestão, não arquitetura); reforça por que testar contra
 infraestrutura real (em vez de mocks) continua a apanhar problemas que
 testes só-mockados nunca veriam.
+
+## ADR 24 — Âmbito populacional implementado (ADR 18/20, 2a): country_scope="all"/"region"
+**Data:** 2026-07-22/23
+**Decisão:** implementada a primeira sub-frente do âmbito populacional
+(ADR 18 ponto 2a) — perguntas sem país nomeado ("quantos países", "qual
+o país com maior X") e perguntas sobre um grupo/região como um todo
+("média da UE", "média da UE exceto Espanha"). `indicator_scope`
+continua sempre "named" (ADR 18 ponto 2b, direção inversa, ainda não
+implementada — independente desta).
+
+**Contratos:**
+- `SupervisorDecision` ganhou `country_scope: Literal["named","all",
+  "region"]`, `region_code: str | None`, `region_exclusion_hint: str |
+  None` — decisão do ADR 18 ponto 1 de detetar no Supervisor (LLM), não
+  por heurística.
+- `QueryPlan.countries` deixou de exigir `min_length=1` (`default_factory
+  =list`), ganhou os mesmos 3 campos (menos o hint — `region_exclusions`
+  é `list[ResolvedEntity]`, já resolvido) + `model_validator` que impede
+  combinações inconsistentes (`named` sem países, `all`/`region` com
+  países, `region` sem `region_code`).
+- `PopulationDataBundle` novo (1 indicador, muitos países, 1 ano) —
+  contrato à parte de `RawDataBundle`, mesma razão do ADR 12/22 de não
+  partilhar um campo com semânticas diferentes.
+- `ESGQueryState` ganhou `country_scope`/`region_code`/
+  `region_exclusion_hint` (Supervisor → Query Planning) e
+  `population_data` (paralelo a `raw_data`, nunca os dois preenchidos).
+
+**`src/tools/worldbank.py` — busca em lote genuína, não N chamadas:**
+`fetch_indicator_bulk`/`get_cached_or_fetch_bulk` usam `country=all` ou
+lista `;`-separada (confirmado ao vivo que a API aceita as duas formas,
+1 chamada só) — `BULK_YEAR_WINDOW=10` anos, `_pick_common_year` escolhe o
+ano mais recente com melhor cobertura entre os países pedidos (ADR 18
+decisão 2 — nunca MRV por país). Cache só Redis (sem Postgres/
+data_snapshots — âmbito populacional ainda não tem lineage/Report, Fase
+5, a justificar essa camada; extensão para quando isso importar).
+`_request_entries` extraído de `fetch_indicator` para partilhar a lógica
+de retry/erro entre as duas funções. **Achado ao vivo**: a API do World
+Bank esteve genuinamente lenta a espaços (uma chamada simples chegou a
+demorar 22s) — `BULK_REQUEST_TIMEOUT_SECONDS=15` (vs. 3s do modo por-país)
+por o payload em lote ser maior (até ~217 países × 10 anos).
+
+**`src/tools/regions.py` novo** — loader de `scripts/regions.json` (ADR
+20, até agora dado inerte): `available_regions()` (para o prompt do
+Supervisor listar) e `get_region_members(code, exclude=...)`.
+
+**Prompt do Supervisor (v1.3.0 → v1.3.1)** — nova secção `country_scope`,
+lista de regiões disponíveis injetada via `{regions}` (novo parâmetro de
+`.format()`, ao lado de `{question}`). Testado ao vivo, 15/16 (bloqueado
+a meio por limite diário do Groq — 100k tokens/dia no free tier,
+esgotado por uma sessão longa de testes/re-testes; retomado no dia
+seguinte). O único caso "falhado" ("Compare Brazil's CO2 emissions to
+the EU average" → lookup em vez de derived_analysis) é uma interpretação
+defensável (reportar os dois valores lado a lado É a definição de
+"lookup"), sem impacto — ver próximo ponto.
+
+**Bug apanhado e corrigido a meio da validação — v1.3.0 tinha uma
+regressão real:** "Compara o Brasil com a média da União Europeia"
+classificava `country_scope="region"`, o que forçaria `countries=[]` no
+`QueryPlan` e **descartaria o Brasil em silêncio** — o mesmo tipo de bug
+do ADR 17 caso 6 (o `EUU` do ADR 19 já resolve isto perfeitamente bem
+como entidade nomeada comum, sem precisar do mecanismo de região de
+todo). Corrigido em v1.3.1: `country_scope="region"` só se aplica quando
+a região é a ÚNICA entidade-país da pergunta; um país específico
+comparado com uma região usa `country_scope="named"` (Brasil + UE
+resolvem os dois via a cascata multi-entidade já existente, ADR 12/19).
+
+**Routing corrigido em `graph.py` — bug que tornaria todo este trabalho
+inatingível:** `_route_after_supervisor` só mandava `question_type==
+"lookup"` para `plan_query`; `derived_analysis` ia direto para `END`.
+Como TODAS as perguntas de âmbito populacional classificam como
+`derived_analysis`, nunca chegariam a Query Planning/Structured
+Retrieval, mesmo com o código todo construído. Corrigido: `lookup` E
+`derived_analysis` continuam para `plan_query` — o agente de Análise
+(Fase 3) que falta para calcular o número derivado em si continua sem
+existir, isto só garante que os dados chegam até lá.
+
+**`structured_retrieval.py`** — `run()`/`confirm_low_coverage()`
+ramificam em `plan.country_scope`: `"named"` mantém o caminho já existente
+(`RawDataBundle`, ADR 22); `"all"`/`"region"` busca um único
+`PopulationDataBundle` (membros da região menos exclusões, ou `None`
+para todos os países) e aplica a MESMA decisão graduada por
+`coverage_ratio`, só a mensagem da clarificação muda.
+
+**Testado ao vivo, ponta-a-ponta** ("What is the 'access to electricity
+(% of population)' average for the European Union?" e variantes
+all/region/region+exceção) — Supervisor→Query Planning→Structured
+Retrieval a funcionar com dados reais dos 27 membros da UE, `coverage_
+ratio=1.0`, sem clarificação. 154 testes unitários + 19 de integração
+(3 novos: all, region, region+exclusão) a passar.
+
+**Secções da proposta afetadas:** §6.1 (Supervisor), §6.2 (Query
+Planning), §6.3 (Structured Retrieval) — nenhuma previa explicitamente
+âmbito populacional; extensão de âmbito registada nos ADR 17/18/20,
+implementada aqui.

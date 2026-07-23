@@ -30,18 +30,24 @@ import logging
 
 from src.models.contracts import SupervisorDecision
 from src.models.state import ESGQueryState
-from src.tools import llm, prompts
+from src.tools import llm, prompts, regions
 
 logger = logging.getLogger(__name__)
 
 PROMPT_NAME = "supervisor_classify"
 
 
+def _format_regions() -> str:
+    return "\n".join(
+        f'  - "{code}": {name} ({name_pt})' for code, name, name_pt in regions.available_regions()
+    )
+
+
 async def run(state: ESGQueryState) -> ESGQueryState:
     question = state["rewritten"].standalone_question
 
     loaded = await prompts.get_active_prompt(PROMPT_NAME)
-    prompt = loaded.template.format(question=question)
+    prompt = loaded.template.format(question=question, regions=_format_regions())
     prompt_version = f"{loaded.name}:{loaded.version}"
 
     completion = await llm.complete(
@@ -51,12 +57,20 @@ async def run(state: ESGQueryState) -> ESGQueryState:
 
     logger.info(
         "supervisor_classified",
-        extra={"question_type": decision.question_type, "reason": decision.reason},
+        extra={
+            "question_type": decision.question_type,
+            "country_scope": decision.country_scope,
+            "region_code": decision.region_code,
+            "reason": decision.reason,
+        },
     )
 
     return {
         **state,
         "question_type": decision.question_type,
+        "country_scope": decision.country_scope,
+        "region_code": decision.region_code,
+        "region_exclusion_hint": decision.region_exclusion_hint,
         "prompt_versions": {**state["prompt_versions"], "supervisor": prompt_version},
         "token_usage": {
             **state["token_usage"],
