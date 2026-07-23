@@ -53,7 +53,8 @@ def test_needs_query_clarification_false_when_resolved():
 
 
 def test_needs_coverage_confirmation_true_when_awaiting():
-    assert graph._needs_coverage_confirmation({"awaiting_clarification": True}) == "confirm_coverage"
+    state = {"awaiting_clarification": True}
+    assert graph._needs_coverage_confirmation(state) == "confirm_coverage"
 
 
 def test_needs_coverage_confirmation_false_when_resolved():

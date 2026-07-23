@@ -16,7 +16,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from src.agents import structured_retrieval
-from src.models.contracts import ResolvedEntity, RewrittenQuestion, QueryPlan
+from src.models.contracts import QueryPlan, ResolvedEntity, RewrittenQuestion
 from src.tools.worldbank import CachedWorldBankData
 
 
@@ -71,9 +71,7 @@ def _plan(indicator_codes: list[str], country_codes: list[str]) -> QueryPlan:
     )
 
 
-def _cached(
-    indicator_code: str, country_code: str, coverage_ratio: float
-) -> CachedWorldBankData:
+def _cached(indicator_code: str, country_code: str, coverage_ratio: float) -> CachedWorldBankData:
     return {
         "indicator_code": indicator_code,
         "country_code": country_code,
@@ -182,16 +180,20 @@ async def test_run_worst_bundle_drives_decision_even_if_others_are_full():
 
 
 def _plan_all(indicator_code: str) -> QueryPlan:
-    return QueryPlan(
-        indicators=[ResolvedEntity(code=indicator_code, resolution_method="exact", score=1.0, margin=1.0)],
-        countries=[],
-        country_scope="all",
+    indicator = ResolvedEntity(
+        code=indicator_code, resolution_method="exact", score=1.0, margin=1.0
     )
+    return QueryPlan(indicators=[indicator], countries=[], country_scope="all")
 
 
-def _plan_region(indicator_code: str, region_code: str, exclusions: list[str] | None = None) -> QueryPlan:
+def _plan_region(
+    indicator_code: str, region_code: str, exclusions: list[str] | None = None
+) -> QueryPlan:
+    indicator = ResolvedEntity(
+        code=indicator_code, resolution_method="exact", score=1.0, margin=1.0
+    )
     return QueryPlan(
-        indicators=[ResolvedEntity(code=indicator_code, resolution_method="exact", score=1.0, margin=1.0)],
+        indicators=[indicator],
         countries=[],
         country_scope="region",
         region_code=region_code,
@@ -225,9 +227,7 @@ async def test_run_population_all_scope_full_coverage():
 async def test_run_population_region_scope_resolves_members_minus_exclusions():
     plan = _plan_region("EN.ATM.CO2E.PC", "EU", exclusions=["ESP"])
     with (
-        patch(
-            "src.tools.regions.get_region_members", return_value=["FRA", "DEU"]
-        ) as mock_members,
+        patch("src.tools.regions.get_region_members", return_value=["FRA", "DEU"]) as mock_members,
         patch(
             "src.tools.worldbank.get_cached_or_fetch_bulk",
             AsyncMock(return_value=({"FRA": 1.0, "DEU": 2.0}, 2024, 1.0, False)),

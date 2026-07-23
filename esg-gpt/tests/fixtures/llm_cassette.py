@@ -61,7 +61,9 @@ async def cassette_context():
                 token_usage=data["token_usage"],
             )
 
-        result = await real_complete(prompt, response_model=response_model, prompt_version=prompt_version)
+        result = await real_complete(
+            prompt, response_model=response_model, prompt_version=prompt_version
+        )
 
         CASSETTES_DIR.mkdir(exist_ok=True)
         path.write_text(

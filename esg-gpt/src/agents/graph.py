@@ -76,7 +76,9 @@ def build_graph(checkpointer):
         )
         .add_edge("clarify_query", "retrieve_data")
         .add_conditional_edges(
-            "retrieve_data", _needs_coverage_confirmation, {"confirm_coverage": "confirm_coverage", END: END}
+            "retrieve_data",
+            _needs_coverage_confirmation,
+            {"confirm_coverage": "confirm_coverage", END: END},
         )
         .add_edge("confirm_coverage", END)
         .compile(checkpointer=checkpointer)

@@ -314,9 +314,7 @@ async def test_run_with_country_scope_region_no_exclusion():
         patch("src.tools.resolution.resolve_country_mentions") as mock_country,
     ):
         result = await query_planning.run(
-            _base_state(
-                "Qual a média da UE para CO2?", country_scope="region", region_code="EU"
-            )
+            _base_state("Qual a média da UE para CO2?", country_scope="region", region_code="EU")
         )
 
     mock_country.assert_not_called()

@@ -83,9 +83,7 @@ async def _request_entries(
             break
         except (httpx.TimeoutException, httpx.HTTPStatusError) as exc:
             last_exc = exc
-            logger.warning(
-                "worldbank_api_retry", extra={**log_context, "attempt": attempt}
-            )
+            logger.warning("worldbank_api_retry", extra={**log_context, "attempt": attempt})
 
     if payload is None:
         logger.error("worldbank_api_timeout", extra=log_context)
@@ -97,9 +95,7 @@ async def _request_entries(
     # tem de ser verificado ANTES de indexar payload[1].
     if len(payload) == 1:
         reason = payload[0].get("message", [{}])[0].get("value", "unknown error")
-        logger.warning(
-            "worldbank_unresolvable_indicator", extra={**log_context, "reason": reason}
-        )
+        logger.warning("worldbank_unresolvable_indicator", extra={**log_context, "reason": reason})
         raise WorldBankAPIError(reason)
 
     _metadata, entries = payload
@@ -243,7 +239,9 @@ def _bulk_country_selector(country_codes: list[str] | None) -> str:
     return "all" if country_codes is None else ";".join(sorted(country_codes))
 
 
-BULK_REQUEST_TIMEOUT_SECONDS = 15.0  # payload maior (até ~217 países x 10 anos), REQUEST_TIMEOUT_SECONDS (3s) é curto demais aqui — confirmado ao vivo (docs/decisions.md, ADR 24)
+# payload maior (até ~217 países x 10 anos), REQUEST_TIMEOUT_SECONDS (3s)
+# é curto demais aqui — confirmado ao vivo (docs/decisions.md, ADR 24).
+BULK_REQUEST_TIMEOUT_SECONDS = 15.0
 
 
 async def fetch_indicator_bulk(
@@ -316,9 +314,10 @@ async def get_cached_or_fetch_bulk(
         return cached["values"], cached["year"], cached["coverage_ratio"], True
 
     by_year = await fetch_indicator_bulk(indicator_code, country_codes)
-    requested_codes = (
-        country_codes if country_codes is not None else sorted({c for v in by_year.values() for c in v})
-    )
+    if country_codes is not None:
+        requested_codes = country_codes
+    else:
+        requested_codes = sorted({code for values in by_year.values() for code in values})
     year, values, coverage_ratio = _pick_common_year(by_year, requested_codes)
 
     result = {"values": values, "year": year, "coverage_ratio": coverage_ratio}

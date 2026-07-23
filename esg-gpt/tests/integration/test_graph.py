@@ -118,8 +118,7 @@ async def test_full_pipeline_lookup_pt_with_history_rewrites_and_resolves(llm_ca
             Turn(
                 role="user",
                 content=(
-                    "Qual foi o 'access to electricity (% of population)' "
-                    "de Portugal em 2021?"
+                    "Qual foi o 'access to electricity (% of population)' de Portugal em 2021?"
                 ),
                 timestamp=datetime.now(UTC),
             ),
@@ -245,8 +244,7 @@ async def test_full_pipeline_region_scope_fetches_population_bundle(llm_cassette
 
     try:
         question = (
-            "What is the 'access to electricity (% of population)' "
-            "average for the European Union?"
+            "What is the 'access to electricity (% of population)' average for the European Union?"
         )
         result = await graph.ainvoke(_base_state(thread_id, question), config=_config(thread_id))
 
@@ -264,7 +262,7 @@ async def test_full_pipeline_region_scope_fetches_population_bundle(llm_cassette
 @pytest.mark.live_llm
 @pytest.mark.asyncio
 async def test_full_pipeline_all_scope_fetches_population_bundle(llm_cassette):
-    """"Quantos países" não nomeia país nenhum — Supervisor classifica
+    """ "Quantos países" não nomeia país nenhum — Supervisor classifica
     country_scope="all", Structured Retrieval busca em lote para todos os
     países reais do World Bank (country=all)."""
     checkpointer = await get_checkpointer()
@@ -288,7 +286,7 @@ async def test_full_pipeline_all_scope_fetches_population_bundle(llm_cassette):
 @pytest.mark.live_llm
 @pytest.mark.asyncio
 async def test_full_pipeline_region_with_exclusion_resolves_via_existing_cascade(llm_cassette):
-    """"Excluindo Portugal" é resolvido pela MESMA cascata de país já
+    """ "Excluindo Portugal" é resolvido pela MESMA cascata de país já
     usada para o âmbito nomeado (ADR 24) — aqui confiante, sem
     clarificação extra."""
     checkpointer = await get_checkpointer()

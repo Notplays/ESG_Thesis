@@ -108,8 +108,7 @@ async def test_multi_country_question_resolves_both_without_clarification():
 
     try:
         question = (
-            "Compara o 'access to electricity (% of population)' entre o "
-            "Brasil e a Índia em 2021."
+            "Compara o 'access to electricity (% of population)' entre o Brasil e a Índia em 2021."
         )
         result = await graph.ainvoke(_base_state(thread_id, question), config=config)
 

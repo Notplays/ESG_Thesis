@@ -151,9 +151,7 @@ def _significant_words(name: str) -> list[str]:
     """Palavras >=4 letras — ignora "de"/"of"/"rep" etc. que dariam falsos
     positivos por serem demasiado curtas/comuns. Exceção: _ALWAYS_SIGNIFICANT."""
     return [
-        w
-        for w in re.findall(r"[a-zà-ÿ]+", name.lower())
-        if len(w) >= 4 or w in _ALWAYS_SIGNIFICANT
+        w for w in re.findall(r"[a-zà-ÿ]+", name.lower()) if len(w) >= 4 or w in _ALWAYS_SIGNIFICANT
     ]
 
 
