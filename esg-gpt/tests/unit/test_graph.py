@@ -77,6 +77,18 @@ def test_needs_query_clarification_false_when_resolved():
     assert graph._needs_query_clarification({"awaiting_clarification": False}) == "retrieve_data"
 
 
+def test_clarification_resolved_continues_when_query_plan_set():
+    assert graph._clarification_resolved({"query_plan": object()}) == "retrieve_data"
+
+
+def test_clarification_resolved_ends_when_declined():
+    """ADR 33 — query_plan=None depois de clarify_query só acontece
+    quando o utilizador escolheu "nenhuma destas" (ClarificationDeclined
+    apanhado em query_planning.clarify); sem isto, Structured Retrieval
+    rebentava."""
+    assert graph._clarification_resolved({"query_plan": None}) == END
+
+
 def test_needs_coverage_confirmation_true_when_awaiting():
     state = {"awaiting_clarification": True}
     assert graph._needs_coverage_confirmation(state) == "confirm_coverage"

@@ -1976,3 +1976,71 @@ correção do corte.
 
 **Secções da proposta afetadas:** §5.16/§6.10 (clarificação resumível)
 — extensão não prevista explicitamente na proposta original.
+
+## ADR 33 — Opção de escape "nenhuma destas" nas clarificações de indicador/país (bug real: crash em resposta fora do conjunto oferecido)
+**Data:** 2026-07-27
+**Contexto:** pedido direto do utilizador — mesmo com descrições curtas
+(ADR 32), o utilizador pode simplesmente não querer nenhum dos
+candidatos oferecidos, ou querer refinar a pergunta em vez de escolher.
+Ideia explícita: uma opção "Other" como o próprio mecanismo de pergunta
+ao utilizador deste agente (Claude Code) já oferece por omissão.
+
+**Achado ao investigar, mais sério do que a pergunta original**: o
+próprio docstring de `src/agents/clarification.py` já promete "fora do
+conjunto oferecido = nova pergunta, não retoma" (§5.16) — mas
+`query_planning._ask_and_resolve`/`_ask_for_region` nunca implementaram
+essa promessa. Uma resposta fora do conjunto rebentava com `ValueError`
+não tratado. `structured_retrieval.confirm_low_coverage` tem o mesmo
+padrão de crash (não corrigido aqui, fora do pedido do utilizador —
+reportado, não silenciado). `contextualizer.confirm_low_confidence` é o
+único seguro por construção (binário confirm/qualquer-outra-coisa=
+reject, sem validação explícita a rebentar).
+
+**Decisão, âmbito explicitamente limitado pelo utilizador**: só uma
+opção fixa "nenhuma destas" na lista de candidatos (mais uma
+`ClarificationOption`, valor exato `"none_of_these"`) — não texto livre
+arbitrário. O utilizador confirmou este limite depois de eu explicar a
+diferença: "nenhuma destas" é só mais uma escolha pré-definida da
+lista, ao passo que deixar o utilizador ESCREVER uma resposta nova
+exigiria re-entrar o grafo inteiro a partir do Contextualizador com essa
+frase como `raw_message` novo — decisão que só a camada que invoca o
+grafo (API HTTP, Fase 6, ainda não construída) pode tomar, porque é ela
+que escolhe entre "retomar" (`Command(resume=...)`) e "invocar de novo".
+Um nó pausado dentro do grafo não se pode reencaminhar sozinho para o
+início. Documentado como o próximo passo natural desta linha de trabalho,
+não implementado agora.
+
+**Implementação**: `src/agents/clarification.py` (módulo genérico,
+partilhado por qualquer nó com interrupt(), per o seu próprio docstring)
+ganhou `NONE_OF_THESE_VALUE`, `ClarificationDeclined` (exceção) e
+`with_decline_option()` (acrescenta a opção a qualquer lista de
+candidatos). `query_planning._clarification_for`/`_region_code_
+clarification` passaram a usar `with_decline_option`; `_ask_and_resolve`/
+`_ask_for_region` apanham `NONE_OF_THESE_VALUE` ANTES de
+`validate_resumed_choice` e levantam `ClarificationDeclined` em vez de
+tentar resolver uma entidade. `clarify()` embrulha toda a resolução num
+`try/except ClarificationDeclined`, devolvendo `query_plan=None,
+clarification=None, awaiting_clarification=False, fallback_level=
+"no_answer"` — reaproveita `fallback_level` (já usado para "sem dados")
+em vez de um campo novo só para este caso.
+
+**`graph.py` — aresta que tinha de deixar de ser incondicional**:
+`clarify_query -> retrieve_data` era incondicional; com `query_plan=None`
+possível depois de `clarify_query`, `structured_retrieval.run()`
+rebentaria (`raise ValueError` já existente para "chamado antes de
+query_plan existir"). `_clarification_resolved` novo decide `retrieve_
+data` vs. `END` consoante `query_plan` — mesmo padrão já usado no ADR
+28/29 para as outras paragens antecipadas.
+
+**Testado ao vivo, ponta-a-ponta pelo grafo completo**: "Congo" (mesma
+ambiguidade real do ADR 24/29) → interrupt oferece `NONE_OF_THESE_VALUE`
+junto de `COD`/`COG` → resume com a opção de escape → `query_plan=None`,
+`fallback_level="no_answer"`, sem crash. 189 testes unitários (4 novos:
+2 de routing em `graph.py`, ajustes de isolamento nos 5 testes que
+verificavam o conjunto exato de opções) + 15 de integração (1 novo,
+round-trip real do declínio) a passar.
+
+**Secções da proposta afetadas:** §5.16/§6.10 (clarificação resumível)
+— corrige uma promessa já feita no código (docstring de
+`clarification.py`) mas nunca implementada, não uma mudança de
+comportamento face à proposta original.

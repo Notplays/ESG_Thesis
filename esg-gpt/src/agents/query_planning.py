@@ -58,9 +58,12 @@ import logging
 from langgraph.types import interrupt
 
 from src.agents.clarification import (
+    NONE_OF_THESE_VALUE,
+    ClarificationDeclined,
     record_clarification_chosen,
     record_clarification_offered,
     validate_resumed_choice,
+    with_decline_option,
 )
 from src.models.contracts import (
     ClarificationOption,
@@ -127,16 +130,15 @@ async def _clarification_for(
     descriptions: dict[str, str | None] = {}
     if kind == "indicator_ambiguous":
         descriptions = await resolution.short_descriptions_for([m.code for m in matches])
-    return ClarificationRequest(
-        type=kind,
-        options=[
+    options = with_decline_option(
+        [
             ClarificationOption(
                 value=m.code, label=f"{m.name} ({m.code})", description=descriptions.get(m.code)
             )
             for m in matches
-        ],
-        trace_id=trace_id,
+        ]
     )
+    return ClarificationRequest(type=kind, options=options, trace_id=trace_id)
 
 
 def _region_code_clarification(trace_id: str) -> ClarificationRequest:
@@ -148,14 +150,13 @@ def _region_code_clarification(trace_id: str) -> ClarificationRequest:
     próximo semanticamente (ambiguidade sobre que grupo de países), sem
     justificar um novo tipo em ClarificationRequest para um caso que
     nunca disparou."""
-    return ClarificationRequest(
-        type="country_ambiguous",
-        options=[
+    options = with_decline_option(
+        [
             ClarificationOption(value=code, label=f"{name} ({name_pt})")
             for code, name, name_pt in regions.available_regions()
-        ],
-        trace_id=trace_id,
+        ]
     )
+    return ClarificationRequest(type="country_ambiguous", options=options, trace_id=trace_id)
 
 
 def _margin(matches: list[resolution.ScoredMatch]) -> float:
@@ -244,8 +245,15 @@ async def run(state: ESGQueryState) -> ESGQueryState:
 async def _ask_and_resolve(
     clarification: ClarificationRequest, trace_id: str, thread_id: str, *, method: str
 ) -> resolution.ScoredMatch:
+    """ADR 33 (docs/decisions.md): NONE_OF_THESE_VALUE é apanhado ANTES de
+    validate_resumed_choice — é uma opção genuinamente oferecida (via
+    with_decline_option), não teria efeito nenhum se não fosse tratada à
+    parte."""
     await record_clarification_offered(trace_id, thread_id, clarification)
     resumed_value = interrupt(clarification.model_dump())
+    if resumed_value == NONE_OF_THESE_VALUE:
+        await record_clarification_chosen(trace_id, thread_id, resumed_value)
+        raise ClarificationDeclined()
     if not validate_resumed_choice(clarification, resumed_value):
         raise ValueError(f"Resumed value {resumed_value!r} not among offered options")
     await record_clarification_chosen(trace_id, thread_id, resumed_value)
@@ -258,10 +266,14 @@ async def _ask_for_region(trace_id: str, thread_id: str) -> str:
     """Interrupt() dedicado para region_code inválido (ver
     _region_code_clarification) — devolve o código escolhido diretamente
     (não um ScoredMatch/ResolvedEntity, region_code não é uma entidade
-    resolvida pela cascata, é um valor literal do QueryPlan)."""
+    resolvida pela cascata, é um valor literal do QueryPlan). ADR 33:
+    NONE_OF_THESE_VALUE tratado como em _ask_and_resolve."""
     clarification = _region_code_clarification(trace_id)
     await record_clarification_offered(trace_id, thread_id, clarification)
     resumed_value = interrupt(clarification.model_dump())
+    if resumed_value == NONE_OF_THESE_VALUE:
+        await record_clarification_chosen(trace_id, thread_id, resumed_value)
+        raise ClarificationDeclined()
     if not validate_resumed_choice(clarification, resumed_value):
         raise ValueError(f"Resumed value {resumed_value!r} not among offered options")
     await record_clarification_chosen(trace_id, thread_id, resumed_value)
@@ -296,45 +308,62 @@ async def clarify(state: ESGQueryState) -> ESGQueryState:
     docstring do módulo) e resolve as que ainda estiverem ambíguas com o
     seu próprio interrupt(), uma de cada vez. country_scope="region" reusa
     o mesmo _resolve_all_mentions para a exclusão (ADR 24) — é só mais uma
-    menção de país, a mesma cascata/mecanismo de interrupt."""
+    menção de país, a mesma cascata/mecanismo de interrupt.
+
+    ADR 33 (docs/decisions.md): qualquer interrupt() aqui dentro pode
+    levantar ClarificationDeclined (utilizador escolheu "nenhuma destas")
+    — apanhado num só try/except à volta de toda a resolução, devolvendo
+    um estado terminal limpo (query_plan=None) em vez de propagar. graph.
+    py trata query_plan=None depois de clarify_query como razão para
+    terminar (END), nunca chega a Structured Retrieval sem plano."""
     question = state["rewritten"].standalone_question
     trace_id, thread_id = state["trace_id"], state["thread_id"]
     country_scope = state["country_scope"]
     indicator_scope = state["indicator_scope"]
 
-    resolved_indicators: list[ResolvedEntity] = []
-    if indicator_scope == "named":
-        indicator_mentions = await _indicator_mentions(question)
-        resolved_indicators = await _resolve_all_mentions(
-            "indicator_ambiguous", indicator_mentions, trace_id, thread_id
-        )
-
-    resolved_countries: list[ResolvedEntity] = []
-    resolved_exclusions: list[ResolvedEntity] = []
-    region_code = state["region_code"]
-
-    if country_scope == "named":
-        country_mentions = resolution.resolve_country_mentions(question, top_k=TOP_K)
-        resolved_countries = await _resolve_all_mentions(
-            "country_ambiguous", country_mentions, trace_id, thread_id
-        )
-    elif country_scope == "region":
-        if not regions.is_valid_region_code(region_code):
-            region_code = await _ask_for_region(trace_id, thread_id)
-        if state["region_exclusion_hint"]:
-            exclusion_mentions = resolution.resolve_country_mentions(
-                state["region_exclusion_hint"], top_k=TOP_K
-            )
-            resolved_exclusions = await _resolve_all_mentions(
-                "country_ambiguous", exclusion_mentions, trace_id, thread_id
+    try:
+        resolved_indicators: list[ResolvedEntity] = []
+        if indicator_scope == "named":
+            indicator_mentions = await _indicator_mentions(question)
+            resolved_indicators = await _resolve_all_mentions(
+                "indicator_ambiguous", indicator_mentions, trace_id, thread_id
             )
 
-    plan = QueryPlan(
-        indicators=resolved_indicators,
-        countries=resolved_countries,
-        indicator_scope=indicator_scope,
-        **_country_plan_kwargs(country_scope, region_code, resolved_exclusions),
-    )
+        resolved_countries: list[ResolvedEntity] = []
+        resolved_exclusions: list[ResolvedEntity] = []
+        region_code = state["region_code"]
+
+        if country_scope == "named":
+            country_mentions = resolution.resolve_country_mentions(question, top_k=TOP_K)
+            resolved_countries = await _resolve_all_mentions(
+                "country_ambiguous", country_mentions, trace_id, thread_id
+            )
+        elif country_scope == "region":
+            if not regions.is_valid_region_code(region_code):
+                region_code = await _ask_for_region(trace_id, thread_id)
+            if state["region_exclusion_hint"]:
+                exclusion_mentions = resolution.resolve_country_mentions(
+                    state["region_exclusion_hint"], top_k=TOP_K
+                )
+                resolved_exclusions = await _resolve_all_mentions(
+                    "country_ambiguous", exclusion_mentions, trace_id, thread_id
+                )
+
+        plan = QueryPlan(
+            indicators=resolved_indicators,
+            countries=resolved_countries,
+            indicator_scope=indicator_scope,
+            **_country_plan_kwargs(country_scope, region_code, resolved_exclusions),
+        )
+    except ClarificationDeclined:
+        return {
+            **state,
+            "query_plan": None,
+            "clarification": None,
+            "awaiting_clarification": False,
+            "fallback_level": "no_answer",
+        }
+
     return {
         **state,
         "query_plan": plan,

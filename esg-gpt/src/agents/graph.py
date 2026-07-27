@@ -25,6 +25,12 @@ uma paragem definitiva, não uma pergunta ao utilizador, e não há ainda
 nenhum agente a jusante (Report, Fase 5/6) que consuma essa distinção
 mesmo para off_topic; reabrir isto fica para quando esse agente existir.
 
+ADR 33: clarify_query -> retrieve_data deixou de ser uma aresta
+incondicional — query_planning.clarify() pode devolver query_plan=None
+quando o utilizador escolhe "nenhuma destas" (ADR 33, ClarificationDeclined
+apanhado lá dentro); sem esta mudança, Structured Retrieval rebentava
+(query_plan=None não é um estado que saiba tratar).
+
 RECURSION_LIMIT é a guarda contra runaway do grafo (§5.5) — passa-se
 como config ao invocar (`config={"recursion_limit": RECURSION_LIMIT, ...}`),
 não ao compilar (o LangGraph não aceita isto em `.compile()`).
@@ -57,6 +63,10 @@ def _needs_query_clarification(state: ESGQueryState) -> str:
     return "clarify_query" if state["awaiting_clarification"] else "retrieve_data"
 
 
+def _clarification_resolved(state: ESGQueryState) -> str:
+    return "retrieve_data" if state["query_plan"] is not None else END
+
+
 def _needs_coverage_confirmation(state: ESGQueryState) -> str:
     return "confirm_coverage" if state["awaiting_clarification"] else END
 
@@ -86,7 +96,11 @@ def build_graph(checkpointer):
             _needs_query_clarification,
             {"clarify_query": "clarify_query", "retrieve_data": "retrieve_data"},
         )
-        .add_edge("clarify_query", "retrieve_data")
+        .add_conditional_edges(
+            "clarify_query",
+            _clarification_resolved,
+            {"retrieve_data": "retrieve_data", END: END},
+        )
         .add_conditional_edges(
             "retrieve_data",
             _needs_coverage_confirmation,

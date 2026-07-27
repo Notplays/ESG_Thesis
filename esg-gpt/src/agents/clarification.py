@@ -22,7 +22,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 
 from src.api.db import get_session_factory
-from src.models.contracts import ClarificationRequest
+from src.models.contracts import ClarificationOption, ClarificationRequest
 from src.models.db import AuditLog
 
 logger = logging.getLogger(__name__)
@@ -89,3 +89,28 @@ async def is_clarification_expired(thread_id: str) -> bool:
         return False
     age = datetime.now(UTC) - latest.created_at
     return age > timedelta(seconds=CLARIFICATION_TTL_SECONDS)
+
+
+# ADR 33 (docs/decisions.md) — pedido direto do utilizador: clarificações
+# que pedem para ESCOLHER UM candidato concreto (indicator_ambiguous/
+# country_ambiguous) não tinham nenhuma saída segura — uma resposta fora
+# do conjunto oferecido rebentava com ValueError não tratado, apesar do
+# próprio docstring deste módulo já prometer "fora do conjunto = nova
+# pergunta, não retoma". As binárias (confirm/reject em contextualizer.py,
+# proceed/refine em structured_retrieval.py) já são seguras por construção
+# (fallback implícito para o "else") — não precisam disto.
+NONE_OF_THESE_VALUE = "none_of_these"
+NONE_OF_THESE_LABEL = "Nenhuma destas opções — quero refinar a pergunta"
+
+
+class ClarificationDeclined(Exception):
+    """Levantada quando o utilizador escolhe NONE_OF_THESE_VALUE — o nó
+    chamador apanha isto e devolve um estado terminal limpo (ver
+    src/agents/query_planning.py:clarify), nunca um erro não tratado."""
+
+
+def with_decline_option(options: list[ClarificationOption]) -> list[ClarificationOption]:
+    """Acrescenta a opção de escape a uma lista de candidatos concretos —
+    mesma ideia do "Other" automático do mecanismo de pergunta ao
+    utilizador deste próprio agente (Claude Code)."""
+    return [*options, ClarificationOption(value=NONE_OF_THESE_VALUE, label=NONE_OF_THESE_LABEL)]

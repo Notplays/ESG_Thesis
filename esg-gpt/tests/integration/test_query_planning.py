@@ -18,6 +18,7 @@ from langgraph.graph import END, StateGraph
 from langgraph.types import Command
 
 from src.agents import query_planning
+from src.agents.clarification import NONE_OF_THESE_VALUE
 from src.models.contracts import RewrittenQuestion, Turn
 from src.models.state import ESGQueryState
 from src.tools.checkpointer import get_checkpointer
@@ -146,6 +147,36 @@ async def test_ambiguous_country_offers_real_congo_candidates_and_resolves_on_re
         assert result["query_plan"].indicators[0].code == "EG.ELC.ACCS.ZS"
         assert result["query_plan"].countries[0].code == "COD"
         assert result["awaiting_clarification"] is False
+    finally:
+        await checkpointer.adelete_thread(thread_id)
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_ambiguous_country_declined_returns_clean_no_answer_state():
+    """ADR 33 — "nenhuma destas" (mesma ambiguidade real do Congo) nunca
+    deve rebentar com ValueError não tratado; devolve um estado terminal
+    limpo em vez de tentar resolver uma entidade."""
+    checkpointer = await get_checkpointer()
+    graph = _build_graph(checkpointer)
+    thread_id = f"test-qp-declined-{uuid.uuid4()}"
+    config = {"configurable": {"thread_id": thread_id}}
+
+    try:
+        question = "Qual foi o 'access to electricity (% of population)' do Congo em 2021?"
+        paused = await graph.ainvoke(_base_state(thread_id, question), config=config)
+
+        assert "__interrupt__" in paused
+        payload = paused["__interrupt__"][0].value
+        offered = {opt["value"] for opt in payload["options"]}
+        assert NONE_OF_THESE_VALUE in offered
+
+        result = await graph.ainvoke(Command(resume=NONE_OF_THESE_VALUE), config=config)
+
+        assert result["query_plan"] is None
+        assert result["awaiting_clarification"] is False
+        assert result["clarification"] is None
+        assert result["fallback_level"] == "no_answer"
     finally:
         await checkpointer.adelete_thread(thread_id)
 

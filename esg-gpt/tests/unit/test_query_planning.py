@@ -19,6 +19,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from src.agents import query_planning
+from src.agents.clarification import NONE_OF_THESE_VALUE
 from src.models.contracts import ResolvedEntity, RewrittenQuestion
 from src.tools.resolution import ScoredMatch
 
@@ -149,7 +150,8 @@ async def test_run_offers_indicator_clarification_when_still_not_confident():
     assert result["query_plan"] is None
     assert result["awaiting_clarification"] is True
     assert result["clarification"].type == "indicator_ambiguous"
-    assert {opt.value for opt in result["clarification"].options} == {"A.1", "A.2"}
+    options = {opt.value for opt in result["clarification"].options}
+    assert options == {"A.1", "A.2", NONE_OF_THESE_VALUE}
 
 
 @pytest.mark.asyncio
@@ -210,7 +212,7 @@ async def test_run_indicator_clarification_includes_short_descriptions():
         result = await query_planning.run(_base_state("emissões de CO2"))
 
     options = {opt.value: opt.description for opt in result["clarification"].options}
-    assert options == descriptions
+    assert options == {**descriptions, NONE_OF_THESE_VALUE: None}
 
 
 @pytest.mark.asyncio
@@ -237,7 +239,8 @@ async def test_run_offers_country_clarification_when_indicator_confident_but_cou
     assert result["query_plan"] is None
     assert result["awaiting_clarification"] is True
     assert result["clarification"].type == "country_ambiguous"
-    assert {opt.value for opt in result["clarification"].options} == {"COD", "COG"}
+    options = {opt.value for opt in result["clarification"].options}
+    assert options == {"COD", "COG", NONE_OF_THESE_VALUE}
 
 
 # --- ADR 28: indicator_scope="all" (direção inversa do ADR 24) ---
@@ -316,7 +319,8 @@ async def test_run_offers_clarification_for_the_ambiguous_mention_among_several(
         result = await query_planning.run(_base_state("Brasil e Congo"))
 
     assert result["awaiting_clarification"] is True
-    assert {opt.value for opt in result["clarification"].options} == {"COD", "COG"}
+    options = {opt.value for opt in result["clarification"].options}
+    assert options == {"COD", "COG", NONE_OF_THESE_VALUE}
 
 
 @pytest.mark.asyncio
@@ -485,4 +489,5 @@ async def test_run_with_ambiguous_region_exclusion_triggers_clarification():
     assert result["query_plan"] is None
     assert result["awaiting_clarification"] is True
     assert result["clarification"].type == "country_ambiguous"
-    assert {opt.value for opt in result["clarification"].options} == {"COD", "COG"}
+    options = {opt.value for opt in result["clarification"].options}
+    assert options == {"COD", "COG", NONE_OF_THESE_VALUE}
