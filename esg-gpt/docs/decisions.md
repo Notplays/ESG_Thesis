@@ -1407,11 +1407,29 @@ pontos já conhecidos:
   só à escala de 80. Vale a pena medir antes de assumir que escala sem
   fricção.
 
-**O que fica para AGORA vs. depois:**
-- **Agora, só este ADR corrigido.** Nada no catálogo/Qdrant/Postgres
-  muda ainda.
-- **Passo mais barato para começar**: os 2 códigos em falta do Framework
-  (frente 1) — baixo risco, já validados pela curadoria original.
+**Frente 1 — implementada (2026-07-27).** `EN.GHG.CO2.PC.CE.AR5` e
+`NY.GDP.MKTP.KD.ZG` adicionados a `scripts/esg_indicators.json`,
+re-sincronizados via `seed_indicator_catalog`/`seed_indicator_metadata_
+qdrant` (82 no Postgres, 82 no Qdrant, 0 podados). Testado ao vivo antes
+de adicionar (sem colisão perigosa — nunca resolve confiante para o
+indicador errado) e depois (ambos resolvem corretamente com o nome
+técnico completo). Dois achados, nenhum bloqueante:
+- **GDP (3 letras) tinha o mesmo problema já corrigido para "sul"**
+  (ADR 13/21) — `_ALWAYS_SIGNIFICANT` estendido para `{"sul", "gdp"}`.
+  "Annual GDP growth" resolve exato agora; "GDP growth" sozinho (sem
+  "annual") continua fraco — mesma fraqueza já aceite para "total
+  methane emissions" (nome técnico do World Bank exige mais palavras do
+  que a fala natural), não perseguida mais.
+- **"CO2" abreviado (sem "Carbon dioxide") não bate literal contra
+  `EN.GHG.CO2.PC.CE.AR5`** — mas isto já era verdade para
+  `EN.GHG.CO2.MT.CE.AR5`, já no catálogo antes desta adição; não é um
+  problema novo, é uma característica pré-existente de todos os
+  indicadores nomeados "Carbon dioxide (CO2)..." Com o nome técnico
+  completo, resolve exato.
+
+154 testes unitários sem regressão.
+
+**O que fica para depois:**
 - **Antes da frente 2**: validar ao vivo os grupos GHG ainda não
   testados (CO2/N2O sector, e os 8 "unidade/rácio").
 - **Antes da frente 3**: validar ao vivo pelo menos o sub-grupo dos

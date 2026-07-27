@@ -144,7 +144,12 @@ def _load_countries() -> tuple[dict[str, tuple[str, str]], dict[str, list[str]]]
 # exigiam as duas palavras). Caso especial, não é baixar o threshold
 # geral para 3 — o ADR 13 já mostrou que isso reabre colisões piores
 # (Sul aparece em Sudão do Sul/Coreia do Sul/África do Sul).
-_ALWAYS_SIGNIFICANT = {"sul"}
+# ADR 26 (docs/decisions.md): "gdp" (3 letras) tinha o mesmo problema
+# para NY.GDP.MKTP.KD.ZG ("GDP growth (annual %)") — "What was the GDP
+# growth in Brazil?" não batia literal por faltar "gdp" ao conjunto de
+# palavras exigidas. Sem risco de colisão (nenhum outro indicador do
+# catálogo usa "gdp" no nome atualmente).
+_ALWAYS_SIGNIFICANT = {"sul", "gdp"}
 
 
 def _significant_words(name: str) -> list[str]:
