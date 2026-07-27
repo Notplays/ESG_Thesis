@@ -63,7 +63,30 @@ class AuditLog(Base):
 
 class IndicatorCatalog(Base):
     """Ingerido de /v2/indicator/{code} (ver skill worldbank-api) — source_note
-    é o campo mais próximo de uma descrição; a API não tem outro."""
+    é o campo mais próximo de uma descrição que esse endpoint tem.
+
+    ADR 27/30 (docs/decisions.md): os campos abaixo (long_definition em
+    diante) vêm de um endpoint DIFERENTE e mais rico, descoberto depois —
+    GET /v2/en/sources/{source_id}/series/{code}/metadata — que resolve o
+    gap de source_note vazio para vários indicadores. source_id varia por
+    indicador (nunca fixo — confirmado ao vivo: 3 para os WGI, 57 para
+    outros, não um valor único "75 para a maioria" como se assumiu
+    inicialmente); lido da resposta do PRÓPRIO /v2/indicator/{code} de
+    cada indicador (campo source.id), nunca hardcoded. Nem todo indicador
+    tem todos os campos (ex. os WGI não têm statistical_methodology) —
+    None é o valor real quando o World Bank não o disponibiliza, não um
+    erro de ingestão. other_notes é um campo À PARTE de
+    statistical_methodology, não um fallback fundido nele — confirmado ao
+    vivo que alguns indicadores têm os dois preenchidos com conteúdo
+    DIFERENTE ao mesmo tempo (ex. SI.POV.GINI); para os WGI, que não têm
+    statistical_methodology, other_notes é onde a metodologia real vive
+    (descrição passo-a-passo do Unobserved Components Model) — descoberta
+    do próprio utilizador ao inspecionar a página de metadados do
+    DataBank, não estava nos 14 campos originalmente listados no ADR 27.
+    Colunas tipadas (String/Text), não JSONB — ao contrário de topics,
+    estes são escalares, não uma lista estruturada; mesma razão que já
+    levou source_note/source_organization a serem String em vez de
+    JSONB."""
 
     __tablename__ = "indicator_catalog"
 
@@ -73,6 +96,19 @@ class IndicatorCatalog(Base):
     source_note: Mapped[str | None] = mapped_column(String)
     source_organization: Mapped[str | None] = mapped_column(String)
     topics: Mapped[list | None] = mapped_column(JSONB)  # [{"id": "19", "value": "..."}, ...]
+    long_definition: Mapped[str | None] = mapped_column(String)
+    periodicity: Mapped[str | None] = mapped_column(String)
+    # aggregation_method: achado ao vivo ao re-ingerir o catálogo real —
+    # para os indicadores WGI (source=3) é uma frase inteira ("Indicators
+    # ... aggregated using the Unobserved Components Model..."), não a
+    # palavra curta ("Weighted average"/"Sum") assumida ao desenhar o
+    # schema; String(64) rebentou StringDataRightTruncation ao ingerir
+    # GOV_WGI_CC.EST. Sem limite, como os outros campos de texto livre.
+    aggregation_method: Mapped[str | None] = mapped_column(String)
+    development_relevance: Mapped[str | None] = mapped_column(String)
+    limitations_and_exceptions: Mapped[str | None] = mapped_column(String)
+    statistical_methodology: Mapped[str | None] = mapped_column(String)
+    other_notes: Mapped[str | None] = mapped_column(String)
     last_synced_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

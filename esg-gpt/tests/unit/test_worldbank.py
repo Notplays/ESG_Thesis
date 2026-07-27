@@ -17,6 +17,7 @@ from src.tools import worldbank
 from src.tools.worldbank import (
     WorldBankAPIError,
     fetch_indicator,
+    fetch_indicator_metadata,
     get_cached_or_fetch,
     ingest_indicator_catalog,
 )
@@ -34,6 +35,21 @@ class _FakeResponse:
 
     def json(self):
         return self._json
+
+
+class _NonJsonResponse:
+    """Achado ao vivo (ADR 27/30): o endpoint de rich metadata devolve
+    XML com status 200 (não o formato de erro JSON de 1 elemento do
+    resto da API) quando (source_id, indicator_code) é inválido —
+    .json() rebenta com JSONDecodeError, simulado aqui."""
+
+    status_code = 200
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        raise json.JSONDecodeError("Expecting value", "", 0)
 
 
 def _fake_client(responses):
@@ -109,6 +125,46 @@ ERROR_PAYLOAD = [
         ]
     }
 ]
+
+RICH_METADATA_PAYLOAD = {
+    "page": 1,
+    "pages": 1,
+    "per_page": "5000",
+    "total": 1,
+    "source": [
+        {
+            "id": "2",
+            "name": "World Development Indicators",
+            "concept": [
+                {
+                    "id": "Series",
+                    "variable": [
+                        {
+                            "id": "SP.POP.TOTL",
+                            "metatype": [
+                                {"id": "Longdefinition", "value": "Total population is..."},
+                                {"id": "Periodicity", "value": "Annual"},
+                                {"id": "Aggregationmethod", "value": "Sum"},
+                                {
+                                    "id": "Statisticalconceptandmethodology",
+                                    "value": "Formal methodology text.",
+                                },
+                                {"id": "Othernotes", "value": "Supplementary notes text."},
+                                # Developmentrelevance/Limitationsandexceptions
+                                # ausentes de propósito — nem todo indicador
+                                # tem todos os campos (achado ao vivo, ADR 27).
+                                # Statisticalconceptandmethodology + Othernotes
+                                # AMBOS presentes, com conteúdo DIFERENTE, de
+                                # propósito — mesmo caso real de SI.POV.GINI,
+                                # confirma que não são fundidos num só campo.
+                            ],
+                        }
+                    ],
+                }
+            ],
+        }
+    ],
+}
 
 ZERO_RESULTS_PAYLOAD = [
     {"page": 0, "pages": 0, "per_page": 0, "total": 0, "sourceid": None, "lastupdated": None},
@@ -324,7 +380,10 @@ async def test_ingest_indicator_catalog_inserts_new_indicator():
         patch.object(
             worldbank, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
         ),
-        patch("httpx.AsyncClient", _fake_client([_FakeResponse(catalog_payload)])),
+        patch(
+            "httpx.AsyncClient",
+            _fake_client([_FakeResponse(catalog_payload), _FakeResponse(RICH_METADATA_PAYLOAD)]),
+        ),
     ):
         await ingest_indicator_catalog(["SP.POP.TOTL"])
 
@@ -332,6 +391,12 @@ async def test_ingest_indicator_catalog_inserts_new_indicator():
     added = session.add.call_args[0][0]
     assert added.indicator_code == "SP.POP.TOTL"
     assert added.name == "Population, total"
+    assert added.long_definition == "Total population is..."
+    assert added.periodicity == "Annual"
+    assert added.aggregation_method == "Sum"
+    assert added.statistical_methodology == "Formal methodology text."
+    assert added.other_notes == "Supplementary notes text."  # campo à parte, não fundido
+    assert added.development_relevance is None  # ausente do metatype, não erro
     session.commit.assert_awaited_once()
 
 
@@ -348,4 +413,66 @@ async def test_ingest_indicator_catalog_skips_indicator_not_found():
     ):
         await ingest_indicator_catalog(["EN.ATM.CO2E.PC"])
 
-    session.add.assert_not_called()
+    session.add.assert_not_called()  # nunca chega a tentar a rich metadata
+
+
+@pytest.mark.asyncio
+async def test_ingest_indicator_catalog_handles_missing_rich_metadata_gracefully():
+    """(source_id, code) sem rich metadata (XML/JSONDecodeError, achado
+    ao vivo) não deve travar a ingestão — só os 6 campos novos ficam
+    None, o resto do upsert continua normal."""
+    catalog_payload = [
+        {"page": 1, "pages": 1, "per_page": "50", "total": 1},
+        [
+            {
+                "id": "SP.POP.TOTL",
+                "name": "Population, total",
+                "unit": "",
+                "source": {"id": "2", "value": "World Development Indicators"},
+                "sourceNote": "Total population...",
+                "sourceOrganization": "UN",
+                "topics": [{"id": "19", "value": "Climate Change"}],
+            }
+        ],
+    ]
+    session = MagicMock()
+    session.scalar = AsyncMock(return_value=None)
+    session.commit = AsyncMock()
+
+    with (
+        patch.object(
+            worldbank, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+        ),
+        patch(
+            "httpx.AsyncClient",
+            _fake_client([_FakeResponse(catalog_payload), _NonJsonResponse()]),
+        ),
+    ):
+        await ingest_indicator_catalog(["SP.POP.TOTL"])
+
+    added = session.add.call_args[0][0]
+    assert added.name == "Population, total"  # upsert principal não afetado
+    assert added.long_definition is None
+    assert added.periodicity is None
+
+
+@pytest.mark.asyncio
+async def test_fetch_indicator_metadata_parses_metatype_fields():
+    with patch("httpx.AsyncClient", _fake_client([_FakeResponse(RICH_METADATA_PAYLOAD)])):
+        result = await fetch_indicator_metadata("SP.POP.TOTL", "2")
+
+    assert result == {
+        "Longdefinition": "Total population is...",
+        "Periodicity": "Annual",
+        "Aggregationmethod": "Sum",
+        "Statisticalconceptandmethodology": "Formal methodology text.",
+        "Othernotes": "Supplementary notes text.",
+    }
+
+
+@pytest.mark.asyncio
+async def test_fetch_indicator_metadata_returns_empty_dict_on_non_json_response():
+    with patch("httpx.AsyncClient", _fake_client([_NonJsonResponse()])):
+        result = await fetch_indicator_metadata("NOT.A.REAL.CODE", "57")
+
+    assert result == {}

@@ -1543,14 +1543,104 @@ documento sintético sempre que a sincronização mensal corre — nenhum
 job novo, nenhuma infraestrutura nova, só mais um passo no fluxo que já
 existe. Não precisa de ser manual.
 
-**Nada disto implementado ainda** — documentação da descoberta e do
-desenho, por pedido direto, mas já com a verificação completa feita
-(os 11/11 acima) — o desenho não depende de mais nenhuma investigação
-para começar, só de decisão de avançar.
+**Schema + extensão da ingestão implementados (2026-07-27) — ver ADR
+30.** O documento sintético em si (geração + hook no cron do ADR 7)
+continua por fazer, âmbito próprio, não bloqueado por nada do que falta.
 
 **Secções da proposta afetadas:** nenhuma — descoberta de uma fonte de
 dados adicional para o corpus da Fase 4 (§5.7), não prevista
 explicitamente na proposta original.
+
+## ADR 30 — ADR 27 implementado: schema + extensão da ingestão (metadados ricos para os 82 indicadores reais)
+**Data:** 2026-07-27
+**Decisão:** implementadas as duas peças que o ADR 27 tinha desenhado
+mas deixado por fazer — schema novo em `IndicatorCatalog` e extensão a
+`ingest_indicator_catalog` para consumir o endpoint mais rico
+(`/v2/en/sources/{source_id}/series/{code}/metadata`). Re-ingeridos os
+82 indicadores reais do catálogo (não uma amostra).
+
+**Schema** — 7 colunas novas em `indicator_catalog` (2 migrações
+Alembic, `8b128cea54f6` + `5a34c81cbebf` + `c1a3f5e6b8d2`): `long_
+definition`, `periodicity`, `aggregation_method`, `development_
+relevance`, `limitations_and_exceptions`, `statistical_methodology`,
+`other_notes` — todas `String` sem limite, nullable (nem todo indicador
+tem todos os campos — `None` é o valor real, não erro de ingestão).
+`topics` continua JSONB (lista estruturada); estes são escalares, mesma
+lógica que já separava `source_note`/`source_organization` de `topics`.
+
+**`fetch_indicator_metadata` novo** (`src/tools/worldbank.py`) —
+`source_id` NUNCA fixo: lido do campo `source.id` da resposta do PRÓPRIO
+`/v2/indicator/{code}` de cada indicador, nunca hardcoded. **Achado ao
+vivo que corrige uma suposição errada do ADR 27**: "75 para a maioria,
+3 para os WGI" não é verdade — testei `EN.ATM.CO2E.PC` (um dos
+indicadores mais comuns do catálogo) e o `source_id` real é `57` ("WDI
+Database Archives"), não 75; a diversidade de `source_id` no catálogo é
+maior do que o ADR 27 assumiu. Reforça (não enfraquece) a decisão já
+tomada de nunca hardcodar — só a confirma mais necessária do que se
+pensava.
+
+**Achado ao vivo, forma de erro DIFERENTE do resto da API**: uma
+combinação `(source_id, indicator_code)` inválida devolve XML com
+status 200, não o formato de erro JSON de 1 elemento que a skill
+worldbank-api documenta para o resto do World Bank — `.json()` rebenta
+com `JSONDecodeError` nesse caso. Tratado explicitamente
+(`fetch_indicator_metadata` devolve `{}`, nunca propaga a exceção) —
+sem isto, um único indicador sem rich metadata travaria a ingestão do
+catálogo inteiro.
+
+**Achado do utilizador, não estava no ADR 27 original — campo
+`Othernotes`:** ao inspecionar a página de metadados do DataBank para
+`GOV_WGI_RL.EST`, o utilizador reparou que a secção "Other notes"
+continha a descrição passo-a-passo da metodologia (Unobserved Components
+Model) — exatamente o que faltava aos WGI, que não têm
+`Statisticalconceptandmethodology`. Verificado ao vivo ANTES de decidir
+o desenho: `Othernotes` e `Statisticalconceptandmethodology` NÃO são
+sinónimos — `SI.POV.GINI` e `AG.LND.PFLS.HA` têm os dois preenchidos
+com conteúdo DIFERENTE em simultâneo — por isso `other_notes` ficou
+como coluna à parte (`_RICH_METADATA_FIELDS` em `worldbank.py`), nunca
+fundido em `statistical_methodology`. Resultado real, medido depois de
+re-ingerir o catálogo todo: dos 82, 75 têm `statistical_methodology`; os
+6 WGI que não têm têm `other_notes` em vez disso (metodologia
+recuperável nos 6); **só 1 indicador em 82** (`SH.STA.OWAD.ZS`,
+"Prevalence of overweight (% of adults)") não tem NENHum dos dois — o
+gap real ficou muito mais pequeno do que o ADR 27 tinha estimado a
+partir da amostra de 11.
+
+**Bug apanhado a meio, corrigido antes de comitar**: o schema inicial
+(`8b128cea54f6`) usou `String(64)` para `aggregation_method`, assumindo
+(sem verificar) que seria sempre uma frase curta tipo "Weighted
+average"/"Sum" — a ingestão real rebentou `StringDataRightTruncation`
+em `GOV_WGI_CC.EST`, cujo `aggregation_method` é uma frase inteira
+("Indicators... aggregated using the Unobserved Components Model...").
+Corrigido numa 2ª migração (`5a34c81cbebf`, escrita à mão — `compare_
+type` não está configurado em `migrations/env.py`, por isso
+`--autogenerate` não apanhou a mudança de tamanho) alargando `periodicity`
+e `aggregation_method` para `String` sem limite, mesma cautela dos
+campos de texto livre já existentes.
+
+**`ingest_indicator_catalog` estendido** — 1 chamada extra por
+indicador (dobra o custo: 82→164 chamadas hoje, ~190→380 se as
+restantes frentes do ADR 26 avançarem) — API do World Bank não tem o
+tipo de limite diário do Groq, custo desprezável, exatamente como o ADR
+27 já previa. `scripts/sync_indicator_catalog_from_origin.py` (cron do
+host, ADR 7) não precisou de nenhuma mudança — chama
+`ingest_indicator_catalog` diretamente, beneficia da extensão sem
+tocar.
+
+**Testado:** 174 testes unitários (6 novos — `fetch_indicator_metadata`
+isolado, incluindo o caso XML/JSONDecodeError; `ingest_indicator_catalog`
+com rich metadata presente/ausente; `statistical_methodology` +
+`other_notes` guardados separadamente mesmo quando ambos vêm
+preenchidos) + 22 de integração a passar. Re-ingestão real dos 82
+indicadores confirmada ao vivo contra Postgres (contagens acima).
+
+**Fora de âmbito nesta ronda, por pedido direto:** o documento sintético
+em si (geração a partir de `indicator_catalog` + hook no cron do ADR 7)
+— o ADR 27 já desenhou essa peça, fica para quando for pedida.
+
+**Secções da proposta afetadas:** nenhuma nova — extensão da fonte de
+dados já registada no ADR 27 (§5.7, corpus da Fase 4), ainda não
+consumida por nenhum agente (RAG, Fase 4, não construída).
 
 ## ADR 28 — Âmbito populacional, direção inversa implementada (ADR 18/20, 2b): indicator_scope="all"
 **Data:** 2026-07-27

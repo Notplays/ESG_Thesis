@@ -338,10 +338,73 @@ async def list_catalog_codes() -> list[str]:
     return list(rows)
 
 
+# ADR 27/30 (docs/decisions.md) — nomes dos campos que interessam no
+# metatype (payload da rich metadata) -> nome da coluna em IndicatorCatalog.
+# "Othernotes" não estava nos 14 campos originalmente listados no ADR 27
+# — achado do utilizador ao inspecionar a página de metadados do
+# DataBank: é onde a metodologia dos indicadores WGI vive de facto (não
+# têm Statisticalconceptandmethodology), e um campo À PARTE, não um
+# sinónimo — alguns indicadores (ex. SI.POV.GINI) têm os dois
+# preenchidos com conteúdo diferente ao mesmo tempo, nunca fundidos aqui.
+_RICH_METADATA_FIELDS = {
+    "Longdefinition": "long_definition",
+    "Periodicity": "periodicity",
+    "Aggregationmethod": "aggregation_method",
+    "Developmentrelevance": "development_relevance",
+    "Limitationsandexceptions": "limitations_and_exceptions",
+    "Statisticalconceptandmethodology": "statistical_methodology",
+    "Othernotes": "other_notes",
+}
+
+
+async def fetch_indicator_metadata(indicator_code: str, source_id: str) -> dict[str, str]:
+    """Endpoint mais rico descoberto no ADR 27 — 14 campos por indicador
+    (metodologia, definição longa, periodicidade, ...), contra o endpoint
+    principal (/v2/indicator/{code}) que só tem 4 úteis. source_id NUNCA
+    é fixo — varia por indicador (confirmado ao vivo: 3 para os
+    indicadores WGI, 57 para outros, nem sempre 75 como se assumiu
+    inicialmente no ADR 27) — tem de vir da resposta do PRÓPRIO
+    /v2/indicator/{code} desse indicador (campo source.id), lido pelo
+    chamador (ingest_indicator_catalog).
+
+    Achado ao vivo, diferente do endpoint principal: uma combinação
+    (source_id, indicator_code) inválida devolve XML com status 200, não
+    o formato de erro JSON de 1 elemento que a skill worldbank-api
+    documenta para o resto da API — .json() rebenta com JSONDecodeError
+    nesse caso, tratado aqui como "sem metadados", nunca propagado.
+    Devolve {} (não None) quando não há nada — chamador nunca precisa de
+    verificar None antes de .get()."""
+    url = f"{BASE_URL}/en/sources/{source_id}/series/{indicator_code}/metadata"
+    async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT_SECONDS) as client:
+        resp = await client.get(url, params={"format": "json"})
+        resp.raise_for_status()
+
+    try:
+        payload = resp.json()
+    except json.JSONDecodeError:
+        logger.warning(
+            "worldbank_rich_metadata_not_found",
+            extra={"indicator_code": indicator_code, "source_id": source_id},
+        )
+        return {}
+
+    try:
+        metatype = payload["source"][0]["concept"][0]["variable"][0]["metatype"]
+    except (KeyError, IndexError):
+        logger.warning(
+            "worldbank_rich_metadata_shape_unexpected",
+            extra={"indicator_code": indicator_code, "source_id": source_id},
+        )
+        return {}
+
+    return {item["id"]: item["value"] for item in metatype if item.get("value")}
+
+
 async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:
     """Puxa metadados de /v2/indicator/{code} (nome, unidade, source_note,
-    topics) e faz upsert em indicator_catalog. A lista de códigos em si (os
-    ~60 do Sovereign ESG Data Portal) é curadoria de domínio — Fase 2, scan
+    topics) + a rich metadata do ADR 27 (fetch_indicator_metadata) e faz
+    upsert em indicator_catalog. A lista de códigos em si (os ~60 do
+    Sovereign ESG Data Portal) é curadoria de domínio — Fase 2, scan
     Tipo A (IMPLEMENTATION_PLAN.md) — não inventada aqui."""
     session_factory = get_session_factory()
     async with session_factory() as session:
@@ -362,6 +425,10 @@ async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:
                 continue
             meta = entries[0]
 
+            source_id = (meta.get("source") or {}).get("id")
+            rich = await fetch_indicator_metadata(code, source_id) if source_id else {}
+            rich_fields = {column: rich.get(key) for key, column in _RICH_METADATA_FIELDS.items()}
+
             existing = await session.scalar(
                 select(IndicatorCatalog).where(IndicatorCatalog.indicator_code == code)
             )
@@ -371,6 +438,8 @@ async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:
                 existing.source_note = meta.get("sourceNote")
                 existing.source_organization = meta.get("sourceOrganization")
                 existing.topics = meta.get("topics")
+                for column, value in rich_fields.items():
+                    setattr(existing, column, value)
                 existing.last_synced_at = datetime.now(UTC)
             else:
                 session.add(
@@ -381,6 +450,7 @@ async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:
                         source_note=meta.get("sourceNote"),
                         source_organization=meta.get("sourceOrganization"),
                         topics=meta.get("topics"),
+                        **rich_fields,
                     )
                 )
             logger.info("worldbank_catalog_synced", extra={"indicator_code": code})
