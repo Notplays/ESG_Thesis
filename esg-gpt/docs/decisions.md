@@ -1425,3 +1425,109 @@ pontos já conhecidos:
 **Secções da proposta afetadas:** §6.2 (Query Planning) e §6.6
 (Verificador) — nenhuma previa esta distinção de granularidade
 explicitamente; a proposta trata "indicador" como unidade atómica.
+
+## ADR 27 — Documento sintético de metadados: endpoint mais rico descoberto, atualização pode ser automática
+**Data:** 2026-07-24
+**Contexto:** retomando a discussão de há alguns turnos — perguntas
+interpretativas sobre o SISTEMA em si ("quantos indicadores existem por
+categoria") e sobre METODOLOGIA de indicador ("o que é o SPEI", "qual a
+diferença entre X e Y") precisam de uma fonte fundamentada, não do
+conhecimento geral do LLM (risco de alucinação já discutido — SPEI vs.
+SPI). Nessa altura, identificámos que 11/80 indicadores tinham
+`source_note` vazio em `IndicatorCatalog`, incluindo "Primary Forest
+Loss" — um limite real do que tínhamos.
+
+**Descoberta ao vivo, motivada por uma captura de ecrã partilhada
+(página de metadados do DataBank para `EN.GHG.CH4.MT.CE.AR5`):** o
+endpoint que `ingest_indicator_catalog` usa hoje
+(`/v2/indicator/{code}`) só devolve 4 campos úteis (name/unit/
+sourceNote/sourceOrganization/topics). Existe um endpoint DIFERENTE,
+nunca antes usado neste projeto, que devolve exatamente os campos da
+captura de ecrã:
+
+```
+GET /v2/en/sources/{source_id}/series/{indicator_code}/metadata?format=json
+```
+
+Confirmado ao vivo, 14 campos por indicador: `Aggregationmethod`,
+`Dataset`, `Developmentrelevance`, `IndicatorName`, `License_Type`,
+`License_URL`, `Limitationsandexceptions`, `Longdefinition`,
+`Periodicity`, `Referenceperiod`, `Source`,
+`Statisticalconceptandmethodology`, `Topic`, `Unitofmeasure`.
+
+**Verificação completa dos 11 indicadores com `source_note` vazio
+(não só o Primary Forest Loss) — feita ao vivo, não assumida:**
+
+| Resultado | Nº |
+|---|---|
+| `Longdefinition` preenchido | **11/11** |
+| `Source` preenchido | 10/11 |
+| `Statisticalconceptandmethodology` preenchido | 5/11 |
+
+**O gap original está resolvido para definição/fonte em 100% dos
+casos.** Só `Statisticalconceptandmethodology` falha em 6/11 — e não é
+aleatório: são exatamente os 6 indicadores de governança (`GOV_WGI_RL/
+CC/GE/PV/RQ/VA`), todos do `source=3` ("Worldwide Governance
+Indicators"), não do `source=75` usado no resto do catálogo. Esse
+`source` tem um schema de metadados diferente/menos granular — têm
+`Longdefinition` E `Source` bons na mesma (ex. `GOV_WGI_RL.EST`: "Rule
+of Law (RL) captures perceptions of..."), só não têm o detalhe
+metodológico separado. **Achado extra, não cosmético**: o `source_id`
+correto varia por indicador (75 para a maioria, 3 para os WGI) — a
+extensão a `ingest_indicator_catalog` tem de ler o `source.id` da
+própria resposta do indicador, nunca assumir 75 fixo, ou os WGI
+falhariam a consulta.
+
+**Decisão: extensão a `ingest_indicator_catalog`, dados sempre
+fetched, nunca inventados** — mesma disciplina de sempre neste projeto.
+Duas peças:
+
+1. **Schema**: `IndicatorCatalog` ganha campos novos para o que
+   atualmente falta — `long_definition`, `periodicity`,
+   `aggregation_method`, `development_relevance`,
+   `limitations_and_exceptions`, `statistical_methodology` (nomes a
+   confirmar em desenho de schema próprio; JSONB único vs. colunas
+   tipadas é decisão a tomar nessa altura, mesma escolha já feita para
+   `topics`).
+2. **`ingest_indicator_catalog` (ou uma função nova a par)** passa a
+   chamar também este segundo endpoint, por indicador — mais uma
+   chamada por código (dobra o custo de ingestão: 80→160 chamadas hoje,
+   ~190→380 se o ADR 26 avançar totalmente), mas API do World Bank não
+   tem o tipo de limite diário que o Groq tem — custo desprezável.
+
+**O documento sintético em si**: gerado (script, não escrito à mão) a
+partir de `indicator_catalog` já com os campos novos — duas secções:
+- **Visão geral do sistema**: contagem total, distribuição por `topics`,
+  lista de códigos — responde "quantos indicadores existem por
+  categoria" com precisão total, porque é derivado da tabela real, nunca
+  inventado.
+- **Uma secção por indicador**: nome, definição longa, metodologia,
+  limitações, relevância — a fonte de verdade para perguntas de
+  metodologia tipo "o que é X"/"diferença entre X e Y", already
+  fundamentada em dados reais do World Bank, não conhecimento geral do
+  LLM.
+
+Entra no `esg_corpus` (Fase 4, RAG) como mais um documento indexado,
+quando essa fase for construída — a geração do documento em si não
+depende da Fase 4 existir, só a INGESTÃO dele no corpus depende.
+
+**Resposta direta à pergunta "manual ou automático": automático, sem
+infraestrutura nova.** Já existe o mecanismo de duas camadas do ADR 7:
+job mensal no GitHub Actions (`indicator-drift.yml`) sincroniza
+`scripts/esg_indicators.json` contra o `source=75` ao vivo; um cron job
+no host (VPS) sincroniza a tabela `indicator_catalog` a partir dessa
+lista via `ingest_indicator_catalog`. Bastaria (a) estender
+`ingest_indicator_catalog` para também chamar o endpoint de metadados
+novo, e (b) acrescentar um passo ao cron do host que regenera o
+documento sintético sempre que a sincronização mensal corre — nenhum
+job novo, nenhuma infraestrutura nova, só mais um passo no fluxo que já
+existe. Não precisa de ser manual.
+
+**Nada disto implementado ainda** — documentação da descoberta e do
+desenho, por pedido direto, mas já com a verificação completa feita
+(os 11/11 acima) — o desenho não depende de mais nenhuma investigação
+para começar, só de decisão de avançar.
+
+**Secções da proposta afetadas:** nenhuma — descoberta de uma fonte de
+dados adicional para o corpus da Fase 4 (§5.7), não prevista
+explicitamente na proposta original.
