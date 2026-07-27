@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from src.models.db import IndicatorCatalog
 from src.tools import resolution
 from src.tools.resolution import (
     ScoredMatch,
@@ -19,6 +20,7 @@ from src.tools.resolution import (
     resolve_country_mentions,
     resolve_indicator,
     resolve_indicator_mentions,
+    short_descriptions_for,
 )
 
 
@@ -406,3 +408,80 @@ def test_resolve_country_mentions_no_confident_leftover_stays_single_mention(
 
     assert len(mentions) == 1
     assert mentions[0][0].code == "PRT"
+
+
+# --- ADR 32: descrição curta para desambiguar indicadores parecidos ---
+
+
+def _catalog_row(**overrides) -> IndicatorCatalog:
+    defaults = {
+        "indicator_code": "EN.ATM.CO2E.PC",
+        "name": "CO2 emissions",
+        "long_definition": None,
+        "source_note": None,
+    }
+    defaults.update(overrides)
+    return IndicatorCatalog(**defaults)
+
+
+def test_short_description_uses_first_sentence_of_long_definition():
+    row = _catalog_row(long_definition="First sentence. Second sentence with more detail.")
+
+    assert resolution._short_description(row) == "First sentence."
+
+
+def test_short_description_falls_back_to_source_note():
+    row = _catalog_row(long_definition=None, source_note="From source note. Rest ignored.")
+
+    assert resolution._short_description(row) == "From source note."
+
+
+def test_short_description_returns_none_when_both_fields_missing():
+    row = _catalog_row(long_definition=None, source_note=None)
+
+    assert resolution._short_description(row) is None
+
+
+def test_short_description_truncates_at_word_boundary_not_mid_word():
+    """Achado ao vivo (ADR 32): um corte cego em [:200] partia palavras a
+    meio ("standardized to carbon dioxi..."). Nunca deve cortar a meio de
+    uma palavra."""
+    long_text = (
+        "Total annual emissions of carbon dioxide (CO2), one of the six Kyoto "
+        "greenhouse gases (GHG), from the agriculture, energy, waste, and "
+        "industrial sectors, excluding LULUCF, standardized to carbon dioxide "
+        "equivalent using GWP values for consistent reporting across gases."
+    )
+    row = _catalog_row(long_definition=long_text)
+
+    description = resolution._short_description(row)
+
+    assert description is not None
+    assert description.endswith("...")
+    core = description.removesuffix("...")
+    assert len(core) < 200  # cortou antes do limite bruto
+    assert long_text.startswith(core)  # prefixo real do texto original
+    assert long_text[len(core)] == " "  # parou exatamente numa fronteira de palavra
+
+
+@pytest.mark.asyncio
+async def test_short_descriptions_for_queries_only_requested_codes():
+    rows = [_catalog_row(indicator_code="A", long_definition="Definition A.")]
+    session = MagicMock()
+    session.scalars = AsyncMock(return_value=MagicMock(all=lambda: rows))
+
+    with patch.object(
+        resolution, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+    ):
+        result = await short_descriptions_for(["A"])
+
+    assert result == {"A": "Definition A."}
+
+
+@pytest.mark.asyncio
+async def test_short_descriptions_for_empty_codes_skips_query():
+    with patch.object(resolution, "get_session_factory") as mock_factory:
+        result = await short_descriptions_for([])
+
+    mock_factory.assert_not_called()
+    assert result == {}

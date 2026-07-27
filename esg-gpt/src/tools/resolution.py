@@ -355,6 +355,51 @@ def resolve_country_mentions(query: str, *, top_k: int = 3) -> list[list[ScoredM
     return _detect_mentions(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)
 
 
+def _short_description(row: IndicatorCatalog) -> str | None:
+    """1ª frase de long_definition (fallback source_note quando faltar —
+    ambos vêm do ADR 30), capada a 200 chars por segurança. Corta na
+    ÚLTIMA PALAVRA INTEIRA antes do limite (nunca a meio de uma palavra)
+    — achado ao vivo: um corte cego em [:200] partia palavras a meio
+    ("standardized to carbon dioxi..."). Termina em "..." quando cortada;
+    só acrescenta "." quando a frase cabe inteira. Só para distinguir
+    candidatos parecidos numa clarificação (ADR 32) — não substitui o
+    documento sintético completo (ADR 27/31) para perguntas reais de
+    metodologia."""
+    text = row.long_definition or row.source_note
+    if not text:
+        return None
+    first_sentence = text.split(". ", 1)[0].strip()
+    if not first_sentence:
+        return None
+    if len(first_sentence) <= 200:
+        if not first_sentence.endswith((".", "!", "?")):
+            first_sentence += "."
+        return first_sentence
+    truncated = first_sentence[:200].rsplit(" ", 1)[0].rstrip(",;: ")
+    return (truncated or first_sentence[:200]) + "..."
+
+
+async def short_descriptions_for(codes: list[str]) -> dict[str, str | None]:
+    """ADR 32 — usada só por query_planning._clarification_for, e só
+    quando uma clarificação de indicador está mesmo a acontecer (não em
+    toda resolução confiante) — 1 query pontual pelos poucos códigos já
+    candidatos (top_k, tipicamente 3), independente de como cada um foi
+    resolvido (exact/fuzzy/semantic) — ao contrário de enriquecer
+    ScoredMatch dentro de resolve_indicator_mentions, que pagaria esta
+    consulta em TODA chamada, mesmo quando a resolução é confiante e
+    nenhuma clarificação chega a ser mostrada."""
+    if not codes:
+        return {}
+    session_factory = get_session_factory()
+    async with session_factory() as session:
+        rows = (
+            await session.scalars(
+                select(IndicatorCatalog).where(IndicatorCatalog.indicator_code.in_(codes))
+            )
+        ).all()
+    return {row.indicator_code: _short_description(row) for row in rows}
+
+
 def is_confident(
     matches: list[ScoredMatch],
     *,

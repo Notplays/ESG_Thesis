@@ -117,12 +117,24 @@ async def _indicator_mentions(question: str) -> list[list[resolution.ScoredMatch
     return mentions
 
 
-def _clarification_for(
+async def _clarification_for(
     kind: str, matches: list[resolution.ScoredMatch], trace_id: str
 ) -> ClarificationRequest:
+    """ADR 32 (docs/decisions.md): descrições só pedidas para
+    indicator_ambiguous (country_ambiguous não tem fonte equivalente) — e
+    só quando esta função é mesmo chamada, i.e. só quando há ambiguidade
+    real a mostrar, nunca no caminho confiante (a maioria dos casos)."""
+    descriptions: dict[str, str | None] = {}
+    if kind == "indicator_ambiguous":
+        descriptions = await resolution.short_descriptions_for([m.code for m in matches])
     return ClarificationRequest(
         type=kind,
-        options=[ClarificationOption(value=m.code, label=f"{m.name} ({m.code})") for m in matches],
+        options=[
+            ClarificationOption(
+                value=m.code, label=f"{m.name} ({m.code})", description=descriptions.get(m.code)
+            )
+            for m in matches
+        ],
         trace_id=trace_id,
     )
 
@@ -181,7 +193,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         indicator_mentions = await _indicator_mentions(question)
         for mention in indicator_mentions:
             if not _indicator_is_confident(mention):
-                clarification = _clarification_for(
+                clarification = await _clarification_for(
                     "indicator_ambiguous", mention, state["trace_id"]
                 )
                 return {**state, "clarification": clarification, "awaiting_clarification": True}
@@ -197,7 +209,9 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         country_mentions = resolution.resolve_country_mentions(question, top_k=TOP_K)
         for mention in country_mentions:
             if not resolution.is_confident(mention):
-                clarification = _clarification_for("country_ambiguous", mention, state["trace_id"])
+                clarification = await _clarification_for(
+                    "country_ambiguous", mention, state["trace_id"]
+                )
                 return {**state, "clarification": clarification, "awaiting_clarification": True}
         countries = [_to_resolved_entity(m) for m in country_mentions]
     elif country_scope == "region" and state["region_exclusion_hint"]:
@@ -206,7 +220,9 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         )
         for mention in exclusion_mentions:
             if not resolution.is_confident(mention):
-                clarification = _clarification_for("country_ambiguous", mention, state["trace_id"])
+                clarification = await _clarification_for(
+                    "country_ambiguous", mention, state["trace_id"]
+                )
                 return {**state, "clarification": clarification, "awaiting_clarification": True}
         exclusions = [_to_resolved_entity(m) for m in exclusion_mentions]
 
@@ -266,7 +282,7 @@ async def _resolve_all_mentions(
         if is_confident_fn(mention):
             resolved.append(_to_resolved_entity(mention))
         else:
-            clarification = _clarification_for(kind, mention, trace_id)
+            clarification = await _clarification_for(kind, mention, trace_id)
             match = await _ask_and_resolve(
                 clarification, trace_id, thread_id, method=mention[0].method
             )

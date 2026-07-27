@@ -141,6 +141,7 @@ async def test_run_offers_indicator_clarification_when_still_not_confident():
         patch("src.tools.embeddings.embed", AsyncMock(return_value=[[0.1, 0.2]])),
         patch("src.tools.qdrant.search_indicators", AsyncMock(return_value=ambiguous_semantic)),
         patch("src.tools.resolution.resolve_country_mentions") as mock_country,
+        patch("src.tools.resolution.short_descriptions_for", AsyncMock(return_value={})),
     ):
         result = await query_planning.run(_base_state("pergunta vaga"))
 
@@ -165,11 +166,51 @@ async def test_run_does_not_call_embeddings_api_on_empty_question():
             AsyncMock(return_value=ambiguous_fuzzy),
         ),
         patch("src.tools.embeddings.embed", AsyncMock()) as mock_embed,
+        patch("src.tools.resolution.short_descriptions_for", AsyncMock(return_value={})),
     ):
         result = await query_planning.run(_base_state(""))
 
     mock_embed.assert_not_awaited()
     assert result["awaiting_clarification"] is True
+
+
+@pytest.mark.asyncio
+async def test_run_indicator_clarification_includes_short_descriptions():
+    """ADR 32 — resolve o problema de nomes de indicador parecidos
+    demais para distinguir só pelo label; description vem de
+    resolution.short_descriptions_for, pedida só para indicator_
+    ambiguous (nunca para country_ambiguous, sem fonte equivalente)."""
+    ambiguous_fuzzy = [
+        [
+            ScoredMatch(code="EN.GHG.CO2.MT.CE.AR5", name="Total CO2", score=0.5, method="fuzzy"),
+            ScoredMatch(
+                code="EN.GHG.CO2.PC.CE.AR5", name="CO2 per capita", score=0.5, method="fuzzy"
+            ),
+        ]
+    ]
+    descriptions = {
+        "EN.GHG.CO2.MT.CE.AR5": "Total emissions in megatons.",
+        "EN.GHG.CO2.PC.CE.AR5": "Emissions per person.",
+    }
+
+    ambiguous_semantic = [
+        ("EN.GHG.CO2.MT.CE.AR5", "Total CO2", 0.4),
+        ("EN.GHG.CO2.PC.CE.AR5", "CO2 per capita", 0.38),
+    ]
+
+    with (
+        patch(
+            "src.tools.resolution.resolve_indicator_mentions",
+            AsyncMock(return_value=ambiguous_fuzzy),
+        ),
+        patch("src.tools.embeddings.embed", AsyncMock(return_value=[[0.1, 0.2]])),
+        patch("src.tools.qdrant.search_indicators", AsyncMock(return_value=ambiguous_semantic)),
+        patch("src.tools.resolution.short_descriptions_for", AsyncMock(return_value=descriptions)),
+    ):
+        result = await query_planning.run(_base_state("emissões de CO2"))
+
+    options = {opt.value: opt.description for opt in result["clarification"].options}
+    assert options == descriptions
 
 
 @pytest.mark.asyncio

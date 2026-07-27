@@ -1906,3 +1906,73 @@ indicadores reais (4699 linhas) e inspecionado — `GOV_WGI_RL.EST` e
 **Secções da proposta afetadas:** nenhuma nova — mesma extensão do ADR
 27/30 (§5.7, corpus da Fase 4); a INGESTÃO deste documento no `esg_corpus`
 Qdrant continua a depender da Fase 4 existir, só a geração está feita.
+
+## ADR 32 — Descrição curta nas opções de clarificação de indicador (nomes parecidos demais)
+**Data:** 2026-07-27
+**Contexto:** pedido direto do utilizador — ao escolher entre indicadores
+candidatos numa clarificação, só o nome (ex. "Carbon dioxide (CO2)
+emissions (total) excluding LULUCF" vs. "...per capita" vs. "...net
+fluxes from LULUCF") por vezes não chega para distinguir, mesmo lendo
+com atenção. Ideia explícita do utilizador: mostrar uma descrição curta
+por opção, como o próprio mecanismo de pergunta ao utilizador deste
+agente (Claude Code) já faz — label continua "nome (código)", inalterado;
+description é um campo À PARTE, adicional.
+
+**Decisão:** `ClarificationOption` ganhou `description: str | None =
+None`, populado só para `indicator_ambiguous` (não há fonte equivalente
+para `country_ambiguous`) a partir de `IndicatorCatalog.long_definition`
+(fallback `source_note`, ambos do ADR 30) — 1ª frase, capada a 200
+chars. Verificado ao vivo com os 3 indicadores de CO2 do catálogo
+(genuinamente parecidos, mesmo prefixo de nome): a descrição distingue
+"total" (`EN.GHG.CO2.MT.CE.AR5`) de "per capita"
+(`EN.GHG.CO2.PC.CE.AR5`) de "fluxo líquido de LULUCF"
+(`EN.GHG.CO2.LU.MT.CE.AR5`) com clareza — exatamente o caso que motivou
+o pedido.
+
+**Desenho decidido a meio, não o inicial — mudei de abordagem antes de
+implementar:** a 1ª ideia era enriquecer `ScoredMatch` (resolution.py)
+com um campo `description`, preenchido dentro de `resolve_indicator`/
+`resolve_indicator_mentions`. Descartada antes de escrever código: isso
+pagaria uma consulta extra a `IndicatorCatalog` em TODA resolução, mesmo
+nos casos (a maioria) em que a resolução é confiante e nenhuma
+clarificação chega a ser mostrada. Desenho final:
+`resolution.short_descriptions_for(codes)` novo — função à parte,
+chamada só de dentro de `query_planning._clarification_for` (agora
+`async`), e só quando `kind == "indicator_ambiguous"` — 1 query pontual
+pelos poucos códigos já candidatos (top_k, tipicamente 3), independente
+de como cada um foi resolvido (exact/fuzzy/semantic). Sem custo nenhum
+no caminho confiante.
+
+**Bug apanhado ao mostrar um exemplo real ao utilizador, corrigido antes
+de fechar**: o corte inicial em `first_sentence[:200]` era cego —
+partia palavras a meio ("...standardized to carbon dioxi..."). O
+utilizador reparou ao ver o exemplo no chat. Corrigido: corta na ÚLTIMA
+PALAVRA INTEIRA antes do limite (`rsplit(" ", 1)`), termina em "..."
+quando cortada; só acrescenta "." quando a frase cabe inteira sem cortar.
+
+**Fora de âmbito, documentado, não implementado:** a terceira opção que
+o utilizador também propôs ("dá-me os detalhes dos dois e compara a
+metodologia") precisaria de um lugar para entregar uma resposta em texto
+ao utilizador (agente de Report, Fase 5/6, ainda não existe) — decisão
+explícita do utilizador de adiar essa parte, não esquecimento.
+
+**Bug de isolamento apanhado ao correr os testes existentes**: dois
+testes unitários de `query_planning.py` que já disparavam
+`indicator_ambiguous` (`test_run_offers_indicator_clarification_when_
+still_not_confident`, `test_run_does_not_call_embeddings_api_on_empty_
+question`) passavam a chamar `resolution.short_descriptions_for` a
+sério contra o Postgres real de dev — silenciosamente inofensivo (os
+códigos fictícios "A.1"/"A.2" não existem, devolve `{}`), mas quebrava o
+isolamento que testes unitários devem ter (mockar LLM/DB, nunca tocar
+infraestrutura real — `src/agents/CLAUDE.md`). Corrigido: os dois
+ganharam `patch("src.tools.resolution.short_descriptions_for", ...)`.
+
+**Testado:** 187 testes unitários (9 novos: 6 de `_short_description`/
+`short_descriptions_for` isolados incluindo o teste do corte por palavra
+inteira, 1 de `query_planning` para a descrição na clarificação, 2
+corrigidos por isolamento) + 14 de integração (sem LLM) a passar.
+Verificado ao vivo contra os 3 CO2 reais do catálogo, antes e depois da
+correção do corte.
+
+**Secções da proposta afetadas:** §5.16/§6.10 (clarificação resumível)
+— extensão não prevista explicitamente na proposta original.

@@ -40,10 +40,17 @@ class RewrittenQuestion(BaseModel):
 
 class ClarificationOption(BaseModel):
     """One candidate in a ClarificationRequest — value is what a resumed
-    answer is validated against (§5.16), label is what gets shown."""
+    answer is validated against (§5.16), label is what gets shown.
+
+    ADR 32 (docs/decisions.md): description is optional, populated only
+    for indicator_ambiguous (from IndicatorCatalog.long_definition/
+    source_note, ADR 30) — helps distinguish candidates whose names are
+    too similar to tell apart from label alone. None for country_
+    ambiguous (no equivalent data source)."""
 
     value: str
     label: str
+    description: str | None = None
 
 
 class ClarificationRequest(BaseModel):
