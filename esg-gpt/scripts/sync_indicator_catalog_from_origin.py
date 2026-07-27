@@ -12,6 +12,18 @@ upstream changes to esg_indicators.json on origin/main; this script is what
 actually makes the live DB (unreachable from GitHub Actions — behind ufw)
 catch up.
 
+ADR 27/30/31 (docs/decisions.md): também regenera o documento sintético
+de metadados a seguir ao upsert — mesmo passo do cron, sem job novo, per
+o desenho do ADR 27. Só escreve o ficheiro (data/corpus/generated/
+indicator_catalog_overview.md); NUNCA faz `git add`/`git commit` a partir
+daqui, ao contrário do job GitHub Action que auto-comita esg_indicators.
+json — essa Action corre isolada num runner da CI, este script corre na
+MESMA VPS onde David desenvolve interativamente (mesma razão já dada
+acima para nunca fazer `git pull` aqui: um commit automático podia
+apanhar trabalho não relacionado que esteja staged/uncommitted na altura
+errada). O ficheiro gerado fica como diff por commitar — revisto e
+commitado manualmente, como qualquer outra mudança neste projeto.
+
 Run (module mode, see scripts/seed_indicator_catalog.py for why):
     uv run --env-file .env python -m scripts.sync_indicator_catalog_from_origin
 
@@ -28,6 +40,7 @@ import logging
 
 import httpx
 
+from scripts.generate_indicator_corpus_doc import main as regenerate_corpus_doc
 from src.api.logging_config import configure_logging
 from src.tools.worldbank import ingest_indicator_catalog
 
@@ -48,6 +61,10 @@ async def main() -> None:
     logger.info("sync_indicator_catalog_from_origin_start", extra={"count": len(codes)})
     await ingest_indicator_catalog(codes)
     logger.info("sync_indicator_catalog_from_origin_done")
+
+    logger.info("regenerate_corpus_doc_start")
+    await regenerate_corpus_doc()
+    logger.info("regenerate_corpus_doc_done")
 
 
 if __name__ == "__main__":
