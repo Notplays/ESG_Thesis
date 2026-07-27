@@ -1297,3 +1297,131 @@ novo até a próxima mudança de prompt.
 
 **Secções da proposta afetadas:** nenhuma — infraestrutura de testes,
 não arquitetura do sistema.
+
+## ADR 26 — Catálogo vs. fonte original: 2 indicadores em falta, 115 desagregados, Wealth Accounting aceite no âmbito
+**Data:** 2026-07-23
+**Contexto:** `docs/thesis/esgdata_download-2026-05-01.xlsx` (Sovereign ESG
+Data Portal, a fonte original do Scan Tipo A) **está neste repositório**
+— lido diretamente (`openpyxl`), não por análise externa de segunda mão.
+Tem 4 separadores: `Framework` (78 linhas, com `Indicator code` e
+`Indicator name` próprios — uma lista curada e explícita, com taxonomia
+`ESG Pillar`/`Group`), `Data` (195 indicadores únicos em formato longo,
+34120 linhas país×indicador×ano), `Metadata` (214 países), `Cover`.
+
+**Comparação exata por código (não por nome aproximado — corrige uma
+análise anterior desta mesma investigação que comparava texto e chegou a
+números diferentes):**
+
+1. **`Framework` (78) vs. o nosso catálogo (80, Scan Tipo A)**: 76 em
+   comum. Só 2 códigos do Framework FALTAM no nosso catálogo:
+   - `EN.GHG.CO2.PC.CE.AR5` — CO2 per capita (temos o GHG total per
+     capita, `EN.GHG.ALL.PC.CE.AR5`, mas não o CO2-específico)
+   - `NY.GDP.MKTP.KD.ZG` — GDP (annual % growth), pilar "Governance /
+     Economic Environment" no Framework original
+   
+   E o nosso catálogo tem 4 códigos que NÃO estão no Framework: `EG.ELC.
+   ACCS.RU.ZS`, `SE.PRM.CMPT.ZS`, `SL.EMP.WORK.FE.ZS`, `SL.UEM.NEET.FE.
+   ME.ZS` — a nossa curadoria (Scan Tipo A) divergiu ligeiramente da
+   fonte original nos dois sentidos, não é um subconjunto perfeito.
+
+2. **`Data` (195) vs. o nosso catálogo**: os 80 são um subconjunto EXATO
+   dos 195 (confirmado — zero códigos nossos em falta na Data). 115
+   códigos da Data não estão no catálogo, agrupados por prefixo:
+
+| Prefixo | Nº | Natureza |
+|---|---|---|
+| `NW.*` | **70** | Wealth Accounting (Changing Wealth of Nations) — capital humano/produzido/natural, renovável/não-renovável por recurso (carvão, metais, petróleo...). Sem nenhum "pai" no catálogo atual — família à parte, não desagregação. |
+| `EN.GHG.*` (setor) | 29 | CO2/CH4/N2O por setor (agricultura/edifícios/transporte/indústria/resíduos/fugitivas) + LULUCF por tipo de solo — genuína desagregação pai→filho |
+| `EN.GHG.*` (unidade/rácio) | 8 | Mesmo total, representação diferente: `.ZG` (% change from 1990) por gás, `EN.GHG.ALL.LU` (incluindo LULUCF, não excluindo), `EN.GHG.CO2.PC` (já listado acima, também em falta do Framework), `EN.GHG.CO2.RT.GDP.*` (intensidade de carbono do PIB, 2 variantes) |
+| `NY.GDP.*`, `SP.POP.*`, `AG.SRF`, `FP.CPI`, `HD_HCIP_*` | 8 | Contexto macro (PIB, população, inflação, área) — provável exclusão deliberada do Scan Tipo A por não serem ESG no sentido estrito |
+
+70+29+8+8 = 115.
+
+**Achado principal**: `NW.*` (Wealth Accounting) é mais de metade dos
+"extra" e **não é uma questão de granularidade** — é uma família de
+indicadores inteira, sem indicador "pai" já presente para servir de
+âncora. A minha primeira leitura desta investigação (baseada em nomes de
+texto, sem o ficheiro fonte) tratou isto como "mais um grupo a
+desagregar" — estava errado. São decisões independentes.
+
+**Confirmado ao vivo (desagregação setorial GHG, ainda não testado para
+Wealth Accounting):**
+- `EN.GHG.CH4.AG.MT.CE.AR5` (metano, agricultura) devolve dado real via
+  `worldbank.py` sem mudança nenhuma — Portugal 2021: 5.26 Mt CO2e.
+- `EN.GHG.CO2.MT.CE.AR5` tem hierarquia de 3 níveis: total → filhos por
+  setor E um sub-total LULUCF (`EN.GHG.CO2.LU.MT.CE.AR5`) que por sua vez
+  tem os SEUS próprios filhos (desflorestação/floresta/outro solo/solo
+  orgânico). Um `framework_parent_code` de 1 nível não representa isto
+  sem perda.
+- Risco de colisão na cascata de resolução (ADR 9/12/13) é MENOR do que
+  temido: "methane emissions from agriculture in Brazil" resolve só o
+  filho (exact, 1.0), sem ambiguidade com o pai — o nome REAL do pai tem
+  qualificadores próprios ("(total) excluding LULUCF") que
+  `_has_substring_match` exige e o filho não tem.
+- Achado à parte, pré-existente, não causado por adicionar filhos:
+  "total methane emissions" (sem "excluding LULUCF") já é fraco
+  (`score=0.5`) só com o pai no catálogo, sozinho.
+- **Não testado ainda**: os 8 casos "unidade/rácio diferente" têm um
+  perfil de colisão DIFERENTE dos filhos setoriais (o nome quase todo
+  igual, só o qualificador final muda) — podem colidir mais do que os
+  filhos setoriais testados. Wealth Accounting também não foi testado —
+  é a família maior (70) e nunca foi verificada contra a cascata.
+
+**Decisão — três frentes, todas aceites em âmbito, faseadas na
+implementação:**
+1. **Os 2 códigos em falta do Framework** — reconciliação simples e de
+   baixo risco, a curadoria original já os validou.
+2. **Desagregação setorial GHG (29 + 8 por vetar)** — mesma disciplina
+   do ADR 19: validar ao vivo grupo a grupo antes de adicionar. Só o CH4
+   setorial está confirmado seguro até agora.
+3. **Wealth Accounting (70) — aceite no âmbito, decisão explícita do
+   utilizador.** Entra na tese. Precisa da mesma validação ao vivo antes
+   de tocar em `esg_indicators.json`/Qdrant — nomes como "Nonrenewable
+   natural capital per capita, metals and minerals: X" (13 variantes só
+   a mudar o metal — bauxite/cobalt/copper/gold/iron ore/lead/lithium/
+   molybdenum/nickel/phosphate/silver/tin/zinc) são candidatos óbvios ao
+   mesmo tipo de colisão já visto (ADR 9/12/13), só que à escala maior.
+
+**Preocupação de manutenção, levantada diretamente e a registar — não
+resolvida aqui, só documentada:** o catálogo pode passar de 80 para
+~190 indicadores (mais que duplicar). Isto agrava, não é neutro, dois
+pontos já conhecidos:
+- **O job de drift mensal (ADR 7, `indicator-drift.yml`)** e a deteção
+  de arquivamento (ADR 23 — `EN.ATM.CO2E.PC` arquivado pelo World Bank a
+  meio desta mesma sessão) passam a cobrir mais do dobro da superfície.
+  Estatisticamente, mais indicadores = mais chances de algum ser
+  descontinuado/renomeado pelo World Bank sem aviso, silenciosamente,
+  se o job não apanhar. `qdrant.prune_indicators` (ADR 23) e o próprio
+  drift-check tornam-se MAIS críticos à escala, não opcionais.
+- **Cadência de atualização pode divergir por família**: Wealth
+  Accounting (contas de riqueza nacional) tipicamente atualiza anual e
+  com desfasamento maior do que indicadores de clima/emissões — não é
+  um problema para os TTLs de cache já decididos (Redis 24h/Postgres 7d,
+  pensados para tolerância, não para frescura garantida), mas pode
+  produzir `coverage_ratio` ou "último ano comum" (ADR 18 decisão 2)
+  sistematicamente mais antigos para esta família especificamente — vale
+  a pena verificar ao vivo quando se testar Wealth Accounting, não
+  assumir que se comporta como os indicadores GHG já calibrados.
+- Nem o job de drift nem o custo de reingestão (`ingest_indicator_
+  catalog`, uma chamada por indicador) foram testados a esta escala —
+  só à escala de 80. Vale a pena medir antes de assumir que escala sem
+  fricção.
+
+**O que fica para AGORA vs. depois:**
+- **Agora, só este ADR corrigido.** Nada no catálogo/Qdrant/Postgres
+  muda ainda.
+- **Passo mais barato para começar**: os 2 códigos em falta do Framework
+  (frente 1) — baixo risco, já validados pela curadoria original.
+- **Antes da frente 2**: validar ao vivo os grupos GHG ainda não
+  testados (CO2/N2O sector, e os 8 "unidade/rácio").
+- **Antes da frente 3**: validar ao vivo pelo menos o sub-grupo dos
+  metais (13 variantes quase-idênticas) — maior fonte de risco de
+  colisão de todas as frentes — e confirmar a cadência de atualização
+  real desta família contra a API.
+- **Fase 5, não agora**: a lógica do Verificador que usa
+  `framework_parent_code` para o sanity-check — o agente Verificador
+  nem existe ainda.
+
+**Secções da proposta afetadas:** §6.2 (Query Planning) e §6.6
+(Verificador) — nenhuma previa esta distinção de granularidade
+explicitamente; a proposta trata "indicador" como unidade atómica.
