@@ -384,6 +384,36 @@ async def test_run_with_region_exclusion_resolves_it_via_existing_cascade():
 
 
 @pytest.mark.asyncio
+async def test_run_with_invalid_region_code_triggers_clarification():
+    """ADR 29 — defesa em profundidade: se o Supervisor alguma vez
+    devolver um region_code fora da lista real (nunca observado ao vivo,
+    mas sem garantia estrutural), run() nunca deixa isto chegar a
+    regions.get_region_members (que faria KeyError não tratado) — trata
+    como clarificação, mesma rede de segurança do resto do agente."""
+    indicator_mentions = [
+        [ScoredMatch(code="EN.ATM.CO2E.PC", name="CO2 emissions", score=1.0, method="exact")]
+    ]
+
+    with patch(
+        "src.tools.resolution.resolve_indicator_mentions",
+        AsyncMock(return_value=indicator_mentions),
+    ):
+        result = await query_planning.run(
+            _base_state(
+                "Qual a média de CO2 para a Eropa?",
+                country_scope="region",
+                region_code="NOT_A_REAL_REGION",
+            )
+        )
+
+    assert result["query_plan"] is None
+    assert result["awaiting_clarification"] is True
+    assert result["clarification"].type == "country_ambiguous"
+    offered = {opt.value for opt in result["clarification"].options}
+    assert "EU" in offered  # lista real de regiões, não um placeholder
+
+
+@pytest.mark.asyncio
 async def test_run_with_ambiguous_region_exclusion_triggers_clarification():
     indicator_mentions = [
         [ScoredMatch(code="EN.ATM.CO2E.PC", name="CO2 emissions", score=1.0, method="exact")]

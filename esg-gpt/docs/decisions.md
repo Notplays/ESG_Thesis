@@ -1674,3 +1674,67 @@ por país isolada sem LLM, ponta-a-ponta pelo grafo com LLM) a passar.**
 **Secções da proposta afetadas:** as mesmas do ADR 24 (§6.1 Supervisor,
 §6.2 Query Planning, §6.3 Structured Retrieval) — extensão de âmbito
 registada nos ADR 17/18/20, agora com as DUAS direções implementadas.
+
+## ADR 29 — Bug real encontrado ao validar o ADR 28: region_code inválido causaria KeyError não tratado
+**Data:** 2026-07-27
+**Contexto:** ao validar ao vivo se erros de escrita no nome de uma
+região ("Eropa", "Uniau Europeia") continuavam a resolver corretamente
+com o prompt novo do ADR 28, confirmei que sim — mas a investigação
+expôs uma assimetria real na forma como `region_code` é obtido, distinta
+de como país/indicador são resolvidos. País e indicador nunca chegam ao
+`QueryPlan` sem passar por uma cascata determinística com threshold de
+confiança + clarificação como rede de segurança (`resolution.py`).
+`region_code`, desde o ADR 24, vem diretamente do LLM, que escolhe de uma
+lista fixa injetada no prompt — não há cascata nenhuma, só a instrução
+"nunca inventes um código fora da lista". `regions.get_region_members`
+(consumido por Structured Retrieval) sempre assumiu essa instrução como
+garantia ("chamador só chega aqui depois do Supervisor escolher um
+código válido") e não tinha tratamento nenhum para um `KeyError` se isso
+falhasse.
+
+**Achado ao vivo:** testei 4 frases com erros de escrita pesados
+("Eropa", "Yurop", "Uniao Europeia" sem acento, "Uniau Europeia") — em
+nenhum caso o LLM inventou um código inválido; ou acertou o código real
+(`EU`) apesar do erro, ou não reconheceu como região nenhuma e caiu para
+`country_scope="named"` (caminho seguro, resolvido — ou não — pela
+cascata de país já existente). Ou seja, o bug nunca foi OBSERVADO a
+acontecer — mas também não há nada que o impeça estruturalmente de
+acontecer amanhã, com uma frase diferente ou uma versão futura do
+prompt/modelo. É exatamente o tipo de dependência ("o LLM segue a
+instrução") que o resto do sistema deliberadamente evita nas decisões
+que ficam no `QueryPlan` — por isso corrigido, não só documentado.
+
+**Correção:**
+- `regions.is_valid_region_code(code)` novo — único ponto de verdade
+  sobre o que conta como código válido (a chave existir em
+  `regions.json`), reaproveitado por Query Planning.
+- `query_planning.run()`: antes de tentar resolver seja o que for para
+  `country_scope="region"`, valida `region_code` com esta função; se
+  inválido, devolve uma `ClarificationRequest` (reaproveita o tipo
+  `"country_ambiguous"` — mais próximo semanticamente do que introduzir
+  um tipo novo em `ClarificationRequest` para um caso nunca disparado até
+  hoje) com a lista REAL de regiões disponíveis como opções, mesma rede
+  de segurança já usada para país/indicador ambíguos.
+- `query_planning.clarify()`: `_ask_for_region()` novo — interrupt()
+  dedicado que devolve o código escolhido pelo utilizador diretamente
+  (não um `ScoredMatch`/`ResolvedEntity`, `region_code` é um valor
+  literal do `QueryPlan`, não uma entidade resolvida pela cascata); o
+  código resolvido substitui o inválido antes de `QueryPlan` ser
+  construído.
+- `regions.get_region_members` mantém o `KeyError` sem tratamento — é
+  Query Planning que agora garante que nunca é chamado com um código
+  inválido, não a função em si (mesma divisão de responsabilidade já
+  usada no resto do projeto: validação perto de onde o dado entra no
+  sistema, não em cada consumidor).
+
+**Testado:** `regions.is_valid_region_code` (3 testes diretos, nunca
+tinha teste próprio); `query_planning.run()` com `region_code` inválido
+mockado (clarificação oferece a lista real de regiões); round-trip real
+de `interrupt()`+resume em `tests/integration/test_query_planning.py`
+(região inválida → interrupt real → resume com "EU" → `QueryPlan`
+correto). 171 testes unitários (4 novos) + 22 de integração (1 novo) a
+passar.
+
+**Secções da proposta afetadas:** nenhuma nova — reforço de robustez
+sobre a extensão já registada no ADR 24 (§6.1/§6.2), não uma mudança de
+comportamento observável quando o LLM se comporta como instruído.

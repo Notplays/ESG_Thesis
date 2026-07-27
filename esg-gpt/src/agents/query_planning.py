@@ -42,6 +42,15 @@ passar pela cascata normal. A combinação indicator_scope="all" com
 country_scope!="named" é travada mais cedo, em graph.py, antes deste
 agente sequer correr — o model_validator de QueryPlan continua a
 rejeitá-la como defesa em profundidade, mas nunca deveria chegar aqui.
+
+ADR 29 (docs/decisions.md) — region_code inválido (o Supervisor devolve
+um código fora da lista real, nunca observado ao vivo mas sem garantia
+estrutural) nunca chega a regions.get_region_members (que faria KeyError
+não tratado) — run() valida com regions.is_valid_region_code ANTES de
+mais nada e trata como clarificação (reaproveita o tipo
+"country_ambiguous", oferecendo a lista real de regiões); clarify()
+resolve com o seu próprio interrupt() dedicado (_ask_for_region), mesmo
+padrão dos outros dois nós.
 """
 
 import logging
@@ -61,7 +70,7 @@ from src.models.contracts import (
     ResolvedEntity,
 )
 from src.models.state import ESGQueryState
-from src.tools import embeddings, qdrant, resolution
+from src.tools import embeddings, qdrant, regions, resolution
 
 logger = logging.getLogger(__name__)
 
@@ -118,6 +127,25 @@ def _clarification_for(
     )
 
 
+def _region_code_clarification(trace_id: str) -> ClarificationRequest:
+    """Defesa em profundidade (ver src/tools/regions.py:is_valid_region_code)
+    — só alcançado se o Supervisor (LLM) alguma vez devolver um
+    region_code fora da lista que lhe foi injetada no prompt, apesar da
+    instrução explícita para nunca inventar um código. Nunca observado ao
+    vivo; o tipo "country_ambiguous" é reaproveitado por ser o mais
+    próximo semanticamente (ambiguidade sobre que grupo de países), sem
+    justificar um novo tipo em ClarificationRequest para um caso que
+    nunca disparou."""
+    return ClarificationRequest(
+        type="country_ambiguous",
+        options=[
+            ClarificationOption(value=code, label=f"{name} ({name_pt})")
+            for code, name, name_pt in regions.available_regions()
+        ],
+        trace_id=trace_id,
+    )
+
+
 def _margin(matches: list[resolution.ScoredMatch]) -> float:
     return matches[0].score - matches[1].score if len(matches) > 1 else 1.0
 
@@ -157,6 +185,10 @@ async def run(state: ESGQueryState) -> ESGQueryState:
                     "indicator_ambiguous", mention, state["trace_id"]
                 )
                 return {**state, "clarification": clarification, "awaiting_clarification": True}
+
+    if country_scope == "region" and not regions.is_valid_region_code(state["region_code"]):
+        clarification = _region_code_clarification(state["trace_id"])
+        return {**state, "clarification": clarification, "awaiting_clarification": True}
 
     countries: list[ResolvedEntity] = []
     exclusions: list[ResolvedEntity] = []
@@ -206,6 +238,20 @@ async def _ask_and_resolve(
     return resolution.ScoredMatch(code=chosen.value, name=chosen.label, score=1.0, method=method)
 
 
+async def _ask_for_region(trace_id: str, thread_id: str) -> str:
+    """Interrupt() dedicado para region_code inválido (ver
+    _region_code_clarification) — devolve o código escolhido diretamente
+    (não um ScoredMatch/ResolvedEntity, region_code não é uma entidade
+    resolvida pela cascata, é um valor literal do QueryPlan)."""
+    clarification = _region_code_clarification(trace_id)
+    await record_clarification_offered(trace_id, thread_id, clarification)
+    resumed_value = interrupt(clarification.model_dump())
+    if not validate_resumed_choice(clarification, resumed_value):
+        raise ValueError(f"Resumed value {resumed_value!r} not among offered options")
+    await record_clarification_chosen(trace_id, thread_id, resumed_value)
+    return resumed_value
+
+
 async def _resolve_all_mentions(
     kind: str,
     mentions: list[list[resolution.ScoredMatch]],
@@ -249,25 +295,29 @@ async def clarify(state: ESGQueryState) -> ESGQueryState:
 
     resolved_countries: list[ResolvedEntity] = []
     resolved_exclusions: list[ResolvedEntity] = []
+    region_code = state["region_code"]
 
     if country_scope == "named":
         country_mentions = resolution.resolve_country_mentions(question, top_k=TOP_K)
         resolved_countries = await _resolve_all_mentions(
             "country_ambiguous", country_mentions, trace_id, thread_id
         )
-    elif country_scope == "region" and state["region_exclusion_hint"]:
-        exclusion_mentions = resolution.resolve_country_mentions(
-            state["region_exclusion_hint"], top_k=TOP_K
-        )
-        resolved_exclusions = await _resolve_all_mentions(
-            "country_ambiguous", exclusion_mentions, trace_id, thread_id
-        )
+    elif country_scope == "region":
+        if not regions.is_valid_region_code(region_code):
+            region_code = await _ask_for_region(trace_id, thread_id)
+        if state["region_exclusion_hint"]:
+            exclusion_mentions = resolution.resolve_country_mentions(
+                state["region_exclusion_hint"], top_k=TOP_K
+            )
+            resolved_exclusions = await _resolve_all_mentions(
+                "country_ambiguous", exclusion_mentions, trace_id, thread_id
+            )
 
     plan = QueryPlan(
         indicators=resolved_indicators,
         countries=resolved_countries,
         indicator_scope=indicator_scope,
-        **_country_plan_kwargs(country_scope, state["region_code"], resolved_exclusions),
+        **_country_plan_kwargs(country_scope, region_code, resolved_exclusions),
     )
     return {
         **state,

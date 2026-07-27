@@ -31,8 +31,19 @@ def available_regions() -> list[tuple[str, str, str]]:
 def get_region_members(region_code: str, *, exclude: set[str] | None = None) -> list[str]:
     """Códigos ISO3 dos membros de region_code, menos os excluídos.
     KeyError se region_code não existir — chamador (Structured Retrieval)
-    só chega aqui depois do Supervisor escolher um código válido."""
+    só chega aqui depois de Query Planning validar o código com
+    is_valid_region_code (ver docstring dessa função)."""
     members = _load_regions()[region_code]["members"]
     if not exclude:
         return list(members)
     return [code for code in members if code not in exclude]
+
+
+def is_valid_region_code(region_code: str | None) -> bool:
+    """O Supervisor (LLM) é instruído a só escolher region_code da lista
+    injetada no prompt (available_regions()), nunca inventar um novo —
+    mas isso é uma instrução seguida por comportamento, não uma garantia
+    estrutural. Query Planning valida aqui ANTES de qualquer chamador
+    (get_region_members incluído) assumir que o código existe — um
+    código inventado vira clarificação, nunca um KeyError não tratado."""
+    return region_code is not None and region_code in _load_regions()

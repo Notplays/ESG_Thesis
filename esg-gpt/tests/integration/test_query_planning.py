@@ -23,8 +23,8 @@ from src.models.state import ESGQueryState
 from src.tools.checkpointer import get_checkpointer
 
 
-def _base_state(thread_id: str, question: str) -> ESGQueryState:
-    return {
+def _base_state(thread_id: str, question: str, **overrides) -> ESGQueryState:
+    state = {
         "raw_message": question,
         "thread_id": thread_id,
         "trace_id": "trace-1",
@@ -59,6 +59,8 @@ def _base_state(thread_id: str, question: str) -> ESGQueryState:
         "token_usage": {},
         "status": "pending",
     }
+    state.update(overrides)
+    return state
 
 
 def _build_graph(checkpointer):
@@ -179,5 +181,43 @@ async def test_double_ambiguity_chains_two_interrupts_in_one_clarify_call():
         assert final["query_plan"].indicators[0].code == first_choice
         assert final["query_plan"].countries[0].code == "COG"
         assert final["awaiting_clarification"] is False
+    finally:
+        await checkpointer.adelete_thread(thread_id)
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_invalid_region_code_offers_real_region_candidates_and_resolves_on_resume():
+    """ADR 29 — defesa em profundidade: region_code fora da lista real
+    (simulado aqui diretamente no state, já que nunca observado vindo do
+    Supervisor) nunca chega a regions.get_region_members (KeyError não
+    tratado) — vira um interrupt() real com a lista de regiões
+    verdadeiras, resolvido no resume como qualquer outra ambiguidade."""
+    checkpointer = await get_checkpointer()
+    graph = _build_graph(checkpointer)
+    thread_id = f"test-qp-region-invalid-{uuid.uuid4()}"
+    config = {"configurable": {"thread_id": thread_id}}
+
+    try:
+        question = "Qual foi o 'access to electricity (% of population)' médio na Eropa em 2021?"
+        paused = await graph.ainvoke(
+            _base_state(
+                thread_id, question, country_scope="region", region_code="NOT_A_REAL_REGION"
+            ),
+            config=config,
+        )
+
+        assert "__interrupt__" in paused
+        payload = paused["__interrupt__"][0].value
+        assert payload["type"] == "country_ambiguous"
+        offered = {opt["value"] for opt in payload["options"]}
+        assert "EU" in offered
+
+        result = await graph.ainvoke(Command(resume="EU"), config=config)
+
+        assert result["query_plan"].country_scope == "region"
+        assert result["query_plan"].region_code == "EU"
+        assert result["query_plan"].countries == []
+        assert result["awaiting_clarification"] is False
     finally:
         await checkpointer.adelete_thread(thread_id)
