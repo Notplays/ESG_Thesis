@@ -15,6 +15,16 @@ Análise (Fase 3) que faltava para calcular o número derivado em si
 continua sem existir — esta mudança só garante que os dados chegam até
 lá, não que o cálculo final já é feito.
 
+ADR 28: country_scope!="named" (all/region) combinado com
+indicator_scope="all" ("dá-me tudo sobre todos") não tem resposta
+razoável (ADR 18 decisão 1) — travado aqui, ANTES de Query Planning
+correr, mesma lógica de "parar cedo" que off_topic já usa no Supervisor.
+Não usa o mecanismo de ClarificationRequest/interrupt() (embora
+"topic_broad" já exista como tipo) porque não há nada para retomar — é
+uma paragem definitiva, não uma pergunta ao utilizador, e não há ainda
+nenhum agente a jusante (Report, Fase 5/6) que consuma essa distinção
+mesmo para off_topic; reabrir isto fica para quando esse agente existir.
+
 RECURSION_LIMIT é a guarda contra runaway do grafo (§5.5) — passa-se
 como config ao invocar (`config={"recursion_limit": RECURSION_LIMIT, ...}`),
 não ao compilar (o LangGraph não aceita isto em `.compile()`).
@@ -36,9 +46,11 @@ def _needs_context_confirmation(state: ESGQueryState) -> str:
 
 
 def _route_after_supervisor(state: ESGQueryState) -> str:
-    if state["question_type"] in ("lookup", "derived_analysis"):
-        return "plan_query"
-    return END
+    if state["question_type"] not in ("lookup", "derived_analysis"):
+        return END
+    if state["country_scope"] != "named" and state["indicator_scope"] == "all":
+        return END
+    return "plan_query"
 
 
 def _needs_query_clarification(state: ESGQueryState) -> str:

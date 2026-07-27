@@ -51,6 +51,7 @@ def _base_state(thread_id: str, question: str, history: list[Turn] | None = None
         "rewritten": None,
         "question_type": "lookup",
         "country_scope": "named",
+        "indicator_scope": "named",
         "region_code": None,
         "region_exclusion_hint": None,
         "query_plan": None,
@@ -59,6 +60,7 @@ def _base_state(thread_id: str, question: str, history: list[Turn] | None = None
         "compatibility_check": None,
         "raw_data": None,
         "population_data": None,
+        "indicator_survey": None,
         "analysis_result": None,
         "context": None,
         "reranked_context": None,
@@ -307,5 +309,36 @@ async def test_full_pipeline_region_with_exclusion_resolves_via_existing_cascade
         assert plan.region_exclusions[0].code == "PRT"
         assert result["awaiting_clarification"] is False
         assert result["population_data"] is not None
+    finally:
+        await checkpointer.adelete_thread(thread_id)
+
+
+# --- ADR 28: indicator_scope="all" (sondagem por país, direção inversa do ADR 24) ---
+
+
+@pytest.mark.integration
+@pytest.mark.live_llm
+@pytest.mark.asyncio
+async def test_full_pipeline_indicator_scope_all_fetches_survey_bundle(llm_cassette):
+    """Supervisor real (prompt v1.4.0) classifica "quantos indicadores"
+    como indicator_scope="all" — Query Planning nunca resolve indicador
+    nenhum (não há nenhum nomeado), Structured Retrieval sonda o catálogo
+    inteiro em paralelo para Portugal."""
+    checkpointer = await get_checkpointer()
+    graph = build_graph(checkpointer)
+    thread_id = f"test-graph-indicator-all-{uuid.uuid4()}"
+
+    try:
+        question = "How many indicators are there data for in Portugal?"
+        result = await graph.ainvoke(_base_state(thread_id, question), config=_config(thread_id))
+
+        assert result["query_plan"].indicator_scope == "all"
+        assert result["query_plan"].indicators == []
+        assert result["query_plan"].countries[0].code == "PRT"
+        assert result["indicator_survey"] is not None
+        assert result["indicator_survey"].country_code == "PRT"
+        assert len(result["indicator_survey"].values) > 50  # catálogo real (82 indicadores)
+        assert result["raw_data"] is None
+        assert result["population_data"] is None
     finally:
         await checkpointer.adelete_thread(thread_id)

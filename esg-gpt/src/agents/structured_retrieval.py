@@ -45,13 +45,27 @@ ADR 24 (docs/decisions.md) — âmbito populacional (ADR 18/20): quando
 `query_plan.country_scope != "named"`, este agente busca UM
 PopulationDataBundle (1 indicador, vários países, `worldbank.
 get_cached_or_fetch_bulk`) em vez da lista de RawDataBundle por-par.
-`indicator_scope` fica sempre "named" nesta ronda (ADR 18 ponto 2b, ainda
-não implementado) — só o primeiro/único indicador do QueryPlan é usado
-aqui. As duas formas de dado nunca coexistem no mesmo estado (raw_data
-XOR population_data) — a mesma decisão graduada por coverage_ratio aplica-
-se a ambas, só a mensagem da clarificação muda.
+
+ADR 28 (docs/decisions.md) — direção inversa (ADR 18 ponto 2b): quando
+`query_plan.indicator_scope == "all"` (sempre com country_scope="named",
+garantido antes deste agente correr — ver graph.py/QueryPlan validator),
+este agente busca UM IndicatorSurveyBundle (1 país, todo o catálogo,
+`worldbank.get_cached_or_fetch` por indicador). Sem atalho bulk
+equivalente a country=all para esta direção — a busca é feita em
+PARALELO (`asyncio.gather`) para não somar ~82 round-trips sequenciais;
+cada fetch individual continua a passar pelo cache de 2 camadas já
+existente, por isso repetir o mesmo país é rápido da 2ª vez em diante.
+Filtro por tópico (`IndicatorCatalog.topics`) foi considerado (ADR 18
+decisão 5) mas fica fora desta ronda — o campo está documentado como
+incompleto na fonte, filtrar por ele agora arriscaria excluir
+indicadores sem tópico atribuído silenciosamente.
+
+As três formas de dado nunca coexistem no mesmo estado (raw_data XOR
+population_data XOR indicator_survey) — a mesma decisão graduada por
+coverage_ratio aplica-se às três, só a mensagem da clarificação muda.
 """
 
+import asyncio
 import logging
 
 from langgraph.types import interrupt
@@ -64,6 +78,7 @@ from src.agents.clarification import (
 from src.models.contracts import (
     ClarificationOption,
     ClarificationRequest,
+    IndicatorSurveyBundle,
     PopulationDataBundle,
     QueryPlan,
     RawDataBundle,
@@ -116,6 +131,38 @@ async def _fetch_population(plan: QueryPlan) -> PopulationDataBundle:
     )
 
 
+def _latest_value(values: dict[str, float | None]) -> float | None:
+    """Valor mais recente não-nulo de uma série {ano: valor} — ADR 28:
+    cada indicador do IndicatorSurveyBundle é julgado pela SUA PRÓPRIA
+    série (nunca alinhado a um "ano comum" com outros indicadores, ao
+    contrário de PopulationDataBundle)."""
+    for year in sorted(values, key=int, reverse=True):
+        if values[year] is not None:
+            return values[year]
+    return None
+
+
+async def _fetch_survey(plan: QueryPlan) -> IndicatorSurveyBundle:
+    country_code = plan.countries[0].code
+    codes = await worldbank.list_catalog_codes()
+
+    cached_list = await asyncio.gather(
+        *(worldbank.get_cached_or_fetch(code, country_code) for code in codes)
+    )
+
+    values = {cached["indicator_code"]: _latest_value(cached["values"]) for cached in cached_list}
+    non_null = sum(1 for v in values.values() if v is not None)
+    coverage_ratio = (non_null / len(values)) if values else 0.0
+    all_cache_hit = all(cached["cache_hit"] for cached in cached_list)
+
+    return IndicatorSurveyBundle(
+        country_code=country_code,
+        values=values,
+        coverage_ratio=coverage_ratio,
+        cache_hit=all_cache_hit,
+    )
+
+
 def _low_coverage_clarification(worst: RawDataBundle, trace_id: str) -> ClarificationRequest:
     return ClarificationRequest(
         type="low_coverage",
@@ -152,6 +199,25 @@ def _low_coverage_population_clarification(
     )
 
 
+def _low_coverage_survey_clarification(
+    bundle: IndicatorSurveyBundle, trace_id: str
+) -> ClarificationRequest:
+    return ClarificationRequest(
+        type="low_coverage",
+        options=[
+            ClarificationOption(
+                value="proceed",
+                label=(
+                    f"Sim, mostra os indicadores disponíveis para {bundle.country_code} "
+                    f"({bundle.coverage_ratio:.0%} do catálogo com dados)"
+                ),
+            ),
+            ClarificationOption(value="refine", label="Não, quero refinar a pergunta"),
+        ],
+        trace_id=trace_id,
+    )
+
+
 async def run(state: ESGQueryState) -> ESGQueryState:
     plan = state["query_plan"]
     if plan is None:
@@ -175,6 +241,25 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             }
         fallback_level = "none" if bundle.coverage_ratio == 1.0 else "partial"
         return {**state, "population_data": bundle, "fallback_level": fallback_level}
+
+    if plan.indicator_scope == "all":
+        survey = await _fetch_survey(plan)
+        if survey.coverage_ratio == 0.0:
+            logger.info(
+                "structured_retrieval_survey_no_data",
+                extra={"country_code": survey.country_code},
+            )
+            return {**state, "indicator_survey": survey, "fallback_level": "no_answer"}
+        if survey.coverage_ratio < LOW_COVERAGE_THRESHOLD:
+            clarification = _low_coverage_survey_clarification(survey, state["trace_id"])
+            return {
+                **state,
+                "indicator_survey": survey,
+                "clarification": clarification,
+                "awaiting_clarification": True,
+            }
+        fallback_level = "none" if survey.coverage_ratio == 1.0 else "partial"
+        return {**state, "indicator_survey": survey, "fallback_level": fallback_level}
 
     bundles = await _fetch_all(plan)
     worst = min(bundles, key=lambda b: b.coverage_ratio)
@@ -202,10 +287,15 @@ async def run(state: ESGQueryState) -> ESGQueryState:
 async def confirm_low_coverage(state: ESGQueryState) -> ESGQueryState:
     """Só deve ser alcançado (edge condicional em graph.py) quando
     run() marcou awaiting_clarification=True por cobertura <0.5, em
-    qualquer uma das duas formas de dado (raw_data XOR population_data)."""
+    qualquer uma das três formas de dado (raw_data XOR population_data
+    XOR indicator_survey)."""
     if state["population_data"] is not None:
         clarification = _low_coverage_population_clarification(
             state["population_data"], state["trace_id"]
+        )
+    elif state["indicator_survey"] is not None:
+        clarification = _low_coverage_survey_clarification(
+            state["indicator_survey"], state["trace_id"]
         )
     else:
         bundles = state["raw_data"]

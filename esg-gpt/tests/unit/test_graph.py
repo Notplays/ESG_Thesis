@@ -23,12 +23,18 @@ from langgraph.graph import END
 from src.agents import graph, query_planning, structured_retrieval, supervisor
 
 
+def _supervised_state(question_type: str, **overrides) -> dict:
+    state = {"question_type": question_type, "country_scope": "named", "indicator_scope": "named"}
+    state.update(overrides)
+    return state
+
+
 def test_route_after_supervisor_lookup_continues_to_query_planning():
-    assert graph._route_after_supervisor({"question_type": "lookup"}) == "plan_query"
+    assert graph._route_after_supervisor(_supervised_state("lookup")) == "plan_query"
 
 
 def test_route_after_supervisor_off_topic_ends():
-    assert graph._route_after_supervisor({"question_type": "off_topic"}) == END
+    assert graph._route_after_supervisor(_supervised_state("off_topic")) == END
 
 
 def test_route_after_supervisor_derived_analysis_continues_to_query_planning():
@@ -37,11 +43,30 @@ def test_route_after_supervisor_derived_analysis_continues_to_query_planning():
     derived_analysis). O agente de Análise (Fase 3) que faltava para
     calcular o número derivado continua sem existir; isto só garante que
     os dados chegam até lá."""
-    assert graph._route_after_supervisor({"question_type": "derived_analysis"}) == "plan_query"
+    assert graph._route_after_supervisor(_supervised_state("derived_analysis")) == "plan_query"
 
 
 def test_route_after_supervisor_interpretive_ends():
-    assert graph._route_after_supervisor({"question_type": "interpretive"}) == END
+    assert graph._route_after_supervisor(_supervised_state("interpretive")) == END
+
+
+def test_route_after_supervisor_country_scope_all_and_indicator_scope_all_ends():
+    """ADR 28 — "dá-me tudo sobre todos" (ADR 18 decisão 1) não tem
+    resposta razoável, travado aqui, ANTES de Query Planning correr."""
+    state = _supervised_state("derived_analysis", country_scope="all", indicator_scope="all")
+    assert graph._route_after_supervisor(state) == END
+
+
+def test_route_after_supervisor_country_scope_region_and_indicator_scope_all_ends():
+    state = _supervised_state(
+        "derived_analysis", country_scope="region", indicator_scope="all", region_code="EU"
+    )
+    assert graph._route_after_supervisor(state) == END
+
+
+def test_route_after_supervisor_indicator_scope_all_with_named_country_continues():
+    state = _supervised_state("derived_analysis", indicator_scope="all")
+    assert graph._route_after_supervisor(state) == "plan_query"
 
 
 def test_needs_query_clarification_true_when_awaiting():

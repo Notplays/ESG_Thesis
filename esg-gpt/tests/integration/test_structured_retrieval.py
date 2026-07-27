@@ -33,6 +33,7 @@ def _base_state(thread_id: str, plan: QueryPlan) -> ESGQueryState:
         "rewritten": None,
         "question_type": "lookup",
         "country_scope": "named",
+        "indicator_scope": "named",
         "region_code": None,
         "region_exclusion_hint": None,
         "query_plan": plan,
@@ -41,6 +42,7 @@ def _base_state(thread_id: str, plan: QueryPlan) -> ESGQueryState:
         "compatibility_check": None,
         "raw_data": None,
         "population_data": None,
+        "indicator_survey": None,
         "analysis_result": None,
         "context": None,
         "reranked_context": None,
@@ -62,6 +64,16 @@ def _plan(indicator_code: str, country_code: str) -> QueryPlan:
         countries=[
             ResolvedEntity(code=country_code, resolution_method="exact", score=1.0, margin=1.0)
         ],
+    )
+
+
+def _plan_survey(country_code: str) -> QueryPlan:
+    return QueryPlan(
+        indicators=[],
+        countries=[
+            ResolvedEntity(code=country_code, resolution_method="exact", score=1.0, margin=1.0)
+        ],
+        indicator_scope="all",
     )
 
 
@@ -150,5 +162,33 @@ async def test_low_coverage_refine_sets_no_answer():
 
         assert result["awaiting_clarification"] is False
         assert result["fallback_level"] == "no_answer"
+    finally:
+        await checkpointer.adelete_thread(thread_id)
+
+
+# --- ADR 28: indicator_scope="all" (sondagem por país, direção inversa do ADR 24) ---
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_indicator_survey_real_country_resolves_without_clarification():
+    """Portugal tem cobertura real >0.5 no catálogo inteiro — sem LLM
+    (não gasta quota Groq), busca real ao World Bank em paralelo
+    (asyncio.gather) para todo o catálogo (82 indicadores)."""
+    checkpointer = await get_checkpointer()
+    graph = _build_graph(checkpointer)
+    thread_id = f"test-sr-survey-{uuid.uuid4()}"
+    config = {"configurable": {"thread_id": thread_id}}
+
+    try:
+        plan = _plan_survey("PRT")
+        result = await graph.ainvoke(_base_state(thread_id, plan), config=config)
+
+        assert "__interrupt__" not in result
+        survey = result["indicator_survey"]
+        assert survey.country_code == "PRT"
+        assert len(survey.values) > 50  # catálogo real (82 indicadores)
+        assert survey.coverage_ratio > 0.5
+        assert result["raw_data"] is None
     finally:
         await checkpointer.adelete_thread(thread_id)

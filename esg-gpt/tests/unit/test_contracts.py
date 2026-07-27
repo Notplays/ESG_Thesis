@@ -13,6 +13,7 @@ from src.models.contracts import (
     ClarificationOption,
     ClarificationRequest,
     CompatibilityCheck,
+    IndicatorSurveyBundle,
     QueryPlan,
     RawDataBundle,
     ResolvedEntity,
@@ -101,6 +102,50 @@ def test_query_plan_rejects_empty_indicators():
             indicators=[],
             countries=[ResolvedEntity(code="BR", resolution_method="exact", score=1.0, margin=1.0)],
         )
+
+
+def test_query_plan_indicator_scope_all_valid():
+    """ADR 28 — indicator_scope="all" precisa de país nomeado, indicators
+    vazio."""
+    plan = QueryPlan(
+        indicators=[],
+        countries=[ResolvedEntity(code="PRT", resolution_method="exact", score=1.0, margin=1.0)],
+        indicator_scope="all",
+    )
+    assert plan.indicators == []
+    assert plan.countries[0].code == "PRT"
+
+
+def test_query_plan_rejects_indicator_scope_all_with_indicators_set():
+    with pytest.raises(ValidationError):
+        QueryPlan(
+            indicators=[
+                ResolvedEntity(code="SP.POP.TOTL", resolution_method="exact", score=1.0, margin=1.0)
+            ],
+            countries=[
+                ResolvedEntity(code="PRT", resolution_method="exact", score=1.0, margin=1.0)
+            ],
+            indicator_scope="all",
+        )
+
+
+def test_query_plan_rejects_indicator_scope_all_with_country_scope_not_named():
+    """ADR 28 — "dá-me tudo sobre todos" (ADR 18 decisão 1) não tem
+    resposta razoável; o routing do grafo já trava isto mais cedo, este
+    validador é defesa em profundidade."""
+    with pytest.raises(ValidationError):
+        QueryPlan(indicators=[], countries=[], indicator_scope="all", country_scope="all")
+
+
+def test_indicator_survey_bundle_shape():
+    bundle = IndicatorSurveyBundle(
+        country_code="PRT",
+        values={"EN.ATM.CO2E.PC": 4.2, "SI.POV.GINI": None},
+        coverage_ratio=0.5,
+        cache_hit=False,
+    )
+    assert bundle.values["SI.POV.GINI"] is None
+    assert bundle.coverage_ratio == 0.5
 
 
 def test_resolved_entity_rejects_invalid_resolution_method():

@@ -35,6 +35,7 @@ def _base_state(question: str, **overrides) -> dict:
         ),
         "question_type": "lookup",
         "country_scope": "named",
+        "indicator_scope": "named",
         "region_code": None,
         "region_exclusion_hint": None,
         "query_plan": None,
@@ -43,6 +44,7 @@ def _base_state(question: str, **overrides) -> dict:
         "compatibility_check": None,
         "raw_data": None,
         "population_data": None,
+        "indicator_survey": None,
         "analysis_result": None,
         "context": None,
         "reranked_context": None,
@@ -149,6 +151,24 @@ async def test_run_classifies_off_topic(mock_llm):
     )
 
     assert result["question_type"] == "off_topic"
+
+
+@pytest.mark.asyncio
+async def test_run_propagates_indicator_scope_all(mock_llm):
+    """ADR 28 — indicator_scope="all" (direção inversa do ADR 24) tem de
+    chegar ao state tal como country_scope já chega, para Query Planning
+    saber saltar a resolução de indicador."""
+    decision = SupervisorDecision(
+        question_type="derived_analysis",
+        indicator_scope="all",
+        reason="Pergunta pelo catálogo inteiro, sem indicador nomeado.",
+    )
+    mock_llm.set_response(decision)
+    with patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_loaded_prompt())):
+        result = await supervisor.run(_base_state("Quantos indicadores há para Portugal?"))
+
+    assert result["indicator_scope"] == "all"
+    assert result["country_scope"] == "named"
 
 
 @pytest.mark.asyncio

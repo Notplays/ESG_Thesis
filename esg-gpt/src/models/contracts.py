@@ -90,18 +90,27 @@ class QueryPlan(BaseModel):
     maior X", "média da UE exceto Espanha"). countries fica vazio quando
     country_scope != "named"; region_code referencia scripts/regions.json
     (ADR 20), region_exclusions são ResolvedEntity porque passam pela
-    MESMA cascata de país já existente, não texto cru. indicator_scope
-    fica de fora nesta ronda (ADR 18 ponto 2b, direção inversa, âmbito
-    próprio, ainda por implementar)."""
+    MESMA cascata de país já existente, não texto cru.
 
-    indicators: list[ResolvedEntity] = Field(min_length=1)
+    ADR 28 (docs/decisions.md): indicator_scope implementa a direção
+    inversa do ADR 18 ponto 2b — "quantos indicadores há para Portugal".
+    Só "named"/"all" (sem equivalente a "region" — não há agrupamento de
+    indicadores). A combinação indicator_scope="all" com country_scope!=
+    "named" (ADR 18 decisão 1: "dá-me tudo sobre todos", sem resposta
+    razoável) nunca chega a este validador — é travada mais cedo, no
+    routing do grafo (graph.py, _route_after_supervisor), antes de
+    Query Planning sequer correr; o validador continua a rejeitá-la aqui
+    como defesa em profundidade."""
+
+    indicators: list[ResolvedEntity] = Field(default_factory=list)
     countries: list[ResolvedEntity] = Field(default_factory=list)
     country_scope: Literal["named", "all", "region"] = "named"
+    indicator_scope: Literal["named", "all"] = "named"
     region_code: str | None = None
     region_exclusions: list[ResolvedEntity] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def _country_scope_consistent(self) -> "QueryPlan":
+    def _scope_consistent(self) -> "QueryPlan":
         if self.country_scope == "named" and not self.countries:
             raise ValueError("country_scope='named' requires at least one resolved country")
         if self.country_scope != "named" and self.countries:
@@ -110,6 +119,12 @@ class QueryPlan(BaseModel):
             raise ValueError("country_scope='region' requires region_code")
         if self.country_scope != "region" and (self.region_code or self.region_exclusions):
             raise ValueError("region_code/region_exclusions only apply to country_scope='region'")
+        if self.indicator_scope == "named" and not self.indicators:
+            raise ValueError("indicator_scope='named' requires at least one resolved indicator")
+        if self.indicator_scope != "named" and self.indicators:
+            raise ValueError(f"indicator_scope={self.indicator_scope!r} must not set indicators")
+        if self.indicator_scope == "all" and self.country_scope != "named":
+            raise ValueError("indicator_scope='all' requires country_scope='named' (ADR 28)")
         return self
 
 
@@ -139,9 +154,11 @@ class SupervisorDecision(BaseModel):
     # region_code/region_exclusion_hint são a extensão do ADR 24 (âmbito
     # populacional, ADR 18/20) — region_exclusion_hint é o texto CRU de
     # uma exclusão mencionada (ex. "Espanha"), resolvido depois pela MESMA
-    # cascata de país do Query Planning, não aqui.
+    # cascata de país do Query Planning, não aqui. indicator_scope é a
+    # extensão do ADR 28 (direção inversa, ADR 18 ponto 2b).
     question_type: Literal["lookup", "derived_analysis", "interpretive", "off_topic"]
     country_scope: Literal["named", "all", "region"] = "named"
+    indicator_scope: Literal["named", "all"] = "named"
     region_code: str | None = None
     region_exclusion_hint: str | None = None
     reason: str
@@ -182,6 +199,25 @@ class PopulationDataBundle(BaseModel):
     indicator_code: str
     values: dict[str, float | None]  # {"BRA": 4.2, "PRT": None, ...} country_code -> valor
     year: int
+    coverage_ratio: float = Field(ge=0.0, le=1.0)
+    cache_hit: bool
+
+
+class IndicatorSurveyBundle(BaseModel):
+    """1 país, muitos indicadores — "quantos indicadores há para X"/"que
+    indicadores tem X" (ADR 18 ponto 4/2b, ADR 28). Direção inversa de
+    PopulationDataBundle, mas SEM "ano comum" a impor — cada indicador é
+    julgado pela SUA PRÓPRIA série temporal, nunca comparado a outro (ADR
+    18 decisão 6, nenhuma comparação entre indicadores), por isso values
+    guarda o valor MAIS RECENTE disponível de cada indicador do catálogo,
+    não um ano fixo partilhado. cache_hit só é True se TODAS as chamadas
+    por-indicador vieram de cache — ao contrário de PopulationDataBundle
+    (1 chamada só), aqui é sempre uma mistura na prática após o primeiro
+    pedido para um país (ver src/tools/worldbank.py, sem atalho bulk
+    equivalente a country=all para esta direção)."""
+
+    country_code: str
+    values: dict[str, float | None]  # {"EN.ATM.CO2E.PC": 4.2, ...} indicator_code -> valor recente
     coverage_ratio: float = Field(ge=0.0, le=1.0)
     cache_hit: bool
 

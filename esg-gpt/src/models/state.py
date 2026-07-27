@@ -11,6 +11,7 @@ from src.models.contracts import (
     ClarificationRequest,
     CompatibilityCheck,
     GuardrailsReport,
+    IndicatorSurveyBundle,
     LineageEntry,
     PopulationDataBundle,
     QueryPlan,
@@ -40,8 +41,10 @@ class ESGQueryState(TypedDict):
     # ADR 24 — âmbito populacional (ADR 18/20): decidido no Supervisor
     # (LLM), consumido por Query Planning para montar o QueryPlan.
     # region_exclusion_hint é texto CRU (ex. "Espanha"), resolvido pela
-    # cascata de país já existente, não aqui.
+    # cascata de país já existente, não aqui. indicator_scope (ADR 28) é
+    # a direção inversa (ADR 18 ponto 2b) — mesma origem/consumidor.
     country_scope: Literal["named", "all", "region"]
+    indicator_scope: Literal["named", "all"]
     region_code: str | None
     region_exclusion_hint: str | None
     query_plan: QueryPlan | None
@@ -57,6 +60,10 @@ class ESGQueryState(TypedDict):
     # RawDataBundle é 1 indicador+1 país por vários anos, isto é 1
     # indicador+1 ano por vários países). Nunca ambos preenchidos.
     population_data: PopulationDataBundle | None
+    # ADR 28 — indicator_scope="all" (direção inversa do ADR 24, ADR 18
+    # ponto 2b): 1 país, muitos indicadores. Nunca preenchido junto com
+    # raw_data/population_data (só uma das três formas por pergunta).
+    indicator_survey: IndicatorSurveyBundle | None
     analysis_result: AnalysisResult | None
     context: list[RetrievedChunk] | None
     reranked_context: list[RankedChunk] | None

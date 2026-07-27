@@ -697,8 +697,8 @@ A decidir, quando se entrar em Structured Retrieval/Fase 3, se este ADR
 vira um item explícito do IMPLEMENTATION_PLAN.md ou fica como limitação
 conhecida e não implementada da tese.
 
-## ADR 18 — Design do âmbito populacional (ambas as direções): decisões, ainda sem implementação
-**Data:** 2026-07-22
+## ADR 18 — Design do âmbito populacional (ambas as direções): decisões, ambas implementadas
+**Data:** 2026-07-22 (desenho); implementação: ADR 24 (direção a, 2026-07-22/23) e ADR 28 (direção b, 2026-07-27)
 **Contexto:** ADR 17 documentou o gap (achado + testado ao vivo) mas não
 decidiu o desenho. Decisão explícita do utilizador: alargar o âmbito para
 resolver a "parte funda", nas DUAS direções — (a) indicador dado, país
@@ -706,8 +706,10 @@ não nomeado ("qual o país com maior X", já coberto pelo ADR 17) e (b)
 país dado, indicador não nomeado ("quantos indicadores há para Portugal",
 "que indicador tem o Brasil pior desempenho") — "quero que o user tenha a
 maior liberdade de perguntar coisas sobre o ESG". Este ADR fixa o desenho;
-a implementação fica explicitamente para uma ronda futura, parando em
-Structured Retrieval (sem tocar no agente de Análise/sandbox, Fase 3).
+a implementação ficou para rondas futuras, parando em Structured
+Retrieval (sem tocar no agente de Análise/sandbox, Fase 3) — direção (a)
+implementada no ADR 24, direção (b) no ADR 28; ambas pararam onde este
+ADR previu, o agente de Análise continua sem existir.
 
 **Decisões tomadas (por esta ordem, ao longo da conversa):**
 
@@ -1133,8 +1135,8 @@ testes só-mockados nunca veriam.
 (ADR 18 ponto 2a) — perguntas sem país nomeado ("quantos países", "qual
 o país com maior X") e perguntas sobre um grupo/região como um todo
 ("média da UE", "média da UE exceto Espanha"). `indicator_scope`
-continua sempre "named" (ADR 18 ponto 2b, direção inversa, ainda não
-implementada — independente desta).
+continua sempre "named" (ADR 18 ponto 2b, direção inversa, independente
+desta — implementada depois no ADR 28).
 
 **Contratos:**
 - `SupervisorDecision` ganhou `country_scope: Literal["named","all",
@@ -1549,3 +1551,126 @@ para começar, só de decisão de avançar.
 **Secções da proposta afetadas:** nenhuma — descoberta de uma fonte de
 dados adicional para o corpus da Fase 4 (§5.7), não prevista
 explicitamente na proposta original.
+
+## ADR 28 — Âmbito populacional, direção inversa implementada (ADR 18/20, 2b): indicator_scope="all"
+**Data:** 2026-07-27
+**Decisão:** implementada a segunda sub-frente do âmbito populacional
+(ADR 18 ponto 2b) — perguntas sem indicador nomeado, sobre um país
+específico ("quantos indicadores há para Portugal", "que dados ESG tem o
+Brasil"). Direção inversa e independente do ADR 24 (`country_scope`,
+2a) — `indicator_scope` continua "named" por omissão em todo o resto.
+
+**Contratos:**
+- `SupervisorDecision`/`QueryPlan` ganharam `indicator_scope:
+  Literal["named","all"]` — só duas opções (sem equivalente a "region",
+  não há agrupamento de indicadores). `QueryPlan.indicators` deixou de
+  exigir `min_length=1` (`default_factory=list`, mesma mudança que
+  `countries` já tinha sofrido no ADR 24); o `model_validator` ganhou
+  simetria completa: `named` sem indicadores rejeitado, `all` com
+  indicadores rejeitado, e uma regra nova — `indicator_scope="all"` exige
+  `country_scope="named"` (ver "combinação inválida" abaixo).
+- `IndicatorSurveyBundle` novo (1 país, todo o catálogo) — contrato à
+  parte de `PopulationDataBundle`, mas com uma diferença estrutural
+  importante: **sem "ano comum"**. `PopulationDataBundle` alinha vários
+  países ao MESMO indicador ao MESMO ano (ADR 18 decisão 2, nunca
+  comparar anos diferentes silenciosamente); aqui não há essa
+  necessidade — cada indicador do catálogo é reportado pela SUA PRÓPRIA
+  série temporal, nunca comparado a outro (ADR 18 decisão 6, nenhuma
+  comparação entre indicadores continua a valer), por isso `values`
+  guarda o valor MAIS RECENTE de cada indicador, não um ano fixo
+  partilhado. `cache_hit` também tem semântica diferente: só `True` se
+  TODAS as chamadas por-indicador vieram de cache (nunca uma única
+  chamada, ao contrário de `PopulationDataBundle`).
+- `ESGQueryState` ganhou `indicator_scope` (Supervisor → Query Planning)
+  e `indicator_survey` (paralelo a `raw_data`/`population_data` — as três
+  formas nunca coexistem na mesma execução).
+
+**Combinação inválida travada no routing do grafo, não com
+`ClarificationRequest`/`interrupt()`:** `country_scope!="named"`
+(`all`/`region`) junto com `indicator_scope="all"` ("dá-me tudo sobre
+todos") não tem resposta razoável (ADR 18 decisão 1). Cheguei a
+considerar usar o tipo `topic_broad` de `ClarificationRequest` (existe no
+contrato desde a Fase 2, nunca disparado por nenhum agente) para isto,
+mas percebi que não há nada para RETOMAR — não é uma pergunta ao
+utilizador, é uma paragem definitiva, exatamente como `off_topic` já é
+no Supervisor. E `off_topic` nem tem hoje um canal para explicar ao
+utilizador porquê (`reason` só é logado, nunca chega ao state) — criar
+um mecanismo de clarificação novo só para "topic_broad" explicar-se
+melhor seria construir infraestrutura de UX antes do agente que a usa
+(Report, Fase 5/6) existir. Decisão: `_route_after_supervisor` em
+`graph.py` trava isto ANTES de Query Planning correr, mesma lógica de
+"parar cedo" que `off_topic` já usa — `topic_broad` fica reaberto para
+quando o Report existir e houver um consumidor real para a distinção.
+`QueryPlan.model_validator` continua a rejeitar a combinação como defesa
+em profundidade, mas nunca deveria ser alcançado por este caminho.
+
+**`src/tools/worldbank.py` — sem atalho bulk, fan-out PARALELO
+deliberado:** ao contrário do ADR 24 (`country=all` numa só chamada),
+não há equivalente para "todos os indicadores de 1 país" — a API do
+World Bank é por-indicador. `list_catalog_codes()` novo (lê
+`indicator_catalog`); `structured_retrieval._fetch_survey` dispara as
+~82 chamadas via `asyncio.gather` em vez do padrão sequencial já usado
+em `_fetch_all` (produto cartesiano indicador×país, ADR 22) — decisão
+explícita, pedida pelo utilizador depois de eu ter proposto inicialmente
+ficar sequencial: à medida que o catálogo crescer para ~190 (ADR 26,
+frentes 2/3), sequencial somaria dezenas de segundos por pedido; paralelo
+reduz o tempo de parede ao da chamada mais lenta, não à soma de todas.
+Cada chamada individual continua a passar pelo cache de 2 camadas já
+existente (`get_cached_or_fetch`), por isso repetir o mesmo país é rápido
+da 2ª vez em diante mesmo sem otimizar mais nada.
+
+**Filtro por tópico (`IndicatorCatalog.topics`) considerado e adiado —
+não implementado nesta ronda.** A ADR 18 (decisão 5) já tinha previsto
+isto como mitigação ao custo do fan-out; o utilizador perguntou
+diretamente se não valia a pena adiantar, já a pensar no catálogo a
+~190. Recusei por dois motivos concretos, não por preguiça: (1) o campo
+`topics` está documentado como incompleto na fonte (ADR 18 decisão 5,
+"vazio para vários indicadores") — nunca auditado ao vivo quais valores
+reais o World Bank usa nem que fração do catálogo tem o campo
+preenchido; filtrar por ele agora arriscaria excluir indicadores sem
+tópico atribuído SILENCIOSAMENTE, violando o mesmo invariante que o
+resto do projeto respeita ("dados em falta nunca inferidos/omitidos sem
+aviso"). (2) o problema real aos ~190 é LATÊNCIA, não correção — resolvido
+pela paralelização acima sem depender de dados incompletos. Fica
+documentado como melhoria futura, a fazer só depois de auditar `topics`
+ao vivo.
+
+**Prompt do Supervisor (v1.3.1 → v1.4.0)** — nova secção `indicator_scope`
+(named/all), com instrução explícita para NÃO tentar resolver "que
+indicador tem o Brasil pior desempenho" (comparação entre indicadores,
+nunca feita) — classificar como `indicator_scope="all"` na mesma e deixar
+um passo a jusante rejeitar, exatamente como já acontece para combinações
+inválidas de indicadores em `lookup` (ADR 14). Também instruído
+explicitamente a classificar `country_scope`/`indicator_scope` de forma
+independente mesmo quando a combinação resultante é inválida (não forçar
+nenhum campo para "named" só para evitar a combinação) — é o routing do
+grafo que decide o que fazer com isso, não o próprio LLM.
+
+Validado ao vivo, 10/10, incluindo os dois casos mais arriscados:
+"What indicator does Brazil perform worst on?" → `indicator_scope="all"`
+(não tenta responder, não recusa como off_topic) e "How many indicators
+exist across all countries?" → `country_scope="all"` E
+`indicator_scope="all"` simultâneos (o modelo não forçou nenhum campo
+para evitar a combinação, como instruído). Testado também ao vivo, fora
+do conjunto original de 10, com a frase literal do utilizador "Europe,
+except Spain" aplicada às duas direções — confirma que o mecanismo de
+exclusão de região do ADR 24 continua intacto com o prompt novo, E que a
+combinação `country_scope="region"` + `indicator_scope="all"` ("quantos
+indicadores há na Europa, exceto Espanha") é detetada corretamente pelo
+LLM e travada, sem crash, no routing do grafo.
+
+**Testado ao vivo, ponta-a-ponta, sem gastar quota Groq desnecessária:**
+o teste de integração do `structured_retrieval.py` isolado ("quantos
+indicadores há para Portugal") corre contra a API real do World Bank +
+Postgres + Redis, sem LLM nenhum — confirma o fan-out paralelo e a
+escolha do valor mais recente por indicador contra dados reais
+(coverage_ratio > 0.5 para Portugal, catálogo real de 82). Só o teste de
+ponta-a-ponta pelo grafo completo (Supervisor incluído) precisou de
+Groq — gravado numa cassete (ADR 25), corre 1 vez só a partir daqui.
+
+**167 testes unitários (13 novos) + 21 de integração (2 novos: sondagem
+por país isolada sem LLM, ponta-a-ponta pelo grafo com LLM) a passar.**
+
+**Secções da proposta afetadas:** as mesmas do ADR 24 (§6.1 Supervisor,
+§6.2 Query Planning, §6.3 Structured Retrieval) — extensão de âmbito
+registada nos ADR 17/18/20, agora com as DUAS direções implementadas.

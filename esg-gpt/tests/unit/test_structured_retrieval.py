@@ -35,6 +35,7 @@ def _base_state(plan: QueryPlan, **overrides) -> dict:
         ),
         "question_type": "lookup",
         "country_scope": "named",
+        "indicator_scope": "named",
         "region_code": None,
         "region_exclusion_hint": None,
         "query_plan": plan,
@@ -43,6 +44,7 @@ def _base_state(plan: QueryPlan, **overrides) -> dict:
         "compatibility_check": None,
         "raw_data": None,
         "population_data": None,
+        "indicator_survey": None,
         "analysis_result": None,
         "context": None,
         "reranked_context": None,
@@ -260,6 +262,113 @@ async def test_run_population_zero_coverage_is_immediate_no_clarification():
     with patch(
         "src.tools.worldbank.get_cached_or_fetch_bulk",
         AsyncMock(return_value=({}, 2024, 0.0, False)),
+    ):
+        result = await structured_retrieval.run(_base_state(plan))
+
+    assert result["fallback_level"] == "no_answer"
+    assert result["awaiting_clarification"] is False
+    assert result["clarification"] is None
+
+
+# --- ADR 28: indicator_scope="all" (sondagem por país, direção inversa do ADR 24) ---
+
+
+def _plan_survey(country_code: str) -> QueryPlan:
+    country = ResolvedEntity(code=country_code, resolution_method="exact", score=1.0, margin=1.0)
+    return QueryPlan(indicators=[], countries=[country], indicator_scope="all")
+
+
+def _cached_survey(
+    indicator_code: str, country_code: str, values: dict[str, float | None], *, cache_hit: bool
+) -> CachedWorldBankData:
+    non_null_years = [y for y, v in values.items() if v is not None]
+    return {
+        "indicator_code": indicator_code,
+        "country_code": country_code,
+        "values": values,
+        "coverage_ratio": (len(non_null_years) / len(values)) if values else 0.0,
+        "first_year": min((int(y) for y in non_null_years), default=None),
+        "last_year": max((int(y) for y in non_null_years), default=None),
+        "cache_hit": cache_hit,
+        "data_snapshot_id": f"snap-{indicator_code}-{country_code}",
+    }
+
+
+@pytest.mark.asyncio
+async def test_run_indicator_survey_picks_latest_value_per_indicator():
+    plan = _plan_survey("PRT")
+
+    async def fetch(indicator_code, country_code):
+        return _cached_survey(
+            indicator_code, country_code, {"2020": 1.0, "2021": 2.0}, cache_hit=False
+        )
+
+    with (
+        patch("src.tools.worldbank.list_catalog_codes", AsyncMock(return_value=["IND.A", "IND.B"])),
+        patch("src.tools.worldbank.get_cached_or_fetch", AsyncMock(side_effect=fetch)),
+    ):
+        result = await structured_retrieval.run(_base_state(plan))
+
+    survey = result["indicator_survey"]
+    assert survey.country_code == "PRT"
+    assert survey.values == {"IND.A": 2.0, "IND.B": 2.0}  # ano mais recente (2021), não o 1º
+    assert survey.coverage_ratio == 1.0
+    assert survey.cache_hit is False
+    assert result["fallback_level"] == "none"
+    assert result["raw_data"] is None
+    assert result["population_data"] is None
+
+
+@pytest.mark.asyncio
+async def test_run_indicator_survey_cache_hit_true_only_if_all_hit():
+    plan = _plan_survey("PRT")
+
+    async def fetch(indicator_code, country_code):
+        return _cached_survey(
+            indicator_code, country_code, {"2021": 1.0}, cache_hit=(indicator_code == "IND.A")
+        )
+
+    with (
+        patch("src.tools.worldbank.list_catalog_codes", AsyncMock(return_value=["IND.A", "IND.B"])),
+        patch("src.tools.worldbank.get_cached_or_fetch", AsyncMock(side_effect=fetch)),
+    ):
+        result = await structured_retrieval.run(_base_state(plan))
+
+    assert result["indicator_survey"].cache_hit is False  # IND.B não veio de cache
+
+
+@pytest.mark.asyncio
+async def test_run_indicator_survey_low_coverage_triggers_clarification():
+    plan = _plan_survey("TUV")
+
+    async def fetch(indicator_code, country_code):
+        values = {"2021": 1.0} if indicator_code == "IND.A" else {"2021": None}
+        return _cached_survey(indicator_code, country_code, values, cache_hit=False)
+
+    with (
+        patch(
+            "src.tools.worldbank.list_catalog_codes",
+            AsyncMock(return_value=["IND.A", "IND.B", "IND.C", "IND.D"]),
+        ),
+        patch("src.tools.worldbank.get_cached_or_fetch", AsyncMock(side_effect=fetch)),
+    ):
+        result = await structured_retrieval.run(_base_state(plan))
+
+    assert result["awaiting_clarification"] is True
+    assert result["clarification"].type == "low_coverage"
+    assert {opt.value for opt in result["clarification"].options} == {"proceed", "refine"}
+
+
+@pytest.mark.asyncio
+async def test_run_indicator_survey_zero_coverage_is_immediate_no_clarification():
+    plan = _plan_survey("ATA")
+
+    async def fetch(indicator_code, country_code):
+        return _cached_survey(indicator_code, country_code, {"2021": None}, cache_hit=False)
+
+    with (
+        patch("src.tools.worldbank.list_catalog_codes", AsyncMock(return_value=["IND.A"])),
+        patch("src.tools.worldbank.get_cached_or_fetch", AsyncMock(side_effect=fetch)),
     ):
         result = await structured_retrieval.run(_base_state(plan))
 

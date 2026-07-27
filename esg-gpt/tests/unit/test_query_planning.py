@@ -38,6 +38,7 @@ def _base_state(question: str, **overrides) -> dict:
         ),
         "question_type": "lookup",
         "country_scope": "named",
+        "indicator_scope": "named",
         "region_code": None,
         "region_exclusion_hint": None,
         "query_plan": None,
@@ -46,6 +47,7 @@ def _base_state(question: str, **overrides) -> dict:
         "compatibility_check": None,
         "raw_data": None,
         "population_data": None,
+        "indicator_survey": None,
         "analysis_result": None,
         "context": None,
         "reranked_context": None,
@@ -195,6 +197,31 @@ async def test_run_offers_country_clarification_when_indicator_confident_but_cou
     assert result["awaiting_clarification"] is True
     assert result["clarification"].type == "country_ambiguous"
     assert {opt.value for opt in result["clarification"].options} == {"COD", "COG"}
+
+
+# --- ADR 28: indicator_scope="all" (direção inversa do ADR 24) ---
+
+
+@pytest.mark.asyncio
+async def test_run_with_indicator_scope_all_skips_indicator_resolution():
+    country_mentions = [[ScoredMatch(code="PRT", name="Portugal", score=1.0, method="exact")]]
+
+    with (
+        patch("src.tools.resolution.resolve_indicator_mentions") as mock_indicator,
+        patch("src.tools.resolution.resolve_country_mentions", return_value=country_mentions),
+    ):
+        result = await query_planning.run(
+            _base_state("Quantos indicadores há para Portugal?", indicator_scope="all")
+        )
+
+    mock_indicator.assert_not_called()  # sem indicador nomeado, nada a resolver
+    assert result["awaiting_clarification"] is False
+    plan = result["query_plan"]
+    assert plan.indicator_scope == "all"
+    assert plan.indicators == []
+    assert plan.countries == [
+        ResolvedEntity(code="PRT", resolution_method="exact", score=1.0, margin=1.0)
+    ]
 
 
 # --- ADR 12: múltiplas entidades por pergunta ---

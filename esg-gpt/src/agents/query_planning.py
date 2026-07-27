@@ -34,6 +34,14 @@ e/ou país, uma ou várias de cada) é resolvido por interrupts sequenciais
 dentro da mesma execução de `clarify` — seguro porque o LangGraph faz
 replay do resume já dado a cada índice de chamada, sem repetir a
 interação com o utilizador.
+
+ADR 28 (docs/decisions.md) — indicator_scope="all" (direção inversa do
+ADR 24, ADR 18 ponto 2b): salta a resolução de indicador inteiramente
+(nunca há menção nenhuma a resolver) — só a dimensão país continua a
+passar pela cascata normal. A combinação indicator_scope="all" com
+country_scope!="named" é travada mais cedo, em graph.py, antes deste
+agente sequer correr — o model_validator de QueryPlan continua a
+rejeitá-la como defesa em profundidade, mas nunca deveria chegar aqui.
 """
 
 import logging
@@ -138,12 +146,17 @@ def _country_plan_kwargs(
 async def run(state: ESGQueryState) -> ESGQueryState:
     question = state["rewritten"].standalone_question
     country_scope = state["country_scope"]
+    indicator_scope = state["indicator_scope"]
 
-    indicator_mentions = await _indicator_mentions(question)
-    for mention in indicator_mentions:
-        if not _indicator_is_confident(mention):
-            clarification = _clarification_for("indicator_ambiguous", mention, state["trace_id"])
-            return {**state, "clarification": clarification, "awaiting_clarification": True}
+    indicator_mentions: list[list[resolution.ScoredMatch]] = []
+    if indicator_scope == "named":
+        indicator_mentions = await _indicator_mentions(question)
+        for mention in indicator_mentions:
+            if not _indicator_is_confident(mention):
+                clarification = _clarification_for(
+                    "indicator_ambiguous", mention, state["trace_id"]
+                )
+                return {**state, "clarification": clarification, "awaiting_clarification": True}
 
     countries: list[ResolvedEntity] = []
     exclusions: list[ResolvedEntity] = []
@@ -168,6 +181,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     plan = QueryPlan(
         indicators=[_to_resolved_entity(m) for m in indicator_mentions],
         countries=countries,
+        indicator_scope=indicator_scope,
         **_country_plan_kwargs(country_scope, state["region_code"], exclusions),
     )
     return {
@@ -224,11 +238,14 @@ async def clarify(state: ESGQueryState) -> ESGQueryState:
     question = state["rewritten"].standalone_question
     trace_id, thread_id = state["trace_id"], state["thread_id"]
     country_scope = state["country_scope"]
+    indicator_scope = state["indicator_scope"]
 
-    indicator_mentions = await _indicator_mentions(question)
-    resolved_indicators = await _resolve_all_mentions(
-        "indicator_ambiguous", indicator_mentions, trace_id, thread_id
-    )
+    resolved_indicators: list[ResolvedEntity] = []
+    if indicator_scope == "named":
+        indicator_mentions = await _indicator_mentions(question)
+        resolved_indicators = await _resolve_all_mentions(
+            "indicator_ambiguous", indicator_mentions, trace_id, thread_id
+        )
 
     resolved_countries: list[ResolvedEntity] = []
     resolved_exclusions: list[ResolvedEntity] = []
@@ -249,6 +266,7 @@ async def clarify(state: ESGQueryState) -> ESGQueryState:
     plan = QueryPlan(
         indicators=resolved_indicators,
         countries=resolved_countries,
+        indicator_scope=indicator_scope,
         **_country_plan_kwargs(country_scope, state["region_code"], resolved_exclusions),
     )
     return {

@@ -325,6 +325,19 @@ async def get_cached_or_fetch_bulk(
     return values, year, coverage_ratio, False
 
 
+async def list_catalog_codes() -> list[str]:
+    """Todos os códigos do indicator_catalog — usado pela sondagem por
+    país (ADR 28, indicator_scope="all", ADR 18 ponto 2b). Sem atalho
+    tipo country=all para esta direção (a API do World Bank é por-
+    indicador); percorrer o catálogo inteiro (~82 chamadas, cacheadas
+    depois) é o preço aceite nesta ronda — filtro por tópico ficou
+    documentado como melhoria futura, não implementado agora."""
+    session_factory = get_session_factory()
+    async with session_factory() as session:
+        rows = (await session.scalars(select(IndicatorCatalog.indicator_code))).all()
+    return list(rows)
+
+
 async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:
     """Puxa metadados de /v2/indicator/{code} (nome, unidade, source_note,
     topics) e faz upsert em indicator_catalog. A lista de códigos em si (os
