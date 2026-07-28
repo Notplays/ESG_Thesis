@@ -1,4 +1,4 @@
-.PHONY: dev test test-integration evals lint check-env ingest migrate
+.PHONY: dev test test-integration evals lint check-env ingest migrate sandbox-image
 
 dev:
 	# --host 0.0.0.0: o container do OpenWebUI precisa de alcançar isto via
@@ -27,3 +27,8 @@ migrate:
 
 ingest:
 	uv run --env-file .env python -m src.ingestion.run
+
+sandbox-image:
+	# src/tools/sandbox.py assume esg-gpt-sandbox:latest já construída
+	# localmente — --network none no run() impede fazer isto em runtime.
+	docker build -t esg-gpt-sandbox deploy/sandbox

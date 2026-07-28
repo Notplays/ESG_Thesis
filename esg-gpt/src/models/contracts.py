@@ -258,9 +258,15 @@ class RegionMembershipBundle(BaseModel):
 
 
 class AnalysisResult(BaseModel):
-    """Sandbox execution result. §5.13, §6.4."""
+    """Sandbox execution result. §5.13, §6.4. `output` is None whenever
+    `error` is set — mutually exclusive, never both populated. `code` is
+    echoed back (not just held by the caller) so the audit log entry
+    (analysis.py, Fase 3.2) can be built from this object alone."""
 
-    # TODO: output, code, stdout, error
+    code: str
+    output: float | int | str | dict | list | None
+    stdout: str
+    error: str | None
 
 
 class RetrievedChunk(BaseModel):
