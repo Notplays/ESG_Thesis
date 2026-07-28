@@ -2340,3 +2340,88 @@ forma (o problema real já tinha acontecido a 118, sozinho).
 **Secções da proposta afetadas:** nenhuma — reverte uma extensão de
 âmbito que nunca chegou a ser implementada, não uma mudança de
 comportamento observável.
+
+## ADR 38 — Baseline "Arquitetura Empresarial" (ReAct/function-calling) para H1
+**Data:** 2026-07-28
+**Contexto:** a comparação planeada para H1 era binária — ESG-GPT (grafo
+estruturado, Verifier determinístico separado) vs. LLM isolado (sem
+tools, sem retrieval). Esta comparação é vulnerável a uma crítica óbvia:
+o ganho observado pode vir genericamente de "ter tools/retrieval", não
+especificamente da verificação determinística — a contribuição real da
+tese. §7.4 da proposta já nomeava um segundo baseline, "single-call sem
+planeamento/verificação", mas nunca o operacionalizava — este ADR é
+essa especificação, não uma frente nova.
+
+**Decisão: 3º baseline, "arquitetura empresarial"** — um único LLM em
+loop ReAct/function-calling, com as MESMAS tools determinísticas de
+retrieval já existentes (Structured Retrieval, resolução de país/região),
+mas SEM Contextualizer/Supervisor/Query Planning/Verifier como módulos
+separados — a "contextualização"/"planeamento"/"verificação" (quando
+existe) acontecem implicitamente no raciocínio do próprio modelo. É o
+padrão real de mercado (LangChain/LlamaIndex agents, Semantic Kernel, a
+maioria dos "RAG chatbots" de produto), não um strawman inventado.
+
+**Escada de comparação resultante:**
+1. LLM isolado (sem tools) — chão/baseline mínima.
+2. Arquitetura empresarial (LLM + tools + loop autónomo, sem separação
+   estrutural) — isola o ganho de TER tools/retrieval.
+3. ESG-GPT (grafo estruturado, Verifier explícito) — isola o ganho
+   ESPECÍFICO da separação estrutural e verificação determinística
+   (1→2 mede uma coisa, 2→3 mede outra; sem o (2), as duas ficam
+   confundidas na mesma medição).
+
+**Âmbito reduzido face à sugestão original, decisão minha — 3 ajustes,
+todos por razões concretas:**
+1. **`search_documents` fora desta ronda.** Depende de Context RAG
+   (Fase 4), que não existe ainda. H1 é sobre exatidão NUMÉRICA (lookup/
+   derived_analysis), não fundamentação interpretativa (isso é H2/H3) —
+   o baseline empresarial fica com só `search_indicator`, `search_
+   country`, `get_value`, `list_region_members`, buildable já, sem
+   esperar pela Fase 4.
+2. **`src/tools/llm.py` precisa de extensão real, não só wrapping.** A
+   `complete()` atual é output estruturado de UMA chamada (schema JSON
+   injetado no prompt) — não tem loop multi-turn de tool-call/observe.
+   Construir o baseline empresarial exige acrescentar suporte nativo a
+   `tools=`/`tool_calls` (function-calling OpenAI-compatível) e o loop
+   ReAct em si — é peça de trabalho própria, não incluída de graça no
+   "1-2 dias" da sugestão original.
+3. **Provider e custo explícitos.** Por convenção já em vigor (todos os
+   resultados H1–H4 vêm de `gpt-5-mini`/Foundry, nunca Groq — CLAUDE.md),
+   as corridas REPORTADAS deste baseline são pagas em créditos Foundry,
+   a orçar contra a margem já prevista (~50–60€). As 10 repetições por
+   pergunta (para capturar variância de sequência de tool-calls — ver
+   achado abaixo) ficam limitadas a um SUBCONJUNTO do golden dataset
+   (10–15 perguntas, não as 30–50 inteiras) para não estourar o
+   orçamento com uma medição que só precisa demonstrar variância, não
+   cobrir o dataset todo.
+
+**Evidência empírica já recolhida, motivou o desenho de "correr 10x por
+pergunta"**: a MESMA bateria de 10 perguntas de classificação
+(Supervisor, ADR 36), com o MESMO prompt, pontuou 9/10 numa corrida e
+8/10 noutra — não ruído de amostragem, um caso genuinamente diferente
+falhou em cada corrida (documentado no próprio ADR 36). É evidência
+direta e já observada de não-determinismo estrutural entre execuções
+idênticas — exatamente o que o baseline empresarial existe para medir
+formalmente, não só assumir.
+
+**Fora de âmbito**: interface, deployment robusto, tratamento de edge
+cases — é baseline experimental, não produto. Nenhuma verificação
+pós-hoc além do que o próprio LLM decidir fazer no seu raciocínio —
+intencional, representa a ausência real de camada de verificação que a
+arquitetura empresarial tipicamente tem.
+
+**Alternativas rejeitadas** (da sugestão original, aceites sem
+alteração): manter a comparação binária (deixa H1 vulnerável à crítica
+de "ganho genérico" acima); implementar com LangChain/framework externo
+(dependência e complexidade de integração desnecessárias — um loop
+ReAct mínimo e próprio é mais fácil de auditar para fins experimentais).
+
+**Nada disto implementado ainda** — decisão de desenho + especificação,
+mesma disciplina do ADR 18 (fixar o desenho primeiro, implementar
+depois). Depende de `src/tools/llm.py` ganhar suporte a function-calling
+nativo antes de poder começar.
+
+**Secções da proposta afetadas:** §7.4 (Baselines) — atualizado
+diretamente (exceção deliberada à convenção "proposta congelada",
+decisão do utilizador: isto é detalhe de metodologia de avaliação, não
+mudança de arquitetura).
