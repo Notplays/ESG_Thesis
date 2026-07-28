@@ -2263,6 +2263,23 @@ passar.**
 Supervisor, §6.2 Query Planning, §6.3 Structured Retrieval) — extensão
 de âmbito não prevista na proposta original.
 
+**Correção pós-validação (2026-07-28) — v1.5.0 → v1.5.1.** Re-correr a
+mesma bateria de 10 perguntas identificou um miss real e reprodutível,
+distinto do "falso miss" do off_topic: "What countries are low income?"
+resolvia `country_scope="all"` em vez de `"region"` (`region_code=None`)
+— ao contrário de "Which countries are **classified as** high income?",
+que já resolvia bem. A diferença é só de fraseado: sem "classified as",
+o modelo tratava "low income" como um qualificador solto sobre a
+população toda, não como o nome de um grupo específico. Corrigido com 1
+exemplo novo cobrindo exatamente essa frase mais direta ("what countries
+are X", sem "classified"), contrastando explicitamente com `"all"` no
+próprio exemplo. Nunca se edita um prompt já ativo (`src/agents/
+CLAUDE.md`) — nova versão, não patch em `v1.5.0.md`. Validado ao vivo:
+o caso que falhava resolve corretamente em v1.5.1 (`INCOME_LOW`
+correto); bateria completa não terminou — limite diário do Groq
+esgotado a meio (99853/100000), mesma limitação já documentada
+repetidamente nesta sessão (ADR 24/25).
+
 ## ADR 37 — ADR 26 frente 3 (Wealth Accounting) descoped: reverte a decisão de aceitar no âmbito
 **Data:** 2026-07-28
 **Decisão:** os 70 códigos `NW.*` (Wealth Accounting — Changing Wealth
