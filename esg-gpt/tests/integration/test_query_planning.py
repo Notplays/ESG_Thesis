@@ -49,6 +49,7 @@ def _base_state(thread_id: str, question: str, **overrides) -> ESGQueryState:
         "raw_data": None,
         "population_data": None,
         "indicator_survey": None,
+        "region_membership": None,
         "analysis_result": None,
         "context": None,
         "reranked_context": None,

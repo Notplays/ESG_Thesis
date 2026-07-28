@@ -43,6 +43,7 @@ def _base_state(thread_id: str, plan: QueryPlan) -> ESGQueryState:
         "raw_data": None,
         "population_data": None,
         "indicator_survey": None,
+        "region_membership": None,
         "analysis_result": None,
         "context": None,
         "reranked_context": None,
@@ -74,6 +75,16 @@ def _plan_survey(country_code: str) -> QueryPlan:
             ResolvedEntity(code=country_code, resolution_method="exact", score=1.0, margin=1.0)
         ],
         indicator_scope="all",
+    )
+
+
+def _plan_membership(region_code: str) -> QueryPlan:
+    return QueryPlan(
+        indicators=[],
+        countries=[],
+        indicator_scope="none",
+        country_scope="region",
+        region_code=region_code,
     )
 
 
@@ -190,5 +201,55 @@ async def test_indicator_survey_real_country_resolves_without_clarification():
         assert len(survey.values) > 50  # catálogo real (82 indicadores)
         assert survey.coverage_ratio > 0.5
         assert result["raw_data"] is None
+    finally:
+        await checkpointer.adelete_thread(thread_id)
+
+
+# --- ADR 36: indicator_scope="none" ("que países há na UE") ---
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_region_membership_real_eu_members_no_llm():
+    """regions.json/countries.json reais, sem LLM nem WB API — a EU tem
+    27 membros reais, PRT tem de estar lá."""
+    checkpointer = await get_checkpointer()
+    graph = _build_graph(checkpointer)
+    thread_id = f"test-sr-membership-{uuid.uuid4()}"
+    config = {"configurable": {"thread_id": thread_id}}
+
+    try:
+        plan = _plan_membership("EU")
+        result = await graph.ainvoke(_base_state(thread_id, plan), config=config)
+
+        assert "__interrupt__" not in result
+        bundle = result["region_membership"]
+        assert bundle.region_code == "EU"
+        assert bundle.count == 27
+        assert bundle.members["PRT"] == "Portugal"
+        assert result["fallback_level"] == "none"
+    finally:
+        await checkpointer.adelete_thread(thread_id)
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_region_membership_real_income_high_no_llm():
+    """Grupo de rendimento (ADR 36) — mesmo mecanismo dos blocos
+    políticos, dados reais confirmados ao vivo (86 membros)."""
+    checkpointer = await get_checkpointer()
+    graph = _build_graph(checkpointer)
+    thread_id = f"test-sr-membership-income-{uuid.uuid4()}"
+    config = {"configurable": {"thread_id": thread_id}}
+
+    try:
+        plan = _plan_membership("INCOME_HIGH")
+        result = await graph.ainvoke(_base_state(thread_id, plan), config=config)
+
+        assert "__interrupt__" not in result
+        bundle = result["region_membership"]
+        assert bundle.region_code == "INCOME_HIGH"
+        assert bundle.count == 86
+        assert bundle.members["PRT"] == "Portugal"
     finally:
         await checkpointer.adelete_thread(thread_id)

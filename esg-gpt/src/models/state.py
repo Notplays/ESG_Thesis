@@ -17,6 +17,7 @@ from src.models.contracts import (
     QueryPlan,
     RankedChunk,
     RawDataBundle,
+    RegionMembershipBundle,
     RetrievedChunk,
     RewrittenQuestion,
     Turn,
@@ -43,8 +44,10 @@ class ESGQueryState(TypedDict):
     # region_exclusion_hint é texto CRU (ex. "Espanha"), resolvido pela
     # cascata de país já existente, não aqui. indicator_scope (ADR 28) é
     # a direção inversa (ADR 18 ponto 2b) — mesma origem/consumidor.
+    # "none" (ADR 36) é uma 3ª extensão — pergunta sobre a composição de
+    # um grupo em si, nunca sobre um indicador.
     country_scope: Literal["named", "all", "region"]
-    indicator_scope: Literal["named", "all"]
+    indicator_scope: Literal["named", "all", "none"]
     region_code: str | None
     region_exclusion_hint: str | None
     query_plan: QueryPlan | None
@@ -64,6 +67,10 @@ class ESGQueryState(TypedDict):
     # ponto 2b): 1 país, muitos indicadores. Nunca preenchido junto com
     # raw_data/population_data (só uma das três formas por pergunta).
     indicator_survey: IndicatorSurveyBundle | None
+    # ADR 36 — indicator_scope="none": "que países há na UE", nenhum
+    # indicador envolvido. Nunca preenchido junto com raw_data/
+    # population_data/indicator_survey (só uma das quatro formas).
+    region_membership: RegionMembershipBundle | None
     analysis_result: AnalysisResult | None
     context: list[RetrievedChunk] | None
     reranked_context: list[RankedChunk] | None

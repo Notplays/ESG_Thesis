@@ -45,6 +45,7 @@ def _base_state(question: str, **overrides) -> dict:
         "raw_data": None,
         "population_data": None,
         "indicator_survey": None,
+        "region_membership": None,
         "analysis_result": None,
         "context": None,
         "reranked_context": None,
@@ -169,6 +170,25 @@ async def test_run_propagates_indicator_scope_all(mock_llm):
 
     assert result["indicator_scope"] == "all"
     assert result["country_scope"] == "named"
+
+
+@pytest.mark.asyncio
+async def test_run_propagates_indicator_scope_none(mock_llm):
+    """ADR 36 — "que países há na UE" não nomeia indicador nenhum."""
+    decision = SupervisorDecision(
+        question_type="lookup",
+        indicator_scope="none",
+        country_scope="region",
+        region_code="EU",
+        reason="Pergunta pelos membros do grupo, sem indicador nomeado.",
+    )
+    mock_llm.set_response(decision)
+    with patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_loaded_prompt())):
+        result = await supervisor.run(_base_state("What countries are in the EU?"))
+
+    assert result["indicator_scope"] == "none"
+    assert result["country_scope"] == "region"
+    assert result["region_code"] == "EU"
 
 
 @pytest.mark.asyncio

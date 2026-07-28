@@ -15,6 +15,7 @@ from src.models.db import IndicatorCatalog
 from src.tools import resolution
 from src.tools.resolution import (
     ScoredMatch,
+    country_names,
     is_confident,
     resolve_country,
     resolve_country_mentions,
@@ -180,6 +181,25 @@ def test_resolve_country_exact_code_match(tmp_path, monkeypatch, _fake_countries
 
     assert matches == [ScoredMatch(code="PRT", name="Portugal", score=1.0, method="exact")]
     assert is_confident(matches) is True
+
+
+def test_country_names_returns_name_for_known_codes(tmp_path, monkeypatch, _fake_countries):
+    """ADR 36 — usado por RegionMembershipBundle para nomear os membros
+    de um grupo, sem passar pela cascata de resolução (lookup direto por
+    código já conhecido, não uma query)."""
+    _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
+
+    result = country_names(["PRT", "DEU"])
+
+    assert result == {"PRT": "Portugal", "DEU": "Germany"}
+
+
+def test_country_names_skips_unknown_codes(tmp_path, monkeypatch, _fake_countries):
+    _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
+
+    result = country_names(["PRT", "ZZZ"])
+
+    assert result == {"PRT": "Portugal"}
 
 
 def test_resolve_country_exact_iso2_alias_match(tmp_path, monkeypatch, _fake_countries):

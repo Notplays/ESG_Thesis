@@ -101,18 +101,27 @@ class QueryPlan(BaseModel):
 
     ADR 28 (docs/decisions.md): indicator_scope implementa a direção
     inversa do ADR 18 ponto 2b — "quantos indicadores há para Portugal".
-    Só "named"/"all" (sem equivalente a "region" — não há agrupamento de
+    "all" não tem equivalente a "region" (não há agrupamento de
     indicadores). A combinação indicator_scope="all" com country_scope!=
     "named" (ADR 18 decisão 1: "dá-me tudo sobre todos", sem resposta
     razoável) nunca chega a este validador — é travada mais cedo, no
     routing do grafo (graph.py, _route_after_supervisor), antes de
     Query Planning sequer correr; o validador continua a rejeitá-la aqui
-    como defesa em profundidade."""
+    como defesa em profundidade.
+
+    ADR 36 (docs/decisions.md): indicator_scope="none" é uma pergunta
+    sobre a COMPOSIÇÃO de um grupo em si ("que países há na UE"), nunca
+    sobre um indicador — só faz sentido com country_scope="region" (um
+    país sozinho ou "todos os países" não têm "membros" para listar).
+    QueryPlan continua a existir para esta pergunta (region_code é
+    literalmente o dado que falta resolver), mas Structured Retrieval
+    produz um RegionMembershipBundle em vez de qualquer RawDataBundle/
+    PopulationDataBundle/IndicatorSurveyBundle."""
 
     indicators: list[ResolvedEntity] = Field(default_factory=list)
     countries: list[ResolvedEntity] = Field(default_factory=list)
     country_scope: Literal["named", "all", "region"] = "named"
-    indicator_scope: Literal["named", "all"] = "named"
+    indicator_scope: Literal["named", "all", "none"] = "named"
     region_code: str | None = None
     region_exclusions: list[ResolvedEntity] = Field(default_factory=list)
 
@@ -132,6 +141,8 @@ class QueryPlan(BaseModel):
             raise ValueError(f"indicator_scope={self.indicator_scope!r} must not set indicators")
         if self.indicator_scope == "all" and self.country_scope != "named":
             raise ValueError("indicator_scope='all' requires country_scope='named' (ADR 28)")
+        if self.indicator_scope == "none" and self.country_scope != "region":
+            raise ValueError("indicator_scope='none' requires country_scope='region' (ADR 36)")
         return self
 
 
@@ -162,10 +173,12 @@ class SupervisorDecision(BaseModel):
     # populacional, ADR 18/20) — region_exclusion_hint é o texto CRU de
     # uma exclusão mencionada (ex. "Espanha"), resolvido depois pela MESMA
     # cascata de país do Query Planning, não aqui. indicator_scope é a
-    # extensão do ADR 28 (direção inversa, ADR 18 ponto 2b).
+    # extensão do ADR 28 (direção inversa, ADR 18 ponto 2b); "none" é a
+    # extensão do ADR 36 (pergunta sobre a composição de um grupo em si,
+    # "que países há na UE" — nunca sobre um indicador).
     question_type: Literal["lookup", "derived_analysis", "interpretive", "off_topic"]
     country_scope: Literal["named", "all", "region"] = "named"
-    indicator_scope: Literal["named", "all"] = "named"
+    indicator_scope: Literal["named", "all", "none"] = "named"
     region_code: str | None = None
     region_exclusion_hint: str | None = None
     reason: str
@@ -227,6 +240,21 @@ class IndicatorSurveyBundle(BaseModel):
     values: dict[str, float | None]  # {"EN.ATM.CO2E.PC": 4.2, ...} indicator_code -> valor recente
     coverage_ratio: float = Field(ge=0.0, le=1.0)
     cache_hit: bool
+
+
+class RegionMembershipBundle(BaseModel):
+    """ "Que países há na UE"/"que países são de rendimento alto" — ADR
+    36 (docs/decisions.md). Pergunta sobre a COMPOSIÇÃO de um grupo em
+    si, nunca sobre um indicador — indicator_scope="none" no QueryPlan é
+    o único caso em que isto é produzido, e é sempre determinístico
+    (scripts/regions.json, nunca inventado/estimado pelo LLM). Sem
+    coverage_ratio/cache_hit como os outros bundles: não há noção de
+    "dado em falta" aqui, a lista de membros ou está completa ou o
+    region_code é inválido (rejeitado mais cedo, ver graph.py)."""
+
+    region_code: str
+    members: dict[str, str]  # {"PRT": "Portugal", ...} country_code -> nome
+    count: int
 
 
 class AnalysisResult(BaseModel):

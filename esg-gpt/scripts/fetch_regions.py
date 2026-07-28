@@ -46,6 +46,23 @@ conveniência (um único regions.json), nunca confundidas entre si:
    Asia (WB trata como 2 regiões separadas; um utilizador que diz "Ásia"
    quase certamente quer as duas juntas).
 
+3. **Grupo de rendimento (INCOME_LEVEL_LABELS abaixo, ADR 36) —**
+   também vem de graça do MESMO /v2/country (campo `incomeLevel` por
+   país real) — pedido direto do utilizador depois de reparar que a
+   folha `Metadata` do xlsx fonte (docs/thesis/esgdata_download-2026-05-
+   01.xlsx) tinha "Income group"/"Climate classification" por país.
+   Só "Income group" foi implementado — bate 1:1 com `incomeLevel`,
+   fetched ao vivo, nunca desatualizado. "Climate classification" NÃO
+   está em nenhum endpoint do World Bank (confirmado ao vivo) — só
+   existe nessa folha estática, sem fonte para manter atualizada; fora
+   de âmbito, não implementado. 4 categorias reais confirmadas ao vivo
+   (86+25+47+59=217, bate com o total de países reais): High/Upper
+   middle/Lower middle/Low income — nenhum país real "Not classified".
+   Modelado exatamente como um "region" a mais (mesmo mecanismo do ADR
+   18/20/24 — country_scope="region" — sem código novo em Query
+   Planning/Structured Retrieval, só mais entradas em regions.json e o
+   Supervisor a reconhecer a frase).
+
 Run: uv run --env-file .env python -m scripts.fetch_regions
 (precisa do COUNTRIES_PATH já preenchido — scripts/countries.json)
 """
@@ -104,6 +121,16 @@ WB_REGION_LABELS = {
 }
 ASIA_WB_REGIONS = {"East Asia & Pacific", "South Asia"}
 
+# ADR 36 (docs/decisions.md): WB incomeLevel.id -> (chave, nome EN, nome
+# PT) — 4 categorias reais confirmadas ao vivo, nenhum país real "Not
+# classified" (ver docstring do módulo).
+INCOME_LEVEL_LABELS = {
+    "HIC": ("INCOME_HIGH", "High income", "Rendimento alto"),
+    "UMC": ("INCOME_UPPER_MIDDLE", "Upper middle income", "Rendimento médio-alto"),
+    "LMC": ("INCOME_LOWER_MIDDLE", "Lower middle income", "Rendimento médio-baixo"),
+    "LIC": ("INCOME_LOW", "Low income", "Rendimento baixo"),
+}
+
 
 async def main() -> None:
     countries = json.loads(COUNTRIES_PATH.read_text())
@@ -114,10 +141,12 @@ async def main() -> None:
     _metadata, entries = resp.json()
 
     by_wb_region: dict[str, list[str]] = {}
+    by_income_level: dict[str, list[str]] = {}
     for e in entries:
         region_value = e["region"]["value"].strip()
         if region_value != "Aggregates" and e["id"] in countries:
             by_wb_region.setdefault(region_value, []).append(e["id"])
+            by_income_level.setdefault(e["incomeLevel"]["id"], []).append(e["id"])
 
     regions = dict(POLITICAL_BLOCS)
 
@@ -126,6 +155,13 @@ async def main() -> None:
 
     asia_members = [c for r in ASIA_WB_REGIONS for c in by_wb_region[r]]
     regions["ASIA"] = {"name": "Asia", "name_pt": "Ásia", "members": sorted(asia_members)}
+
+    for income_id, (key, name, name_pt) in INCOME_LEVEL_LABELS.items():
+        regions[key] = {
+            "name": name,
+            "name_pt": name_pt,
+            "members": sorted(by_income_level.get(income_id, [])),
+        }
 
     REGIONS_PATH.write_text(json.dumps(regions, indent=2, ensure_ascii=False, sort_keys=True) + "\n")
     print(f"Wrote {len(regions)} groups to {REGIONS_PATH}")

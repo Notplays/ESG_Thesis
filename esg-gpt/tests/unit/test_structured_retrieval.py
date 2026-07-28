@@ -46,6 +46,7 @@ def _base_state(plan: QueryPlan, **overrides) -> dict:
         "raw_data": None,
         "population_data": None,
         "indicator_survey": None,
+        "region_membership": None,
         "analysis_result": None,
         "context": None,
         "reranked_context": None,
@@ -404,3 +405,75 @@ async def test_run_indicator_survey_never_exceeds_concurrency_limit():
 
     assert peak_in_flight <= structured_retrieval.SURVEY_FETCH_CONCURRENCY
     assert len(result["indicator_survey"].values) == len(codes)
+
+
+# --- ADR 36: indicator_scope="none" ("que países há na UE") ---
+
+
+def _plan_membership(region_code: str, exclusions: list[str] | None = None) -> QueryPlan:
+    return QueryPlan(
+        indicators=[],
+        countries=[],
+        indicator_scope="none",
+        country_scope="region",
+        region_code=region_code,
+        region_exclusions=[
+            ResolvedEntity(code=c, resolution_method="exact", score=1.0, margin=1.0)
+            for c in (exclusions or [])
+        ],
+    )
+
+
+@pytest.mark.asyncio
+async def test_run_region_membership_returns_bundle_no_network_call():
+    """Sem chamada ao World Bank nenhuma — só regions/resolution (dados
+    estáticos já em memória)."""
+    with (
+        patch(
+            "src.tools.regions.get_region_members",
+            return_value=["FRA", "DEU"],
+        ) as mock_members,
+        patch(
+            "src.tools.resolution.country_names",
+            return_value={"FRA": "France", "DEU": "Germany"},
+        ),
+        patch("src.tools.worldbank.get_cached_or_fetch", AsyncMock()) as mock_fetch,
+    ):
+        result = await structured_retrieval.run(_base_state(_plan_membership("EU")))
+
+    mock_fetch.assert_not_awaited()
+    mock_members.assert_called_once_with("EU", exclude=set())
+    bundle = result["region_membership"]
+    assert bundle.region_code == "EU"
+    assert bundle.members == {"FRA": "France", "DEU": "Germany"}
+    assert bundle.count == 2
+    assert result["fallback_level"] == "none"
+    assert result["awaiting_clarification"] is False
+    assert result["raw_data"] is None
+    assert result["population_data"] is None
+    assert result["indicator_survey"] is None
+
+
+@pytest.mark.asyncio
+async def test_run_region_membership_applies_exclusions():
+    with (
+        patch("src.tools.regions.get_region_members", return_value=["FRA"]) as mock_members,
+        patch("src.tools.resolution.country_names", return_value={"FRA": "France"}),
+    ):
+        result = await structured_retrieval.run(_base_state(_plan_membership("EU", ["ESP"])))
+
+    mock_members.assert_called_once_with("EU", exclude={"ESP"})
+    assert result["region_membership"].members == {"FRA": "France"}
+
+
+@pytest.mark.asyncio
+async def test_run_region_membership_falls_back_to_code_when_name_unknown():
+    """country_names pode não ter o código (dado estático incompleto) —
+    nunca deve deixar um membro sem rótulo nenhum."""
+    with (
+        patch("src.tools.regions.get_region_members", return_value=["XKX"]),
+        patch("src.tools.resolution.country_names", return_value={}),
+    ):
+        result = await structured_retrieval.run(_base_state(_plan_membership("EU")))
+
+    assert result["region_membership"].members == {"XKX": "XKX"}

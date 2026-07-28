@@ -51,6 +51,14 @@ mais nada e trata como clarificação (reaproveita o tipo
 "country_ambiguous", oferecendo a lista real de regiões); clarify()
 resolve com o seu próprio interrupt() dedicado (_ask_for_region), mesmo
 padrão dos outros dois nós.
+
+ADR 36 (docs/decisions.md) — indicator_scope="none" ("que países há na
+UE") reaproveita o MESMO gate `if indicator_scope == "named"` já usado
+para "all" — nenhum código novo aqui, a resolução de indicador já ficava
+vazia para qualquer valor != "named". Structured Retrieval é que decide,
+a partir do QueryPlan, se produz um IndicatorSurveyBundle ("all") ou um
+RegionMembershipBundle ("none") — a distinção nunca precisou de chegar a
+Query Planning.
 """
 
 import logging

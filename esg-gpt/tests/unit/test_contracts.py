@@ -16,6 +16,7 @@ from src.models.contracts import (
     IndicatorSurveyBundle,
     QueryPlan,
     RawDataBundle,
+    RegionMembershipBundle,
     ResolvedEntity,
     RewrittenQuestion,
     Turn,
@@ -146,6 +147,48 @@ def test_indicator_survey_bundle_shape():
     )
     assert bundle.values["SI.POV.GINI"] is None
     assert bundle.coverage_ratio == 0.5
+
+
+def test_query_plan_indicator_scope_none_valid():
+    """ADR 36 — "que países há na UE" — precisa de country_scope="region",
+    indicators/countries vazios."""
+    plan = QueryPlan(
+        indicators=[],
+        countries=[],
+        indicator_scope="none",
+        country_scope="region",
+        region_code="EU",
+    )
+    assert plan.indicator_scope == "none"
+    assert plan.region_code == "EU"
+
+
+def test_query_plan_rejects_indicator_scope_none_with_country_scope_not_region():
+    with pytest.raises(ValidationError):
+        QueryPlan(indicators=[], countries=[], indicator_scope="none", country_scope="all")
+
+
+def test_query_plan_rejects_indicator_scope_none_with_indicators_set():
+    with pytest.raises(ValidationError):
+        QueryPlan(
+            indicators=[
+                ResolvedEntity(code="SP.POP.TOTL", resolution_method="exact", score=1.0, margin=1.0)
+            ],
+            countries=[],
+            indicator_scope="none",
+            country_scope="region",
+            region_code="EU",
+        )
+
+
+def test_region_membership_bundle_shape():
+    bundle = RegionMembershipBundle(
+        region_code="EU",
+        members={"PRT": "Portugal", "DEU": "Germany"},
+        count=2,
+    )
+    assert bundle.members["PRT"] == "Portugal"
+    assert bundle.count == 2
 
 
 def test_resolved_entity_rejects_invalid_resolution_method():

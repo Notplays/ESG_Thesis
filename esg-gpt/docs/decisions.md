@@ -2170,3 +2170,93 @@ sessão, incluindo ADR 34.
 
 **Secções da proposta afetadas:** nenhuma nova — robustez sobre a
 extensão já registada no ADR 28 (§6.3 Structured Retrieval).
+
+## ADR 36 — Grupo de rendimento como region + listagem de membros de grupo (indicator_scope="none")
+**Data:** 2026-07-28
+**Contexto:** pedido direto do utilizador — a folha `Metadata` do xlsx
+fonte tem "Income group"/"Climate classification" por país; queria
+saber se fazia sentido isto ser filtro de dados ("média de X em países
+de rendimento alto") ou conteúdo do documento sintético. Meio da
+implementação, 2ª pergunta direta: "que países são de rendimento alto"
+não ficaria respondível só com o filtro — é uma pergunta sobre a
+COMPOSIÇÃO do grupo em si, sem indicador nenhum envolvido. Confirmado
+que se aplica a QUALQUER grupo já existente (EU, G7, ASEAN...), não só
+aos novos de rendimento — pedido explícito de generalizar.
+
+**Duas peças, uma pequena e uma nova dimensão de âmbito:**
+
+**1. Grupo de rendimento como mais uma `region`** — reaproveita 100% do
+mecanismo já existente (ADR 18/20/24, `country_scope="region"`); zero
+código novo em Query Planning/Structured Retrieval. `incomeLevel` vem de
+graça do MESMO `/v2/country` que `fetch_regions.py` já usa para as
+regiões geográficas (campo nunca guardado até agora) — 4 categorias
+reais confirmadas ao vivo (High/Upper middle/Lower middle/Low income,
+86+59+47+25=217, bate com o total de países reais, nenhum "Not
+classified"). `INCOME_HIGH`/`INCOME_UPPER_MIDDLE`/`INCOME_LOWER_MIDDLE`/
+`INCOME_LOW` adicionados a `scripts/regions.json` (10→14 grupos).
+"Climate classification" NÃO tem endpoint no World Bank (confirmado ao
+vivo) — só existe na folha estática do xlsx, sem fonte para manter
+atualizada; fora de âmbito, não implementado.
+
+**2. `indicator_scope="none"` — nova dimensão, "que países há em X"**:
+- `RegionMembershipBundle` novo (`region_code`, `members: {code: name}`,
+  `count`) — sem `coverage_ratio`/`cache_hit` como os outros bundles:
+  composição de grupo é sempre completa, não há noção de "membro em
+  falta".
+- `indicator_scope` ganhou um 3º valor, `"none"` (`SupervisorDecision`,
+  `QueryPlan`) — só faz sentido com `country_scope="region"` (validado
+  no `QueryPlan.model_validator`); a combinação inválida é travada em
+  `graph.py._route_after_supervisor`, mesmo padrão/mesma razão do ADR 28
+  para `indicator_scope="all"`.
+- `query_planning.py` **não precisou de nenhuma mudança de código** — o
+  gate `if indicator_scope == "named"` que já saltava a resolução de
+  indicador para "all" (ADR 28) já fazia exatamente o mesmo para "none",
+  de graça. Só um comentário de docstring a explicar isto.
+- `structured_retrieval.py` ganhou um ramo novo, checado ANTES do ramo
+  `country_scope != "named"` (`indicator_scope="none"` implica
+  `country_scope="region"`, que cairia nesse ramo e tentaria
+  `plan.indicators[0]` — sempre vazio aqui, `IndexError` garantido) —
+  `_fetch_region_membership` usa `regions.get_region_members` +
+  `resolution.country_names` (novo, pequeno lookup direto por código,
+  reaproveita o cache já carregado por `_load_countries()`). SEM chamada
+  de rede nenhuma — dados estáticos já em memória, resposta imediata,
+  `fallback_level` sempre `"none"`, nunca passa por `confirm_low_
+  coverage`.
+
+**Prompt do Supervisor (v1.4.0 → v1.5.0)** — minimizado a pedido direto
+do utilizador (preocupação de custo/tokens, mesma disciplina do ADR 16):
+só 1 frase nova em "lookup", 1 frase a alargar "region" para incluir
+rendimento, e a secção `indicator_scope` ganha o 3º valor com 1 exemplo
+— sem repetir os exemplos já cobertos noutras secções. +639 chars
+(~7.5%) face ao v1.4.0.
+
+**Validado ao vivo, 2 rondas**: 8-9/10 no conjunto principal (o único
+"falhado" — off_topic recebendo `indicator_scope≠"named"` — é
+inconsequente: `_route_after_supervisor` devolve `END` antes de sequer
+olhar para esses campos quando `question_type` não é lookup/derived_
+analysis, variação normal de LLM já aceite ao longo desta sessão, ex.
+ADR 26 "15/16"). 3/3 nos casos de aresta mais arriscados:
+- "Compare Portugal's CO2 emissions to high income countries." →
+  `country_scope="named"` (não "region") — confirma que a regra já
+  existente do ADR 24 (país nomeado vs. grupo nunca descarta o país)
+  generaliza para o novo tipo de grupo sem alteração nenhuma.
+- "Which countries are in the EU, except Portugal?" →
+  `indicator_scope="none"`, `region_exclusion_hint="Portugal"` —
+  listagem de membros com exclusão funciona pela MESMA cascata de país
+  já existente.
+- "How many indicators are there data for in Portugal?" →
+  `indicator_scope="all"` — regressão do ADR 28 confirmada com o prompt
+  novo.
+
+**Testado ao vivo, dados reais, sem gastar quota Groq**: `test_region_
+membership_real_eu_members_no_llm` (27 membros reais da UE, PRT lá) e
+`test_region_membership_real_income_high_no_llm` (86 membros reais de
+rendimento alto) — regions.json/countries.json reais, zero chamadas de
+rede.
+
+**203 testes unitários (13 novos) + 17 de integração (2 novos) a
+passar.**
+
+**Secções da proposta afetadas:** as mesmas do ADR 18/24/28 (§6.1
+Supervisor, §6.2 Query Planning, §6.3 Structured Retrieval) — extensão
+de âmbito não prevista na proposta original.

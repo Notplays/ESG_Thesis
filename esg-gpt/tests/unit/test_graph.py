@@ -69,6 +69,26 @@ def test_route_after_supervisor_indicator_scope_all_with_named_country_continues
     assert graph._route_after_supervisor(state) == "plan_query"
 
 
+def test_route_after_supervisor_indicator_scope_none_with_region_continues():
+    """ADR 36 — "que países há na UE" é o único caso válido."""
+    state = _supervised_state(
+        "lookup", country_scope="region", indicator_scope="none", region_code="EU"
+    )
+    assert graph._route_after_supervisor(state) == "plan_query"
+
+
+def test_route_after_supervisor_indicator_scope_none_with_named_country_ends():
+    """ADR 36 — "que países é Portugal" não faz sentido, sem resposta
+    razoável, mesma lógica do ADR 28 para indicator_scope="all"."""
+    state = _supervised_state("lookup", country_scope="named", indicator_scope="none")
+    assert graph._route_after_supervisor(state) == END
+
+
+def test_route_after_supervisor_indicator_scope_none_with_all_countries_ends():
+    state = _supervised_state("lookup", country_scope="all", indicator_scope="none")
+    assert graph._route_after_supervisor(state) == END
+
+
 def test_needs_query_clarification_true_when_awaiting():
     assert graph._needs_query_clarification({"awaiting_clarification": True}) == "clarify_query"
 

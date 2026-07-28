@@ -232,6 +232,16 @@ def resolve_country(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
     return _rank(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)
 
 
+def country_names(codes: list[str]) -> dict[str, str]:
+    """Nome (EN) por código ISO3 — reaproveita o cache já carregado por
+    _load_countries() (resolve_country/resolve_country_mentions). ADR
+    36 (docs/decisions.md): usado para nomear os membros de um grupo em
+    RegionMembershipBundle, não para resolução de menções — nenhuma
+    query envolvida, só um lookup direto por código já conhecido."""
+    _, variants_by_code = _load_countries()
+    return {code: variants_by_code[code][0] for code in codes if code in variants_by_code}
+
+
 def _code_substring_matches(query: str, codes: dict[str, str]) -> list[ScoredMatch]:
     query_upper = query.upper()
     return [

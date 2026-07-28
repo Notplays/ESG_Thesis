@@ -31,6 +31,12 @@ quando o utilizador escolhe "nenhuma destas" (ADR 33, ClarificationDeclined
 apanhado lá dentro); sem esta mudança, Structured Retrieval rebentava
 (query_plan=None não é um estado que saiba tratar).
 
+ADR 36: indicator_scope="none" ("que países há na UE") só faz sentido
+com country_scope="region" (QueryPlan já rejeita a combinação contrária
+no seu model_validator) — travado aqui, mesma lógica/mesmo motivo do
+ADR 28 para indicator_scope="all", para nunca deixar essa combinação
+chegar a Query Planning e rebentar o validador sem tratamento.
+
 RECURSION_LIMIT é a guarda contra runaway do grafo (§5.5) — passa-se
 como config ao invocar (`config={"recursion_limit": RECURSION_LIMIT, ...}`),
 não ao compilar (o LangGraph não aceita isto em `.compile()`).
@@ -55,6 +61,8 @@ def _route_after_supervisor(state: ESGQueryState) -> str:
     if state["question_type"] not in ("lookup", "derived_analysis"):
         return END
     if state["country_scope"] != "named" and state["indicator_scope"] == "all":
+        return END
+    if state["indicator_scope"] == "none" and state["country_scope"] != "region":
         return END
     return "plan_query"
 

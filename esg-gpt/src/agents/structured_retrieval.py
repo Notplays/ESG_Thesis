@@ -63,9 +63,19 @@ decisão 5) mas fica fora desta ronda — o campo está documentado como
 incompleto na fonte, filtrar por ele agora arriscaria excluir
 indicadores sem tópico atribuído silenciosamente.
 
-As três formas de dado nunca coexistem no mesmo estado (raw_data XOR
-population_data XOR indicator_survey) — a mesma decisão graduada por
-coverage_ratio aplica-se às três, só a mensagem da clarificação muda.
+ADR 36 (docs/decisions.md) — quando `query_plan.indicator_scope ==
+"none"` (sempre com country_scope="region", validado no QueryPlan), este
+agente busca um RegionMembershipBundle ("que países há na UE") — sem
+chamada nenhuma ao World Bank, só `regions.get_region_members` +
+`resolution.country_names` (dados estáticos já em memória). Sem
+coverage_ratio/decisão graduada: composição de grupo é sempre completa,
+nunca "em falta" — fallback_level fica sempre "none", nunca passa por
+`confirm_low_coverage`.
+
+As quatro formas de dado nunca coexistem no mesmo estado (raw_data XOR
+population_data XOR indicator_survey XOR region_membership) — a mesma
+decisão graduada por coverage_ratio aplica-se às primeiras três, só a
+mensagem da clarificação muda.
 """
 
 import asyncio
@@ -85,9 +95,10 @@ from src.models.contracts import (
     PopulationDataBundle,
     QueryPlan,
     RawDataBundle,
+    RegionMembershipBundle,
 )
 from src.models.state import ESGQueryState
-from src.tools import regions, worldbank
+from src.tools import regions, resolution, worldbank
 
 logger = logging.getLogger(__name__)
 
@@ -143,6 +154,21 @@ async def _fetch_population(plan: QueryPlan) -> PopulationDataBundle:
         year=year,
         coverage_ratio=coverage_ratio,
         cache_hit=cache_hit,
+    )
+
+
+def _fetch_region_membership(plan: QueryPlan) -> RegionMembershipBundle:
+    """ "Que países há na UE" (ADR 36) — sem I/O de rede nenhum, regions.
+    json e countries.json já estão em memória (cache dos módulos regions/
+    resolution). Sempre "completo" — não há noção de "membro em falta",
+    ao contrário dos outros bundles; fallback_level fica sempre "none"."""
+    excluded = {e.code for e in plan.region_exclusions}
+    member_codes = regions.get_region_members(plan.region_code, exclude=excluded)
+    names = resolution.country_names(member_codes)
+    return RegionMembershipBundle(
+        region_code=plan.region_code,
+        members={code: names.get(code, code) for code in member_codes},
+        count=len(member_codes),
     )
 
 
@@ -241,6 +267,14 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     plan = state["query_plan"]
     if plan is None:
         raise ValueError("structured_retrieval.run called before query_plan was set")
+
+    if plan.indicator_scope == "none":
+        # ADR 36 — checado ANTES do ramo country_scope!="named" abaixo:
+        # indicator_scope="none" exige country_scope="region" (validado
+        # no QueryPlan), o que cairia nesse ramo e tentaria plan.
+        # indicators[0] — sempre vazio aqui, IndexError garantido.
+        membership = _fetch_region_membership(plan)
+        return {**state, "region_membership": membership, "fallback_level": "none"}
 
     if plan.country_scope != "named":
         bundle = await _fetch_population(plan)
