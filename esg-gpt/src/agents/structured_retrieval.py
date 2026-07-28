@@ -52,9 +52,12 @@ garantido antes deste agente correr — ver graph.py/QueryPlan validator),
 este agente busca UM IndicatorSurveyBundle (1 país, todo o catálogo,
 `worldbank.get_cached_or_fetch` por indicador). Sem atalho bulk
 equivalente a country=all para esta direção — a busca é feita em
-PARALELO (`asyncio.gather`) para não somar ~82 round-trips sequenciais;
-cada fetch individual continua a passar pelo cache de 2 camadas já
-existente, por isso repetir o mesmo país é rápido da 2ª vez em diante.
+PARALELO (`asyncio.gather`), mas LIMITADA por um semáforo
+(SURVEY_FETCH_CONCURRENCY, ADR 35) — paralelo sem limite esgotava o pool
+de ligações do Redis/Postgres quando o catálogo cresceu para 118 (ADR
+26 frente 2). Cada fetch individual continua a passar pelo cache de 2
+camadas já existente, por isso repetir o mesmo país é rápido da 2ª vez
+em diante.
 Filtro por tópico (`IndicatorCatalog.topics`) foi considerado (ADR 18
 decisão 5) mas fica fora desta ronda — o campo está documentado como
 incompleto na fonte, filtrar por ele agora arriscaria excluir
@@ -89,6 +92,18 @@ from src.tools import regions, worldbank
 logger = logging.getLogger(__name__)
 
 LOW_COVERAGE_THRESHOLD = 0.5
+
+# ADR 35 (docs/decisions.md) — achado ao vivo ao crescer o catálogo de 82
+# para 118 (ADR 26 frente 2): o fan-out paralelo puro do ADR 28
+# (asyncio.gather sem limite) rebentava MaxConnectionsError no pool do
+# Redis (default redis-py: 100 ligações) e teria rebentado também no
+# pool do Postgres (default SQLAlchemy: 5 + 10 overflow = 15) num cache
+# frio, onde get_cached_or_fetch cai para a camada Postgres/API real por
+# indicador. Um semáforo limita a concorrência real sem voltar a
+# sequencial — 20 é generoso face ao teto do Postgres (nunca o satura)
+# e uma fração pequena do teto do Redis, com margem para outros pedidos
+# concorrentes no mesmo processo.
+SURVEY_FETCH_CONCURRENCY = 20
 
 
 async def _fetch_all(plan: QueryPlan) -> list[RawDataBundle]:
@@ -146,9 +161,13 @@ async def _fetch_survey(plan: QueryPlan) -> IndicatorSurveyBundle:
     country_code = plan.countries[0].code
     codes = await worldbank.list_catalog_codes()
 
-    cached_list = await asyncio.gather(
-        *(worldbank.get_cached_or_fetch(code, country_code) for code in codes)
-    )
+    semaphore = asyncio.Semaphore(SURVEY_FETCH_CONCURRENCY)
+
+    async def _bounded_fetch(code: str):
+        async with semaphore:
+            return await worldbank.get_cached_or_fetch(code, country_code)
+
+    cached_list = await asyncio.gather(*(_bounded_fetch(code) for code in codes))
 
     values = {cached["indicator_code"]: _latest_value(cached["values"]) for cached in cached_list}
     non_null = sum(1 for v in values.values() if v is not None)

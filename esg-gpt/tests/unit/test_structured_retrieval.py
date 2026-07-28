@@ -11,6 +11,7 @@ convention/reason as the CI fix earlier this session (git log: "patch
 embed via module reference, not bound name").
 """
 
+import asyncio
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -375,3 +376,31 @@ async def test_run_indicator_survey_zero_coverage_is_immediate_no_clarification(
     assert result["fallback_level"] == "no_answer"
     assert result["awaiting_clarification"] is False
     assert result["clarification"] is None
+
+
+@pytest.mark.asyncio
+async def test_run_indicator_survey_never_exceeds_concurrency_limit():
+    """ADR 35 — achado ao vivo ao crescer o catálogo para 118: fan-out
+    paralelo sem limite esgotava o pool de ligações do Redis/Postgres.
+    Simula um catálogo maior que SURVEY_FETCH_CONCURRENCY e mede o pico
+    real de chamadas em voo simultâneas."""
+    codes = [f"IND.{i}" for i in range(structured_retrieval.SURVEY_FETCH_CONCURRENCY * 3)]
+    in_flight = 0
+    peak_in_flight = 0
+
+    async def fetch(indicator_code, country_code):
+        nonlocal in_flight, peak_in_flight
+        in_flight += 1
+        peak_in_flight = max(peak_in_flight, in_flight)
+        await asyncio.sleep(0)  # cede controlo, deixa outras corotinas arrancar
+        in_flight -= 1
+        return _cached_survey(indicator_code, country_code, {"2021": 1.0}, cache_hit=False)
+
+    with (
+        patch("src.tools.worldbank.list_catalog_codes", AsyncMock(return_value=codes)),
+        patch("src.tools.worldbank.get_cached_or_fetch", AsyncMock(side_effect=fetch)),
+    ):
+        result = await structured_retrieval.run(_base_state(_plan_survey("PRT")))
+
+    assert peak_in_flight <= structured_retrieval.SURVEY_FETCH_CONCURRENCY
+    assert len(result["indicator_survey"].values) == len(codes)

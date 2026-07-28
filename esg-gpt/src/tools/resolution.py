@@ -149,7 +149,17 @@ def _load_countries() -> tuple[dict[str, tuple[str, str]], dict[str, list[str]]]
 # growth in Brazil?" não batia literal por faltar "gdp" ao conjunto de
 # palavras exigidas. Sem risco de colisão (nenhum outro indicador do
 # catálogo usa "gdp" no nome atualmente).
-_ALWAYS_SIGNIFICANT = {"sul", "gdp"}
+# ADR 34 (docs/decisions.md): "ppp" (3 letras) tinha o mesmo problema,
+# mas desta vez CAUSAVA COLISÃO REAL, não só falha de match — sem "ppp"
+# nos significant_words, EN.GHG.CO2.RT.GDP.PP.KD ("...per 2021 PPP $")
+# ficava com um subconjunto ESTRITO das palavras de EN.GHG.CO2.RT.GDP.KD
+# ("...per constant 2021 US$ of GDP") — qualquer query que batesse a 1ª
+# batia sempre também a 2ª (score 1.0 empatado, nunca resolvia sozinha).
+# Confirmado ao vivo que os 3 indicadores já existentes com "PPP" no
+# nome (EG.EGY.PRIM.PP.KD, SI.POV.DDAY, SI.POV.UMIC) já se distinguem
+# por outras palavras — adicionar "ppp" só os torna mais exigentes
+# (nunca menos), sem risco de colisão nova.
+_ALWAYS_SIGNIFICANT = {"sul", "gdp", "ppp"}
 
 
 def _significant_words(name: str) -> list[str]:

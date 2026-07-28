@@ -1431,9 +1431,10 @@ técnico completo). Dois achados, nenhum bloqueante:
 
 154 testes unitários sem regressão.
 
+**Frente 2 — implementada (2026-07-28).** Ver ADR 34 (os 36 códigos)
+e ADR 35 (bug de concorrência descoberto ao escalar para 118).
+
 **O que fica para depois:**
-- **Antes da frente 2**: validar ao vivo os grupos GHG ainda não
-  testados (CO2/N2O sector, e os 8 "unidade/rácio").
 - **Antes da frente 3**: validar ao vivo pelo menos o sub-grupo dos
   metais (13 variantes quase-idênticas) — maior fonte de risco de
   colisão de todas as frentes — e confirmar a cadência de atualização
@@ -2044,3 +2045,128 @@ round-trip real do declínio) a passar.
 — corrige uma promessa já feita no código (docstring de
 `clarification.py`) mas nunca implementada, não uma mudança de
 comportamento face à proposta original.
+
+## ADR 34 — ADR 26 frente 2 implementada: desagregação setorial GHG (36 códigos)
+**Data:** 2026-07-28
+**Decisão:** adicionados os 36 códigos `EN.GHG.*` que faltavam (dos 37
+identificados no ADR 26 — o 37º, `EN.GHG.CO2.PC.CE.AR5`, já tinha sido
+adicionado na frente 1). Catálogo passa de 82 para 118. Confirmado por
+comparação exata contra a folha `Data` do xlsx fonte
+(`docs/thesis/esgdata_download-2026-05-01.xlsx`, `openpyxl` — não
+instalado como dependência do projeto, só usado ad-hoc para esta
+investigação pontual, `uv pip install` fora do `pyproject.toml`).
+
+**Composição dos 36 (bate certo com o ADR 26: 29 setor + 8 unidade/
+rácio, menos 1 já feito na frente 1):**
+- **CH4/CO2/N2O por setor** (Agriculture, Building, Fugitive Emissions,
+  Industrial Combustion, Industrial Processes, Power Industry,
+  Transport, Waste) — 8×3 = 24 códigos, incluindo os 3 "Agriculture"
+  (`CH4.AG`/`CO2.AG`/`N2O.AG`) já TESTADOS ao vivo no ADR 26 mas nunca
+  efetivamente ADICIONADOS ao catálogo até agora — essa validação
+  confirmou que eram seguros, não que já lá estavam.
+- **FGAS** (F-gases) — 1, Industrial Processes.
+- **LULUCF, filhos de `EN.GHG.CO2.LU.MT.CE.AR5`** — 4 (Deforestation,
+  Forest Land, Other Land, Organic Soil) — confirma a hierarquia de 3
+  níveis que o ADR 26 já tinha identificado (total → LU → estes 4).
+- **Unidade/rácio** — 7: `ALL.LU` (incluindo LULUCF, complementar ao
+  `ALL` que exclui), `CH4/CO2/N2O/TOT.ZG` (% change from 1990, 4
+  variantes), `CO2.RT.GDP.KD`/`CO2.RT.GDP.PP.KD` (intensidade de
+  carbono do PIB, 2 variantes).
+
+**Verificado ao vivo, dados reais, antes de decidir adicionar**: amostra
+de 11 códigos cobrindo todos os subgrupos, todos devolveram valores reais
+para Portugal 2021 (incl. `EN.GHG.CO2.LU.FL.MT.CE.AR5` = -1.45, negativo
+faz sentido — floresta como sumidouro líquido de carbono, não fonte).
+
+**Nomes verificados contra a API ao vivo, não só o xlsx — 3 divergências
+reais apanhadas** (mesma disciplina do ADR 26 frente 1, onde já se tinha
+apanhado 1 erro deste tipo):
+- `EN.GHG.CO2.RT.GDP.KD`: xlsx dizia "constant 2021 US$", API diz
+  "constant 2015 US$" (ano de referência do preço constante mudou).
+- `EN.GHG.CO2.RT.GDP.PP.KD`: xlsx omitia "of GDP" no fim.
+- `EN.GHG.FGAS.IP.MT.CE.AR5`: xlsx dizia "Fluorinated greenhouse gases
+  (F-gases)", API diz só "F-gases" — o nome oficial é mais curto.
+
+**Bug real encontrado e corrigido ANTES de adicionar ao catálogo — não
+só um risco teórico:** testei a cascata de resolução com um catálogo
+simulado (82 reais + 36 novos, em memória, sem tocar a BD) para cada
+subgrupo. `EN.GHG.CO2.RT.GDP.PP.KD` ("...per 2021 PPP $ of GDP") ficava
+com um subconjunto ESTRITO das palavras significativas de
+`EN.GHG.CO2.RT.GDP.KD` ("...per constant 2021 US$ of GDP") — `_significant_
+words` filtra "ppp" (3 letras, mesma classe do problema já corrigido
+2× para "sul"/"gdp", ADR 13/21/26) mas mantém "constant" (8 letras).
+Resultado: qualquer query que batesse a KD batia SEMPRE também a PP.KD
+(empate a score=1.0, nunca resolvia sozinha). Corrigido do mesmo jeito
+que "sul"/"gdp": `_ALWAYS_SIGNIFICANT` estendido para `{"sul", "gdp",
+"ppp"}`. Confirmado ao vivo, sem risco de colisão nova, que os 3
+indicadores já existentes com "PPP" no nome (`EG.EGY.PRIM.PP.KD`,
+`SI.POV.DDAY`, `SI.POV.UMIC`) já se distinguiam por outras palavras —
+adicionar "ppp" só os torna mais exigentes, nunca menos.
+
+**Achados testados e aceites como limitação, mesma classe já
+documentada no ADR 26 (não perseguidos, degradam para clarificação em
+segurança, nunca resolvem confiantes para o código errado):**
+- Fraseado natural sem "(Energy)" ("methane emissions from transport")
+  não bate literal para os 5 setores que têm esse qualificador no nome
+  oficial (Building/Fugitive Emissions/Industrial Combustion/Power
+  Industry/Transport) — mesma classe de "total methane emissions" sem
+  "excluding LULUCF" já aceite.
+- Abreviaturas "CO2"/"N2O" sem "carbon dioxide"/"nitrous oxide" por
+  extenso — mesma classe já aceite na frente 1.
+- "Carbon dioxide net fluxes from LULUCF" sem especificar o filho —
+  ambíguo entre o pai (`LU`) e os 4 filhos — mesma classe do "total"
+  genérico sem qualificador.
+
+**Re-sincronizado**: `seed_indicator_catalog` (118 no Postgres, todos
+sincronizados, 0 "not found") + `seed_indicator_metadata_qdrant` (118 no
+Qdrant, 0 podados). Verificado ao vivo, pós-sync, que os 3 casos mais
+arriscados (CH4/AG, CO2/LULUCF-Deforestation, GDP/PPP) resolvem exato
+contra o catálogo real.
+
+**Testado:** suite completa sem regressão (ver ADR 35 para a suite
+final, corrida depois do fix de concorrência).
+
+**Secções da proposta afetadas:** as mesmas do ADR 26 — nenhuma nova.
+
+## ADR 35 — Bug real descoberto ao escalar para 118: fan-out paralelo do ADR 28 esgotava o pool de ligações
+**Data:** 2026-07-28
+**Contexto:** depois de re-sincronizar o catálogo para 118 (ADR 34), o
+teste de integração real do ramo `indicator_scope="all"` (ADR 28 —
+sondagem por país, fan-out paralelo via `asyncio.gather`) começou a
+falhar com `redis.exceptions.MaxConnectionsError: Too many connections`
+— nunca visto a 82, sempre visto a 118.
+
+**Causa raiz, confirmada ao vivo, não assumida:** `asyncio.gather` sem
+limite disparava até 118 chamadas concorrentes a `get_cached_or_fetch`
+— cada uma podendo abrir uma ligação Redis E, em cache frio, também
+Postgres (camada `api_cache`). Medido ao vivo:
+- Redis (`redis.asyncio.from_url`, sem `max_connections` explícito):
+  teto por omissão da biblioteca = **100** ligações — 118 excede.
+- Postgres (`create_async_engine`, sem `pool_size`/`max_overflow`
+  explícitos): teto por omissão do SQLAlchemy = **5 + 10 overflow = 15**
+  ligações — 118 excede em muito mais.
+
+Aumentar só o teto do Redis teria escondido o sintoma sem resolver a
+causa — o Postgres rebentaria de qualquer forma num cache frio, e o
+catálogo tem tendência a crescer mais (ADR 26, Wealth Accounting por
+vir, ~190 no total projetado).
+
+**Decisão: concorrência limitada por semáforo, não paralelo sem
+limite nem sequencial.** `structured_retrieval._fetch_survey` ganhou
+`SURVEY_FETCH_CONCURRENCY = 20` (`asyncio.Semaphore`) — generoso face
+ao teto do Postgres (nunca o satura, mesmo sozinho) e uma fração
+pequena do teto do Redis (margem para outros pedidos concorrentes no
+mesmo processo). Mantém o ganho de latência do ADR 28 (não volta a
+sequencial) sem repetir este esgotamento à medida que o catálogo
+continuar a crescer.
+
+**Testado:** novo teste unitário mede o pico real de corotinas em voo
+simultâneas contra um catálogo simulado 3× maior que o limite,
+confirma que nunca excede `SURVEY_FETCH_CONCURRENCY`. Teste de
+integração real (118 indicadores reais, Portugal) que tinha falhado
+antes da correção passa de forma limpa depois. **190 testes unitários
+(1 novo) + 15 de integração (sem LLM) a passar** — suite completa desta
+sessão, incluindo ADR 34.
+
+**Secções da proposta afetadas:** nenhuma nova — robustez sobre a
+extensão já registada no ADR 28 (§6.3 Structured Retrieval).
