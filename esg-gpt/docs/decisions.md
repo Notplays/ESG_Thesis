@@ -1300,7 +1300,7 @@ novo até a próxima mudança de prompt.
 **Secções da proposta afetadas:** nenhuma — infraestrutura de testes,
 não arquitetura do sistema.
 
-## ADR 26 — Catálogo vs. fonte original: 2 indicadores em falta, 115 desagregados, Wealth Accounting aceite no âmbito
+## ADR 26 — Catálogo vs. fonte original: 2 indicadores em falta, 115 desagregados, Wealth Accounting (decisão revertida — ver ADR 37)
 **Data:** 2026-07-23
 **Contexto:** `docs/thesis/esgdata_download-2026-05-01.xlsx` (Sovereign ESG
 Data Portal, a fonte original do Scan Tipo A) **está neste repositório**
@@ -1376,13 +1376,14 @@ implementação:**
 2. **Desagregação setorial GHG (29 + 8 por vetar)** — mesma disciplina
    do ADR 19: validar ao vivo grupo a grupo antes de adicionar. Só o CH4
    setorial está confirmado seguro até agora.
-3. **Wealth Accounting (70) — aceite no âmbito, decisão explícita do
-   utilizador.** Entra na tese. Precisa da mesma validação ao vivo antes
-   de tocar em `esg_indicators.json`/Qdrant — nomes como "Nonrenewable
+3. **Wealth Accounting (70) — aceite no âmbito nesta altura, decisão
+   REVERTIDA no ADR 37.** Precisaria da mesma validação ao vivo antes de
+   tocar em `esg_indicators.json`/Qdrant — nomes como "Nonrenewable
    natural capital per capita, metals and minerals: X" (13 variantes só
    a mudar o metal — bauxite/cobalt/copper/gold/iron ore/lead/lithium/
-   molybdenum/nickel/phosphate/silver/tin/zinc) são candidatos óbvios ao
+   molybdenum/nickel/phosphate/silver/tin/zinc) eram candidatos óbvios ao
    mesmo tipo de colisão já visto (ADR 9/12/13), só que à escala maior.
+   Ver ADR 37 para o porquê da reversão.
 
 **Preocupação de manutenção, levantada diretamente e a registar — não
 resolvida aqui, só documentada:** o catálogo pode passar de 80 para
@@ -1434,11 +1435,10 @@ técnico completo). Dois achados, nenhum bloqueante:
 **Frente 2 — implementada (2026-07-28).** Ver ADR 34 (os 36 códigos)
 e ADR 35 (bug de concorrência descoberto ao escalar para 118).
 
+**Frente 3 — descoped (2026-07-28).** Ver ADR 37 — Wealth Accounting não
+avança, decisão deliberada, não um "ainda por fazer".
+
 **O que fica para depois:**
-- **Antes da frente 3**: validar ao vivo pelo menos o sub-grupo dos
-  metais (13 variantes quase-idênticas) — maior fonte de risco de
-  colisão de todas as frentes — e confirmar a cadência de atualização
-  real desta família contra a API.
 - **Fase 5, não agora**: a lógica do Verificador que usa
   `framework_parent_code` para o sanity-check — o agente Verificador
   nem existe ainda.
@@ -2147,9 +2147,11 @@ Postgres (camada `api_cache`). Medido ao vivo:
   ligações — 118 excede em muito mais.
 
 Aumentar só o teto do Redis teria escondido o sintoma sem resolver a
-causa — o Postgres rebentaria de qualquer forma num cache frio, e o
-catálogo tem tendência a crescer mais (ADR 26, Wealth Accounting por
-vir, ~190 no total projetado).
+causa — o Postgres rebentaria de qualquer forma num cache frio. A
+correção justifica-se só pelo que já aconteceu (82→118 já excedeu o
+teto do Postgres sozinho) — não dependia de o catálogo continuar a
+crescer; a frente 3 do ADR 26 (Wealth Accounting) foi entretanto
+revertida (ADR 37), o catálogo fica em 118, não ~190.
 
 **Decisão: concorrência limitada por semáforo, não paralelo sem
 limite nem sequencial.** `structured_retrieval._fetch_survey` ganhou
@@ -2260,3 +2262,64 @@ passar.**
 **Secções da proposta afetadas:** as mesmas do ADR 18/24/28 (§6.1
 Supervisor, §6.2 Query Planning, §6.3 Structured Retrieval) — extensão
 de âmbito não prevista na proposta original.
+
+## ADR 37 — ADR 26 frente 3 (Wealth Accounting) descoped: reverte a decisão de aceitar no âmbito
+**Data:** 2026-07-28
+**Decisão:** os 70 códigos `NW.*` (Wealth Accounting — Changing Wealth
+of Nations, capital humano/produzido/natural por recurso) NÃO avançam.
+Reverte a aceitação explícita no âmbito registada no ADR 26 (frente 3)
+— decisão do utilizador, ponderada diretamente comigo antes de eu
+escrever qualquer código, ao contrário das frentes 1/2 (que só foram
+validadas ao vivo DEPOIS de decididas).
+
+**Argumento do utilizador, aceite sem reservas:** o valor real destes 70
+indicadores seria complementar/contextual, não estrutural — e o sistema
+já tem um mecanismo dedicado a exatamente esse tipo de necessidade (RAG
+mode/Knowledge mode, §5.2, `src/agents/CLAUDE.md`), mais barato de
+alcançar do que construir e manter mais 70 indicadores verificados.
+Construir a estrutura completa (catálogo + cascata de resolução testada
+contra colisão + re-sincronização Postgres/Qdrant) só para um caso de
+uso que já tem uma via mais barata é esforço desproporcional ao valor.
+
+**Reforço meu, não só concordância — porque a comparação com Knowledge
+Mode é mais forte do que parecia à primeira vista:** Knowledge Mode
+cobre perguntas INTERPRETATIVAS/qualitativas ("porque é que a depleção
+de capital natural é uma preocupação em Portugal"), nunca perguntas
+NUMÉRICAS — o invariante "sem números gerados pelo LLM" (`CLAUDE.md`)
+aplica-se em TODOS os regimes, incluindo Knowledge Mode: o verificador
+numérico "continua a correr" precisamente para corrigir um número
+indevido contra a fonte real. Sem Wealth Accounting no catálogo, não há
+fonte nenhuma contra que verificar — uma pergunta tipo "qual é o capital
+natural per capita de Portugal" não fica coberta por Knowledge Mode
+(que nunca daria um número sem fundamento para verificar), fica
+simplesmente FORA DE ÂMBITO, admitido como tal. Ou seja, a escolha real
+não era "indicadores estruturados vs. Knowledge Mode" — era "indicadores
+estruturados vs. admitir abertamente que esta pergunta numérica
+específica está fora de âmbito", uma escolha ainda mais clara a favor
+de não construir.
+
+**Assimetria de esforço/risco vs. valor, já documentada no próprio ADR
+26 mas nunca antes lida desta forma:** Wealth Accounting era já
+identificada como a frente de MAIOR risco de colisão de todas
+("sub-grupo dos metais, 13 variantes quase-idênticas... maior fonte de
+risco de colisão de todas as frentes") — e é também a frente MENOS
+central ao âmbito ESG (capital produzido/humano está mais próximo de
+contabilidade macroeconómica geral do que de Environmental/Social/
+Governance; ao contrário da desagregação setorial GHG, frente 2, que é
+inequivocamente ambiental e estende indicadores já no catálogo). Maior
+custo, maior risco, para a família com a ligação mais fraca ao tema
+central da tese.
+
+**Impacto prático — nada para desfazer, só para não fazer:** frente 3
+nunca chegou a ser implementada (ao contrário das frentes 1/2, ADR 26
+não tinha ainda tocado `esg_indicators.json`/Postgres/Qdrant para
+Wealth Accounting). Catálogo fica em 118 (82 base + 36 GHG setorial),
+não ~190. Referências anteriores a "~190 no total projetado" (ADR 26,
+30, 34) ficam como registo histórico do que se assumia nessa altura —
+não corrigidas retroativamente, à exceção da justificação do ADR 35
+(concorrência limitada), que já não dependia dessa projeção de qualquer
+forma (o problema real já tinha acontecido a 118, sozinho).
+
+**Secções da proposta afetadas:** nenhuma — reverte uma extensão de
+âmbito que nunca chegou a ser implementada, não uma mudança de
+comportamento observável.
