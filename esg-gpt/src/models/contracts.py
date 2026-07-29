@@ -124,6 +124,15 @@ class QueryPlan(BaseModel):
     indicator_scope: Literal["named", "all", "none"] = "named"
     region_code: str | None = None
     region_exclusions: list[ResolvedEntity] = Field(default_factory=list)
+    # ADR 45 (docs/decisions.md): UM ano específico nomeado na pergunta
+    # ("CO2 emissions in 2021"), nunca um intervalo ("entre 2010 e
+    # 2021" continua a devolver a série toda, sem preencher isto — o
+    # Report, quando existir, é que escolhe o que mostrar de um
+    # intervalo). Antes deste campo, nenhum ano pedido era verificado
+    # contra os dados devolvidos — Structured Retrieval substituía
+    # silenciosamente por outro ano real quando o pedido não existia
+    # (confirmado ao vivo, "taxa de pobreza em 2030" devolvia 2021).
+    year: int | None = None
 
     @model_validator(mode="after")
     def _scope_consistent(self) -> "QueryPlan":
@@ -190,6 +199,9 @@ class SupervisorDecision(BaseModel):
     indicator_scope: Literal["named", "all", "none"] = "named"
     region_code: str | None = None
     region_exclusion_hint: str | None = None
+    # ADR 45 — um ÚNICO ano nomeado na pergunta, nunca um intervalo (ver
+    # QueryPlan.year para a semântica completa).
+    year: int | None = None
     reason: str
 
 

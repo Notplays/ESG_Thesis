@@ -54,6 +54,7 @@ def _base_state(thread_id: str, question: str, history: list[Turn] | None = None
         "indicator_scope": "named",
         "region_code": None,
         "region_exclusion_hint": None,
+        "year": None,
         "query_plan": None,
         "clarification": None,
         "awaiting_clarification": False,

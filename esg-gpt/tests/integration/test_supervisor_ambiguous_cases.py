@@ -46,6 +46,7 @@ def _state(question: str) -> dict:
         "indicator_scope": "named",
         "region_code": None,
         "region_exclusion_hint": None,
+        "year": None,
         "prompt_versions": {},
         "token_usage": {},
     }

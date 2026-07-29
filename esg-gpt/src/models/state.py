@@ -55,6 +55,10 @@ class ESGQueryState(TypedDict):
     indicator_scope: Literal["named", "all", "none"]
     region_code: str | None
     region_exclusion_hint: str | None
+    # ADR 45 — um único ano nomeado na pergunta (nunca um intervalo),
+    # mesma origem/consumidor de region_code (Supervisor -> Query
+    # Planning -> QueryPlan.year).
+    year: int | None
     query_plan: QueryPlan | None
     clarification: ClarificationRequest | None
     awaiting_clarification: bool

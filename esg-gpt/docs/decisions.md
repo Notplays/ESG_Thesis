@@ -2965,7 +2965,7 @@ padrão já usado para `final_answer` (ADR 41) e `method_description`/
 **Secções da proposta afetadas:** nenhuma — extensão da cascata de
 resolução já prevista (§5.16), não mudança de arquitetura.
 
-## ADR 45 — QueryPlan não tem noção de ano: qualquer ano pedido é ignorado silenciosamente (desenho, não implementado)
+## ADR 45 — QueryPlan não tem noção de ano: qualquer ano pedido é ignorado silenciosamente
 **Data:** 2026-07-29
 **Contexto:** confirmado ao vivo (mesma suite, `test_forecast_year_with_
 no_real_data_silently_substitutes_latest_year`, resolução da
@@ -3012,6 +3012,52 @@ construível antes do Report existir — só fica sem onde comunicar o
 já coberto pela série completa, não precisa de validação nova, o Report
 é que escolhe o que mostrar); esta decisão cobre só o caso de UM ano
 específico pedido que pode ou não existir nos dados reais.
+
+**Implementado.** `SupervisorDecision.year`/`QueryPlan.year`/
+`ESGQueryState["year"]` — mesmo mecanismo de propagação do
+`region_code` (Supervisor extrai, Query Planning passa para
+`QueryPlan`). Prompt `supervisor_classify` v1.7.0 (nunca editar v1.6.1
+em vigor) instrui extração LITERAL — mesmo um ano implausível como 2030
+é extraído tal como pedido, nunca julgado/corrigido pelo próprio
+Supervisor; se tem dado real é decidido a jusante.
+
+No caminho populacional (`_fetch_population` → `worldbank.
+get_cached_or_fetch_bulk`), a raiz do bug confirmado: `_pick_common_year`
+escolhia sempre o "melhor ano" disponível numa janela deslizante de 10
+anos, sem qualquer noção de ano pedido. Com `requested_year` dado,
+deixa de escolher — devolve exatamente esse ano, com a cobertura real
+que tiver (0.0 se ausente), e `fetch_indicator_bulk` passa a pedir à
+API só esse ano específico (não a janela de 10 anos, que nem incluiria
+um ano fora dela, passado ou futuro). Chave de cache inclui o ano
+pedido, para nunca servir/poluir a entrada "ano mais recente" default.
+`structured_retrieval.py`'s já existente `coverage_ratio==0.0 →
+fallback_level="no_answer"` trata o resto — zero lógica nova de
+fallback necessária aí.
+
+No caminho por país nomeado (`_fetch_all`/`RawDataBundle`, que já
+devolve a série inteira), acrescentada uma validação equivalente antes
+da decisão por `coverage_ratio`: se `plan.year` está preenchido e falta
+em qualquer bundle, força `fallback_level="no_answer"` mesmo que a
+série tenha cobertura alta no geral — cobertura da série inteira não é
+o mesmo que ter o ANO PEDIDO especificamente.
+
+Confirmado ao vivo contra a API real do World Bank (sem custo de LLM):
+`get_cached_or_fetch_bulk("SI.POV.NAHC", None, requested_year=2030)` →
+`year=2030, coverage=0.0, n_values=0` (honesto, não substituído);
+`requested_year=2021` → `year=2021, coverage=0.28, n_values=260`
+(continua a funcionar normalmente).
+
+Corrigido também, no mesmo bloco de trabalho: `RawDataBundle.first_year/
+last_year` (`worldbank.py:130`) filtravam anos pelo índice devolvido
+pela API, não por terem valor real — bug identificado várias mensagens
+antes desta implementação, corrigido agora junto por partilhar o mesmo
+tema (ano servido não deve enganar sobre o que é real). E um
+`TimeoutError` não apanhado na chamada LLM do Agente de Análise
+(`analysis.py`), verificado ao vivo (Azure Foundry) a propagar sem
+tratamento até rebentar `graph.ainvoke()` inteiro — agora degrada
+graciosamente como o `sandbox_error` já fazia, usando `event_type=
+"llm_timeout"` da taxonomia de falhas (src/agents/CLAUDE.md) que
+existia no docstring mas nunca tinha sido emitido.
 
 **Secções da proposta afetadas:** nenhuma — `QueryPlan` já tem
 precedente de extensão incremental por ADR (12, 18, 24, 28, 36), esta

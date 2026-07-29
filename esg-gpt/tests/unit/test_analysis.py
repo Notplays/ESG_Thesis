@@ -328,3 +328,40 @@ async def test_run_passes_generated_code_and_data_to_sandbox(mock_llm):
     args, _ = mock_sandbox.call_args
     assert args[0] == "result = len(data['values'])"
     assert args[1]["country_code"] == "PRT"
+
+
+@pytest.mark.asyncio
+async def test_run_llm_timeout_degrades_gracefully_instead_of_propagating(mock_llm):
+    """Verified live (Azure Foundry): before this, a TimeoutError from the
+    code-generation call itself (before the sandbox even runs) propagated
+    unhandled all the way out of graph.ainvoke() — a real production-shaped
+    failure mode, not a hypothetical one. This locks in the fix: caught,
+    degraded the same way sandbox_error already is, `llm_timeout` from the
+    failure taxonomy (src/agents/CLAUDE.md) instead of an unhandled crash."""
+    bundle = PopulationDataBundle(
+        indicator_code="EN.ATM.CO2E.PC",
+        values={"PRT": 4.2},
+        year=2021,
+        coverage_ratio=1.0,
+        cache_hit=True,
+    )
+    state = _base_state(population_data=bundle, fallback_level="none")
+    mock_llm.side_effect = TimeoutError("LLM unreachable after 2 attempts")
+    session = MagicMock()
+
+    with (
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_loaded_prompt())),
+        patch("src.tools.sandbox.run_in_sandbox", AsyncMock()) as mock_sandbox,
+        _patched_session_factory(session),
+    ):
+        result = await analysis.run(state)
+
+    mock_sandbox.assert_not_awaited()  # never got as far as generated code to run
+    assert result["analysis_result"].error.startswith("llm_timeout")
+    assert result["analysis_result"].code == ""
+    assert result["fallback_level"] == "no_answer"
+    assert result["prompt_versions"] == {"analysis": "analysis_generate_code:1.0.0"}
+
+    session.add.assert_called_once()
+    added = session.add.call_args[0][0]
+    assert added.event_type == "llm_timeout"

@@ -217,7 +217,7 @@ async def test_run_population_all_scope_full_coverage():
     ) as mock_bulk:
         result = await structured_retrieval.run(_base_state(plan))
 
-    mock_bulk.assert_awaited_once_with("EN.ATM.CO2E.PC", None)
+    mock_bulk.assert_awaited_once_with("EN.ATM.CO2E.PC", None, requested_year=None)
     assert result["fallback_level"] == "none"
     assert result["awaiting_clarification"] is False
     bundle = result["population_data"]
@@ -240,7 +240,7 @@ async def test_run_population_region_scope_resolves_members_minus_exclusions():
         result = await structured_retrieval.run(_base_state(plan))
 
     mock_members.assert_called_once_with("EU", exclude={"ESP"})
-    mock_bulk.assert_awaited_once_with("EN.ATM.CO2E.PC", ["FRA", "DEU"])
+    mock_bulk.assert_awaited_once_with("EN.ATM.CO2E.PC", ["FRA", "DEU"], requested_year=None)
     assert result["population_data"].values == {"FRA": 1.0, "DEU": 2.0}
 
 

@@ -127,7 +127,16 @@ async def fetch_indicator(
     non_null = sum(1 for v in values.values() if v is not None)
     coverage_ratio = (non_null / total) if total else 0.0
 
-    years = sorted(int(y) for y in values)
+    # first_year/last_year mean "first/last year WITH a value" — years is
+    # filtered to non-null entries, not every year the API returned. The
+    # WB API returns an entry for every year in range regardless of data
+    # (value=None), so an unfiltered `values` would make these fields mean
+    # "range queried", not "range with real data" — silently wrong for
+    # anything reading them as "since when does this indicator have data"
+    # (confirmed live, ADR 41: a question like this defaults to derived_
+    # analysis today, which correctly skips None values itself, but a
+    # lookup-classified version reading these fields directly would not).
+    years = sorted(int(y) for y, v in values.items() if v is not None)
 
     return {
         "indicator_code": indicator_code,
@@ -248,14 +257,22 @@ async def fetch_indicator_bulk(
     indicator_code: str,
     country_codes: list[str] | None,
     *,
+    requested_year: int | None = None,
     timeout: float = BULK_REQUEST_TIMEOUT_SECONDS,
 ) -> dict[int, dict[str, float | None]]:
     """country_codes=None -> 'all' (todos os países reais do World Bank).
-    Devolve {ano: {country_code: valor}} para os últimos BULK_YEAR_WINDOW
-    anos — a escolha do "ano comum" (ADR 18 decisão 2) fica para
-    _pick_common_year, não aqui."""
-    current_year = datetime.now(UTC).year
-    date_range = f"{current_year - BULK_YEAR_WINDOW}:{current_year}"
+    Devolve {ano: {country_code: valor}} — para os últimos BULK_YEAR_WINDOW
+    anos por omissão (a escolha do "ano comum", ADR 18 decisão 2, fica
+    para _pick_common_year, não aqui), ou só o ANO PEDIDO quando
+    `requested_year` é dado (ADR 45) — sem isto, um ano fora da janela de
+    10 anos (histórico antigo OU futuro, ex. 2030) nunca sequer chegava a
+    ser pedido à API, por isso nunca podia ser distinguido de "não existe"
+    vs. "não foi pedido"."""
+    if requested_year is not None:
+        date_range = f"{requested_year}:{requested_year}"
+    else:
+        current_year = datetime.now(UTC).year
+        date_range = f"{current_year - BULK_YEAR_WINDOW}:{current_year}"
     country_selector = _bulk_country_selector(country_codes)
 
     params = {"format": "json", "per_page": "20000", "date": date_range}
@@ -277,12 +294,28 @@ async def fetch_indicator_bulk(
 
 
 def _pick_common_year(
-    by_year: dict[int, dict[str, float | None]], requested_codes: list[str]
+    by_year: dict[int, dict[str, float | None]],
+    requested_codes: list[str],
+    *,
+    requested_year: int | None = None,
 ) -> tuple[int | None, dict[str, float | None], float]:
     """Último ano com a MELHOR cobertura entre requested_codes (ADR 18
     decisão 2) — nunca o mais recente por país (misturaria anos
     diferentes entre países silenciosamente). Para no primeiro ano
-    (mais recente) com cobertura total; senão fica com o melhor visto."""
+    (mais recente) com cobertura total; senão fica com o melhor visto.
+
+    ADR 45: quando `requested_year` é dado, NUNCA escolhe outro ano —
+    devolve esse ano especificamente, com a cobertura real que tiver
+    (0.0 se `by_year` não o contiver de todo, ex. um ano futuro sem
+    dados reais). Antes desta distinção, um ano pedido sem dados era
+    indistinguível de "nenhum ano foi pedido", e a função escolhia
+    silenciosamente outro ano real como se respondesse ao pedido."""
+    if requested_year is not None:
+        year_values = by_year.get(requested_year, {})
+        non_null = sum(1 for code in requested_codes if year_values.get(code) is not None)
+        ratio = non_null / len(requested_codes) if requested_codes else 0.0
+        return requested_year, year_values, ratio
+
     best_year, best_values, best_ratio = None, {}, -1.0
     for year in sorted(by_year, reverse=True):
         year_values = by_year[year]
@@ -298,27 +331,38 @@ def _pick_common_year(
 async def get_cached_or_fetch_bulk(
     indicator_code: str,
     country_codes: list[str] | None,
+    *,
+    requested_year: int | None = None,
 ) -> tuple[dict[str, float | None], int | None, float, bool]:
     """Só Redis (TTL igual à camada hot per-país) — ADR 24: âmbito
     populacional ainda não tem lineage/Report (Fase 5) a justificar a
     camada durável Postgres + data_snapshots que o modo por-país tem
     (get_cached_or_fetch); extensão a fazer quando isso importar, não
     âmbito desta ronda. Devolve (valores por país, ano escolhido,
-    coverage_ratio, cache_hit)."""
+    coverage_ratio, cache_hit).
+
+    `requested_year` (ADR 45) força o ano devolvido a ser exatamente
+    esse — nunca a escolha automática de _pick_common_year — e entra na
+    chave de cache (um pedido de 2030 nunca deve servir/poluir a
+    entrada de cache do "ano mais recente" default, e vice-versa)."""
     country_selector = _bulk_country_selector(country_codes)
-    cache_key = f"worldbank:bulk:{country_selector}:{indicator_code}"
+    cache_key = f"worldbank:bulk:{country_selector}:{indicator_code}:{requested_year or 'latest'}"
 
     cached_raw = await get_redis().get(cache_key)
     if cached_raw is not None:
         cached = json.loads(cached_raw)
         return cached["values"], cached["year"], cached["coverage_ratio"], True
 
-    by_year = await fetch_indicator_bulk(indicator_code, country_codes)
+    by_year = await fetch_indicator_bulk(
+        indicator_code, country_codes, requested_year=requested_year
+    )
     if country_codes is not None:
         requested_codes = country_codes
     else:
         requested_codes = sorted({code for values in by_year.values() for code in values})
-    year, values, coverage_ratio = _pick_common_year(by_year, requested_codes)
+    year, values, coverage_ratio = _pick_common_year(
+        by_year, requested_codes, requested_year=requested_year
+    )
 
     result = {"values": values, "year": year, "coverage_ratio": coverage_ratio}
     await get_redis().set(cache_key, json.dumps(result), ex=REDIS_CACHE_TTL_SECONDS)

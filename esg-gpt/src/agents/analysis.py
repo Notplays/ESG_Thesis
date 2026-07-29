@@ -8,6 +8,15 @@ seguinte no IMPLEMENTATION_PLAN) é o Supervisor gerar uma descrição
 textual a partir desse erro em vez de simplesmente reportar "sem
 resposta" — não construída aqui.
 
+Mesma disciplina para a chamada LLM em si (geração do código, ANTES do
+sandbox correr) — TimeoutError apanhado explicitamente, nunca deixado
+propagar. Verificado ao vivo (Azure Foundry, pedido real a exceder os
+10s de src/tools/llm.py): sem isto, o erro subia sem tratamento até
+rebentar graph.ainvoke() inteiro — em produção seria um erro 500 não
+tratado, não uma degradação graciosa. Usa `event_type="llm_timeout"`,
+o valor da taxonomia de falhas (src/agents/CLAUDE.md) que já existia
+no docstring mas nunca tinha sido emitido em lado nenhum do código.
+
 Só um dos três bundles chega a este agente (state.py: raw_data XOR
 population_data XOR indicator_survey; region_membership nunca — essa
 forma só existe para indicator_scope="none", sempre classificado como
@@ -22,7 +31,7 @@ import json
 import logging
 
 from src.api.db import get_session_factory
-from src.models.contracts import GeneratedAnalysisCode
+from src.models.contracts import AnalysisResult, GeneratedAnalysisCode
 from src.models.db import AuditLog
 from src.models.state import ESGQueryState
 from src.tools import llm, prompts, sandbox
@@ -82,9 +91,29 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     )
     prompt_version = f"{loaded.name}:{loaded.version}"
 
-    completion = await llm.complete(
-        prompt, response_model=GeneratedAnalysisCode, prompt_version=prompt_version
-    )
+    try:
+        completion = await llm.complete(
+            prompt, response_model=GeneratedAnalysisCode, prompt_version=prompt_version
+        )
+    except TimeoutError as exc:
+        # Infrastructure failure BEFORE the sandbox even runs — different
+        # failure class from sandbox_error (a real generated-code problem)
+        # and, confirmed live, was previously left uncaught: it propagated
+        # as an unhandled exception all the way out of graph.ainvoke(),
+        # which would surface as an unhandled server error in production
+        # rather than a graceful "couldn't compute this" — same graceful-
+        # degradation treatment sandbox_error already gets, using the
+        # `llm_timeout` failure taxonomy value (src/agents/CLAUDE.md) that
+        # existed in the docstring but was never actually emitted anywhere.
+        logger.error("analysis_llm_timeout", extra={"trace_id": state["trace_id"]})
+        await _record_audit_event(state["trace_id"], "llm_timeout", {"error": str(exc)})
+        result = AnalysisResult(code="", output=None, stdout="", error=f"llm_timeout: {exc}")
+        return {
+            **state,
+            "analysis_result": result,
+            "fallback_level": "no_answer",
+            "prompt_versions": {**state["prompt_versions"], "analysis": prompt_version},
+        }
     generated_code = completion.parsed.code
 
     result = await sandbox.run_in_sandbox(generated_code, data)

@@ -178,8 +178,69 @@ async def test_fetch_indicator_parses_success_and_computes_coverage_ratio():
         data = await fetch_indicator("SP.POP.TOTL", "BR")
     assert data["values"] == {"2021": 209550294, "2020": None}
     assert data["coverage_ratio"] == 0.5  # 1 of 2 years non-null
-    assert data["first_year"] == 2020
+    # first_year/last_year mean "year WITH a value" — 2020 is null, so it
+    # must never surface here even though the API returned an entry for
+    # it (bug fixed: this used to assert first_year == 2020).
+    assert data["first_year"] == 2021
     assert data["last_year"] == 2021
+
+
+@pytest.mark.asyncio
+async def test_fetch_indicator_first_last_year_skip_null_boundary_years():
+    """Distinguishes "first/last year returned by the API" from "first/
+    last year with a real value" more clearly than the fixture above
+    (which only has one non-null year, so first_year==last_year there
+    either way) — 2018 and 2021 are both null, so a correct fix must
+    report 2019/2020, not 2018/2021."""
+    payload = [
+        {"page": 1, "pages": 1, "per_page": "1000", "total": 4},
+        [
+            {
+                "indicator": {"id": "SP.POP.TOTL", "value": "Population, total"},
+                "country": {"id": "BR", "value": "Brazil"},
+                "countryiso3code": "BRA",
+                "date": "2021",
+                "value": None,
+                "unit": "",
+                "obs_status": "",
+                "decimal": 0,
+            },
+            {
+                "indicator": {"id": "SP.POP.TOTL", "value": "Population, total"},
+                "country": {"id": "BR", "value": "Brazil"},
+                "countryiso3code": "BRA",
+                "date": "2020",
+                "value": 213000000,
+                "unit": "",
+                "obs_status": "",
+                "decimal": 0,
+            },
+            {
+                "indicator": {"id": "SP.POP.TOTL", "value": "Population, total"},
+                "country": {"id": "BR", "value": "Brazil"},
+                "countryiso3code": "BRA",
+                "date": "2019",
+                "value": 211000000,
+                "unit": "",
+                "obs_status": "",
+                "decimal": 0,
+            },
+            {
+                "indicator": {"id": "SP.POP.TOTL", "value": "Population, total"},
+                "country": {"id": "BR", "value": "Brazil"},
+                "countryiso3code": "BRA",
+                "date": "2018",
+                "value": None,
+                "unit": "",
+                "obs_status": "",
+                "decimal": 0,
+            },
+        ],
+    ]
+    with patch("httpx.AsyncClient", _fake_client([_FakeResponse(payload)])):
+        data = await fetch_indicator("SP.POP.TOTL", "BR")
+    assert data["first_year"] == 2019
+    assert data["last_year"] == 2020
 
 
 @pytest.mark.asyncio

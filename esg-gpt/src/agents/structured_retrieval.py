@@ -76,6 +76,18 @@ As quatro formas de dado nunca coexistem no mesmo estado (raw_data XOR
 population_data XOR indicator_survey XOR region_membership) — a mesma
 decisão graduada por coverage_ratio aplica-se às primeiras três, só a
 mensagem da clarificação muda.
+
+ADR 45 (docs/decisions.md) — quando `query_plan.year` está preenchido
+(um ÚNICO ano nomeado na pergunta), este agente verifica que esse ano
+tem valor real nos dados devolvidos ANTES de aceitar coverage_ratio da
+série toda como suficiente — fallback_level="no_answer" se não tiver,
+nunca substituição silenciosa por outro ano já presente na mesma série
+(o bug confirmado ao vivo, "taxa de pobreza em 2030" a devolver 2021
+sem aviso). Aplica-se aos dois caminhos que têm noção de ano
+(raw_data/`_fetch_all` e population_data/`_fetch_population` via
+`worldbank.get_cached_or_fetch_bulk`); indicator_survey nunca tem
+`year` no QueryPlan que o alimenta (ADR 28, sempre country_scope
+="named" + indicator_scope="all", ortogonal a `year`).
 """
 
 import asyncio
@@ -146,7 +158,7 @@ async def _fetch_population(plan: QueryPlan) -> PopulationDataBundle:
         country_codes = regions.get_region_members(plan.region_code, exclude=excluded)
 
     values, year, coverage_ratio, cache_hit = await worldbank.get_cached_or_fetch_bulk(
-        indicator_code, country_codes
+        indicator_code, country_codes, requested_year=plan.year
     )
     return PopulationDataBundle(
         indicator_code=indicator_code,
@@ -316,6 +328,24 @@ async def run(state: ESGQueryState) -> ESGQueryState:
 
     bundles = await _fetch_all(plan)
     worst = min(bundles, key=lambda b: b.coverage_ratio)
+
+    if plan.year is not None and any(b.values.get(str(plan.year)) is None for b in bundles):
+        # ADR 45 — o ano pedido pode estar ausente da série (nunca
+        # devolvido pela API, ex. um ano futuro) OU presente mas nulo;
+        # `.get()` cobre os dois. `RawDataBundle` já traz a série
+        # inteira, coverage_ratio alto NÃO significa que o ANO PEDIDO
+        # tem dado — nunca substituir silenciosamente por outro ano já
+        # presente na mesma série (confirmado ao vivo no caminho de
+        # âmbito populacional, mesmo bug, ver get_cached_or_fetch_bulk).
+        logger.info(
+            "structured_retrieval_requested_year_missing",
+            extra={
+                "year": plan.year,
+                "indicator_code": worst.indicator_code,
+                "country_code": worst.country_code,
+            },
+        )
+        return {**state, "raw_data": bundles, "fallback_level": "no_answer"}
 
     if worst.coverage_ratio == 0.0:
         logger.info(

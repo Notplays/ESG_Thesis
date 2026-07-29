@@ -62,6 +62,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             "country_scope": decision.country_scope,
             "indicator_scope": decision.indicator_scope,
             "region_code": decision.region_code,
+            "year": decision.year,
             "reason": decision.reason,
         },
     )
@@ -73,6 +74,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         "indicator_scope": decision.indicator_scope,
         "region_code": decision.region_code,
         "region_exclusion_hint": decision.region_exclusion_hint,
+        "year": decision.year,
         "prompt_versions": {**state["prompt_versions"], "supervisor": prompt_version},
         "token_usage": {
             **state["token_usage"],
