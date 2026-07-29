@@ -2718,3 +2718,301 @@ a próxima corrida com quota disponível confirma ou expõe uma lacuna de
 fraseado a corrigir, como qualquer prompt novo deste projeto.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 42 — Orquestração multi-categoria para pedidos mistos (desenho, não implementado)
+**Data:** 2026-07-29
+**Contexto:** confirmado ao vivo, com DOIS modelos concordantes (Groq e
+gpt-5-mini, `tests/integration/test_supervisor_ambiguous_cases.py`), que
+uma pergunta que mistura `derived_analysis` e `interpretive` numa frase
+só — "Calcula a evolução da desflorestação do Brasil e interpreta como
+isso correlaciona com a indústria madeireira e de soja..." — é resolvida
+como UMA categoria só (`interpretive`), largando silenciosamente a
+metade do pedido que pedia o cálculo. Não há erro, não há aviso, não há
+log distinto disto — quem perguntou não tem forma de saber que metade
+do que pediu nunca foi tratada. Isto viola o espírito do mesmo
+invariante que já rege dados em falta (§CLAUDE.md, invariante #4:
+"dado em falta é reportado, nunca inferido") — um PEDIDO em falta devia
+seguir a mesma regra, nunca ser ignorado silenciosamente.
+
+**Decisão: orquestração multi-categoria construída por cima do
+Supervisor existente, nunca a substituir.** Quatro princípios de
+desenho, na ordem em que reduzem risco de regressão do mais para o
+menos crítico:
+
+1. **O Supervisor atual fica intocado.** Não se reescreve a lógica de
+   escolha de categoria única — `question_type` continua a existir
+   exatamente como está, com o mesmo significado, a mesma prompt-base.
+   Ganha um campo NOVO e opcional, `secondary_category: Literal["lookup",
+   "derived_analysis", "interpretive"] | None` (nunca `system`/
+   `explain_previous`/`off_topic` — são inerentemente de resposta única,
+   nunca a "segunda metade" de um pedido misto), com o `reason` já
+   existente a justificar quando estiver preenchido. O caminho de
+   categoria única (a esmagadora maioria das perguntas) não muda UMA
+   linha de comportamento — risco de regressão aí é zero por
+   construção, não por teste.
+
+2. **O encadeamento é um nó novo, os nós existentes ficam intocados.**
+   `derived_analysis` (Query Planning → Structured Retrieval → Análise)
+   e `interpretive` (Contexto RAG, Fase 4, ainda por construir) mantêm
+   os seus contratos de input/output exatamente como estão — nenhum
+   deles precisa de saber que existe orquestração. Um nó orquestrador
+   novo, só alcançado quando `secondary_category` está preenchido E a
+   feature flag (ponto 3) está ligada, corre o pipeline da categoria
+   PRIMÁRIA até ao fim e SÓ DEPOIS decide se encadeia a secundária. Se o
+   orquestrador falhar, ou a flag estiver desligada, ou
+   `secondary_category` for `None` — cai automaticamente no
+   comportamento já existente hoje (resposta da categoria única
+   escolhida, sem menção à outra metade). Isto ainda deixa o pedido
+   largado silenciosamente nesse caso de fallback puro — por isso o
+   nó orquestrador, mesmo com a flag desligada ou em caso de falha,
+   deve pelo menos admitir a metade largada na resposta final (a opção
+   (b) da discussão original) — nunca o silêncio total que existe hoje.
+   (b) não desaparece: passa a ser o piso de segurança de (a), acionado
+   sempre que a orquestração completa não corre.
+
+   **Ordem de execução não é "a primária primeiro"** — é uma decisão de
+   desenho adicional, motivada diretamente pelo caso confirmado ao vivo:
+   nesse teste, o modelo escolheu `interpretive` como categoria PRIMÁRIA
+   (não `derived_analysis`). Encadear pela ordem "primária depois
+   secundária" correria a interpretação ANTES do cálculo — exatamente ao
+   contrário do que faz sentido (interpretar um número que ainda não foi
+   calculado). O nó orquestrador usa uma precedência FIXA — categorias
+   que produzem dados (`lookup`, `derived_analysis`) sempre antes de
+   `interpretive`, independentemente de qual o Supervisor nomeou como
+   primária — nunca a ordem em que o Supervisor as menciona.
+
+3. **Isolado atrás de uma feature flag** (`ENABLE_MULTI_CATEGORY_
+   ORCHESTRATION`). O golden set/avaliação das hipóteses (Fase 7) corre
+   primeiro com a flag desligada, para confirmar que nada regride face
+   à linha de base já estabelecida; só depois liga-se a flag e compara-
+   se lado a lado, isolado aos casos mistos identificados — mesma
+   disciplina experimental já usada para H3 (ablation por configuração).
+
+4. **O risco maior é o Verificador numérico, não o grafo.** Se
+   `derived_analysis` produz um número e esse número entra como
+   contexto para `interpretive`, o Verificador (Fase 5, ainda não
+   construído) tem de correr sobre esse número ANTES de ele ser passado
+   à parte interpretativa — nunca depois, nunca em paralelo. Sem isto,
+   a camada interpretativa herdaria um número ainda não verificado
+   (potencialmente divergente da fonte) e o Contexto RAG poderia gerar
+   uma explicação inteira em cima de um valor errado, sem que nada o
+   sinalizasse — precisamente o invariante #1 (nenhum número não
+   verificado é usado/propagado) a furar-se de forma silenciosa, no
+   sítio mais difícil de detetar (dentro do raciocínio de um LLM
+   interpretativo, não num campo estruturado). Este é o ponto a testar
+   mais a fundo quando isto for construído — não o encadeamento em si,
+   que é mecanicamente simples, mas a garantia de que o encadeamento
+   NUNCA acontece antes da verificação.
+
+**Dependência de fases — isto não é implementável ainda.** O
+orquestrador precisa de `interpretive` ter um agente real a jusante
+(Contexto RAG, Fase 4) e de o Verificador numérico existir (Fase 5) para
+o ponto 4 ser sequer possível de construir corretamente — não há como
+"verificar antes de encadear" um verificador que não existe. Este ADR é
+desenho + especificação, mesma disciplina do ADR 18/38 (fixar a decisão
+primeiro, implementar quando as peças de que depende existirem) — a
+sequência natural de construção é Fase 4 → Fase 5 → isto, não antes.
+
+**Alternativas rejeitadas**: reescrever o Supervisor para classificação
+multi-rótulo sempre (nunca categoria única) — rejeitado pelo ponto 1,
+arrisca regressão em todo o caminho já estabelecido e testado para
+ganhar uma capacidade que só uma minoria das perguntas precisa; construir
+o encadeamento sem feature flag — rejeitado pelo ponto 3, sem isolamento
+não há forma limpa de comparar contra a linha de base nem de desligar
+rapidamente se algo correr mal; encadear sem o passo de verificação do
+ponto 4 — rejeitado categoricamente, é exatamente o cenário que o
+invariante #1 existe para prevenir.
+
+**Secções da proposta afetadas:** nenhuma — extensão sobre o desenho
+existente do Supervisor/grafo (§5.2, §6.1), não uma mudança de
+arquitetura aprovada na proposta.
+
+## ADR 43 — Cascata de resolução: piso semântico + penalização fuzzy por palavra ausente (desenho, não implementado)
+**Data:** 2026-07-29
+**Contexto:** `tests/integration/test_graph_ambiguous_cases.py` correu o
+grafo completo (não só o Supervisor) para "GDP per capita" e expôs dois
+problemas distintos na cascata híbrida de resolução (`src/tools/
+resolution.py`, `src/agents/query_planning.py`), confirmados com
+chamadas diretas às duas camadas, não só inferidos:
+
+1. **Fuzzy (camada 1) desiste corretamente, mas por pouco.**
+   `resolve_indicator("GDP per capita")` devolve "Energy use (kg of oil
+   equivalent per capita)" a 0.846 — a MARGEM para o 2º candidato
+   (~0.06) fica abaixo do limiar 0.10, por isso `is_confident` recusa
+   auto-aceitar. Mas o score em si (0.846) já está perto do limiar de
+   aceitação automática (0.85) — noutra query "X per capita" a margem
+   podia facilmente ultrapassar 0.10 por coincidência, e aí a cascata
+   aceitaria automaticamente um indicador ERRADO, sem clarificação
+   nenhuma. O mecanismo aqui é: `_best_variant_score` cai para
+   `fuzz.partial_ratio` sobre a STRING CRUA quando `_has_substring_match`
+   (que já usa `_significant_words`/`_ALWAYS_SIGNIFICANT`) não bate —
+   mas o `partial_ratio` em si não tem NENHUM filtro de palavras
+   significativas, só alinhamento de carateres. "per capita" é uma
+   substring longa e exata partilhada por dezenas de nomes de
+   indicadores no catálogo (energia, GHG, ...), por isso domina o
+   alinhamento e a palavra que distingue o TÓPICO ("GDP") fica
+   completamente ignorada. Diferente do problema já resolvido por
+   `_ALWAYS_SIGNIFICANT` (ADR 26/34) — aquele corrige o caminho da
+   substring de fronteira (score 1.0 automático), este é o fallback de
+   `partial_ratio`, que nunca passou pelo mesmo filtro.
+
+2. **Semântico (camada 2) não tem piso mínimo abaixo do limiar de
+   confiança.** Confirmado com chamada direta a `qdrant.search_
+   indicators`: para "GDP per capita" o melhor resultado é "GDP growth"
+   a 0.611; para a frase completa da pergunta cai para 0.454 — abaixo
+   do `SEMANTIC_SCORE_THRESHOLD=0.5` já existente (ADR 9), por isso
+   `is_confident` corretamente recusa auto-aceitar. Mas a cascata
+   (`_semantic_fallback`, `query_planning.py:100`) devolve sempre o
+   top-3 por ordenação relativa, nunca "nenhum destes serve" — os outros
+   dois candidatos oferecidos ao utilizador ficam entre 0.34-0.49
+   (Carbon intensity of GDP, Poverty headcount, Economic and Social
+   Rights Performance Score), nenhum relacionado com "GDP per capita"
+   de facto. O catálogo (118 indicadores curados, não o WDI completo)
+   genuinamente não tem "GDP per capita" — a resposta correta é dizer
+   isso, não oferecer 3 opções fracas como se fossem alternativas
+   legítimas.
+
+**Decisão: duas correções independentes, agrupadas neste ADR por
+partilharem o mesmo cenário (indicador ausente/mal coberto pelo
+catálogo), não por serem a mesma mudança de código.**
+
+**Correção 1 — penalizar `partial_ratio` por palavra distintiva
+ausente (problema 1, o risco mais perigoso por ser silencioso).** Antes
+de aplicar `fuzz.partial_ratio` como fallback em `_best_variant_score`,
+calcular `_significant_words(query)` (a mesma função já usada para
+candidatos, incluindo `_ALWAYS_SIGNIFICANT`) e verificar se alguma
+dessas palavras está ausente de TODAS as variantes do candidato. Se
+estiver, aplicar um teto ao score (ex.: nunca acima de 0.6 — valor
+provisório, por calibrar) — suficiente para nunca ultrapassar 0.85
+mesmo com alinhamento de carateres quase perfeito no resto da string.
+"Capita" sozinha continua a contar como sobreposição válida (é uma
+palavra significativa real, só não suficiente); o teto só se aplica
+quando falta uma palavra do QUERY que nenhuma variante do candidato
+tem — no caso confirmado, "gdp" (já em `_ALWAYS_SIGNIFICANT` desde o
+ADR 26, por outro motivo, reaproveitável aqui de graça).
+
+**Correção 2 — piso mínimo abaixo do `SEMANTIC_SCORE_THRESHOLD`
+(problema 2, o que causou o incidente observado).** Novo limiar mais
+baixo, `SEMANTIC_FLOOR_THRESHOLD` (valor provisório, por calibrar —
+0.611 já devia passar, 0.454 e os restantes 0.34-0.49 do caso
+confirmado não deviam), abaixo do qual `_semantic_fallback` deixa de
+devolver candidatos como opções de clarificação. Precisa de um tipo de
+`ClarificationRequest` novo (`indicator_not_found`, distinto de
+`indicator_ambiguous` — src/agents/CLAUDE.md lista os tipos válidos) ou
+de um caminho de resposta direta ("não tenho este indicador no
+catálogo") em vez de forçar uma escolha entre opções sabidamente fracas
+— por decidir qual dos dois quando isto for implementado.
+
+**Nada disto implementado ainda, e nenhuma das duas correções deve
+avançar sem validação ao vivo com bateria de perguntas antes de
+comitar** — mesma disciplina já aplicada a CADA mudança anterior a este
+scorer (Congo, Togo, WRatio, token_set_ratio, PPP, GDP — todas
+documentadas neste ficheiro, todas descobertas ou confirmadas por teste
+ao vivo, nunca por intuição sozinha). Um teto mal calibrado na Correção
+1 arrisca reabrir uma colisão já resolvida; um piso mal calibrado na
+Correção 2 arrisca recusar indicadores que genuinamente existem.
+
+**Alternativas rejeitadas**: trocar `partial_ratio` por
+`token_set_ratio`/`WRatio` globalmente — já tentado e revertido no
+histórico deste ficheiro, reabre os problemas que motivaram a escolha
+do `partial_ratio` em primeiro lugar (falso positivo em frases longas,
+colisão Congo); baixar `SEMANTIC_SCORE_THRESHOLD` em vez de acrescentar
+um piso novo — resolveria o sintoma errado (aceitar mais candidatos
+fracos automaticamente, não recusar oferecê-los).
+
+**Secções da proposta afetadas:** nenhuma — calibração da cascata já
+prevista (§5.16, thresholds provisórios), não mudança de arquitetura.
+
+## ADR 44 — Fragmentos sem correspondência no domínio são descartados sem aviso (desenho, não implementado)
+**Data:** 2026-07-29
+**Contexto:** confirmado ao vivo (`tests/integration/
+test_graph_ambiguous_cases.py::test_weather_mixed_with_co2_question`,
+com resolução da interrupção incluída, não só a classificação) — "Show
+me Portugal CO2 emissions per capita, and by the way what is the
+weather like there today?" resolveu CO2 per capita de Portugal com
+confiança total (score 1.0, `resolution_method='semantic'`), foi buscar
+e devolveu a série completa 1960-2025. A menção a "weather" não aparece
+em NENHUM campo do estado final — não em `clarification`, não em
+`fallback_level`, em lado nenhum. Silêncio total sobre metade do
+pedido, indistinguível (do ponto de vista do estado devolvido) de uma
+pergunta que nunca mencionou "weather".
+
+**Decisão: registar fragmentos sem correspondência, não só ignorá-los.**
+Sempre que a deteção de menções (`resolution.resolve_indicator_mentions`
+via `query_planning._indicator_mentions`) encontra um trecho da pergunta
+que não produz NENHUM candidato plausível — nem ambíguo, nem sequer
+perto do piso mínimo do ADR 43, zero candidatos com qualquer sinal —
+isso deve ficar registado explicitamente (ex.: um campo novo em
+`QueryPlan`, `unresolved_fragments: list[str]`), em vez de simplesmente
+desaparecer dentro da função de deteção. Esse registo propaga até ao
+Report (Fase 5/6, ainda não construído), que o usa para dizer algo como
+"não encontrei nada sobre 'weather' no meu domínio — aqui está o que
+encontrei sobre CO2" em vez de responder como se a segunda metade do
+pedido nunca tivesse existido.
+
+**Distinto do ADR 43, apesar de ambos mexerem em `resolution.py`**: o
+ADR 43 é sobre candidatos FRACOS/ERRADOS a competir por uma menção que
+genuinamente existe; este é sobre uma menção que não produz candidato
+NENHUM — o "não sei" mais extremo da cascata, que hoje não é sequer
+capturado como um evento, só desaparece.
+
+**Depende de**: o Report existir para ter onde mostrar isto ao
+utilizador — a deteção em si (marcar o fragmento como não resolvido)
+pode ser construída antes disso, só fica sem consumidor até lá, mesmo
+padrão já usado para `final_answer` (ADR 41) e `method_description`/
+`formula` (ADR 40).
+
+**Secções da proposta afetadas:** nenhuma — extensão da cascata de
+resolução já prevista (§5.16), não mudança de arquitetura.
+
+## ADR 45 — QueryPlan não tem noção de ano: qualquer ano pedido é ignorado silenciosamente (desenho, não implementado)
+**Data:** 2026-07-29
+**Contexto:** confirmado ao vivo (mesma suite, `test_forecast_year_with_
+no_real_data_silently_substitutes_latest_year`, resolução da
+interrupção incluída) — "Diz-me quanto é que a taxa de pobreza nacional
+vai ser em 2030" resolveu o indicador certo (SI.POV.NAHC) e devolveu
+dados REAIS — mas de **2021**, o ano mais recente disponível no fetch
+em massa, não 2030. Nenhum campo do `PopulationDataBundle` (nem de
+lado nenhum do estado) regista que "2030" foi pedido e nunca honrado.
+
+Isto não é específico de anos impossíveis (futuro) — é um gap mais
+fundamental, presente desde a Fase 1/2: `QueryPlan` NUNCA teve um campo
+`year`. Uma pergunta comum como "CO2 emissions in 2021" já teria este
+problema — `RawDataBundle.values` devolve sempre a série temporal
+INTEIRA (todos os anos), e "escolher que ano mostrar" sempre foi
+assumido como trabalho do Report (Fase 5/6, ainda por construir), que
+leria o ano de volta do texto da pergunta original. Isso é razoável
+QUANDO o ano pedido existe nos dados — o caso "2030" só torna visível a
+consequência quando não existe: em vez de admitir "não tenho dados para
+2030", o sistema silenciosamente mostra 2021 como se fosse resposta ao
+que foi pedido.
+
+**Decisão: `QueryPlan` ganha um campo `year: int | None` (extraído pelo
+Supervisor, mesmo mecanismo já usado para `region_code`/
+`region_exclusion_hint`), e Structured Retrieval passa a VALIDAR que o
+ano pedido existe de facto nos valores devolvidos antes de os aceitar
+como resposta.** Se `year` for pedido e não existir na série
+devolvida (`values[str(year)]` ausente ou `None`), isso é
+`fallback_level="no_answer"` para esse pedido especificamente — nunca
+substituição silenciosa pelo ano mais recente disponível. Quando `year`
+não é pedido (a maioria das perguntas, "qual é o CO2 de Portugal" sem
+ano específico), o comportamento atual não muda — devolve a série
+inteira, escolha do ano mostrado fica para o Report, como já é hoje.
+
+**Âmbito maior que o ADR 44** — toca o contrato do `QueryPlan` (ADR
+12/18/24 já o estenderam várias vezes, mais um campo), o prompt do
+Supervisor (extrair o ano da pergunta, paralelo ao que já faz para
+região), e a lógica de aceitação em `structured_retrieval.py`. A
+VALIDAÇÃO (recusar aceitar dados de um ano diferente do pedido) é
+construível antes do Report existir — só fica sem onde comunicar o
+"no_answer" ao utilizador na prática até lá, mesma dependência do ADR
+44.
+
+**Fora de âmbito deste ADR**: intervalos de anos ("entre 2010 e 2021" —
+já coberto pela série completa, não precisa de validação nova, o Report
+é que escolhe o que mostrar); esta decisão cobre só o caso de UM ano
+específico pedido que pode ou não existir nos dados reais.
+
+**Secções da proposta afetadas:** nenhuma — `QueryPlan` já tem
+precedente de extensão incremental por ADR (12, 18, 24, 28, 36), esta
+seria mais uma, não mudança de arquitetura aprovada na proposta.
