@@ -175,13 +175,42 @@ class SupervisorDecision(BaseModel):
     # cascata de país do Query Planning, não aqui. indicator_scope é a
     # extensão do ADR 28 (direção inversa, ADR 18 ponto 2b); "none" é a
     # extensão do ADR 36 (pergunta sobre a composição de um grupo em si,
-    # "que países há na UE" — nunca sobre um indicador).
-    question_type: Literal["lookup", "derived_analysis", "interpretive", "off_topic"]
+    # "que países há na UE" — nunca sobre um indicador). "system" e
+    # "explain_previous" são a extensão do ADR 41: small talk/perguntas
+    # sobre o próprio sistema, e pedidos de proveniência de uma resposta
+    # já dada (fórmula, fonte) — nunca "explica melhor"/aprofunda uma
+    # afirmação interpretativa, isso continua "interpretive" (a resposta
+    # original é um resumo do corpus, quase sempre há mais para dizer;
+    # "explain_previous" só serve perguntas com resposta ÚNICA e já
+    # completa em state, nunca gera substância nova).
+    question_type: Literal[
+        "lookup", "derived_analysis", "interpretive", "off_topic", "system", "explain_previous"
+    ]
     country_scope: Literal["named", "all", "region"] = "named"
     indicator_scope: Literal["named", "all", "none"] = "named"
     region_code: str | None = None
     region_exclusion_hint: str | None = None
     reason: str
+
+
+class SystemAnswer(BaseModel):
+    """LLM output for src/agents/system.py (ADR 41) — small talk /
+    "what can you help me with" questions. `answer` is phrased freely by
+    the LLM, but constrained to the fixed system description injected in
+    the prompt — no ESG data, no external facts, nothing to verify."""
+
+    answer: str
+
+
+class ExplainPreviousAnswer(BaseModel):
+    """LLM output for src/agents/explain_previous.py (ADR 41) — asks for
+    the provenance/method of an answer already given this thread (a
+    formula, a data source). `answer` must be a REPHRASING of the known
+    facts already computed deterministically from state and injected in
+    the prompt — never new information; enforced by instruction, not by
+    this schema (same trust boundary as every other LLM call here)."""
+
+    answer: str
 
 
 class RawDataBundle(BaseModel):

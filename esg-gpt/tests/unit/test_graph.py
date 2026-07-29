@@ -50,6 +50,17 @@ def test_route_after_supervisor_interpretive_ends():
     assert graph._route_after_supervisor(_supervised_state("interpretive")) == END
 
 
+def test_route_after_supervisor_system_routes_to_answer_system():
+    """ADR 41 — checado ANTES da lógica de lookup/derived_analysis, sem
+    olhar a country_scope/indicator_scope (não fazem sentido aqui)."""
+    assert graph._route_after_supervisor(_supervised_state("system")) == "answer_system"
+
+
+def test_route_after_supervisor_explain_previous_routes_to_explain_previous():
+    state = _supervised_state("explain_previous")
+    assert graph._route_after_supervisor(state) == "explain_previous"
+
+
 def test_route_after_supervisor_country_scope_all_and_indicator_scope_all_ends():
     """ADR 28 — "dá-me tudo sobre todos" (ADR 18 decisão 1) não tem
     resposta razoável, travado aqui, ANTES de Query Planning correr."""

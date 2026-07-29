@@ -3,8 +3,12 @@
 ## Structure
 One module per agent: `contextualizer.py`, `supervisor.py`, `query_planning.py`,
 `structured_retrieval.py`, `analysis.py`, `context_rag.py`, `verifier.py`,
-`report.py`. Graph assembled in `graph.py` (recursion_limit set; Postgres
-checkpointer). Shared state in `src/models/state.py` (ESGQueryState).
+`report.py`. Plus two terminal, off_topic-shaped nodes outside the original
+proposal (ADR 41): `system.py` (small talk / "what can you help me with")
+and `explain_previous.py` (provenance of an answer already given — never
+generates new substance, only rephrases facts read from state). Graph
+assembled in `graph.py` (recursion_limit set; Postgres checkpointer).
+Shared state in `src/models/state.py` (ESGQueryState).
 
 ## Three regimes (proposal §5.2 — read before touching verifier/report)
 Lookup: no RAG, deterministic numeric verify only. RAG mode: grounding runs;

@@ -2584,3 +2584,137 @@ até lá. Prompt versionado para v1.2.0 (nunca editar uma versão em vigor
 criadas poucas horas antes, dentro desta mesma sessão de trabalho).
 
 **Secções da proposta afetadas:** nenhuma.
+## ADR 41 — Duas categorias novas no Supervisor: `system` e `explain_previous`
+**Data:** 2026-07-28
+**Contexto:** o Supervisor só tem 4 categorias (lookup/derived_analysis/
+interpretive/off_topic). Verificado ao vivo (Groq real, não especulado)
+que isto deixa uma classe inteira de perguntas legítimas sem casa boa:
+
+```
+"Qual foi a fórmula usada para calcular isso?"                    -> off_topic
+"Show me the calculation with the actual numbers."                -> off_topic
+"What is your source for that number?"                            -> off_topic
+"What documents did you base that explanation on?"                -> off_topic
+"What can you help me with?"                                      -> off_topic
+"Hello, how are you?"                                              -> off_topic
+```
+
+Nenhuma destas é perigosa hoje — `off_topic` recusa de forma limpa, sem
+alucinar — mas é um beco sem saída de UX para perguntas que o sistema
+tem toda a informação para responder bem (a fórmula/fonte já estão em
+`state`, ver ADR 40) ou que mereciam uma resposta mínima em vez de
+recusa (o que o sistema faz, capacidades).
+
+Verificado também, no mesmo lote, um caso que confirma que o *desenho*
+do que existe hoje já acerta na distinção certa entre "explicar mais" e
+"reler o que já sei":
+
+```
+"Can you explain more about why deforestation policy enforcement
+ matters for that trend?"                          -> interpretive
+```
+
+Isto vai (corretamente) reabrir o Context RAG — pedir MAIS profundidade
+sobre uma afirmação interpretativa precisa de retrieval novo, a resposta
+original nunca continha tudo o que o corpus tem sobre o tema. Já "What
+documents did you base that explanation on?" (perguntar pela
+PROVENIÊNCIA, não por mais conteúdo) caiu em `off_topic` — devia ler a
+lineage/citações já anexadas à resposta interpretativa, não abrir uma
+busca nova nem ser recusado.
+
+**Decisão: duas categorias, não uma "system" a abranger tudo.**
+
+1. **`system`** — small talk + perguntas sobre o próprio sistema
+   ("what can you help me with", "hello"). Conteúdo FIXO, conhecido
+   à partida, zero grounding em dados externos — nó terminal a partir
+   do Supervisor, igual ao `off_topic` hoje (`_route_after_supervisor`
+   → nó novo → END), sem passar por Query Planning/Structured
+   Retrieval/Análise.
+
+2. **`explain_previous`** — pedir a proveniência/método de uma resposta
+   JÁ DADA neste turno de conversa (fórmula, fonte, se veio de cache).
+   Também terminal a partir do Supervisor, mas com uma regra diferente:
+   nunca gera substância nova, só lê o que já está em `state` —
+   `analysis_result.method_description/formula/formula_with_values` se
+   a última resposta foi `derived_analysis`; `data_snapshot_id`/
+   `cache_hit`/`coverage_ratio` dos bundles se foi `lookup`. Confirmado
+   ao vivo (grafo de teste mínimo, sem LLM) que o checkpointer Postgres
+   mantém estes campos de uma invocação para a seguinte no mesmo
+   `thread_id`, mesmo sem os reenviar no input — a mecânica básica de
+   que isto depende já existe e funciona.
+
+**Fronteira explícita com `interpretive` — a parte mais importante desta
+decisão**: `explain_previous` NÃO cobre "explica melhor"/"aprofunda"
+sobre uma afirmação interpretativa — essas continuam classificadas como
+`interpretive` (confirmado ao vivo acima) e reabrem o Context RAG
+normalmente, porque a resposta original é um RESUMO do corpus, quase
+sempre há mais para dizer que não estava lá. `explain_previous` só serve
+perguntas com resposta ÚNICA e já completa — "qual foi a fórmula" não
+tem "mais profundidade" nenhuma para dar, "porque é que a desflorestação
+abrandou" tem sempre. A pergunta que distingue os dois: a resposta já
+guardada em `state` é a resposta COMPLETA (fórmula/fonte/cache — sim,
+`explain_previous`) ou é um extrato de algo maior (interpretação sobre
+corpus — não, fica em `interpretive`)?
+
+**Limite reconhecido, não resolvido aqui**: `state` guarda só o valor
+MAIS RECENTE de cada campo (`analysis_result` é substituído a cada
+`derived_analysis` novo), não um histórico. `explain_previous` só
+responde bem a "explica o que acabaste de me dizer", não a "explica o
+que me disseste há 3 perguntas" — isso exigiria um registo próprio de
+respostas passadas com desambiguação, âmbito maior, não incluído aqui.
+
+**Achado lateral, não resolvido nesta ADR**: no mesmo lote de testes ao
+vivo, "What is the oldest year that CO2 emissions per capita has data
+for Portugal?" classificou como `derived_analysis`, não `lookup`. Isto é
+tranquilizador por acidente: o prompt do Análise (ADR 39/40) já instrui
+explicitamente saltar valores `None` ao computar, por isso esta
+pergunta hoje dá a resposta CERTA por este caminho — mas só porque não
+caiu em `lookup`. Se tivesse caído em `lookup`, teria reportado
+`RawDataBundle.first_year` diretamente, que NÃO significa "primeiro ano
+com dado" — significa "primeiro ano devolvido pela API" (`src/tools/
+worldbank.py:130`, inclui anos com valor `null`; confirmado por um
+teste já commitado, `first_year == 2020` com `values["2020"] is None`).
+Bug real, independente desta ADR, ainda por corrigir — oferecido ao
+utilizador, decisão pendente.
+
+**Implementado.** `SupervisorDecision.question_type`/`ESGQueryState.
+question_type` ganharam os 2 valores (`Literal` com 6 agora, não 4).
+Prompt `supervisor_classify` v1.6.0 (nunca editar v1.5.1 em vigor —
+mesma regra de sempre) acrescenta as 2 categorias + a fronteira com
+`interpretive` já descrita acima, com os exemplos já verificados ao
+vivo. `graph.py`: `_route_after_supervisor` checa `system`/
+`explain_previous` ANTES da lógica de lookup/derived_analysis (não
+olham country_scope/indicator_scope), dois nós terminais novos
+(`answer_system`, `explain_previous`), mesmo padrão do `off_topic`.
+
+Dois agentes novos, dois desenhos deliberadamente diferentes:
+- `src/agents/system.py` — uma chamada LLM livre (mas confinada a uma
+  descrição fixa do sistema, injetada no prompt) porque small
+  talk/"o que fazes" precisa de variedade natural, e não há dado
+  nenhum a verificar.
+- `src/agents/explain_previous.py` — `_known_facts` constrói os factos
+  a partir de `state` de forma PURAMENTE determinística (função pura,
+  sem I/O, testada isoladamente) ANTES de qualquer chamada LLM; a
+  chamada LLM só refraseia esses factos, instruída explicitamente a
+  nunca acrescentar nada — mesma fronteira de confiança dos outros
+  agentes deste projeto, não imposta pelo schema. Lê `analysis_result`
+  (derived_analysis) OU o primeiro bundle de `raw_data`/
+  `population_data`/`indicator_survey` (lookup) OU devolve honestamente
+  "nada para explicar" quando nenhum está presente.
+
+**Ponte de estado nova, âmbito mínimo de propósito**: nenhum agente
+escrevia texto final nenhum antes disto (`off_topic` já terminava
+silencioso; Report, Fase 5/6, não existe) — `ESGQueryState` ganhou
+`final_answer: str | None`, escrito só por estes dois nós por agora.
+Não é o Report a sério, só o suficiente para estes dois deixarem de ser
+mais um beco sem saída silencioso.
+
+**Por confirmar ao vivo, não observado ainda**: a quota do Groq esgotou
+antes de qualquer chamada contra o prompt v1.6.0 (mesma limitação
+recorrente desta sessão) — as asserções em `test_supervisor_gap_cases.py`
+foram atualizadas para o resultado PRETENDIDO (a especificação que o
+prompt acabou de ser escrito para satisfazer), não um facto observado;
+a próxima corrida com quota disponível confirma ou expõe uma lacuna de
+fraseado a corrigir, como qualquer prompt novo deste projeto.
+
+**Secções da proposta afetadas:** nenhuma.

@@ -38,7 +38,12 @@ class ESGQueryState(TypedDict):
     # "off_topic" não estava na proposta original — extensão (ADR 11/12,
     # docs/decisions.md) para o Supervisor recusar perguntas fora do
     # domínio ESG antes de gastar recursos a resolver indicador/país.
-    question_type: Literal["lookup", "derived_analysis", "interpretive", "off_topic"]
+    # "system"/"explain_previous" (ADR 41) — small talk/sobre o sistema,
+    # e proveniência de uma resposta já dada — nós terminais, mesmo
+    # padrão do off_topic, sem passar por Query Planning/Retrieval.
+    question_type: Literal[
+        "lookup", "derived_analysis", "interpretive", "off_topic", "system", "explain_previous"
+    ]
     # ADR 24 — âmbito populacional (ADR 18/20): decidido no Supervisor
     # (LLM), consumido por Query Planning para montar o QueryPlan.
     # region_exclusion_hint é texto CRU (ex. "Espanha"), resolvido pela
@@ -77,6 +82,12 @@ class ESGQueryState(TypedDict):
     verification: VerificationReport | None
     guardrails_report: GuardrailsReport | None
     answer_lineage: list[LineageEntry] | None
+    # ADR 41 — ponte provisória: nenhum agente escrevia texto final
+    # nenhum antes disto (Report, Fase 5/6, ainda não existe) — off_topic
+    # já terminava silencioso, "system"/"explain_previous" tinham o
+    # mesmo destino sem isto. Só estes dois nós escrevem aqui por agora;
+    # o Report vai vir a ser o escritor único quando for construído.
+    final_answer: str | None
     # operação
     fallback_level: Literal["none", "partial", "no_answer"]
     prompt_versions: dict[str, str]

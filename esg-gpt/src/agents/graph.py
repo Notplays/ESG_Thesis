@@ -51,6 +51,12 @@ qualquer lógica condicional, a de confirm_coverage ia sempre para END,
 o que tornava "proceed" numa clarificação de baixa cobertura um beco sem
 saída para derived_analysis mesmo depois desta mudança existir.
 
+ADR 41: "system"/"explain_previous" são nós terminais a partir do
+Supervisor, mesmo padrão do off_topic — sem Query Planning/Structured
+Retrieval/Análise, checados ANTES da lógica de lookup/derived_analysis
+em _route_after_supervisor (não interagem com country_scope/
+indicator_scope, que só fazem sentido para as outras duas categorias).
+
 RECURSION_LIMIT é a guarda contra runaway do grafo (§5.5) — passa-se
 como config ao invocar (`config={"recursion_limit": RECURSION_LIMIT, ...}`),
 não ao compilar (o LangGraph não aceita isto em `.compile()`).
@@ -58,7 +64,15 @@ não ao compilar (o LangGraph não aceita isto em `.compile()`).
 
 from langgraph.graph import END, StateGraph
 
-from src.agents import analysis, contextualizer, query_planning, structured_retrieval, supervisor
+from src.agents import (
+    analysis,
+    contextualizer,
+    explain_previous,
+    query_planning,
+    structured_retrieval,
+    supervisor,
+    system,
+)
 from src.models.state import ESGQueryState
 
 RECURSION_LIMIT = 25
@@ -72,6 +86,10 @@ def _needs_context_confirmation(state: ESGQueryState) -> str:
 
 
 def _route_after_supervisor(state: ESGQueryState) -> str:
+    if state["question_type"] == "system":
+        return "answer_system"
+    if state["question_type"] == "explain_previous":
+        return "explain_previous"
     if state["question_type"] not in ("lookup", "derived_analysis"):
         return END
     if state["country_scope"] != "named" and state["indicator_scope"] == "all":
@@ -114,6 +132,8 @@ def build_graph(checkpointer):
         .add_node("retrieve_data", structured_retrieval.run)
         .add_node("confirm_coverage", structured_retrieval.confirm_low_coverage)
         .add_node("analyze_data", analysis.run)
+        .add_node("answer_system", system.run)
+        .add_node("explain_previous", explain_previous.run)
         .set_entry_point("contextualize")
         .add_conditional_edges(
             "contextualize",
@@ -122,8 +142,17 @@ def build_graph(checkpointer):
         )
         .add_edge("confirm_context", "supervise")
         .add_conditional_edges(
-            "supervise", _route_after_supervisor, {"plan_query": "plan_query", END: END}
+            "supervise",
+            _route_after_supervisor,
+            {
+                "plan_query": "plan_query",
+                "answer_system": "answer_system",
+                "explain_previous": "explain_previous",
+                END: END,
+            },
         )
+        .add_edge("answer_system", END)
+        .add_edge("explain_previous", END)
         .add_conditional_edges(
             "plan_query",
             _needs_query_clarification,
