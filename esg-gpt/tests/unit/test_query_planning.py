@@ -157,6 +157,41 @@ async def test_run_offers_indicator_clarification_when_still_not_confident():
 
 
 @pytest.mark.asyncio
+async def test_run_flags_clarification_as_low_confidence_when_semantic_top1_is_below_the_floor():
+    """ADR 43, Correção 2 — caso confirmado ao vivo: "GDP per capita" não
+    existe no catálogo (só "GDP growth"), e o top-1 semântico da FRASE
+    completa caía a 0.454-0.478, quase indistinguível do score de uma
+    frase code-switched sobre um indicador REAL ("GDP growth", 0.478) —
+    nenhum piso escalar separa os dois casos com segurança, por isso a
+    Correção 2 NUNCA recusa oferecer as opções (revertido depois de
+    confirmar ao vivo que recusaria um indicador genuíno). Continua a
+    oferecer clarificação normal, só marcada como low_confidence=True."""
+    ambiguous_fuzzy = [[ScoredMatch(code="A.1", name="Something", score=0.3, method="fuzzy")]]
+    ambiguous_semantic = [
+        ("A.1", "Something", 0.45),
+        ("A.2", "Other", 0.4),
+    ]
+
+    with (
+        patch(
+            "src.tools.resolution.resolve_indicator_mentions",
+            AsyncMock(return_value=ambiguous_fuzzy),
+        ),
+        patch("src.tools.embeddings.embed", AsyncMock(return_value=[[0.1, 0.2]])),
+        patch("src.tools.qdrant.search_indicators", AsyncMock(return_value=ambiguous_semantic)),
+        patch("src.tools.resolution.resolve_country_mentions") as mock_country,
+        patch("src.tools.resolution.short_descriptions_for", AsyncMock(return_value={})),
+    ):
+        result = await query_planning.run(_base_state("pergunta vaga"))
+
+    mock_country.assert_not_called()
+    assert result["awaiting_clarification"] is True
+    assert result["clarification"].low_confidence is True
+    options = {opt.value for opt in result["clarification"].options}
+    assert options == {"A.1", "A.2", NONE_OF_THESE_VALUE}
+
+
+@pytest.mark.asyncio
 async def test_run_does_not_call_embeddings_api_on_empty_question():
     """Regressão (teste manual, ADR 10): a API de embeddings da Azure
     Foundry rejeita string vazia com 400 Bad Request. Não há nada para

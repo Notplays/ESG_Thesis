@@ -90,11 +90,37 @@ TOP_K = 3
 # ADR 9 (docs/decisions.md) — provisório, precisa de calibração com mais dados.
 SEMANTIC_SCORE_THRESHOLD = 0.5
 
+# ADR 43 (docs/decisions.md) — piso ABAIXO do SEMANTIC_SCORE_THRESHOLD, só
+# para marcar a clarificação como low_confidence, NUNCA para recusar
+# oferecer as opções (tentado e revertido ao vivo: uma frase code-switched
+# sobre "GDP growth" — indicador REAL — pontuava só 0.478, quase
+# indistinguível dos 0.472 de "Show me the GDP per capita for Portugal" —
+# indicador que genuinamente não existe. Nenhum piso escalar separa os
+# dois com segurança; recusar por baixo do piso teria recusado um
+# indicador real. Em vez disso, "claims fracas são sinalizadas, nunca
+# bloqueadas" — CLAUDE.md — aplicado aqui: continua a oferecer, só avisa).
+SEMANTIC_FLOOR_THRESHOLD = 0.55
+
 
 def _indicator_is_confident(matches: list[resolution.ScoredMatch]) -> bool:
     if matches and matches[0].method == "semantic":
         return resolution.is_confident(matches, score_threshold=SEMANTIC_SCORE_THRESHOLD)
     return resolution.is_confident(matches)
+
+
+def _is_low_confidence_semantic(matches: list[resolution.ScoredMatch]) -> bool:
+    """ADR 43 — só chamada quando já se sabe que a menção NÃO é confiante
+    (_indicator_is_confident já devolveu False). True quando o candidato
+    top-1 é semântico e fica abaixo de SEMANTIC_FLOOR_THRESHOLD — as
+    opções continuam a ser oferecidas, isto só decide o valor de
+    ClarificationRequest.low_confidence. Nunca se aplica a fuzzy — esse
+    problema é a Correção 1 (_missing_topic_word em resolution.py), um
+    mecanismo diferente."""
+    return (
+        bool(matches)
+        and matches[0].method == "semantic"
+        and matches[0].score < SEMANTIC_FLOOR_THRESHOLD
+    )
 
 
 async def _semantic_fallback(
@@ -146,7 +172,12 @@ async def _clarification_for(
             for m in matches
         ]
     )
-    return ClarificationRequest(type=kind, options=options, trace_id=trace_id)
+    return ClarificationRequest(
+        type=kind,
+        options=options,
+        trace_id=trace_id,
+        low_confidence=kind == "indicator_ambiguous" and _is_low_confidence_semantic(matches),
+    )
 
 
 def _region_code_clarification(trace_id: str) -> ClarificationRequest:

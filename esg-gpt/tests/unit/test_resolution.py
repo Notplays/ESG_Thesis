@@ -155,6 +155,74 @@ async def test_resolve_indicator_full_sentence_does_not_false_positive():
     assert is_confident(matches) is False
 
 
+# --- ADR 43, Correção 1: penalizar partial_ratio por palavra de tópico ausente ---
+
+
+@pytest.mark.asyncio
+async def test_resolve_indicator_gdp_per_capita_does_not_almost_auto_accept_unrelated_candidate():
+    """Caso confirmado ao vivo (ADR 43): resolve_indicator("GDP per
+    capita") devolvia "Energy use (kg of oil equivalent per capita)" a
+    0.846 — perto do limiar de auto-aceitação (0.85) só por "per capita"
+    dominar o alinhamento de partial_ratio; "gdp" (a palavra que distingue
+    o TÓPICO) não aparece em lado nenhum do candidato. Sem o catálogo ter
+    "GDP per capita" de facto, o score devia ficar bem abaixo do limiar,
+    nunca perto de auto-aceitar um indicador sem relação nenhuma com GDP."""
+    rows = [
+        _FakeIndicatorRow("EG.USE.PCAP.KG.OE", "Energy use (kg of oil equivalent per capita)"),
+    ]
+    session = MagicMock()
+    session.scalars = AsyncMock(return_value=MagicMock(all=lambda: rows))
+
+    with patch.object(
+        resolution, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+    ):
+        matches = await resolve_indicator("GDP per capita")
+
+    assert matches[0].score <= resolution._MISSING_TOPIC_WORD_SCORE_CAP
+    assert is_confident(matches) is False
+
+
+@pytest.mark.asyncio
+async def test_resolve_indicator_correct_gdp_candidate_is_not_penalized():
+    """A palavra de tópico ("gdp") APARECE no candidato certo — o teto da
+    Correção 1 nunca se aplica aqui, mesmo sem bater substring completo
+    (falta "annual" na query)."""
+    rows = [_FakeIndicatorRow("NY.GDP.MKTP.KD.ZG", "GDP growth (annual %)")]
+    session = MagicMock()
+    session.scalars = AsyncMock(return_value=MagicMock(all=lambda: rows))
+
+    with patch.object(
+        resolution, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+    ):
+        matches = await resolve_indicator("What was the GDP growth in Brazil?")
+
+    assert matches[0].score > resolution._MISSING_TOPIC_WORD_SCORE_CAP
+
+
+@pytest.mark.asyncio
+async def test_resolve_indicator_code_switched_sentence_is_not_penalized_by_generic_words():
+    """Regressão evitada deliberadamente: a versão mais ampla da Correção 1
+    (penalizar por QUALQUER _significant_words da query, não só
+    _ALWAYS_SIGNIFICANT) capava candidatos corretos em frases completas —
+    "what"/"portugal"/"desde" nunca aparecem em nome nenhum de indicador,
+    o que capava a esmagadora maioria dos candidatos só por serem uma
+    frase real em vez de um termo isolado. Restrito a _ALWAYS_SIGNIFICANT
+    evita este falso positivo: nenhuma dessas palavras está na query, logo
+    o teto nunca se aplica aqui (o score já é naturalmente baixo por
+    partial_ratio sozinho, não pela penalização)."""
+    rows = [_FakeIndicatorRow("NY.GDP.MKTP.KD.ZG", "GDP growth (annual %)")]
+    session = MagicMock()
+    session.scalars = AsyncMock(return_value=MagicMock(all=lambda: rows))
+    sentence = "What is the tendência de crescimento do GDP in Portugal desde 2000?"
+
+    with patch.object(
+        resolution, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+    ):
+        await resolve_indicator(sentence)
+
+    assert resolution._missing_topic_word(sentence.lower(), ["GDP growth (annual %)"]) is False
+
+
 @pytest.mark.asyncio
 async def test_resolve_indicator_ambiguous_fuzzy_tie_not_confident():
     rows = [

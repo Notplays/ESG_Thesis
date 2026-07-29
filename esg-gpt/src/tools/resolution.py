@@ -161,6 +161,16 @@ def _load_countries() -> tuple[dict[str, tuple[str, str]], dict[str, list[str]]]
 # (nunca menos), sem risco de colisão nova.
 _ALWAYS_SIGNIFICANT = {"sul", "gdp", "ppp"}
 
+# ADR 43 (docs/decisions.md): partial_ratio como fallback de _best_variant_score
+# não tem NENHUM filtro de palavras significativas, só alinhamento de
+# carateres — "per capita" (substring longa e partilhada por dezenas de
+# nomes de indicador) domina o alinhamento e ignora por completo a palavra
+# que distingue o TÓPICO ("GDP"). Confirmado ao vivo:
+# resolve_indicator("GDP per capita") devolvia "Energy use (kg of oil
+# equivalent per capita)" a 0.846 — perto do limiar de auto-aceitação
+# (0.85) sem "gdp" aparecer em lado nenhum do candidato.
+_MISSING_TOPIC_WORD_SCORE_CAP = 0.6  # provisório, por calibrar
+
 
 def _significant_words(name: str) -> list[str]:
     """Palavras >=4 letras — ignora "de"/"of"/"rep" etc. que dariam falsos
@@ -177,10 +187,38 @@ def _has_substring_match(query_lower: str, name: str) -> bool:
     return all(re.search(rf"\b{re.escape(w)}\b", query_lower) for w in words)
 
 
+def _missing_topic_word(query_lower: str, variants: list[str]) -> bool:
+    """ADR 43 — alguma palavra de _ALWAYS_SIGNIFICANT presente na query está
+    ausente de TODAS as variantes do candidato (nem sequer é mencionada).
+
+    Restrito a _ALWAYS_SIGNIFICANT, não a _significant_words(query) inteiro
+    — verificado ao vivo que a versão geral capava candidatos CORRETOS em
+    frases completas/code-switched (ex. "tendência de crescimento do GDP"
+    contra o candidato real "GDP growth (annual %)": a query nunca contém a
+    palavra inglesa "growth", nem "what"/"portugal"/"desde" aparecem em
+    NENHUM nome de indicador — um filtro por qualquer palavra >=4 letras
+    capava a esmagadora maioria dos candidatos, certos e errados, só por
+    a query ser uma frase real em vez de um termo isolado). _ALWAYS_
+    SIGNIFICANT é curada precisamente para ser âncora de tópico, não uma
+    palavra de frase qualquer — por isso é o único conjunto seguro aqui."""
+    query_topic_words = {
+        w for w in _ALWAYS_SIGNIFICANT if re.search(rf"\b{re.escape(w)}\b", query_lower)
+    }
+    if not query_topic_words:
+        return False
+    variant_words: set[str] = set()
+    for variant in variants:
+        variant_words.update(_significant_words(variant))
+    return any(w not in variant_words for w in query_topic_words)
+
+
 def _best_variant_score(query: str, query_lower: str, variants: list[str]) -> float:
     if any(_has_substring_match(query_lower, variant) for variant in variants):
         return 1.0
-    return max(fuzz.partial_ratio(query, variant) / 100.0 for variant in variants)
+    score = max(fuzz.partial_ratio(query, variant) / 100.0 for variant in variants)
+    if _missing_topic_word(query_lower, variants):
+        return min(score, _MISSING_TOPIC_WORD_SCORE_CAP)
+    return score
 
 
 def _rank(

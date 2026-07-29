@@ -2827,7 +2827,7 @@ invariante #1 existe para prevenir.
 existente do Supervisor/grafo (§5.2, §6.1), não uma mudança de
 arquitetura aprovada na proposta.
 
-## ADR 43 — Cascata de resolução: piso semântico + penalização fuzzy por palavra ausente (desenho, não implementado)
+## ADR 43 — Cascata de resolução: piso semântico + penalização fuzzy por palavra ausente (implementado)
 **Data:** 2026-07-29
 **Contexto:** `tests/integration/test_graph_ambiguous_cases.py` correu o
 grafo completo (não só o Supervisor) para "GDP per capita" e expôs dois
@@ -2876,41 +2876,53 @@ chamadas diretas às duas camadas, não só inferidos:
 partilharem o mesmo cenário (indicador ausente/mal coberto pelo
 catálogo), não por serem a mesma mudança de código.**
 
-**Correção 1 — penalizar `partial_ratio` por palavra distintiva
-ausente (problema 1, o risco mais perigoso por ser silencioso).** Antes
-de aplicar `fuzz.partial_ratio` como fallback em `_best_variant_score`,
-calcular `_significant_words(query)` (a mesma função já usada para
-candidatos, incluindo `_ALWAYS_SIGNIFICANT`) e verificar se alguma
-dessas palavras está ausente de TODAS as variantes do candidato. Se
-estiver, aplicar um teto ao score (ex.: nunca acima de 0.6 — valor
-provisório, por calibrar) — suficiente para nunca ultrapassar 0.85
-mesmo com alinhamento de carateres quase perfeito no resto da string.
-"Capita" sozinha continua a contar como sobreposição válida (é uma
-palavra significativa real, só não suficiente); o teto só se aplica
-quando falta uma palavra do QUERY que nenhuma variante do candidato
-tem — no caso confirmado, "gdp" (já em `_ALWAYS_SIGNIFICANT` desde o
-ADR 26, por outro motivo, reaproveitável aqui de graça).
+**Correção 1 — penalizar `partial_ratio` por palavra de TÓPICO ausente
+(problema 1, o risco mais perigoso por ser silencioso). Implementada em
+`src/tools/resolution.py` (`_missing_topic_word`, teto
+`_MISSING_TOPIC_WORD_SCORE_CAP=0.6`).** Restrita a `_ALWAYS_SIGNIFICANT`
+(`{"sul","gdp","ppp"}`), NÃO ao `_significant_words(query)` genérico
+como o desenho original desta secção propunha — validação ao vivo
+(`uv run python3` contra o catálogo real, 118 indicadores) confirmou que
+a versão genérica capava candidatos CORRETOS: para a frase code-switched
+"What is the tendência de crescimento do GDP in Portugal desde 2000?",
+o candidato certo "GDP growth (annual %)" não contém "what"/"portugal"/
+"desde" — nenhuma dessas palavras aparece em NENHUM nome de indicador do
+catálogo, o que capava a esmagadora maioria dos candidatos só por a
+query ser uma frase real em vez de um termo isolado, não por serem de
+facto não relacionados. `_ALWAYS_SIGNIFICANT` já é curada precisamente
+para ser âncora de tópico (não uma palavra de frase qualquer) — o teto
+só se aplica quando falta ALI uma palavra que a query tem e nenhuma
+variante do candidato tem.
 
-**Correção 2 — piso mínimo abaixo do `SEMANTIC_SCORE_THRESHOLD`
-(problema 2, o que causou o incidente observado).** Novo limiar mais
-baixo, `SEMANTIC_FLOOR_THRESHOLD` (valor provisório, por calibrar —
-0.611 já devia passar, 0.454 e os restantes 0.34-0.49 do caso
-confirmado não deviam), abaixo do qual `_semantic_fallback` deixa de
-devolver candidatos como opções de clarificação. Precisa de um tipo de
-`ClarificationRequest` novo (`indicator_not_found`, distinto de
-`indicator_ambiguous` — src/agents/CLAUDE.md lista os tipos válidos) ou
-de um caminho de resposta direta ("não tenho este indicador no
-catálogo") em vez de forçar uma escolha entre opções sabidamente fracas
-— por decidir qual dos dois quando isto for implementado.
+**Correção 2 — sinal de baixa confiança em vez de recusa (problema 2,
+o que causou o incidente observado). Implementada em
+`src/agents/query_planning.py` (`_is_low_confidence_semantic`,
+`SEMANTIC_FLOOR_THRESHOLD=0.55`) + `ClarificationRequest.low_confidence:
+bool = False` (`src/models/contracts.py`) — desenho DIFERENTE do
+proposto originalmente nesta secção, corrigido por validação ao vivo
+antes de comitar (ver "Revertido" abaixo).** Abaixo do piso, a
+clarificação de indicador continua a ser oferecida (nunca recusada) —
+só ganha `low_confidence=True`, sinalizando ao utilizador/frontend que
+nenhuma opção é uma correspondência forte, mesmo princípio já em vigor
+para RAG ("claims fracas são sinalizadas, nunca bloqueadas", CLAUDE.md),
+aplicado aqui à resolução de indicador em vez de à fundamentação do RAG.
 
-**Nada disto implementado ainda, e nenhuma das duas correções deve
-avançar sem validação ao vivo com bateria de perguntas antes de
-comitar** — mesma disciplina já aplicada a CADA mudança anterior a este
-scorer (Congo, Togo, WRatio, token_set_ratio, PPP, GDP — todas
-documentadas neste ficheiro, todas descobertas ou confirmadas por teste
-ao vivo, nunca por intuição sozinha). Um teto mal calibrado na Correção
-1 arrisca reabrir uma colisão já resolvida; um piso mal calibrado na
-Correção 2 arrisca recusar indicadores que genuinamente existem.
+**Revertido antes de comitar: rejeição total abaixo do piso
+(`IndicatorNotFound`/`fallback_level="no_answer"`), o desenho original
+desta secção.** Validação ao vivo (`query_planning._indicator_mentions`
+contra Qdrant real + embeddings reais, não simulado) confirmou o risco
+que esta secção já tinha nomeado como possível: "Show me the GDP per
+capita for Portugal" (indicador que genuinamente NÃO existe no
+catálogo) pontua 0.472 no top-1 semântico; "What is the tendência de
+crescimento do GDP in Portugal desde 2000?" (indicador REAL, "GDP
+growth", só diluído por ser uma frase code-switched longa) pontua
+0.478 — uma diferença de 0.006, dentro do ruído de qualquer piso
+escalar razoável. Um `SEMANTIC_FLOOR_THRESHOLD` fixo não separa os dois
+casos com segurança nenhuma; implementar a rejeição teria criado uma
+regressão nova e real (recusar um indicador genuíno), pior do que o
+problema original (oferecer 3 candidatos fracos). Descoberto e revertido
+na mesma sessão, antes do commit — mesma disciplina de "nenhuma correção
+avança sem validação ao vivo" que esta secção já exigia.
 
 **Alternativas rejeitadas**: trocar `partial_ratio` por
 `token_set_ratio`/`WRatio` globalmente — já tentado e revertido no
@@ -2918,7 +2930,11 @@ histórico deste ficheiro, reabre os problemas que motivaram a escolha
 do `partial_ratio` em primeiro lugar (falso positivo em frases longas,
 colisão Congo); baixar `SEMANTIC_SCORE_THRESHOLD` em vez de acrescentar
 um piso novo — resolveria o sintoma errado (aceitar mais candidatos
-fracos automaticamente, não recusar oferecê-los).
+fracos automaticamente, não o problema de os oferecer sem aviso);
+penalizar por `_significant_words(query)` inteiro na Correção 1 — ver
+acima, capava candidatos corretos em frases completas; rejeitar
+clarificação abaixo do piso na Correção 2 — ver "Revertido" acima,
+falso negativo confirmado ao vivo contra um indicador real.
 
 **Secções da proposta afetadas:** nenhuma — calibração da cascata já
 prevista (§5.16, thresholds provisórios), não mudança de arquitetura.

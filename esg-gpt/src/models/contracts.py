@@ -66,6 +66,19 @@ class ClarificationRequest(BaseModel):
     ]
     options: list[ClarificationOption]
     trace_id: str
+    # ADR 43 (docs/decisions.md): True quando o candidato semântico top-1
+    # fica abaixo de SEMANTIC_FLOOR_THRESHOLD — as opções continuam a ser
+    # oferecidas (rejeitar de vez arriscava recusar indicadores que
+    # genuinamente existem, confirmado ao vivo: uma frase code-switched
+    # sobre "GDP growth", indicador real, pontuava só 0.478, quase
+    # indistinguível dos 0.472 de uma pergunta sobre "GDP per capita",
+    # que genuinamente não existe no catálogo — nenhum piso escalar
+    # separa os dois casos com segurança). Em vez de recusar, o pedido
+    # fica igual, só com este aviso explícito de que nenhuma opção é uma
+    # correspondência forte — "claims fracas são sinalizadas, nunca
+    # bloqueadas" (CLAUDE.md), aplicado aqui à resolução de indicador em
+    # vez de à fundamentação do RAG.
+    low_confidence: bool = False
 
 
 class ResolvedEntity(BaseModel):
