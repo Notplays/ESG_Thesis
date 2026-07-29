@@ -3078,3 +3078,338 @@ existia no docstring mas nunca tinha sido emitido.
 **Secções da proposta afetadas:** nenhuma — `QueryPlan` já tem
 precedente de extensão incremental por ADR (12, 18, 24, 28, 36), esta
 seria mais uma, não mudança de arquitetura aprovada na proposta.
+
+## ADR 46a — Agente de fallback autónomo para perguntas sem ferramenta dedicada (desenho, não implementado)
+**Data:** 2026-07-29
+**Contexto:** discussão de arquitetura, não bug nem regressão. A primeira
+formulação propunha um único **Reasoning Agent** a substituir por
+completo o encaminhamento fixo do Supervisor — decidir, para CADA
+pergunta, se invoca os componentes determinísticos existentes (agora
+"ferramentas") ou usa raciocínio livre. Rejeitada nessa forma: reintroduz
+exatamente a não-determinismo já medido ao vivo, várias vezes, esta
+sessão (a classificação do próprio Supervisor a oscilar entre
+`interpretive`/`derived_analysis` para a mesma pergunta, em chamadas
+repetidas, tanto em Groq como em gpt-5-mini) — na versão de "decide tudo
+por LLM", esse não-determinismo passaria a reger TODO o tráfego, não só
+os casos difíceis.
+
+A segunda formulação, mais estreita, fixava o pipeline determinístico
+como único caminho por omissão, com o Supervisor a decidir upfront
+quando encaminhar para o fallback — rejeitada nessa forma específica
+pelo mesmo motivo do parágrafo anterior, em escala menor: o Supervisor é
+um classificador de escolha forçada, sem sinal nativo de "não sei
+classificar isto", e já vimos ao vivo esta sessão
+(`test_supervisor_ambiguous_cases.py`, [[ADR 41]]) que perguntas
+genuinamente novas tendem a ser forçadas para a categoria mais parecida
+em vez de reconhecidas como "nenhuma serve".
+
+A terceira formulação, a que este ADR fixa, corrige isto: a deteção não
+é uma decisão do Supervisor, é um SINAL ESTRUTURAL que surge a jusante,
+nos próprios nós que já tentaram e falharam. O pipeline determinístico
+corre sempre normalmente até onde conseguir — Supervisor, Query
+Planning, Structured Retrieval, Análise mantêm-se exatamente como estão,
+sem nenhuma alteração de comportamento no caminho já testado. Só quando
+um destes nós, a meio da execução real, encontra uma falha que já
+identifica como "não há dado nenhum para isto" (Query Planning esgota
+candidatos de resolução) ou "não há capacidade para isto com os dados
+que tenho" (Análise) é que a execução passa para o agente de fallback —
+com TODO o estado já acumulado (entidades resolvidas, dados parciais,
+tentativas anteriores), sem mecanismo novo de transporte: em LangGraph o
+estado já é um dict partilhado entre nós, encaminhar é só mais uma
+aresta do grafo a partir do nó que falhou.
+
+**Decisão: agente de fallback isolado, nunca o caminho por omissão.**
+Quatro princípios de desenho, por ordem de risco:
+
+1. **O caminho determinístico é o único por omissão, sem exceção.** Igual
+   ao princípio 1 do [[ADR 42]] — nenhuma linha de comportamento muda
+   para a esmagadora maioria das perguntas, que continuam classificadas
+   e encaminhadas exactamente como hoje. O agente de fallback só é
+   alcançado por um sinal explícito de "nenhuma ferramenta serve para
+   isto", nunca por omissão.
+
+2. **Cada nó a jusante precisa da SUA PRÓPRIA distinção entre "sem dado"
+   (fica como está hoje) e "sem ferramenta/capacidade" (candidato a
+   fallback) — não existe hoje uma distinção uniforme, confirmado nó a
+   nó, não por suposição:**
+
+   - **Structured Retrieval nunca deve disparar o fallback.** Só corre
+     depois de Query Planning já ter resolvido indicador/país com
+     sucesso — por construção, o `fallback_level="no_answer"` que
+     produz (`coverage_ratio==0.0`, ou o `year` do [[ADR 45]] ausente no
+     bundle) é sempre "ferramenta certa, dado é que não existe", nunca
+     "sem ferramenta". O que já faz hoje (admitir "sem dado") já é a
+     resposta correta — nenhuma mudança aqui.
+
+   - **Query Planning precisa do [[ADR 44]] (fragmentos sem
+     correspondência, ainda não implementado) como o seu sinal de
+     entrada.** Hoje `ClarificationDeclined` só dispara quando o
+     UTILIZADOR recusa opções oferecidas — não existe sinal nenhum para
+     "a cascata de resolução não encontrou candidato nenhum, nem fraco"
+     (confirmado ao vivo, `test_weather_mixed_with_co2_question`: esse
+     caso é descartado silenciosamente, zero rasto no estado). Este ADR
+     consome diretamente os `unresolved_fragments` do ADR 44, quando
+     existirem, como o gatilho de fallback deste nó — não constrói
+     deteção nova, reaproveita a do ADR 44.
+
+   - **Análise precisa de um mecanismo novo, ainda não desenhado noutro
+     ADR: separar "sem capacidade real" de "código gerado com bug".**
+     `AnalysisResult.error` mistura hoje falhas de infraestrutura
+     (`sandbox_timeout`, `sandbox_exit_N`, `sandbox_invalid_output` —
+     nunca "sem capacidade") com exceções do PRÓPRIO código gerado
+     (`f"{type(exc).__name__}: {exc}"`, ex. `KeyError: 'population'` no
+     caso confirmado em `test_hypothetical_population_adjustment_in_
+     generated_code`) — e mesmo aí, um `KeyError` tanto pode ser "o
+     dado genuinamente não existe" como "o LLM escreveu uma chave
+     errada para algo que existe". Mecanismo: estender
+     `GeneratedAnalysisCode` (mesmo contrato do [[ADR 40]]) com
+     `required_data_fields: list[str]` — o LLM declara, ao gerar o
+     código, que campos de topo de `data` assume usar (mesmo espírito
+     do ADR 40, "declarar, não adivinhar depois"). Em `analysis.py`,
+     ANTES de chamar o sandbox, uma verificação puramente determinística
+     confirma se esses campos existem mesmo no `data` real montado por
+     `_build_sandbox_input`. Campo declarado e comprovadamente ausente →
+     lacuna de capacidade genuína, confirmada sem sequer correr o
+     sandbox — novo `event_type="capability_gap"` (a acrescentar à
+     taxonomia do `src/agents/CLAUDE.md`), candidato a fallback. Todos
+     os campos declarados presentes mas o sandbox falha na mesma → bug
+     de código, não lacuna de capacidade — fica exatamente como hoje
+     (`sandbox_error`/`no_answer`), NUNCA candidato a fallback (um retry
+     limitado seria uma melhoria natural aqui, mas é trabalho aditivo
+     independente deste ADR).
+
+   Nota à parte, não bloqueante: `WorldBankAPIError`
+   (`src/tools/worldbank.py:99`) nunca é apanhado em `src/agents/` — só
+   tratado no endpoint temporário `/v1/lookup` (Fase 1). Se a API
+   rejeitar um código válido do catálogo durante o grafo real, propaga
+   sem tratamento até `graph.ainvoke()` — mesma classe de bug do
+   `TimeoutError` corrigido esta sessão em `analysis.py`, só que ainda
+   por descobrir/corrigir; não faz parte do âmbito deste ADR.
+
+4. **A autonomia do agente de fallback está na SEQUÊNCIA de chamadas a
+   ferramentas, nunca na geração do número em si — requisito de
+   desenho, não expectativa.** Enquanto as ferramentas que lhe são dadas
+   continuarem a ser as mesmas primitivas verificadas e determinísticas
+   de hoje (API real do World Bank, sandbox real), o agente pode decidir
+   livremente QUANDO e COMO as chama sem violar o invariante #1
+   (CLAUDE.md — "nenhum número gerado por LLM"); o que nunca pode fazer
+   é reportar um valor numérico que não veio de uma chamada real a uma
+   ferramenta. Isto não substitui o Verificador (Fase 5) — só garante
+   que, mesmo sem ele, o agente não pode INVENTAR o número; só pode, na
+   pior hipótese, usar mal um número real. O mesmo risco central do
+   [[ADR 42]] ponto 4 aplica-se aqui de forma equivalente: sem o
+   Verificador a correr sobre qualquer número antes de entrar no
+   raciocínio livre do agente, a garantia central fica mais fraca do que
+   nos caminhos determinísticos — é o ponto a testar mais a fundo quando
+   isto for construído.
+
+**Relação com o ADR 42 — mesma classe de problema, gatilho diferente.**
+Os dois ADRs respondem à mesma falha estrutural: o mapeamento fixo
+Supervisor→nó deixou de chegar para todos os casos reais. O [[ADR 42]]
+dispara quando o Supervisor nomeia DUAS categorias conhecidas que
+precisam de ser combinadas; este dispara quando não nomeia NENHUMA que
+sirva. Ficam como ADRs relacionados mas distintos (mecanismos de deteção
+e de execução diferentes — encadeamento fixo vs. raciocínio livre) — não
+fundidos num só, com referência cruzada explícita para quem ler um sem o
+outro.
+
+**Dependência — concreta, não só "fases em falta", e não deve ser a
+seguir ao ADR 42.** Três pré-requisitos reais, não um bloqueio genérico
+de calendário: (a) [[ADR 44]] implementado — sem `unresolved_fragments`,
+Query Planning não tem sinal nenhum de entrada para este ADR; (b) o
+mecanismo novo do ponto 2 (Análise) implementado —
+`required_data_fields` + verificação determinística + `capability_gap`
+— sem ele, o único sinal disponível da Análise continua a ser
+`sandbox_error` genérico, que mistura bug de código com lacuna real; (c)
+o mesmo bloqueio do [[ADR 42]] — sem o Verificador (Fase 5) o ponto 4
+só cumpre a garantia mais fraca de "não inventa, mas pode usar mal um
+número real", nunca a mesma garantia dos caminhos determinísticos. Além
+disto, o próprio conceito de "nenhuma ferramenta dedicada serve" está
+mal definido antes de `interpretive` ter um fluxo real (Fase 4, Contexto
+RAG) — o conjunto de "ferramentas existentes" contra o qual se compara
+está incompleto até lá. Uma vez os pré-requisitos resolvidos, faz mais
+sentido construir primeiro o [[ADR 42]] — mecanismo mais simples e mais
+fácil de testar (encadeamento fixo entre categorias já conhecidas) — e
+só depois este, reaproveitando diretamente o padrão "verificar antes de
+usar" que o ADR 42 terá de resolver primeiro.
+
+**Alternativas rejeitadas**: Reasoning Agent como substituto total do
+encaminhamento do Supervisor (primeira formulação) — rejeitada por
+reintroduzir não-determinismo em TODO o tráfego, não só nos casos sem
+cobertura; dar ao agente de fallback autonomia para gerar/estimar
+números diretamente quando as ferramentas não bastam — rejeitada
+categoricamente, é exatamente o cenário que o invariante #1 existe para
+prevenir.
+
+**Secções da proposta afetadas:** nenhuma — mantém-se dentro do
+princípio arquitetural já aprovado de agentes especializados +
+verificação (§5.2, §6.1); não é a "arquitetura empresarial" já
+explicitamente rejeitada no [[ADR 38]].
+
+## ADR 46b — Verificação de cobertura: ferramenta certa escolhida com confiança, resposta errada (desenho, não implementado)
+**Data:** 2026-07-29
+**Contexto:** o [[ADR 46a]] só deteta "não há ferramenta nenhuma para
+isto" — sinais estruturais de falha (zero candidatos, `capability_gap`,
+as guardas do ADR 28/36). Mas o problema que motivou esta discussão de
+arquitetura desde o início, e que ficou por resolver ao longo de toda a
+sessão, é outro: casos em que os campos ficam bem preenchidos, TODAS as
+validações passam, a ferramenta certa corre com sucesso — e ainda assim
+a resposta é para uma pergunta diferente da que foi feita. Três casos
+confirmados ao vivo ou por leitura direta do contrato, todos desta
+categoria, nenhum apanhado pelo ADR 46a:
+
+- **"Rank all countries by their overall ESG performance"** — o
+  Supervisor classifica `indicator_scope="all"`/`country_scope="all"`
+  (bloqueado pela guarda do ADR 28, mas só por sorte de calhar nessa
+  combinação específica) e o seu próprio `reason` revela que SABIA que
+  estava a substituir: *"requires combining different indicators (an
+  invalid cross-indicator aggregation), so I will report per-indicator
+  values instead."* Nenhuma outra combinação de scopes teria sido
+  travada da mesma forma.
+- **"Últimos 5 indicadores atualizados de Portugal"** — resolveria para
+  `indicator_scope="all"`/`country_scope="named"`, uma combinação
+  VÁLIDA que passa todas as guardas, Query Planning e Structured
+  Retrieval correm com sucesso — mas `IndicatorSurveyBundle` não tem
+  campo nenhum de data por indicador, por isso a Análise não tem como
+  responder "mais recentes" com correção nenhuma; nada neste caminho
+  falha de forma detetável.
+- **Sondagem ao catálogo** ("que indicadores existem sobre X tema") —
+  pergunta sobre METADADOS do catálogo, não sobre dados; não há forma
+  de `indicator_scope` representar isto, provavelmente cai em `named`
+  ou `all` por defeito, sem nenhum sinal de que o âmbito está errado.
+
+**Decisão: um passo de Verificação de Cobertura, independente do
+Supervisor, logo a seguir a ele.** Não pede à MESMA chamada para se
+auto-avaliar (considerado e rejeitado — ver "Alternativas rejeitadas")
+— usa uma chamada SEPARADA, com um único trabalho: dada a pergunta
+original e a classificação já produzida (`question_type` + scopes +
+`region_code`/`year`), responder com saída limitada — `covers: bool` +
+`missing: str | None` (o que fica por responder, em texto curto, só
+para log/decisão, nunca mostrado como está ao utilizador sem passar
+pelo Report). Não decide o quê fazer a seguir, só sinaliza divergência.
+
+Uma chamada separada tem uma vantagem concreta sobre pedir ao Supervisor
+para se auto-denunciar no seu próprio `reason`: no caso do ranking ESG,
+o modelo só "confessou" por acaso, porque o seu raciocínio interno
+calhou por ali. Não há garantia de que uma classificação
+errada venha sempre acompanhada de auto-consciência disso — uma segunda
+chamada, sem o mesmo contexto/raciocínio que produziu a classificação,
+tem mais hipótese de apanhar substituições que a primeira chamada nem
+soube que estava a fazer.
+
+**Quando `covers=False`, reencaminha para o MESMO gatilho de fallback do
+[[ADR 46a]]** — não inventa um estado terminal novo; a Verificação de
+Cobertura é só mais uma fonte de sinal "sem ferramenta adequada para
+isto", ao lado das guardas de grafo e do `capability_gap`.
+
+**Limitação honesta, sem meias-tintas**: continua a ser um julgamento de
+LLM, com a mesma classe de fiabilidade que já discutimos à exaustão
+(Supervisor, sub-classificação de `derived_analysis`, etc.) — uma
+chamada independente ajuda, não garante. Um caso em que a classificação
+errada é tão plausível que nem uma segunda leitura a apanha continua
+sem solução nenhuma — não há forma de eliminar este risco por completo,
+só de o reduzir com mais um ponto de verificação.
+
+**Custo**: uma chamada LLM extra por pergunta, em TODO o tráfego
+(diferente do ADR 46a, cujos gatilhos são estruturais/gratuitos) — exige
+validação de custo/latência antes de ligar por omissão, não só de
+correção.
+
+**Dependência**: a deteção em si (a chamada de verificação) não depende
+de nenhuma fase em falta — pode ser especificada e testada isoladamente.
+Ligar a um fallback real que FAÇA algo com o sinal continua a depender
+das mesmas peças do ADR 46a (Verificador Fase 5, mecanismo de
+composição autónoma).
+
+**Alternativas rejeitadas**: reaproveitar o campo `reason` já existente
+do Supervisor, com um novo campo estruturado tipo
+`answers_literal_request: bool` preenchido pela MESMA chamada —
+rejeitada por depender de o modelo ter, por acaso, consciência de que
+está a substituir a pergunta (só apanha os casos como o ranking ESG,
+onde isso calhou aparecer no raciocínio); pedir a verificação como
+parte da MESMA chamada do Supervisor em vez de uma chamada separada —
+rejeitada pelo mesmo motivo, um modelo não é fiável a auditar o seu
+próprio raciocínio na mesma passagem que o produziu.
+
+**Secções da proposta afetadas:** nenhuma — extensão da disciplina já
+prevista em CLAUDE.md, invariante #5 ("inferência deve ser explícita,
+mostrada, registada, confirmável"), aplicada aqui à fidelidade da
+classificação em vez de só à reescrita do Contextualizador.
+
+## ADR 48 — Fronteira lookup/derived_analysis redefinida por completude, não por presença de cálculo; `year_range` (desenho, não implementado)
+**Data:** 2026-07-29
+**Contexto:** duas mudanças relacionadas, ambas motivadas pela mesma
+discussão — a fronteira atual entre `lookup`/`derived_analysis` obriga
+o Supervisor a decidir "isto precisa de cálculo?" caso a caso, e essa é
+exatamente a decisão que já se confirmou instável (ADR 41, "ano mais
+antigo" a oscilar entre categorias antes do v1.6.1). Em paralelo,
+confirmou-se (discussão desta sessão) que um pedido de INTERVALO de anos
+("evolução de um indicador entre 2020 e 2025") já é respondido
+corretamente hoje por `derived_analysis`, mas só por acidente de
+desenho: `RawDataBundle.values` nunca teve filtro de data (`fetch_
+indicator` chamado sem `date_range`, devolve a história inteira até
+1000 entradas), não porque exista validação nenhuma de intervalo — um
+`lookup` simples que pedisse o mesmo intervalo sem cálculo nenhum
+("emissões de Portugal entre 2020 e 2025", só listar) não tem hoje
+onde validar que os anos pedidos existem, ao contrário do ano único
+(ADR 45).
+
+**Decisão 1 — fronteira redefinida por COMPLETUDE, não por presença de
+cálculo:**
+
+- **`lookup`**: todos os elementos necessários estão explicitamente
+  identificados — indicador (nomeado, um ou vários), país (nomeado, um
+  ou vários), e ano quando aplicável (um ano ou um intervalo, ambos
+  agora primeira classe — ver Decisão 2). Nada por resolver além da
+  cascata de resolução em si.
+- **`derived_analysis`**: qualquer operação que vá além de obter e
+  apresentar o valor pedido — calcular, agregar, ordenar, procurar o
+  valor mais recente/antigo, ou usar TODOS os indicadores de um país
+  (`indicator_scope="all"`, o caso sondagem/comparação implícita).
+
+**Precisão necessária, não coberta pela formulação original**: `country_
+scope="region"`/`"all"` com um indicador NOMEADO (ex. "emissões de CO2
+de todos os países da UE") continua `lookup` — é reportar o mesmo valor
+para vários países, mecanicamente idêntico a nomear vários países
+explicitamente (ADR 12), sem cálculo nenhum de facto. `indicator_
+scope="none"` (ADR 36, "que países há na UE") TAMBÉM fica de fora da
+regra "usar grupos implica derived_analysis" — é uma pergunta sobre
+COMPOSIÇÃO de um grupo, nunca sobre um valor, e reclassificá-la para
+`derived_analysis` sem mais nenhuma mudança rebentaria: `analysis.py`
+`_build_sandbox_input` só reconhece `raw_data`/`population_data`/
+`indicator_survey` — `region_membership` não está lá, um `ValueError`
+não tratado seria o resultado imediato. Só `indicator_scope="all"`
+(a sondagem ao catálogo inteiro de um país) entra na regra nova —
+porque devolver 118 valores crus não é "apresentar o valor pedido",
+precisa de seleção/resumo, que é trabalho da Análise.
+
+**Decisão 2 — `year` ganha um par com intervalo, mesma validação do ADR
+45 aplicada aos dois.** `QueryPlan`/`SupervisorDecision` ganham `year_
+range: tuple[int, int] | None`, ao lado do já existente `year: int |
+None` (mutuamente exclusivos — o Supervisor extrai um OU outro, nunca os
+dois). Quando `year_range` está preenchido, Structured Retrieval valida
+que os anos pedidos (ou pelo menos o intervalo inteiro, por decidir na
+implementação) existem na série devolvida, mesma lógica do ADR 45 —
+nunca aceitar uma série incompleta como se cobrisse o intervalo pedido
+sem avisar. Isto não muda `derived_analysis` (já funciona por a série
+completa vir sempre sem filtro) — muda `lookup`, que hoje não tem
+validação de intervalo nenhuma.
+
+**Risco a validar ao vivo antes de implementar, mesma disciplina de
+sempre**: a nova regra reduz um eixo de ambiguidade do Supervisor
+(scope deixa de decidir categoria sozinho), mas introduz outro —
+distinguir "`indicator_scope="all"` sem cálculo pedido" (agora sempre
+`derived_analysis`) de "`country_scope="region"`/`"all"` com indicador
+nomeado" (continua `lookup`) exige exemplos novos e claros no prompt;
+sem eles, arrisca-se a reabrir exactamente o tipo de instabilidade que
+esta mudança tenta reduzir.
+
+**Alternativas rejeitadas**: aplicar a regra "qualquer scope não-named
+implica derived_analysis" sem exceção — rejeitada, `indicator_scope=
+"none"` rebentaria `analysis.py` sem mudança nenhuma adicional, e
+`country_scope="region"`/`"all"` com indicador nomeado não tem cálculo
+nenhum a justificar a mudança de categoria.
+
+**Secções da proposta afetadas:** nenhuma — calibração da classificação
+do Supervisor e extensão incremental do `QueryPlan` (mesmo precedente do
+ADR 45), não mudança de arquitetura.
