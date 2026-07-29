@@ -37,6 +37,20 @@ no seu model_validator) — travado aqui, mesma lógica/mesmo motivo do
 ADR 28 para indicator_scope="all", para nunca deixar essa combinação
 chegar a Query Planning e rebentar o validador sem tratamento.
 
+ADR 39: retrieve_data/confirm_coverage já não terminam sempre em END —
+question_type="derived_analysis" com fallback_level!="no_answer" segue
+para analyze_data (Agente de Análise, Fase 3.2, o que faltava desde a
+ADR 24). fallback_level="no_answer" (coverage_ratio==0.0, ou clarificação
+de baixa cobertura resolvida como "refine") continua a ir direto a END —
+não há nada para o Agente de Análise calcular sobre dados vazios.
+question_type="lookup" continua sem agente a jusante (Report, Fase 5/6),
+por isso _route_after_data também termina em END nesse caso, mesmo com
+dados presentes. A mesma função de routing serve as DUAS saídas de
+retrieve_data (direta e via confirm_coverage) — antes só a direta tinha
+qualquer lógica condicional, a de confirm_coverage ia sempre para END,
+o que tornava "proceed" numa clarificação de baixa cobertura um beco sem
+saída para derived_analysis mesmo depois desta mudança existir.
+
 RECURSION_LIMIT é a guarda contra runaway do grafo (§5.5) — passa-se
 como config ao invocar (`config={"recursion_limit": RECURSION_LIMIT, ...}`),
 não ao compilar (o LangGraph não aceita isto em `.compile()`).
@@ -44,7 +58,7 @@ não ao compilar (o LangGraph não aceita isto em `.compile()`).
 
 from langgraph.graph import END, StateGraph
 
-from src.agents import contextualizer, query_planning, structured_retrieval, supervisor
+from src.agents import analysis, contextualizer, query_planning, structured_retrieval, supervisor
 from src.models.state import ESGQueryState
 
 RECURSION_LIMIT = 25
@@ -75,8 +89,18 @@ def _clarification_resolved(state: ESGQueryState) -> str:
     return "retrieve_data" if state["query_plan"] is not None else END
 
 
+def _route_after_data(state: ESGQueryState) -> str:
+    if state["question_type"] != "derived_analysis":
+        return END
+    if state["fallback_level"] == "no_answer":
+        return END
+    return "analyze_data"
+
+
 def _needs_coverage_confirmation(state: ESGQueryState) -> str:
-    return "confirm_coverage" if state["awaiting_clarification"] else END
+    if state["awaiting_clarification"]:
+        return "confirm_coverage"
+    return _route_after_data(state)
 
 
 def build_graph(checkpointer):
@@ -89,6 +113,7 @@ def build_graph(checkpointer):
         .add_node("clarify_query", query_planning.clarify)
         .add_node("retrieve_data", structured_retrieval.run)
         .add_node("confirm_coverage", structured_retrieval.confirm_low_coverage)
+        .add_node("analyze_data", analysis.run)
         .set_entry_point("contextualize")
         .add_conditional_edges(
             "contextualize",
@@ -112,8 +137,13 @@ def build_graph(checkpointer):
         .add_conditional_edges(
             "retrieve_data",
             _needs_coverage_confirmation,
-            {"confirm_coverage": "confirm_coverage", END: END},
+            {"confirm_coverage": "confirm_coverage", "analyze_data": "analyze_data", END: END},
         )
-        .add_edge("confirm_coverage", END)
+        .add_conditional_edges(
+            "confirm_coverage",
+            _route_after_data,
+            {"analyze_data": "analyze_data", END: END},
+        )
+        .add_edge("analyze_data", END)
         .compile(checkpointer=checkpointer)
     )

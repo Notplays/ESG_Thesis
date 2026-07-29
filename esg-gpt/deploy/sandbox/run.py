@@ -26,7 +26,12 @@ def main() -> None:
     namespace = {"pd": pd, "data": payload["data"]}
     try:
         exec(payload["code"], namespace)  # noqa: S102 — isolation is the container, see module docstring
-        json.dump({"ok": True, "result": namespace.get("result")}, sys.stdout)
+        if "result" not in namespace:
+            # Missing on purpose is NOT the same as an intentional `result = None`
+            # (a legitimately absent value) — surface it as an error instead of
+            # silently returning null, which would be indistinguishable from it.
+            raise NameError("generated code did not assign a 'result' variable")
+        json.dump({"ok": True, "result": namespace["result"]}, sys.stdout)
     except Exception as exc:
         json.dump({"ok": False, "error": f"{type(exc).__name__}: {exc}"}, sys.stdout)
 

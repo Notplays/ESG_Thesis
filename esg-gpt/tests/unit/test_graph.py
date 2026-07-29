@@ -114,8 +114,38 @@ def test_needs_coverage_confirmation_true_when_awaiting():
     assert graph._needs_coverage_confirmation(state) == "confirm_coverage"
 
 
-def test_needs_coverage_confirmation_false_when_resolved():
-    assert graph._needs_coverage_confirmation({"awaiting_clarification": False}) == END
+def test_needs_coverage_confirmation_false_when_resolved_defers_to_route_after_data():
+    """ADR 39 — quando não está a aguardar clarificação, a decisão passa
+    para _route_after_data (mesma função usada depois de confirm_coverage)
+    em vez de terminar sempre em END."""
+    state = {
+        "awaiting_clarification": False,
+        "question_type": "lookup",
+        "fallback_level": "none",
+    }
+    assert graph._needs_coverage_confirmation(state) == END
+
+
+def test_route_after_data_lookup_ends():
+    state = {"question_type": "lookup", "fallback_level": "none"}
+    assert graph._route_after_data(state) == END
+
+
+def test_route_after_data_derived_analysis_no_answer_ends():
+    """coverage_ratio==0.0 (ou clarificação resolvida como "refine") não
+    deixa nada para o Agente de Análise calcular."""
+    state = {"question_type": "derived_analysis", "fallback_level": "no_answer"}
+    assert graph._route_after_data(state) == END
+
+
+def test_route_after_data_derived_analysis_with_data_continues_to_analysis():
+    state = {"question_type": "derived_analysis", "fallback_level": "none"}
+    assert graph._route_after_data(state) == "analyze_data"
+
+
+def test_route_after_data_derived_analysis_partial_data_continues_to_analysis():
+    state = {"question_type": "derived_analysis", "fallback_level": "partial"}
+    assert graph._route_after_data(state) == "analyze_data"
 
 
 def test_needs_context_confirmation_below_threshold():

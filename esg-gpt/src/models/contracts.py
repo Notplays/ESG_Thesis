@@ -261,12 +261,65 @@ class AnalysisResult(BaseModel):
     """Sandbox execution result. §5.13, §6.4. `output` is None whenever
     `error` is set — mutually exclusive, never both populated. `code` is
     echoed back (not just held by the caller) so the audit log entry
-    (analysis.py, Fase 3.2) can be built from this object alone."""
+    (analysis.py, Fase 3.2) can be built from this object alone.
+
+    `method_description`/`formula`/`formula_with_values` are NOT set by
+    src/tools/sandbox.py (a generic driver with no notion of "calculation
+    method" — every construction site there leaves them at the default)
+    — analysis.py fills them in from GeneratedAnalysisCode right after
+    getting this object back, the same way RewrittenQuestion.
+    interpretation_note lives inside that agent's own output rather than
+    as a separate state key. ADR 40: exist so the eventual Report (Fase
+    5/6) can state the calculation method used (e.g. "total % change,
+    not CAGR") AND show the arithmetic itself (symbolic, then with the
+    real numbers substituted in) instead of silently picking one
+    interpretation of an ambiguous derived question — the user corrects
+    it via a normal follow-up if it's not what they meant, no
+    interrupt()/clarification round needed, and can verify the numbers
+    by inspection instead of trusting the output blindly."""
 
     code: str
     output: float | int | str | dict | list | None
     stdout: str
     error: str | None
+    method_description: str = ""
+    formula: str = ""
+    formula_with_values: str = ""
+
+
+class GeneratedAnalysisCode(BaseModel):
+    """LLM output for the Analysis agent (Fase 3.2, §6.4) — the pandas
+    code itself, nothing else. Executed by src/tools/sandbox.py, never
+    trusted directly; the sandbox's isolation is the actual safety
+    boundary (deploy/sandbox/run.py docstring), not schema validation."""
+
+    code: str
+    method_description: str = Field(
+        description=(
+            "Short, plain-language description of the calculation method "
+            "used, in the same language as the question — e.g. 'total "
+            "percentage change from 2010 to 2021, not compound annual "
+            "growth rate'. Always populate this, even when the question "
+            "has only one reasonable reading."
+        )
+    )
+    formula: str = Field(
+        description=(
+            "The same calculation as a general formula, using short "
+            "descriptive labels instead of code identifiers or raw numbers "
+            "— e.g. '(valor de 2021 − valor de 2010) / valor de 2010 × 100'. "
+            "Same language as the question."
+        )
+    )
+    formula_with_values: str = Field(
+        description=(
+            "The exact same formula as `formula`, with the real numbers "
+            "from `data` substituted in place of each label, ending in the "
+            "computed result — e.g. '(15.0 − 25.0) / 25.0 × 100 = −40.0'. "
+            "Must match what `code` actually computes; never round or "
+            "simplify the numbers differently than the code does."
+        )
+    )
 
 
 class RetrievedChunk(BaseModel):

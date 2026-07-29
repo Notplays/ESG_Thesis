@@ -36,6 +36,9 @@ PROMPT_REGISTRY = [
     ("supervisor_classify", "1.4.0", "supervisor_classify_v1.4.0.md"),
     ("supervisor_classify", "1.5.0", "supervisor_classify_v1.5.0.md"),
     ("supervisor_classify", "1.5.1", "supervisor_classify_v1.5.1.md"),
+    ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
+    ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
+    ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),
 ]
 
 

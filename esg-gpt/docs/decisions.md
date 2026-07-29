@@ -2435,3 +2435,152 @@ construção do golden dataset e a avaliação das 4 hipóteses.
 diretamente (exceção deliberada à convenção "proposta congelada",
 decisão do utilizador: isto é detalhe de metodologia de avaliação, não
 mudança de arquitetura).
+
+## ADR 39 — Agente de Análise (Fase 3.2) integrado no grafo
+**Data:** 2026-07-28
+**Contexto:** o driver do sandbox (Fase 3.1, `src/tools/sandbox.py`) já
+existia e estava validado ao vivo, mas sem consumidor — `retrieve_data`
+terminava sempre em `END` para `derived_analysis`, mesmo com dados já
+recuperados (ADR 24 só garantiu que os dados CHEGAVAM até lá, não que o
+número derivado fosse calculado). Este ADR fecha essa peça: o LLM gera
+código pandas a partir dos dados já recuperados, o código corre no
+sandbox, o resultado fica em `state["analysis_result"]`.
+
+**Dispatch por forma de dado, não um schema genérico.** Chega a este
+agente exatamente uma de três formas mutuamente exclusivas já
+estabelecidas em `state.py` (`raw_data` XOR `population_data` XOR
+`indicator_survey` — `region_membership`, a quarta, nunca chega aqui:
+`indicator_scope="none"` é sempre classificado "lookup", nunca
+"derived_analysis"). Cada forma tem uma estrutura JSON diferente (ADR
+18/20/24/28), por isso o prompt recebe uma descrição textual específica
+da forma em causa (`_RAW_DATA_SHAPE`/`_POPULATION_DATA_SHAPE`/
+`_INDICATOR_SURVEY_SHAPE`) mais o próprio JSON literal — o LLM escreve
+pandas contra o dado real que vai receber, não contra uma abstração.
+
+**Contrato código gerado ↔ sandbox: uma variável `result`.** O LLM
+devolve só `{code: str}` (`GeneratedAnalysisCode`); o wrapper do sandbox
+(`deploy/sandbox/run.py`) exige que o código atribua a resposta a uma
+variável `result`, e trata a AUSÊNCIA dessa atribuição como erro, nunca
+como `null` silencioso — `result = None` (resposta legitimamente vazia)
+e "o código esqueceu-se de definir `result`" (bug de geração) são
+coisas diferentes; confundi-las tornaria uma falha de geração
+indistinguível de uma resposta real. Correção feita diretamente no
+`run.py` já commitado (Fase 3.1) — não é uma versão de prompt "em
+vigor" sujeita à regra de imutabilidade, é código, não texto de prompt.
+
+**Falha do sandbox: registada, nunca propagada como erro não tratado.**
+`analysis_result.error` fica preenchido, `fallback_level` passa a
+`"no_answer"`, e um evento `AuditLog` com `event_type="sandbox_error"`
+(taxonomia exata de src/agents/CLAUDE.md) é escrito com `trace_id`,
+`code` e `error`. A peça que falta — o Supervisor gerar uma descrição
+TEXTUAL a partir desse erro em vez de simplesmente devolver "sem
+resposta" — é a Fase 3.3 do IMPLEMENTATION_PLAN.md, item seguinte,
+deliberadamente não construída aqui.
+
+**Routing (`graph.py`): a mesma função serve as duas saídas de
+`retrieve_data`.** Antes desta mudança, `confirm_coverage` ia sempre
+para `END` incondicionalmente — mesmo quando o utilizador escolhia
+"proceed" numa clarificação de baixa cobertura, o que tornava esse
+caminho um beco sem saída para `derived_analysis` (dados parciais mas
+usáveis, nunca chegavam ao cálculo). `_route_after_data` substitui essa
+aresta fixa: `question_type != "derived_analysis"` → `END` (lookup
+continua sem agente a jusante, Report é Fase 5/6); `fallback_level ==
+"no_answer"` → `END` (nada para calcular sobre dados vazios, tanto no
+caminho direto — coverage_ratio 0.0 — como no resolvido via
+clarificação como "refine"); caso contrário → `analyze_data`.
+`_needs_coverage_confirmation` (saída direta de `retrieve_data`) passou
+a delegar em `_route_after_data` no ramo "não está a aguardar
+clarificação", em vez de duplicar a mesma lógica.
+
+Import de `src.tools.sandbox` por referência de módulo
+(`from src.tools import sandbox`, `sandbox.run_in_sandbox(...)`), não
+por nome vinculado — mesma razão já documentada em
+`structured_retrieval.py` (import direto de `get_cached_or_fetch`
+rebentava mocking em teste, quebrou CI no início desta sessão); apanhado
+aqui ainda durante a escrita, não depois de partir testes.
+
+**Fora de âmbito, documentado não esquecido**: fallback textual do
+Supervisor (Fase 3.3, próximo item); testcontainers de integração para
+o grafo completo com Análise (Fase 3.4, depende do item anterior para
+ter os dois caminhos — sucesso e falha — para testar); nenhuma
+validação/sandboxing adicional do código gerado além do que o próprio
+sandbox já garante (mesma decisão do driver, Fase 3.1 — a fronteira de
+segurança é o container, não o texto do prompt nem inspeção do código).
+
+**Secções da proposta afetadas:** nenhuma — implementação direta do que
+já estava planeado (§5.13, §6.4, IMPLEMENTATION_PLAN.md Fase 3.2), sem
+desvio de desenho.
+
+## ADR 40 — Ambiguidade de método de cálculo: declarar, não clarificar
+**Data:** 2026-07-28
+**Contexto:** muitas perguntas derived_analysis têm mais que uma leitura
+matematicamente válida — "como evoluiu X entre 2010 e 2021" pode ser
+variação percentual total ou taxa composta anual (CAGR); "média entre
+países" pode, em teoria, ser simples ou ponderada. O Agente de Análise
+(ADR 39) não tinha nenhum sinal sobre qual leitura escolheu, nem forma
+de o utilizador saber sem ler o código pandas gerado.
+
+**Duas opções consideradas**: (a) o mesmo mecanismo de `interrupt()` já
+usado para indicador/país ambíguo e cobertura baixa — perguntar ANTES de
+calcular; (b) calcular com a leitura mais natural, declarar qual foi
+usada na resposta, e deixar o utilizador corrigir por um follow-up
+normal ("não, calcula antes o CAGR") se não for o que queria.
+
+**Decisão: opção (b).** Duas razões, não uma:
+1. **Consistência com a filosofia já em vigor no resto do sistema**
+   (`src/agents/CLAUDE.md`): "nada bloqueia, tudo é auditado" —
+   grounding <0.75 entrega COM aviso em vez de bloquear, Knowledge Mode
+   entrega COM flag obrigatória em vez de recusar. `interrupt()` está
+   reservado para quando NÃO há leitura razoável nenhuma (indicador/país
+   genuinamente ambíguo) ou o risco de avançar é alto — não para "existe
+   mais que uma leitura válida, ambas calculáveis". Clarificar aqui
+   seria inconsistente com esse padrão, não uma extensão dele.
+2. **Custo esperado mais baixo.** Clarificar previamente paga fricção em
+   TODAS as perguntas ambíguas, mesmo quando a leitura natural estaria
+   certa (plausivelmente a maioria — "como evoluiu X" tende a
+   significar variação total, CAGR é leitura mais técnica/rara). Este
+   desenho só paga o custo extra (uma pergunta de seguimento) quando o
+   utilizador queria mesmo outra coisa — e essa correção reutiliza o
+   Contextualizador já existente (reescreve o follow-up para standalone
+   question, o pipeline inteiro corre de novo) sem precisar de nenhum
+   mecanismo novo de clarificação/`interrupt()` dedicado a isto.
+
+**O que muda (pequeno, de propósito)**: `GeneratedAnalysisCode` ganha
+três campos, todos gerados JUNTO com o código, não como um passo à
+parte — `method_description: str` (frase curta, "variação percentual
+total"); `formula: str`, a mesma conta em forma simbólica com etiquetas
+descritivas em vez de identificadores de código ("(valor de 2021 − valor
+de 2010) / valor de 2010 × 100"); `formula_with_values: str`, a MESMA
+fórmula com os números reais substituídos, terminando no resultado
+("(15.0 − 25.0) / 25.0 × 100 = −40.0"). A fórmula com valores existe por
+uma razão de verificação, não só de clareza — expõe QUAIS números foram
+usados de forma inspecionável (ex.: se o LLM tivesse trocado o ano por
+engano, a descrição continuaria a ler-se bem, mas a fórmula com valores
+errados seria óbvia à vista). `AnalysisResult` ganha os mesmos três
+campos com default `""`, preenchidos por `analysis.py` via
+`result.model_copy(update=...)` depois de `run_in_sandbox` devolver —
+`src/tools/sandbox.py` fica sem qualquer alteração ou conhecimento
+disto, é um driver genérico, nenhum destes é um conceito seu. Nenhum nó
+novo no grafo, nenhum `ClarificationRequest` novo — ao contrário da 1ª
+ideia considerada (clarificação prévia com um novo par de nós
+`run`/`confirm_calculation_method`, descartada por esta decisão).
+
+**Geração "sempre", exibição "quando fizer sentido" — decisão
+deliberada.** Considerou-se gerar a fórmula só sob pedido (um follow-up
+tipo "mostra o cálculo"), mas isso exigiria uma capacidade nova —
+"explicar uma resposta anterior" não encaixa em nenhuma das 4 categorias
+do Supervisor (lookup/derived_analysis/interpretive/off_topic), seria
+preciso routing novo para reconstituir uma explicação a partir do
+`code`/dados já guardados. Gerar sempre, na MESMA chamada que já produz
+`code`, custa marginalmente zero (mais um campo no schema JSON); decidir
+se aparece sempre na resposta ou só quando pedido fica para o Report
+(Fase 5/6) escolher — problema de apresentação, não de geração.
+
+**Fora de âmbito, documentado não esquecido**: quem MOSTRA estes campos
+ao utilizador é o Report (Fase 5/6, ainda não construído) — existem e
+são persistidos em `state["analysis_result"]` desde já, sem consumidor
+até lá. Prompt versionado para v1.2.0 (nunca editar uma versão em vigor
+— v1.0.0 e v1.1.0 já estavam semeadas em Postgres, mesmo tendo sido
+criadas poucas horas antes, dentro desta mesma sessão de trabalho).
+
+**Secções da proposta afetadas:** nenhuma.
