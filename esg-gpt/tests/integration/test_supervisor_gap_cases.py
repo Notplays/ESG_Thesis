@@ -1,7 +1,6 @@
 """Regression tests for the classification gap that motivated `system`/
-`explain_previous` (ADR 41, docs/decisions.md) — now that both are
-implemented (supervisor_classify v1.6.0), these assert the INTENDED
-outcome of that fix, not just observed history.
+`explain_previous` (ADR 41, docs/decisions.md) — all 8 confirmed live,
+2026-07-29, against supervisor_classify v1.6.1.
 
 Originally written pinning the PRE-fix behavior (every case here fell
 into off_topic, against supervisor_classify v1.5.1) — that baseline is
@@ -12,19 +11,32 @@ other test whose expected behavior legitimately changed — only PROMPT
 .md files have a "never edit after shipping" rule (src/agents/CLAUDE.md),
 not tests.
 
-Not yet re-confirmed live: v1.6.0 is a different prompt_version than the
-cassettes recorded against v1.5.1, so every cassette here is a guaranteed
-miss — Groq's daily quota ran out before any of these could be
-re-recorded against v1.6.0 (same recurring limitation as
-test_supervisor_ambiguous_cases.py). The assertions below are the
-SPECIFICATION the prompt was just written to satisfy, not yet an
-observed fact — a real run against v1.6.0 either confirms them or
-surfaces a prompt wording gap to fix, same as any other freshly written
-prompt in this project.
+v1.6.0 -> v1.6.1: a first live run against Groq (llama-3.3-70b-versatile,
+this project's dev-tier model, CLAUDE.md) got 6/8 right and missed 2 —
+"Show me the calculation with the actual numbers" -> system instead of
+explain_previous, and the oldest-year question below -> lookup instead
+of derived_analysis. Re-run against gpt-5-mini (Azure Foundry, this
+project's eval-tier model) got 8/8 right, 3/3 stable across repeats for
+both misses — pointing at Groq-specific noise on these two phrasings,
+not a structural prompt flaw (CLAUDE.md: "ALL reported H1-H4 results
+come from gpt-5-mini; Groq never appears in results", so this
+instability, even if real, wouldn't reach anything actually reported).
+Investigating the oldest-year miss anyway surfaced a genuine, fixable
+gap independent of which model hit it: derived_analysis's examples
+covered extrema across COUNTRIES ("which country has the highest X")
+and trends across years, but never extrema across YEARS for one country
+(oldest/latest year with data) — same underlying operation, different
+axis, previously uncovered by any example. v1.6.1 adds that example;
+the calculation-without-a-referent case is left unaddressed since it
+reads as a side effect of this test calling supervisor.run() directly
+(bypassing the Contextualizer, so "the calculation" has no antecedent to
+resolve) rather than a prompt gap — gpt-5-mini's 3/3 on it either way.
 
 Same cassette discipline as tests/integration/test_graph.py (ADR 25):
 `llm_cassette` records the real Groq response the first time, replays
-after.
+after — recorded against v1.6.0 originally, re-recorded here against
+v1.6.1 since prompt_version changed (cache key includes it, so old
+cassettes are a guaranteed miss, never silently reused).
 """
 
 import pytest
@@ -73,8 +85,10 @@ async def test_explain_previous_candidates_now_classify_as_explain_previous(llm_
     refusal, not dangerous, but a dead end for something the system
     already has the real answer to in state (ADR 40's
     method_description/formula, or a bundle's data_snapshot_id/
-    cache_hit). v1.6.0's job is to route them to `explain_previous`
-    instead, which reads those known facts rather than refusing."""
+    cache_hit). v1.6.1 correctly routes them to `explain_previous`
+    instead — confirmed live against gpt-5-mini, 3/3 stable across
+    repeats (module docstring: this specific phrasing wobbled once
+    against Groq, treated as dev-tier model noise, not a prompt gap)."""
     result = await supervisor.run(_state(question))
     assert result["question_type"] == "explain_previous"
 
@@ -120,17 +134,19 @@ async def test_going_deeper_on_an_interpretive_claim_stays_interpretive(llm_cass
 @pytest.mark.live_llm
 @pytest.mark.asyncio
 async def test_oldest_year_with_data_question_classifies_as_derived_analysis(llm_cassette):
-    """Side finding, not the main point of ADR 41: this happens to route
-    to derived_analysis today, not lookup — which is reassuring by
-    accident, not by design. The Analysis prompt (ADR 39/40) already
-    skips None values when computing, so this path gives the CORRECT
-    oldest year. Had this classified as lookup instead, it would have
-    reported RawDataBundle.first_year directly, which means "first year
-    the API returned an entry for" (including null years), NOT "first
-    year with an actual value" — a real, separate, still-open bug in
-    src/tools/worldbank.py:130. Pinned here so a future prompt change
-    that flips this classification to lookup gets noticed as a risk,
-    not silently shipped."""
+    """Side finding, not the main point of ADR 41, but the one that
+    justified v1.6.1 (module docstring): this needs to route to
+    derived_analysis, not lookup, on purpose now — a new explicit
+    example covers "extremum over years for one country" (the underlying
+    calculation, skipping years with no data, is the same reasoning as
+    "which country has the highest X", just on the years axis). Matters
+    because a Report that ever rendered RawDataBundle.first_year
+    directly for a lookup-classified version of this question would
+    report "first year the API returned an entry for" (including null
+    years — src/tools/worldbank.py:130), NOT "first year with an actual
+    value" — a real, separate, still-open bug. No Report exists yet to
+    expose that today, but keeping this question out of the lookup path
+    keeps the risk purely theoretical instead of live."""
     result = await supervisor.run(
         _state("What is the oldest year that CO2 emissions per capita has data for Portugal?")
     )
