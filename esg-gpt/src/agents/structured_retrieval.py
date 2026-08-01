@@ -375,6 +375,30 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         )
         return {**state, "raw_data": bundles, "fallback_level": "no_answer"}
 
+    if plan.year_range_start is not None:
+        # ADR 48 — mais brando que o ano único acima de propósito: um
+        # intervalo pedido ("emissões entre 2010 e 2021") é honesto mesmo
+        # com anos individuais em falta lá dentro — invariante #4 já
+        # trata isso como N/A dentro da série, não como falha total (ao
+        # contrário de UM ano específico substituído por outro, que é
+        # sempre enganador). Só bloqueia se NENHUM ano do intervalo
+        # pedido tiver dado real nalgum bundle — aí não há nada honesto
+        # para mostrar dentro do que foi pedido.
+        requested_years = range(plan.year_range_start, plan.year_range_end + 1)
+        if any(
+            all(bundle.values.get(str(y)) is None for y in requested_years) for bundle in bundles
+        ):
+            logger.info(
+                "structured_retrieval_requested_year_range_empty",
+                extra={
+                    "year_range_start": plan.year_range_start,
+                    "year_range_end": plan.year_range_end,
+                    "indicator_code": worst.indicator_code,
+                    "country_code": worst.country_code,
+                },
+            )
+            return {**state, "raw_data": bundles, "fallback_level": "no_answer"}
+
     if worst.coverage_ratio == 0.0:
         logger.info(
             "structured_retrieval_no_data",

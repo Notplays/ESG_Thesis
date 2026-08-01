@@ -288,6 +288,8 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         countries=countries,
         indicator_scope=indicator_scope,
         year=state["year"],
+        year_range_start=state["year_range_start"],
+        year_range_end=state["year_range_end"],
         **_country_plan_kwargs(country_scope, state["region_code"], exclusions),
     )
     return {
@@ -411,6 +413,8 @@ async def clarify(state: ESGQueryState) -> ESGQueryState:
             countries=resolved_countries,
             indicator_scope=indicator_scope,
             year=state["year"],
+            year_range_start=state["year_range_start"],
+            year_range_end=state["year_range_end"],
             **_country_plan_kwargs(country_scope, region_code, resolved_exclusions),
         )
     except ClarificationDeclined:

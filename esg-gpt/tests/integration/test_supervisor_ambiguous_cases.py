@@ -47,6 +47,8 @@ def _state(question: str) -> dict:
         "region_code": None,
         "region_exclusion_hint": None,
         "year": None,
+        "year_range_start": None,
+        "year_range_end": None,
         "prompt_versions": {},
         "token_usage": {},
     }

@@ -146,6 +146,57 @@ async def test_run_zero_coverage_is_immediate_no_clarification():
     assert result["clarification"] is None
 
 
+def _cached_years(
+    indicator_code: str, country_code: str, values: dict[str, float | None]
+) -> CachedWorldBankData:
+    non_null = sum(1 for v in values.values() if v is not None)
+    return {
+        "indicator_code": indicator_code,
+        "country_code": country_code,
+        "values": values,
+        "coverage_ratio": non_null / len(values) if values else 0.0,
+        "first_year": min((int(y) for y, v in values.items() if v is not None), default=None),
+        "last_year": max((int(y) for y, v in values.items() if v is not None), default=None),
+        "cache_hit": False,
+        "data_snapshot_id": f"snap-{indicator_code}-{country_code}",
+    }
+
+
+@pytest.mark.asyncio
+async def test_run_year_range_with_no_real_data_anywhere_is_no_answer():
+    """ADR 48 — intervalo pedido ("2015 a 2020") mas NENHUM ano lá dentro
+    tem dado real: nada honesto para mostrar dentro do que foi pedido."""
+    plan = _plan(["EN.ATM.CO2E.PC"], ["BRA"])
+    plan = plan.model_copy(update={"year_range_start": 2015, "year_range_end": 2020})
+    values = {str(y): None for y in range(2010, 2023)}
+    with patch(
+        "src.tools.worldbank.get_cached_or_fetch",
+        AsyncMock(return_value=_cached_years("EN.ATM.CO2E.PC", "BRA", values)),
+    ):
+        result = await structured_retrieval.run(_base_state(plan))
+
+    assert result["fallback_level"] == "no_answer"
+
+
+@pytest.mark.asyncio
+async def test_run_year_range_partially_covered_is_not_blocked():
+    """ADR 48 — mais brando que o ano único (ADR 45) de propósito: anos
+    individuais em falta DENTRO do intervalo pedido não bloqueiam nada,
+    só ficam N/A na série (invariante #4) — só bloqueia se o intervalo
+    inteiro estiver vazio (ver teste acima)."""
+    plan = _plan(["EN.ATM.CO2E.PC"], ["BRA"])
+    plan = plan.model_copy(update={"year_range_start": 2015, "year_range_end": 2020})
+    values = {str(y): None for y in range(2010, 2023)}
+    values["2018"] = 4.2  # só um ano real dentro do intervalo pedido
+    with patch(
+        "src.tools.worldbank.get_cached_or_fetch",
+        AsyncMock(return_value=_cached_years("EN.ATM.CO2E.PC", "BRA", values)),
+    ):
+        result = await structured_retrieval.run(_base_state(plan))
+
+    assert result["fallback_level"] != "no_answer"
+
+
 @pytest.mark.asyncio
 async def test_run_fetches_cartesian_product_of_indicators_and_countries():
     plan = _plan(["IND.A", "IND.B"], ["BRA", "PRT"])

@@ -138,6 +138,39 @@ def test_query_plan_rejects_indicator_scope_all_with_country_scope_not_named():
         QueryPlan(indicators=[], countries=[], indicator_scope="all", country_scope="all")
 
 
+def _base_plan_kwargs() -> dict:
+    return {
+        "indicators": [
+            ResolvedEntity(code="SP.POP.TOTL", resolution_method="exact", score=1.0, margin=1.0)
+        ],
+        "countries": [ResolvedEntity(code="PRT", resolution_method="exact", score=1.0, margin=1.0)],
+    }
+
+
+def test_query_plan_accepts_year_range():
+    plan = QueryPlan(**_base_plan_kwargs(), year_range_start=2015, year_range_end=2020)
+    assert (plan.year_range_start, plan.year_range_end) == (2015, 2020)
+
+
+def test_query_plan_rejects_year_range_start_only():
+    """ADR 48 — start/end são "ambos preenchidos ou ambos null", nunca
+    um sozinho (a validação a jusante precisa dos dois extremos)."""
+    with pytest.raises(ValidationError):
+        QueryPlan(**_base_plan_kwargs(), year_range_start=2015)
+
+
+def test_query_plan_rejects_year_range_end_before_start():
+    with pytest.raises(ValidationError):
+        QueryPlan(**_base_plan_kwargs(), year_range_start=2020, year_range_end=2015)
+
+
+def test_query_plan_rejects_year_and_year_range_together():
+    """ADR 48 — mutuamente exclusivos: o Supervisor extrai um ano
+    específico OU um intervalo, nunca os dois na mesma pergunta."""
+    with pytest.raises(ValidationError):
+        QueryPlan(**_base_plan_kwargs(), year=2021, year_range_start=2015, year_range_end=2020)
+
+
 def test_indicator_survey_bundle_shape():
     bundle = IndicatorSurveyBundle(
         country_code="PRT",

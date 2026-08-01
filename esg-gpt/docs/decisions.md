@@ -3336,7 +3336,7 @@ prevista em CLAUDE.md, invariante #5 ("inferência deve ser explícita,
 mostrada, registada, confirmável"), aplicada aqui à fidelidade da
 classificação em vez de só à reescrita do Contextualizador.
 
-## ADR 48 — Fronteira lookup/derived_analysis redefinida por completude, não por presença de cálculo; `year_range` (desenho, não implementado)
+## ADR 48 — Fronteira lookup/derived_analysis redefinida por completude, não por presença de cálculo; `year_range` (implementado)
 **Data:** 2026-07-29
 **Contexto:** duas mudanças relacionadas, ambas motivadas pela mesma
 discussão — a fronteira atual entre `lookup`/`derived_analysis` obriga
@@ -3413,6 +3413,38 @@ nenhum a justificar a mudança de categoria.
 **Secções da proposta afetadas:** nenhuma — calibração da classificação
 do Supervisor e extensão incremental do `QueryPlan` (mesmo precedente do
 ADR 45), não mudança de arquitetura.
+
+**Implementado.** `year_range_start`/`year_range_end` (dois inteiros, não
+`tuple[int, int]` — mais simples de validar e de gerar via saída
+estruturada do LLM) em `SupervisorDecision`/`QueryPlan`/`ESGQueryState`,
+mutuamente exclusivos com `year` (validado em `QueryPlan`). Prompt
+`supervisor_classify` v1.8.0 (v1.7.0 nunca editado) acrescenta a secção
+de extração de `year_range` e exemplos de fronteira explícitos
+(região+indicador nomeado fica `lookup`; `indicator_scope="all"` fica
+sempre `derived_analysis`).
+
+Em `structured_retrieval.py`, a validação do intervalo é DELIBERADAMENTE
+mais branda que a do ano único (ADR 45): só bloqueia
+(`fallback_level="no_answer"`) se NENHUM ano do intervalo pedido tiver
+dado real nalgum bundle — anos individuais em falta dentro do intervalo
+não bloqueiam nada, ficam como N/A na série já devolvida, conforme o
+invariante #4 (CLAUDE.md — "missing years appear as N/A, never
+omitted"). Divergência deliberada do "por decidir na implementação" do
+desenho original: um intervalo com lacunas é uma série honesta a
+mostrar tal como está, diferente de substituir um ÚNICO ano pedido por
+outro — daí a severidade diferente.
+
+Confirmado ao vivo (gpt-5-mini via Azure Foundry) contra 5 perguntas:
+"CO2 emissions... for all EU countries in 2021" → `lookup`,
+`country_scope="region"`; "How many indicators... in Portugal" →
+`derived_analysis`, `indicator_scope="all"`; "Portugal's poverty rate
+between 2015 and 2020" → `lookup`, `year_range=(2015,2020)`; "How did
+Brazil's poverty rate change between 2010 and 2021" →
+`derived_analysis`, `year_range=(2010,2021)` (intervalo preenchido
+mesmo sendo derived_analysis — campo independente de categoria); "CO2
+emissions in Portugal since 2010" (aberto, sem fim explícito) →
+`year_range` null, sem adivinhar o ano final. Todos os 5 corretos.
+238 testes unitários a passar, lint limpo.
 
 ## ADR 49 — Ano pedido em falta para ALGUNS países (não todos): clarificação em vez de bloqueio total (desenho, não implementado)
 **Data:** 2026-07-30

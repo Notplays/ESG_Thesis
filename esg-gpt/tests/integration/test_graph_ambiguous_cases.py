@@ -53,6 +53,8 @@ def _base_state(thread_id: str, question: str) -> ESGQueryState:
         "region_code": None,
         "region_exclusion_hint": None,
         "year": None,
+        "year_range_start": None,
+        "year_range_end": None,
         "query_plan": None,
         "clarification": None,
         "awaiting_clarification": False,

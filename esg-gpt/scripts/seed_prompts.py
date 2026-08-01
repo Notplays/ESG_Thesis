@@ -42,6 +42,7 @@ PROMPT_REGISTRY = [
     ("supervisor_classify", "1.6.0", "supervisor_classify_v1.6.0.md"),
     ("supervisor_classify", "1.6.1", "supervisor_classify_v1.6.1.md"),
     ("supervisor_classify", "1.7.0", "supervisor_classify_v1.7.0.md"),
+    ("supervisor_classify", "1.8.0", "supervisor_classify_v1.8.0.md"),
     ("system_answer", "1.0.0", "system_answer_v1.0.0.md"),
     ("explain_previous_answer", "1.0.0", "explain_previous_answer_v1.0.0.md"),
 ]

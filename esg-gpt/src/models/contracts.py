@@ -138,14 +138,20 @@ class QueryPlan(BaseModel):
     region_code: str | None = None
     region_exclusions: list[ResolvedEntity] = Field(default_factory=list)
     # ADR 45 (docs/decisions.md): UM ano específico nomeado na pergunta
-    # ("CO2 emissions in 2021"), nunca um intervalo ("entre 2010 e
-    # 2021" continua a devolver a série toda, sem preencher isto — o
-    # Report, quando existir, é que escolhe o que mostrar de um
-    # intervalo). Antes deste campo, nenhum ano pedido era verificado
-    # contra os dados devolvidos — Structured Retrieval substituía
-    # silenciosamente por outro ano real quando o pedido não existia
-    # (confirmado ao vivo, "taxa de pobreza em 2030" devolvia 2021).
+    # ("CO2 emissions in 2021"). Antes deste campo, nenhum ano pedido era
+    # verificado contra os dados devolvidos — Structured Retrieval
+    # substituía silenciosamente por outro ano real quando o pedido não
+    # existia (confirmado ao vivo, "taxa de pobreza em 2030" devolvia 2021).
     year: int | None = None
+    # ADR 48 (docs/decisions.md): um INTERVALO explícito de anos ("entre
+    # 2010 e 2021"), mutuamente exclusivo com `year` — o Supervisor extrai
+    # um OU outro, nunca os dois (validado abaixo). Dois inteiros em vez de
+    # `tuple[int, int]` — mais simples de validar e de gerar via saída
+    # estruturada do LLM. Aberto ("desde 2000", sem fim explícito) NÃO
+    # preenche isto — fica null, mesmo comportamento de antes (série
+    # completa, sem verificação de intervalo).
+    year_range_start: int | None = None
+    year_range_end: int | None = None
 
     @model_validator(mode="after")
     def _scope_consistent(self) -> "QueryPlan":
@@ -165,6 +171,12 @@ class QueryPlan(BaseModel):
             raise ValueError("indicator_scope='all' requires country_scope='named' (ADR 28)")
         if self.indicator_scope == "none" and self.country_scope != "region":
             raise ValueError("indicator_scope='none' requires country_scope='region' (ADR 36)")
+        if (self.year_range_start is None) != (self.year_range_end is None):
+            raise ValueError("year_range_start/year_range_end must both be set or both null")
+        if self.year_range_start is not None and self.year_range_start > self.year_range_end:
+            raise ValueError("year_range_start must not be after year_range_end")
+        if self.year is not None and self.year_range_start is not None:
+            raise ValueError("year and year_range are mutually exclusive")
         return self
 
 
@@ -212,9 +224,12 @@ class SupervisorDecision(BaseModel):
     indicator_scope: Literal["named", "all", "none"] = "named"
     region_code: str | None = None
     region_exclusion_hint: str | None = None
-    # ADR 45 — um ÚNICO ano nomeado na pergunta, nunca um intervalo (ver
-    # QueryPlan.year para a semântica completa).
+    # ADR 45 — um ÚNICO ano nomeado na pergunta (ver QueryPlan.year).
     year: int | None = None
+    # ADR 48 — intervalo explícito de anos, mutuamente exclusivo com
+    # `year` (ver QueryPlan.year_range_start/_end para a semântica completa).
+    year_range_start: int | None = None
+    year_range_end: int | None = None
     reason: str
 
 
