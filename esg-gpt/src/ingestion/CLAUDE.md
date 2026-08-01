@@ -8,13 +8,29 @@ from here; the only shared artifact is the Qdrant collection + its schema.
 ## Pipeline stages (keep as separate, composable functions)
 1. **Load** — PDF loaders for World Bank publications (`data/corpus/*.pdf`).
    Use LlamaIndex readers; tables get extracted separately from prose.
-2. **Chunk** — hierarchical: section → paragraph, with overlap. Target
-   50–512 tokens per chunk. Chunks outside that range go to a rejects
-   report (`ingestion_report.json`), not silently into the index.
-3. **Enrich** — metadata per chunk: `{country, theme, publication_date,
+2. **Chunk** — ADR 52 (docs/decisions.md): small-to-big via
+   `HierarchicalNodeParser` + `AutoMergingRetriever` (LlamaIndex), not a
+   fixed-size flat split — the corpus mixes articles, books, and technical
+   reports, each with a different natural structure, so a single-level
+   chunk size does not adapt well across all of them. `SentenceWindowNodeParser`
+   was considered and rejected as the primary mechanism for the same reason
+   (see ADR 52 for the full comparison). Target 50–512 tokens per LEAF node.
+   Chunks outside that range go to a rejects report (`ingestion_report.json`),
+   not silently into the index.
+3. **Contextualize** — ADR 52: before embedding, each chunk gets a short
+   LLM-generated situating context (contextual retrieval) prepended to its
+   text — one call per chunk, `gpt-5-mini` via Azure AI Foundry, whole
+   document first/stable in the prompt + chunk last/variable, to exploit
+   automatic prompt caching (confirmed: no cache-write surcharge on this
+   model). Process chunks GROUPED BY DOCUMENT, back-to-back — the cache
+   clears after 5–10 min of inactivity, never survives past 1h, so
+   interleaving documents defeats the caching this stage relies on for cost.
+   Pilot on 1 document and inspect `usage.prompt_tokens_details.cached_tokens`
+   before running the full corpus.
+4. **Enrich** — metadata per chunk: `{country, theme, publication_date,
    section_title, source_file, page}`. Country/theme come from a controlled
    vocabulary in `src/ingestion/vocab.py` — never free-text metadata.
-4. **Index** — upsert to Qdrant collection `esg_corpus_v{N}` with BOTH vectors
+5. **Index** — upsert to Qdrant collection `esg_corpus_v{N}` with BOTH vectors
    per chunk: dense (semantic embedding) and sparse (BM25-style via fastembed) —
    the sparse vectors are what enable hybrid search with server-side RRF fusion
    at query time (proposal v4, H3 ablation condition C2). Version the

@@ -3608,3 +3608,70 @@ endpoint real, quando for ligado, precisa de alguma coisa a devolver).
 
 **Secções da proposta afetadas:** nenhuma — rede de segurança interina,
 não substitui o Report previsto em §5.2/§6.
+
+## ADR 52 — Ingestão: chunking hierárquico small-to-big + contextual retrieval (desenho, não implementado)
+**Data:** 2026-08-01
+**Contexto:** `src/ingestion/CLAUDE.md` documenta hoje "chunking
+hierárquico: secção → parágrafo, com sobreposição, 50-512 tokens" —
+tamanho fixo, sem mecanismo de indexar pequeno/devolver grande, e sem
+enriquecimento de contexto por chunk. `src/ingestion/run.py` continua
+`NotImplementedError` (Fase 4 por começar), por isso esta decisão fica
+livre para fixar antes da implementação, mesmo padrão do ADR 42/46a.
+Motivação: o corpus real vai ser heterogéneo — artigos, livros, relatórios
+técnicos — não um conjunto uniforme de documentos do mesmo tipo/tamanho,
+o que muda o cálculo de valor das duas técnicas discutidas.
+
+**Decisão 1 — small-to-big via `HierarchicalNodeParser` +
+`AutoMergingRetriever` (LlamaIndex), não `SentenceWindowNodeParser`.**
+Precisão importante sobre a proposta original desta conversa: as duas
+não são complementares, são DUAS implementações alternativas da mesma
+ideia geral em LlamaIndex — `SentenceWindowNodeParser` indexa frases
+isoladas com uma janela de N frases como metadado (substituída na
+resposta final); `HierarchicalNodeParser`+`AutoMergingRetriever` constrói
+uma árvore multi-nível (documento→secção→parágrafo, por exemplo) e junta
+automaticamente nós-irmãos recuperados de volta ao pai. A escolhida é a
+segunda, precisamente por causa da heterogeneidade nomeada acima — um
+artigo curto, um relatório de 20 páginas e um livro têm hierarquias
+naturais muito diferentes; a árvore adapta-se por documento, uma janela
+de frases fixa não. `SentenceWindowNodeParser` fica descartada aqui, não
+esquecida — candidata a comparação futura se a árvore hierárquica se
+mostrar insuficiente para algum tipo de documento em concreto.
+
+**Decisão 2 — contextual retrieval adotado diretamente, não como
+comparação ablation** (revisão da recomendação anterior desta sessão,
+que sugeria medir antes de adotar). Motivo da revisão: com fontes
+heterogéneas cobrindo temas sobrepostos (vários relatórios/artigos sobre
+o mesmo tema ESG), um chunk isolado sem saber de que documento/secção
+veio é exatamente o cenário em que a técnica ganha mais — mais perto do
+caso original da Anthropic (múltiplas fontes parecidas) do que um
+corpus pequeno e homogéneo. Viabilidade de custo confirmada (não
+assumida): `gpt-5-mini` via Azure AI Foundry tem cache de prompt
+automático, sem custo extra de escrita (só modelos gpt-5.6+ pagam
+escrita) — ver fontes abaixo. Condição para o cache ativar: documento
+inteiro (estável) no INÍCIO do prompt, chunk específico (variável) no
+FIM; mínimo 1024 tokens no prefixo; processar os chunks agrupados por
+documento, sequencialmente, dentro da janela de retenção (5-10 min de
+inatividade limpa a cache, nunca mais de 1h) — a ordem de processamento
+da Fase 4 tem de respeitar isto, não pode intercalar documentos.
+
+**Passo concreto antes de aplicar ao corpus completo**: piloto de 1
+documento (~30 chunks) medindo o custo real via
+`usage.prompt_tokens_details.cached_tokens` da resposta da API, em vez
+de confiar só na estimativa teórica acima.
+
+**Alternativas rejeitadas**: `SentenceWindowNodeParser` como mecanismo
+principal — rejeitado pela heterogeneidade estrutural do corpus (ver
+Decisão 1); contextual retrieval como ablation a medir antes de adotar
+— era a recomendação inicial desta sessão, revista depois de (a)
+perceber que a heterogeneidade do corpus torna o caso de uso mais
+próximo do benchmark original da técnica, e (b) confirmar que o custo
+de escrita de cache é zero para `gpt-5-mini` (o risco de custo que
+motivava medir primeiro).
+
+**Secções da proposta afetadas: sim** — `src/ingestion/CLAUDE.md`
+("Chunk — hierárquico: secção → parágrafo... 50-512 tokens") e a
+proposta §5.7 estágio 0 precisam de atualização quando isto for
+implementado, para refletir small-to-big + contextual retrieval em vez
+de chunking de tamanho fixo simples.
+
+Sources: [Prompt caching with Azure OpenAI in Microsoft Foundry Models](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching)
