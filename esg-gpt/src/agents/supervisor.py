@@ -28,7 +28,9 @@ múltiplos países para o mesmo indicador, o que alimenta bem este caso.
 
 import logging
 
+from src.api.db import get_session_factory
 from src.models.contracts import SupervisorDecision
+from src.models.db import AuditLog
 from src.models.state import ESGQueryState
 from src.tools import llm, prompts, regions
 
@@ -43,6 +45,13 @@ def _format_regions() -> str:
     )
 
 
+async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:
+    session_factory = get_session_factory()
+    async with session_factory() as session, session.begin():
+        session.add(AuditLog(trace_id=trace_id, event_type=event_type, details=details))
+    logger.info(event_type, extra={"trace_id": trace_id})
+
+
 async def run(state: ESGQueryState) -> ESGQueryState:
     question = state["rewritten"].standalone_question
 
@@ -50,9 +59,24 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     prompt = loaded.template.format(question=question, regions=_format_regions())
     prompt_version = f"{loaded.name}:{loaded.version}"
 
-    completion = await llm.complete(
-        prompt, response_model=SupervisorDecision, prompt_version=prompt_version
-    )
+    try:
+        completion = await llm.complete(
+            prompt, response_model=SupervisorDecision, prompt_version=prompt_version
+        )
+    except TimeoutError as exc:
+        # ADR 50 — sem classificação, nada para rotear. Reaproveita a
+        # terminação já segura de "off_topic" em _route_after_supervisor
+        # (graph.py) em vez de inventar uma rota nova; o event_type
+        # "llm_timeout" no audit log é que regista o motivo real, não
+        # confundir com uma recusa genuína de âmbito.
+        logger.error("supervisor_llm_timeout", extra={"trace_id": state["trace_id"]})
+        await _record_audit_event(state["trace_id"], "llm_timeout", {"error": str(exc)})
+        return {
+            **state,
+            "question_type": "off_topic",
+            "fallback_level": "no_answer",
+            "prompt_versions": {**state["prompt_versions"], "supervisor": prompt_version},
+        }
     decision = completion.parsed
 
     logger.info(

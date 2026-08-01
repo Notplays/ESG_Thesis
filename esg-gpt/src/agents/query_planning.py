@@ -73,6 +73,7 @@ from src.agents.clarification import (
     validate_resumed_choice,
     with_decline_option,
 )
+from src.api.db import get_session_factory
 from src.models.contracts import (
     ClarificationOption,
     ClarificationRequest,
@@ -80,10 +81,19 @@ from src.models.contracts import (
     QueryPlan,
     ResolvedEntity,
 )
+from src.models.db import AuditLog
 from src.models.state import ESGQueryState
 from src.tools import embeddings, qdrant, regions, resolution
 
 logger = logging.getLogger(__name__)
+
+
+async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:
+    session_factory = get_session_factory()
+    async with session_factory() as session, session.begin():
+        session.add(AuditLog(trace_id=trace_id, event_type=event_type, details=details))
+    logger.info(event_type, extra={"trace_id": trace_id})
+
 
 TOP_K = 3
 
@@ -124,7 +134,7 @@ def _is_low_confidence_semantic(matches: list[resolution.ScoredMatch]) -> bool:
 
 
 async def _semantic_fallback(
-    question: str, fuzzy_matches: list[resolution.ScoredMatch]
+    question: str, fuzzy_matches: list[resolution.ScoredMatch], trace_id: str
 ) -> list[resolution.ScoredMatch]:
     if not question.strip():
         # Regressão (teste manual, ADR 10): a API de embeddings da Azure
@@ -132,8 +142,15 @@ async def _semantic_fallback(
         # embutir mesmo, não vale a pena tentar.
         return fuzzy_matches
 
-    query_vectors = await embeddings.embed([question])
-    semantic_results = await qdrant.search_indicators(query_vectors[0], top_k=TOP_K)
+    try:
+        query_vectors = await embeddings.embed([question])
+        semantic_results = await qdrant.search_indicators(query_vectors[0], top_k=TOP_K)
+    except TimeoutError as exc:
+        # ADR 50 — mesma saída de escape já usada para pergunta vazia:
+        # semântico indisponível, fica só com o que o fuzzy já deu.
+        logger.error("query_planning_semantic_timeout", extra={"trace_id": trace_id})
+        await _record_audit_event(trace_id, "llm_timeout", {"error": str(exc)})
+        return fuzzy_matches
     if not semantic_results:
         return fuzzy_matches
     return [
@@ -142,7 +159,7 @@ async def _semantic_fallback(
     ]
 
 
-async def _indicator_mentions(question: str) -> list[list[resolution.ScoredMatch]]:
+async def _indicator_mentions(question: str, trace_id: str) -> list[list[resolution.ScoredMatch]]:
     """ADR 12 — uma ou mais menções de indicador na pergunta. O fallback
     semântico só se aplica quando há uma ÚNICA menção implícita (sem
     resolução literal) e ela não é confiante por exact/fuzzy — com
@@ -150,7 +167,7 @@ async def _indicator_mentions(question: str) -> list[list[resolution.ScoredMatch
     sentido nem é preciso tentar semântico."""
     mentions = await resolution.resolve_indicator_mentions(question, top_k=TOP_K)
     if len(mentions) == 1 and not _indicator_is_confident(mentions[0]):
-        mentions = [await _semantic_fallback(question, mentions[0])]
+        mentions = [await _semantic_fallback(question, mentions[0], trace_id)]
     return mentions
 
 
@@ -230,7 +247,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
 
     indicator_mentions: list[list[resolution.ScoredMatch]] = []
     if indicator_scope == "named":
-        indicator_mentions = await _indicator_mentions(question)
+        indicator_mentions = await _indicator_mentions(question, state["trace_id"])
         for mention in indicator_mentions:
             if not _indicator_is_confident(mention):
                 clarification = await _clarification_for(
@@ -364,7 +381,7 @@ async def clarify(state: ESGQueryState) -> ESGQueryState:
     try:
         resolved_indicators: list[ResolvedEntity] = []
         if indicator_scope == "named":
-            indicator_mentions = await _indicator_mentions(question)
+            indicator_mentions = await _indicator_mentions(question, trace_id)
             resolved_indicators = await _resolve_all_mentions(
                 "indicator_ambiguous", indicator_mentions, trace_id, thread_id
             )

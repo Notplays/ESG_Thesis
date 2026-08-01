@@ -11,13 +11,22 @@ nothing that needs verification, which is what makes a plain LLM call
 
 import logging
 
+from src.api.db import get_session_factory
 from src.models.contracts import SystemAnswer
+from src.models.db import AuditLog
 from src.models.state import ESGQueryState
 from src.tools import llm, prompts
 
 logger = logging.getLogger(__name__)
 
 PROMPT_NAME = "system_answer"
+
+
+async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:
+    session_factory = get_session_factory()
+    async with session_factory() as session, session.begin():
+        session.add(AuditLog(trace_id=trace_id, event_type=event_type, details=details))
+    logger.info(event_type, extra={"trace_id": trace_id})
 
 
 async def run(state: ESGQueryState) -> ESGQueryState:
@@ -27,9 +36,20 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     prompt = loaded.template.format(question=question)
     prompt_version = f"{loaded.name}:{loaded.version}"
 
-    completion = await llm.complete(
-        prompt, response_model=SystemAnswer, prompt_version=prompt_version
-    )
+    try:
+        completion = await llm.complete(
+            prompt, response_model=SystemAnswer, prompt_version=prompt_version
+        )
+    except TimeoutError as exc:
+        # ADR 50 — small talk sem substância a inventar sem o LLM.
+        logger.error("system_llm_timeout", extra={"trace_id": state["trace_id"]})
+        await _record_audit_event(state["trace_id"], "llm_timeout", {"error": str(exc)})
+        return {
+            **state,
+            "final_answer": None,
+            "fallback_level": "no_answer",
+            "prompt_versions": {**state["prompt_versions"], "system": prompt_version},
+        }
 
     logger.info("system_answered", extra={"trace_id": state["trace_id"]})
 

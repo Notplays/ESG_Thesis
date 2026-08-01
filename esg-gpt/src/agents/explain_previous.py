@@ -31,7 +31,9 @@ a full per-bundle breakdown (out of scope for a first version).
 
 import logging
 
+from src.api.db import get_session_factory
 from src.models.contracts import ExplainPreviousAnswer
+from src.models.db import AuditLog
 from src.models.state import ESGQueryState
 from src.tools import llm, prompts
 
@@ -74,6 +76,13 @@ def _known_facts(state: ESGQueryState) -> str:
     return _NOTHING_TO_EXPLAIN
 
 
+async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:
+    session_factory = get_session_factory()
+    async with session_factory() as session, session.begin():
+        session.add(AuditLog(trace_id=trace_id, event_type=event_type, details=details))
+    logger.info(event_type, extra={"trace_id": trace_id})
+
+
 async def run(state: ESGQueryState) -> ESGQueryState:
     question = state["rewritten"].standalone_question
     facts = _known_facts(state)
@@ -82,9 +91,21 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     prompt = loaded.template.format(question=question, facts=facts)
     prompt_version = f"{loaded.name}:{loaded.version}"
 
-    completion = await llm.complete(
-        prompt, response_model=ExplainPreviousAnswer, prompt_version=prompt_version
-    )
+    try:
+        completion = await llm.complete(
+            prompt, response_model=ExplainPreviousAnswer, prompt_version=prompt_version
+        )
+    except TimeoutError as exc:
+        # ADR 50 — os factos já estão determinados (_known_facts), só a
+        # reformulação falhou. Nada para inventar sem o LLM.
+        logger.error("explain_previous_llm_timeout", extra={"trace_id": state["trace_id"]})
+        await _record_audit_event(state["trace_id"], "llm_timeout", {"error": str(exc)})
+        return {
+            **state,
+            "final_answer": None,
+            "fallback_level": "no_answer",
+            "prompt_versions": {**state["prompt_versions"], "explain_previous": prompt_version},
+        }
 
     logger.info(
         "explain_previous_answered",

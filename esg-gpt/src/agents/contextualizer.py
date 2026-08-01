@@ -27,7 +27,9 @@ from src.agents.clarification import (
     record_clarification_chosen,
     record_clarification_offered,
 )
+from src.api.db import get_session_factory
 from src.models.contracts import ClarificationOption, ClarificationRequest, RewrittenQuestion, Turn
+from src.models.db import AuditLog
 from src.models.state import ESGQueryState
 from src.tools import llm, prompts
 
@@ -60,6 +62,13 @@ def _format_history(history: list[Turn]) -> str:
     return "\n".join(f"{turn.role}: {turn.content}" for turn in history)
 
 
+async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:
+    session_factory = get_session_factory()
+    async with session_factory() as session, session.begin():
+        session.add(AuditLog(trace_id=trace_id, event_type=event_type, details=details))
+    logger.info(event_type, extra={"trace_id": trace_id})
+
+
 async def run(state: ESGQueryState) -> ESGQueryState:
     history = state.get("history_window")
     if not history:
@@ -78,9 +87,34 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     )
     prompt_version = f"{loaded.name}:{loaded.version}"
 
-    completion = await llm.complete(
-        prompt, response_model=RewrittenQuestion, prompt_version=prompt_version
-    )
+    try:
+        completion = await llm.complete(
+            prompt, response_model=RewrittenQuestion, prompt_version=prompt_version
+        )
+    except TimeoutError as exc:
+        # ADR 50 — degrada para a mesma forma do caminho sem histórico:
+        # usa a mensagem crua, nunca finge que contextualizou. confidence=1.0
+        # (não <0.75) de propósito — confirm_low_confidence pediria para
+        # confirmar "quiseste dizer: [a própria mensagem crua]?", redundante
+        # já que standalone_question já É a mensagem original verbatim.
+        # Aviso explícito fica em interpretation_note (invariante #5), para
+        # log/auditoria mesmo sem display automático (só mostrado quando
+        # used_history=True, que aqui é False de propósito — não usou).
+        logger.error("contextualizer_llm_timeout", extra={"trace_id": state["trace_id"]})
+        await _record_audit_event(state["trace_id"], "llm_timeout", {"error": str(exc)})
+        rewritten = RewrittenQuestion(
+            standalone_question=state["raw_message"],
+            used_history=False,
+            confidence=1.0,
+            interpretation_note=(
+                "Falha ao contactar o LLM; a pergunta não foi contextualizada com o histórico."
+            ),
+        )
+        return {
+            **state,
+            "rewritten": rewritten,
+            "prompt_versions": {**state["prompt_versions"], "contextualizer": prompt_version},
+        }
 
     return {
         **state,

@@ -1,0 +1,29 @@
+Já pronto:
+	1. Comitar ADR 43 (implementado, testado).
+	2. Fix graph.py (guardas ADR 28/36 → fallback_level="no_answer") — trivial, zero dependências.
+
+Sem bloqueio de fase, por ordem:
+
+3. ADR 50 (falhas de infraestrutura não tratadas — Supervisor/Contextualizador/explain_previous/system/embeddings/World Bank API) — mesma família do fix #2 (crash → estado limpo), confirmado ao vivo hoje.
+
+4. ADR 48 (fronteira lookup/derived + year_range) — ataca a instabilidade na raiz, reduz falsos positivos para o 46b mais tarde.
+
+5. ADR 49 (ano em falta para alguns países — clarificação em vez de bloqueio total) — contido, sem dependência, alto valor de UX.
+
+6. ADR 44 (fragmentos sem correspondência) — depois do 43 por mexer na mesma cascata.
+
+7. capability_gap na Análise (dentro do 46a, ponto 2) — independente, valor próprio já hoje.
+
+8. ADR 46b (verificação de cobertura) — beneficia de vir depois do 48 (menos casos a apanhar).
+
+9. ADR 51 (catálogo de mensagens mínimas ao utilizador) — por último dos sem bloqueio, para catalogar os estados reais que os itens 3-8 produzem em vez de adivinhar à frente.
+
+Bloqueado por fase:
+
+10. Fase 4 (Contexto RAG)
+
+11. Fase 5 (Verificador)
+
+12. ADR 42 (orquestração multi-categoria) — mais simples dos dois bloqueados.
+
+13. ADR 46a (agente de fallback) — depende do 44 + capability_gap + Fase 5, vem depois do 42

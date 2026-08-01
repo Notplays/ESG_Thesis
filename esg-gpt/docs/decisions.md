@@ -3413,3 +3413,166 @@ nenhum a justificar a mudança de categoria.
 **Secções da proposta afetadas:** nenhuma — calibração da classificação
 do Supervisor e extensão incremental do `QueryPlan` (mesmo precedente do
 ADR 45), não mudança de arquitetura.
+
+## ADR 49 — Ano pedido em falta para ALGUNS países (não todos): clarificação em vez de bloqueio total (desenho, não implementado)
+**Data:** 2026-07-30
+**Contexto:** a validação do ADR 45 em `structured_retrieval.py` é
+tudo-ou-nada: `if plan.year is not None and any(b.values.get(str(plan.
+year)) is None for b in bundles): fallback_level="no_answer"`. Com
+vários países nomeados (ex. "CO2 em 2022 para Portugal, Brasil, Japão e
+X"), basta UM não ter 2022 para bloquear a resposta inteira — mesmo os 3
+que têm dado real ficam sem resposta. `raw_data` continua no estado
+(todos os bundles, série completa), só não é entregue. Isto é seguro
+(nunca substitui em silêncio, cumpre o invariante #4) mas desnecessariamente
+grosseiro — a mesma lógica trava também o caminho `derived_analysis`
+(o gate corre em Structured Retrieval, antes de a Análise sequer ver os
+dados).
+
+**Decisão: distinguir "todos em falta" (continua `no_answer`) de
+"alguns em falta" (`fallback_level="partial"` + clarificação nova,
+reaproveitando o padrão já existente de `_low_coverage_clarification`
+— "prosseguir com os N que têm dado" vs. "refinar").** Se o utilizador
+escolher prosseguir, os bundles seguem tal como estão (o país em falta
+continua com `values[str(year)]=None`, visível, nunca removido do
+estado) — para `lookup`, a resposta final relata os N países com dado e
+admite o(s) que faltam; para `derived_analysis`, a Análise recebe os
+bundles tal como estão e o `method_description` (ADR 40) declara
+explicitamente que excluiu o país sem dado do cálculo — nunca silêncio,
+nunca substituição.
+
+**Sem dependência de fase** — muda só `structured_retrieval.py` (um
+novo tipo de clarificação, mesmo mecanismo de `interrupt()` já usado
+para `low_coverage`) e o prompt de geração de código da Análise (para
+declarar exclusões, extensão do que o ADR 40 já pede). Não precisa do
+Verificador nem do Contexto RAG.
+
+**Alternativas rejeitadas**: manter o bloqueio total — rejeitada, é o
+comportamento atual, motivo deste ADR; excluir automaticamente o país
+em falta sem perguntar — rejeitada, decidir sozinho "ignora este país"
+é uma inferência não confirmada (invariante #5), mesmo sendo uma
+inferência razoável na maioria dos casos.
+
+**Secções da proposta afetadas:** nenhuma — extensão do padrão de
+clarificação por cobertura já previsto (§5.16), não mudança de
+arquitetura.
+
+## ADR 50 — Falhas de infraestrutura (API World Bank + LLM) não tratadas em quase todos os agentes (desenho, não implementado)
+**Data:** 2026-07-30
+**Contexto:** `analysis.py` apanha `TimeoutError` da sua chamada LLM
+desde o bloco de pequenas correções do ADR 45 — mas confirmado por grep
+em todo `src/agents/`, é o ÚNICO sítio com qualquer tratamento. Todos os
+outros pontos de chamada a LLM/embeddings/API do World Bank propagam sem
+tratamento até rebentar `graph.ainvoke()` inteiro — confirmado ao vivo
+nesta sessão: testar "Rank all countries..." apanhou exatamente isto no
+Supervisor (`TimeoutError: LLM unreachable after 2 attempts`, sem
+qualquer degradação). Levantamento completo:
+
+| Ficheiro | Chamada | Tratado? |
+|---|---|---|
+| `analysis.py` | `llm.complete` | ✅ (ADR 45) |
+| `supervisor.py` | `llm.complete` | ❌ (confirmado ao vivo) |
+| `contextualizer.py` | `llm.complete` | ❌ |
+| `explain_previous.py` | `llm.complete` | ❌ |
+| `system.py` | `llm.complete` | ❌ |
+| `query_planning.py` | `embeddings.embed` (fallback semântico) | ❌ |
+| `structured_retrieval.py` | `worldbank.get_cached_or_fetch(_bulk)` | ❌ |
+
+`src/agents/CLAUDE.md` já lista `api_timeout` na taxonomia de falhas ao
+lado de `llm_timeout` — nunca emitido em lado nenhum (mesmo padrão de
+`llm_timeout` antes do ADR 45: existia no vocabulário, não no código).
+
+**Decisão: mesmo padrão do ADR 45 (apanhar, registar, degradar) aplicado
+aos seis pontos em falta — não um decorator genérico.** Considerado e
+rejeitado um wrapper único para todos os agentes: o estado degradado
+correto é DIFERENTE em cada sítio (ver tabela abaixo), uma abstração
+genérica ou ficaria vazia de conteúdo ou esconderia essa diferença —
+contra a preferência do projeto por repetição legível em vez de
+abstração prematura (CLAUDE.md). O mecanismo de deteção (try/except
+`TimeoutError`, log, evento de auditoria) é igual nos seis; a
+DEGRADAÇÃO é específica:
+
+- **`supervisor.py`** — sem classificação, nada a rotear. Degrada para
+  `fallback_level="no_answer"` + `question_type="off_topic"` (reaproveita
+  a terminação já segura que essa categoria já tem em
+  `_route_after_supervisor`, `return END` — não é semanticamente
+  off_topic, é só a rota de saída limpa já existente; o `event_type=
+  "llm_timeout"` no audit log é que regista o motivo real).
+- **`contextualizer.py`** — degrada para `RewrittenQuestion(standalone_
+  question=raw_message, used_history=False, confidence=0.0,
+  interpretation_note="Falha ao contactar o LLM; pergunta não
+  contextualizada com o histórico.")` — pipeline continua com a pergunta
+  crua, aviso explícito (invariante #5), nunca finge que contextualizou.
+- **`explain_previous.py`/`system.py`** — degrada para `final_answer=
+  None` + `fallback_level="no_answer"` — não há factos novos a inventar
+  nem reformulação possível sem o LLM.
+- **`query_planning.py`** — degrada devolvendo os candidatos fuzzy
+  (`fuzzy_matches`) tal como já acontece para pergunta vazia (`if not
+  question.strip(): return fuzzy_matches`) — mesma saída de escape já
+  existente, reaproveitada para o mesmo cenário "semântico indisponível".
+- **`structured_retrieval.py`** — degrada para `fallback_level=
+  "no_answer"`, novo `event_type="api_timeout"` (taxonomia já prevista,
+  nunca emitida).
+
+**Sem dependência de fase** — toca só os seis ficheiros listados,
+nenhum precisa de Fase 4/5.
+
+**Alternativas rejeitadas**: decorator/wrapper genérico — rejeitado,
+esconderia que cada agente precisa de uma degradação diferente; ignorar
+`structured_retrieval.py` por ser "só a API externa, raramente falha" —
+rejeitado, é o caminho mais usado de todo o sistema, exatamente onde uma
+falha não tratada tem mais impacto.
+
+**Secções da proposta afetadas:** nenhuma — completa a taxonomia de
+falhas já prevista em §5.9/CLAUDE.md, não adiciona categoria nova.
+
+## ADR 51 — Catálogo de mensagens mínimas ao utilizador para cada estado terminal (desenho, não implementado)
+**Data:** 2026-07-30
+**Contexto:** confirmado nesta sessão — nem existe endpoint FastAPI
+ligado ao grafo real ainda (`src/api/` só tem o `lookup.py` temporário
+da Fase 1), nem `fallback_level`/`final_answer` se traduzem em texto
+nenhum sozinhos. O Report (Fase 5/6) resolveria isto por completo, mas
+não existe. Sem ele, um `fallback_level="no_answer"` chega ao fim do
+grafo como estado estruturado, sem nenhuma frase para mostrar — o que já
+se confirmou ao vivo (`final_answer=None`, `status="pending"`) para o
+caso do ranking ESG travado pela guarda do ADR 28.
+
+Este ADR NÃO é o Report — é uma rede de segurança mínima e determinística
+(sem LLM) que garante que SEMPRE chega alguma frase ao utilizador,
+mesmo antes do Report existir. Catálogo dos estados terminais já
+identificados nesta sessão, todos hoje sem mensagem:
+
+| Origem | Sinal | Mensagem mínima |
+|---|---|---|
+| Structured Retrieval | `coverage_ratio==0.0` | "Não há dados para [indicador] em [país]." |
+| Structured Retrieval | ano/intervalo pedido ausente (ADR 45/49) | "Não há dados para [ano(s)] especificamente." |
+| Query Planning | `ClarificationDeclined` | "Não consegui identificar [indicador/país] a partir das opções." |
+| Query Planning | zero candidatos (ADR 44, quando existir) | "Não encontrei nada no catálogo parecido com [menção]." |
+| Análise | `sandbox_error`/`capability_gap` (ADR 46a) | "Não consegui calcular isto com os dados disponíveis." |
+| ADR 28/36 (guardas do grafo) | scope inválido | "Não consigo responder a pedidos deste tipo (ex. comparações que combinam indicadores diferentes)." |
+| ADR 50 (timeouts de infraestrutura) | `llm_timeout`/`api_timeout` | "Serviço temporariamente indisponível, tenta de novo." |
+| ADR 46b (verificação de cobertura, quando existir) | `covers=False` | "A minha interpretação pode não cobrir tudo o que perguntaste: [o que falta]." |
+
+**Decisão: função pura, determinística, `default_message_for(state) ->
+str | None`** — sem LLM, um dicionário/`match` sobre `fallback_level` +
+o `event_type` mais recente do audit log (ou um campo novo, mais
+simples, tipo `terminal_reason: str | None` preenchido por quem gera o
+`no_answer`, evitando reconsultar o audit log). Chamada só quando
+`final_answer is None` no fim do grafo — nunca sobrepõe uma resposta já
+gerada por `system`/`explain_previous`/Análise. Texto fixo, sem
+variação de fraseado — propositadamente seco, é uma rede de segurança,
+não a experiência final; o Report substitui isto por completo quando
+existir.
+
+**Sem dependência de fase** — mas o seu VALOR cresce à medida que os
+outros ADRs desta lista (44, 46a, 46b, 49, 50) forem implementados, cada
+um a acrescentar uma linha à tabela. Faz sentido construir-se por
+último entre os itens sem bloqueio de fase, para catalogar o máximo de
+casos reais em vez de adivinhar à frente.
+
+**Alternativas rejeitadas**: gerar a mensagem com LLM (mais natural) —
+rejeitada para já, é exatamente o trabalho do Report; adiar isto até o
+Report existir — rejeitado, o gap é real e visível SEM o Report (o
+endpoint real, quando for ligado, precisa de alguma coisa a devolver).
+
+**Secções da proposta afetadas:** nenhuma — rede de segurança interina,
+não substitui o Report previsto em §5.2/§6.

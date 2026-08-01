@@ -100,6 +100,7 @@ from src.agents.clarification import (
     record_clarification_offered,
     validate_resumed_choice,
 )
+from src.api.db import get_session_factory
 from src.models.contracts import (
     ClarificationOption,
     ClarificationRequest,
@@ -109,10 +110,19 @@ from src.models.contracts import (
     RawDataBundle,
     RegionMembershipBundle,
 )
+from src.models.db import AuditLog
 from src.models.state import ESGQueryState
 from src.tools import regions, resolution, worldbank
 
 logger = logging.getLogger(__name__)
+
+
+async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:
+    session_factory = get_session_factory()
+    async with session_factory() as session, session.begin():
+        session.add(AuditLog(trace_id=trace_id, event_type=event_type, details=details))
+    logger.info(event_type, extra={"trace_id": trace_id})
+
 
 LOW_COVERAGE_THRESHOLD = 0.5
 
@@ -289,7 +299,15 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         return {**state, "region_membership": membership, "fallback_level": "none"}
 
     if plan.country_scope != "named":
-        bundle = await _fetch_population(plan)
+        try:
+            bundle = await _fetch_population(plan)
+        except TimeoutError as exc:
+            # ADR 50 — API do World Bank indisponível após retries
+            # (src/tools/worldbank.py). Nenhum bundle para guardar, só
+            # admitir a falha em vez de rebentar graph.ainvoke().
+            logger.error("structured_retrieval_api_timeout", extra={"trace_id": state["trace_id"]})
+            await _record_audit_event(state["trace_id"], "api_timeout", {"error": str(exc)})
+            return {**state, "fallback_level": "no_answer"}
         if bundle.coverage_ratio == 0.0:
             logger.info(
                 "structured_retrieval_population_no_data",
@@ -308,7 +326,12 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         return {**state, "population_data": bundle, "fallback_level": fallback_level}
 
     if plan.indicator_scope == "all":
-        survey = await _fetch_survey(plan)
+        try:
+            survey = await _fetch_survey(plan)
+        except TimeoutError as exc:
+            logger.error("structured_retrieval_api_timeout", extra={"trace_id": state["trace_id"]})
+            await _record_audit_event(state["trace_id"], "api_timeout", {"error": str(exc)})
+            return {**state, "fallback_level": "no_answer"}
         if survey.coverage_ratio == 0.0:
             logger.info(
                 "structured_retrieval_survey_no_data",
@@ -326,7 +349,12 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         fallback_level = "none" if survey.coverage_ratio == 1.0 else "partial"
         return {**state, "indicator_survey": survey, "fallback_level": fallback_level}
 
-    bundles = await _fetch_all(plan)
+    try:
+        bundles = await _fetch_all(plan)
+    except TimeoutError as exc:
+        logger.error("structured_retrieval_api_timeout", extra={"trace_id": state["trace_id"]})
+        await _record_audit_event(state["trace_id"], "api_timeout", {"error": str(exc)})
+        return {**state, "fallback_level": "no_answer"}
     worst = min(bundles, key=lambda b: b.coverage_ratio)
 
     if plan.year is not None and any(b.values.get(str(plan.year)) is None for b in bundles):
