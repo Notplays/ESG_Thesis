@@ -76,7 +76,12 @@ async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> 
 
 
 def _degraded(
-    state: ESGQueryState, *, messages: list[dict], iteration_count: int, prompt_versions: dict
+    state: ESGQueryState,
+    *,
+    messages: list[dict],
+    iteration_count: int,
+    prompt_versions: dict,
+    terminal_reason: str,
 ) -> ESGQueryState:
     return {
         **state,
@@ -88,6 +93,7 @@ def _degraded(
         "cited_values": [],
         "fallback_level": "no_answer",
         "status": "degraded",
+        "terminal_reason": terminal_reason,
     }
 
 
@@ -117,6 +123,7 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
             messages=messages,
             iteration_count=iteration_count,
             prompt_versions=prompt_versions,
+            terminal_reason="cost_budget_exceeded",
         )
 
     try:
@@ -131,6 +138,7 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
             messages=messages,
             iteration_count=iteration_count,
             prompt_versions=prompt_versions,
+            terminal_reason="llm_timeout",
         )
     except openai.APIError as exc:
         # Achado ao vivo (validação end-to-end pós-ADR 53): llm_agent.py já
@@ -150,6 +158,7 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
             messages=messages,
             iteration_count=iteration_count,
             prompt_versions=prompt_versions,
+            terminal_reason="llm_timeout",
         )
 
     orchestrator_tokens = turn.token_usage["total_tokens"]
@@ -162,11 +171,14 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         # Nunca observado ao vivo com tool_choice="required" (ver
         # src/tools/llm_agent.py), mas sem garantia estrutural nenhuma —
         # tratado como degradação, nunca como caminho feliz (ADR 50).
+        logger.error("agent_step_no_tool_call", extra={"trace_id": state["trace_id"]})
+        await _record_audit_event(state["trace_id"], "no_tool_call", {})
         result = _degraded(
             state,
             messages=messages,
             iteration_count=iteration_count,
             prompt_versions=prompt_versions,
+            terminal_reason="no_tool_call",
         )
         result["token_usage"] = updated_token_usage
         return result

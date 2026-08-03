@@ -3557,7 +3557,7 @@ falha não tratada tem mais impacto.
 **Secções da proposta afetadas:** nenhuma — completa a taxonomia de
 falhas já prevista em §5.9/CLAUDE.md, não adiciona categoria nova.
 
-## ADR 51 — Catálogo de mensagens mínimas ao utilizador para cada estado terminal (desenho, não implementado)
+## ADR 51 — Catálogo de mensagens mínimas ao utilizador para cada estado terminal (implementado)
 **Data:** 2026-07-30
 **Contexto:** confirmado nesta sessão — nem existe endpoint FastAPI
 ligado ao grafo real ainda (`src/api/` só tem o `lookup.py` temporário
@@ -3605,6 +3605,52 @@ casos reais em vez de adivinhar à frente.
 rejeitada para já, é exatamente o trabalho do Report; adiar isto até o
 Report existir — rejeitado, o gap é real e visível SEM o Report (o
 endpoint real, quando for ligado, precisa de alguma coisa a devolver).
+
+**Implementado (2026-08-03), depois do ADR 53 — tabela muito mais curta
+do que a desenhada em 2026-07-30.** A rearquitetura LLM-first (ADR 53)
+mudou o que precisa de ser catalogado: no grafo fixo antigo, QUALQUER
+agente a jusante podia terminar sem texto nenhum (daí as ~8 linhas
+originais — Structured Retrieval, Query Planning, Análise, guardas de
+routing, tudo produtor de estados terminais mudos). No agente de
+tool-calling, quando uma ferramenta falha (API em baixo, indicador sem
+dados, código não resolvido), o LLM VÊ o erro no resultado da própria
+ferramenta e normalmente já o explica em prosa dentro do seu próprio
+`submit_final_answer` — `final_answer` deixa de ficar `None` nesses
+casos. Só sobram os 3 casos em que o CICLO EM SI desiste antes da LLM
+alguma vez chegar a escrever alguma coisa (`src/agents/orchestrator.py:
+_degraded`, os únicos produtores de `final_answer=None` na arquitetura
+atual):
+
+| `terminal_reason` | Quando | Mensagem mínima |
+|---|---|---|
+| `cost_budget_exceeded` | `MAX_TOOL_ITERATIONS` excedido sem convergir para `submit_final_answer` | "I wasn't able to reach a complete answer within the allowed number of steps for this question. Try rephrasing it more narrowly..." |
+| `llm_timeout` | timeout do LLM (`TimeoutError`) OU um `openai.APIError` não-transitório (ver ADR 53, achado do `tool_use_failed`) | "The language model backing this system is temporarily unavailable. Please try again in a moment." |
+| `no_tool_call` | a LLM não devolveu nenhuma tool_call apesar de `tool_choice="required"` (nunca observado ao vivo, defesa em profundidade) | "I couldn't decide how to answer this question. Please try rephrasing it." |
+
+Implementado como `terminal_reason: str | None` novo em `ESGQueryState`
+(nunca um re-consulta ao audit log — a alternativa que o desenho original
+considerava — é preenchido diretamente por quem gera a degradação, mesmo
+espírito do desenho original). `src/agents/report.py:_degraded_message`
+faz o `dict.get(terminal_reason, _DEGRADED_FALLBACK_ANSWER)` — texto
+fixo, sem LLM, propositadamente seco; qualquer motivo não catalogado
+(incl. `None`) cai no genérico já existente, nunca um `KeyError`. Os
+outros 5 casos da tabela original (Structured Retrieval sem dados, Query
+Planning zero candidatos, Análise sandbox_error, guardas de scope, ADR
+46b) não têm equivalente direto na arquitetura atual — ou já não
+existem como agentes próprios (a lógica sobrevive em `tools_registry.py`,
+devolvendo erro como conteúdo de ferramenta, nunca como estado terminal
+mudo) ou continuam superseded (ADR 46a/46b, ver `docs/prioridades`).
+
+**Testes:** `tests/unit/test_report.py` — cada `terminal_reason` mapeia
+para a sua mensagem própria (parametrizado), motivo desconhecido/ausente
+cai no genérico, evento de auditoria grava o motivo. `tests/unit/
+test_orchestrator.py` — os 3 pontos de degradação (`cost_budget_exceeded`/
+`llm_timeout` ×2/`no_tool_call`) preenchem `terminal_reason` corretamente;
+`no_tool_call` ganhou também o evento de auditoria que lhe faltava (gap
+pré-existente, corrigido nesta ronda). 190 testes unitários + 4 de
+integração (cassettes re-gravadas contra `orchestrator_system:1.1.0` —
+a mudança de prompt do ADR 54 já as tinha invalidado corretamente),
+lint limpo.
 
 **Secções da proposta afetadas:** nenhuma — rede de segurança interina,
 não substitui o Report previsto em §5.2/§6.

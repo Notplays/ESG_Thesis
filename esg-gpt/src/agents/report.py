@@ -14,7 +14,18 @@ no primeiro.
 
 Verify-before-release (invariante #7): este nó nunca faz streaming, só
 compõe o texto final de uma vez.
-"""
+
+ADR 51 (docs/decisions.md) — catálogo de mensagens mínimas para quando
+`final_answer is None`. Desenhado originalmente contra o grafo fixo, onde
+QUALQUER agente a jusante (Structured Retrieval, Análise, guardas do
+routing) podia terminar sem texto nenhum — daí a tabela original ter ~8
+linhas. Pós-ADR 53, a maioria desses casos já não existe: quando uma
+ferramenta falha (API em baixo, sem dados, indicador não resolvido), o
+LLM VÊ o erro no resultado da ferramenta e normalmente já o explica em
+prosa no seu próprio `submit_final_answer` — não fica `final_answer=None`.
+Só sobram os casos em que o PRÓPRIO CICLO desiste antes da LLM alguma vez
+chegar a escrever uma resposta (`src/agents/orchestrator.py:_degraded`) —
+por isso o catálogo agora tem só 3 entradas, uma por `terminal_reason`."""
 
 import logging
 
@@ -26,6 +37,30 @@ from src.models.state import ESGQueryState
 logger = logging.getLogger(__name__)
 
 _DEGRADED_FALLBACK_ANSWER = "I couldn't get a verified answer to this question."
+
+# ADR 51 — texto fixo, sem variação de fraseado, propositadamente seco:
+# é uma rede de segurança determinística (sem LLM), não a experiência
+# final. Chave = terminal_reason (src/agents/orchestrator.py); qualquer
+# valor não catalogado (ou None) cai em _DEGRADED_FALLBACK_ANSWER.
+_TERMINAL_REASON_MESSAGES: dict[str, str] = {
+    "cost_budget_exceeded": (
+        "I wasn't able to reach a complete answer within the allowed number of steps "
+        "for this question. Try rephrasing it more narrowly (one country, one indicator, "
+        "one year) and ask again."
+    ),
+    "llm_timeout": (
+        "The language model backing this system is temporarily unavailable. Please try "
+        "again in a moment."
+    ),
+    "no_tool_call": (
+        "I couldn't decide how to answer this question. Please try rephrasing it."
+    ),
+}
+
+
+def _degraded_message(state: ESGQueryState) -> str:
+    reason = state.get("terminal_reason")
+    return _TERMINAL_REASON_MESSAGES.get(reason, _DEGRADED_FALLBACK_ANSWER)
 
 
 async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:
@@ -103,11 +138,12 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             {
                 "fallback_level": state["fallback_level"],
                 "iteration_count": state["iteration_count"],
+                "terminal_reason": state.get("terminal_reason"),
             },
         )
         return {
             **state,
-            "final_answer": _DEGRADED_FALLBACK_ANSWER,
+            "final_answer": _degraded_message(state),
             "answer_lineage": [],
             "status": "degraded",
         }

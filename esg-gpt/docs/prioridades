@@ -62,10 +62,17 @@ esquema fixo que deixou de existir. Sem bloqueio de fase, por ordem:
    dataset anotado) fica para a Fase 7 (golden dataset), não é possível
    com a evidência disponível agora. 186 testes unitários a passar.
 
-5. ADR 51 (catálogo de mensagens mínimas ao utilizador) — ainda relevante,
-   agora aplicado aos estados terminais de src/agents/report.py
-   (degraded/verified/delivered_low_confidence/completed) em vez dos
-   fallback_level do grafo antigo.
+5. [FEITO 2026-08-03] ADR 51 (catálogo de mensagens mínimas ao utilizador)
+   — implementado, tabela muito mais curta do que o desenho original: no
+   agente de tool-calling, a LLM já vê e explica em prosa a maioria das
+   falhas de ferramenta (API em baixo, sem dados) no seu próprio
+   submit_final_answer — só sobram 3 casos onde o CICLO desiste antes da
+   LLM escrever alguma coisa (cost_budget_exceeded/llm_timeout/
+   no_tool_call, novo campo terminal_reason em ESGQueryState, mapeado
+   para mensagem fixa em src/agents/report.py). Cassettes de integração
+   re-gravadas (orchestrator_system tinha avançado para v1.1.0 com o
+   ADR 54, invalidando as antigas corretamente). 190 testes unitários +
+   4 de integração, lint limpo.
 
 Bloqueado por fase:
 
@@ -95,6 +102,6 @@ Superseded/sem objeto depois do ADR 53, não fazer:
   atual, não a implementação do ADR 46b como estava escrita.
 
 Já feito: ADR 53 (rearquitetura completa — ver docs/decisions.md), ADR 54
-(explain_indicator), ADR 43, ADR 48, ADR 50, fix das guardas ADR 28/36
-(todos anteriores ao ADR 53, a lógica sobrevive portada em
-tools_registry.py onde aplicável).
+(explain_indicator), ADR 51 (catálogo de mensagens mínimas), ADR 43,
+ADR 48, ADR 50, fix das guardas ADR 28/36 (os anteriores ao ADR 53, a
+lógica sobrevive portada em tools_registry.py onde aplicável).

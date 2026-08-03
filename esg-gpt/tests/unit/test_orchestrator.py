@@ -59,6 +59,7 @@ def _base_state(
         "tool_call_results": {},
         "tool_call_signatures": {},
         "resolved_indicator_codes": [],
+        "terminal_reason": None,
         "final_answer": None,
         "cited_values": None,
         "verification": None,
@@ -133,6 +134,7 @@ async def test_agent_step_degrades_on_llm_timeout(mock_agent_llm):
     assert result["cited_values"] == []
     assert result["fallback_level"] == "no_answer"
     assert result["status"] == "degraded"
+    assert result["terminal_reason"] == "llm_timeout"
     session.add.assert_called_once()
     assert session.add.call_args[0][0].event_type == "llm_timeout"
 
@@ -146,6 +148,7 @@ async def test_agent_step_degrades_when_budget_exceeded(mock_agent_llm):
         result = await orchestrator.agent_step(state)
 
     assert result["status"] == "degraded"
+    assert result["terminal_reason"] == "cost_budget_exceeded"
     assert result["fallback_level"] == "no_answer"
     mock_agent_llm.assert_not_awaited()
     assert session.add.call_args[0][0].event_type == "cost_budget_exceeded"
@@ -167,6 +170,7 @@ async def test_agent_step_degrades_on_non_transient_api_error(mock_agent_llm):
         result = await orchestrator.agent_step(_seeded_state())
 
     assert result["status"] == "degraded"
+    assert result["terminal_reason"] == "llm_timeout"
     assert result["fallback_level"] == "no_answer"
     assert session.add.call_args[0][0].event_type == "llm_timeout"
 
@@ -174,11 +178,16 @@ async def test_agent_step_degrades_on_non_transient_api_error(mock_agent_llm):
 @pytest.mark.asyncio
 async def test_agent_step_degrades_when_no_tool_call_returned(mock_agent_llm):
     mock_agent_llm.queue_no_tool_call()
-    result = await orchestrator.agent_step(_seeded_state())
+    session = MagicMock()
+
+    with _patched_session_factory(orchestrator, session):
+        result = await orchestrator.agent_step(_seeded_state())
 
     assert result["status"] == "degraded"
+    assert result["terminal_reason"] == "no_tool_call"
     assert result["pending_tool_call"] is None
     assert result["fallback_level"] == "no_answer"
+    assert session.add.call_args[0][0].event_type == "no_tool_call"
 
 
 # --- execute_tool -------------------------------------------------------

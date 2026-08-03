@@ -74,6 +74,14 @@ class ESGQueryState(TypedDict):
     resolved_indicator_codes: list[str]
 
     # saída do agente
+    # ADR 51 (docs/decisions.md) — porquê o ciclo desistiu ANTES da LLM
+    # escrever alguma coisa (cost_budget_exceeded/llm_timeout/no_tool_call),
+    # preenchido por quem gera a degradação (agent_step) em vez de report.py
+    # reconsultar o audit log. Só relevante quando final_answer é None —
+    # nos outros casos (uma ferramenta falhou mas a LLM já viu o erro e
+    # explicou-o na própria resposta) não há nada a catalogar aqui, a
+    # LLM já o fez em prosa.
+    terminal_reason: str | None
     final_answer: str | None
     # Valores numéricos citados pelo próprio submit_final_answer, ANTES da
     # verificação — verifier.py lê isto, nunca reescreve final_answer

@@ -71,6 +71,43 @@ async def test_degraded_final_answer_gets_honest_fallback_text():
 
 
 @pytest.mark.asyncio
+async def test_degraded_final_answer_uses_no_answer_fallback_when_reason_unknown():
+    """terminal_reason ausente/desconhecido cai no genérico — nunca um
+    KeyError, nunca uma mensagem em branco."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer=None, fallback_level="no_answer", terminal_reason="something_new"
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["final_answer"] == report._DEGRADED_FALLBACK_ANSWER
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "terminal_reason",
+    ["cost_budget_exceeded", "llm_timeout", "no_tool_call"],
+)
+async def test_degraded_final_answer_uses_catalog_message_per_terminal_reason(terminal_reason):
+    """ADR 51 — cada terminal_reason gerado por orchestrator.py:_degraded
+    tem a sua própria mensagem mínima, nunca o texto genérico."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer=None, fallback_level="no_answer", terminal_reason=terminal_reason
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["final_answer"] == report._TERMINAL_REASON_MESSAGES[terminal_reason]
+    assert result["final_answer"] != report._DEGRADED_FALLBACK_ANSWER
+    logged = session.add.call_args[0][0]
+    assert logged.details["terminal_reason"] == terminal_reason
+
+
+@pytest.mark.asyncio
 async def test_builds_lineage_with_tool_name_looked_up_from_messages():
     session = MagicMock()
     state = _base_state(
