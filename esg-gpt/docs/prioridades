@@ -32,19 +32,32 @@ esquema fixo que deixou de existir. Sem bloqueio de fase, por ordem:
    tests/fixtures/cassettes/agent__*.json, replay confirmado sem gastar
    quota (~4s a 2ª corrida vs. ~70s a 1ª).
 
-3. Calibrar limiares provisórios: MAX_TOOL_ITERATIONS=8
+3. [FEITO 2026-08-03] Levantamento sistemático de casos não cobertos pelas
+   ferramentas (pedido do utilizador) contra a skill worldbank-api real —
+   maioria era fronteira deliberada (catálogo curado ~118 códigos,
+   resolução de país só exact/fuzzy) ou só eficiência (vários indicadores
+   por chamada, anos não-contíguos), documentadas, não implementadas.
+   Uma lacuna real encontrada e fechada: ver ADR 54 (docs/decisions.md) —
+   `explain_indicator`, nova ferramenta (13ª) que expõe os metadados ricos
+   já ingeridos em `indicator_catalog` (long_definition/periodicity/
+   aggregation_method/limitations_and_exceptions/statistical_methodology,
+   ADR 27/30) que nenhuma ferramenta expunha até agora. Validado ao vivo
+   (Azure Foundry) e com 3 testes unitários novos. `orchestrator_system`
+   avançou para v1.1.0.
+
+4. Calibrar limiares provisórios: MAX_TOOL_ITERATIONS=8
    (src/agents/orchestrator.py), thresholds de confiança/cobertura herdados
    sem alteração da cascata de resolução (SCORE_THRESHOLD/MARGIN_THRESHOLD/
    LOW_COVERAGE_THRESHOLD em src/agents/tools_registry.py).
 
-4. ADR 51 (catálogo de mensagens mínimas ao utilizador) — ainda relevante,
+5. ADR 51 (catálogo de mensagens mínimas ao utilizador) — ainda relevante,
    agora aplicado aos estados terminais de src/agents/report.py
    (degraded/verified/delivered_low_confidence/completed) em vez dos
    fallback_level do grafo antigo.
 
 Bloqueado por fase:
 
-5. Fase 4 (Contexto RAG, src/agents/context_rag.py, ainda NotImplementedError)
+6. Fase 4 (Contexto RAG, src/agents/context_rag.py, ainda NotImplementedError)
    — inclui o ADR 52 (chunking hierárquico small-to-big + contextual
    retrieval), já desenhado. Quando implementado, precisa de um novo tool
    (ex. search_esg_documents) registado em tools_registry.py — hoje uma
@@ -69,6 +82,7 @@ Superseded/sem objeto depois do ADR 53, não fazer:
   submit_final_answer, mas isso é agora um desenho novo sobre a arquitetura
   atual, não a implementação do ADR 46b como estava escrita.
 
-Já feito: ADR 53 (rearquitetura completa — ver docs/decisions.md), ADR 43,
-ADR 48, ADR 50, fix das guardas ADR 28/36 (todos anteriores ao ADR 53, a
-lógica sobrevive portada em tools_registry.py onde aplicável).
+Já feito: ADR 53 (rearquitetura completa — ver docs/decisions.md), ADR 54
+(explain_indicator), ADR 43, ADR 48, ADR 50, fix das guardas ADR 28/36
+(todos anteriores ao ADR 53, a lógica sobrevive portada em
+tools_registry.py onde aplicável).

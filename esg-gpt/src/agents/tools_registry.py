@@ -40,6 +40,8 @@ import logging
 from collections.abc import Awaitable, Callable
 from typing import Any, NamedTuple
 
+from sqlalchemy import select
+
 from src.agents.clarification import with_decline_option
 from src.api.db import get_session_factory
 from src.models.contracts import (
@@ -50,7 +52,7 @@ from src.models.contracts import (
     RawDataBundle,
     SystemAnswer,
 )
-from src.models.db import AuditLog
+from src.models.db import AuditLog, IndicatorCatalog
 from src.models.state import ESGQueryState
 from src.tools import embeddings, llm, prompts, qdrant, regions, resolution, sandbox, worldbank
 
@@ -372,6 +374,67 @@ async def fetch_region_membership(arguments: dict, state: ESGQueryState) -> Tool
             "region_code": region_code,
             "members": {code: names.get(code, code) for code in member_codes},
             "count": len(member_codes),
+        },
+        state_updates={},
+    )
+
+
+# --------------------------------------------------------------------------
+# explain_indicator — expõe os metadados ricos já ingeridos em
+# indicator_catalog (ADR 27/30) que nenhuma ferramenta expunha até agora.
+# Lacuna real identificada na validação pós-ADR 53 (docs/decisions.md): os
+# dados já existiam na tabela, só não havia caminho nenhum para o agente
+# responder "o que é que este indicador mede/como é calculado" — ao
+# contrário de fetch_indicator_data (valores), isto nunca toca a API do
+# World Bank, é sempre um SELECT direto.
+# --------------------------------------------------------------------------
+
+
+async def explain_indicator(arguments: dict, state: ESGQueryState) -> ToolResult:
+    indicator_code = arguments["indicator_code"]
+    resolved_codes = set(state.get("resolved_indicator_codes", []))
+    if indicator_code not in resolved_codes:
+        return ToolResult(
+            content={
+                "error": "unresolved_indicator_code",
+                "message": (
+                    f"{indicator_code!r} was not returned by resolve_indicators_in_question "
+                    "in this conversation. Call that tool first."
+                ),
+            },
+            state_updates={},
+        )
+
+    session_factory = get_session_factory()
+    async with session_factory() as session:
+        row = await session.scalar(
+            select(IndicatorCatalog).where(IndicatorCatalog.indicator_code == indicator_code)
+        )
+
+    if row is None:
+        return ToolResult(
+            content={
+                "error": "indicator_not_in_catalog",
+                "message": f"{indicator_code!r} has no catalog entry.",
+            },
+            state_updates={},
+        )
+
+    return ToolResult(
+        content={
+            "indicator_code": row.indicator_code,
+            "name": row.name,
+            "unit": row.unit,
+            "source_note": row.source_note,
+            "source_organization": row.source_organization,
+            "topics": row.topics,
+            "long_definition": row.long_definition,
+            "periodicity": row.periodicity,
+            "aggregation_method": row.aggregation_method,
+            "development_relevance": row.development_relevance,
+            "limitations_and_exceptions": row.limitations_and_exceptions,
+            "statistical_methodology": row.statistical_methodology,
+            "other_notes": row.other_notes,
         },
         state_updates={},
     )
@@ -756,6 +819,24 @@ TOOL_SCHEMAS: list[dict] = [
     {
         "type": "function",
         "function": {
+            "name": "explain_indicator",
+            "description": (
+                "Explain what an indicator measures and how it is calculated — definition, "
+                "methodology, periodicity, aggregation method, known limitations. Use this for "
+                "questions about what an indicator MEANS or HOW it is computed, never for its "
+                "numeric values (use fetch_indicator_data for that). indicator_code MUST be a "
+                "code previously returned by resolve_indicators_in_question in this conversation."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {"indicator_code": {"type": "string"}},
+                "required": ["indicator_code"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "run_analysis",
             "description": (
                 "Run a derived calculation (growth rate, ranking, comparison, ...) over data "
@@ -887,6 +968,7 @@ TOOL_DISPATCH: dict[str, ToolFn] = {
     "fetch_population_data": fetch_population_data,
     "fetch_indicator_survey": fetch_indicator_survey,
     "fetch_region_membership": fetch_region_membership,
+    "explain_indicator": explain_indicator,
     "run_analysis": run_analysis,
     "answer_system_question": answer_system_question,
     "explain_previous_answer": explain_previous_answer,

@@ -3916,3 +3916,53 @@ lista, como o Supervisor já fazia).
 §6.2 deixam de descrever a implementação real — o encaminhamento por
 categoria fixa que descrevem já não existe; a proposta continua congelada
 (não editada), esta nota fica aqui como já é a convenção do ficheiro.
+
+## ADR 54 — `explain_indicator`: expor os metadados ricos já ingeridos (ADR 27/30) como ferramenta (implementado)
+**Data:** 2026-08-03
+**Contexto:** levantamento sistemático (pedido do utilizador) de que casos
+poderiam não estar cobertos pelas 12 ferramentas do agente pós-ADR 53,
+cruzando a skill `worldbank-api` e os schemas reais de `tools_registry.py`.
+A maioria dos casos encontrados era fronteira deliberada (catálogo curado
+de ~118 códigos, resolução de país só exact/fuzzy) ou só eficiência
+(vários indicadores por chamada, anos não-contíguos). Um caso era uma
+lacuna real: `indicator_catalog` já guarda `long_definition`, `periodicity`,
+`aggregation_method`, `development_relevance`, `limitations_and_exceptions`,
+`statistical_methodology`, `other_notes`, `topics` (ingeridos desde o
+ADR 27/30) — mas nenhuma ferramenta os expunha ao agente. Uma pergunta
+como "o que é que este indicador mede?"/"qual a metodologia?" não tinha
+caminho nenhum, apesar de os dados já existirem em Postgres.
+
+**Decisão:** nova ferramenta `explain_indicator(indicator_code)` —
+`src/agents/tools_registry.py`. Mesmo portão anti-alucinação de
+`fetch_indicator_data`/`fetch_population_data` (`indicator_code` tem de já
+ter sido devolvido por uma chamada real a `resolve_indicators_in_question`
+nesta conversa). Nunca toca a API do World Bank — é sempre um `SELECT`
+direto a `indicator_catalog`, ao contrário de `fetch_indicator_data`
+(valores, sempre via cache de duas camadas + API real). Devolve `None`
+tal como está na coluna quando o World Bank não documenta um campo para
+esse indicador (nunca inventa um valor para preencher o buraco — mesma
+disciplina de "missing, never inferred" já aplicada aos valores numéricos,
+agora aplicada a metadados).
+
+**Prompt:** `orchestrator_system` v1.1.0 (nova versão, v1.0.0 nunca editada
+em vigor) — acrescenta a entrada na lista de ferramentas e a instrução de
+nunca inventar uma resposta de metodologia por adivinhação; ativada em
+`scripts/seed_prompts.py`.
+
+**Validado ao vivo (Azure Foundry):** pergunta "What does the CO2 emissions
+per capita indicator measure and how is it calculated?" — o agente
+resolveu a ambiguidade genuína do indicador (mesma família GHG já vista em
+validações anteriores), chamou `explain_indicator` com sucesso
+(`agent_step_complete`, `tool_call_name=explain_indicator`), e só depois
+degradou por timeout NO PASSO SEGUINTE (`submit_final_answer`, gpt-5-mini
+lento sob carga nesta sessão) — infraestrutura, não relacionado com a
+ferramenta nova; a mudança de schema invalidou corretamente as cassettes
+antigas (fingerprint novo, ADR 25), confirmando esse mecanismo também.
+
+**Testes:** `tests/unit/test_tools_registry.py` — rejeita código nunca
+resolvido (mesmo portão), devolve os campos ricos reais quando a linha
+existe, reporta `indicator_not_in_catalog` em vez de inventar quando não
+existe. Suite completa: 186 testes unitários, lint limpo.
+
+**Secções da proposta afetadas:** nenhuma — extensão de ferramenta, não
+mudança de arquitetura.

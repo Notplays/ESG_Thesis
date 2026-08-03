@@ -12,15 +12,33 @@ src/tools/worldbank.py|regions.py|resolution.py behavior 1:1 and aren't
 re-tested here.
 """
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 from src.agents import tools_registry
 from src.agents.clarification import NONE_OF_THESE_VALUE
 from src.models.contracts import AnalysisResult, GeneratedAnalysisCode
+from src.models.db import IndicatorCatalog
 from src.tools.prompts import LoadedPrompt
 from src.tools.resolution import ScoredMatch
+
+
+class _FakeSessionCM:
+    def __init__(self, session):
+        self._session = session
+
+    async def __aenter__(self):
+        return self._session
+
+    async def __aexit__(self, *args):
+        pass
+
+
+def _patched_session_factory(session):
+    return patch.object(
+        tools_registry, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+    )
 
 
 def _base_state(**overrides) -> dict:
@@ -129,6 +147,72 @@ async def test_fetch_indicator_data_warns_when_requested_year_missing():
         )
 
     assert "warning" in result.content
+
+
+# --- explain_indicator ---------------------------------------------------
+
+
+def _catalog_row(**overrides) -> IndicatorCatalog:
+    defaults = {
+        "indicator_code": "EN.ATM.CO2E.PC",
+        "name": "CO2 emissions (metric tons per capita)",
+        "unit": None,
+        "source_note": "Carbon dioxide emissions...",
+        "source_organization": "Climate Watch",
+        "topics": [{"id": "19", "value": "Climate Change"}],
+        "long_definition": "Carbon dioxide emissions are those stemming from...",
+        "periodicity": "Annual",
+        "aggregation_method": "Weighted average",
+        "development_relevance": None,
+        "limitations_and_exceptions": "Comparisons across countries should be made with caution.",
+        "statistical_methodology": None,
+        "other_notes": None,
+    }
+    defaults.update(overrides)
+    return IndicatorCatalog(**defaults)
+
+
+@pytest.mark.asyncio
+async def test_explain_indicator_rejects_code_never_resolved_this_conversation():
+    state = _base_state(resolved_indicator_codes=[])
+
+    result = await tools_registry.explain_indicator(
+        {"indicator_code": "EN.ATM.CO2E.PC"}, state
+    )
+
+    assert result.content["error"] == "unresolved_indicator_code"
+
+
+@pytest.mark.asyncio
+async def test_explain_indicator_returns_rich_metadata_for_resolved_code():
+    state = _base_state(resolved_indicator_codes=["EN.ATM.CO2E.PC"])
+    session = MagicMock()
+    session.scalar = AsyncMock(return_value=_catalog_row())
+
+    with _patched_session_factory(session):
+        result = await tools_registry.explain_indicator(
+            {"indicator_code": "EN.ATM.CO2E.PC"}, state
+        )
+
+    assert "error" not in result.content
+    assert result.content["periodicity"] == "Annual"
+    assert result.content["aggregation_method"] == "Weighted average"
+    assert result.content["limitations_and_exceptions"].startswith("Comparisons")
+    assert result.content["topics"] == [{"id": "19", "value": "Climate Change"}]
+
+
+@pytest.mark.asyncio
+async def test_explain_indicator_reports_missing_catalog_row_instead_of_guessing():
+    state = _base_state(resolved_indicator_codes=["EN.ATM.CO2E.PC"])
+    session = MagicMock()
+    session.scalar = AsyncMock(return_value=None)
+
+    with _patched_session_factory(session):
+        result = await tools_registry.explain_indicator(
+            {"indicator_code": "EN.ATM.CO2E.PC"}, state
+        )
+
+    assert result.content["error"] == "indicator_not_in_catalog"
 
 
 # --- run_analysis anti-hallucination gate (source_tool_call_id) -----------

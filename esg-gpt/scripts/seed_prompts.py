@@ -41,6 +41,7 @@ PROMPT_REGISTRY = [
     ("system_answer", "1.0.0", "system_answer_v1.0.0.md"),
     ("explain_previous_answer", "1.0.0", "explain_previous_answer_v1.0.0.md"),
     ("orchestrator_system", "1.0.0", "orchestrator_system_v1.0.0.md"),
+    ("orchestrator_system", "1.1.0", "orchestrator_system_v1.1.0.md"),
 ]
 
 
