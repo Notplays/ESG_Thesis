@@ -1,0 +1,225 @@
+"""Unit tests for src/agents/tools_registry.py — the tool bodies the
+LLM-first agent calls (ported from query_planning.py/structured_retrieval.py/
+analysis.py's deterministic logic, see the ADR superseding ADR 38,
+docs/decisions.md).
+
+Only the tools with real decision logic worth covering here: the
+anti-hallucination gate on fetch_indicator_data/run_analysis (the two
+live-confirmed findings documented in src/tools/llm_agent.py), and
+resolve_indicators_in_question's confident/low_confidence shape. The
+thin fetch_*/list_regions passthrough wrappers mirror already-tested
+src/tools/worldbank.py|regions.py|resolution.py behavior 1:1 and aren't
+re-tested here.
+"""
+
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from src.agents import tools_registry
+from src.agents.clarification import NONE_OF_THESE_VALUE
+from src.models.contracts import AnalysisResult, GeneratedAnalysisCode
+from src.tools.prompts import LoadedPrompt
+from src.tools.resolution import ScoredMatch
+
+
+def _base_state(**overrides) -> dict:
+    state = {
+        "trace_id": "trace-1",
+        "resolved_indicator_codes": [],
+        "tool_call_results": {},
+        "prompt_versions": {},
+        "token_usage": {},
+    }
+    state.update(overrides)
+    return state
+
+
+# --- resolve_indicators_in_question -------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_resolve_indicators_records_candidate_codes_and_confidence():
+    match = ScoredMatch(
+        code="EN.ATM.CO2E.PC", name="CO2 emissions per capita", score=1.0, method="exact"
+    )
+
+    with patch(
+        "src.tools.resolution.resolve_indicator_mentions", AsyncMock(return_value=[[match]])
+    ):
+        result = await tools_registry.resolve_indicators_in_question(
+            {"question": "CO2 emissions per capita"}, _base_state()
+        )
+
+    assert result.content["mentions"][0]["confident"] is True
+    assert result.content["mentions"][0]["candidates"][0]["code"] == "EN.ATM.CO2E.PC"
+    assert result.state_updates["resolved_indicator_codes"] == ["EN.ATM.CO2E.PC"]
+
+
+@pytest.mark.asyncio
+async def test_resolve_indicators_accumulates_codes_across_calls():
+    match = ScoredMatch(code="SP.POP.TOTL", name="Population, total", score=1.0, method="exact")
+    state = _base_state(resolved_indicator_codes=["EN.ATM.CO2E.PC"])
+
+    with patch(
+        "src.tools.resolution.resolve_indicator_mentions", AsyncMock(return_value=[[match]])
+    ):
+        result = await tools_registry.resolve_indicators_in_question(
+            {"question": "population total"}, state
+        )
+
+    assert result.state_updates["resolved_indicator_codes"] == ["EN.ATM.CO2E.PC", "SP.POP.TOTL"]
+
+
+# --- fetch_indicator_data anti-hallucination gate -------------------------
+
+
+@pytest.mark.asyncio
+async def test_fetch_indicator_data_rejects_code_never_resolved_this_conversation():
+    state = _base_state(resolved_indicator_codes=[])
+
+    result = await tools_registry.fetch_indicator_data(
+        {"indicator_code": "EN.ATM.CO2E.KT", "country_codes": ["PRT"]}, state
+    )
+
+    assert result.content["error"] == "unresolved_indicator_code"
+
+
+@pytest.mark.asyncio
+async def test_fetch_indicator_data_accepts_previously_resolved_code():
+    state = _base_state(resolved_indicator_codes=["EN.ATM.CO2E.PC"])
+    cached = {
+        "indicator_code": "EN.ATM.CO2E.PC",
+        "country_code": "PRT",
+        "values": {"2021": 4.2},
+        "coverage_ratio": 1.0,
+        "first_year": 2021,
+        "last_year": 2021,
+        "cache_hit": True,
+        "data_snapshot_id": "snap-1",
+    }
+
+    with patch("src.tools.worldbank.get_cached_or_fetch", AsyncMock(return_value=cached)):
+        result = await tools_registry.fetch_indicator_data(
+            {"indicator_code": "EN.ATM.CO2E.PC", "country_codes": ["PRT"]}, state
+        )
+
+    assert "error" not in result.content
+    assert result.content["bundles"][0]["country_code"] == "PRT"
+    assert result.content["coverage_ratio"] == 1.0
+
+
+@pytest.mark.asyncio
+async def test_fetch_indicator_data_warns_when_requested_year_missing():
+    state = _base_state(resolved_indicator_codes=["EN.ATM.CO2E.PC"])
+    cached = {
+        "indicator_code": "EN.ATM.CO2E.PC",
+        "country_code": "PRT",
+        "values": {"2020": 4.1},  # no 2021
+        "coverage_ratio": 1.0,
+        "first_year": 2020,
+        "last_year": 2020,
+        "cache_hit": True,
+        "data_snapshot_id": "snap-1",
+    }
+
+    with patch("src.tools.worldbank.get_cached_or_fetch", AsyncMock(return_value=cached)):
+        result = await tools_registry.fetch_indicator_data(
+            {"indicator_code": "EN.ATM.CO2E.PC", "country_codes": ["PRT"], "year": 2021}, state
+        )
+
+    assert "warning" in result.content
+
+
+# --- run_analysis anti-hallucination gate (source_tool_call_id) -----------
+
+
+@pytest.mark.asyncio
+async def test_run_analysis_rejects_unknown_source_tool_call_id():
+    state = _base_state(tool_call_results={})
+
+    result = await tools_registry.run_analysis(
+        {"question": "growth rate", "source_tool_call_id": "does-not-exist"}, state
+    )
+
+    assert result.content["error"] == "unknown_source_tool_call_id"
+
+
+@pytest.mark.asyncio
+async def test_run_analysis_rejects_source_that_was_itself_an_error():
+    state = _base_state(tool_call_results={"call_1": {"error": "api_timeout"}})
+
+    result = await tools_registry.run_analysis(
+        {"question": "growth rate", "source_tool_call_id": "call_1"}, state
+    )
+
+    assert result.content["error"] == "unknown_source_tool_call_id"
+
+
+@pytest.mark.asyncio
+async def test_run_analysis_reads_data_from_prior_tool_result_never_from_arguments():
+    bundle_result = {
+        "bundles": [
+            {
+                "indicator_code": "EN.ATM.CO2E.PC",
+                "country_code": "PRT",
+                "values": {"2010": 4.0, "2021": 4.2},
+                "coverage_ratio": 1.0,
+                "first_year": 2010,
+                "last_year": 2021,
+                "cache_hit": True,
+                "data_snapshot_id": "snap-1",
+            }
+        ],
+        "coverage_ratio": 1.0,
+    }
+    state = _base_state(tool_call_results={"call_1": bundle_result})
+
+    generated = GeneratedAnalysisCode(
+        code="result = 5.0",
+        method_description="total % change",
+        formula="(2021 - 2010) / 2010 * 100",
+        formula_with_values="(4.2 - 4.0) / 4.0 * 100 = 5.0",
+    )
+    sandbox_result = AnalysisResult(code="result = 5.0", output=5.0, stdout="", error=None)
+    loaded_prompt = LoadedPrompt(
+        name="analysis_generate_code",
+        version="1.0.0",
+        template="{question} {data_shape} {data_json}",
+    )
+
+    with (
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=loaded_prompt)),
+        patch(
+            "src.tools.llm.complete",
+            AsyncMock(
+                return_value=type(
+                    "C", (), {"parsed": generated, "token_usage": {"total_tokens": 10}}
+                )()
+            ),
+        ),
+        patch("src.tools.sandbox.run_in_sandbox", AsyncMock(return_value=sandbox_result)),
+    ):
+        result = await tools_registry.run_analysis(
+            {"question": "growth rate from 2010 to 2021", "source_tool_call_id": "call_1"}, state
+        )
+
+    assert result.content["output"] == 5.0
+    assert result.content["formula_with_values"] == "(4.2 - 4.0) / 4.0 * 100 = 5.0"
+
+
+# --- build_clarification_request -------------------------------------
+
+
+def test_build_clarification_request_appends_decline_option():
+    request = tools_registry.build_clarification_request(
+        {
+            "clarification_type": "indicator_ambiguous",
+            "options": [{"value": "EN.ATM.CO2E.PC", "label": "CO2 per capita"}],
+        },
+        "trace-1",
+    )
+
+    values = {opt.value for opt in request.options}
+    assert "EN.ATM.CO2E.PC" in values
+    assert NONE_OF_THESE_VALUE in values

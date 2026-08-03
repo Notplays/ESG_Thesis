@@ -1,0 +1,85 @@
+"""Unit tests for src/tools/llm_agent.py — the tool-calling equivalent of
+src/tools/llm.py's complete(), plus the retry behavior for a live-confirmed
+Groq quirk (see the module docstring and the ADR 53 write-up in
+docs/decisions.md).
+"""
+
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+import httpx
+import openai
+import pytest
+
+from src.tools import llm_agent
+
+
+def _bad_request_error(code: str) -> openai.BadRequestError:
+    request = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
+    body = {"message": "boom", "type": "invalid_request_error", "code": code}
+    response = httpx.Response(400, request=request, json={"error": body})
+    return openai.BadRequestError("boom", response=response, body=body)
+
+
+def _fake_response(tool_name: str = "submit_final_answer") -> SimpleNamespace:
+    tool_call = SimpleNamespace(
+        id="call_1", function=SimpleNamespace(name=tool_name, arguments="{}")
+    )
+    message = SimpleNamespace(tool_calls=[tool_call])
+    choice = SimpleNamespace(message=message)
+    usage = SimpleNamespace(prompt_tokens=1, completion_tokens=1, total_tokens=2)
+    return SimpleNamespace(choices=[choice], usage=usage, model="mock-model")
+
+
+@pytest.mark.asyncio
+async def test_agent_step_retries_transient_tool_use_failed_then_succeeds():
+    """Achado ao vivo: Groq às vezes gera sintaxe de function-call
+    malformada e devolve 400 tool_use_failed — re-tentar o MESMO pedido
+    tipicamente produz sintaxe válida da vez seguinte."""
+    create = AsyncMock(side_effect=[_bad_request_error("tool_use_failed"), _fake_response()])
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+
+    with patch.object(llm_agent, "get_client", return_value=(client, "mock-model")):
+        turn = await llm_agent.agent_step([], tools=[], prompt_version="v1")
+
+    assert turn.tool_call.name == "submit_final_answer"
+    assert create.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_agent_step_reraises_non_transient_bad_request_immediately():
+    """Um 400 que não é tool_use_failed (ex. esquema de ferramenta
+    realmente inválido) nunca é re-tentado — re-tentar não mudaria nada."""
+    error = _bad_request_error("invalid_schema")
+    create = AsyncMock(side_effect=error)
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+
+    with (
+        patch.object(llm_agent, "get_client", return_value=(client, "mock-model")),
+        pytest.raises(openai.BadRequestError),
+    ):
+        await llm_agent.agent_step([], tools=[], prompt_version="v1")
+
+    assert create.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_agent_step_raises_timeout_error_when_tool_use_failed_persists():
+    create = AsyncMock(side_effect=_bad_request_error("tool_use_failed"))
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+
+    with (
+        patch.object(llm_agent, "get_client", return_value=(client, "mock-model")),
+        pytest.raises(TimeoutError),
+    ):
+        await llm_agent.agent_step([], tools=[], prompt_version="v1")
+
+    assert create.await_count == llm_agent.RETRY_ATTEMPTS
+
+
+def test_assistant_tool_call_message_always_sets_content_none():
+    message = llm_agent.assistant_tool_call_message(
+        llm_agent.ToolCallRequest(id="call_1", name="fetch_indicator_data", arguments={"x": 1})
+    )
+    assert message["content"] is None
+    assert message["tool_calls"][0]["function"]["arguments"] == '{"x": 1}'

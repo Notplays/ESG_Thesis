@@ -3675,3 +3675,244 @@ implementado, para refletir small-to-big + contextual retrieval em vez
 de chunking de tamanho fixo simples.
 
 Sources: [Prompt caching with Azure OpenAI in Microsoft Foundry Models](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/prompt-caching)
+
+## ADR 53 — Substituição do encaminhamento fixo (Supervisor + grafo estático) por um agente LLM-first com tool-calling nativo; supersede o ADR 38 (implementado)
+**Data:** 2026-08-03
+**Contexto:** o Supervisor classificava cada pergunta num esquema fixo de
+campos (`question_type`/`country_scope`/`indicator_scope`/`region_code`/
+`year`/`year_range`/...) e um grafo LangGraph estático decidia o próximo nó
+a partir desses campos. Cada capacidade nova descoberta nas últimas sessões
+(ADR 45 ano único, ADR 48 intervalo de anos, ADR 44 fragmentos sem
+correspondência) exigiu acrescentar mais uma coluna a este esquema
+partilhado (`SupervisorDecision`/`QueryPlan`/`ESGQueryState`) e tocar em
+~5 ficheiros de cada vez — shotgun surgery real, não só uma sensação: uma
+mudança conceptualmente pequena ("também aceitar um intervalo de anos")
+precisava de tocar o Supervisor, o prompt, `QueryPlan`, `ESGQueryState` e
+Structured Retrieval, todos em sincronia. Trabalho a meio do ADR 44
+(`mentioned_topics`/`unresolved_fragments`) foi revertido sem ser
+implementado — a discussão sobre como detetar fragmentos sem
+correspondência dentro deste esquema fixo foi o gatilho imediato para
+questionar a arquitetura em si, não só esse campo.
+
+Decisão do utilizador, tomada depois de discussão extensa sobre
+alternativas: substituir por completo o encaminhamento fixo por um agente
+que decide, chamada a chamada, que ferramenta determinística invocar — tool
+calling nativo (o mecanismo já suportado pelo cliente `openai.AsyncOpenAI`
+já em uso), não mais um classificador Pydantic próprio. O routing antigo
+foi removido do código (não mantido atrás de feature flag) — o histórico
+git chega como rede de segurança para reverter, se necessário.
+
+**Isto substitui explicitamente o ADR 38.** O ADR 38 argumentava, correndo
+para uma tese focada em H1, que testar verificação numérica ligada/
+desligada NÃO precisa de arquitetura nova — o ablation podia correr no
+grafo fixo existente via uma flag no nó Verifier, porque "a arquitetura
+ReAct só muda quem escolhe a ordem das chamadas, não o que é verificado no
+fim". Esse argumento continua correto como afirmação isolada; deixou de ser
+a consideração decisiva porque o motivo desta mudança não é medir H1 melhor
+— é eliminar um problema estrutural (esquema partilhado em permanente
+crescimento) que ia continuar a piorar independentemente de H1. Consequência
+aceite conscientemente: H1 passa a comparar o agente novo com verificação
+ligada vs. desligada, o que deixa de isolar SÓ essa variável (a sequência de
+chamadas também muda entre as duas condições do sistema completo vs. o
+LLM isolado). O texto de motivação do ADR 38 sobre "porque um baseline
+ReAct separado não se justifica" permanece válido — não estava errado sobre
+isso; só deixou de refletir a arquitetura de produção real, que agora É
+tool-calling nativo, não um grafo fixo com um Verifier opcional.
+
+**Arquitetura implementada:**
+- `src/tools/llm_agent.py` — `agent_step()`, equivalente para tool-calling
+  do `complete()` de `src/tools/llm.py` (mesmo cliente/retry/timeout,
+  `tools=`/`tool_choice="required"`/`parallel_tool_calls=False` em vez de
+  JSON-mode). Três achados confirmados ao vivo antes de construir o resto,
+  documentados no docstring do módulo: (1) Groq exige `"content": None`
+  explícito na mensagem assistant com tool_calls a partir do 2º turno,
+  omissão causa `tool_use_failed` (400) — não é um problema de schema, uma
+  hipótese de schema mais simples foi tentada e não corrigiu nada; (2)
+  nenhum dos dois fornecedores ecoa de volta o `tool_call_id` exato quando
+  pedido para citar a origem de um valor mais tarde — verificação tem de
+  comparar por VALOR contra o resultado real guardado do lado do servidor,
+  nunca por id; (3) o modelo inventa códigos de indicador plausíveis mas
+  errados a partir da própria memória quando tem oportunidade (devolveu
+  `EN.ATM.CO2E.KT`, total, para um pedido per capita) — `fetch_indicator_data`
+  rejeita qualquer `indicator_code` que não tenha sido devolvido por uma
+  chamada real a `resolve_indicators_in_question` nesta mesma conversa.
+- `src/agents/tools_registry.py` — `TOOL_SCHEMAS` (todas as ferramentas,
+  incl. `ask_user_to_clarify`/`submit_final_answer`) + `TOOL_DISPATCH` (só
+  as "normais", despachadas pelo nó genérico `execute_tool`). A lógica
+  determinística de `query_planning.py`/`structured_retrieval.py`/
+  `analysis.py`/`system.py`/`explain_previous.py` (cascata híbrida de
+  resolução, cache de duas camadas, decisão graduada por coverage_ratio,
+  execução em sandbox) fica inalterada — só a FORMA muda, de `run(state) ->
+  state` fixo por categoria para uma ferramenta que o próprio LLM escolhe
+  chamar. `run_analysis` nunca recebe dados como argumento — lê o bundle já
+  obtido de `state["tool_call_results"]` por `source_tool_call_id`, nunca
+  pede ao LLM para retranscrever números já obtidos.
+- `src/agents/orchestrator.py` — os nós `agent_step`/`execute_tool`/
+  `ask_user_to_clarify` e a função de routing entre eles. TRÊS nós, não um
+  loop Python: retomar de um `interrupt()` reexecuta o corpo INTEIRO do nó
+  onde foi chamado (confirmado ao vivo no código já existente do
+  Contextualizador) — por isso só `ask_user_to_clarify` pode chamar
+  `interrupt()`, e cada iteração do ciclo despacha exatamente UMA chamada de
+  ferramenta (`tool_choice="required"` + `parallel_tool_calls=False`
+  garantem isto do lado do LLM). `agent_step` nunca despacha a ferramenta em
+  si, só decide qual chamar (`state["pending_tool_call"]`) — separa
+  "decidir" de "executar", tornando seguro reexecutar `agent_step` sozinho a
+  cada iteração sem repetir side effects de rede.
+- `src/agents/verifier.py`/`src/agents/report.py` — primeira implementação
+  real (eram `NotImplementedError`, Fase 5 nunca alcançada). `verifier.py`
+  é a reformulação de H1: `VERIFY_NUMBERS_ENABLED` (lido uma vez, cache em
+  módulo, mesmo padrão de `LLM_PROVIDER`) decide se cada valor citado em
+  `submit_final_answer.cited_values` é conferido por VALOR contra
+  `state["tool_call_results"]`; correção automática só quando a fonte tem
+  um valor primário inequívoco (`run_analysis.output` escalar, ou um bundle
+  com um único valor não-nulo) — uma série com vários valores fica marcada
+  divergente, nunca "corrigida" por adivinhação. `report.py` nunca reescreve
+  a prosa que o agente já escreveu (frágil, pareceria o LLM a "corrigir-se
+  sozinho") — anexa uma nota de verificação visível em vez disso.
+- `src/models/state.py` — `ESGQueryState` reescrito: sai todo o esquema de
+  classificação fixa; entram `messages` (histórico nativo do ciclo,
+  semeado só com `rewritten.standalone_question`, nunca com
+  `history_window` — invariante #5 inalterado), `tool_call_results`
+  (registo do lado do servidor por `tool_call_id`), `resolved_indicator_codes`
+  (o mecanismo anti-alucinação), `pending_tool_call`, `iteration_count`.
+- `src/agents/graph.py` reescrito: Contextualizador (inalterado, continua
+  a correr ANTES do ciclo, invariante #5) → ciclo de tool-calling → Verificação
+  → Relatório.
+- **Apagados** (sem produtor/consumidor depois da mudança):
+  `src/agents/supervisor.py`, `src/agents/query_planning.py`,
+  `src/agents/structured_retrieval.py`, `src/agents/analysis.py`,
+  `src/agents/system.py`, `src/agents/explain_previous.py` (a lógica de
+  cada um sobrevive como corpo de ferramenta em `tools_registry.py`);
+  `SupervisorDecision`/`QueryPlan`/`ResolvedEntity`/`CompatibilityCheck` em
+  `contracts.py` (sem produtor). `src/tools/resolution.py`,
+  `src/tools/worldbank.py`, `src/tools/regions.py`, `src/tools/sandbox.py`,
+  `src/tools/qdrant.py`, `src/tools/embeddings.py`,
+  `src/agents/clarification.py`, `src/tools/llm.py`, `src/tools/prompts.py`
+  ficam inalterados — as ferramentas determinísticas em si nunca mudaram,
+  só quem as chama.
+- ADR 44 (fragmentos sem correspondência) fica sem objeto: o agente
+  simplesmente não chama uma ferramenta para um tema sem cobertura e pode
+  admitir isso diretamente em `submit_final_answer` — o mecanismo dedicado
+  que o ADR 44 desenhava deixou de ser necessário.
+
+**Testes:** `tests/fixtures/llm_agent_mock.py` (novo) — fila de `AgentTurn`s
+via `queue_tool_call`/`queue_final_answer`/`queue_clarify`, equivalente
+multi-turno do `set_response` único de `llm_mock.py`. Cobertura nova em
+`tests/unit/test_orchestrator.py` (ciclo completo: seed de mensagens,
+degradação por timeout/orçamento/sem tool_call, despacho de ferramenta,
+clarificação com "nenhuma destas" devolvida ao agente em vez de levantar
+exceção), `test_verifier.py` (verificado/corrigido/divergente/
+inverificável, `enabled=False` passthrough), `test_report.py` (lineage,
+nota de verificação, fallback degradado), `test_tools_registry.py`
+(portão anti-alucinação de `fetch_indicator_data`/`run_analysis`),
+`test_graph.py` reescrito (routing colapsou para `_needs_context_confirmation`
+só; `route_after_agent_step` mudou-se para `orchestrator.py` e é testado
+lá). Cassette discipline (ADR 25) estendida em `tests/fixtures/
+llm_cassette.py`: `llm_agent_cassette`/`agent_cassette_context()` cobre
+`llm_agent.agent_step`, chave alargada de `prompt_version + prompt` para
+`prompt_version + mensagens + fingerprint do esquema de ferramentas` —
+mudar um argumento/descrição de ferramenta invalida a cassette tal como
+editar um prompt já invalida hoje. `uv run pytest tests/unit -q` passa
+(174 testes) com a suite inteira.
+
+**Validação ao vivo ponta-a-ponta (feita depois da implementação inicial,
+2026-08-03):** grafo real (Postgres/Redis/Qdrant/World Bank API reais)
+corrido contra os DOIS fornecedores — Groq (`llama-3.3-70b-versatile`) e
+Azure Foundry (`gpt-5-mini`) — em 3 cenários (lookup simples com
+ambiguidade genuína de indicador, off_topic, derived_analysis com falha
+real de API a meio). Nenhuma das duas corridas rebentou — mas a validação
+encontrou e corrigiu 3 problemas reais que os testes unitários (LLM
+mockado) não podiam ter apanhado:
+
+1. **Groq `tool_use_failed` (400) não capturado** — o próprio MODELO gera,
+   ocasionalmente, sintaxe de function-call malformada
+   (`<function=submit_final_answer,{...}</function>` em vez de tool_calls
+   estruturado); a Groq API rejeita isto com 400 antes sequer de chegar a
+   `message.tool_calls`. Não estava no conjunto de exceções retentadas em
+   `src/tools/llm_agent.py` (só timeout/rate-limit/connection/5xx) — uma
+   corrida real rebentou com isto na 1ª tentativa. Corrigido: `_is_
+   transient_tool_use_failed` deteta este código específico do corpo do
+   erro e trata como transitório (reenviar o MESMO pedido tipicamente
+   produz sintaxe válida da vez seguinte) — um `openai.BadRequestError`
+   SEM esse código continua a propagar imediatamente, nunca re-tentado.
+   `src/agents/orchestrator.py` ganhou também uma rede de segurança mais
+   larga (`except openai.APIError`, não só `TimeoutError`) para qualquer
+   erro não-transitório que sobre desta camada nunca rebentar
+   `graph.ainvoke()` inteiro — degrada para `no_answer`/`degraded`, mesmo
+   tratamento do timeout.
+2. **Verificação só olhava para o `source_tool_call_id` citado** — a
+   MESMA corrida confirmou de novo, ao vivo, o achado já documentado no
+   docstring de `llm_agent.py` (nenhum fornecedor ecoa o tool_call_id real
+   quando pedido para citar a origem): desta vez o Groq escreveu
+   `"tool_call_id_for_fetch_indicator_data"`, um texto inventado, não um
+   id. `src/agents/verifier.py` marcava isto como `unverifiable_source_
+   count` mesmo o valor citado sendo genuíno — porque só verificava o id
+   citado, nunca procurava no resto do conjunto de `tool_call_results`.
+   Corrigido: `_matches_anywhere` procura o valor em TODOS os resultados
+   reais desta conversa antes de desistir; um id errado/inventado já não
+   penaliza sozinho um valor genuíno.
+3. **Ausência de duas guardas de robustez genéricas** — `execute_tool`
+   não tinha nenhum `try/except` à volta do despacho da ferramenta (um
+   erro inesperado, ex. argumentos malformados do LLM, rebentaria
+   `graph.ainvoke()` inteiro, ao contrário dos erros de infraestrutura já
+   tratados dentro de cada ferramenta, ADR 50) nem nenhuma deteção de
+   chamadas repetidas. Corrigido antes desta ronda de validação (não
+   motivado só por ela, mas confirmado útil nela): `execute_tool` agora
+   (a) apanha qualquer exceção do corpo da ferramenta e devolve-a como
+   conteúdo de erro em vez de propagar, e (b) mantém `state["tool_call_
+   signatures"]` (nome+argumentos -> primeiro tool_call_id) e reaproveita
+   o resultado real em vez de repetir a chamada quando o LLM pede
+   exatamente a mesma coisa duas vezes — confirmado ao vivo na corrida
+   Azure Foundry: uma falha real da API do World Bank levou o modelo a
+   tentar `fetch_indicator_data` outra vez com os mesmos argumentos,
+   `execute_tool_duplicate_call_reused` disparou e a segunda chamada
+   nunca chegou a bater na rede.
+
+Depois destas correções, as 3 perguntas em ambos os fornecedores
+terminaram com uma resposta coerente (incl. duas degradações honestas —
+timeout do LLM na Azure, falha da API do World Bank também na Azure — e
+uma clarificação de indicador genuína resolvida em ambos). Testes
+unitários novos/atualizados para os 3 achados: `tests/unit/
+test_llm_agent.py` (retry seletivo do tool_use_failed), `tests/unit/
+test_orchestrator.py` (degradação em `openai.APIError`, reaproveitamento
+de chamada duplicada, exceção inesperada apanhada), `tests/unit/
+test_verifier.py` (verificação sobrevive a um id citado errado). Suite
+completa: 182 testes, lint limpo.
+
+**Testes de integração com cassette real (feito, 2026-08-03):**
+`tests/integration/test_orchestrator_cycle.py` automatiza os 4 cenários
+do ciclo com `llm_agent_cassette` (ADR 25) — gravar as cassettes ao vivo
+encontrou mais 2 problemas reais:
+
+4. **API real do World Bank instável para `SP.POP.TOTL` + `per_page=1000`**
+   — 502 reproduzível neste momento (confirmado por `curl` direto, fora
+   do código deste projeto); o cenário "pergunta simples" foi trocado
+   para uma pergunta de composição de grupo (`fetch_region_membership`,
+   sem indicador nenhum envolvido) em vez de tentar contornar uma
+   instabilidade do lado do fornecedor externo.
+5. **`verifier.py` descartava TODO resultado de `run_analysis`** —
+   `source_is_usable` checava `"error" in source`, mas
+   `AnalysisResult.model_dump()` tem SEMPRE a chave `error` (None no
+   sucesso), ao contrário de `fetch_*`/`resolve_*` que a omitem quando
+   correm bem. Um `run_analysis` bem sucedido era classificado como
+   fonte "não usável" e nunca podia ser verificado/corrigido —
+   confirmado ao vivo no cenário de divergência forçada (`corrected_count`
+   ficava 0 mesmo com uma fonte real e válida). Corrigido: `_is_error_
+   result` decide pelo VALOR (`.get("error")`), nunca pela presença da
+   chave; teste de regressão em `tests/unit/test_verifier.py` reproduz a
+   forma exata de `AnalysisResult.model_dump()` (`error: None` explícito).
+
+Suite completa depois disto: 183 testes unitários + 4 de integração
+(cassettes em `tests/fixtures/cassettes/agent__*.json`, replay confirmado
+~4s vs. ~70s da gravação inicial), lint limpo.
+
+**Ainda por fazer, não bloqueante:** limiares provisórios
+(`MAX_TOOL_ITERATIONS=8`) — calibrar depois, mesmo tratamento que
+qualquer outro limiar deste projeto. Resolução de `region_code` continua
+sem cascata determinística própria (o agente escolhe por nome de uma
+lista, como o Supervisor já fazia).
+
+**Secções da proposta afetadas:** §5.16 (Query Planning)/§6.1 (Supervisor)/
+§6.2 deixam de descrever a implementação real — o encaminhamento por
+categoria fixa que descrevem já não existe; a proposta continua congelada
+(não editada), esta nota fica aqui como já é a convenção do ficheiro.

@@ -10,9 +10,17 @@ avaliados aqui, só reportados os tempos observados.
 
 Usa .astream_events() (mesmo mecanismo do streaming SSE de progresso por
 passo, §5.14) para cronometrar cada nó do grafo individualmente, não só
-o tempo total da pergunta — confirmado ao vivo que os nomes dos nós
-(contextualize/supervise/plan_query/confirm_context/clarify_query)
-aparecem tal e qual nos eventos on_chain_start/on_chain_end.
+o tempo total da pergunta.
+
+Reescrito depois do ADR 53 (docs/decisions.md) — o Supervisor/grafo fixo
+que este script cronometrava (contextualize/supervise/plan_query/
+clarify_query) foi substituído pelo ciclo de tool-calling (agent_step/
+execute_tool/ask_user_to_clarify/verify/report); `agent_step`/
+`execute_tool` podem correr várias vezes por pergunta (uma por iteração
+do ciclo), ao contrário dos nós antigos que corriam no máximo uma vez
+cada — os tempos por nó abaixo são por isso SOMADOS quando um nome se
+repete, não substituídos, para não perder as iterações a mais de uma
+pergunta que precisou de várias chamadas de ferramenta.
 
 Run: uv run --env-file .env python -m scripts.measure_latency
 """
@@ -29,7 +37,15 @@ from src.models.contracts import Turn
 from src.models.state import ESGQueryState
 from src.tools.checkpointer import get_checkpointer
 
-NODE_NAMES = {"contextualize", "confirm_context", "supervise", "plan_query", "clarify_query"}
+NODE_NAMES = {
+    "contextualize",
+    "confirm_context",
+    "agent_step",
+    "execute_tool",
+    "ask_user_to_clarify",
+    "verify",
+    "report",
+}
 
 CASES = [
     (
@@ -55,7 +71,7 @@ CASES = [
         None,
     ),
     (
-        "off_topic (deve ser rápido — para no Supervisor)",
+        "off_topic (deve ser rápido — sem ferramenta chamada, direto a submit_final_answer)",
         "Dá-me uma receita de lasanha.",
         None,
     ),
@@ -70,23 +86,16 @@ def _base_state(thread_id: str, question: str, history: list[Turn] | None) -> ES
         "user_sub": "latency-measurement",
         "history_window": history,
         "rewritten": None,
-        "question_type": "lookup",
-        "country_scope": "named",
-        "indicator_scope": "named",
-        "region_code": None,
-        "region_exclusion_hint": None,
-        "query_plan": None,
         "clarification": None,
         "awaiting_clarification": False,
-        "compatibility_check": None,
-        "raw_data": None,
-        "population_data": None,
-        "indicator_survey": None,
-        "analysis_result": None,
-        "context": None,
-        "reranked_context": None,
+        "messages": [],
+        "iteration_count": 0,
+        "pending_tool_call": None,
+        "tool_call_results": {},
+        "resolved_indicator_codes": [],
+        "final_answer": None,
+        "cited_values": None,
         "verification": None,
-        "guardrails_report": None,
         "answer_lineage": None,
         "fallback_level": "none",
         "prompt_versions": {},
@@ -113,7 +122,11 @@ async def _measure_once(
         if event["event"] == "on_chain_start":
             node_start[name] = time.perf_counter()
         elif event["event"] == "on_chain_end" and name in node_start:
-            node_elapsed[name] = time.perf_counter() - node_start[name]
+            # Soma, não substitui — agent_step/execute_tool podem correr
+            # várias vezes na mesma pergunta (uma por iteração do ciclo).
+            node_elapsed[name] = node_elapsed.get(name, 0.0) + (
+                time.perf_counter() - node_start[name]
+            )
 
     overall = time.perf_counter() - overall_start
 

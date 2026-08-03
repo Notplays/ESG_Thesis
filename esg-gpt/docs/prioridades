@@ -1,21 +1,74 @@
-Sem bloqueio de fase, por ordem:
+Reescrito depois do ADR 53 (substituição do Supervisor/grafo fixo por agente
+LLM-first com tool-calling nativo) — a lista anterior estava toda ancorada no
+esquema fixo que deixou de existir. Sem bloqueio de fase, por ordem:
 
-1. ADR 44 (fragmentos sem correspondência) — depois do 43 (já feito) por mexer na mesma cascata.
+1. [FEITO 2026-08-03] Validação ao vivo ponta-a-ponta do ciclo completo
+   contra Groq e Azure Foundry — ver ADR 53 (docs/decisions.md) para os 3
+   problemas reais encontrados e corrigidos (Groq tool_use_failed não
+   capturado, verificação só olhava para o source_tool_call_id citado em
+   vez do conjunto inteiro, faltavam guardas genéricas de exceção/
+   deduplicação em execute_tool). As 3 perguntas de teste terminaram
+   coerentes em ambos os fornecedores depois das correções.
 
-2. capability_gap na Análise (dentro do 46a, ponto 2) — independente, valor próprio já hoje.
+2. [FEITO 2026-08-03] Testes de integração com llm_agent_cassette
+   (tests/integration/test_orchestrator_cycle.py) para os 4 cenários do
+   plano — pergunta simples (fetch_region_membership -> submit_final_answer,
+   trocado de fetch_indicator_data: confirmado ao vivo que até "population"
+   dispara ambiguidade genuína no catálogo denso, ADR 9/34), ambígua
+   (CO2 per capita -> ask_user_to_clarify -> retoma -> submit_final_answer),
+   sem ferramenta que sirva (off_topic -> submit_final_answer direto,
+   cited_values vazio), verificação ligada a corrigir uma divergência
+   forçada (run_analysis real + citação forçada errada). Gravar as
+   cassettes ao vivo encontrou mais 2 bugs reais: (a) a API real do World
+   Bank devolve 502 reproduzível para SP.POP.TOTL com per_page=1000 neste
+   momento (instabilidade deles, indicador trocado no teste) e (b)
+   src/agents/verifier.py usava `"error" in source` em vez do VALOR —
+   AnalysisResult (run_analysis) tem sempre a chave `error` mesmo no
+   sucesso (None), por isso todo resultado de run_analysis era
+   descartado como "não usável"; nunca corrigido/verificado. Corrigido
+   (`_is_error_result`, checa `.get("error")`) + teste de regressão em
+   tests/unit/test_verifier.py. Suite completa: 183 testes unitários +
+   4 de integração, todos a passar; cassettes gravadas em
+   tests/fixtures/cassettes/agent__*.json, replay confirmado sem gastar
+   quota (~4s a 2ª corrida vs. ~70s a 1ª).
 
-3. ADR 46b (verificação de cobertura) — beneficia de vir depois do 48 (já feito, menos casos a apanhar).
+3. Calibrar limiares provisórios: MAX_TOOL_ITERATIONS=8
+   (src/agents/orchestrator.py), thresholds de confiança/cobertura herdados
+   sem alteração da cascata de resolução (SCORE_THRESHOLD/MARGIN_THRESHOLD/
+   LOW_COVERAGE_THRESHOLD em src/agents/tools_registry.py).
 
-4. ADR 51 (catálogo de mensagens mínimas ao utilizador) — por último dos sem bloqueio, para catalogar os estados reais que os itens acima produzem em vez de adivinhar à frente.
+4. ADR 51 (catálogo de mensagens mínimas ao utilizador) — ainda relevante,
+   agora aplicado aos estados terminais de src/agents/report.py
+   (degraded/verified/delivered_low_confidence/completed) em vez dos
+   fallback_level do grafo antigo.
 
 Bloqueado por fase:
 
-5. Fase 4 (Contexto RAG) — inclui agora o ADR 52 (ingestão: chunking hierárquico small-to-big + contextual retrieval), já desenhado, à espera desta fase começar.
+5. Fase 4 (Contexto RAG, src/agents/context_rag.py, ainda NotImplementedError)
+   — inclui o ADR 52 (chunking hierárquico small-to-big + contextual
+   retrieval), já desenhado. Quando implementado, precisa de um novo tool
+   (ex. search_esg_documents) registado em tools_registry.py — hoje uma
+   pergunta interpretativa não tem ferramenta nenhuma que sirva, e o agente
+   admite isso honestamente via submit_final_answer (o mesmo caminho de
+   "sem cobertura" que qualquer outro tema fora do domínio).
 
-6. Fase 5 (Verificador)
+Superseded/sem objeto depois do ADR 53, não fazer:
+- ADR 42 (orquestração multi-categoria para pedidos mistos) — o agente
+  LLM-first já lida com pedidos mistos nativamente, chamando várias
+  ferramentas em sequência; não há mais uma classificação de categoria
+  única a orquestrar.
+- ADR 44 (fragmentos sem correspondência) — o agente simplesmente não chama
+  ferramenta nenhuma para um tema sem cobertura e admite isso na resposta
+  final; sem mecanismo dedicado a construir.
+- ADR 46a (agente de fallback autónomo) — "nenhuma ferramenta serve" deixou
+  de ser um estado especial a detetar; é só o caminho normal quando o LLM
+  não tem motivo para chamar nada.
+- ADR 46b (verificação de cobertura "ferramenta certa, resposta errada") —
+  parcialmente reaberto: pode voltar a fazer sentido como um cross-check
+  entre a pergunta original e o conjunto de ferramentas chamadas antes de
+  submit_final_answer, mas isso é agora um desenho novo sobre a arquitetura
+  atual, não a implementação do ADR 46b como estava escrita.
 
-7. ADR 42 (orquestração multi-categoria) — mais simples dos dois bloqueados.
-
-8. ADR 46a (agente de fallback) — depende do 44 + capability_gap + Fase 5, vem depois do 42
-
-Já feito esta sessão: ADR 43 (cascata de resolução), ADR 48 (fronteira lookup/derived + year_range), ADR 50 (falhas de infraestrutura), fix das guardas ADR 28/36 (supervisor.py, não graph.py).
+Já feito: ADR 53 (rearquitetura completa — ver docs/decisions.md), ADR 43,
+ADR 48, ADR 50, fix das guardas ADR 28/36 (todos anteriores ao ADR 53, a
+lógica sobrevive portada em tools_registry.py onde aplicável).

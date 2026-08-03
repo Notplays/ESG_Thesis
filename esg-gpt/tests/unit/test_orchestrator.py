@@ -1,0 +1,349 @@
+"""Unit tests for src/agents/orchestrator.py — the tool-calling cycle nodes
+that replaced the fixed Supervisor/graph routing (see the ADR superseding
+ADR 38, docs/decisions.md).
+
+Uses tests/fixtures/llm_agent_mock.py (mock_agent_llm) to queue a sequence
+of AgentTurns — the tool-calling equivalent of tests/fixtures/llm_mock.py,
+since here the agent under test may call the LLM once PER loop iteration,
+not just once.
+"""
+
+import json
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import httpx
+import openai
+import pytest
+
+from src.agents import clarification, orchestrator
+from src.agents.clarification import NONE_OF_THESE_VALUE
+from src.models.contracts import RewrittenQuestion
+from src.tools.prompts import LoadedPrompt
+
+
+class _FakeSessionCM:
+    def __init__(self, session):
+        self._session = session
+
+    async def __aenter__(self):
+        return self._session
+
+    async def __aexit__(self, *args):
+        pass
+
+
+def _patched_session_factory(module, session):
+    return patch.object(module, "get_session_factory", return_value=lambda: _FakeSessionCM(session))
+
+
+def _base_state(
+    question: str = "What was Portugal's CO2 emissions per capita in 2021?", **overrides
+) -> dict:
+    state = {
+        "raw_message": question,
+        "thread_id": "thread-1",
+        "trace_id": "trace-1",
+        "user_sub": "user-1",
+        "history_window": None,
+        "rewritten": RewrittenQuestion(
+            standalone_question=question,
+            used_history=False,
+            confidence=1.0,
+            interpretation_note=None,
+        ),
+        "clarification": None,
+        "awaiting_clarification": False,
+        "messages": [],
+        "iteration_count": 0,
+        "pending_tool_call": None,
+        "tool_call_results": {},
+        "tool_call_signatures": {},
+        "resolved_indicator_codes": [],
+        "final_answer": None,
+        "cited_values": None,
+        "verification": None,
+        "answer_lineage": None,
+        "fallback_level": "none",
+        "prompt_versions": {},
+        "token_usage": {},
+        "status": "pending",
+    }
+    state.update(overrides)
+    return state
+
+
+def _seeded_state(**overrides) -> dict:
+    return _base_state(
+        messages=[{"role": "system", "content": "seeded"}],
+        prompt_versions={"orchestrator_system": "orchestrator_system:1.0.0"},
+        **overrides,
+    )
+
+
+def _loaded_prompt() -> LoadedPrompt:
+    return LoadedPrompt(name="orchestrator_system", version="1.0.0", template="Q: {question}")
+
+
+# --- agent_step -------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_agent_step_seeds_system_message_on_first_call(mock_agent_llm):
+    mock_agent_llm.queue_tool_call(
+        "fetch_indicator_data",
+        {"indicator_code": "EN.ATM.CO2E.PC", "country_codes": ["PRT"]},
+        call_id="call_1",
+    )
+    with patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_loaded_prompt())):
+        result = await orchestrator.agent_step(_base_state())
+
+    assert result["messages"][0]["role"] == "system"
+    assert result["prompt_versions"]["orchestrator_system"] == "orchestrator_system:1.0.0"
+    assert result["pending_tool_call"] == {
+        "id": "call_1",
+        "name": "fetch_indicator_data",
+        "arguments": {"indicator_code": "EN.ATM.CO2E.PC", "country_codes": ["PRT"]},
+    }
+    assert result["iteration_count"] == 1
+    assert result["messages"][-1]["role"] == "assistant"
+    assert result["messages"][-1]["tool_calls"][0]["id"] == "call_1"
+
+
+@pytest.mark.asyncio
+async def test_agent_step_submit_final_answer_clears_pending_and_sets_final(mock_agent_llm):
+    mock_agent_llm.queue_final_answer(
+        "No tool here covers this.", cited_values=[], call_id="call_final"
+    )
+    result = await orchestrator.agent_step(_seeded_state())
+
+    assert result["pending_tool_call"] is None
+    assert result["final_answer"] == "No tool here covers this."
+    assert result["cited_values"] == []
+
+
+@pytest.mark.asyncio
+async def test_agent_step_degrades_on_llm_timeout(mock_agent_llm):
+    mock_agent_llm.side_effect = TimeoutError("unreachable")
+    session = MagicMock()
+
+    with _patched_session_factory(orchestrator, session):
+        result = await orchestrator.agent_step(_seeded_state())
+
+    assert result["final_answer"] is None
+    assert result["cited_values"] == []
+    assert result["fallback_level"] == "no_answer"
+    assert result["status"] == "degraded"
+    session.add.assert_called_once()
+    assert session.add.call_args[0][0].event_type == "llm_timeout"
+
+
+@pytest.mark.asyncio
+async def test_agent_step_degrades_when_budget_exceeded(mock_agent_llm):
+    session = MagicMock()
+    state = _seeded_state(iteration_count=orchestrator.MAX_TOOL_ITERATIONS)
+
+    with _patched_session_factory(orchestrator, session):
+        result = await orchestrator.agent_step(state)
+
+    assert result["status"] == "degraded"
+    assert result["fallback_level"] == "no_answer"
+    mock_agent_llm.assert_not_awaited()
+    assert session.add.call_args[0][0].event_type == "cost_budget_exceeded"
+
+
+@pytest.mark.asyncio
+async def test_agent_step_degrades_on_non_transient_api_error(mock_agent_llm):
+    """Achado ao vivo (validação end-to-end pós-ADR 53): llm_agent.py já
+    re-tenta o caso transitório conhecido (Groq tool_use_failed); um
+    openai.APIError que sobra daí (não-transitório) nunca deve rebentar
+    graph.ainvoke() inteiro — mesma degradação do TimeoutError."""
+    request = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
+    response = httpx.Response(400, request=request, json={"error": {"code": "invalid_schema"}})
+    error = openai.BadRequestError("boom", response=response, body={"code": "invalid_schema"})
+    mock_agent_llm.side_effect = error
+    session = MagicMock()
+
+    with _patched_session_factory(orchestrator, session):
+        result = await orchestrator.agent_step(_seeded_state())
+
+    assert result["status"] == "degraded"
+    assert result["fallback_level"] == "no_answer"
+    assert session.add.call_args[0][0].event_type == "llm_timeout"
+
+
+@pytest.mark.asyncio
+async def test_agent_step_degrades_when_no_tool_call_returned(mock_agent_llm):
+    mock_agent_llm.queue_no_tool_call()
+    result = await orchestrator.agent_step(_seeded_state())
+
+    assert result["status"] == "degraded"
+    assert result["pending_tool_call"] is None
+    assert result["fallback_level"] == "no_answer"
+
+
+# --- execute_tool -------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_dispatches_and_records_result():
+    state = _seeded_state(
+        pending_tool_call={"id": "call_1", "name": "list_regions", "arguments": {}}
+    )
+    fake_regions = [("EU", "European Union", "União Europeia")]
+
+    with patch("src.agents.tools_registry.regions.available_regions", return_value=fake_regions):
+        result = await orchestrator.execute_tool(state)
+
+    assert result["pending_tool_call"] is None
+    assert result["tool_call_results"]["call_1"]["regions"][0]["code"] == "EU"
+    assert result["messages"][-1]["role"] == "tool"
+    assert result["messages"][-1]["tool_call_id"] == "call_1"
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_merges_tool_state_updates():
+    state = _seeded_state(
+        pending_tool_call={
+            "id": "call_1",
+            "name": "fetch_indicator_data",
+            "arguments": {
+                "indicator_code": "SP.POP.TOTL",
+                "country_codes": ["PRT"],
+            },
+        },
+        resolved_indicator_codes=[],
+    )
+
+    async def _fake_tool(arguments, tool_state):
+        from src.agents.tools_registry import ToolResult
+
+        return ToolResult(content={"error": "unresolved_indicator_code"}, state_updates={})
+
+    patched_dispatch = {"fetch_indicator_data": _fake_tool}
+    with patch.dict("src.agents.tools_registry.TOOL_DISPATCH", patched_dispatch):
+        result = await orchestrator.execute_tool(state)
+
+    assert result["tool_call_results"]["call_1"]["error"] == "unresolved_indicator_code"
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_reuses_cached_result_for_exact_duplicate_call():
+    """Same tool + same arguments already answered once this conversation
+    -> reused from tool_call_results, never re-executed (no repeated
+    network/DB call, and the agent gets an explicit signal it repeated
+    itself)."""
+    arguments = {"region_code": "EU"}
+    pending = {"id": "call_2", "name": "fetch_region_membership", "arguments": arguments}
+    state = _seeded_state(
+        pending_tool_call=pending,
+        tool_call_results={"call_1": {"region_code": "EU", "members": {"PRT": "Portugal"}}},
+        tool_call_signatures={
+            orchestrator._tool_call_signature("fetch_region_membership", arguments): "call_1"
+        },
+    )
+
+    async def _should_never_be_called(arguments, tool_state):
+        raise AssertionError("duplicate call must not re-invoke the tool")
+
+    patched_dispatch = {"fetch_region_membership": _should_never_be_called}
+    with patch.dict("src.agents.tools_registry.TOOL_DISPATCH", patched_dispatch):
+        result = await orchestrator.execute_tool(state)
+
+    assert result["tool_call_results"]["call_2"]["members"]["PRT"] == "Portugal"
+    assert result["tool_call_results"]["call_2"]["note"] == "duplicate_call_reused"
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_catches_unexpected_exception_without_crashing():
+    state = _seeded_state(
+        pending_tool_call={"id": "call_1", "name": "fetch_region_membership", "arguments": {}}
+    )
+
+    async def _broken_tool(arguments, tool_state):
+        raise KeyError("region_code")
+
+    patched_dispatch = {"fetch_region_membership": _broken_tool}
+    session = MagicMock()
+    with (
+        patch.dict("src.agents.tools_registry.TOOL_DISPATCH", patched_dispatch),
+        _patched_session_factory(orchestrator, session),
+    ):
+        result = await orchestrator.execute_tool(state)
+
+    assert result["pending_tool_call"] is None
+    assert result["tool_call_results"]["call_1"]["error"] == "tool_execution_error"
+    assert result["messages"][-1]["role"] == "tool"
+
+
+# --- routing -------------------------------------------------------
+
+
+def test_route_after_agent_step_execute_tool():
+    pending = {"id": "1", "name": "fetch_indicator_data", "arguments": {}}
+    state = _base_state(pending_tool_call=pending)
+    assert orchestrator.route_after_agent_step(state) == "execute_tool"
+
+
+def test_route_after_agent_step_ask_user_to_clarify():
+    pending = {"id": "1", "name": "ask_user_to_clarify", "arguments": {}}
+    state = _base_state(pending_tool_call=pending)
+    assert orchestrator.route_after_agent_step(state) == "ask_user_to_clarify"
+
+
+def test_route_after_agent_step_verify_when_no_pending():
+    assert orchestrator.route_after_agent_step(_base_state(pending_tool_call=None)) == "verify"
+
+
+# --- ask_user_to_clarify -------------------------------------------------------
+
+
+def _clarify_state() -> dict:
+    return _seeded_state(
+        pending_tool_call={
+            "id": "call_1",
+            "name": "ask_user_to_clarify",
+            "arguments": {
+                "clarification_type": "indicator_ambiguous",
+                "options": [{"value": "EN.ATM.CO2E.PC", "label": "CO2 per capita"}],
+            },
+        }
+    )
+
+
+@pytest.mark.asyncio
+async def test_ask_user_to_clarify_resumes_with_chosen_value():
+    session = MagicMock()
+    with (
+        _patched_session_factory(clarification, session),
+        patch("src.agents.orchestrator.interrupt", return_value="EN.ATM.CO2E.PC"),
+    ):
+        result = await orchestrator.ask_user_to_clarify(_clarify_state())
+
+    assert result["pending_tool_call"] is None
+    assert result["awaiting_clarification"] is False
+    content = json.loads(result["messages"][-1]["content"])
+    assert content == {"chosen_value": "EN.ATM.CO2E.PC"}
+
+
+@pytest.mark.asyncio
+async def test_ask_user_to_clarify_declined_reports_back_without_raising():
+    session = MagicMock()
+    with (
+        _patched_session_factory(clarification, session),
+        patch("src.agents.orchestrator.interrupt", return_value=NONE_OF_THESE_VALUE),
+    ):
+        result = await orchestrator.ask_user_to_clarify(_clarify_state())
+
+    content = json.loads(result["messages"][-1]["content"])
+    assert content["declined"] is True
+
+
+@pytest.mark.asyncio
+async def test_ask_user_to_clarify_rejects_value_outside_offered_set():
+    session = MagicMock()
+    with (
+        _patched_session_factory(clarification, session),
+        patch("src.agents.orchestrator.interrupt", return_value="NOT_OFFERED"),
+        pytest.raises(ValueError, match="not among offered options"),
+    ):
+        await orchestrator.ask_user_to_clarify(_clarify_state())

@@ -26,25 +26,21 @@ from src.tools.prompts import create_prompt_version
 PROMPTS_DIR = Path(__file__).resolve().parent.parent / "src" / "agents" / "prompts"
 
 # (name em prompt_versions.name, version, ficheiro em src/agents/prompts/)
+#
+# ADR 53 (docs/decisions.md): supervisor_classify (12 versões, 1.0.0-1.8.0)
+# removido daqui e do disco — supervisor.py, o único consumidor, foi
+# apagado quando o encaminhamento fixo deu lugar ao agente LLM-first de
+# tool-calling. Uma base de dados já semeada antes desta mudança mantém as
+# linhas antigas na tabela (audit trail, nunca apagadas por este script) —
+# só deixam de ser recriadas por um `main()` novo/re-seed.
 PROMPT_REGISTRY = [
     ("contextualizer_rewrite", "1.0.0", "contextualizer_rewrite_v1.0.0.md"),
-    ("supervisor_classify", "1.0.0", "supervisor_classify_v1.0.0.md"),
-    ("supervisor_classify", "1.1.0", "supervisor_classify_v1.1.0.md"),
-    ("supervisor_classify", "1.2.0", "supervisor_classify_v1.2.0.md"),
-    ("supervisor_classify", "1.3.0", "supervisor_classify_v1.3.0.md"),
-    ("supervisor_classify", "1.3.1", "supervisor_classify_v1.3.1.md"),
-    ("supervisor_classify", "1.4.0", "supervisor_classify_v1.4.0.md"),
-    ("supervisor_classify", "1.5.0", "supervisor_classify_v1.5.0.md"),
-    ("supervisor_classify", "1.5.1", "supervisor_classify_v1.5.1.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),
-    ("supervisor_classify", "1.6.0", "supervisor_classify_v1.6.0.md"),
-    ("supervisor_classify", "1.6.1", "supervisor_classify_v1.6.1.md"),
-    ("supervisor_classify", "1.7.0", "supervisor_classify_v1.7.0.md"),
-    ("supervisor_classify", "1.8.0", "supervisor_classify_v1.8.0.md"),
     ("system_answer", "1.0.0", "system_answer_v1.0.0.md"),
     ("explain_previous_answer", "1.0.0", "explain_previous_answer_v1.0.0.md"),
+    ("orchestrator_system", "1.0.0", "orchestrator_system_v1.0.0.md"),
 ]
 
 

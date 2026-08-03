@@ -1,0 +1,234 @@
+"""Unit tests for src/agents/verifier.py — the reformulated H1 mechanism
+(VERIFY_NUMBERS_ENABLED) for the LLM-first tool-calling architecture (see
+the ADR superseding ADR 38, docs/decisions.md).
+
+`_verify_enabled` is a module-level cache (same pattern as
+src/tools/llm.py's `_client`/`_model` for LLM_PROVIDER) — tests set it
+directly instead of going through env vars + import order, same rationale
+as any other lazy-singleton cache in this codebase.
+"""
+
+import pytest
+
+from src.agents import verifier
+from src.models.state import ESGQueryState
+
+
+@pytest.fixture(autouse=True)
+def _reset_verify_cache():
+    verifier._verify_enabled = None
+    yield
+    verifier._verify_enabled = None
+
+
+def _base_state(**overrides) -> ESGQueryState:
+    state = {
+        "trace_id": "trace-1",
+        "final_answer": "Portugal's CO2 emissions per capita were 4.2 in 2021.",
+        "cited_values": [],
+        "tool_call_results": {},
+    }
+    state.update(overrides)
+    return state
+
+
+@pytest.mark.asyncio
+async def test_final_answer_none_returns_empty_report():
+    verifier._verify_enabled = True
+    cited_values = [{"value": 1.0, "source_tool_call_id": "x"}]
+    state = _base_state(final_answer=None, cited_values=cited_values)
+
+    result = await verifier.run(state)
+
+    report = result["verification"]
+    assert report.checked_count == 0
+    assert report.enabled is True
+
+
+@pytest.mark.asyncio
+async def test_no_cited_values_returns_empty_report():
+    verifier._verify_enabled = True
+    result = await verifier.run(_base_state(cited_values=[]))
+
+    assert result["verification"].checked_count == 0
+
+
+@pytest.mark.asyncio
+async def test_disabled_skips_checking_entirely(monkeypatch):
+    monkeypatch.delenv("VERIFY_NUMBERS_ENABLED", raising=False)
+    verifier._verify_enabled = False
+    cited = [{"value": 999.0, "source_tool_call_id": "call_1"}]  # would fail a real check
+    state = _base_state(cited_values=cited, tool_call_results={"call_1": {"output": 4.2}})
+
+    result = await verifier.run(state)
+
+    report = result["verification"]
+    assert report.enabled is False
+    assert report.checked_count == 1
+    assert report.verified_count == 0
+    assert result["cited_values"] == cited  # untouched
+
+
+@pytest.mark.asyncio
+async def test_verified_when_claimed_value_matches_real_number():
+    verifier._verify_enabled = True
+    state = _base_state(
+        cited_values=[{"value": 4.2, "source_tool_call_id": "call_1"}],
+        tool_call_results={"call_1": {"output": 4.2}},
+    )
+
+    result = await verifier.run(state)
+
+    report = result["verification"]
+    assert report.verified_count == 1
+    assert report.corrected_count == 0
+    assert result["cited_values"][0]["verified"] is True
+
+
+@pytest.mark.asyncio
+async def test_corrects_when_primary_value_available_and_claim_diverges():
+    verifier._verify_enabled = True
+    state = _base_state(
+        cited_values=[{"value": 999.0, "source_tool_call_id": "call_1"}],
+        tool_call_results={"call_1": {"output": 4.2}},
+    )
+
+    result = await verifier.run(state)
+
+    report = result["verification"]
+    assert report.corrected_count == 1
+    expected_correction = {"source_tool_call_id": "call_1", "claimed": 999.0, "actual": 4.2}
+    assert report.corrections == [expected_correction]
+    assert result["cited_values"][0]["value"] == 4.2
+    assert result["cited_values"][0]["verified"] is True
+
+
+@pytest.mark.asyncio
+async def test_corrects_when_source_has_explicit_null_error_key():
+    """Achado ao vivo (integração pós-ADR 53): AnalysisResult.model_dump()
+    (run_analysis) tem SEMPRE a chave "error", mesmo no sucesso (valor
+    None) — ao contrário dos fetch_*/resolve_*, que a omitem inteiramente
+    quando correm bem. `"error" in source` classificava isto como fonte
+    não-usável mesmo bem sucedida; tem de ser o VALOR (`.get("error")`)
+    que decide, nunca a presença da chave."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        cited_values=[{"value": 999.0, "source_tool_call_id": "call_1"}],
+        tool_call_results={
+            "call_1": {
+                "code": "result = 4.2",
+                "output": 4.2,
+                "stdout": "",
+                "error": None,
+                "method_description": "",
+                "formula": "",
+                "formula_with_values": "",
+            }
+        },
+    )
+
+    result = await verifier.run(state)
+
+    report = result["verification"]
+    assert report.corrected_count == 1
+    assert result["cited_values"][0]["value"] == 4.2
+
+
+@pytest.mark.asyncio
+async def test_corrects_from_single_non_null_bundle_value():
+    verifier._verify_enabled = True
+    bundle = {
+        "indicator_code": "EN.ATM.CO2E.PC",
+        "country_code": "PRT",
+        "values": {"2020": None, "2021": 4.2},
+    }
+    state = _base_state(
+        cited_values=[{"value": 5.0, "source_tool_call_id": "call_1"}],
+        tool_call_results={"call_1": {"bundles": [bundle]}},
+    )
+
+    result = await verifier.run(state)
+
+    assert result["verification"].corrected_count == 1
+    assert result["cited_values"][0]["value"] == 4.2
+
+
+@pytest.mark.asyncio
+async def test_marks_divergent_when_no_primary_value_and_no_match():
+    verifier._verify_enabled = True
+    # Full multi-year series — no single unambiguous "primary" value to
+    # correct to, even though 999.0 clearly does not appear in it.
+    bundle = {
+        "indicator_code": "EN.ATM.CO2E.PC",
+        "country_code": "PRT",
+        "values": {"2019": 4.0, "2020": 4.1, "2021": 4.2},
+    }
+    state = _base_state(
+        cited_values=[{"value": 999.0, "source_tool_call_id": "call_1"}],
+        tool_call_results={"call_1": {"bundles": [bundle]}},
+    )
+
+    result = await verifier.run(state)
+
+    report = result["verification"]
+    assert report.divergent_count == 1
+    assert report.corrected_count == 0
+    assert result["cited_values"][0]["value"] == 999.0  # left as the agent wrote it
+    assert result["cited_values"][0]["verified"] is False
+
+
+@pytest.mark.asyncio
+async def test_verified_when_id_is_fabricated_but_value_matches_elsewhere_in_pool():
+    """Achado ao vivo (validação end-to-end pós-ADR 53): Groq citou
+    "tool_call_id_for_fetch_indicator_data" — um id inventado, não um id
+    real — mas o valor citado era genuíno. Um id errado nunca deve, por si
+    só, marcar um valor real como não verificado."""
+    verifier._verify_enabled = True
+    fake_id = "tool_call_id_for_fetch_indicator_data"
+    state = _base_state(
+        cited_values=[{"value": 3.76014625214405, "source_tool_call_id": fake_id}],
+        tool_call_results={
+            "call_abc123": {
+                "bundles": [
+                    {
+                        "indicator_code": "EN.GHG.CO2.PC.CE.AR5",
+                        "country_code": "PRT",
+                        "values": {"2021": 3.76014625214405},
+                    }
+                ]
+            }
+        },
+    )
+
+    result = await verifier.run(state)
+
+    report = result["verification"]
+    assert report.verified_count == 1
+    assert report.unverifiable_source_count == 0
+    assert result["cited_values"][0]["verified"] is True
+    assert result["cited_values"][0]["value"] == 3.76014625214405
+
+
+@pytest.mark.asyncio
+async def test_marks_unverifiable_when_source_tool_call_id_unknown():
+    verifier._verify_enabled = True
+    state = _base_state(cited_values=[{"value": 4.2, "source_tool_call_id": "does-not-exist"}])
+
+    result = await verifier.run(state)
+
+    report = result["verification"]
+    assert report.unverifiable_source_count == 1
+    assert result["cited_values"][0]["verified"] is False
+
+
+@pytest.mark.asyncio
+async def test_marks_unverifiable_when_source_is_an_error_result():
+    verifier._verify_enabled = True
+    state = _base_state(
+        cited_values=[{"value": 4.2, "source_tool_call_id": "call_1"}],
+        tool_call_results={"call_1": {"error": "api_timeout"}},
+    )
+
+    result = await verifier.run(state)
+
+    assert result["verification"].unverifiable_source_count == 1

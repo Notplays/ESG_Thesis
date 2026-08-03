@@ -14,7 +14,7 @@ fields without the agent code that actually shapes them.
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field
 
 
 class Turn(BaseModel):
@@ -79,158 +79,6 @@ class ClarificationRequest(BaseModel):
     # bloqueadas" (CLAUDE.md), aplicado aqui à resolução de indicador em
     # vez de à fundamentação do RAG.
     low_confidence: bool = False
-
-
-class ResolvedEntity(BaseModel):
-    """Um indicador ou país resolvido pela cascata híbrida, com a
-    proveniência da própria resolução (ADR 12, docs/decisions.md —
-    mudança de âmbito para suportar múltiplas entidades por pergunta,
-    ex. "CO2 do Brasil e da Índia"). Cada entidade tem a sua própria
-    linhagem porque, numa comparação, uma pode ter resolvido por exact e
-    outra por semântico/clarificação — não faz sentido um score/margin
-    únicos para o QueryPlan inteiro."""
-
-    code: str
-    resolution_method: Literal["exact", "fuzzy", "semantic"]
-    score: float = Field(ge=0.0, le=1.0)
-    margin: float
-
-
-class QueryPlan(BaseModel):
-    """Output of the hybrid resolution cascade. §5.16, §6.2. Listas, não
-    campos singulares — ADR 12: uma pergunta pode legitimamente referir
-    mais do que um indicador e/ou país (comparação entre entidades), não
-    só múltiplos anos de uma mesma entidade (isso já era coberto por
-    RawDataBundle.values ser um dict por ano). thresholds (0.85/0.10 ou
-    0.5/0.10 para semântico) são provisórios per proposta — enforced pelo
-    agente de resolução, não validados aqui.
-
-    ADR 24 (docs/decisions.md): country_scope estende ADR 12 para o outro
-    sentido — nem sempre há país(es) NOMEADO(S) (ex. "qual o país com
-    maior X", "média da UE exceto Espanha"). countries fica vazio quando
-    country_scope != "named"; region_code referencia scripts/regions.json
-    (ADR 20), region_exclusions são ResolvedEntity porque passam pela
-    MESMA cascata de país já existente, não texto cru.
-
-    ADR 28 (docs/decisions.md): indicator_scope implementa a direção
-    inversa do ADR 18 ponto 2b — "quantos indicadores há para Portugal".
-    "all" não tem equivalente a "region" (não há agrupamento de
-    indicadores). A combinação indicator_scope="all" com country_scope!=
-    "named" (ADR 18 decisão 1: "dá-me tudo sobre todos", sem resposta
-    razoável) nunca chega a este validador — é travada mais cedo, no
-    routing do grafo (graph.py, _route_after_supervisor), antes de
-    Query Planning sequer correr; o validador continua a rejeitá-la aqui
-    como defesa em profundidade.
-
-    ADR 36 (docs/decisions.md): indicator_scope="none" é uma pergunta
-    sobre a COMPOSIÇÃO de um grupo em si ("que países há na UE"), nunca
-    sobre um indicador — só faz sentido com country_scope="region" (um
-    país sozinho ou "todos os países" não têm "membros" para listar).
-    QueryPlan continua a existir para esta pergunta (region_code é
-    literalmente o dado que falta resolver), mas Structured Retrieval
-    produz um RegionMembershipBundle em vez de qualquer RawDataBundle/
-    PopulationDataBundle/IndicatorSurveyBundle."""
-
-    indicators: list[ResolvedEntity] = Field(default_factory=list)
-    countries: list[ResolvedEntity] = Field(default_factory=list)
-    country_scope: Literal["named", "all", "region"] = "named"
-    indicator_scope: Literal["named", "all", "none"] = "named"
-    region_code: str | None = None
-    region_exclusions: list[ResolvedEntity] = Field(default_factory=list)
-    # ADR 45 (docs/decisions.md): UM ano específico nomeado na pergunta
-    # ("CO2 emissions in 2021"). Antes deste campo, nenhum ano pedido era
-    # verificado contra os dados devolvidos — Structured Retrieval
-    # substituía silenciosamente por outro ano real quando o pedido não
-    # existia (confirmado ao vivo, "taxa de pobreza em 2030" devolvia 2021).
-    year: int | None = None
-    # ADR 48 (docs/decisions.md): um INTERVALO explícito de anos ("entre
-    # 2010 e 2021"), mutuamente exclusivo com `year` — o Supervisor extrai
-    # um OU outro, nunca os dois (validado abaixo). Dois inteiros em vez de
-    # `tuple[int, int]` — mais simples de validar e de gerar via saída
-    # estruturada do LLM. Aberto ("desde 2000", sem fim explícito) NÃO
-    # preenche isto — fica null, mesmo comportamento de antes (série
-    # completa, sem verificação de intervalo).
-    year_range_start: int | None = None
-    year_range_end: int | None = None
-
-    @model_validator(mode="after")
-    def _scope_consistent(self) -> "QueryPlan":
-        if self.country_scope == "named" and not self.countries:
-            raise ValueError("country_scope='named' requires at least one resolved country")
-        if self.country_scope != "named" and self.countries:
-            raise ValueError(f"country_scope={self.country_scope!r} must not set countries")
-        if self.country_scope == "region" and not self.region_code:
-            raise ValueError("country_scope='region' requires region_code")
-        if self.country_scope != "region" and (self.region_code or self.region_exclusions):
-            raise ValueError("region_code/region_exclusions only apply to country_scope='region'")
-        if self.indicator_scope == "named" and not self.indicators:
-            raise ValueError("indicator_scope='named' requires at least one resolved indicator")
-        if self.indicator_scope != "named" and self.indicators:
-            raise ValueError(f"indicator_scope={self.indicator_scope!r} must not set indicators")
-        if self.indicator_scope == "all" and self.country_scope != "named":
-            raise ValueError("indicator_scope='all' requires country_scope='named' (ADR 28)")
-        if self.indicator_scope == "none" and self.country_scope != "region":
-            raise ValueError("indicator_scope='none' requires country_scope='region' (ADR 36)")
-        if (self.year_range_start is None) != (self.year_range_end is None):
-            raise ValueError("year_range_start/year_range_end must both be set or both null")
-        if self.year_range_start is not None and self.year_range_start > self.year_range_end:
-            raise ValueError("year_range_start must not be after year_range_end")
-        if self.year is not None and self.year_range_start is not None:
-            raise ValueError("year and year_range are mutually exclusive")
-        return self
-
-
-class CompatibilityCheck(BaseModel):
-    """Indicator/country applicability check. §5.16 (Fase 2 scan Tipo A).
-
-    ADR 6 (docs/decisions.md): piloted 3 of the geographically-riskiest
-    indicators, found no real incompatibility case that isn't already
-    covered by coverage_ratio=0 — no rule set behind this model yet, it's
-    wired for the future but callers should expect compatible=True unless
-    that decision gets reopened."""
-
-    compatible: bool
-    reason: str | None = None
-
-
-class SupervisorDecision(BaseModel):
-    """Classificação do Supervisor — despacha o tipo de pergunta. §6.1."""
-
-    # ADR 16 (docs/decisions.md): o docstring de uma classe Pydantic é
-    # serializado no JSON schema injetado no prompt em CADA chamada
-    # (src/tools/llm.py) — um docstring longo é tokens pagos sempre, não
-    # só documentação. "off_topic" é uma extensão sobre a proposta
-    # original (só previa lookup/derived_analysis/interpretive) — ver ADR
-    # 11/12/14 para o porquê e o que falta construir a jusante; não
-    # repetido aqui para não voltar a inflar o schema. country_scope/
-    # region_code/region_exclusion_hint são a extensão do ADR 24 (âmbito
-    # populacional, ADR 18/20) — region_exclusion_hint é o texto CRU de
-    # uma exclusão mencionada (ex. "Espanha"), resolvido depois pela MESMA
-    # cascata de país do Query Planning, não aqui. indicator_scope é a
-    # extensão do ADR 28 (direção inversa, ADR 18 ponto 2b); "none" é a
-    # extensão do ADR 36 (pergunta sobre a composição de um grupo em si,
-    # "que países há na UE" — nunca sobre um indicador). "system" e
-    # "explain_previous" são a extensão do ADR 41: small talk/perguntas
-    # sobre o próprio sistema, e pedidos de proveniência de uma resposta
-    # já dada (fórmula, fonte) — nunca "explica melhor"/aprofunda uma
-    # afirmação interpretativa, isso continua "interpretive" (a resposta
-    # original é um resumo do corpus, quase sempre há mais para dizer;
-    # "explain_previous" só serve perguntas com resposta ÚNICA e já
-    # completa em state, nunca gera substância nova).
-    question_type: Literal[
-        "lookup", "derived_analysis", "interpretive", "off_topic", "system", "explain_previous"
-    ]
-    country_scope: Literal["named", "all", "region"] = "named"
-    indicator_scope: Literal["named", "all", "none"] = "named"
-    region_code: str | None = None
-    region_exclusion_hint: str | None = None
-    # ADR 45 — um ÚNICO ano nomeado na pergunta (ver QueryPlan.year).
-    year: int | None = None
-    # ADR 48 — intervalo explícito de anos, mutuamente exclusivo com
-    # `year` (ver QueryPlan.year_range_start/_end para a semântica completa).
-    year_range_start: int | None = None
-    year_range_end: int | None = None
-    reason: str
 
 
 class SystemAnswer(BaseModel):
@@ -404,9 +252,20 @@ class RankedChunk(BaseModel):
 
 
 class VerificationReport(BaseModel):
-    """Numeric + grounding verification. §5.2, §6.6."""
+    """Numeric verification (src/agents/verifier.py) — reformulado para a
+    arquitetura LLM-first de tool-calling. `enabled` é o valor lido de
+    VERIFY_NUMBERS_ENABLED (a variável de H1); quando False, nada é
+    conferido (reproduz a condição 2 do ADR 38 original, confiar
+    cegamente). Grounding (RAG) fica de fora — Fase 4/context_rag.py ainda
+    não está implementado, nada a verificar ainda por esse lado."""
 
-    # TODO: numeric_report, grounding_report (skipped/no_corpus_coverage aware)
+    enabled: bool
+    checked_count: int
+    verified_count: int
+    corrected_count: int
+    divergent_count: int
+    unverifiable_source_count: int
+    corrections: list[dict] = Field(default_factory=list)
 
 
 class GuardrailsReport(BaseModel):
@@ -416,6 +275,15 @@ class GuardrailsReport(BaseModel):
 
 
 class LineageEntry(BaseModel):
-    """Per-number lineage. §5.8."""
+    """Per-number lineage — one entry per item in cited_values after
+    verifier.py has run (src/agents/report.py builds these). §5.8.
 
-    # TODO: value, indicator_code, country_code, year, api_call_timestamp, cache_hit
+    value/source_tool_call_id são o que o próprio agente citou (já
+    corrigido por verifier.py se preciso); tool_name identifica que
+    ferramenta produziu source_tool_call_id, para a resposta poder dizer
+    "segundo fetch_indicator_data" em vez de citar um ID opaco."""
+
+    value: float
+    source_tool_call_id: str
+    tool_name: str | None = None
+    verified: bool
