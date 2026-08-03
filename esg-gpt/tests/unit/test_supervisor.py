@@ -192,6 +192,80 @@ async def test_run_propagates_indicator_scope_none(mock_llm):
 
 
 @pytest.mark.asyncio
+async def test_run_flags_no_answer_for_indicator_scope_all_without_named_country(mock_llm):
+    """Fix às guardas do ADR 28/36: `_route_after_supervisor` (graph.py)
+    já reconhece indicator_scope="all"+country_scope!="named" como sem
+    resposta razoável e termina em END, mas routing não muda estado —
+    sem isto, fallback_level ficava em "none" e o utilizador via silêncio
+    total (confirmado ao vivo, "Rank all countries by ESG performance")."""
+    decision = SupervisorDecision(
+        question_type="lookup",
+        indicator_scope="all",
+        country_scope="all",
+        reason="Pede o catálogo inteiro para todos os países.",
+    )
+    mock_llm.set_response(decision)
+    with patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_loaded_prompt())):
+        result = await supervisor.run(_base_state("Rank all countries by ESG performance."))
+
+    assert result["fallback_level"] == "no_answer"
+
+
+@pytest.mark.asyncio
+async def test_run_flags_no_answer_for_indicator_scope_none_without_region(mock_llm):
+    """ADR 36 — indicator_scope="none" só faz sentido com country_scope=
+    "region"; qualquer outra combinação é o mesmo tipo de beco sem saída."""
+    decision = SupervisorDecision(
+        question_type="lookup",
+        indicator_scope="none",
+        country_scope="named",
+        reason="Pergunta sobre composição de grupo, mas sem grupo nomeado.",
+    )
+    mock_llm.set_response(decision)
+    with patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_loaded_prompt())):
+        result = await supervisor.run(_base_state("pergunta mal formada"))
+
+    assert result["fallback_level"] == "no_answer"
+
+
+@pytest.mark.asyncio
+async def test_run_does_not_flag_no_answer_for_valid_indicator_scope_all(mock_llm):
+    """Não dispara para a combinação VÁLIDA (ADR 28: indicator_scope="all"
+    exige country_scope="named", exatamente o que já é testado em
+    test_run_propagates_indicator_scope_all) — só a combinação inválida."""
+    decision = SupervisorDecision(
+        question_type="derived_analysis",
+        indicator_scope="all",
+        country_scope="named",
+        reason="Pergunta pelo catálogo inteiro de Portugal.",
+    )
+    mock_llm.set_response(decision)
+    with patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_loaded_prompt())):
+        result = await supervisor.run(_base_state("Quantos indicadores há para Portugal?"))
+
+    assert result["fallback_level"] == "none"
+
+
+@pytest.mark.asyncio
+async def test_run_does_not_flag_no_answer_for_off_topic_with_dead_end_scopes(mock_llm):
+    """A guarda só se aplica a lookup/derived_analysis — off_topic (e as
+    outras categorias) já terminam em END por um motivo diferente, que
+    não é "sem resposta razoável" e não deve ser marcado como tal, mesmo
+    que os scopes (defaults não usados nesta categoria) coincidam."""
+    decision = SupervisorDecision(
+        question_type="off_topic",
+        indicator_scope="none",
+        country_scope="all",
+        reason="Não é sobre ESG.",
+    )
+    mock_llm.set_response(decision)
+    with patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_loaded_prompt())):
+        result = await supervisor.run(_base_state("dá-me uma receita de lasanha"))
+
+    assert result["fallback_level"] == "none"
+
+
+@pytest.mark.asyncio
 async def test_run_accumulates_token_usage_across_calls(mock_llm):
     decision = SupervisorDecision(question_type="lookup", reason="x")
     mock_llm.set_response(

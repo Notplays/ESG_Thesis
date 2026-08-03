@@ -45,6 +45,21 @@ def _format_regions() -> str:
     )
 
 
+def _is_scope_dead_end(decision: SupervisorDecision) -> bool:
+    """Fix às guardas do ADR 28/36 — `_route_after_supervisor` (graph.py)
+    já reconhece estas duas combinações como sem resposta razoável e
+    termina em END, mas routing é uma função pura (só devolve o próximo
+    nó, nunca muda estado) — sem isto, fallback_level ficava no default
+    "none" e o utilizador via um silêncio total em vez de uma admissão
+    honesta (confirmado ao vivo, "Rank all countries by ESG performance").
+    ADR 28: "dá-me tudo sobre todos" (indicator_scope="all" sem país
+    nomeado) não tem resposta razoável. ADR 36: indicator_scope="none"
+    só faz sentido com country_scope="region" (composição de um grupo)."""
+    if decision.country_scope != "named" and decision.indicator_scope == "all":
+        return True
+    return decision.indicator_scope == "none" and decision.country_scope != "region"
+
+
 async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:
     session_factory = get_session_factory()
     async with session_factory() as session, session.begin():
@@ -93,6 +108,22 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         },
     )
 
+    # ADR 28/36 — só se aplica a lookup/derived_analysis: para as outras
+    # categorias, _route_after_supervisor já termina em END por um motivo
+    # diferente (system/explain_previous/interpretive/off_topic), que não
+    # é "sem resposta razoável" e não deve ser marcado como tal.
+    fallback_level = state["fallback_level"]
+    if decision.question_type in ("lookup", "derived_analysis") and _is_scope_dead_end(decision):
+        logger.info(
+            "supervisor_scope_dead_end",
+            extra={
+                "trace_id": state["trace_id"],
+                "country_scope": decision.country_scope,
+                "indicator_scope": decision.indicator_scope,
+            },
+        )
+        fallback_level = "no_answer"
+
     return {
         **state,
         "question_type": decision.question_type,
@@ -103,6 +134,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         "year": decision.year,
         "year_range_start": decision.year_range_start,
         "year_range_end": decision.year_range_end,
+        "fallback_level": fallback_level,
         "prompt_versions": {**state["prompt_versions"], "supervisor": prompt_version},
         "token_usage": {
             **state["token_usage"],
