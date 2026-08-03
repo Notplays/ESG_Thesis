@@ -48,13 +48,24 @@ logger = logging.getLogger(__name__)
 
 ORCHESTRATOR_PROMPT_NAME = "orchestrator_system"
 
-# Provisório (mesmo tratamento de qualquer outro limiar deste projeto,
-# src/agents/CLAUDE.md) — guarda de fuga contra o LLM nunca convergir para
-# submit_final_answer. Falha para "no_answer"/cost_budget_exceeded, nunca
-# para um erro de runtime não tratado (recursion_limit do LangGraph seria
-# mais brusco: rebentaria graph.ainvoke() inteiro em vez de produzir uma
-# resposta degradada honesta).
-MAX_TOOL_ITERATIONS = 8
+# Calibrado (2026-08-03) a partir de contagens REAIS observadas nas
+# validações ao vivo pós-ADR 53 (docs/decisions.md, ADR 53/54) contra Groq
+# e Azure Foundry: o caso mais complexo genuinamente visto (indicador
+# ambíguo -> clarifica -> país -> fetch -> run_analysis -> submit_final_
+# answer, incl. uma repetição de fetch depois de um timeout real da API do
+# World Bank) chegou a iteration_count=6. Valor anterior (8) dava só 2 de
+# margem — insuficiente para o próximo caso pior plausível mas ainda não
+# observado (indicador E país ambíguos ao mesmo tempo, +1, mais uma
+# repetição por falha transitória, +1, já esgotaria os 8 sem sobra
+# nenhuma). 12 dá margem confortável (~2x o pior caso real) sem deixar de
+# ser um teto rígido — continua a proteger contra um ciclo genuinamente
+# descontrolado, só deixa de cortar respostas que estavam quase completas.
+# Guarda de fuga contra o LLM nunca convergir para submit_final_answer.
+# Falha para "no_answer"/cost_budget_exceeded, nunca para um erro de
+# runtime não tratado (recursion_limit do LangGraph seria mais brusco:
+# rebentaria graph.ainvoke() inteiro em vez de produzir uma resposta
+# degradada honesta).
+MAX_TOOL_ITERATIONS = 12
 
 
 async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:

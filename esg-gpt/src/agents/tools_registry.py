@@ -77,6 +77,18 @@ LOW_COVERAGE_THRESHOLD = 0.5
 # ADR 35 — limite de concorrência para a sondagem por-país (fetch_indicator_survey).
 SURVEY_FETCH_CONCURRENCY = 20
 
+# Revisão pós-ADR 53 (2026-08-03, docs/prioridades item 4): os 4 valores
+# acima (mais SCORE_THRESHOLD/MARGIN_THRESHOLD em src/tools/resolution.py)
+# são herdados sem alteração das ADRs que já os calibraram ao vivo (9, 43,
+# 35) — a mudança de arquitetura só mudou QUEM chama a cascata de
+# resolução (agora tools_registry.py, antes query_planning.py), nunca a
+# lógica nem os valores. Confirmado ao vivo nesta ronda: ambiguidade
+# genuína (CO2/GHG, poverty) continuou a disparar ask_user_to_clarify
+# corretamente contra Groq e Azure Foundry, sem falso negativo observado —
+# não há motivo, com a evidência disponível, para mudar nenhum destes
+# números agora. Uma recalibração real (varrer valores contra um dataset
+# anotado) é trabalho da Fase 7 (golden dataset), não desta ronda.
+
 
 async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:
     session_factory = get_session_factory()

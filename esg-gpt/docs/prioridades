@@ -45,10 +45,22 @@ esquema fixo que deixou de existir. Sem bloqueio de fase, por ordem:
    (Azure Foundry) e com 3 testes unitários novos. `orchestrator_system`
    avançou para v1.1.0.
 
-4. Calibrar limiares provisórios: MAX_TOOL_ITERATIONS=8
-   (src/agents/orchestrator.py), thresholds de confiança/cobertura herdados
-   sem alteração da cascata de resolução (SCORE_THRESHOLD/MARGIN_THRESHOLD/
-   LOW_COVERAGE_THRESHOLD em src/agents/tools_registry.py).
+4. [FEITO 2026-08-03] Calibrar limiares provisórios. MAX_TOOL_ITERATIONS
+   8 -> 12 (src/agents/orchestrator.py) — calibrado a partir de contagens
+   reais das validações ao vivo (pior caso genuinamente observado:
+   iteration_count=6, indicador ambíguo + país + fetch + run_analysis +
+   uma repetição por timeout real da API); 12 dá margem para o próximo
+   caso pior plausível (indicador E país ambíguos ao mesmo tempo + uma
+   repetição) sem deixar de ser um teto rígido. Thresholds de confiança/
+   cobertura da cascata de resolução (SCORE_THRESHOLD/MARGIN_THRESHOLD em
+   src/tools/resolution.py; SEMANTIC_SCORE_THRESHOLD/SEMANTIC_FLOOR_
+   THRESHOLD/LOW_COVERAGE_THRESHOLD em src/agents/tools_registry.py)
+   revistos, não alterados — já calibrados ao vivo nas ADRs 9/43/35
+   antes do ADR 53, confirmados a continuar corretos nesta ronda (Groq +
+   Azure Foundry dispararam ask_user_to_clarify corretamente para
+   ambiguidade genuína, sem falso negativo). Recalibração real (contra
+   dataset anotado) fica para a Fase 7 (golden dataset), não é possível
+   com a evidência disponível agora. 186 testes unitários a passar.
 
 5. ADR 51 (catálogo de mensagens mínimas ao utilizador) — ainda relevante,
    agora aplicado aos estados terminais de src/agents/report.py
