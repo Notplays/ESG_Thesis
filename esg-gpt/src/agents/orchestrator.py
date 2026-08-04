@@ -1,24 +1,21 @@
-"""Orchestrator — o ciclo de tool-calling que substitui o Supervisor + grafo
-estático. Ver o plano em /home/david/.claude/plans/parsed-forging-tome.md e
-o docstring de src/tools/llm_agent.py para o desenho completo e os achados
-ao vivo que o moldaram.
+"""Orchestrator — the tool-calling cycle that drives the agent.
 
-TRÊS nós, não um loop Python — retomar de um interrupt() reexecuta o corpo
-INTEIRO do nó onde foi chamado (confirmado ao vivo, ver src/agents/
-contextualizer.py), por isso `ask_user_to_clarify` (o único que chama
-interrupt()) tem de ser um nó à parte de `agent_step`/`execute_tool`:
+Three nodes, not a plain Python loop: resuming from an `interrupt()`
+re-executes the ENTIRE node body it was called in, so `ask_user_to_clarify`
+(the only tool allowed to call `interrupt()`) must be a separate node from
+`agent_step`/`execute_tool`:
 
-    agent_step ──(submit_final_answer / sem tool_call)──▶ verify (verifier.py)
+    agent_step ──(submit_final_answer / no tool_call)──▶ verify (verifier.py)
         │
         ├──(ask_user_to_clarify)──▶ ask_user_to_clarify ──▶ agent_step
         │
-        └──(qualquer outra ferramenta)──▶ execute_tool ──▶ agent_step
+        └──(any other tool)──▶ execute_tool ──▶ agent_step
 
-`agent_step` NUNCA despacha a ferramenta em si — só decide qual chamar e
-guarda isso em state["pending_tool_call"]; `route_after_agent_step`
-(consumido por graph.py) lê esse campo para escolher a aresta. Isto separa
-"decidir" de "executar", o que é o que torna seguro reexecutar `agent_step`
-sozinho a cada iteração do ciclo sem repetir side effects de rede.
+`agent_step` never executes a tool itself — it only decides which one to
+call and stores that in `state["pending_tool_call"]`; `route_after_agent_step`
+(used by graph.py) reads that field to pick the edge. Separating "decide"
+from "execute" is what makes it safe to re-run `agent_step` alone on every
+loop iteration without repeating network side effects.
 """
 
 import json
@@ -48,23 +45,13 @@ logger = logging.getLogger(__name__)
 
 ORCHESTRATOR_PROMPT_NAME = "orchestrator_system"
 
-# Calibrado (2026-08-03) a partir de contagens REAIS observadas nas
-# validações ao vivo pós-ADR 53 (docs/decisions.md, ADR 53/54) contra Groq
-# e Azure Foundry: o caso mais complexo genuinamente visto (indicador
-# ambíguo -> clarifica -> país -> fetch -> run_analysis -> submit_final_
-# answer, incl. uma repetição de fetch depois de um timeout real da API do
-# World Bank) chegou a iteration_count=6. Valor anterior (8) dava só 2 de
-# margem — insuficiente para o próximo caso pior plausível mas ainda não
-# observado (indicador E país ambíguos ao mesmo tempo, +1, mais uma
-# repetição por falha transitória, +1, já esgotaria os 8 sem sobra
-# nenhuma). 12 dá margem confortável (~2x o pior caso real) sem deixar de
-# ser um teto rígido — continua a proteger contra um ciclo genuinamente
-# descontrolado, só deixa de cortar respostas que estavam quase completas.
-# Guarda de fuga contra o LLM nunca convergir para submit_final_answer.
-# Falha para "no_answer"/cost_budget_exceeded, nunca para um erro de
-# runtime não tratado (recursion_limit do LangGraph seria mais brusco:
-# rebentaria graph.ainvoke() inteiro em vez de produzir uma resposta
-# degradada honesta).
+# Hard cap on tool-call loop iterations, guarding against the model never
+# converging on submit_final_answer. Calibrated from real usage: the most
+# complex case observed live (ambiguous indicator -> clarify -> country ->
+# fetch -> run_analysis -> submit, including one retried fetch after a
+# transient API timeout) took 6 iterations; 12 leaves comfortable headroom
+# while still bounding a genuinely runaway loop. Fails to "no_answer" /
+# cost_budget_exceeded, never to an unhandled runtime error.
 MAX_TOOL_ITERATIONS = 12
 
 
@@ -100,10 +87,9 @@ def _degraded(
 async def agent_step(state: ESGQueryState) -> ESGQueryState:
     prompt_versions = state["prompt_versions"]
     if not state["messages"]:
-        # Primeira iteração — semeia SÓ a pergunta já contextualizada
-        # (invariante #5: history_window nunca chega aqui, só
-        # rewritten.standalone_question, o mesmo texto que qualquer outro
-        # agente de resposta já recebia).
+        # First iteration — seed with ONLY the already-contextualized
+        # question; conversation history never reaches this loop (invariant
+        # #5), just rewritten.standalone_question.
         question = state["rewritten"].standalone_question
         loaded = await prompts.get_active_prompt(ORCHESTRATOR_PROMPT_NAME)
         prompt_version = f"{loaded.name}:{loaded.version}"
@@ -141,11 +127,10 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
             terminal_reason="llm_timeout",
         )
     except openai.APIError as exc:
-        # Achado ao vivo (validação end-to-end pós-ADR 53): llm_agent.py já
-        # re-tenta o caso transitório conhecido (Groq tool_use_failed) e só
-        # deixa passar aqui um erro genuinamente não-transitório (ex. schema
-        # de ferramenta realmente inválido) — mesma disciplina do ADR 50,
-        # nunca deixar uma falha da API rebentar graph.ainvoke() inteiro.
+        # llm_agent.py already retries the known transient case (Groq
+        # tool_use_failed); anything that reaches here is a genuinely
+        # non-transient error (e.g. a truly invalid tool schema) — never
+        # let it crash graph.ainvoke().
         logger.error(
             "agent_step_llm_api_error",
             extra={"trace_id": state["trace_id"], "error_type": type(exc).__name__},
@@ -168,9 +153,9 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
     }
 
     if turn.tool_call is None:
-        # Nunca observado ao vivo com tool_choice="required" (ver
-        # src/tools/llm_agent.py), mas sem garantia estrutural nenhuma —
-        # tratado como degradação, nunca como caminho feliz (ADR 50).
+        # Never observed live with tool_choice="required", but there's no
+        # structural guarantee it can't happen — treated as a degradation,
+        # never assumed away.
         logger.error("agent_step_no_tool_call", extra={"trace_id": state["trace_id"]})
         await _record_audit_event(state["trace_id"], "no_tool_call", {})
         result = _degraded(
@@ -222,9 +207,9 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
     first_call_id = signatures.get(signature)
 
     if first_call_id is not None:
-        # Já visto nesta conversa, palavra por palavra — reaproveita o
-        # resultado real em vez de repetir a chamada (rede/DB/LLM), e
-        # avisa o agente explicitamente para não continuar a repetir.
+        # Same tool + arguments already called this conversation — reuse
+        # the real result instead of repeating the call, and tell the model
+        # explicitly so it stops repeating itself.
         logger.warning(
             "execute_tool_duplicate_call_reused",
             extra={"trace_id": state["trace_id"], "tool_name": pending["name"]},
@@ -282,12 +267,9 @@ async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
         raise ValueError(f"Resumed value {resumed_value!r} not among offered options")
     await record_clarification_chosen(state["trace_id"], state["thread_id"], resumed_value)
 
-    # ADR 33 (docs/decisions.md): "nenhuma destas" já não interrompe o
-    # grafo com uma exceção como fazia no encaminhamento fixo — devolve-se
-    # ao próprio agente como mais um resultado de ferramenta, e é ele que
-    # decide o próximo passo (refinar a pergunta, tentar outra resolução,
-    # ou admitir que não consegue via submit_final_answer). Mais simples e
-    # mais alinhado com a filosofia LLM-first do que uma exceção dedicada.
+    # "None of these" is reported back to the model as a normal tool
+    # result, not a raised exception — it decides the next step (refine
+    # the resolution, try something narrower, or admit defeat).
     if resumed_value == NONE_OF_THESE_VALUE:
         content = {
             "declined": True,
@@ -311,8 +293,8 @@ async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
 
 
 def route_after_agent_step(state: ESGQueryState) -> str:
-    # submit_final_answer nunca aparece aqui — agent_step já limpa
-    # pending_tool_call a None nesse caso antes de devolver o estado.
+    # submit_final_answer never appears here — agent_step already clears
+    # pending_tool_call to None in that case before returning.
     pending = state["pending_tool_call"]
     if pending is None:
         return "verify"

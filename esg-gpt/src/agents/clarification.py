@@ -1,19 +1,14 @@
-"""Clarificação retomável — mecanismo genérico usado por qualquer nó que
-precise de interrupt() + retoma (Planeamento §5.16, Contextualizador
-§5.18). Fase 2.6 (IMPLEMENTATION_PLAN.md).
+"""Resumable clarification — generic interrupt()+resume mechanism used by
+any node that needs to ask the user to pick among concrete options.
 
-TTL 30 min é aplicado ao NOSSO audit_log, não às tabelas internas do
-checkpointer — checkpoints/checkpoint_blobs não têm coluna de timestamp
-por linha (confirmado no schema, src/tools/checkpointer.py) e são um
-detalhe de implementação da biblioteca, não um contrato estável para
-basear TTL. offer/choose/expire ficam registados como eventos de audit
-com o mesmo trace_id, reaproveitando a tabela já existente (§5.9) em vez
-de inventar uma nova só para isto.
+The 30-min TTL applies to our own audit_log, not the checkpointer's
+internal tables (those have no stable per-row timestamp to base a TTL on).
+offer/choose/expire are recorded as audit events under the same trace_id,
+reusing the existing audit table instead of a dedicated one.
 
-"Resposta validada contra as opções oferecidas: fora do conjunto = nova
-pergunta" (§5.16) — validate_resumed_choice é pura (sem I/O) de propósito:
-o nó de agente decide o que fazer com False (tratar como pergunta nova),
-esta função só diz se bate certo.
+A resumed value outside the originally offered set is treated as a new
+question, not a resume — `validate_resumed_choice` is pure (no I/O) by
+design: the calling node decides what to do with False.
 """
 
 import logging
@@ -67,13 +62,13 @@ async def record_clarification_expired(trace_id: str, thread_id: str) -> None:
 
 
 def validate_resumed_choice(clarification: ClarificationRequest, resumed_value: str) -> bool:
-    """§5.16 — fora do conjunto oferecido = nova pergunta, não retoma."""
+    """Outside the offered set = a new question, not a resume."""
     return resumed_value in {opt.value for opt in clarification.options}
 
 
 async def is_clarification_expired(thread_id: str) -> bool:
-    """True se o evento de clarificação mais recente deste thread ainda é
-    'offered' (nem escolhido nem já marcado expirado) e passou o TTL."""
+    """True if this thread's most recent clarification event is still
+    'offered' (not yet chosen or expired) and the TTL has passed."""
     session_factory = get_session_factory()
     async with session_factory() as session:
         latest = await session.scalar(
@@ -91,26 +86,12 @@ async def is_clarification_expired(thread_id: str) -> bool:
     return age > timedelta(seconds=CLARIFICATION_TTL_SECONDS)
 
 
-# ADR 33 (docs/decisions.md) — pedido direto do utilizador: clarificações
-# que pedem para ESCOLHER UM candidato concreto (indicator_ambiguous/
-# country_ambiguous) não tinham nenhuma saída segura — uma resposta fora
-# do conjunto oferecido rebentava com ValueError não tratado, apesar do
-# próprio docstring deste módulo já prometer "fora do conjunto = nova
-# pergunta, não retoma". As binárias (confirm/reject em contextualizer.py,
-# proceed/refine em structured_retrieval.py) já são seguras por construção
-# (fallback implícito para o "else") — não precisam disto.
+# A user picking among concrete candidates (e.g. indicator_ambiguous)
+# needs an escape hatch when none of the offered options actually fit.
 NONE_OF_THESE_VALUE = "none_of_these"
 NONE_OF_THESE_LABEL = "Nenhuma destas opções — quero refinar a pergunta"
 
 
-class ClarificationDeclined(Exception):
-    """Levantada quando o utilizador escolhe NONE_OF_THESE_VALUE — o nó
-    chamador apanha isto e devolve um estado terminal limpo (ver
-    src/agents/query_planning.py:clarify), nunca um erro não tratado."""
-
-
 def with_decline_option(options: list[ClarificationOption]) -> list[ClarificationOption]:
-    """Acrescenta a opção de escape a uma lista de candidatos concretos —
-    mesma ideia do "Other" automático do mecanismo de pergunta ao
-    utilizador deste próprio agente (Claude Code)."""
+    """Appends the escape-hatch option to a list of concrete candidates."""
     return [*options, ClarificationOption(value=NONE_OF_THESE_VALUE, label=NONE_OF_THESE_LABEL)]

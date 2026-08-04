@@ -91,8 +91,8 @@ async def test_degraded_final_answer_uses_no_answer_fallback_when_reason_unknown
     ["cost_budget_exceeded", "llm_timeout", "no_tool_call"],
 )
 async def test_degraded_final_answer_uses_catalog_message_per_terminal_reason(terminal_reason):
-    """ADR 51 — cada terminal_reason gerado por orchestrator.py:_degraded
-    tem a sua própria mensagem mínima, nunca o texto genérico."""
+    """Each terminal_reason produced by orchestrator.py:_degraded has its
+    own minimal message, never the generic fallback text."""
     session = MagicMock()
     state = _base_state(
         final_answer=None, fallback_level="no_answer", terminal_reason=terminal_reason

@@ -1,38 +1,24 @@
-"""Verifier. Fase 5 (IMPLEMENTATION_PLAN.md), proposta §5.2/§6.6. Primeira
-implementação real — reformulado para a arquitetura LLM-first de
-tool-calling (substitui o ADR 38, docs/decisions.md; ver o plano em
-/home/david/.claude/plans/parsed-forging-tome.md).
+"""Verifier — checks every numeric value the agent cites against the real,
+server-side tool result it claims to come from.
 
-A citação da origem de cada número (submit_final_answer.cited_values) é
-SEMPRE obrigatória — isso não é a variável de H1, é só um contrato de
-proveniência, equivalente ao que AnalysisResult.formula_with_values já
-garante. VERIFY_NUMBERS_ENABLED (lido uma vez, cache em módulo, mesmo
-padrão de src/tools/llm.py:_provider_config) decide só se essa citação é
-CONFERIDA contra o resultado real guardado do lado do servidor
-(state["tool_call_results"]) ou passada tal como o agente a escreveu
-(desligado reproduz a condição 2 do ADR 38 original: confiar cegamente).
+Citing a source (submit_final_answer.cited_values) is always required —
+that's just a provenance contract. `VERIFY_NUMBERS_ENABLED` (read once,
+module-level cache) controls whether that citation is actually CHECKED
+against `state["tool_call_results"]`, or passed through unverified.
 
-Compara por VALOR, nunca por ID: confirmado ao vivo (src/tools/llm_agent.py)
-que nenhum dos dois fornecedores deste projeto ecoa de volta o
-tool_call_id exato quando pedido para citar a origem mais tarde — e
-confirmado NOVAMENTE na validação end-to-end pós-ADR 53 (Groq escreveu
-`"tool_call_id_for_fetch_indicator_data"`, um texto descritivo inventado,
-nunca um id real). Por isso a busca nunca para no `source_tool_call_id`
-citado: primeiro tenta esse id específico (mais rápido, e é o caso comum
-quando o id calha por acaso estar certo); se não bater lá, procura o
-mesmo valor no CONJUNTO inteiro de `tool_call_results` desta conversa
-antes de desistir — um id errado/inventado nunca deve, por si só, tornar
-um valor genuíno "não verificável" quando ele está mesmo lá, só noutro
-resultado. Só quando o valor não aparece em lado NENHUM é que se tenta
-corrigir (a partir da fonte citada, se essa existir) ou se marca
-divergente/inverificável.
+Compares by VALUE, never by id: neither provider this project uses reliably
+echoes back the exact `tool_call_id` when asked to cite a source (confirmed
+live — one model wrote a descriptive string instead of a real id). So the
+lookup never stops at the cited `source_tool_call_id`: it tries that id
+first, then falls back to searching the value across the WHOLE conversation's
+tool results — a wrong or invented id should never make a genuine value
+look unverifiable just because it lives under a different id.
 
-Correção automática só quando a fonte tem um valor PRIMÁRIO inequívoco
-(run_analysis.output escalar, ou um bundle com um único valor não-nulo) —
-quando a fonte é uma série com vários valores, não existe uma única
-"correção" defensável; fica marcado divergente, e é report.py (não este
-módulo) que decide como redigir isso na resposta final. grounding (RAG)
-fica de fora — Fase 4/context_rag.py ainda não está implementado.
+Auto-correction only applies when the source has one unambiguous primary
+value (a scalar `run_analysis.output`, or a bundle with a single non-null
+value) — a multi-value series has no single defensible "correction", so it's
+marked divergent instead; report.py decides how to phrase that to the user.
+Grounding (RAG citation matching) is out of scope — not implemented yet.
 """
 
 import os
@@ -59,8 +45,8 @@ def _is_verification_enabled() -> bool:
 
 
 def _real_numbers(value: Any) -> list[float]:
-    """Todos os números (bool excluído — é subclasse de int em Python)
-    dentro de um resultado de ferramenta, percorrido recursivamente."""
+    """All numbers in a tool result, walked recursively (bool excluded —
+    it's an int subclass in Python)."""
     numbers: list[float] = []
     if isinstance(value, bool):
         return numbers
@@ -76,9 +62,8 @@ def _real_numbers(value: Any) -> list[float]:
 
 
 def _primary_value(source: dict) -> float | None:
-    """Valor único e inequívoco de uma fonte, quando existe — o único caso
-    em que uma correção automática é defensável em vez de só marcar
-    divergente."""
+    """A source's single unambiguous value, when one exists — the only
+    case where auto-correction is defensible instead of marking divergent."""
     output = source.get("output")
     if isinstance(output, _NUMERIC_TYPES) and not isinstance(output, bool):
         return float(output)
@@ -95,18 +80,15 @@ def _matches(claimed: float, real_numbers: list[float]) -> bool:
 
 
 def _is_error_result(result: dict) -> bool:
-    """Nunca `"error" in result` — AnalysisResult (run_analysis) tem SEMPRE
-    a chave `error`, mesmo no sucesso (valor None); só as ferramentas
-    fetch_*/resolve_* omitem a chave inteiramente quando correm bem. Ambas
-    as formas têm de ser tratadas: o que importa é o VALOR, não a
-    presença da chave (achado ao vivo — um resultado de run_analysis bem
-    sucedido era descartado como "não usável" antes desta correção)."""
+    """Never `"error" in result` — run_analysis results always have an
+    `error` key (None on success); fetch_*/resolve_* tools omit it entirely
+    when they succeed. Only the VALUE tells success from failure."""
     return bool(result.get("error"))
 
 
 def _matches_anywhere(claimed: float, tool_call_results: dict[str, dict]) -> bool:
-    """Todo o conjunto de resultados reais desta conversa, não só o
-    apontado por um source_tool_call_id que pode estar errado/inventado."""
+    """The whole pool of real results this conversation, not just the one
+    pointed at by a source_tool_call_id that may be wrong or invented."""
     return any(
         not _is_error_result(result) and _matches(claimed, _real_numbers(result))
         for result in tool_call_results.values()
@@ -155,9 +137,8 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             continue
 
         if _matches_anywhere(claimed, state["tool_call_results"]):
-            # source_tool_call_id estava errado/inventado, mas o valor é
-            # genuíno — verificado na mesma, nunca penalizado por um id
-            # mal citado (achado ao vivo, ver docstring do módulo).
+            # source_tool_call_id was wrong/invented, but the value itself
+            # is real — verified anyway, never penalized for a bad citation.
             verified_count += 1
             corrected_cited_values.append({**cited, "verified": True})
             continue

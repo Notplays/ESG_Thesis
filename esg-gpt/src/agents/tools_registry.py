@@ -1,38 +1,27 @@
-"""Tool registry for the LLM-first tool-calling agent (src/agents/orchestrator.py).
+"""Tool registry for the LLM-first agent (src/agents/orchestrator.py).
 
-Substitui a orquestração fixa que vivia em query_planning.py/
-structured_retrieval.py/analysis.py — a LÓGICA determinística dessas
-funções (a cascata híbrida de resolução, o fetch em cache de duas camadas,
-a decisão graduada por coverage_ratio, a execução em sandbox) fica
-inalterada, só a FORMA muda: em vez de um `run(state) -> state` fixo por
-categoria de pergunta, cada capacidade vira uma ferramenta que o próprio
-LLM escolhe chamar. Ver o plano em
-/home/david/.claude/plans/parsed-forging-tome.md, secção "As ferramentas
-concretas", para a tabela ferramenta -> função original espelhada.
+Defines the deterministic tools the agent can call: entity resolution
+(indicator/country matching), data retrieval (World Bank API, two-tier
+cache), derived analysis (sandboxed code execution), and conversational
+tools (system info, previous-answer explanation).
 
-Duas listas por design:
-- `TOOL_SCHEMAS`: TODAS as ferramentas (incl. `ask_user_to_clarify` e
-  `submit_final_answer`) — é o que se passa a `tools=` em cada chamada de
-  `src/tools/llm_agent.agent_step`, para o LLM ver e escolher.
-- `TOOL_DISPATCH`: só as ferramentas "normais", que o orchestrator despacha
-  através do nó genérico `execute_tool`. `ask_user_to_clarify` (só pode
-  chamar `interrupt()` dentro do seu próprio nó dedicado — ver docstring
-  de `src/tools/llm_agent.py`, ponto sobre porque o ciclo é um grafo, não
-  um loop) e `submit_final_answer` (termina o ciclo, entra em
-  verify_and_report) são despachados por rota própria no orchestrator,
-  NUNCA por este dicionário — por isso ficam de fora dele, apesar de
-  estarem em TOOL_SCHEMAS.
+Two registries:
+- `TOOL_SCHEMAS`: every tool, including `ask_user_to_clarify` and
+  `submit_final_answer` — passed to `llm_agent.agent_step` so the model can
+  pick one per turn.
+- `TOOL_DISPATCH`: only the "regular" tools, dispatched by the
+  orchestrator's `execute_tool` node. `ask_user_to_clarify` (the only tool
+  allowed to call `interrupt()`) and `submit_final_answer` (ends the loop)
+  are routed separately in orchestrator.py and never appear here.
 
-Cada função de ferramenta "normal" tem a assinatura
+Each tool function has the signature
 `async def fn(arguments: dict, state: ESGQueryState) -> ToolResult` —
-`arguments` são os argumentos que o LLM passou (já `json.loads`); `state` é
-só para LEITURA de registos do lado do servidor (nunca escrita direta —
-`ToolResult.state_updates` é o único canal, o orchestrator faz o merge).
-`ToolResult.content` é exatamente o que o orchestrator grava em
-`state["tool_call_results"][tool_call.id]` E o que volta ao LLM na
-mensagem "tool" — o MESMO objeto nos dois sítios, de propósito: é contra
-`tool_call_results` que `verifier.py` compara cada valor citado, nunca
-contra o texto que o LLM escreve.
+`state` is read-only; `ToolResult.state_updates` is the only write channel,
+merged by the orchestrator. `ToolResult.content` is both what gets stored
+under `state["tool_call_results"][tool_call.id]` and what is sent back to
+the model as the tool result — the same object in both places, so
+`verifier.py` always checks citations against the real stored value, never
+against text the model wrote.
 """
 
 import asyncio
@@ -67,27 +56,14 @@ class ToolResult(NamedTuple):
 ToolFn = Callable[[dict, ESGQueryState], Awaitable[ToolResult]]
 
 TOP_K = 3
-# ADR 9 (docs/decisions.md) — provisório, precisa de calibração com mais dados.
-SEMANTIC_SCORE_THRESHOLD = 0.5
-# ADR 43 — piso abaixo do qual uma resolução semântica fica marcada
-# low_confidence, nunca recusada (ver src/agents/query_planning.py, origem
-# desta lógica, para o raciocínio completo).
+SEMANTIC_SCORE_THRESHOLD = 0.5  # provisional; needs calibration against a labeled dataset
+# Below this, a semantic match is still offered but flagged low_confidence
+# rather than rejected outright.
 SEMANTIC_FLOOR_THRESHOLD = 0.55
 LOW_COVERAGE_THRESHOLD = 0.5
-# ADR 35 — limite de concorrência para a sondagem por-país (fetch_indicator_survey).
+# Caps concurrent per-indicator fetches so a full catalog survey doesn't
+# exhaust the Redis/Postgres connection pool.
 SURVEY_FETCH_CONCURRENCY = 20
-
-# Revisão pós-ADR 53 (2026-08-03, docs/prioridades item 4): os 4 valores
-# acima (mais SCORE_THRESHOLD/MARGIN_THRESHOLD em src/tools/resolution.py)
-# são herdados sem alteração das ADRs que já os calibraram ao vivo (9, 43,
-# 35) — a mudança de arquitetura só mudou QUEM chama a cascata de
-# resolução (agora tools_registry.py, antes query_planning.py), nunca a
-# lógica nem os valores. Confirmado ao vivo nesta ronda: ambiguidade
-# genuína (CO2/GHG, poverty) continuou a disparar ask_user_to_clarify
-# corretamente contra Groq e Azure Foundry, sem falso negativo observado —
-# não há motivo, com a evidência disponível, para mudar nenhum destes
-# números agora. Uma recalibração real (varrer valores contra um dataset
-# anotado) é trabalho da Fase 7 (golden dataset), não desta ronda.
 
 
 async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:
@@ -98,7 +74,7 @@ async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> 
 
 
 # --------------------------------------------------------------------------
-# Helpers de resolução (portados de src/agents/query_planning.py)
+# Resolution helpers
 # --------------------------------------------------------------------------
 
 
@@ -200,7 +176,7 @@ async def list_regions(arguments: dict, state: ESGQueryState) -> ToolResult:
 
 # --------------------------------------------------------------------------
 # fetch_indicator_data / fetch_population_data / fetch_indicator_survey /
-# fetch_region_membership (portados de src/agents/structured_retrieval.py)
+# fetch_region_membership
 # --------------------------------------------------------------------------
 
 
@@ -208,11 +184,10 @@ def _bundle_year_warning(
     bundles: list[RawDataBundle], *, year: int | None, year_range_start: int | None,
     year_range_end: int | None,
 ) -> str | None:
-    """ADR 45/48 — nunca substituir silenciosamente por outro ano já
-    presente na série; só avisa (o agente decide o que fazer com o aviso,
-    ex. admitir a lacuna na resposta final), nunca bloqueia sozinho como o
-    grafo fixo antigo fazia (aqui não há "fallback_level" automático — é o
-    submit_final_answer/verify_and_report que decide o que isso implica)."""
+    """Flags when the requested year/range has no real data anywhere in the
+    series — never silently substitutes a different year that happens to
+    have data. The agent decides what to do with the warning (e.g. admit
+    the gap in its answer); this never blocks on its own."""
     if year is not None and any(b.values.get(str(year)) is None for b in bundles):
         return f"requested year {year} has no real data in at least one series"
     if year_range_start is not None:
@@ -234,10 +209,9 @@ async def fetch_indicator_data(arguments: dict, state: ESGQueryState) -> ToolRes
 
     resolved_codes = set(state.get("resolved_indicator_codes", []))
     if indicator_code not in resolved_codes:
-        # Achado ao vivo (src/tools/llm_agent.py): o modelo inventa códigos
-        # plausíveis mas errados a partir da própria memória quando tem
-        # oportunidade — nunca aceitar um indicator_code que não veio de
-        # uma chamada real a resolve_indicators_in_question NESTA conversa.
+        # Models will confidently invent plausible-but-wrong indicator codes
+        # from training memory given the chance — only accept a code that
+        # came from a real resolve_indicators_in_question call this turn.
         return ToolResult(
             content={
                 "error": "unresolved_indicator_code",
@@ -392,13 +366,9 @@ async def fetch_region_membership(arguments: dict, state: ESGQueryState) -> Tool
 
 
 # --------------------------------------------------------------------------
-# explain_indicator — expõe os metadados ricos já ingeridos em
-# indicator_catalog (ADR 27/30) que nenhuma ferramenta expunha até agora.
-# Lacuna real identificada na validação pós-ADR 53 (docs/decisions.md): os
-# dados já existiam na tabela, só não havia caminho nenhum para o agente
-# responder "o que é que este indicador mede/como é calculado" — ao
-# contrário de fetch_indicator_data (valores), isto nunca toca a API do
-# World Bank, é sempre um SELECT direto.
+# explain_indicator — exposes indicator_catalog's rich metadata (definition,
+# methodology, limitations). Unlike fetch_indicator_data, never touches the
+# World Bank API — always a direct read from Postgres.
 # --------------------------------------------------------------------------
 
 
@@ -453,9 +423,9 @@ async def explain_indicator(arguments: dict, state: ESGQueryState) -> ToolResult
 
 
 # --------------------------------------------------------------------------
-# run_analysis (portado de src/agents/analysis.py) — nunca recebe `data`
-# como argumento, lê o bundle já obtido do registo do lado do servidor por
-# tool_call_id, para nunca pedir ao LLM para retranscrever números.
+# run_analysis — never receives `data` as an argument; reads the bundle
+# already stored server-side by tool_call_id, so the model is never asked
+# to retype numbers it already retrieved.
 # --------------------------------------------------------------------------
 
 ANALYSIS_PROMPT_NAME = "analysis_generate_code"
@@ -482,9 +452,9 @@ _INDICATOR_SURVEY_SHAPE = (
 
 
 def _sourced_data_shape(source_result: dict) -> tuple[dict, str]:
-    """Identifica qual das três formas de dado um resultado de ferramenta
-    anterior contém, pela sua própria forma (nunca por um campo `type`
-    explícito — os quatro fetch_* devolvem shapes distintas o suficiente)."""
+    """Identifies which of the three data shapes a prior tool result has,
+    by its own shape (not an explicit `type` field — the fetch_* results
+    are distinguishable enough on their own)."""
     if "bundles" in source_result:
         return source_result, _RAW_DATA_SHAPE
     if "indicator_code" in source_result and "year" in source_result:
@@ -572,9 +542,8 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
 
 
 # --------------------------------------------------------------------------
-# answer_system_question / explain_previous_answer (ADR 41) — pequenas
-# ferramentas de conversação, sem dados a verificar; ambas reaproveitam
-# os prompts já existentes (system_answer/explain_previous_answer).
+# answer_system_question / explain_previous_answer — small conversational
+# tools with no numeric data to verify.
 # --------------------------------------------------------------------------
 
 SYSTEM_PROMPT_NAME = "system_answer"
@@ -617,10 +586,10 @@ async def answer_system_question(arguments: dict, state: ESGQueryState) -> ToolR
 
 
 def _known_facts(state: ESGQueryState) -> str:
-    """Varre tool_call_results (persiste entre turnos do mesmo thread_id,
-    ao contrário de `messages`) do mais recente para o mais antigo, e
-    devolve os factos determinísticos do primeiro fetch_*/run_analysis
-    reconhecível — mesma heurística de forma usada por _sourced_data_shape."""
+    """Scans tool_call_results (persists across turns of the same
+    thread_id, unlike `messages`) from most to least recent and returns
+    the deterministic facts of the first recognizable fetch_*/run_analysis
+    result — same shape heuristic as `_sourced_data_shape`."""
     for result in reversed(list(state["tool_call_results"].values())):
         if "formula_with_values" in result:
             return f"{result['method_description']} | {result['formula_with_values']}"
@@ -675,9 +644,9 @@ async def explain_previous_answer(arguments: dict, state: ESGQueryState) -> Tool
 
 
 # --------------------------------------------------------------------------
-# ask_user_to_clarify — SÓ o schema e um construtor puro de
-# ClarificationRequest vivem aqui; o interrupt() em si só pode acontecer
-# dentro do nó dedicado do orchestrator (ver docstring do módulo).
+# ask_user_to_clarify — only the schema and a pure ClarificationRequest
+# builder live here; interrupt() itself only happens in the orchestrator's
+# dedicated node.
 # --------------------------------------------------------------------------
 
 
@@ -696,7 +665,7 @@ def build_clarification_request(arguments: dict, trace_id: str) -> Clarification
 
 
 # --------------------------------------------------------------------------
-# Schemas (tools= do agent_step) + dispatch
+# Schemas (passed as tools= to agent_step) + dispatch table
 # --------------------------------------------------------------------------
 
 TOOL_SCHEMAS: list[dict] = [
@@ -970,8 +939,8 @@ TOOL_SCHEMAS: list[dict] = [
     },
 ]
 
-# ask_user_to_clarify e submit_final_answer NUNCA entram aqui — despacho
-# próprio no orchestrator (ver docstring do módulo).
+# ask_user_to_clarify and submit_final_answer never appear here — routed
+# separately by the orchestrator (see module docstring).
 TOOL_DISPATCH: dict[str, ToolFn] = {
     "resolve_indicators_in_question": resolve_indicators_in_question,
     "resolve_countries_in_question": resolve_countries_in_question,

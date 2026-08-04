@@ -1,30 +1,26 @@
-"""VPS-side half of ADR 7 (docs/decisions.md): sync indicator_catalog with
-whatever scripts/esg_indicators.json currently says on origin/main.
+"""VPS-side sync: update indicator_catalog with whatever
+scripts/esg_indicators.json currently says on origin/main.
 
 Deliberately does NOT `git pull` the working tree — this runs from cron on
-the same VPS David develops on interactively (VS Code Remote SSH); a pull
-here could collide with uncommitted local edits or change files under him
-mid-session. Instead it fetches the one file it needs straight from
-GitHub's raw content host, bypassing git entirely for this operation.
+the same VPS used for interactive development; a pull here could collide
+with uncommitted local edits mid-session. Instead it fetches the one file
+it needs straight from GitHub's raw content host, bypassing git entirely.
 
 The monthly GitHub Action (.github/workflows/indicator-drift.yml) commits
-upstream changes to esg_indicators.json on origin/main; this script is what
-actually makes the live DB (unreachable from GitHub Actions — behind ufw)
-catch up.
+upstream changes to esg_indicators.json on origin/main; this script is
+what makes the live DB (unreachable from GitHub Actions, behind ufw) catch
+up.
 
-ADR 27/30/31 (docs/decisions.md): também regenera o documento sintético
-de metadados a seguir ao upsert — mesmo passo do cron, sem job novo, per
-o desenho do ADR 27. Só escreve o ficheiro (data/corpus/generated/
-indicator_catalog_overview.md); NUNCA faz `git add`/`git commit` a partir
-daqui, ao contrário do job GitHub Action que auto-comita esg_indicators.
-json — essa Action corre isolada num runner da CI, este script corre na
-MESMA VPS onde David desenvolve interativamente (mesma razão já dada
-acima para nunca fazer `git pull` aqui: um commit automático podia
-apanhar trabalho não relacionado que esteja staged/uncommitted na altura
-errada). O ficheiro gerado fica como diff por commitar — revisto e
-commitado manualmente, como qualquer outra mudança neste projeto.
+Also regenerates the synthetic metadata document after the upsert, same
+cron step, no new job — only writes the file
+(data/corpus/generated/indicator_catalog_overview.md), never `git add`/
+`git commit` from here (unlike the GitHub Action, which runs isolated on a
+CI runner and can safely auto-commit; this script runs on the same VPS as
+interactive development, same git-pull concern as above). The generated
+file sits as an uncommitted diff, reviewed and committed manually like any
+other change.
 
-Run (module mode, see scripts/seed_indicator_catalog.py for why):
+Run:
     uv run --env-file .env python -m scripts.sync_indicator_catalog_from_origin
 
 Intended to run from cron, offset a day after the monthly Action:

@@ -38,10 +38,10 @@ class _FakeResponse:
 
 
 class _NonJsonResponse:
-    """Achado ao vivo (ADR 27/30): o endpoint de rich metadata devolve
-    XML com status 200 (não o formato de erro JSON de 1 elemento do
-    resto da API) quando (source_id, indicator_code) é inválido —
-    .json() rebenta com JSONDecodeError, simulado aqui."""
+    """Live-confirmed: the rich metadata endpoint returns XML with status
+    200 (not the rest of the API's 1-element JSON error format) when
+    (source_id, indicator_code) is invalid — .json() raises
+    JSONDecodeError, simulated here."""
 
     status_code = 200
 
@@ -151,12 +151,12 @@ RICH_METADATA_PAYLOAD = {
                                 },
                                 {"id": "Othernotes", "value": "Supplementary notes text."},
                                 # Developmentrelevance/Limitationsandexceptions
-                                # ausentes de propósito — nem todo indicador
-                                # tem todos os campos (achado ao vivo, ADR 27).
-                                # Statisticalconceptandmethodology + Othernotes
-                                # AMBOS presentes, com conteúdo DIFERENTE, de
-                                # propósito — mesmo caso real de SI.POV.GINI,
-                                # confirma que não são fundidos num só campo.
+                                # deliberately absent — not every indicator has
+                                # every field (live-confirmed). Statistical
+                                # concept and methodology + Other notes are
+                                # BOTH present, with DIFFERENT content, on
+                                # purpose — same real case as SI.POV.GINI,
+                                # confirms they aren't merged into one field.
                             ],
                         }
                     ],

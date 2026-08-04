@@ -1,19 +1,16 @@
-"""Qdrant client wrapper. Fase 2.5 / Fase 4 (IMPLEMENTATION_PLAN.md).
+"""Qdrant client wrapper.
 
-Duas coleções, mesmo modelo de embedding nas duas (proposta §5.17):
-- indicator_metadata: cascata híbrida de resolução (§5.16), criada e usada
-  já na Fase 2 — dense-only (cosseno), ~80 pontos, não precisa de fusão
-  sparse+dense. Funções próprias abaixo (ensure_indicator_collection,
-  upsert_indicators, search_indicators), não hybrid_search.
-- esg_corpus_v{N}: corpus RAG dense+sparse, versionado blue/green (§5.7),
-  construída pelo pipeline em src/ingestion/ (Fase 4) — nunca escrita
-  diretamente pelos agentes de serving. hybrid_search (RRF) fica para essa
-  fase, quando o formato dos chunks/sparse vectors estiver decidido.
+Two collections, same embedding model for both:
+- indicator_metadata: semantic fallback for indicator resolution — dense
+  only (cosine), small enough to not need sparse+dense fusion. Its own
+  functions below, not `hybrid_search`.
+- esg_corpus_v{N}: dense+sparse RAG corpus, built by the ingestion pipeline
+  (src/ingestion/), never written directly by serving-side agents.
+  `hybrid_search` (RRF) is not implemented yet.
 
-Ponto Qdrant exige ID inteiro ou UUID — não aceita strings arbitrárias
-como "SP.POP.TOTL" diretamente. Usa-se um UUID5 determinístico derivado do
-código do indicador (mesmo código -> mesmo ID sempre), para que reingerir
-seja upsert idempotente, não duplicação.
+Qdrant points require an integer or UUID id, not an arbitrary string like
+"SP.POP.TOTL" — a deterministic UUID5 derived from the indicator code
+makes re-ingestion an idempotent upsert instead of a duplicate.
 """
 
 import os
@@ -61,14 +58,13 @@ async def upsert_indicators(indicators: list[tuple[str, str, list[float]]]) -> N
 
 
 async def prune_indicators(current_codes: set[str]) -> int:
-    """Remove pontos cujo `code` já não está em current_codes — achado ao
-    vivo (docs/decisions.md, ADR 23) implementando Structured Retrieval:
-    upsert_indicators é só adição/atualização, nunca limpou pontos órfãos
-    de indicadores removidos do catálogo (ex. EN.ATM.CO2E.PC, arquivado
-    pelo World Bank, ficou como ponto fantasma em indicator_metadata muito
-    depois de sair de indicator_catalog — o fallback semântico encontrava-o
-    e resolvia com confiança para um indicador cuja API de DADOS já não
-    serve nada). Devolve quantos pontos foram removidos."""
+    """Removes points whose `code` is no longer in current_codes.
+    upsert_indicators only adds/updates — without this, an indicator
+    archived by the World Bank stays as a ghost point in
+    indicator_metadata long after leaving indicator_catalog, and the
+    semantic fallback keeps confidently resolving to an indicator whose
+    data API no longer serves anything. Returns the number of points
+    removed."""
     client = get_client()
     stale_ids = [
         point.id
@@ -95,7 +91,7 @@ async def _scroll_all(client: AsyncQdrantClient):
 async def search_indicators(
     query_vector: list[float], top_k: int = 3
 ) -> list[tuple[str, str, float]]:
-    """Retorna [(indicator_code, name, score), ...], score = similaridade cosseno."""
+    """Returns [(indicator_code, name, score), ...], score = cosine similarity."""
     client = get_client()
     response = await client.query_points(
         INDICATOR_COLLECTION, query=query_vector, limit=top_k, with_payload=True
@@ -104,7 +100,6 @@ async def search_indicators(
 
 
 async def hybrid_search(collection: str, query: str, top_k: int = 10) -> list[dict]:
-    """Dense + sparse fundidos server-side (RRF) — Fase 4 (esg_corpus), não
-    implementado ainda: formato de chunk/sparse vector fica decidido no
-    pipeline de ingestão (src/ingestion/)."""
-    raise NotImplementedError("Fase 4: retrieval híbrido Qdrant (esg_corpus)")
+    """Server-side dense+sparse fusion (RRF) — not implemented yet; the
+    chunk/sparse-vector format is decided by the ingestion pipeline."""
+    raise NotImplementedError("Qdrant hybrid retrieval (esg_corpus)")

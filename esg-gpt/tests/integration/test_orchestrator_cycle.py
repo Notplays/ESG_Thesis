@@ -1,20 +1,17 @@
 """Integration tests for the tool-calling cycle (src/agents/orchestrator.py
-+ src/agents/graph.py) — the 4 core scenarios from the plan that motivated
-this rearchitecture (docs/prioridades item 2; see ADR 53, docs/decisions.md,
-for the live-validation findings that already exercised this by hand once).
++ src/agents/graph.py) — the 4 core scenarios exercised end to end.
 
 Real Postgres/Redis/Qdrant/World Bank API, same policy as the rest of this
 project's integration tests (tests/integration/test_checkpointer.py) —
 mocking the pieces that catch real bugs would defeat the point. Only the
 tool-calling LLM turns themselves (src/tools/llm_agent.agent_step) go
-through `llm_agent_cassette` (ADR 25, tests/fixtures/llm_cassette.py):
-recorded once against the real model, replayed after, keyed by
-prompt_version + messages + a fingerprint of the tool schema list — a
-schema change invalidates the cassette the same way a prompt edit already
-does. Marked `@pytest.mark.live_llm`: `pytest -m "not live_llm"` skips
-these three; deleting the matching file(s) under tests/fixtures/cassettes/
-forces a fresh live recording (e.g. after hand-verifying a prompt/schema
-change still behaves correctly against the real model).
+through `llm_agent_cassette` (tests/fixtures/llm_cassette.py): recorded once
+against the real model, replayed after, keyed by prompt_version + messages +
+a fingerprint of the tool schema list — a schema change invalidates the
+cassette the same way a prompt edit already does. Marked
+`@pytest.mark.live_llm`: `pytest -m "not live_llm"` skips these three;
+deleting the matching file(s) under tests/fixtures/cassettes/ forces a fresh
+live recording.
 
 The 4th scenario (verification correcting a forced divergence) does NOT go
 through the LLM at all, mocked or cassette — the only honest way to test
@@ -79,12 +76,12 @@ def _tool_calls_made(result: dict) -> list[str]:
 @pytest.mark.live_llm
 @pytest.mark.asyncio
 async def test_simple_question_fetches_data_and_submits_answer(llm_agent_cassette):
-    """Pergunta simples, sem ambiguidade esperada: sem indicador nenhum
-    envolvido (ADR 36), evita de propósito o risco de ambiguidade real do
-    catálogo denso de indicadores (ADR 9/34 — confirmado ao vivo que até
-    "population" tem candidatos próximos o suficiente para disparar
-    ask_user_to_clarify, ver o cenário de ambiguidade abaixo) —
-    fetch_region_membership -> submit_final_answer, sem interrupt()."""
+    """Simple question, no ambiguity expected: no indicator involved,
+    deliberately avoiding the real ambiguity risk of the dense indicator
+    catalog (live-confirmed that even "population" has candidates close
+    enough to trigger ask_user_to_clarify — see the ambiguity scenario
+    below) — fetch_region_membership -> submit_final_answer, no
+    interrupt()."""
     checkpointer = await get_checkpointer()
     graph = build_graph(checkpointer)
     thread_id = f"test-cycle-simple-{uuid.uuid4()}"
@@ -108,9 +105,9 @@ async def test_simple_question_fetches_data_and_submits_answer(llm_agent_cassett
 @pytest.mark.live_llm
 @pytest.mark.asyncio
 async def test_ambiguous_question_clarifies_then_resolves(llm_agent_cassette):
-    """Pergunta com ambiguidade genuína de indicador (CO2 per capita — o
-    catálogo tem várias variantes GHG/PPP próximas, ADR 34/9): ask_user_to_
-    clarify -> retoma -> submit_final_answer."""
+    """Question with genuine indicator ambiguity (CO2 per capita — the
+    catalog has several close GHG/PPP variants): ask_user_to_clarify ->
+    resume -> submit_final_answer."""
     checkpointer = await get_checkpointer()
     graph = build_graph(checkpointer)
     thread_id = f"test-cycle-ambiguous-{uuid.uuid4()}"
@@ -124,7 +121,7 @@ async def test_ambiguous_question_clarifies_then_resolves(llm_agent_cassette):
         payload = paused["__interrupt__"][0].value
         assert payload["type"] == "indicator_ambiguous"
         options = [opt["value"] for opt in payload["options"] if opt["value"] != "none_of_these"]
-        assert len(options) >= 2  # ambiguidade genuína, não um único candidato
+        assert len(options) >= 2  # genuine ambiguity, not a single candidate
 
         result = await graph.ainvoke(Command(resume=options[0]), config=config)
 

@@ -7,11 +7,9 @@ from a previous test's (now-closed) loop raises "bound to a different
 event loop". Force a fresh singleton per test — same fix already applied
 to src.tools.llm's client cache in tests/unit/test_llm.py.
 
-src.api.db._redis is the same pattern (module-level singleton client) —
-hit for the first time across multiple tests only once Structured
-Retrieval (ADR 22) started exercising get_cached_or_fetch's Redis path in
-tests/integration/test_graph.py; same "Event loop is closed" failure,
-same fix.
+src.api.db._redis is the same pattern (module-level singleton client),
+hit whenever a test exercises get_cached_or_fetch's Redis path — same
+"Event loop is closed" failure, same fix.
 """
 
 import pytest

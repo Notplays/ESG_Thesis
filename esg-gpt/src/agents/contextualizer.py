@@ -1,22 +1,18 @@
-"""Contextualizer. Fase 2.4 (IMPLEMENTATION_PLAN.md), proposta §5.18, §6.0.
+"""Contextualizer — rewrites a follow-up question into a standalone one
+when the thread has history, before it reaches the tool-calling agent.
+history_window (token-capped ~2000 chars) is read ONLY here — it never
+reaches the agent loop. used_history=True surfaces interpretation_note in
+the answer; confidence <0.75 triggers a resumable confirmation
+(interrupt()).
 
-Corre antes do Supervisor quando a thread tem histórico. history_window
-(token-capped ~2000) só é lido AQUI — nunca chega ao Supervisor nem aos
-agentes de resposta (teste dedicado, item 9 do plano). used_history=True →
-interpretation_note exibida na resposta; confiança <0.75 → confirmação via
-clarificação retomável (interrupt()).
+Two nodes, not one: `run` makes the LLM call, `confirm_low_confidence`
+calls interrupt(). Resuming from an interrupt() re-executes the entire
+LangGraph node body it was called in — if the LLM call lived in the same
+node, it would repeat on every resume (cost, non-determinism).
 
-DOIS nós, não um: `run` faz a chamada LLM, `confirm_low_confidence` faz o
-interrupt(). Confirmado ao vivo (src/tools/checkpointer.py) que o corpo de
-um nó LangGraph reexecuta INTEIRO quando o grafo retoma de um interrupt()
-— se a chamada LLM estivesse no mesmo nó, repetir-se-ia a cada retoma
-(custo e não-determinismo). graph.py liga `run` -> (condicional: confiança
-<0.75) -> `confirm_low_confidence`, quando o grafo real existir.
-
-Cap de histórico por heurística de caracteres (~4 chars/token), não por
-tokenizer — como em src/tools/llm.py, o objetivo aqui é só limitar o
-crescimento do prompt enviado, não contar tokens com exatidão (isso vem de
-response.usage, depois de chamar a API).
+History is capped by a character-count heuristic (~4 chars/token), not a
+real tokenizer — good enough to bound prompt growth; exact token counts
+come from response.usage after the call.
 """
 
 import logging
@@ -42,9 +38,9 @@ _CHARS_PER_TOKEN_ESTIMATE = 4
 
 
 def _cap_history(history: list[Turn]) -> list[Turn]:
-    """Mantém os turnos mais recentes dentro do orçamento aproximado de
-    ~2000 tokens (§5.18), descartando os mais antigos primeiro. O turno
-    mais recente é sempre mantido, mesmo que sozinho exceda o orçamento."""
+    """Keeps the most recent turns within the ~2000-token budget, dropping
+    the oldest first. The most recent turn is always kept, even if it alone
+    exceeds the budget."""
     budget_chars = HISTORY_TOKEN_BUDGET * _CHARS_PER_TOKEN_ESTIMATE
     kept: list[Turn] = []
     used = 0
@@ -92,14 +88,10 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             prompt, response_model=RewrittenQuestion, prompt_version=prompt_version
         )
     except TimeoutError as exc:
-        # ADR 50 — degrada para a mesma forma do caminho sem histórico:
-        # usa a mensagem crua, nunca finge que contextualizou. confidence=1.0
-        # (não <0.75) de propósito — confirm_low_confidence pediria para
-        # confirmar "quiseste dizer: [a própria mensagem crua]?", redundante
-        # já que standalone_question já É a mensagem original verbatim.
-        # Aviso explícito fica em interpretation_note (invariante #5), para
-        # log/auditoria mesmo sem display automático (só mostrado quando
-        # used_history=True, que aqui é False de propósito — não usou).
+        # Degrades to the same shape as the no-history path: use the raw
+        # message, never pretend contextualization happened. confidence=1.0
+        # on purpose (not <0.75) — confirm_low_confidence would ask to
+        # confirm the raw message against itself, which is redundant.
         logger.error("contextualizer_llm_timeout", extra={"trace_id": state["trace_id"]})
         await _record_audit_event(state["trace_id"], "llm_timeout", {"error": str(exc)})
         rewritten = RewrittenQuestion(
@@ -129,10 +121,9 @@ async def run(state: ESGQueryState) -> ESGQueryState:
 
 
 async def confirm_low_confidence(state: ESGQueryState) -> ESGQueryState:
-    """Só deve ser alcançado (edge condicional em graph.py) quando
-    state["rewritten"].confidence < CONFIDENCE_THRESHOLD. rejeitar =
-    fallback seguro: usa a mensagem crua, tal como o caminho sem
-    histórico — nunca "responde bem à pergunta errada" silenciosamente."""
+    """Only reached when state["rewritten"].confidence < CONFIDENCE_THRESHOLD.
+    Rejecting falls back to the raw message, same as the no-history path —
+    never silently answers the wrong question well."""
     rewritten = state["rewritten"]
     if rewritten is None:
         raise ValueError("confirm_low_confidence called before run() populated state['rewritten']")

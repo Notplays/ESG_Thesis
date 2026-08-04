@@ -1,6 +1,5 @@
 """Unit tests for src/agents/verifier.py — the reformulated H1 mechanism
-(VERIFY_NUMBERS_ENABLED) for the LLM-first tool-calling architecture (see
-the ADR superseding ADR 38, docs/decisions.md).
+(VERIFY_NUMBERS_ENABLED) for the LLM-first tool-calling architecture.
 
 `_verify_enabled` is a module-level cache (same pattern as
 src/tools/llm.py's `_client`/`_model` for LLM_PROVIDER) — tests set it
@@ -105,12 +104,11 @@ async def test_corrects_when_primary_value_available_and_claim_diverges():
 
 @pytest.mark.asyncio
 async def test_corrects_when_source_has_explicit_null_error_key():
-    """Achado ao vivo (integração pós-ADR 53): AnalysisResult.model_dump()
-    (run_analysis) tem SEMPRE a chave "error", mesmo no sucesso (valor
-    None) — ao contrário dos fetch_*/resolve_*, que a omitem inteiramente
-    quando correm bem. `"error" in source` classificava isto como fonte
-    não-usável mesmo bem sucedida; tem de ser o VALOR (`.get("error")`)
-    que decide, nunca a presença da chave."""
+    """Live-found bug: AnalysisResult.model_dump() (run_analysis) ALWAYS has
+    an "error" key, even on success (value None) — unlike fetch_*/resolve_*,
+    which omit it entirely when they succeed. `"error" in source` classified
+    this as an unusable source even on success; the VALUE (`.get("error")`)
+    must decide, never key presence."""
     verifier._verify_enabled = True
     state = _base_state(
         cited_values=[{"value": 999.0, "source_tool_call_id": "call_1"}],
@@ -179,10 +177,9 @@ async def test_marks_divergent_when_no_primary_value_and_no_match():
 
 @pytest.mark.asyncio
 async def test_verified_when_id_is_fabricated_but_value_matches_elsewhere_in_pool():
-    """Achado ao vivo (validação end-to-end pós-ADR 53): Groq citou
-    "tool_call_id_for_fetch_indicator_data" — um id inventado, não um id
-    real — mas o valor citado era genuíno. Um id errado nunca deve, por si
-    só, marcar um valor real como não verificado."""
+    """Live-found case: Groq cited "tool_call_id_for_fetch_indicator_data" —
+    a fabricated id, not a real one — but the cited value was genuine. A
+    wrong id alone must never mark a real value as unverified."""
     verifier._verify_enabled = True
     fake_id = "tool_call_id_for_fetch_indicator_data"
     state = _base_state(

@@ -1,83 +1,47 @@
-"""Camada exact/fuzzy da cascata híbrida de resolução. Fase 2.5
-(IMPLEMENTATION_PLAN.md), proposta §5.16.
+"""Exact/fuzzy layer of the hybrid resolution cascade for indicators and
+countries: exact (code or name, case-insensitive) -> fuzzy (rapidfuzz on
+the name) -> provisional thresholds (score>=0.85, margin>=0.10). Indicators
+have a third, semantic level (Qdrant, in tools_registry.py) for vague or
+cross-lingual phrasing; countries stay exact/fuzzy only — a genuine
+ambiguity like "Congo" (DRC vs. Republic of Congo) goes to clarification
+rather than a semantic tiebreaker.
 
-Dois recursos resolvidos aqui, mesma lógica: exact (código OU nome batem
-certo, case-insensitive) → fuzzy (rapidfuzz sobre o nome) → thresholds
-provisórios (score>=0.85, margem>=0.10, §6.9). Indicador tem um terceiro
-nível (semântico, Qdrant — src/agents/query_planning.py) para linguagem
-vaga/cross-lingual; país fica só exact/fuzzy (a proposta só prevê a
-coleção Qdrant `indicator_metadata`, nenhuma para países — casos como
-"Congo" ambíguo entre RDC e República do Congo vão a clarificação, não a
-um terceiro nível — verificado ao vivo: COD/COG empatam a 0.9, margem 0).
+Countries are loaded from a static file (scripts/countries.json), cached
+once per process. Exact matching covers both name and code, and countries
+also get ISO2 as an alias (the API returns both).
 
-Verificado ao vivo dois casos que o exact-só-por-código deixava escapar:
-"Portugal" (nome exato, não código) só resolvia por coincidência do fuzzy
-dar 1.0; "PT" (ISO2) falhava — scripts/countries.json só tem ISO3. Por
-isso o exact match aqui cobre nome E código, e países ganham ISO2 como
-alias adicional (World Bank devolve os dois — skill worldbank-api).
+The fuzzy scorer is rapidfuzz's `partial_ratio`, chosen after trying (and
+rejecting) two alternatives live:
+- `WRatio` false-positived a full CO2 question against an unrelated water-
+  stress indicator (saturates when the two strings differ a lot in length).
+- `token_set_ratio` fixed that but broke "Congo, Dem. Rep." vs. "Congo,
+  Rep." — the extra words penalize the correct candidate enough that
+  neither survives the top-k.
+- `partial_ratio` avoids both, but has its own failure mode: very short
+  country names (e.g. "Togo") can score higher than the correct longer
+  match purely from character-alignment coincidence inside a long,
+  unrelated sentence. A layer runs BEFORE fuzzy to compensate: if all of a
+  candidate's significant words (>=4 letters) appear as whole-word
+  substrings in the query, it gets an automatic score of 1.0.
 
-País é um ficheiro estático (scripts/countries.json, scripts/
-fetch_countries.py) carregado uma vez por processo — ao contrário de
-indicator_catalog, não tem cadência de mudança que justifique ir a
-Postgres a cada chamada.
+Two more fixes, found via manual testing across ~40 varied PT/EN questions:
+1. Country names with no similarity to English ("Itália", "Alemanha") never
+   resolved via substring or fuzzy-against-English. Each country now has a
+   list of name variants (EN + PT); matching takes the best score across
+   all of them.
+2. An exact indicator code only matched when it was the WHOLE query — once
+   embedded in a longer sentence it fell through to fuzzy and failed.
+   Indicator codes have a distinctive format (uppercase, dotted) unlikely
+   to appear by coincidence in free text, so only indicators get literal
+   substring code detection, not the shorter, collision-prone country codes.
 
-Scorer é partial_ratio (melhor substring contígua), não WRatio nem
-token_set_ratio — as três tentadas ao vivo, nesta ordem, cada uma a
-resolver um problema e a criar outro:
-- WRatio: falso positivo — uma frase inteira sobre CO2 pontuava 85.5
-  contra um indicador completamente não relacionado (stress hídrico);
-  satura quando os dois textos têm comprimentos muito diferentes
-  (frase completa do utilizador vs. nome curto do indicador).
-- token_set_ratio: corrige o caso acima, mas parte o caso "Congo" (RDC vs
-  República do Congo) — "Congo, Dem. Rep." tem mais palavras extra que
-  "Congo, Rep.", o que penaliza mais o candidato certo e nenhum dos dois
-  sobrevive ao top-3.
-- partial_ratio: sem falso positivo na frase de CO2 (indicador certo
-  pontua acima do errado, nenhum perto do threshold) E dá score igual
-  (100) às duas variantes de Congo quando a query é só "Congo".
-
-Mas partial_ratio TEM o seu próprio problema, verificado ao vivo com a
-frase completa "Qual é o valor para o Congo?" (não só a palavra
-"Congo"): nomes de país muito curtos ("Togo", 4 caracteres) encontram
-janelas de alinhamento por coincidência de caracteres em qualquer sítio
-de uma frase longa e não relacionada, pontuando MAIS alto (0.75) do que
-o candidato certo "Congo, Rep." (0.588) — "Congo, Dem. Rep." nem
-aparecia no top-3. É o mesmo problema de assimetria de comprimento do
-WRatio, só que ao contrário (favorece candidatos curtos, não frases
-longas). Por isso há uma camada extra ANTES do fuzzy: se as palavras
-significativas (>=4 letras) de uma variante do nome do candidato
-aparecem todas como substring de fronteira de palavra na query
-(case-insensitive), esse candidato ganha score 1.0 automaticamente.
-
-Verificado ao vivo com um teste manual de 40 perguntas variadas (PT/EN,
-países diferentes, com/sem erros — ver docs/decisions.md ADR 9/10): dois
-problemas adicionais, ambos corrigidos aqui:
-1. Nomes de país em português sem semelhança com o inglês ("Itália",
-   "Alemanha", "Japão") não resolviam de forma nenhuma — nem por
-   substring nem por fuzzy contra o nome EN, que é ruído quase aleatório
-   entre strings tão diferentes. Cada país passa a ter uma LISTA de
-   variantes de nome (EN + PT via babel.Locale("pt").territories,
-   scripts/fetch_countries.py) — substring/fuzzy tomam o melhor score
-   entre todas as variantes, não só a inglesa.
-2. Um código exato (ex. "SP.DYN.LE00.IN") só resolvia via exact quando
-   era a QUERY INTEIRA — assim que aparecia dentro de uma frase mais
-   longa, caía para fuzzy e falhava. Códigos de indicador têm um formato
-   muito distintivo (maiúsculas com pontos) improvável de aparecer por
-   coincidência em texto livre, ao contrário de códigos de país de 3
-   letras (esses sim colidem com palavras comuns) — por isso só
-   indicadores ganham deteção de código como substring literal, não
-   países.
-
-ADR 12 (docs/decisions.md) — suporte a MÚLTIPLAS entidades por pergunta
-(ex.: "compara o Brasil e a Índia"): as funções `resolve_*_mentions`
-agrupam os hits literais (substring) por PALAVRAS PARTILHADAS — dois
-candidatos que batem certo pela MESMA palavra competem pela mesma menção
-(ex.: "Congo" -> COD e COG, ambíguo, pergunta ao utilizador); candidatos
-que batem certo por palavras DISJUNTAS são menções distintas explícitas
-(ex.: "Brasil" -> BRA, "Índia" -> IND, ambos resolvidos, sem pergunta
-nenhuma). As funções `resolve_indicator`/`resolve_country` originais
-ficam inalteradas (uma menção implícita só) — usadas onde só interessa
-"qual é o melhor candidato", não deteção de múltiplas entidades.
+Multi-entity support (`resolve_*_mentions`, e.g. "compare Brazil and
+India"): literal substring hits are grouped by SHARED significant words —
+candidates matching on the same word compete for one mention (e.g. "Congo"
+-> COD and COG, genuinely ambiguous); candidates matching on disjoint words
+are distinct, separately-resolved mentions. The original
+`resolve_indicator`/`resolve_country` (single implicit mention) are
+unchanged and still used wherever only "best candidate" matters.
 """
 
 import json
@@ -107,11 +71,8 @@ class ScoredMatch(NamedTuple):
     method: Literal["exact", "fuzzy", "semantic"]
 
 
-# ADR 19/21 (docs/decisions.md): palavras isoladas que não batem
-# literalmente com "name"/"name_pt" por serem uma forma gramatical
-# diferente (adjetivo vs. substantivo — "mundial" vs. "Mundo") — não
-# vale a pena um modelo de múltiplos aliases por país só por causa de 1
-# caso conhecido; patch direto aqui em vez disso.
+# Words that don't literally match "name"/"name_pt" because they're a
+# different grammatical form (adjective vs. noun — "mundial" vs. "Mundo").
 _EXTRA_ALIASES: dict[str, list[str]] = {"WLD": ["mundial"]}
 
 
@@ -136,45 +97,26 @@ def _load_countries() -> tuple[dict[str, tuple[str, str]], dict[str, list[str]]]
     return _countries_cache, _countries_variants_cache
 
 
-# ADR 13/21 (docs/decisions.md): "sul" (3 letras) ficava fora do filtro
-# de >=4 letras, "norte" (5 letras) já não — assimetria incidental do
-# comprimento da palavra, não desenho: "África"/"Coreia" sozinhas
-# resolviam confiantes para África do Sul/Coreia do Sul (só exigiam a
-# palavra principal), mas nunca para as variantes "do Norte" (essas já
-# exigiam as duas palavras). Caso especial, não é baixar o threshold
-# geral para 3 — o ADR 13 já mostrou que isso reabre colisões piores
-# (Sul aparece em Sudão do Sul/Coreia do Sul/África do Sul).
-# ADR 26 (docs/decisions.md): "gdp" (3 letras) tinha o mesmo problema
-# para NY.GDP.MKTP.KD.ZG ("GDP growth (annual %)") — "What was the GDP
-# growth in Brazil?" não batia literal por faltar "gdp" ao conjunto de
-# palavras exigidas. Sem risco de colisão (nenhum outro indicador do
-# catálogo usa "gdp" no nome atualmente).
-# ADR 34 (docs/decisions.md): "ppp" (3 letras) tinha o mesmo problema,
-# mas desta vez CAUSAVA COLISÃO REAL, não só falha de match — sem "ppp"
-# nos significant_words, EN.GHG.CO2.RT.GDP.PP.KD ("...per 2021 PPP $")
-# ficava com um subconjunto ESTRITO das palavras de EN.GHG.CO2.RT.GDP.KD
-# ("...per constant 2021 US$ of GDP") — qualquer query que batesse a 1ª
-# batia sempre também a 2ª (score 1.0 empatado, nunca resolvia sozinha).
-# Confirmado ao vivo que os 3 indicadores já existentes com "PPP" no
-# nome (EG.EGY.PRIM.PP.KD, SI.POV.DDAY, SI.POV.UMIC) já se distinguem
-# por outras palavras — adicionar "ppp" só os torna mais exigentes
-# (nunca menos), sem risco de colisão nova.
+# Three exceptions to the >=4-letter significant-word filter, each found
+# live: "sul"/"gdp"/"ppp" (3 letters) were needed to correctly distinguish
+# real candidates ("GDP growth" wasn't matching without "gdp"; two GHG/GDP
+# indicators were indistinguishable without "ppp") without introducing new
+# collisions — confirmed by checking every existing indicator/country name
+# containing these words.
 _ALWAYS_SIGNIFICANT = {"sul", "gdp", "ppp"}
 
-# ADR 43 (docs/decisions.md): partial_ratio como fallback de _best_variant_score
-# não tem NENHUM filtro de palavras significativas, só alinhamento de
-# carateres — "per capita" (substring longa e partilhada por dezenas de
-# nomes de indicador) domina o alinhamento e ignora por completo a palavra
-# que distingue o TÓPICO ("GDP"). Confirmado ao vivo:
-# resolve_indicator("GDP per capita") devolvia "Energy use (kg of oil
-# equivalent per capita)" a 0.846 — perto do limiar de auto-aceitação
-# (0.85) sem "gdp" aparecer em lado nenhum do candidato.
-_MISSING_TOPIC_WORD_SCORE_CAP = 0.6  # provisório, por calibrar
+# partial_ratio (the fuzzy fallback) has no significant-word filter, only
+# character alignment — a long shared substring like "per capita" can
+# dominate the score and ignore the word that actually distinguishes the
+# topic ("GDP"). Confirmed live: "GDP per capita" scored 0.846 against an
+# unrelated energy-use indicator, close to the 0.85 auto-accept threshold,
+# with "gdp" appearing nowhere in that candidate.
+_MISSING_TOPIC_WORD_SCORE_CAP = 0.6  # provisional, needs calibration
 
 
 def _significant_words(name: str) -> list[str]:
-    """Palavras >=4 letras — ignora "de"/"of"/"rep" etc. que dariam falsos
-    positivos por serem demasiado curtas/comuns. Exceção: _ALWAYS_SIGNIFICANT."""
+    """Words >=4 letters — ignores short/common words like "de"/"of"/"rep"
+    that would cause false positives. Exception: _ALWAYS_SIGNIFICANT."""
     return [
         w for w in re.findall(r"[a-zà-ÿ]+", name.lower()) if len(w) >= 4 or w in _ALWAYS_SIGNIFICANT
     ]
@@ -188,19 +130,15 @@ def _has_substring_match(query_lower: str, name: str) -> bool:
 
 
 def _missing_topic_word(query_lower: str, variants: list[str]) -> bool:
-    """ADR 43 — alguma palavra de _ALWAYS_SIGNIFICANT presente na query está
-    ausente de TODAS as variantes do candidato (nem sequer é mencionada).
+    """True if a word from _ALWAYS_SIGNIFICANT present in the query is
+    absent from ALL of the candidate's variants.
 
-    Restrito a _ALWAYS_SIGNIFICANT, não a _significant_words(query) inteiro
-    — verificado ao vivo que a versão geral capava candidatos CORRETOS em
-    frases completas/code-switched (ex. "tendência de crescimento do GDP"
-    contra o candidato real "GDP growth (annual %)": a query nunca contém a
-    palavra inglesa "growth", nem "what"/"portugal"/"desde" aparecem em
-    NENHUM nome de indicador — um filtro por qualquer palavra >=4 letras
-    capava a esmagadora maioria dos candidatos, certos e errados, só por
-    a query ser uma frase real em vez de um termo isolado). _ALWAYS_
-    SIGNIFICANT é curada precisamente para ser âncora de tópico, não uma
-    palavra de frase qualquer — por isso é o único conjunto seguro aqui."""
+    Restricted to _ALWAYS_SIGNIFICANT rather than every significant word in
+    the query — the general version capped CORRECT candidates in full,
+    code-switched sentences, since a real question rarely shares every
+    >=4-letter word with an indicator's short name. _ALWAYS_SIGNIFICANT is
+    curated specifically to anchor topic words, so it's the only safe set
+    to use this way."""
     query_topic_words = {
         w for w in _ALWAYS_SIGNIFICANT if re.search(rf"\b{re.escape(w)}\b", query_lower)
     }
@@ -271,11 +209,8 @@ def resolve_country(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
 
 
 def country_names(codes: list[str]) -> dict[str, str]:
-    """Nome (EN) por código ISO3 — reaproveita o cache já carregado por
-    _load_countries() (resolve_country/resolve_country_mentions). ADR
-    36 (docs/decisions.md): usado para nomear os membros de um grupo em
-    RegionMembershipBundle, não para resolução de menções — nenhuma
-    query envolvida, só um lookup direto por código já conhecido."""
+    """English name by ISO3 code, from the same cache as resolve_country —
+    a direct lookup by already-known code, no query/matching involved."""
     _, variants_by_code = _load_countries()
     return {code: variants_by_code[code][0] for code in codes if code in variants_by_code}
 
@@ -292,8 +227,8 @@ def _code_substring_matches(query: str, codes: dict[str, str]) -> list[ScoredMat
 def _literal_hit_words(
     query_lower: str, variants_by_code: dict[str, list[str]]
 ) -> dict[str, set[str]]:
-    """code -> conjunto de palavras significativas que bateram certo (da
-    primeira variante do nome que bater certo por inteiro)."""
+    """code -> the significant words that literally matched, from the
+    first name variant that matched in full."""
     hits: dict[str, set[str]] = {}
     for code, variants in variants_by_code.items():
         for variant in variants:
@@ -305,9 +240,9 @@ def _literal_hit_words(
 
 
 def _cluster_by_shared_words(hits: dict[str, set[str]]) -> list[list[str]]:
-    """Union-find: códigos que partilham >=1 palavra ficam no mesmo grupo
-    (competem pela mesma menção, ex. Congo); grupos disjuntos = menções
-    distintas explícitas na query (ex. Brasil e Índia)."""
+    """Union-find: codes sharing >=1 word land in the same group (they
+    compete for one mention, e.g. Congo); disjoint groups are distinct
+    mentions in the query (e.g. Brazil and India)."""
     parent = {code: code for code in hits}
 
     def find(x: str) -> str:
@@ -339,20 +274,19 @@ def _detect_mentions(
     exact_aliases: dict[str, tuple[str, str]],
     top_k: int,
 ) -> list[list[ScoredMatch]]:
-    """Deteta uma ou mais MENÇÕES distintas na query (ADR 12). Sem hits
-    literais, devolve uma única menção implícita via fuzzy (comportamento
-    de _rank, inalterado). Grupo de 1 candidato = menção resolvida
-    explicitamente (method="exact", sem ambiguidade); grupo de >1 =
-    ambiguidade genuína dentro dessa menção (method="fuzzy", score 1.0
-    empatado — is_confident() já trata isto corretamente via margem).
+    """Detects one or more distinct mentions in the query. With no literal
+    hits, falls back to a single implicit mention via fuzzy (same as
+    `_rank`). A group of 1 candidate is an unambiguous mention
+    (method="exact"); a group of >1 is genuine ambiguity within that
+    mention (method="fuzzy", tied 1.0 scores — is_confident() handles this
+    correctly via margin).
 
-    ADR 13 (docs/decisions.md): uma entidade escrita incorretamente ao
-    lado de outra que bate certo literalmente não pode desaparecer
-    silenciosamente — verificado ao vivo que "Brasil e Portgal" só
-    devolvia o Brasil, o "Portgal" (typo de Portugal) ficava de fora sem
-    qualquer sinal. Depois de resolver os hits literais, corre-se fuzzy
-    normal sobre os candidatos AINDA não capturados; se o melhor sobrar
-    do threshold/margem normais, entra como mais uma menção confiante."""
+    An entity misspelled next to one that matches literally must not
+    silently disappear — confirmed live that "Brazil and Portgal" only
+    returned Brazil, dropping the typo without any signal. After resolving
+    literal hits, fuzzy runs over the still-uncaptured candidates; if the
+    best one clears the normal threshold/margin, it's added as another
+    confident mention."""
     normalized_query = query.strip().upper()
     hit = exact_aliases.get(normalized_query)
     if hit is not None:
@@ -389,8 +323,8 @@ def _detect_mentions(
 
 
 async def resolve_indicator_mentions(query: str, *, top_k: int = 3) -> list[list[ScoredMatch]]:
-    """Como resolve_indicator, mas deteta múltiplas menções (ADR 12) —
-    ex. dois códigos de indicador na mesma pergunta."""
+    """Like resolve_indicator, but detects multiple mentions — e.g. two
+    indicator codes in the same question."""
     session_factory = get_session_factory()
     async with session_factory() as session:
         rows = (await session.scalars(select(IndicatorCatalog))).all()
@@ -407,22 +341,18 @@ async def resolve_indicator_mentions(query: str, *, top_k: int = 3) -> list[list
 
 
 def resolve_country_mentions(query: str, *, top_k: int = 3) -> list[list[ScoredMatch]]:
-    """Como resolve_country, mas deteta múltiplas menções (ADR 12) — ex.
-    "compara o Brasil e a Índia" resolve os dois, sem clarificação."""
+    """Like resolve_country, but detects multiple mentions — e.g. "compare
+    Brazil and India" resolves both, no clarification needed."""
     exact_aliases, variants_by_code = _load_countries()
     return _detect_mentions(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)
 
 
 def _short_description(row: IndicatorCatalog) -> str | None:
-    """1ª frase de long_definition (fallback source_note quando faltar —
-    ambos vêm do ADR 30), capada a 200 chars por segurança. Corta na
-    ÚLTIMA PALAVRA INTEIRA antes do limite (nunca a meio de uma palavra)
-    — achado ao vivo: um corte cego em [:200] partia palavras a meio
-    ("standardized to carbon dioxi..."). Termina em "..." quando cortada;
-    só acrescenta "." quando a frase cabe inteira. Só para distinguir
-    candidatos parecidos numa clarificação (ADR 32) — não substitui o
-    documento sintético completo (ADR 27/31) para perguntas reais de
-    metodologia."""
+    """First sentence of long_definition (falls back to source_note),
+    capped at 200 chars. Cuts at the last WHOLE word before the limit,
+    never mid-word — a blind [:200] slice was splitting words. Only meant
+    to distinguish similar candidates in a clarification prompt, not a
+    substitute for a real methodology answer."""
     text = row.long_definition or row.source_note
     if not text:
         return None
@@ -438,14 +368,11 @@ def _short_description(row: IndicatorCatalog) -> str | None:
 
 
 async def short_descriptions_for(codes: list[str]) -> dict[str, str | None]:
-    """ADR 32 — usada só por query_planning._clarification_for, e só
-    quando uma clarificação de indicador está mesmo a acontecer (não em
-    toda resolução confiante) — 1 query pontual pelos poucos códigos já
-    candidatos (top_k, tipicamente 3), independente de como cada um foi
-    resolvido (exact/fuzzy/semantic) — ao contrário de enriquecer
-    ScoredMatch dentro de resolve_indicator_mentions, que pagaria esta
-    consulta em TODA chamada, mesmo quando a resolução é confiante e
-    nenhuma clarificação chega a ser mostrada."""
+    """Only called when an indicator clarification is actually happening,
+    never on every confident resolution — a single query for the handful
+    of already-shortlisted candidates (top_k, typically 3), rather than
+    enriching ScoredMatch inside resolve_indicator_mentions, which would
+    pay this cost on every call even when no clarification is shown."""
     if not codes:
         return {}
     session_factory = get_session_factory()
@@ -464,18 +391,16 @@ def is_confident(
     score_threshold: float = SCORE_THRESHOLD,
     margin_threshold: float = MARGIN_THRESHOLD,
 ) -> bool:
-    """§6.9 — thresholds provisórios: melhor match >=score_threshold E
-    margem para o 2º >=margin_threshold. Um match "exact" (código ou nome
-    bateram certo) é sempre confiante — não há concorrente por definição,
-    a margem não se aplica. Lista vazia ou com 1 elemento só nunca é
-    confiante além de exact (margem indefinida).
+    """Provisional thresholds: top match >=score_threshold AND margin over
+    the runner-up >=margin_threshold. An "exact" match is always
+    confident — there's no real competitor, margin doesn't apply. A list
+    with 0 or 1 elements is never confident unless exact.
 
-    score_threshold é configurável: verificado ao vivo que 0.85 (calibrado
-    para similaridade de string) nunca é atingido por scores semânticos
-    (similaridade cosseno) em queries vagas/cross-lingual — tipicamente
-    0.3-0.78 mesmo quando o top resultado está claramente certo. Escala
-    diferente, threshold diferente — query_planning.py usa um mais baixo
-    para matches method="semantic"."""
+    score_threshold is configurable: 0.85 (calibrated for string
+    similarity) is never reached by semantic (cosine similarity) scores on
+    vague or cross-lingual queries — typically 0.3-0.78 even when the top
+    result is clearly right. tools_registry.py uses a lower threshold for
+    method="semantic" matches."""
     if not matches:
         return False
     if matches[0].method == "exact":

@@ -1,31 +1,23 @@
-"""Report agent. Fase 5 (IMPLEMENTATION_PLAN.md), proposta §6.7. Primeira
-implementação real — nó terminal do ciclo de tool-calling (agent_step ->
-verify -> report -> END, ver src/agents/orchestrator.py e graph.py).
+"""Report — terminal node of the tool-calling cycle (agent_step -> verify ->
+report -> END).
 
-Nunca reescreve a prosa que o próprio agente já produziu em final_answer —
-editar texto livre por regex para substituir um número é frágil (pode
-acertar na ocorrência errada, quebrar a gramática) e arriscaria parecer que
-o LLM "se corrigiu" sozinho, exatamente o que a verificação existe para
-NUNCA fazer (ver src/agents/verifier.py). Em vez disso, qualquer correção/
-divergência de verifier.py vira uma nota curta e visível ANEXADA à
-resposta — o utilizador vê sempre os dois: o que o agente escreveu e o que
-os dados reais confirmam, nunca só o segundo silenciosamente substituído
-no primeiro.
+Never rewrites the agent's own final_answer prose — regex-editing free
+text to fix a number is fragile and would make it look like the model
+"corrected itself", which verification exists specifically to never do
+(see verifier.py). Any correction/divergence instead becomes a short note
+APPENDED to the answer — the user always sees both what the agent wrote
+and what the real data confirms, never a silent substitution.
 
-Verify-before-release (invariante #7): este nó nunca faz streaming, só
-compõe o texto final de uma vez.
+Verify-before-release (invariant #7): never streams, only composes the
+final text once.
 
-ADR 51 (docs/decisions.md) — catálogo de mensagens mínimas para quando
-`final_answer is None`. Desenhado originalmente contra o grafo fixo, onde
-QUALQUER agente a jusante (Structured Retrieval, Análise, guardas do
-routing) podia terminar sem texto nenhum — daí a tabela original ter ~8
-linhas. Pós-ADR 53, a maioria desses casos já não existe: quando uma
-ferramenta falha (API em baixo, sem dados, indicador não resolvido), o
-LLM VÊ o erro no resultado da ferramenta e normalmente já o explica em
-prosa no seu próprio `submit_final_answer` — não fica `final_answer=None`.
-Só sobram os casos em que o PRÓPRIO CICLO desiste antes da LLM alguma vez
-chegar a escrever uma resposta (`src/agents/orchestrator.py:_degraded`) —
-por isso o catálogo agora tem só 3 entradas, uma por `terminal_reason`."""
+`_TERMINAL_REASON_MESSAGES` covers the case where `orchestrator.py`'s loop
+gives up before the model ever writes an answer (budget exceeded, LLM
+timeout, no tool call chosen) — a fixed, deterministic message per
+`terminal_reason`, not a generated one, since this is a safety net, not the
+intended experience. Any other tool failure the agent sees mid-loop
+(API down, no data, unresolved indicator) is normally explained by the
+model itself in its own `submit_final_answer` prose."""
 
 import logging
 
@@ -38,10 +30,8 @@ logger = logging.getLogger(__name__)
 
 _DEGRADED_FALLBACK_ANSWER = "I couldn't get a verified answer to this question."
 
-# ADR 51 — texto fixo, sem variação de fraseado, propositadamente seco:
-# é uma rede de segurança determinística (sem LLM), não a experiência
-# final. Chave = terminal_reason (src/agents/orchestrator.py); qualquer
-# valor não catalogado (ou None) cai em _DEGRADED_FALLBACK_ANSWER.
+# Keyed by terminal_reason (orchestrator.py); anything uncataloged (or
+# None) falls back to _DEGRADED_FALLBACK_ANSWER.
 _TERMINAL_REASON_MESSAGES: dict[str, str] = {
     "cost_budget_exceeded": (
         "I wasn't able to reach a complete answer within the allowed number of steps "
@@ -71,9 +61,9 @@ async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> 
 
 
 def _tool_name_for(state: ESGQueryState, tool_call_id: str) -> str | None:
-    """tool_call_results só guarda id -> resultado, nunca o nome da
-    ferramenta — procurado aqui na mensagem assistant que o gerou, em vez
-    de duplicar essa informação num campo de estado à parte."""
+    """tool_call_results only stores id -> result, never the tool name —
+    looked up here from the assistant message that generated the call
+    instead of duplicating it into a separate state field."""
     for message in state["messages"]:
         if message.get("role") != "assistant":
             continue

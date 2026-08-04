@@ -1,70 +1,50 @@
-"""Fetch/curate scripts/regions.json — grupos de países por bloco político
-ou classificação geográfica.
+"""Fetch/curate scripts/regions.json — country groups by political bloc or
+geographic classification.
 
-ADR 20 (docs/decisions.md): "Europa exceto Espanha" ou "países da UE com
-maior indicador" precisam de saber QUAIS países pertencem a cada grupo —
-o agregado do World Bank (scripts/fetch_countries.py, ADR 19) é só um
-valor pré-calculado, não sabe os seus membros. Este ficheiro é consumido
-por Query Planning/Structured Retrieval quando essa peça for construída
-(ainda não está — ver ADR 20, "deliberadamente não implementado ainda").
+Questions like "Europe except Spain" or "which EU country has the highest
+X" need to know WHICH countries belong to each group — a World Bank
+aggregate (scripts/fetch_countries.py) is only a pre-computed value, it
+doesn't expose its members.
 
-Duas origens de dados DIFERENTES, misturadas neste ficheiro por
-conveniência (um único regions.json), nunca confundidas entre si:
+Three different data sources, mixed into one file for convenience but
+never confused with each other:
 
-1. **Blocos políticos/económicos (POLITICAL_BLOCS abaixo)** — composição
-   fixa por tratado/adesão formal, SEM fonte automática (o World Bank não
-   expõe "é membro da UE"/"é membro do G7" nos seus dados). Hardcoded à
-   mão, mesmo argumento do módulo de país (fetch_countries.py) sobre
-   identidade estável: mudanças são eventos raros e deliberados (Brexit,
-   adesão da Croácia à UE em 2013), não uma cadência de manutenção.
-   Confiança alta e estável: EU (27), G7 (7), ASEAN (10), Mercosul (4
-   membros plenos).
+1. **Political/economic blocs (POLITICAL_BLOCS)** — fixed treaty
+   membership, no automated source (the World Bank doesn't expose "is an
+   EU member" in its data). Hand-curated: EU (27), G7 (7), ASEAN (10),
+   Mercosur (4 full members) — chosen because membership changes are rare,
+   deliberate events (Brexit, Croatia joining the EU), not an ongoing
+   maintenance burden.
 
-   G20 deliberadamente EXCLUÍDO: tem assentos que são BLOCOS (União
-   Europeia, União Africana desde 2023), não só países — uma lista de só
-   códigos ISO3 ficaria incompleta/enganosa em vez de precisa. BRICS
-   também excluído: expandiu 2x só em 2024-2025 (Egito, Etiópia, Irão,
-   EAU, candidatos com estatuto ainda a confirmar) — ao contrário da
-   UE/G7/ASEAN, isto NÃO é "mudança rara e deliberada", é composição
-   ativamente a mudar; hardcode de memória arriscaria dados errados
-   apresentados como factuais. Idem OCDE (38 membros) e União Africana
-   (55 membros) — listas grandes demais para confiar em recall manual sem
-   uma fonte a verificar contra. Todos ficam de fora até haver uma fonte
-   fetched (não hardcoded) ou uma forma de representar assentos por
-   bloco, não só por país.
+   G20 and BRICS deliberately EXCLUDED: G20 includes seats that are BLOCS
+   themselves (EU, African Union), not just countries, so an ISO3-only
+   list would be misleading; BRICS has expanded twice just in 2024-2025
+   with candidates still unconfirmed — unlike EU/G7/ASEAN, this is
+   actively changing composition, and hardcoding it from memory risks
+   presenting wrong data as fact. Same reasoning excludes OECD (38
+   members) and the African Union (55 members) — too large to trust
+   manual recall without a source to verify against.
 
-2. **Classificação geográfica operacional do World Bank
-   (WB_GEOGRAPHIC_GROUPS abaixo)** — vem de graça do MESMO /v2/country já
-   usado em fetch_countries.py (campo `region` por país real, nunca
-   guardado até agora). Mais larga que a intuição comum: "Europe &
-   Central Asia" inclui Turquia/Rússia/Cazaquistão, "Middle East, North
-   Africa, Afghanistan & Pakistan" mistura Médio Oriente com Norte de
-   África E dois países que não são nenhum dos dois — por isso NÃO existe
-   aqui um grupo "AFRICA" unificado (o WB não separa Norte de África do
-   Médio Oriente nessa categoria; fingir que existe seria pior que não
-   ter). "ASIA" é a única combinação manual: East Asia & Pacific + South
-   Asia (WB trata como 2 regiões separadas; um utilizador que diz "Ásia"
-   quase certamente quer as duas juntas).
+2. **World Bank's own geographic classification (WB_REGION_LABELS)** —
+   free from the same /v2/country endpoint used in fetch_countries.py
+   (the `region` field). Broader than common intuition: "Europe & Central
+   Asia" includes Turkey/Russia/Kazakhstan; there's no unified "AFRICA"
+   group because the WB's own categories split it across Sub-Saharan
+   Africa and a combined Middle-East/North-Africa region — inventing a
+   unified group would misrepresent the source. "ASIA" is the one manual
+   combination (East Asia & Pacific + South Asia, which the WB treats as
+   two separate regions but a user saying "Asia" almost certainly means
+   both).
 
-3. **Grupo de rendimento (INCOME_LEVEL_LABELS abaixo, ADR 36) —**
-   também vem de graça do MESMO /v2/country (campo `incomeLevel` por
-   país real) — pedido direto do utilizador depois de reparar que a
-   folha `Metadata` do xlsx fonte (docs/thesis/esgdata_download-2026-05-
-   01.xlsx) tinha "Income group"/"Climate classification" por país.
-   Só "Income group" foi implementado — bate 1:1 com `incomeLevel`,
-   fetched ao vivo, nunca desatualizado. "Climate classification" NÃO
-   está em nenhum endpoint do World Bank (confirmado ao vivo) — só
-   existe nessa folha estática, sem fonte para manter atualizada; fora
-   de âmbito, não implementado. 4 categorias reais confirmadas ao vivo
-   (86+25+47+59=217, bate com o total de países reais): High/Upper
-   middle/Lower middle/Low income — nenhum país real "Not classified".
-   Modelado exatamente como um "region" a mais (mesmo mecanismo do ADR
-   18/20/24 — country_scope="region" — sem código novo em Query
-   Planning/Structured Retrieval, só mais entradas em regions.json e o
-   Supervisor a reconhecer a frase).
+3. **Income level (INCOME_LEVEL_LABELS)** — also free from /v2/country
+   (the `incomeLevel` field), modeled as just another region
+   (`country_scope="region"`) — no new mechanism needed, just more
+   entries in regions.json. 4 real categories confirmed live
+   (86+25+47+59=217, matching the real country total): High/Upper
+   middle/Lower middle/Low income.
 
 Run: uv run --env-file .env python -m scripts.fetch_regions
-(precisa do COUNTRIES_PATH já preenchido — scripts/countries.json)
+(needs COUNTRIES_PATH already populated — scripts/countries.json)
 """
 
 import asyncio
@@ -106,8 +86,8 @@ POLITICAL_BLOCS = {
     },
 }
 
-# WB region.value -> (chave, nome EN, nome PT). "Asia" combina 2 regiões
-# WB (ver docstring) — as outras são 1:1 com o campo `region` da API.
+# WB region.value -> (key, EN name, PT name). "Asia" combines 2 WB regions
+# (see module docstring) — the others map 1:1 to the API's `region` field.
 WB_REGION_LABELS = {
     "Europe & Central Asia": ("WB_EUROPE_CENTRAL_ASIA", "Europe & Central Asia", "Europa e Ásia Central"),
     "Latin America & Caribbean": ("WB_LATIN_AMERICA", "Latin America & Caribbean", "América Latina e Caraíbas"),
@@ -121,9 +101,7 @@ WB_REGION_LABELS = {
 }
 ASIA_WB_REGIONS = {"East Asia & Pacific", "South Asia"}
 
-# ADR 36 (docs/decisions.md): WB incomeLevel.id -> (chave, nome EN, nome
-# PT) — 4 categorias reais confirmadas ao vivo, nenhum país real "Not
-# classified" (ver docstring do módulo).
+# WB incomeLevel.id -> (key, EN name, PT name).
 INCOME_LEVEL_LABELS = {
     "HIC": ("INCOME_HIGH", "High income", "Rendimento alto"),
     "UMC": ("INCOME_UPPER_MIDDLE", "Upper middle income", "Rendimento médio-alto"),

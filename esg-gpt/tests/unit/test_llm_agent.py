@@ -1,7 +1,6 @@
 """Unit tests for src/tools/llm_agent.py — the tool-calling equivalent of
 src/tools/llm.py's complete(), plus the retry behavior for a live-confirmed
-Groq quirk (see the module docstring and the ADR 53 write-up in
-docs/decisions.md).
+Groq quirk (see the module docstring for details).
 """
 
 from types import SimpleNamespace

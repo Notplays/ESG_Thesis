@@ -1,11 +1,7 @@
-"""SQLAlchemy ORM models — persistence layer. Fase 1.2 (IMPLEMENTATION_PLAN.md).
-
-7 tabelas exigidas pelo plano: users, audit_log, indicator_catalog, api_cache,
-data_snapshots, prompt_versions, analysis_queue. JSONB (Postgres-only, de
-propósito — self-hosted, nunca outro backend, ver CLAUDE.md "Qdrant/Postgres/
-Redis self-hosted"). Estes são os modelos ORM (persistência); os contratos
-Pydantic trocados entre agentes vivem em src/models/contracts.py — não são
-o mesmo objeto e não devem ser confundidos.
+"""SQLAlchemy ORM models — persistence layer. JSONB (Postgres-only, always
+self-hosted). These are the ORM/persistence models; the Pydantic contracts
+exchanged between agents/tools live in src/models/contracts.py — a
+different object, not to be confused with these.
 """
 
 import uuid
@@ -21,8 +17,7 @@ class Base(DeclarativeBase):
 
 
 class User(Base):
-    """API key holders (§5.3, ADR 3 — docs/decisions.md). Não Entra ID: cada
-    key mapeia para um user_id lógico por papel."""
+    """API key holders — each key maps to a logical user_id per role."""
 
     __tablename__ = "users"
     __table_args__ = (
@@ -40,11 +35,11 @@ class User(Base):
 
 
 class AuditLog(Base):
-    """Registo central de observabilidade — §5.9 failure taxonomy (api_timeout |
-    unresolvable_indicator | low_confidence_routing | reranker_below_threshold |
-    llm_timeout | sandbox_error | guardrails_validation_failed |
-    injection_suspected | cost_budget_exceeded) + prompt_versions/token_usage
-    por pedido. Fonte do datasource Postgres do Grafana (§5.9)."""
+    """Central observability log — failure taxonomy (api_timeout |
+    unresolvable_indicator | low_confidence_routing | reranker_below_threshold
+    | llm_timeout | sandbox_error | guardrails_validation_failed |
+    injection_suspected | cost_budget_exceeded) plus per-request
+    prompt_versions/token_usage. Source for Grafana's Postgres datasource."""
 
     __tablename__ = "audit_log"
 
@@ -62,31 +57,17 @@ class AuditLog(Base):
 
 
 class IndicatorCatalog(Base):
-    """Ingerido de /v2/indicator/{code} (ver skill worldbank-api) — source_note
-    é o campo mais próximo de uma descrição que esse endpoint tem.
-
-    ADR 27/30 (docs/decisions.md): os campos abaixo (long_definition em
-    diante) vêm de um endpoint DIFERENTE e mais rico, descoberto depois —
-    GET /v2/en/sources/{source_id}/series/{code}/metadata — que resolve o
-    gap de source_note vazio para vários indicadores. source_id varia por
-    indicador (nunca fixo — confirmado ao vivo: 3 para os WGI, 57 para
-    outros, não um valor único "75 para a maioria" como se assumiu
-    inicialmente); lido da resposta do PRÓPRIO /v2/indicator/{code} de
-    cada indicador (campo source.id), nunca hardcoded. Nem todo indicador
-    tem todos os campos (ex. os WGI não têm statistical_methodology) —
-    None é o valor real quando o World Bank não o disponibiliza, não um
-    erro de ingestão. other_notes é um campo À PARTE de
-    statistical_methodology, não um fallback fundido nele — confirmado ao
-    vivo que alguns indicadores têm os dois preenchidos com conteúdo
-    DIFERENTE ao mesmo tempo (ex. SI.POV.GINI); para os WGI, que não têm
-    statistical_methodology, other_notes é onde a metodologia real vive
-    (descrição passo-a-passo do Unobserved Components Model) — descoberta
-    do próprio utilizador ao inspecionar a página de metadados do
-    DataBank, não estava nos 14 campos originalmente listados no ADR 27.
-    Colunas tipadas (String/Text), não JSONB — ao contrário de topics,
-    estes são escalares, não uma lista estruturada; mesma razão que já
-    levou source_note/source_organization a serem String em vez de
-    JSONB."""
+    """Ingested from /v2/indicator/{code} plus the richer per-indicator
+    metadata endpoint (long_definition onward) — see
+    src/tools/worldbank.py:fetch_indicator_metadata. Not every indicator
+    has every field (e.g. WGI indicators have no statistical_methodology);
+    None means the World Bank doesn't provide it, not an ingestion error.
+    other_notes is a SEPARATE field from statistical_methodology, not a
+    fallback merged into it — some indicators have both populated with
+    different content (e.g. SI.POV.GINI); for WGI indicators, which have no
+    statistical_methodology, other_notes is where the real methodology
+    lives. Typed String columns, not JSONB, since these are scalars unlike
+    `topics`."""
 
     __tablename__ = "indicator_catalog"
 
@@ -98,12 +79,9 @@ class IndicatorCatalog(Base):
     topics: Mapped[list | None] = mapped_column(JSONB)  # [{"id": "19", "value": "..."}, ...]
     long_definition: Mapped[str | None] = mapped_column(String)
     periodicity: Mapped[str | None] = mapped_column(String)
-    # aggregation_method: achado ao vivo ao re-ingerir o catálogo real —
-    # para os indicadores WGI (source=3) é uma frase inteira ("Indicators
-    # ... aggregated using the Unobserved Components Model..."), não a
-    # palavra curta ("Weighted average"/"Sum") assumida ao desenhar o
-    # schema; String(64) rebentou StringDataRightTruncation ao ingerir
-    # GOV_WGI_CC.EST. Sem limite, como os outros campos de texto livre.
+    # aggregation_method can be a full sentence for WGI indicators (not a
+    # short word like "Weighted average"/"Sum"), so it's unbounded like the
+    # other free-text fields.
     aggregation_method: Mapped[str | None] = mapped_column(String)
     development_relevance: Mapped[str | None] = mapped_column(String)
     limitations_and_exceptions: Mapped[str | None] = mapped_column(String)
@@ -115,9 +93,8 @@ class IndicatorCatalog(Base):
 
 
 class ApiCache(Base):
-    """Camada persistente atrás do Redis (§5.5) — Redis continua o hot path
-    (TTL curto, chave = pergunta normalizada); esta tabela sobrevive a um
-    flush do Redis e serve de trilha de auditoria de chamadas WB API."""
+    """Durable layer behind Redis — Redis stays the hot path (short TTL);
+    this table survives a Redis flush and audits World Bank API calls."""
 
     __tablename__ = "api_cache"
 
@@ -130,8 +107,8 @@ class ApiCache(Base):
 
 
 class DataSnapshot(Base):
-    """Imutável — §5.8. Só INSERT, nunca UPDATE: re-execução com o mesmo
-    data_snapshot_id tem de dar o mesmo output, sempre."""
+    """Immutable — INSERT only, never UPDATE: replaying the same
+    data_snapshot_id must always reproduce the same output."""
 
     __tablename__ = "data_snapshots"
 
@@ -148,7 +125,7 @@ class DataSnapshot(Base):
 
 
 class PromptVersion(Base):
-    """§5.6 — nunca editar a versão em vigor; rollback = mudar is_active."""
+    """Never edit a shipped version in place; rollback = flip is_active."""
 
     __tablename__ = "prompt_versions"
     __table_args__ = (Index("ix_prompt_versions_name_version", "name", "version", unique=True),)
@@ -162,8 +139,8 @@ class PromptVersion(Base):
 
 
 class AnalysisQueueEntry(Base):
-    """§5.2 — fila de análise posterior (ex-fila de revisão humana): nunca
-    bloqueia a resposta, é anotação offline."""
+    """Posterior-analysis queue — never blocks the response, offline
+    annotation only."""
 
     __tablename__ = "analysis_queue"
     __table_args__ = (

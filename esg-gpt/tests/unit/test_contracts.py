@@ -1,11 +1,10 @@
-"""Unit tests for src/models/contracts.py (Fase 2.1, IMPLEMENTATION_PLAN.md).
+"""Unit tests for src/models/contracts.py.
 
 QueryPlan/ResolvedEntity/CompatibilityCheck were removed from contracts.py —
 they had no producer left once the fixed Supervisor/Query Planning routing
-was replaced by the LLM-first tool-calling agent (see the ADR superseding
-ADR 38, docs/decisions.md); the resolution cascade logic they used to carry
-now lives directly in src/agents/tools_registry.py, returning plain dicts to
-the LLM instead of a shared Pydantic plan object.
+was replaced by the LLM-first tool-calling agent; the resolution cascade
+logic they used to carry now lives directly in src/agents/tools_registry.py,
+returning plain dicts to the LLM instead of a shared Pydantic plan object.
 """
 
 from datetime import UTC, datetime

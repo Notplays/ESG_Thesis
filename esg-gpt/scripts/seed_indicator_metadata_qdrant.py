@@ -1,20 +1,17 @@
-"""Embed indicator_catalog into the Qdrant indicator_metadata collection.
+"""Embed indicator_catalog into the Qdrant indicator_metadata collection —
+the semantic layer of the resolution cascade. Run after
+scripts/seed_indicator_catalog.py.
 
-Fase 2.5 (IMPLEMENTATION_PLAN.md item 5) — camada semântica da cascata
-híbrida (proposta §5.16). Corre depois de scripts/seed_indicator_catalog.py
-(precisa dos ~80 indicadores já em Postgres). upsert_indicators usa um
-UUID5 determinístico por indicator_code (src/tools/qdrant.py), então
-reingerir depois de uma atualização mensal do catálogo (ADR 7) só atualiza
-os pontos existentes, nunca duplica — mas upsert por si só NUNCA remove
-pontos de indicadores que saíram do catálogo. ADR 23 (docs/decisions.md):
-descoberto ao vivo que isto deixava um ponto fantasma (EN.ATM.CO2E.PC,
-indicador arquivado pelo World Bank, removido do catálogo mas nunca do
-Qdrant) a vencer o fallback semântico sobre o indicador atual correto —
-por isso prune_indicators() corre sempre a seguir ao upsert.
+upsert_indicators uses a deterministic UUID5 per indicator_code, so
+re-ingesting after a catalog update only updates existing points, never
+duplicates — but upsert alone never REMOVES points for indicators that
+left the catalog. An archived indicator can leave a ghost point that beats
+the semantic fallback over the current correct one, so prune_indicators()
+always runs right after the upsert.
 
-O texto embutido é "{name}. {source_note}" quando há source_note — dá ao
-retrieval semântico mais contexto do que só o nome curto do indicador
-(útil para queries vagas/cross-lingual, o propósito desta camada).
+Embedded text is "{name}. {source_note}" when available — gives semantic
+retrieval more context than just the short indicator name (useful for
+vague or cross-lingual queries, the whole point of this layer).
 
 Run: uv run --env-file .env python -m scripts.seed_indicator_metadata_qdrant
 """

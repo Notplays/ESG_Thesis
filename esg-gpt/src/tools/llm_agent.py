@@ -1,40 +1,26 @@
-"""LLM tool-calling client. Substitui o encaminhamento fixo (Supervisor +
-grafo estático) por um agente que decide, pergunta a pergunta, que
-ferramentas determinísticas chamar — ver o ADR que documenta esta mudança
-em docs/decisions.md e o plano em /home/david/.claude/plans/parsed-forging-
-tome.md para o desenho completo.
+"""LLM tool-calling client — the native tool-calling equivalent of
+`src/tools/llm.py`'s `complete()`: same client/retry/timeout, but native
+`tools=`/`tool_choice` instead of JSON-mode structured output.
 
-`agent_step()` é o equivalente, para tool-calling, do `complete()` de
-`src/tools/llm.py` — mesmo cliente/retry/timeout, forma de chamada
-diferente (tools=/tool_choice nativos, não JSON-mode com response_model).
+Four behaviors confirmed live against both providers this project uses
+(Groq `llama-3.3-70b-versatile`, Azure Foundry `gpt-5-mini`) that shaped
+this design:
 
-Confirmado ao vivo (smoke-test isolado, antes de construir o resto desta
-arquitetura) contra os DOIS fornecedores deste projeto (Groq `llama-3.3-
-70b-versatile`, Azure Foundry `gpt-5-mini`):
-
-1. `tool_choice="required"` + `parallel_tool_calls=False` funcionam
-   corretamente numa primeira chamada em ambos — sempre exatamente UMA
-   tool_call, nunca zero, nunca várias.
-2. Numa SEGUNDA chamada (depois de um resultado de ferramenta já ter sido
-   devolvido), o Groq falha com `tool_use_failed` (400) a menos que a
-   mensagem `assistant` com `tool_calls` inclua `"content": None`
-   EXPLICITAMENTE — o SDK/spec da OpenAI permite omitir este campo, o
-   parser do Groq não. `assistant_tool_call_message` já inclui isto
-   sempre, de propósito.
-3. NENHUM dos dois modelos cita de volta o `tool_call_id` exato quando
-   pedido para o fazer mais tarde (confirmado: gpt-5-mini escreveu
-   "functions.fetch_indicator_data" em vez do id real) — nunca confiar
-   que o modelo sabe reportar de que tool_call_id um valor veio;
-   `src/agents/verifier.py` compara por VALOR contra o conjunto de
-   resultados reais desta conversa, nunca por id.
-4. O modelo inventa códigos de indicador plausíveis mas ERRADOS quando
-   tem oportunidade (confirmado: devolveu EN.ATM.CO2E.KT, total em
-   quilotoneladas, para um pedido de emissões PER CAPITA — vindo da sua
-   própria memória, não do catálogo real). Por isso `fetch_indicator_data`
-   (src/agents/tools_registry.py) rejeita qualquer indicator_code que não
-   tenha sido devolvido por uma chamada anterior a
-   `resolve_indicators_in_question` nesta mesma conversa — nunca aceita
-   um código escrito livremente pelo modelo.
+1. `tool_choice="required"` + `parallel_tool_calls=False` reliably produce
+   exactly one tool call per turn on both providers.
+2. On any turn after the first, Groq rejects the request with
+   `tool_use_failed` (400) unless the assistant message with `tool_calls`
+   sets `"content": None` EXPLICITLY — the OpenAI spec allows omitting it,
+   Groq's parser doesn't. `assistant_tool_call_message` always includes it.
+3. Neither provider reliably echoes back the exact `tool_call_id` when
+   asked to cite a source later (gpt-5-mini once wrote
+   "functions.fetch_indicator_data" instead of a real id) — verification
+   must compare by VALUE against the pool of real results, never by id
+   (see src/agents/verifier.py).
+4. Models will confidently invent a plausible-but-wrong indicator code from
+   training memory given the chance (e.g. a total instead of a per-capita
+   variant) — `fetch_indicator_data` rejects any code that wasn't actually
+   returned by `resolve_indicators_in_question` this conversation.
 """
 
 import json
@@ -64,14 +50,11 @@ class AgentTurn(NamedTuple):
 
 
 def _is_transient_tool_use_failed(exc: openai.BadRequestError) -> bool:
-    """Achado ao vivo (validação end-to-end pós-ADR 53): Groq devolve 400
-    `tool_use_failed` quando o PRÓPRIO MODELO gera sintaxe de function-call
-    malformada (confirmado: `<function=submit_final_answer,{...}</function>`
-    em vez de tool_calls estruturado) — não é um erro de schema permanente
-    (o mesmo pedido, reenviado, tipicamente gera sintaxe válida da vez
-    seguinte), por isso é tratado como transitório e re-tentado, ao
-    contrário de um BadRequestError genérico (esse propaga imediatamente —
-    nunca vale a pena re-tentar um schema realmente inválido)."""
+    """Groq returns 400 `tool_use_failed` when the model itself generates
+    malformed function-call syntax — not a permanent schema error (retrying
+    the same request typically produces valid syntax), so it's treated as
+    transient. Any other BadRequestError propagates immediately — retrying
+    a genuinely invalid schema would never help."""
     body = getattr(exc, "body", None)
     return isinstance(body, dict) and body.get("code") == "tool_use_failed"
 
@@ -82,11 +65,9 @@ async def agent_step(
     tools: list[dict],
     prompt_version: str,
 ) -> AgentTurn:
-    """Um turno do ciclo de tool-calling. Sempre tool_choice="required" e
-    parallel_tool_calls=False — só UMA tool call por iteração do ciclo do
-    grafo (ver src/agents/orchestrator.py — é o que torna seguro o único
-    nó que chama interrupt() nunca correr misturado com outras chamadas
-    no mesmo corpo de nó)."""
+    """One turn of the tool-calling cycle. Always tool_choice="required" +
+    parallel_tool_calls=False — exactly one tool call per graph loop
+    iteration (see src/agents/orchestrator.py)."""
     client, model = get_client()
 
     last_exc: Exception | None = None
@@ -134,9 +115,8 @@ async def agent_step(
             id=raw.id, name=raw.function.name, arguments=json.loads(raw.function.arguments)
         )
     else:
-        # Nunca observado ao vivo com tool_choice="required", mas sem
-        # garantia contratual nenhuma de que nunca acontece — tratado como
-        # degradação, nunca como caminho feliz (mesma disciplina do ADR 50).
+        # Never observed live with tool_choice="required", but there's no
+        # contractual guarantee it can't happen — treated as a degradation.
         logger.error(
             "agent_step_no_tool_call", extra={"model": model, "prompt_version": prompt_version}
         )
@@ -161,11 +141,9 @@ async def agent_step(
 
 
 def assistant_tool_call_message(tool_call: ToolCallRequest) -> dict:
-    """Mensagem assistant a acrescentar ao histórico depois de uma tool
-    call, na forma exata que o próximo turno precisa de ver.
-    content=None é obrigatório EXPLICITAMENTE, nunca omitido — ver ponto 2
-    do docstring do módulo (confirmado ao vivo, tool_use_failed no Groq
-    sem isto)."""
+    """Assistant message to append after a tool call. content=None is
+    required EXPLICITLY, never omitted (see point 2 in the module
+    docstring — Groq rejects the request otherwise)."""
     return {
         "role": "assistant",
         "content": None,

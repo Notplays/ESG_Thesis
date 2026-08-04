@@ -1,17 +1,11 @@
-"""FastAPI entrypoint. Fase 1 (IMPLEMENTATION_PLAN.md).
+"""FastAPI entrypoint.
 
-/health/live e /health/ready em src/api/health.py. API key validation
-(src/api/auth.py, §5.3 ADR 3), rate limiting (src/api/rate_limit.py,
-slowapi+Redis) e o middleware X-Request-ID (src/api/middleware.py) — Fase
-1.4/1.5.
+/health/live and /health/ready live in src/api/health.py. API key
+validation (src/api/auth.py), rate limiting (src/api/rate_limit.py,
+slowapi+Redis), and the X-Request-ID middleware (src/api/middleware.py).
 
-Logging (Fase 1.3) é configurado aqui, no entrypoint — o resto do código
-só faz `logging.getLogger(__name__)` e herda o formatter JSON.
-
-/v1/whoami prova auth+rate-limit; /v1/lookup (src/api/lookup.py) prova o
-cliente World Bank — os dois fecham o critério da Fase 1 (OpenWebUI ->
-Pipe -> FastAPI autenticado -> valor real da API) antes de a Fase 2
-construir o pipeline de NLU a sério.
+Logging is configured here, at the entrypoint — the rest of the code just
+calls `logging.getLogger(__name__)` and inherits the JSON formatter.
 """
 
 import logging

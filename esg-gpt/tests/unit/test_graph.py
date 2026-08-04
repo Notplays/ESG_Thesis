@@ -1,5 +1,5 @@
 """Unit tests for src/agents/graph.py — rewritten for the LLM-first
-tool-calling cycle (see the ADR superseding ADR 38, docs/decisions.md).
+tool-calling cycle.
 
 Routing collapsed dramatically compared to the old fixed-routing graph:
 the only pure routing function left IN graph.py is

@@ -1,47 +1,27 @@
-"""Cassette-style replay for real LLM calls (ADR 25).
+"""Cassette-style replay for real LLM calls.
 
-Not the same thing as tests/fixtures/llm_mock.py's hand-built mock: this
-calls the REAL src.tools.llm.complete the first time a given
-(prompt_version, prompt) pair is seen, records the response to disk, and
-replays it on every later run — never a hand-invented response, which
-would defeat the point of testing against real infrastructure
-(tests/integration/test_graph.py's own docstring). Keyed by prompt_version,
-so shipping a new prompt version (a new .md file + registry entry,
-scripts/seed_prompts.py) is automatically a cache miss — a cassette can
-never silently keep testing a retired prompt version.
+Unlike tests/fixtures/llm_mock.py's hand-built mock, this calls the REAL
+src.tools.llm.complete the first time a given (prompt_version, prompt) pair
+is seen, records the response to disk, and replays it on every later run —
+never a hand-invented response. Keyed by prompt_version, so shipping a new
+prompt version is automatically a cache miss.
 
-Why this exists: repeatedly re-running the full integration suite while
-debugging something UNRELATED to the LLM (Qdrant, Redis, an indicator
-code), plus repeated ad-hoc manual validation scripts, burned through
-Groq's free-tier daily token quota in a single day (docs/decisions.md,
-ADR 25) — the routing/wiring being exercised doesn't need a fresh live
-call every time, only the FIRST time (or after a prompt change).
-
-Two entry points, same underlying cache, for src.tools.llm.complete
-(JSON-mode structured calls — contextualizer.py and the LLM-nested tools in
-src/agents/tools_registry.py, e.g. run_analysis's code generation, still
-use this):
+Two entry points share this cache for src.tools.llm.complete (JSON-mode
+structured calls):
 - `llm_cassette` — pytest fixture.
-- `cassette_context()` — plain async context manager, for ad-hoc manual
-  validation scripts run directly with `python3` (not under pytest) —
-  import and use exactly like any other async with block.
+- `cassette_context()` — plain async context manager for ad-hoc scripts run
+  outside pytest.
 
-A THIRD entry point, `llm_agent_cassette`/`agent_cassette_context()`, covers
-the LLM-first tool-calling agent's own calls (src/tools/llm_agent.agent_step,
-src/agents/orchestrator.py) — a DIFFERENT cache key is required there: a
-flat (prompt_version, prompt) pair doesn't fit a multi-turn tool-calling
-loop, where the same prompt_version is called repeatedly with a GROWING
-message history and a fixed but versionable tool schema list. Keyed by
-`prompt_version + messages + a fingerprint of the tools list` instead —
-changing a tool's schema (a new argument, a reworded description) is
-exactly as much a cache-busting change as editing a prompt's .md file
-already is for the flat-prompt cassettes above; same "never edit in place,
-only add" discipline applies to src/agents/tools_registry.py's TOOL_SCHEMAS
-as already applies to src/agents/prompts/*.md.
+A third entry point, `llm_agent_cassette`/`agent_cassette_context()`, covers
+the tool-calling agent's own calls (src/tools/llm_agent.agent_step). It needs
+a different cache key: a flat (prompt_version, prompt) pair doesn't fit a
+multi-turn tool-calling loop with a growing message history, so it's keyed
+by `prompt_version + messages + a fingerprint of the tools list` instead —
+changing a tool's schema busts the cache the same way editing a prompt's
+.md file does for the flat-prompt cassettes above.
 
 Delete the relevant file(s) under tests/fixtures/cassettes/ to force a
-fresh live recording (e.g. after hand-verifying a prompt/tool-schema change
-actually still behaves correctly against the real model).
+fresh live recording.
 """
 
 import hashlib

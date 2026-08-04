@@ -1,6 +1,5 @@
 """Unit tests for src/agents/orchestrator.py — the tool-calling cycle nodes
-that replaced the fixed Supervisor/graph routing (see the ADR superseding
-ADR 38, docs/decisions.md).
+that replaced the fixed Supervisor/graph routing.
 
 Uses tests/fixtures/llm_agent_mock.py (mock_agent_llm) to queue a sequence
 of AgentTurns — the tool-calling equivalent of tests/fixtures/llm_mock.py,
@@ -156,10 +155,10 @@ async def test_agent_step_degrades_when_budget_exceeded(mock_agent_llm):
 
 @pytest.mark.asyncio
 async def test_agent_step_degrades_on_non_transient_api_error(mock_agent_llm):
-    """Achado ao vivo (validação end-to-end pós-ADR 53): llm_agent.py já
-    re-tenta o caso transitório conhecido (Groq tool_use_failed); um
-    openai.APIError que sobra daí (não-transitório) nunca deve rebentar
-    graph.ainvoke() inteiro — mesma degradação do TimeoutError."""
+    """Live-confirmed: llm_agent.py already retries the known transient case
+    (Groq tool_use_failed); a leftover openai.APIError (non-transient)
+    must never crash graph.ainvoke() as a whole — same degradation path as
+    TimeoutError."""
     request = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
     response = httpx.Response(400, request=request, json={"error": {"code": "invalid_schema"}})
     error = openai.BadRequestError("boom", response=response, body={"code": "invalid_schema"})

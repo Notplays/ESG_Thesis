@@ -1,15 +1,11 @@
-"""LangGraph assembly. Reescrito para a arquitetura LLM-first de
-tool-calling (substitui o ADR 38, docs/decisions.md; ver o plano em
-/home/david/.claude/plans/parsed-forging-tome.md) — o encaminhamento fixo
-por question_type/country_scope/indicator_scope deixou de existir. Liga
-Contextualizador (inalterado, invariante #5 continua a valer) -> o ciclo
-de tool-calling (src/agents/orchestrator.py) -> Verificação -> Relatório.
+"""LangGraph assembly. Contextualizer -> tool-calling cycle
+(src/agents/orchestrator.py) -> Verifier -> Report.
 
-RECURSION_LIMIT é a guarda contra runaway do grafo (§5.5) — passa-se como
-config ao invocar (`config={"recursion_limit": RECURSION_LIMIT, ...}`), não
-ao compilar. MAX_TOOL_ITERATIONS (orchestrator.py) é uma guarda adicional,
-mais cedo e mais específica: falha para uma resposta degradada honesta em
-vez de deixar o LangGraph rebentar com GraphRecursionError.
+RECURSION_LIMIT guards against a runaway graph — passed as config at
+invocation time (`config={"recursion_limit": RECURSION_LIMIT, ...}`), not
+at compile time. MAX_TOOL_ITERATIONS (orchestrator.py) is a tighter, earlier
+guard: it fails to a degraded answer instead of letting LangGraph raise
+GraphRecursionError.
 """
 
 from langgraph.graph import END, StateGraph

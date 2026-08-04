@@ -1,11 +1,9 @@
-"""Loader for scripts/regions.json — grupos de países por bloco político ou
-classificação geográfica (ADR 20/24, docs/decisions.md). Espelha o padrão de
-_load_countries em src/tools/resolution.py: ficheiro estático, cache em
-memória a nível de módulo.
+"""Loader for scripts/regions.json — country groups by political bloc or
+geographic classification. Same pattern as _load_countries in
+src/tools/resolution.py: static file, module-level in-memory cache.
 
-Consumido por Supervisor (lista de códigos/nomes disponíveis, injetada no
-prompt para o LLM escolher region_code — ver ADR 24 ponto 1) e Query
-Planning/Structured Retrieval (membros do grupo, para a busca em lote).
+Consumed by the agent's `list_regions`/`fetch_region_membership` tools
+(src/agents/tools_registry.py).
 """
 
 import json
@@ -24,15 +22,14 @@ def _load_regions() -> dict[str, dict]:
 
 
 def available_regions() -> list[tuple[str, str, str]]:
-    """[(code, name, name_pt), ...] — para listar no prompt do Supervisor."""
+    """[(code, name, name_pt), ...] for the agent to choose from."""
     return [(code, r["name"], r["name_pt"]) for code, r in sorted(_load_regions().items())]
 
 
 def get_region_members(region_code: str, *, exclude: set[str] | None = None) -> list[str]:
-    """Códigos ISO3 dos membros de region_code, menos os excluídos.
-    KeyError se region_code não existir — chamador (Structured Retrieval)
-    só chega aqui depois de Query Planning validar o código com
-    is_valid_region_code (ver docstring dessa função)."""
+    """ISO3 codes of region_code's members, minus excluded ones. Raises
+    KeyError if region_code doesn't exist — callers should validate with
+    is_valid_region_code first."""
     members = _load_regions()[region_code]["members"]
     if not exclude:
         return list(members)
@@ -40,10 +37,9 @@ def get_region_members(region_code: str, *, exclude: set[str] | None = None) -> 
 
 
 def is_valid_region_code(region_code: str | None) -> bool:
-    """O Supervisor (LLM) é instruído a só escolher region_code da lista
-    injetada no prompt (available_regions()), nunca inventar um novo —
-    mas isso é uma instrução seguida por comportamento, não uma garantia
-    estrutural. Query Planning valida aqui ANTES de qualquer chamador
-    (get_region_members incluído) assumir que o código existe — um
-    código inventado vira clarificação, nunca um KeyError não tratado."""
+    """The agent is instructed to only pick region_code from
+    available_regions(), never invent one — but that's a prompt-level
+    instruction, not a structural guarantee. Callers must validate here
+    before assuming the code exists, so an invented code becomes a
+    clarification, never an unhandled KeyError."""
     return region_code is not None and region_code in _load_regions()

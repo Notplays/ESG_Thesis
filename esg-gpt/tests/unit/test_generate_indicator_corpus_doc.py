@@ -1,8 +1,7 @@
-"""Unit tests for scripts/generate_indicator_corpus_doc.py (ADR 27/30/31).
+"""Unit tests for scripts/generate_indicator_corpus_doc.py.
 
 Only the pure render functions are tested — _fetch_all/main need a real
-Postgres with indicator_catalog populated to mean anything (exercised
-live when the script actually ran, docs/decisions.md ADR 31), same split
+Postgres with indicator_catalog populated to mean anything, same split
 already used elsewhere in this project between DB-touching and pure
 logic (e.g. src/tools/resolution.py's cascade functions vs. its loaders).
 
@@ -72,9 +71,9 @@ def test_render_indicator_section_falls_back_to_source_note():
 
 
 def test_render_indicator_section_keeps_methodology_and_other_notes_separate():
-    """ADR 30 — confirmado ao vivo que não são sinónimos (alguns
-    indicadores têm os dois, com conteúdo diferente); o documento nunca
-    pode fundir os dois numa só secção."""
+    """Live-confirmed: these are not synonyms (some indicators have both,
+    with different content); the document must never merge them into one
+    section."""
     row = _row(
         statistical_methodology="Formal methodology text.",
         other_notes="Supplementary notes text.",
@@ -88,8 +87,8 @@ def test_render_indicator_section_keeps_methodology_and_other_notes_separate():
 
 
 def test_render_indicator_section_omits_missing_fields_gracefully():
-    """SH.STA.OWAD.ZS real (ADR 30) — sem statistical_methodology nem
-    other_notes, nenhuma secção vazia ou cabeçalho órfão deve aparecer."""
+    """Real case (SH.STA.OWAD.ZS) with neither statistical_methodology nor
+    other_notes — no empty section or orphan header should appear."""
     row = _row(long_definition="Some definition.")
     section = _render_indicator_section(row)
 

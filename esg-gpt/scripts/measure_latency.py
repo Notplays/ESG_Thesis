@@ -1,26 +1,12 @@
-"""1ª medição de latência por passo. Fase 2.10 (IMPLEMENTATION_PLAN.md).
+"""First rough latency measurement per graph node.
 
-Local, ordem de grandeza só — NÃO são os números finais. A calibração
-séria acontece em três momentos (proposta §5.14): Fase 2 (aqui, local,
-ordem de grandeza) → Fase 6 (VPS, componentes do sistema) → Fase 7 (VPS +
-Azure Foundry, números finais isolados do fornecedor, load test Locust/
-k6). Este script é só para debugging/orientação nesta fase — os
-thresholds de SLO (§5.14: lookup p50<1.5s/p95<2.5s, etc.) não são
-avaliados aqui, só reportados os tempos observados.
+Local, order-of-magnitude only — not final numbers (those need a
+production-like environment and load testing). Uses `.astream_events()` to
+time each node individually, not just total question time.
 
-Usa .astream_events() (mesmo mecanismo do streaming SSE de progresso por
-passo, §5.14) para cronometrar cada nó do grafo individualmente, não só
-o tempo total da pergunta.
-
-Reescrito depois do ADR 53 (docs/decisions.md) — o Supervisor/grafo fixo
-que este script cronometrava (contextualize/supervise/plan_query/
-clarify_query) foi substituído pelo ciclo de tool-calling (agent_step/
-execute_tool/ask_user_to_clarify/verify/report); `agent_step`/
-`execute_tool` podem correr várias vezes por pergunta (uma por iteração
-do ciclo), ao contrário dos nós antigos que corriam no máximo uma vez
-cada — os tempos por nó abaixo são por isso SOMADOS quando um nome se
-repete, não substituídos, para não perder as iterações a mais de uma
-pergunta que precisou de várias chamadas de ferramenta.
+`agent_step`/`execute_tool` can run several times per question (once per
+loop iteration) — their times below are SUMMED when a name repeats, not
+overwritten, so a question needing several tool calls isn't undercounted.
 
 Run: uv run --env-file .env python -m scripts.measure_latency
 """
@@ -122,8 +108,8 @@ async def _measure_once(
         if event["event"] == "on_chain_start":
             node_start[name] = time.perf_counter()
         elif event["event"] == "on_chain_end" and name in node_start:
-            # Soma, não substitui — agent_step/execute_tool podem correr
-            # várias vezes na mesma pergunta (uma por iteração do ciclo).
+            # Sums, doesn't overwrite — agent_step/execute_tool can run
+            # multiple times for the same question (once per loop iteration).
             node_elapsed[name] = node_elapsed.get(name, 0.0) + (
                 time.perf_counter() - node_start[name]
             )
@@ -142,14 +128,13 @@ async def main() -> None:
     graph = build_graph(checkpointer)
 
     print(
-        f"{'passo':<45} {'runs':>5}  {'p50 (s)':>8}  {'p95 (s)':>8}  {'min (s)':>8}  {'max (s)':>8}"
+        f"{'step':<45} {'runs':>5}  {'p50 (s)':>8}  {'p95 (s)':>8}  {'min (s)':>8}  {'max (s)':>8}"
     )
     print("-" * 90)
 
     for label, question, history in CASES:
-        # 3 repetições por caso — ordem de grandeza, não estatística séria
-        # (essa fica para a Fase 6/7, com muito mais runs e isolada do
-        # ruído de rede/desenvolvimento na mesma máquina).
+        # 3 repeats per case — order of magnitude, not real statistics
+        # (that needs many more runs, isolated from local network/dev noise).
         runs = [await _measure_once(graph, question, history) for _ in range(3)]
 
         per_node: dict[str, list[float]] = {}

@@ -1,22 +1,17 @@
-"""World Bank API client. Fase 1.6 (IMPLEMENTATION_PLAN.md).
+"""World Bank API client.
 
-LER .claude/skills/worldbank-api/SKILL.md ANTES de mexer aqui — verificado
-ao vivo contra api.worldbank.org, cobre a forma exata da resposta, o
-formato de erro (1 elemento, sem array de dados), null = dado em falta, e
-a duplicidade ISO2/ISO3 do código de país.
+See .claude/skills/worldbank-api/SKILL.md for the verified response/error
+shapes before changing this file.
 
-Cache em duas camadas com TTLs DIFERENTES de propósito (proposta §5.14):
-Redis é o hot cache — curto (24h), existe para respostas rápidas e para
-não deixar memória presa a chaves paradas; não é, por si só, a garantia de
-frescura. Postgres api_cache é a camada durável — mais longa (7d), porque
-a maioria dos indicadores WDI só é atualizada mensal/trimestral/
-anualmente; uma semana de tolerância raramente serve dado desatualizado
-na prática, e evita bater na API real com essa frequência. O serviço
-redis do compose não tem volume — um restart apaga tudo — é o Postgres
-que aguenta esse cenário sem cair para a API. Cada fetch que chega mesmo
-à API grava uma linha NOVA e imutável em data_snapshots (§5.8) — nunca
-UPDATE; re-executar contra o mesmo data_snapshot_id tem de reproduzir o
-mesmo output.
+Two-tier cache with deliberately different TTLs: Redis is the hot cache
+(24h, fast reads, no stale memory buildup — not itself a freshness
+guarantee) and has no volume in compose (a restart clears it). Postgres
+`api_cache` is the durable layer (7d — most WDI indicators only update
+monthly/quarterly/annually, so a week of staleness rarely matters in
+practice, and it survives a Redis restart). Every fetch that actually
+reaches the API writes a new, immutable row to `data_snapshots` — never an
+update — so replaying the same data_snapshot_id always reproduces the same
+output.
 """
 
 import json
@@ -55,10 +50,9 @@ class CachedWorldBankData(RawWorldBankData):
 
 
 class WorldBankAPIError(Exception):
-    """Erro reportado pela própria API (indicador/país inválido ou
-    arquivado) — forma de resposta distinta (skill worldbank-api), NUNCA
-    tratado como transitório: não faz sentido re-tentar um indicador que
-    não existe."""
+    """The API's own error response (invalid/archived indicator or
+    country) — never treated as transient, there's no point retrying an
+    indicator that doesn't exist."""
 
 
 async def _request_entries(
@@ -68,10 +62,9 @@ async def _request_entries(
     log_context: dict[str, str],
     timeout: float,
 ) -> list[dict]:
-    """Chamada real à API, com retry (transitório: timeout/5xx) — proposta
-    §5.14 (WB API 3s×3). Nunca faz retry de um WorldBankAPIError. Partilhado
-    por fetch_indicator (1 país) e fetch_indicator_bulk (ADR 24, vários
-    países numa só chamada) — mesma forma de resposta/erro nos dois."""
+    """Real API call with retry on transient errors (timeout/5xx) — never
+    retries a WorldBankAPIError. Shared by fetch_indicator (one country)
+    and fetch_indicator_bulk (many countries in one call)."""
     last_exc: Exception | None = None
     payload = None
     for attempt in range(1, RETRY_ATTEMPTS + 1):
@@ -91,15 +84,15 @@ async def _request_entries(
             f"World Bank API unreachable after {RETRY_ATTEMPTS} attempts"
         ) from last_exc
 
-    # skill worldbank-api: erro vem num array de 1 elemento, sem dados —
-    # tem de ser verificado ANTES de indexar payload[1].
+    # An error comes back as a 1-element array with no data — must be
+    # checked before indexing payload[1].
     if len(payload) == 1:
         reason = payload[0].get("message", [{}])[0].get("value", "unknown error")
         logger.warning("worldbank_unresolvable_indicator", extra={**log_context, "reason": reason})
         raise WorldBankAPIError(reason)
 
     _metadata, entries = payload
-    # skill worldbank-api: zero resultados no range -> entries é None, não []
+    # Zero results in range -> entries is None, not [].
     return entries or []
 
 
@@ -127,15 +120,10 @@ async def fetch_indicator(
     non_null = sum(1 for v in values.values() if v is not None)
     coverage_ratio = (non_null / total) if total else 0.0
 
-    # first_year/last_year mean "first/last year WITH a value" — years is
-    # filtered to non-null entries, not every year the API returned. The
-    # WB API returns an entry for every year in range regardless of data
-    # (value=None), so an unfiltered `values` would make these fields mean
-    # "range queried", not "range with real data" — silently wrong for
-    # anything reading them as "since when does this indicator have data"
-    # (confirmed live, ADR 41: a question like this defaults to derived_
-    # analysis today, which correctly skips None values itself, but a
-    # lookup-classified version reading these fields directly would not).
+    # first_year/last_year mean "first/last year WITH a value", filtered to
+    # non-null entries — the API returns an entry for every year in range
+    # regardless of data (value=None), so leaving them unfiltered would
+    # silently mean "range queried" instead of "range with real data".
     years = sorted(int(y) for y, v in values.items() if v is not None)
 
     return {
@@ -158,11 +146,10 @@ async def get_cached_or_fetch(
     *,
     date_range: str | None = None,
 ) -> CachedWorldBankData:
-    """Redis (hot, TTL nativo, 24h) -> Postgres api_cache (expires_at checado
-    à mão — Postgres não tem TTL nativo; a linha fica na tabela até ser
-    reescrita — 7d) -> API real. O serviço redis do compose não tem volume,
-    um restart apaga tudo — é para isso que o Postgres serve de rede de
-    segurança. Usado pelo agente de Recuperação Estruturada (§6.3)."""
+    """Redis (hot, native TTL, 24h) -> Postgres api_cache (expires_at
+    checked manually — Postgres has no native TTL, the row just sits until
+    overwritten, 7d) -> real API. Postgres is the safety net for Redis's
+    volume-less restarts."""
     cache_key = _cache_key(indicator_code, country_code, date_range)
 
     cached_raw = await get_redis().get(cache_key)
@@ -174,20 +161,17 @@ async def get_cached_or_fetch(
     session_factory = get_session_factory()
     async with session_factory() as session:
         now = datetime.now(UTC)
-        # Sem filtro de expires_at aqui de propósito: precisamos de saber se
-        # a linha existe mesmo expirada, para decidir UPDATE vs INSERT
-        # (cache_key é PK — um INSERT cego sobre uma linha expirada rebenta
-        # com IntegrityError).
+        # No expires_at filter here on purpose: need to know if the row
+        # exists even if expired, to decide UPDATE vs INSERT (cache_key is
+        # the PK — a blind INSERT over an expired row raises IntegrityError).
         existing = await session.scalar(select(ApiCache).where(ApiCache.cache_key == cache_key))
 
         if existing is not None and existing.expires_at > now:
-            # SÓ LEITURA: nunca atribuir a existing.expires_at aqui nem
-            # chamar session.commit() — servir um cache-hit não pode
-            # prolongar a validade da linha no Postgres (isso pertence só
-            # ao ramo de fetch novo, abaixo). O TTL do Redis fica limitado
-            # ao que resta no Postgres (nunca os 24h inteiros), para o
-            # Redis nunca prometer mais frescura do que a própria fonte
-            # (Postgres) ainda garante.
+            # Read-only: never touch existing.expires_at or commit here —
+            # serving a cache hit must not extend the row's Postgres
+            # validity. Redis's TTL is capped to whatever's left in
+            # Postgres, never the full 24h, so it never promises more
+            # freshness than the source still guarantees.
             result: CachedWorldBankData = {**existing.response, "cache_hit": True}
             ttl_remaining = max(int((existing.expires_at - now).total_seconds()), 1)
             await get_redis().set(
@@ -234,13 +218,10 @@ async def get_cached_or_fetch(
     return result
 
 
-# ADR 24 (docs/decisions.md) — âmbito populacional (ADR 18/20): 1
-# indicador, vários países numa SÓ chamada (country=all ou lista
-# ';'-separada — skill worldbank-api confirma que a API aceita as duas
-# formas). Janela de anos limitada (BULK_YEAR_WINDOW) em vez do histórico
-# completo — 217 países × todo o histórico seria uma resposta enorme só
-# para escolher 1 ano; os últimos anos já chegam para achar um "último ano
-# comum" razoável.
+# One indicator, many countries in a single call (country=all or a
+# ';'-joined list). Limited to a recent year window rather than full
+# history — 217 countries × full history would be a huge response just to
+# pick one year.
 BULK_YEAR_WINDOW = 10
 
 
@@ -248,8 +229,8 @@ def _bulk_country_selector(country_codes: list[str] | None) -> str:
     return "all" if country_codes is None else ";".join(sorted(country_codes))
 
 
-# payload maior (até ~217 países x 10 anos), REQUEST_TIMEOUT_SECONDS (3s)
-# é curto demais aqui — confirmado ao vivo (docs/decisions.md, ADR 24).
+# Larger payload (up to ~217 countries x 10 years) needs more time than
+# the per-country REQUEST_TIMEOUT_SECONDS (3s).
 BULK_REQUEST_TIMEOUT_SECONDS = 15.0
 
 
@@ -260,14 +241,13 @@ async def fetch_indicator_bulk(
     requested_year: int | None = None,
     timeout: float = BULK_REQUEST_TIMEOUT_SECONDS,
 ) -> dict[int, dict[str, float | None]]:
-    """country_codes=None -> 'all' (todos os países reais do World Bank).
-    Devolve {ano: {country_code: valor}} — para os últimos BULK_YEAR_WINDOW
-    anos por omissão (a escolha do "ano comum", ADR 18 decisão 2, fica
-    para _pick_common_year, não aqui), ou só o ANO PEDIDO quando
-    `requested_year` é dado (ADR 45) — sem isto, um ano fora da janela de
-    10 anos (histórico antigo OU futuro, ex. 2030) nunca sequer chegava a
-    ser pedido à API, por isso nunca podia ser distinguido de "não existe"
-    vs. "não foi pedido"."""
+    """country_codes=None -> 'all'. Returns {year: {country_code: value}}
+    for the last BULK_YEAR_WINDOW years by default (picking the "common
+    year" is _pick_common_year's job, not this function's), or just the
+    REQUESTED year when `requested_year` is given — otherwise a year
+    outside the 10-year window (old history or future, e.g. 2030) would
+    never even be requested from the API, making it indistinguishable from
+    "doesn't exist"."""
     if requested_year is not None:
         date_range = f"{requested_year}:{requested_year}"
     else:
@@ -299,17 +279,16 @@ def _pick_common_year(
     *,
     requested_year: int | None = None,
 ) -> tuple[int | None, dict[str, float | None], float]:
-    """Último ano com a MELHOR cobertura entre requested_codes (ADR 18
-    decisão 2) — nunca o mais recente por país (misturaria anos
-    diferentes entre países silenciosamente). Para no primeiro ano
-    (mais recente) com cobertura total; senão fica com o melhor visto.
+    """The most recent year with the BEST coverage across requested_codes —
+    never the latest year per country (that would silently mix different
+    years across countries). Stops at the first (most recent) year with
+    full coverage; otherwise keeps the best one seen.
 
-    ADR 45: quando `requested_year` é dado, NUNCA escolhe outro ano —
-    devolve esse ano especificamente, com a cobertura real que tiver
-    (0.0 se `by_year` não o contiver de todo, ex. um ano futuro sem
-    dados reais). Antes desta distinção, um ano pedido sem dados era
-    indistinguível de "nenhum ano foi pedido", e a função escolhia
-    silenciosamente outro ano real como se respondesse ao pedido."""
+    When `requested_year` is given, NEVER picks a different year — returns
+    that year specifically, with whatever real coverage it has (0.0 if
+    `by_year` doesn't have it at all, e.g. a future year). Otherwise a
+    requested year with no data would be indistinguishable from "no year
+    requested", and this would silently substitute another real year."""
     if requested_year is not None:
         year_values = by_year.get(requested_year, {})
         non_null = sum(1 for code in requested_codes if year_values.get(code) is not None)
@@ -334,17 +313,14 @@ async def get_cached_or_fetch_bulk(
     *,
     requested_year: int | None = None,
 ) -> tuple[dict[str, float | None], int | None, float, bool]:
-    """Só Redis (TTL igual à camada hot per-país) — ADR 24: âmbito
-    populacional ainda não tem lineage/Report (Fase 5) a justificar a
-    camada durável Postgres + data_snapshots que o modo por-país tem
-    (get_cached_or_fetch); extensão a fazer quando isso importar, não
-    âmbito desta ronda. Devolve (valores por país, ano escolhido,
-    coverage_ratio, cache_hit).
+    """Redis only (no durable Postgres/data_snapshots layer here yet, unlike
+    the per-country get_cached_or_fetch). Returns (values per country,
+    chosen year, coverage_ratio, cache_hit).
 
-    `requested_year` (ADR 45) força o ano devolvido a ser exatamente
-    esse — nunca a escolha automática de _pick_common_year — e entra na
-    chave de cache (um pedido de 2030 nunca deve servir/poluir a
-    entrada de cache do "ano mais recente" default, e vice-versa)."""
+    `requested_year` forces the returned year to be exactly that one —
+    never _pick_common_year's automatic choice — and is part of the cache
+    key, so a request for 2030 never serves or pollutes the default
+    "latest year" cache entry, or vice versa."""
     country_selector = _bulk_country_selector(country_codes)
     cache_key = f"worldbank:bulk:{country_selector}:{indicator_code}:{requested_year or 'latest'}"
 
@@ -370,26 +346,22 @@ async def get_cached_or_fetch_bulk(
 
 
 async def list_catalog_codes() -> list[str]:
-    """Todos os códigos do indicator_catalog — usado pela sondagem por
-    país (ADR 28, indicator_scope="all", ADR 18 ponto 2b). Sem atalho
-    tipo country=all para esta direção (a API do World Bank é por-
-    indicador); percorrer o catálogo inteiro (~82 chamadas, cacheadas
-    depois) é o preço aceite nesta ronda — filtro por tópico ficou
-    documentado como melhoria futura, não implementado agora."""
+    """All indicator_catalog codes — used by the per-country catalog
+    survey. No `country=all`-equivalent shortcut in this direction (the
+    API is per-indicator); walking the whole catalog (cached afterwards)
+    is the accepted cost. Topic filtering would reduce this but isn't
+    implemented."""
     session_factory = get_session_factory()
     async with session_factory() as session:
         rows = (await session.scalars(select(IndicatorCatalog.indicator_code))).all()
     return list(rows)
 
 
-# ADR 27/30 (docs/decisions.md) — nomes dos campos que interessam no
-# metatype (payload da rich metadata) -> nome da coluna em IndicatorCatalog.
-# "Othernotes" não estava nos 14 campos originalmente listados no ADR 27
-# — achado do utilizador ao inspecionar a página de metadados do
-# DataBank: é onde a metodologia dos indicadores WGI vive de facto (não
-# têm Statisticalconceptandmethodology), e um campo À PARTE, não um
-# sinónimo — alguns indicadores (ex. SI.POV.GINI) têm os dois
-# preenchidos com conteúdo diferente ao mesmo tempo, nunca fundidos aqui.
+# Rich-metadata field names -> IndicatorCatalog column. "Othernotes" is
+# where WGI indicators' methodology actually lives (they have no
+# Statisticalconceptandmethodology) — a SEPARATE field, not a synonym: some
+# indicators (e.g. SI.POV.GINI) have both populated with different content,
+# never merged here.
 _RICH_METADATA_FIELDS = {
     "Longdefinition": "long_definition",
     "Periodicity": "periodicity",
@@ -402,22 +374,17 @@ _RICH_METADATA_FIELDS = {
 
 
 async def fetch_indicator_metadata(indicator_code: str, source_id: str) -> dict[str, str]:
-    """Endpoint mais rico descoberto no ADR 27 — 14 campos por indicador
-    (metodologia, definição longa, periodicidade, ...), contra o endpoint
-    principal (/v2/indicator/{code}) que só tem 4 úteis. source_id NUNCA
-    é fixo — varia por indicador (confirmado ao vivo: 3 para os
-    indicadores WGI, 57 para outros, nem sempre 75 como se assumiu
-    inicialmente no ADR 27) — tem de vir da resposta do PRÓPRIO
-    /v2/indicator/{code} desse indicador (campo source.id), lido pelo
-    chamador (ingest_indicator_catalog).
+    """Richer metadata endpoint — 14 fields per indicator (methodology,
+    long definition, periodicity, ...) vs. the 4 useful ones on the main
+    /v2/indicator/{code} endpoint. source_id is NEVER fixed — it varies
+    per indicator (confirmed live: 3 for WGI indicators, 57 for others) —
+    and must come from that indicator's own /v2/indicator/{code} response
+    (field source.id), read by the caller (ingest_indicator_catalog).
 
-    Achado ao vivo, diferente do endpoint principal: uma combinação
-    (source_id, indicator_code) inválida devolve XML com status 200, não
-    o formato de erro JSON de 1 elemento que a skill worldbank-api
-    documenta para o resto da API — .json() rebenta com JSONDecodeError
-    nesse caso, tratado aqui como "sem metadados", nunca propagado.
-    Devolve {} (não None) quando não há nada — chamador nunca precisa de
-    verificar None antes de .get()."""
+    Unlike the main endpoint, an invalid (source_id, indicator_code) pair
+    returns XML with a 200 status, not the usual JSON error shape —
+    `.json()` raises JSONDecodeError, handled here as "no metadata",
+    never propagated. Returns {} (not None) when empty."""
     url = f"{BASE_URL}/en/sources/{source_id}/series/{indicator_code}/metadata"
     async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT_SECONDS) as client:
         resp = await client.get(url, params={"format": "json"})
@@ -445,11 +412,10 @@ async def fetch_indicator_metadata(indicator_code: str, source_id: str) -> dict[
 
 
 async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:
-    """Puxa metadados de /v2/indicator/{code} (nome, unidade, source_note,
-    topics) + a rich metadata do ADR 27 (fetch_indicator_metadata) e faz
-    upsert em indicator_catalog. A lista de códigos em si (os ~60 do
-    Sovereign ESG Data Portal) é curadoria de domínio — Fase 2, scan
-    Tipo A (IMPLEMENTATION_PLAN.md) — não inventada aqui."""
+    """Pulls metadata from /v2/indicator/{code} plus the richer metadata
+    endpoint (fetch_indicator_metadata), and upserts into
+    indicator_catalog. The code list itself is curated elsewhere, not
+    invented here."""
     session_factory = get_session_factory()
     async with session_factory() as session:
         for code in indicator_codes:

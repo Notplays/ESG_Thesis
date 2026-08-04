@@ -1,7 +1,6 @@
 """Unit tests for src/agents/tools_registry.py — the tool bodies the
 LLM-first agent calls (ported from query_planning.py/structured_retrieval.py/
-analysis.py's deterministic logic, see the ADR superseding ADR 38,
-docs/decisions.md).
+analysis.py's deterministic logic).
 
 Only the tools with real decision logic worth covering here: the
 anti-hallucination gate on fetch_indicator_data/run_analysis (the two

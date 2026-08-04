@@ -1,36 +1,15 @@
-"""Generate the synthetic indicator-catalog overview document (ADR 27, ADR 30, ADR 31).
+"""Generate a Markdown overview of the indicator catalog for RAG ingestion.
 
-Answers interpretive questions ABOUT THE SYSTEM ITSELF ("how many
-indicators exist", "which category", "what is X", "difference between X
-and Y") that the LLM has no grounded way to answer otherwise — every
-fact here is derived straight from `indicator_catalog` (fetched live
-from the World Bank, ADR 27/30), never invented. Two sections, per the
-ADR 27 design: a system overview (count, topic distribution, code list)
-and one subsection per indicator (definition, methodology, limitations,
-relevance) built from the rich metadata fields.
+Renders indicator_catalog into two sections: a corpus-wide summary (count,
+topic breakdown, code index) and one subsection per indicator (definition,
+methodology, limitations, aggregation method). Grounds catalog-level
+questions ("how many indicators exist", "what does X measure") in real
+World Bank metadata instead of leaving the LLM to guess.
 
-Output is Markdown, not PDF — LlamaIndex's readers (src/ingestion/
-CLAUDE.md) handle .md natively, and unlike the curated PDFs in
-data/corpus/ (external publications, gitignored, one manifest.yaml entry
-each), this file is REGENERATED, not manually curated — same "auto-
-generated but git-tracked, diffable" pattern already used for
-scripts/esg_indicators.json (ADR 7). Lives in data/corpus/generated/,
-separate from the PDF manifest's schema (title/source_url/publication_
-date assume external provenance that doesn't apply to a generated file).
+Output is regenerated on each run, not manually curated, written to
+data/corpus/generated/indicator_catalog_overview.md.
 
-statistical_methodology and other_notes are rendered under SEPARATE
-subheadings, never merged into one — ADR 30 confirmed live that they are
-not synonyms (some indicators have both, with different content); losing
-that distinction in the rendered text would be a silent fidelity loss.
-
-Generating this document does NOT depend on Fase 4 (RAG/ingestion)
-existing — only INGESTING it into the esg_corpus Qdrant collection does
-(ADR 27). Regeneration is hooked into scripts/sync_indicator_catalog_
-from_origin.py (same monthly cron, ADR 7) — no new job, no new
-infrastructure, per the ADR 27 "manual ou automático" answer.
-
-Run (module mode — plain `python scripts/...py` puts `scripts/` itself
-on sys.path, not the project root, so `from src...` fails):
+Run:
     uv run --env-file .env python -m scripts.generate_indicator_corpus_doc
 """
 
@@ -104,8 +83,8 @@ def _render_indicator_section(row: IndicatorCatalog) -> str:
     if definition:
         lines += ["### Definition", definition, ""]
 
-    # statistical_methodology e other_notes NUNCA fundidos (ADR 30) — nem
-    # todo indicador tem os dois, e quando tem, o conteúdo difere.
+    # statistical_methodology and other_notes are never merged — not every
+    # indicator has both, and when it does, the content differs.
     if row.statistical_methodology:
         lines += ["### Statistical concept and methodology", row.statistical_methodology, ""]
     if row.other_notes:

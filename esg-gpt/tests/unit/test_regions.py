@@ -1,9 +1,8 @@
 """Unit tests for src/tools/regions.py.
 
-is_valid_region_code é a defesa em profundidade adicionada depois de se
-confirmar (docs/decisions.md, ADR 29) que o Supervisor nunca observado a
-inventar um region_code fora da lista, mas que get_region_members faria
-KeyError não tratado se isso acontecesse — validado aqui isoladamente.
+is_valid_region_code is defense in depth: nothing was ever observed to
+invent a region_code outside the known list, but get_region_members would
+raise an unhandled KeyError if it did — validated here in isolation.
 """
 
 from src.tools import regions

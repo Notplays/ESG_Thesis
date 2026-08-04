@@ -1,20 +1,13 @@
-"""Seed indicator_catalog from the World Bank's dedicated ESG source.
+"""Seed indicator_catalog from the World Bank's dedicated ESG source
+(`api.worldbank.org/v2/source/75/indicator`, "Environment, Social and
+Governance (ESG) Data") — not invented, fetched live.
 
-Fase 2 (IMPLEMENTATION_PLAN.md item 7, Scan Tipo A) needs a concrete
-indicator list to curate over — this is it. NOT invented: fetched live from
-`api.worldbank.org/v2/source/75/indicator` ("Environment, Social and
-Governance (ESG) Data"), the World Bank's own dedicated ESG source inside
-the same classic API this project already uses. See ADR 5 and ADR 6 in
-docs/decisions.md for how the source was chosen and the Scan Tipo A pilot.
+The actual code list lives in scripts/esg_indicators.json, not inline
+here — a JSON data file is what scripts/check_indicator_drift.py rewrites
+when it applies an upstream change; regenerating a Python literal with
+comments programmatically would be far more fragile.
 
-The actual code list lives in scripts/esg_indicators.json, not inline here
-— a JSON data file is what scripts/check_indicator_drift.py rewrites when
-it applies an upstream change (ADR 7, docs/decisions.md); regenerating a
-Python literal with comments programmatically would be far more fragile.
-
-Run (module mode — plain `python scripts/...py` puts `scripts/` itself on
-sys.path, not the project root, so `from src...` fails):
-    uv run --env-file .env python -m scripts.seed_indicator_catalog
+Run: uv run --env-file .env python -m scripts.seed_indicator_catalog
 """
 
 import asyncio

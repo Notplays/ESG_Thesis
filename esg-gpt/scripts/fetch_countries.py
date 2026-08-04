@@ -1,56 +1,37 @@
 """Fetch the World Bank's country list into scripts/countries.json.
 
-Fase 2.5 (IMPLEMENTATION_PLAN.md item 5, cascata híbrida) needs a
-reference {code: {name, iso2, name_pt}} set to resolve country_code
-exact/fuzzy against (src/tools/resolution.py) — same "not invented,
-fetched live" precedent as scripts/esg_indicators.json. iso2 é mantido a
-par do nome porque os utilizadores plausivelmente escrevem códigos de 2
-letras ("PT", "US") e o próprio campo id do World Bank é só ISO3 (skill
-worldbank-api).
+Produces a reference {code: {name, iso2, name_pt}} set for exact/fuzzy
+country resolution (src/tools/resolution.py). iso2 is kept alongside the
+name because users plausibly write 2-letter codes ("PT", "US") while the
+World Bank's own id field is ISO3 only.
 
-name_pt (via babel.Locale("pt").territories) foi adicionado depois de um
-teste manual com 40 perguntas variadas (ver chat/ADR) mostrar que nomes de
-país em português sem semelhança com o inglês — "Itália", "Alemanha",
-"Japão" — não resolviam de forma nenhuma: nem por substring nem por fuzzy
-(que é ruído quase aleatório entre strings tão diferentes). resolution.py
-indexa name_pt como mais um alias exato E mais uma variante a considerar
-no fuzzy/substring, exatamente como já fazia com nome EN/código/ISO2.
+name_pt (via babel.Locale("pt").territories) was added after manual
+testing showed Portuguese country names with no similarity to English
+("Itália", "Alemanha", "Japão") never resolved via substring or fuzzy
+matching. resolution.py indexes name_pt as both an exact alias and a fuzzy
+variant, same as the English name/code/ISO2.
 
-/v2/country mistura países reais com agregados (regiões, grupos de
-rendimento, "World") — region.value == "Aggregates" distingue-os
-claramente (confirmado ao vivo: 295 entradas totais, 217 países reais, 78
-agregados).
+/v2/country mixes real countries with aggregates (regions, income groups,
+"World") — `region.value == "Aggregates"` distinguishes them (295 total
+entries, 217 real countries, 78 aggregates).
 
-ADR 17/18 (docs/decisions.md): perguntas como "média mundial" ou "média da
-União Europeia" são, tecnicamente, lookups de um único país-agregado — o
-World Bank já pré-calcula esses valores, só não estavam no catálogo. Dos
-78 agregados, só 4 são incluídos aqui (AGGREGATE_CODES abaixo) — os que um
-utilizador diria em vez de classificações técnicas do World Bank
-("IBRD-only", "IFC classification", "excluding high income" — haveria
-~10-15 variantes sobrepostas SÓ para "Latin America", por exemplo).
+Questions like "world average" or "EU average" are technically lookups of
+a single aggregate "country" — the World Bank pre-computes those values.
+Only 4 of the 78 aggregates are included (AGGREGATE_CODES below): the ones
+a user would plausibly name, as opposed to World Bank technical
+classifications ("IBRD-only", etc.). Chosen to avoid colliding with real
+countries under resolution.py's word-clustering (e.g. any aggregate
+containing "Africa" would compete with "South Africa" as the same
+mention) — confirmed to have no significant-word overlap with any of the
+217 real countries.
 
-Verificado ao vivo (significant words de cada candidato, resolution.py)
-antes de escolher os 4: qualquer agregado com "Africa"/"África" no nome
-(Sub-Saharan Africa, Middle East & North Africa) colide com "South
-Africa"/"África do Sul" já no catálogo — o clustering por palavra
-partilhada do ADR 12 juntaria os dois como candidatos concorrentes da
-MESMA menção, quebrando a resolução de "África do Sul" sozinha. Do mesmo
-modo, qualquer agregado com "South"/"Central"/"North" no nome reabre o
-tipo de colisão já aceite como limitação no ADR 13 (Coreia Sul/Norte). Os
-4 escolhidos (World, European Union, Euro area, Latin America &
-Caribbean) foram confirmados SEM overlap de significant_words com
-nenhum dos 217 países reais.
+name_pt for these 4 is manual (PT_NAMES below) — babel only covers "EU";
+the others aren't real ISO-3166 codes (internal World Bank codes, e.g.
+"ZJ" for Latin America & Caribbean), so babel doesn't recognize them.
 
-name_pt destes 4 é manual (PT_NAMES abaixo) — babel.Locale("pt").
-territories só cobre "EU" (União Europeia); os outros não são códigos
-ISO-3166 reais (são códigos internos do World Bank, ex. "ZJ" para Latin
-America & Caribbean), babel não os reconhece.
-
-Ao contrário de esg_indicators.json (drift check mensal, .github/
-workflows/indicator-drift.yml — ADR 7), a identidade de país é estável o
-suficiente para não justificar um job automático: reconhecimentos ou
-mudanças de nome são eventos raros e deliberados, não uma cadência de
-manutenção. Corre-se este script à mão se isso alguma vez importar.
+Unlike esg_indicators.json (monthly drift check), country identity is
+stable enough that no automated job is needed — run this by hand if it
+ever matters.
 
 Run: uv run python -m scripts.fetch_countries
 """
@@ -65,19 +46,19 @@ from babel import Locale
 SOURCE_URL = "https://api.worldbank.org/v2/country"
 COUNTRIES_PATH = Path(__file__).resolve().parent / "countries.json"
 
-# ADR 17/18 — subconjunto curado de agregados do World Bank, verificado
-# sem colisão de significant_words com nenhum país real (ver docstring).
+# Curated subset of World Bank aggregates, verified to have no
+# significant-word collision with any real country (see module docstring).
 AGGREGATE_CODES = {"WLD", "EUU", "EMU", "LCN"}
 
-# babel não cobre estes (não são ISO-3166 reais) — tradução manual.
+# babel doesn't cover these (not real ISO-3166 codes) — manual translation.
 PT_NAMES = {
     "WLD": "Mundo",
     "EUU": "União Europeia",
     "EMU": "Zona Euro",
-    "LCN": "América Latina",  # nome curto: "e Caraíbas" falha o match
-    # literal (exige TODAS as palavras significativas — ver
-    # _has_substring_match, resolution.py), e ninguém diz o nome
-    # completo — confirmado ao vivo, ver ADR 17/18.
+    # Short name: "e Caraíbas" would fail literal matching (requires ALL
+    # significant words, see _has_substring_match in resolution.py), and no
+    # one says the full name.
+    "LCN": "América Latina",
 }
 
 

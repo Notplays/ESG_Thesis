@@ -104,12 +104,11 @@ async def test_resolve_indicator_exact_name_match_case_insensitive():
 
 @pytest.mark.asyncio
 async def test_resolve_indicator_exact_code_matches_even_embedded_in_a_sentence():
-    """Regressão: teste manual com 40 perguntas (ADR 9/10) mostrou que um
-    código exato só resolvia via exact quando era a QUERY INTEIRA — assim
-    que aparecia dentro de uma frase mais longa ("...o indicador
-    SP.DYN.LE00.IN para o Japão"), caía para fuzzy e falhava feio. Códigos
-    têm formato distintivo (maiúsculas+pontos), improvável por coincidência
-    em texto livre — seguro detetar como substring literal."""
+    """Regression: an exact code used to only match when it was the WHOLE
+    query — embedded in a longer sentence it fell through to fuzzy and
+    failed. Codes have a distinctive format (uppercase+dots), unlikely to
+    appear by coincidence in free text — safe to detect as a literal
+    substring."""
     rows = [_FakeIndicatorRow("SP.DYN.LE00.IN", "Life expectancy at birth, total (years)")]
     session = MagicMock()
     session.scalars = AsyncMock(return_value=MagicMock(all=lambda: rows))
@@ -131,11 +130,10 @@ async def test_resolve_indicator_exact_code_matches_even_embedded_in_a_sentence(
 
 @pytest.mark.asyncio
 async def test_resolve_indicator_full_sentence_does_not_false_positive():
-    """Regressão: verificado ao vivo que fuzz.WRatio saturava a 0.855 numa
-    frase inteira contra um indicador NÃO relacionado (falso positivo
-    acima do threshold 0.85) sempre que os dois textos tinham comprimentos
-    muito diferentes — exatamente este caso (frase do utilizador vs. nome
-    curto do indicador). partial_ratio corrige isto."""
+    """Regression: fuzz.WRatio saturated at 0.855 for a full sentence against
+    an UNRELATED indicator (false positive above the 0.85 threshold) whenever
+    the two texts had very different lengths — exactly this case (user
+    sentence vs. short indicator name). partial_ratio fixes it."""
     rows = [
         _FakeIndicatorRow(
             "EN.CLC.HEAT.XD",
@@ -155,18 +153,18 @@ async def test_resolve_indicator_full_sentence_does_not_false_positive():
     assert is_confident(matches) is False
 
 
-# --- ADR 43, Correção 1: penalizar partial_ratio por palavra de tópico ausente ---
+# --- Penalize partial_ratio when a topic word is missing from the candidate ---
 
 
 @pytest.mark.asyncio
 async def test_resolve_indicator_gdp_per_capita_does_not_almost_auto_accept_unrelated_candidate():
-    """Caso confirmado ao vivo (ADR 43): resolve_indicator("GDP per
-    capita") devolvia "Energy use (kg of oil equivalent per capita)" a
-    0.846 — perto do limiar de auto-aceitação (0.85) só por "per capita"
-    dominar o alinhamento de partial_ratio; "gdp" (a palavra que distingue
-    o TÓPICO) não aparece em lado nenhum do candidato. Sem o catálogo ter
-    "GDP per capita" de facto, o score devia ficar bem abaixo do limiar,
-    nunca perto de auto-aceitar um indicador sem relação nenhuma com GDP."""
+    """Live-confirmed case: resolve_indicator("GDP per capita") returned
+    "Energy use (kg of oil equivalent per capita)" at 0.846 — close to the
+    auto-accept threshold (0.85) just because "per capita" dominated the
+    partial_ratio alignment; "gdp" (the word that distinguishes the TOPIC)
+    doesn't appear anywhere in the candidate. Without the catalog actually
+    having "GDP per capita", the score should stay well below threshold,
+    never close to auto-accepting an unrelated indicator."""
     rows = [
         _FakeIndicatorRow("EG.USE.PCAP.KG.OE", "Energy use (kg of oil equivalent per capita)"),
     ]
@@ -252,9 +250,9 @@ def test_resolve_country_exact_code_match(tmp_path, monkeypatch, _fake_countries
 
 
 def test_country_names_returns_name_for_known_codes(tmp_path, monkeypatch, _fake_countries):
-    """ADR 36 — usado por RegionMembershipBundle para nomear os membros
-    de um grupo, sem passar pela cascata de resolução (lookup direto por
-    código já conhecido, não uma query)."""
+    """Used by RegionMembershipBundle to name a group's members, without
+    going through the resolution cascade (direct lookup by known code, not
+    a free-text query)."""
     _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
 
     result = country_names(["PRT", "DEU"])
@@ -326,11 +324,11 @@ def test_resolve_country_unique_substring_in_full_sentence_is_confident(
 def test_resolve_country_resolves_via_pt_name_when_unrelated_to_english_name(
     tmp_path, monkeypatch, _fake_countries
 ):
-    """Regressão: teste manual com 40 perguntas (ADR 9/10) mostrou que
-    nomes de país em português sem semelhança com o inglês ("Itália",
-    "Alemanha") não resolviam de forma nenhuma — nem "Germany" aparecia
-    no top-5 contra "na Alemanha". Cada país passou a ter uma lista de
-    variantes de nome (EN + PT); o melhor score entre variantes resolve."""
+    """Regression: Portuguese country names with no similarity to the
+    English name ("Itália", "Alemanha") did not resolve at all — not even
+    "Germany" showed up in the top-5 against "na Alemanha". Each country now
+    has a list of name variants (EN + PT); the best score across variants
+    resolves."""
     _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
 
     matches = resolve_country("Quantos hospitais existem na Alemanha?")
@@ -360,14 +358,14 @@ def test_is_confident_clear_winner():
     assert is_confident(matches) is True
 
 
-# --- ADR 12: múltiplas entidades por pergunta ---
+# --- Multiple entities per question ---
 
 
 def test_resolve_country_mentions_detects_two_distinct_entities(
     tmp_path, monkeypatch, _fake_countries
 ):
-    """ "Brasil" e "Índia" batem certo por palavras DISJUNTAS -> duas
-    menções distintas, cada uma resolvida sem ambiguidade nenhuma."""
+    """ "Brasil" and "Índia" match via DISJOINT words -> two distinct
+    mentions, each resolved unambiguously."""
     countries = dict(_fake_countries)
     countries["BRA"] = {"name": "Brazil", "iso2": "BR", "name_pt": "Brasil"}
     countries["IND"] = {"name": "India", "iso2": "IN", "name_pt": "Índia"}
@@ -464,13 +462,12 @@ async def test_resolve_indicator_mentions_single_code_stays_one_mention():
 def test_resolve_country_mentions_typo_alongside_a_literal_hit_is_not_dropped(
     tmp_path, monkeypatch, _fake_countries
 ):
-    """Regressão (ADR 13, docs/decisions.md): verificado ao vivo que
-    "Brasil e Portgal" só devolvia o Brasil — o "Portgal" (typo de
-    Portugal) desaparecia silenciosamente porque, havendo pelo menos um
-    hit literal (Brasil), o código deixava de tentar fuzzy para o resto
-    da query. Corrigido: depois dos clusters literais, corre fuzzy sobre
-    os candidatos ainda não capturados; se sobrar do threshold normal,
-    entra como mais uma menção."""
+    """Regression: "Brasil e Portgal" used to return only Brazil — "Portgal"
+    (typo for Portugal) silently vanished because, once there was at least
+    one literal hit (Brasil), the code stopped trying fuzzy matching on the
+    rest of the query. Fixed: after literal clusters, fuzzy matching runs
+    over the still-uncaptured candidates; anything clearing the normal
+    threshold becomes an extra mention."""
     countries = dict(_fake_countries)
     countries["BRA"] = {"name": "Brazil", "iso2": "BR", "name_pt": "Brasil"}
     _patch_countries_file(tmp_path, countries, monkeypatch)
@@ -485,9 +482,9 @@ def test_resolve_country_mentions_typo_alongside_a_literal_hit_is_not_dropped(
 def test_resolve_country_mentions_no_confident_leftover_stays_single_mention(
     tmp_path, monkeypatch, _fake_countries
 ):
-    """Um hit literal (Portugal) + resto da query sem nenhum candidato
-    fuzzy confiante entre os restantes (Congo/Alemanha/Itália) -> não
-    inventa uma segunda menção só porque sobrou texto."""
+    """A literal hit (Portugal) + remaining query text with no confident
+    fuzzy candidate among the rest (Congo/Alemanha/Itália) -> does not
+    invent a second mention just because text is left over."""
     _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
 
     mentions = resolution.resolve_country_mentions(
@@ -498,7 +495,7 @@ def test_resolve_country_mentions_no_confident_leftover_stays_single_mention(
     assert mentions[0][0].code == "PRT"
 
 
-# --- ADR 32: descrição curta para desambiguar indicadores parecidos ---
+# --- Short description to disambiguate similarly-named indicators ---
 
 
 def _catalog_row(**overrides) -> IndicatorCatalog:
@@ -531,9 +528,8 @@ def test_short_description_returns_none_when_both_fields_missing():
 
 
 def test_short_description_truncates_at_word_boundary_not_mid_word():
-    """Achado ao vivo (ADR 32): um corte cego em [:200] partia palavras a
-    meio ("standardized to carbon dioxi..."). Nunca deve cortar a meio de
-    uma palavra."""
+    """Live-found bug: a blind [:200] slice split words mid-word
+    ("standardized to carbon dioxi..."). Must never cut mid-word."""
     long_text = (
         "Total annual emissions of carbon dioxide (CO2), one of the six Kyoto "
         "greenhouse gases (GHG), from the agriculture, energy, waste, and "

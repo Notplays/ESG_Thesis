@@ -1,13 +1,11 @@
 """Seed src/agents/prompts/*.md into the Postgres prompt_versions table.
 
-Fase 2.4 (IMPLEMENTATION_PLAN.md) needs the Contextualizador's prompt
-active before it can run — this is the first consumer. The .md files are
-the git-reviewable source of truth (src/agents/prompts/README.md); this
-script only pushes their content into the immutable, loader-facing store
-(src/tools/prompts.py). Safe to re-run: skips any (name, version) already
-present instead of failing on the table's unique constraint — a real
-content change must still ship as a new version (new filename entry here),
-never by editing an existing .md file in place.
+The .md files are the git-reviewable source of truth
+(src/agents/prompts/README.md); this script only pushes their content into
+the immutable, loader-facing store (src/tools/prompts.py). Safe to re-run:
+skips any (name, version) already present — a real content change must
+still ship as a new version (new filename entry here), never by editing an
+existing .md file in place.
 
 Run: uv run --env-file .env python -m scripts.seed_prompts
 """
@@ -25,14 +23,7 @@ from src.tools.prompts import create_prompt_version
 
 PROMPTS_DIR = Path(__file__).resolve().parent.parent / "src" / "agents" / "prompts"
 
-# (name em prompt_versions.name, version, ficheiro em src/agents/prompts/)
-#
-# ADR 53 (docs/decisions.md): supervisor_classify (12 versões, 1.0.0-1.8.0)
-# removido daqui e do disco — supervisor.py, o único consumidor, foi
-# apagado quando o encaminhamento fixo deu lugar ao agente LLM-first de
-# tool-calling. Uma base de dados já semeada antes desta mudança mantém as
-# linhas antigas na tabela (audit trail, nunca apagadas por este script) —
-# só deixam de ser recriadas por um `main()` novo/re-seed.
+# (name in prompt_versions.name, version, file in src/agents/prompts/)
 PROMPT_REGISTRY = [
     ("contextualizer_rewrite", "1.0.0", "contextualizer_rewrite_v1.0.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),

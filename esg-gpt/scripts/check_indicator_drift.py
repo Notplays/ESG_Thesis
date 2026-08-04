@@ -1,18 +1,14 @@
 """Detect AND apply drift between scripts/esg_indicators.json and the World
 Bank's live source=75 ("Environment, Social and Governance (ESG) Data").
 
-ADR 6 (docs/decisions.md): the Scan Tipo A pilot found no real geographic
-incompatibility case among this list — coverage_ratio=0 already covers it.
-ADR 7 (docs/decisions.md): given that, upstream changes get applied to
-esg_indicators.json automatically (no per-indicator manual review) — the
-monthly workflow (.github/workflows/indicator-drift.yml) commits the
-updated file directly to main and opens an issue as a paper trail, not a
-call to action. If ADR 6 is ever reopened (a real incompatibility case
-shows up), this should go back to report-only.
+Upstream changes are applied automatically, no per-indicator manual
+review — the monthly workflow (.github/workflows/indicator-drift.yml)
+commits the updated file directly to main and opens an issue as a paper
+trail, not a call to action.
 
 Run: uv run --env-file .env python -m scripts.check_indicator_drift
-Exit code is always 0 (never fails the job) — presence of
-indicator_drift_report.md is the signal a caller (CI) checks for.
+Exit code is always 0 — presence of indicator_drift_report.md is the
+signal a caller (CI) checks for.
 """
 
 import asyncio
@@ -65,8 +61,6 @@ async def main() -> None:
 
     logger.warning("indicator_drift_applied", extra={"added": len(added), "removed": len(removed)})
 
-    # ADR 7: apply automatically — see module docstring for why this is safe
-    # given ADR 6's finding.
     updated = dict(committed)
     for code in added:
         updated[code] = live[code]
@@ -77,11 +71,9 @@ async def main() -> None:
     lines = [
         "# Indicator list updated — source=75 vs. committed list",
         "",
-        "Applied automatically (ADR 6 + ADR 7, docs/decisions.md — no "
-        "manual review per indicator, see `.github/workflows/"
-        "indicator-drift.yml`). This issue is a paper trail, not a call "
-        "to action. If a genuine geographic-incompatibility case ever "
-        "turns up, reopen ADR 6 before trusting future auto-applies.",
+        "Applied automatically, no manual review per indicator (see "
+        "`.github/workflows/indicator-drift.yml`). This issue is a paper "
+        "trail, not a call to action.",
         "",
     ]
     if added:
