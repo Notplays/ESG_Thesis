@@ -87,6 +87,9 @@ class IndicatorCatalog(Base):
     limitations_and_exceptions: Mapped[str | None] = mapped_column(String)
     statistical_methodology: Mapped[str | None] = mapped_column(String)
     other_notes: Mapped[str | None] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
     last_synced_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

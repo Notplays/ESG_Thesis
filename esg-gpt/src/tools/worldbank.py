@@ -415,7 +415,14 @@ async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:
     """Pulls metadata from /v2/indicator/{code} plus the richer metadata
     endpoint (fetch_indicator_metadata), and upserts into
     indicator_catalog. The code list itself is curated elsewhere, not
-    invented here."""
+    invented here.
+
+    A code the API itself reports archived/invalid is deleted here if it
+    already has a row — the only place this function deletes anything,
+    since the source confirms it rather than this just being absent from
+    indicator_codes. Leaving a stale row for an archived indicator would
+    keep it resolvable by the agent while its actual data endpoint is
+    already gone."""
     session_factory = get_session_factory()
     async with session_factory() as session:
         for code in indicator_codes:
@@ -425,9 +432,19 @@ async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:
             payload = resp.json()
 
             if len(payload) == 1:
-                logger.warning(
-                    "worldbank_catalog_indicator_not_found", extra={"indicator_code": code}
+                existing = await session.scalar(
+                    select(IndicatorCatalog).where(IndicatorCatalog.indicator_code == code)
                 )
+                if existing:
+                    await session.delete(existing)
+                    logger.warning(
+                        "worldbank_catalog_indicator_archived_removed",
+                        extra={"indicator_code": code},
+                    )
+                else:
+                    logger.warning(
+                        "worldbank_catalog_indicator_not_found", extra={"indicator_code": code}
+                    )
                 continue
 
             _metadata, entries = payload

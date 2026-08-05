@@ -9,16 +9,10 @@ it needs straight from GitHub's raw content host, bypassing git entirely.
 The monthly GitHub Action (.github/workflows/indicator-drift.yml) commits
 upstream changes to esg_indicators.json on origin/main; this script is
 what makes the live DB (unreachable from GitHub Actions, behind ufw) catch
-up.
-
-Also regenerates the synthetic metadata document after the upsert, same
-cron step, no new job — only writes the file
-(data/corpus/generated/indicator_catalog_overview.md), never `git add`/
-`git commit` from here (unlike the GitHub Action, which runs isolated on a
-CI runner and can safely auto-commit; this script runs on the same VPS as
-interactive development, same git-pull concern as above). The generated
-file sits as an uncommitted diff, reviewed and committed manually like any
-other change.
+up. Also re-syncs the Qdrant semantic layer right after (embed + prune) —
+without this, a new or archived indicator would sit correctly in Postgres
+but stay invisible or a ghost, respectively, in the resolution cascade
+until someone reran scripts/seed_indicator_metadata_qdrant.py by hand.
 
 Run:
     uv run --env-file .env python -m scripts.sync_indicator_catalog_from_origin
@@ -36,7 +30,7 @@ import logging
 
 import httpx
 
-from scripts.generate_indicator_corpus_doc import main as regenerate_corpus_doc
+from scripts.seed_indicator_metadata_qdrant import sync_qdrant_from_catalog
 from src.api.logging_config import configure_logging
 from src.tools.worldbank import ingest_indicator_catalog
 
@@ -58,9 +52,8 @@ async def main() -> None:
     await ingest_indicator_catalog(codes)
     logger.info("sync_indicator_catalog_from_origin_done")
 
-    logger.info("regenerate_corpus_doc_start")
-    await regenerate_corpus_doc()
-    logger.info("regenerate_corpus_doc_done")
+    seeded, pruned = await sync_qdrant_from_catalog()
+    logger.info("qdrant_sync_done", extra={"seeded": seeded, "pruned": pruned})
 
 
 if __name__ == "__main__":

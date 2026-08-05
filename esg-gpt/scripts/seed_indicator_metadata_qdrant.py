@@ -27,11 +27,15 @@ from src.models.db import IndicatorCatalog
 from src.tools import qdrant
 from src.tools.embeddings import embed
 
+logger = logging.getLogger(__name__)
 
-async def main() -> None:
-    configure_logging()
-    logger = logging.getLogger(__name__)
 
+async def sync_qdrant_from_catalog() -> tuple[int, int]:
+    """Re-embeds every indicator_catalog row into Qdrant and prunes
+    whatever's left over — the full semantic-layer sync, re-usable by any
+    caller that just upserted indicator_catalog (this script's own main,
+    and scripts/sync_indicator_catalog_from_origin.py). Returns (seeded,
+    pruned) counts."""
     session_factory = get_session_factory()
     async with session_factory() as session:
         rows = (await session.scalars(select(IndicatorCatalog))).all()
@@ -44,8 +48,13 @@ async def main() -> None:
         [(row.indicator_code, row.name, vector) for row, vector in zip(rows, vectors, strict=True)]
     )
     pruned = await qdrant.prune_indicators({row.indicator_code for row in rows})
+    return len(rows), pruned
 
-    logger.info("indicator_metadata_seeded", extra={"count": len(rows), "pruned": pruned})
+
+async def main() -> None:
+    configure_logging()
+    seeded, pruned = await sync_qdrant_from_catalog()
+    logger.info("indicator_metadata_seeded", extra={"count": seeded, "pruned": pruned})
 
 
 if __name__ == "__main__":

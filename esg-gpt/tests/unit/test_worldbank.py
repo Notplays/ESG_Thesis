@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 
-from src.models.db import ApiCache
+from src.models.db import ApiCache, IndicatorCatalog
 from src.tools import worldbank
 from src.tools.worldbank import (
     WorldBankAPIError,
@@ -465,6 +465,8 @@ async def test_ingest_indicator_catalog_inserts_new_indicator():
 async def test_ingest_indicator_catalog_skips_indicator_not_found():
     session = MagicMock()
     session.commit = AsyncMock()
+    session.scalar = AsyncMock(return_value=None)  # never had a row to begin with
+    session.delete = AsyncMock()
 
     with (
         patch.object(
@@ -475,6 +477,31 @@ async def test_ingest_indicator_catalog_skips_indicator_not_found():
         await ingest_indicator_catalog(["EN.ATM.CO2E.PC"])
 
     session.add.assert_not_called()  # nunca chega a tentar a rich metadata
+    session.delete.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_ingest_indicator_catalog_deletes_archived_indicator_with_existing_row():
+    """Regression: an indicator that's already in the catalog but the API
+    now reports archived used to be silently left in place — still
+    resolvable by the agent even though its data endpoint is gone
+    (the ADR 23 ghost-point failure mode, one layer down in Postgres)."""
+    existing_row = IndicatorCatalog(indicator_code="EN.ATM.CO2E.PC", name="stale name")
+    session = MagicMock()
+    session.commit = AsyncMock()
+    session.scalar = AsyncMock(return_value=existing_row)
+    session.delete = AsyncMock()
+
+    with (
+        patch.object(
+            worldbank, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+        ),
+        patch("httpx.AsyncClient", _fake_client([_FakeResponse(ERROR_PAYLOAD)])),
+    ):
+        await ingest_indicator_catalog(["EN.ATM.CO2E.PC"])
+
+    session.delete.assert_awaited_once_with(existing_row)
+    session.add.assert_not_called()
 
 
 @pytest.mark.asyncio
