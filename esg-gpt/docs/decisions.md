@@ -4012,3 +4012,56 @@ existe. Suite completa: 186 testes unitários, lint limpo.
 
 **Secções da proposta afetadas:** nenhuma — extensão de ferramenta, não
 mudança de arquitetura.
+
+## ADR 55 — ADR 26 frente 1/2 revertidas: desagregação setorial GHG removida do catálogo (descoberto via drift automático, não decisão deliberada)
+**Data:** 2026-08-04
+**Contexto:** ao rever a documentação para a tese, `scripts/esg_
+indicators.json` tinha 80 códigos, não os 118 (82 base + 36 setorial)
+que o ADR 26/34 registavam como implementado. Investigação por `git log`
+encontrou a causa: o commit `12a6e15` ("chore(data): sync ESG indicator
+list from source=75 (ADR 6/7)"), gerado pela própria ação mensal
+automática (`indicator-drift.yml`) a 2026-08-01, removeu 38 códigos —
+os 36 da desagregação setorial GHG (ADR 34) mais os 2 do Framework
+(`EN.GHG.CO2.PC.CE.AR5`, `NY.GDP.MKTP.KD.ZG`, ADR 26 frente 1).
+
+`scripts/check_indicator_drift.py` trata qualquer código no ficheiro
+committed ausente de `source=75` como "removido do World Bank" e
+apaga-o. Mas estes 38 nunca estiveram em `source=75` — foram curados à
+mão a partir das folhas `Framework`/`Data` do xlsx original (ADR 26), uma
+fonte deliberadamente mais rica do que `source=75` (que só lista
+indicadores-pai). A premissa de segurança do ADR 7 ("só é mecânico
+porque a lista committed é sempre igual a `source=75`") deixou de ser
+verdade a partir do ADR 26/34, sem que a automação alguma vez fosse
+revista — o job aplicou a sua lógica corretamente, mas a lógica já não
+correspondia à intenção.
+
+**Alternativa considerada:** manter os 38 num ficheiro de extensão à
+parte, nunca comparado contra `source=75`, verificado individualmente
+via `/v2/indicator/{code}` (mesmo sinal de arquivamento já confirmado no
+ADR 23) — remoção automática só quando a própria API confirma o código
+inválido/arquivado, nunca por ausência em `source=75`.
+
+**Decisão:** não avançar — reverter deliberadamente para os 80 originais,
+mesma classe de raciocínio do ADR 37 (Wealth Accounting descoped): manter
+uma segunda lista com um caminho de verificação próprio (chamada
+individual por código, tratamento assimétrico de remoção) é superfície
+de manutenção extra para indicadores cuja centralidade ESG já era
+secundária (desagregação setorial de GHG por gás/setor, contexto
+adicional, não um pilar novo) — o mesmo argumento de esforço/risco vs.
+valor central à tese já usado no ADR 37, aplicado aqui sem precisar de
+reabrir essa decisão.
+
+**Impacto prático:** `scripts/esg_indicators.json` (80) e o
+comportamento atual de `check_indicator_drift.py` já estão corretos —
+nenhuma mudança de código necessária. Risco residual a verificar:
+`indicator_catalog` (Postgres) nunca tem `DELETE` (`ingest_indicator_
+catalog` é só upsert) — pode ainda ter linhas stale para os 38 códigos;
+se a coleção Qdrant alguma vez foi re-semeada enquanto o catálogo tinha
+118 linhas, pode ter os mesmos pontos fantasma já corrigidos uma vez no
+ADR 23. Correr `seed_indicator_metadata_qdrant.py` (chama `prune_
+indicators`) e confirmar `indicator_catalog` a 80 linhas antes de
+assumir que o incidente está fechado.
+
+**Secções da proposta afetadas:** nenhuma — reverte uma extensão de
+âmbito para o estado que a automação já tinha, silenciosamente,
+reposto.

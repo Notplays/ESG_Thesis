@@ -1,11 +1,10 @@
-"""Seed indicator_catalog from the World Bank's dedicated ESG source
-(`api.worldbank.org/v2/source/75/indicator`, "Environment, Social and
-Governance (ESG) Data") — not invented, fetched live.
+"""Seed indicator_catalog from scratch, from the local scripts/esg_
+indicators.json (World Bank source=75 codes — see that file).
 
-The actual code list lives in scripts/esg_indicators.json, not inline
-here — a JSON data file is what scripts/check_indicator_drift.py rewrites
-when it applies an upstream change; regenerating a Python literal with
-comments programmatically would be far more fragile.
+For a new or reset database only. To keep an already-running database in
+sync over time, use sync_indicator_catalog_from_origin.py instead: it
+fetches the list from GitHub rather than this local disk, so it doesn't
+depend on this working tree being up to date.
 
 Run: uv run --env-file .env python -m scripts.seed_indicator_catalog
 """
@@ -22,11 +21,16 @@ INDICATORS_PATH = Path(__file__).resolve().parent / "esg_indicators.json"
 
 
 def load_indicator_codes() -> list[str]:
+    """Every code in scripts/esg_indicators.json, sorted. Names in the
+    file are ignored — ingest_indicator_catalog fetches each code's real
+    name/metadata itself."""
     data: dict[str, str] = json.loads(INDICATORS_PATH.read_text())
     return sorted(data)
 
 
 async def main() -> None:
+    """Upserts every committed code into indicator_catalog — no diffing,
+    no filtering, just all of it."""
     configure_logging()
     logger = logging.getLogger(__name__)
     codes = load_indicator_codes()

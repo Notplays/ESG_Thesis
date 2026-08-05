@@ -1,14 +1,21 @@
-# Fase 2 (Scan Tipo A follow-up — ADR 5/6/7 in esg-gpt/docs/decisions.md).
 # Monthly check for drift between scripts/esg_indicators.json and the
 # World Bank's live source=75. Applies changes automatically (commits
-# directly to main, no PR) — safe only because ADR 6 found no real
-# geographic-incompatibility case in this list; if that's ever reopened,
-# this workflow needs to go back to report-only (drop the commit step).
-# The Issue opened below is a paper trail, not a call to action.
+# directly to main, no PR) — safe only because no real geographic-
+# incompatibility case has been found in this list;
 #
-# This only updates the git-tracked list. Syncing the live indicator_catalog
-# table on the VPS (unreachable from here, behind ufw) is a separate host
-# cron job — see ADR 7.
+# esg_indicators.json must always be an exact mirror of source=75 — any
+# hand-added code not returned by that endpoint gets silently deleted on
+# the next run.
+#
+# This only updates the git-tracked list. Syncing the live
+# indicator_catalog table on the VPS (unreachable from here, behind a
+# firewall) is a separate host cron job.
+#
+# Makes check_indicator_drift run once and, only if it found drift, leaves
+# indicator_drift_report.md on disk (its own exit code is always 0). The
+# two steps below never re-run the script — hashFiles(...) just checks
+# whether that file is present from that single run, gating whether to
+# commit and open an issue at all.
 
 name: Indicator drift check
 
