@@ -175,9 +175,7 @@ def _catalog_row(**overrides) -> IndicatorCatalog:
 async def test_explain_indicator_rejects_code_never_resolved_this_conversation():
     state = _base_state(resolved_indicator_codes=[])
 
-    result = await tools_registry.explain_indicator(
-        {"indicator_code": "EN.ATM.CO2E.PC"}, state
-    )
+    result = await tools_registry.explain_indicator({"indicator_code": "EN.ATM.CO2E.PC"}, state)
 
     assert result.content["error"] == "unresolved_indicator_code"
 
@@ -189,9 +187,7 @@ async def test_explain_indicator_returns_rich_metadata_for_resolved_code():
     session.scalar = AsyncMock(return_value=_catalog_row())
 
     with _patched_session_factory(session):
-        result = await tools_registry.explain_indicator(
-            {"indicator_code": "EN.ATM.CO2E.PC"}, state
-        )
+        result = await tools_registry.explain_indicator({"indicator_code": "EN.ATM.CO2E.PC"}, state)
 
     assert "error" not in result.content
     assert result.content["periodicity"] == "Annual"
@@ -207,9 +203,7 @@ async def test_explain_indicator_reports_missing_catalog_row_instead_of_guessing
     session.scalar = AsyncMock(return_value=None)
 
     with _patched_session_factory(session):
-        result = await tools_registry.explain_indicator(
-            {"indicator_code": "EN.ATM.CO2E.PC"}, state
-        )
+        result = await tools_registry.explain_indicator({"indicator_code": "EN.ATM.CO2E.PC"}, state)
 
     assert result.content["error"] == "indicator_not_in_catalog"
 

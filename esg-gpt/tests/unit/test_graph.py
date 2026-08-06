@@ -19,9 +19,7 @@ def _state_with_confidence(confidence: float | None) -> dict:
     rewritten = (
         None
         if confidence is None
-        else RewrittenQuestion(
-            standalone_question="x", used_history=True, confidence=confidence
-        )
+        else RewrittenQuestion(standalone_question="x", used_history=True, confidence=confidence)
     )
     return {"rewritten": rewritten}
 

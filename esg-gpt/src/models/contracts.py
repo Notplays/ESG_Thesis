@@ -131,7 +131,7 @@ class IndicatorSurveyBundle(BaseModel):
 
 
 class RegionMembershipBundle(BaseModel):
-    """"Which countries are in the EU" — a question about a group's
+    """ "Which countries are in the EU" — a question about a group's
     COMPOSITION, never an indicator. Always deterministic
     (scripts/regions.json). No coverage_ratio/cache_hit like the other
     bundles: membership is either complete or the region_code is invalid

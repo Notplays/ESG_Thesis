@@ -42,9 +42,7 @@ _TERMINAL_REASON_MESSAGES: dict[str, str] = {
         "The language model backing this system is temporarily unavailable. Please try "
         "again in a moment."
     ),
-    "no_tool_call": (
-        "I couldn't decide how to answer this question. Please try rephrasing it."
-    ),
+    "no_tool_call": ("I couldn't decide how to answer this question. Please try rephrasing it."),
 }
 
 

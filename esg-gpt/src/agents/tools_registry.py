@@ -181,7 +181,10 @@ async def list_regions(arguments: dict, state: ESGQueryState) -> ToolResult:
 
 
 def _bundle_year_warning(
-    bundles: list[RawDataBundle], *, year: int | None, year_range_start: int | None,
+    bundles: list[RawDataBundle],
+    *,
+    year: int | None,
+    year_range_start: int | None,
     year_range_end: int | None,
 ) -> str | None:
     """Flags when the requested year/range has no real data anywhere in the
@@ -276,9 +279,9 @@ async def fetch_population_data(arguments: dict, state: ESGQueryState) -> ToolRe
     exclude_country_codes = set(arguments.get("exclude_country_codes", []))
     year = arguments.get("year")
     country_codes = (
-        None if region_code is None else regions.get_region_members(
-            region_code, exclude=exclude_country_codes
-        )
+        None
+        if region_code is None
+        else regions.get_region_members(region_code, exclude=exclude_country_codes)
     )
 
     try:
@@ -712,8 +715,7 @@ TOOL_SCHEMAS: list[dict] = [
         "function": {
             "name": "list_regions",
             "description": (
-                "List the known political/geographic country groups (e.g. EU, "
-                "high-income)."
+                "List the known political/geographic country groups (e.g. EU, high-income)."
             ),
             "parameters": {"type": "object", "properties": {}},
         },
@@ -844,8 +846,7 @@ TOOL_SCHEMAS: list[dict] = [
         "function": {
             "name": "answer_system_question",
             "description": (
-                "Answer small talk or questions about what this system can do — "
-                "never ESG data."
+                "Answer small talk or questions about what this system can do — never ESG data."
             ),
             "parameters": {
                 "type": "object",

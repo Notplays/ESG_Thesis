@@ -38,9 +38,7 @@ def mock_agent_llm():
             tool_call: ToolCallRequest | None, *, model_version: str, token_usage: dict
         ) -> None:
             turns.append(
-                AgentTurn(
-                    tool_call=tool_call, model_version=model_version, token_usage=token_usage
-                )
+                AgentTurn(tool_call=tool_call, model_version=model_version, token_usage=token_usage)
             )
             mock.side_effect = list(turns)
 
