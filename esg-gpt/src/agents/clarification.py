@@ -6,9 +6,11 @@ internal tables (those have no stable per-row timestamp to base a TTL on).
 offer/choose/expire are recorded as audit events under the same trace_id,
 reusing the existing audit table instead of a dedicated one.
 
-A resumed value outside the originally offered set is treated as a new
-question, not a resume — `validate_resumed_choice` is pure (no I/O) by
-design: the calling node decides what to do with False.
+`validate_resumed_choice` is pure (no I/O) by design — the calling node
+decides what to do with False. src/agents/orchestrator.py:ask_user_to_clarify
+treats it like a declined clarification, never a raised exception: resume
+is API-exposed input (any client with a valid key, not just the UI), so an
+out-of-set value must degrade gracefully, not crash the request.
 """
 
 import logging

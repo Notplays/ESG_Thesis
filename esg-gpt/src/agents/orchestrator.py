@@ -54,6 +54,19 @@ ORCHESTRATOR_PROMPT_NAME = "orchestrator_system"
 # cost_budget_exceeded, never to an unhandled runtime error.
 MAX_TOOL_ITERATIONS = 12
 
+# Shared content for both ways a clarification can end without a real pick:
+# the user explicitly declined (NONE_OF_THESE_VALUE), or the resume didn't
+# match anything offered at all (see ask_user_to_clarify). Same tool-result
+# shape either way — the model decides the next step, never repeats itself.
+_DECLINED_CLARIFICATION_CONTENT = {
+    "declined": True,
+    "message": (
+        "The user declined every offered option. Do not repeat the same options — "
+        "try a different resolution, ask something narrower, or admit via "
+        "submit_final_answer that this cannot be resolved."
+    ),
+}
+
 
 async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:
     session_factory = get_session_factory()
@@ -263,24 +276,23 @@ async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
     clarification = build_clarification_request(pending["arguments"], state["trace_id"])
     await record_clarification_offered(state["trace_id"], state["thread_id"], clarification)
     resumed_value = interrupt(clarification.model_dump())
-    if not validate_resumed_choice(clarification, resumed_value):
-        raise ValueError(f"Resumed value {resumed_value!r} not among offered options")
-    await record_clarification_chosen(state["trace_id"], state["thread_id"], resumed_value)
 
-    # "None of these" is reported back to the model as a normal tool
-    # result, not a raised exception — it decides the next step (refine
-    # the resolution, try something narrower, or admit defeat).
-    if resumed_value == NONE_OF_THESE_VALUE:
-        content = {
-            "declined": True,
-            "message": (
-                "The user declined every offered option. Do not repeat the same options — "
-                "try a different resolution, ask something narrower, or admit via "
-                "submit_final_answer that this cannot be resolved."
-            ),
-        }
+    # A resume outside the offered set (bad client, direct API call bypassing
+    # the UI) is reported back to the model like NONE_OF_THESE_VALUE, never
+    # raised — this is API-exposed input, not a value the UI can guarantee.
+    # The raw resumed_value is never echoed into the LLM's context unvalidated.
+    if not validate_resumed_choice(clarification, resumed_value):
+        logger.warning(
+            "clarification_resume_value_invalid",
+            extra={"trace_id": state["trace_id"], "thread_id": state["thread_id"]},
+        )
+        content = _DECLINED_CLARIFICATION_CONTENT
     else:
-        content = {"chosen_value": resumed_value}
+        await record_clarification_chosen(state["trace_id"], state["thread_id"], resumed_value)
+        if resumed_value == NONE_OF_THESE_VALUE:
+            content = _DECLINED_CLARIFICATION_CONTENT
+        else:
+            content = {"chosen_value": resumed_value}
 
     messages = [*state["messages"], llm_agent.tool_result_message(pending["id"], content)]
     return {

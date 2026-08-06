@@ -435,6 +435,7 @@ async def test_ingest_indicator_catalog_inserts_new_indicator():
     ]
     session = MagicMock()
     session.scalar = AsyncMock(return_value=None)
+    session.scalars = AsyncMock(return_value=[])
     session.commit = AsyncMock()
 
     with (
@@ -466,6 +467,7 @@ async def test_ingest_indicator_catalog_skips_indicator_not_found():
     session = MagicMock()
     session.commit = AsyncMock()
     session.scalar = AsyncMock(return_value=None)  # never had a row to begin with
+    session.scalars = AsyncMock(return_value=[])
     session.delete = AsyncMock()
 
     with (
@@ -490,6 +492,7 @@ async def test_ingest_indicator_catalog_deletes_archived_indicator_with_existing
     session = MagicMock()
     session.commit = AsyncMock()
     session.scalar = AsyncMock(return_value=existing_row)
+    session.scalars = AsyncMock(return_value=[])
     session.delete = AsyncMock()
 
     with (
@@ -502,6 +505,30 @@ async def test_ingest_indicator_catalog_deletes_archived_indicator_with_existing
 
     session.delete.assert_awaited_once_with(existing_row)
     session.add.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_ingest_indicator_catalog_deletes_rows_dropped_from_the_list():
+    """Regression: a row whose code silently fell out of indicator_codes
+    (curation change, not an API archival) used to sit forever, never
+    re-checked, never removed — resolvable in Postgres and, via the
+    downstream Qdrant sync, in semantic search too (ADR 55)."""
+    orphaned_row = IndicatorCatalog(indicator_code="EN.GHG.CH4.AG.MT.CE.AR5", name="orphaned")
+    session = MagicMock()
+    session.commit = AsyncMock()
+    session.scalars = AsyncMock(return_value=[orphaned_row])
+    session.delete = AsyncMock()
+
+    with (
+        patch.object(
+            worldbank, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+        ),
+        patch("httpx.AsyncClient", _fake_client([])),  # indicator_codes is empty, no HTTP calls
+    ):
+        await ingest_indicator_catalog([])
+
+    session.delete.assert_awaited_once_with(orphaned_row)
+    session.commit.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -525,6 +552,7 @@ async def test_ingest_indicator_catalog_handles_missing_rich_metadata_gracefully
     ]
     session = MagicMock()
     session.scalar = AsyncMock(return_value=None)
+    session.scalars = AsyncMock(return_value=[])
     session.commit = AsyncMock()
 
     with (

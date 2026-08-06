@@ -414,15 +414,16 @@ async def fetch_indicator_metadata(indicator_code: str, source_id: str) -> dict[
 async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:
     """Pulls metadata from /v2/indicator/{code} plus the richer metadata
     endpoint (fetch_indicator_metadata), and upserts into
-    indicator_catalog. The code list itself is curated elsewhere, not
-    invented here.
+    indicator_catalog. indicator_codes is the FULL desired catalog, not a
+    partial patch — this is a reconciliation, not just an upsert.
 
-    A code the API itself reports archived/invalid is deleted here if it
-    already has a row — the only place this function deletes anything,
-    since the source confirms it rather than this just being absent from
-    indicator_codes. Leaving a stale row for an archived indicator would
-    keep it resolvable by the agent while its actual data endpoint is
-    already gone."""
+    Two cases delete a row: the API itself reports it archived/invalid
+    (checked per code, above), or the code simply isn't in indicator_codes
+    anymore (checked once at the end, below) — the second case is what a
+    curated code dropping out of scripts/esg_indicators.json looks like.
+    Without it, an orphaned row stays resolvable by the agent (and, via
+    the Qdrant sync that reads this table afterward, in semantic search
+    too) forever, never refreshed, never removed on its own."""
     session_factory = get_session_factory()
     async with session_factory() as session:
         for code in indicator_codes:
@@ -481,4 +482,15 @@ async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:
                     )
                 )
             logger.info("worldbank_catalog_synced", extra={"indicator_code": code})
+
+        orphaned = await session.scalars(
+            select(IndicatorCatalog).where(IndicatorCatalog.indicator_code.notin_(indicator_codes))
+        )
+        for row in orphaned:
+            logger.warning(
+                "worldbank_catalog_indicator_dropped_from_list",
+                extra={"indicator_code": row.indicator_code},
+            )
+            await session.delete(row)
+
         await session.commit()

@@ -347,11 +347,19 @@ async def test_ask_user_to_clarify_declined_reports_back_without_raising():
 
 
 @pytest.mark.asyncio
-async def test_ask_user_to_clarify_rejects_value_outside_offered_set():
+async def test_ask_user_to_clarify_degrades_gracefully_on_value_outside_offered_set():
+    """Regression: resume is API-exposed input (any client with a valid
+    key), not something the UI can guarantee is well-formed — an
+    unrecognized value used to raise a bare ValueError and crash the
+    request; it must degrade like a declined clarification instead."""
     session = MagicMock()
     with (
         _patched_session_factory(clarification, session),
         patch("src.agents.orchestrator.interrupt", return_value="NOT_OFFERED"),
-        pytest.raises(ValueError, match="not among offered options"),
     ):
-        await orchestrator.ask_user_to_clarify(_clarify_state())
+        result = await orchestrator.ask_user_to_clarify(_clarify_state())
+
+    content = json.loads(result["messages"][-1]["content"])
+    assert content["declined"] is True
+    assert result["pending_tool_call"] is None
+    assert result["awaiting_clarification"] is False

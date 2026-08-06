@@ -73,26 +73,26 @@ class IndicatorCatalog(Base):
 
     indicator_code: Mapped[str] = mapped_column(String(32), primary_key=True)
     name: Mapped[str] = mapped_column(String(256))
-    unit: Mapped[str | None] = mapped_column(String(64))
-    source_note: Mapped[str | None] = mapped_column(String)
+    unit: Mapped[str | None] = mapped_column(String(64)) # e.g. "Percent of GDP" or "Index (0-100)"
+    source_note: Mapped[str | None] = mapped_column(String) # e.g. "World Bank national accounts data, and OECD National Accounts data files."
     source_organization: Mapped[str | None] = mapped_column(String)
-    topics: Mapped[list | None] = mapped_column(JSONB)  # [{"id": "19", "value": "..."}, ...]
+    topics: Mapped[list | None] = mapped_column(JSONB)  # [{"id": "19", "value": "..."}, ...] # e.g. [{"id": "19", "value": "Poverty"}, {"id": "22", "value": "Inequality"}]
     long_definition: Mapped[str | None] = mapped_column(String)
     periodicity: Mapped[str | None] = mapped_column(String)
     # aggregation_method can be a full sentence for WGI indicators (not a
     # short word like "Weighted average"/"Sum"), so it's unbounded like the
     # other free-text fields.
-    aggregation_method: Mapped[str | None] = mapped_column(String)
-    development_relevance: Mapped[str | None] = mapped_column(String)
-    limitations_and_exceptions: Mapped[str | None] = mapped_column(String)
-    statistical_methodology: Mapped[str | None] = mapped_column(String)
-    other_notes: Mapped[str | None] = mapped_column(String)
+    aggregation_method: Mapped[str | None] = mapped_column(String) # e.g. "Weighted average" or "Sum" or "The WGI aggregate is the simple average of the six individual indicators, each of which is based on a different number of underlying data points."
+    development_relevance: Mapped[str | None] = mapped_column(String) # e.g. "High" or "Medium" or "Low"
+    limitations_and_exceptions: Mapped[str | None] = mapped_column(String) # e.g. "Data availability is limited for some countries." or "The indicator is not available for all years."
+    statistical_methodology: Mapped[str | None] = mapped_column(String) # e.g. "The indicator is calculated as the ratio of the number of people living below the national poverty line to the total population."
+    other_notes: Mapped[str | None] = mapped_column(String) # e.g. "Additional notes about the indicator."
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
     last_synced_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
-    )
+    ) 
 
 
 class ApiCache(Base):
