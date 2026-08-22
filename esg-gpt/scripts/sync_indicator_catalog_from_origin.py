@@ -42,16 +42,18 @@ RAW_URL = (
 async def main() -> None:
     configure_logging()
     logger = logging.getLogger(__name__)
-
+    # Fetch the current indicator catalog from GitHub's raw content host, bypassing git entirely.
     async with httpx.AsyncClient(timeout=15) as client:
         resp = await client.get(RAW_URL)
         resp.raise_for_status()
     codes = sorted(json.loads(resp.text))
-
+    # The GitHub Action that commits upstream changes to esg_indicators.json
+    # on origin/main runs on the 1st of every month; this cron job runs
+    # on the 2nd, so the file should always be up-to-date. 
     logger.info("sync_indicator_catalog_from_origin_start", extra={"count": len(codes)})
     await ingest_indicator_catalog(codes)
     logger.info("sync_indicator_catalog_from_origin_done")
-
+    # Sync the Qdrant semantic layer right after (embed + prune) — without this, a new or archived indicator would sit correctly in Postgres but stay invisible or a ghost, respectively, in the resolution cascade until someone reran scripts/seed_indicator_metadata_qdrant.py by hand.
     seeded, pruned = await sync_qdrant_from_catalog()
     logger.info("qdrant_sync_done", extra={"seeded": seeded, "pruned": pruned})
 

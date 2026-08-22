@@ -373,7 +373,7 @@ _RICH_METADATA_FIELDS = {
 }
 
 
-async def fetch_indicator_metadata(indicator_code: str, source_id: str) -> dict[str, str]:
+async def fetch_indicator_metadata(indicator_code: str, source_id: str) -> dict[str, str] | None:
     """Richer metadata endpoint — 14 fields per indicator (methodology,
     long definition, periodicity, ...) vs. the 4 useful ones on the main
     /v2/indicator/{code} endpoint. source_id is NEVER fixed — it varies
@@ -383,21 +383,25 @@ async def fetch_indicator_metadata(indicator_code: str, source_id: str) -> dict[
 
     Unlike the main endpoint, an invalid (source_id, indicator_code) pair
     returns XML with a 200 status, not the usual JSON error shape —
-    `.json()` raises JSONDecodeError, handled here as "no metadata",
-    never propagated. Returns {} (not None) when empty."""
+    `.json()` raises JSONDecodeError. That, an unexpected response shape,
+    and a network/HTTP failure (API down, timeout, 5xx) all return None —
+    "couldn't tell", never propagated, but also never confused with a
+    confirmed empty answer. The caller must not overwrite already-known
+    rich fields with None just because this call failed this once; {} is
+    reserved for a well-formed response that genuinely has nothing
+    populated."""
     url = f"{BASE_URL}/en/sources/{source_id}/series/{indicator_code}/metadata"
-    async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT_SECONDS) as client:
-        resp = await client.get(url, params={"format": "json"})
-        resp.raise_for_status()
-
     try:
+        async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT_SECONDS) as client:
+            resp = await client.get(url, params={"format": "json"})
+            resp.raise_for_status()
         payload = resp.json()
-    except json.JSONDecodeError:
+    except (httpx.HTTPError, json.JSONDecodeError) as exc:
         logger.warning(
             "worldbank_rich_metadata_not_found",
-            extra={"indicator_code": indicator_code, "source_id": source_id},
+            extra={"indicator_code": indicator_code, "source_id": source_id, "error": str(exc)},
         )
-        return {}
+        return None
 
     try:
         metatype = payload["source"][0]["concept"][0]["variable"][0]["metatype"]
@@ -406,7 +410,7 @@ async def fetch_indicator_metadata(indicator_code: str, source_id: str) -> dict[
             "worldbank_rich_metadata_shape_unexpected",
             extra={"indicator_code": indicator_code, "source_id": source_id},
         )
-        return {}
+        return None
 
     return {item["id"]: item["value"] for item in metatype if item.get("value")}
 
@@ -427,10 +431,23 @@ async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:
     session_factory = get_session_factory()
     async with session_factory() as session:
         for code in indicator_codes:
-            async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT_SECONDS) as client:
-                resp = await client.get(f"{BASE_URL}/indicator/{code}", params={"format": "json"})
-                resp.raise_for_status()
-            payload = resp.json()
+            try:
+                async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT_SECONDS) as client:
+                    resp = await client.get(
+                        f"{BASE_URL}/indicator/{code}", params={"format": "json"}
+                    )
+                    resp.raise_for_status()
+                payload = resp.json()
+            except httpx.HTTPError as exc:
+                # API down/timeout/5xx for this one code — never confused
+                # with "archived" (that requires a successful response in
+                # the not-found shape, checked below). Left untouched,
+                # retried next sync; never aborts the codes still to come.
+                logger.warning(
+                    "worldbank_catalog_sync_failed",
+                    extra={"indicator_code": code, "error": str(exc)},
+                )
+                continue
 
             if len(payload) == 1:
                 existing = await session.scalar(
@@ -455,7 +472,16 @@ async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:
 
             source_id = (meta.get("source") or {}).get("id")
             rich = await fetch_indicator_metadata(code, source_id) if source_id else {}
-            rich_fields = {column: rich.get(key) for key, column in _RICH_METADATA_FIELDS.items()}
+            # rich is None only when that call failed (network/shape) — skip
+            # touching the rich columns entirely rather than overwrite an
+            # existing row's already-known values with None over a transient
+            # blip. {} (a well-formed but empty response) is a confirmed
+            # "no metadata" answer and does overwrite, same as before.
+            rich_fields = (
+                {column: rich.get(key) for key, column in _RICH_METADATA_FIELDS.items()}
+                if rich is not None
+                else {}
+            )
 
             existing = await session.scalar(
                 select(IndicatorCatalog).where(IndicatorCatalog.indicator_code == code)
@@ -468,7 +494,13 @@ async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:
                 existing.topics = meta.get("topics")
                 for column, value in rich_fields.items():
                     setattr(existing, column, value)
-                existing.last_synced_at = datetime.now(UTC)
+                # Only advances when BOTH calls succeeded this cycle — a row
+                # that drops off indicator_codes entirely is deleted by the
+                # reconciliation below, never left with a stale timestamp, so
+                # a lagging last_synced_at here unambiguously means "still in
+                # the list, but syncing something about it keeps failing".
+                if rich is not None:
+                    existing.last_synced_at = datetime.now(UTC)
             else:
                 session.add(
                     IndicatorCatalog(

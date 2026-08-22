@@ -37,6 +37,8 @@ def get_engine() -> AsyncEngine:
     return _engine
 
 
+# Postgres session maker — every DB read/write in the codebase gets its
+# session from here (`async with get_session_factory()() as session`).
 def get_session_factory() -> async_sessionmaker[AsyncSession]:
     global _session_factory
     if _session_factory is None:
@@ -44,6 +46,7 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
     return _session_factory
 
 
+# Redis client — the hot cache layer (src/tools/worldbank.py's 24h TTL lookups).
 def get_redis() -> redis_asyncio.Redis:
     global _redis
     if _redis is None:

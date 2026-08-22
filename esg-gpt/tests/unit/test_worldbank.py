@@ -532,6 +532,77 @@ async def test_ingest_indicator_catalog_deletes_rows_dropped_from_the_list():
 
 
 @pytest.mark.asyncio
+async def test_ingest_indicator_catalog_skips_code_on_network_failure_without_crashing():
+    """Regression: an API outage (timeout/connection error/5xx) for one
+    code used to raise unhandled, aborting the whole batch — and, worse,
+    could be misread as "archived" if it happened to reach the not-found
+    check. Now it's caught before that check, logged, and skipped; the
+    row (if any) is left untouched, and the batch still reaches commit."""
+    session = MagicMock()
+    session.commit = AsyncMock()
+    session.scalar = AsyncMock()
+    session.scalars = AsyncMock(return_value=[])
+    session.delete = AsyncMock()
+
+    request = httpx.Request("GET", "http://test")
+    with (
+        patch.object(
+            worldbank, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+        ),
+        patch("httpx.AsyncClient", _fake_client([httpx.ConnectError("boom", request=request)])),
+    ):
+        await ingest_indicator_catalog(["SP.POP.TOTL"])
+
+    session.scalar.assert_not_called()  # never even checked archival/existing-row state
+    session.add.assert_not_called()
+    session.delete.assert_not_called()
+    session.commit.assert_awaited_once()  # batch still completes
+
+
+@pytest.mark.asyncio
+async def test_ingest_indicator_catalog_handles_rich_metadata_network_failure_gracefully():
+    """Same resilience as the JSONDecodeError case, but for a network
+    failure on the rich metadata endpoint specifically — the main upsert
+    must still go through with the 6 rich fields left None."""
+    catalog_payload = [
+        {"page": 1, "pages": 1, "per_page": "50", "total": 1},
+        [
+            {
+                "id": "SP.POP.TOTL",
+                "name": "Population, total",
+                "unit": "",
+                "source": {"id": "2", "value": "World Development Indicators"},
+                "sourceNote": "Total population...",
+                "sourceOrganization": "UN",
+                "topics": [{"id": "19", "value": "Climate Change"}],
+            }
+        ],
+    ]
+    session = MagicMock()
+    session.scalar = AsyncMock(return_value=None)
+    session.scalars = AsyncMock(return_value=[])
+    session.commit = AsyncMock()
+
+    request = httpx.Request("GET", "http://test")
+    with (
+        patch.object(
+            worldbank, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+        ),
+        patch(
+            "httpx.AsyncClient",
+            _fake_client(
+                [_FakeResponse(catalog_payload), httpx.ConnectError("boom", request=request)]
+            ),
+        ),
+    ):
+        await ingest_indicator_catalog(["SP.POP.TOTL"])
+
+    added = session.add.call_args[0][0]
+    assert added.name == "Population, total"  # upsert principal não afetado
+    assert added.long_definition is None
+
+
+@pytest.mark.asyncio
 async def test_ingest_indicator_catalog_handles_missing_rich_metadata_gracefully():
     """(source_id, code) sem rich metadata (XML/JSONDecodeError, achado
     ao vivo) não deve travar a ingestão — só os 6 campos novos ficam
@@ -573,6 +644,98 @@ async def test_ingest_indicator_catalog_handles_missing_rich_metadata_gracefully
 
 
 @pytest.mark.asyncio
+async def test_ingest_indicator_catalog_preserves_rich_fields_on_transient_metadata_failure():
+    """Regression: a rich-metadata call failing this cycle (network blip,
+    malformed response) used to wipe out already-known rich fields with
+    None on the next sync, even though nothing about the indicator
+    actually changed. Must leave them untouched instead."""
+    catalog_payload = [
+        {"page": 1, "pages": 1, "per_page": "50", "total": 1},
+        [
+            {
+                "id": "SP.POP.TOTL",
+                "name": "Population, total",
+                "unit": "",
+                "source": {"id": "2", "value": "World Development Indicators"},
+                "sourceNote": "Total population...",
+                "sourceOrganization": "UN",
+                "topics": [{"id": "19", "value": "Climate Change"}],
+            }
+        ],
+    ]
+    old_sync_time = datetime(2020, 1, 1, tzinfo=UTC)
+    existing_row = IndicatorCatalog(
+        indicator_code="SP.POP.TOTL",
+        name="Population, total (stale)",
+        statistical_methodology="Already-known methodology text.",
+        last_synced_at=old_sync_time,
+    )
+    session = MagicMock()
+    session.scalar = AsyncMock(return_value=existing_row)
+    session.scalars = AsyncMock(return_value=[])
+    session.commit = AsyncMock()
+
+    request = httpx.Request("GET", "http://test")
+    with (
+        patch.object(
+            worldbank, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+        ),
+        patch(
+            "httpx.AsyncClient",
+            _fake_client(
+                [_FakeResponse(catalog_payload), httpx.ConnectError("boom", request=request)]
+            ),
+        ),
+    ):
+        await ingest_indicator_catalog(["SP.POP.TOTL"])
+
+    assert existing_row.name == "Population, total"  # core fields still refresh
+    assert existing_row.statistical_methodology == "Already-known methodology text."  # preserved
+    assert existing_row.last_synced_at == old_sync_time  # not advanced — rich call failed
+
+
+@pytest.mark.asyncio
+async def test_ingest_indicator_catalog_advances_last_synced_at_when_both_calls_succeed():
+    """Counterpart to the transient-failure test above: last_synced_at
+    only means something if it actually advances on the healthy path."""
+    catalog_payload = [
+        {"page": 1, "pages": 1, "per_page": "50", "total": 1},
+        [
+            {
+                "id": "SP.POP.TOTL",
+                "name": "Population, total",
+                "unit": "",
+                "source": {"id": "2", "value": "World Development Indicators"},
+                "sourceNote": "Total population...",
+                "sourceOrganization": "UN",
+                "topics": [{"id": "19", "value": "Climate Change"}],
+            }
+        ],
+    ]
+    old_sync_time = datetime(2020, 1, 1, tzinfo=UTC)
+    existing_row = IndicatorCatalog(
+        indicator_code="SP.POP.TOTL", name="Population, total (stale)", last_synced_at=old_sync_time
+    )
+    session = MagicMock()
+    session.scalar = AsyncMock(return_value=existing_row)
+    session.scalars = AsyncMock(return_value=[])
+    session.commit = AsyncMock()
+
+    with (
+        patch.object(
+            worldbank, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+        ),
+        patch(
+            "httpx.AsyncClient",
+            _fake_client([_FakeResponse(catalog_payload), _FakeResponse(RICH_METADATA_PAYLOAD)]),
+        ),
+    ):
+        await ingest_indicator_catalog(["SP.POP.TOTL"])
+
+    assert existing_row.last_synced_at > old_sync_time
+
+
+@pytest.mark.asyncio
 async def test_fetch_indicator_metadata_parses_metatype_fields():
     with patch("httpx.AsyncClient", _fake_client([_FakeResponse(RICH_METADATA_PAYLOAD)])):
         result = await fetch_indicator_metadata("SP.POP.TOTL", "2")
@@ -587,8 +750,10 @@ async def test_fetch_indicator_metadata_parses_metatype_fields():
 
 
 @pytest.mark.asyncio
-async def test_fetch_indicator_metadata_returns_empty_dict_on_non_json_response():
+async def test_fetch_indicator_metadata_returns_none_on_non_json_response():
+    """None (not {}) signals "couldn't tell" — the caller must not treat
+    this as a confirmed empty answer and overwrite existing rich fields."""
     with patch("httpx.AsyncClient", _fake_client([_NonJsonResponse()])):
         result = await fetch_indicator_metadata("NOT.A.REAL.CODE", "57")
 
-    assert result == {}
+    assert result is None
