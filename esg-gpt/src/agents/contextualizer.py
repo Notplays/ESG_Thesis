@@ -122,8 +122,12 @@ async def run(state: ESGQueryState) -> ESGQueryState:
 
 async def confirm_low_confidence(state: ESGQueryState) -> ESGQueryState:
     """Only reached when state["rewritten"].confidence < CONFIDENCE_THRESHOLD.
-    Rejecting falls back to the raw message, same as the no-history path —
-    never silently answers the wrong question well."""
+    Rejecting used to silently fall back to the raw message and continue
+    into the tool-calling loop — but a message the model itself flagged as
+    likely needing history is often incomplete without it ("e a média
+    deles?"), so re-running it standalone just moves the confusion
+    downstream. Rejecting now ends the turn here and asks the user to
+    rephrase, via terminal_reason (report.py owns the actual message)."""
     rewritten = state["rewritten"]
     if rewritten is None:
         raise ValueError("confirm_low_confidence called before run() populated state['rewritten']")
@@ -144,13 +148,16 @@ async def confirm_low_confidence(state: ESGQueryState) -> ESGQueryState:
     await record_clarification_chosen(state["trace_id"], state["thread_id"], resumed_value)
 
     if resumed_value == "confirm":
-        final = rewritten
-    else:
-        final = RewrittenQuestion(
-            standalone_question=state["raw_message"],
-            used_history=False,
-            confidence=1.0,
-            interpretation_note=None,
-        )
+        return {
+            **state,
+            "rewritten": rewritten,
+            "clarification": None,
+            "awaiting_clarification": False,
+        }
 
-    return {**state, "rewritten": final, "clarification": None, "awaiting_clarification": False}
+    return {
+        **state,
+        "clarification": None,
+        "awaiting_clarification": False,
+        "terminal_reason": "context_rejected",
+    }

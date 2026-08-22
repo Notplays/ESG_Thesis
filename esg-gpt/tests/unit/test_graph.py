@@ -2,13 +2,13 @@
 tool-calling cycle.
 
 Routing collapsed dramatically compared to the old fixed-routing graph:
-the only pure routing function left IN graph.py is
-`_needs_context_confirmation` (Contextualizador confidence gate, unchanged
-by the rewrite); the tool-calling cycle's own routing
-(`route_after_agent_step`) now lives in src/agents/orchestrator.py and is
-tested in tests/unit/test_orchestrator.py instead. The real round-trip
-(compiled graph + checkpointer + mocked tool-calling LLM) belongs in
-tests/integration/, not here.
+the only pure routing functions left IN graph.py are
+`_needs_context_confirmation` and `_after_context_confirmation`
+(Contextualizador confidence gate and its confirm/reject fork); the
+tool-calling cycle's own routing (`route_after_agent_step`) now lives in
+src/agents/orchestrator.py and is tested in tests/unit/test_orchestrator.py
+instead. The real round-trip (compiled graph + checkpointer + mocked
+tool-calling LLM) belongs in tests/integration/, not here.
 """
 
 from src.agents import contextualizer, graph
@@ -39,6 +39,16 @@ def test_needs_context_confirmation_no_rewrite_yet_proceeds():
     real graph always calls contextualize first, so this is defensive,
     not a reachable production path."""
     assert graph._needs_context_confirmation(_state_with_confidence(None)) == "agent_step"
+
+
+def test_after_context_confirmation_reject_skips_to_verify():
+    state = {"terminal_reason": "context_rejected"}
+    assert graph._after_context_confirmation(state) == "verify"
+
+
+def test_after_context_confirmation_confirm_proceeds_to_agent_step():
+    state = {"terminal_reason": None}
+    assert graph._after_context_confirmation(state) == "agent_step"
 
 
 def test_build_graph_wires_the_expected_nodes():

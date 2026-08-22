@@ -23,6 +23,16 @@ def _needs_context_confirmation(state: ESGQueryState) -> str:
     return "agent_step"
 
 
+def _after_context_confirmation(state: ESGQueryState) -> str:
+    # Reject sets terminal_reason and never touches final_answer — ends the
+    # turn via report's degraded-message catalog instead of continuing into
+    # the tool-calling loop with a message the model itself flagged as
+    # likely incomplete without history.
+    if state.get("terminal_reason") == "context_rejected":
+        return "verify"
+    return "agent_step"
+
+
 def build_graph(checkpointer):
     return (
         StateGraph(ESGQueryState)
@@ -39,7 +49,11 @@ def build_graph(checkpointer):
             _needs_context_confirmation,
             {"confirm_context": "confirm_context", "agent_step": "agent_step"},
         )
-        .add_edge("confirm_context", "agent_step")
+        .add_conditional_edges(
+            "confirm_context",
+            _after_context_confirmation,
+            {"agent_step": "agent_step", "verify": "verify"},
+        )
         .add_conditional_edges(
             "agent_step",
             orchestrator.route_after_agent_step,

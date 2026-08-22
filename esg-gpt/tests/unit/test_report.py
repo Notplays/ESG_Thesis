@@ -88,11 +88,12 @@ async def test_degraded_final_answer_uses_no_answer_fallback_when_reason_unknown
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "terminal_reason",
-    ["cost_budget_exceeded", "llm_timeout", "no_tool_call"],
+    ["cost_budget_exceeded", "llm_timeout", "no_tool_call", "context_rejected"],
 )
 async def test_degraded_final_answer_uses_catalog_message_per_terminal_reason(terminal_reason):
-    """Each terminal_reason produced by orchestrator.py:_degraded has its
-    own minimal message, never the generic fallback text."""
+    """Each terminal_reason has its own minimal message, never the generic
+    fallback text — produced either by orchestrator.py:_degraded or by
+    contextualizer.py:confirm_low_confidence (context_rejected)."""
     session = MagicMock()
     state = _base_state(
         final_answer=None, fallback_level="no_answer", terminal_reason=terminal_reason

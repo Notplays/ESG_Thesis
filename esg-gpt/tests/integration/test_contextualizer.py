@@ -1,14 +1,14 @@
-"""Integration test for the Contextualizer's interrupt()+resume path
-(Fase 2.4, IMPLEMENTATION_PLAN.md). Needs the real dev Postgres — see
-tests/integration/test_checkpointer.py for why this isn't mocked.
+"""Integration test for the Contextualizer's interrupt()+resume path. Needs
+the real dev Postgres — see tests/integration/test_checkpointer.py for why
+this isn't mocked.
 
-Builds a minimal 2-node graph (rewrite -> confirm, conditional on
-confidence) exactly like graph.py will eventually wire it — the real graph
-doesn't exist yet (other agents are still stubs). llm.complete is mocked
-(deterministic, no real API call) but the checkpointer is real: the whole
-point is proving the interrupt()+resume mechanics and the no-redundant-
-LLM-call property (confirmed manually before writing this: a single-node
-version of this agent would re-run the LLM call on every resume).
+Builds a minimal 2-node graph (rewrite -> confirm) mirroring the confirm/
+reject fork of the real graph.py, without the downstream tool-calling nodes
+— this test's only concern is the Contextualizer's own interrupt()/resume
+mechanics and the no-redundant-LLM-call property (confirmed manually before
+writing this: a single-node version of this agent would re-run the LLM call
+on every resume), not the rest of the pipeline. graph.py's own routing
+(_after_context_confirmation) has its own unit tests in test_graph.py.
 """
 
 import uuid
@@ -36,27 +36,18 @@ def _base_state(thread_id: str) -> ESGQueryState:
             Turn(role="user", content="pergunta original", timestamp=datetime.now(UTC))
         ],
         "rewritten": None,
-        "question_type": "lookup",
-        "country_scope": "named",
-        "indicator_scope": "named",
-        "region_code": None,
-        "region_exclusion_hint": None,
-        "year": None,
-        "year_range_start": None,
-        "year_range_end": None,
-        "query_plan": None,
         "clarification": None,
         "awaiting_clarification": False,
-        "compatibility_check": None,
-        "raw_data": None,
-        "population_data": None,
-        "indicator_survey": None,
-        "region_membership": None,
-        "analysis_result": None,
-        "context": None,
-        "reranked_context": None,
+        "messages": [],
+        "iteration_count": 0,
+        "pending_tool_call": None,
+        "tool_call_results": {},
+        "tool_call_signatures": {},
+        "resolved_indicator_codes": [],
+        "terminal_reason": None,
+        "final_answer": None,
+        "cited_values": None,
         "verification": None,
-        "guardrails_report": None,
         "answer_lineage": None,
         "fallback_level": "none",
         "prompt_versions": {},
@@ -116,13 +107,19 @@ async def test_low_confidence_confirm_keeps_the_rewrite():
         assert result["rewritten"].standalone_question == "pergunta ambígua reescrita"
         assert result["rewritten"].used_history is True
         assert result["awaiting_clarification"] is False
+        assert result["terminal_reason"] is None
     finally:
         await checkpointer.adelete_thread(thread_id)
 
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_low_confidence_reject_falls_back_to_raw_message():
+async def test_low_confidence_reject_ends_the_turn_without_reprocessing_raw_message():
+    """Regression: reject used to fall back to re-running the raw message
+    standalone (often incomplete without history) and continue into the
+    tool-calling loop. It now ends the turn via terminal_reason instead —
+    rewritten is left as whatever the LLM produced (unused downstream, since
+    graph.py routes straight to verify/report on this terminal_reason)."""
     checkpointer = await get_checkpointer()
     graph = _build_graph(checkpointer)
     thread_id = f"test-ctx-reject-{uuid.uuid4()}"
@@ -134,9 +131,8 @@ async def test_low_confidence_reject_falls_back_to_raw_message():
 
         result = await graph.ainvoke(Command(resume="reject"), config=config)
 
-        assert result["rewritten"].standalone_question == "e aquilo?"
-        assert result["rewritten"].used_history is False
-        assert result["rewritten"].confidence == 1.0
+        assert result["terminal_reason"] == "context_rejected"
+        assert result["awaiting_clarification"] is False
     finally:
         await checkpointer.adelete_thread(thread_id)
 

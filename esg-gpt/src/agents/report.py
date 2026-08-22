@@ -11,13 +11,15 @@ and what the real data confirms, never a silent substitution.
 Verify-before-release (invariant #7): never streams, only composes the
 final text once.
 
-`_TERMINAL_REASON_MESSAGES` covers the case where `orchestrator.py`'s loop
-gives up before the model ever writes an answer (budget exceeded, LLM
-timeout, no tool call chosen) — a fixed, deterministic message per
-`terminal_reason`, not a generated one, since this is a safety net, not the
-intended experience. Any other tool failure the agent sees mid-loop
-(API down, no data, unresolved indicator) is normally explained by the
-model itself in its own `submit_final_answer` prose."""
+`_TERMINAL_REASON_MESSAGES` covers every case where the turn ends before
+the model ever writes an answer — `orchestrator.py`'s loop giving up
+(budget exceeded, LLM timeout, no tool call chosen), or the Contextualizer
+ending the turn early on a rejected low-confidence rewrite. A fixed,
+deterministic message per `terminal_reason`, not a generated one, since
+this is a safety net, not the intended experience. Any other tool failure
+the agent sees mid-loop (API down, no data, unresolved indicator) is
+normally explained by the model itself in its own `submit_final_answer`
+prose."""
 
 import logging
 
@@ -43,6 +45,10 @@ _TERMINAL_REASON_MESSAGES: dict[str, str] = {
         "again in a moment."
     ),
     "no_tool_call": ("I couldn't decide how to answer this question. Please try rephrasing it."),
+    "context_rejected": (
+        "Ok, I won't assume that interpretation. Could you rephrase your question so it "
+        "stands on its own, without relying on earlier messages?"
+    ),
 }
 
 
