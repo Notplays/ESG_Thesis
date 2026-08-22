@@ -24,6 +24,15 @@ _engine: AsyncEngine | None = None
 _session_factory: async_sessionmaker[AsyncSession] | None = None
 _redis: redis_asyncio.Redis | None = None
 
+# Sized for this VPS, not SQLAlchemy's defaults (5 + 10 = 15, picked by the
+# library, not by us). Postgres here has max_connections=100, shared with
+# OpenWebUI's own database on the same server — 25 (10 + 15 overflow)
+# covers the app's known internal peak (SURVEY_FETCH_CONCURRENCY=20) with
+# zero pool-level queuing in the common case, while leaving most of the
+# 100 free for OpenWebUI and manual/admin connections.
+POOL_SIZE = 10
+MAX_OVERFLOW = 15
+
 
 def get_engine() -> AsyncEngine:
     global _engine
@@ -33,7 +42,12 @@ def get_engine() -> AsyncEngine:
         # this, SQLAlchemy hands out a dead pooled connection and the first
         # query after a restart fails with OperationalError instead of
         # transparently reconnecting.
-        _engine = create_async_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)
+        _engine = create_async_engine(
+            os.environ["DATABASE_URL"],
+            pool_pre_ping=True,
+            pool_size=POOL_SIZE,
+            max_overflow=MAX_OVERFLOW,
+        )
     return _engine
 
 

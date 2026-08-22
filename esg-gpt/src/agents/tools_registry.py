@@ -26,6 +26,7 @@ against text the model wrote.
 
 import asyncio
 import logging
+import random
 from collections.abc import Awaitable, Callable
 from typing import Any, NamedTuple
 
@@ -305,10 +306,15 @@ async def fetch_population_data(arguments: dict, state: ESGQueryState) -> ToolRe
     )
 
 
-def _latest_value(values: dict[str, float | None]) -> float | None:
+def _latest_value(values: dict[str, float | None]) -> dict[str, str | float] | None:
+    """{"year": ..., "value": ...} for the most recent non-null entry, or
+    None if this indicator has no data at all for the country. "Latest"
+    differs per indicator (data availability varies), so the year must
+    travel with the value — without it, two numbers from this survey
+    can silently be from different years with no way to tell."""
     for year in sorted(values, key=int, reverse=True):
         if values[year] is not None:
-            return values[year]
+            return {"year": year, "value": values[year]}
     return None
 
 
@@ -319,7 +325,19 @@ async def fetch_indicator_survey(arguments: dict, state: ESGQueryState) -> ToolR
 
     async def _bounded_fetch(code: str):
         async with semaphore:
-            return await worldbank.get_cached_or_fetch(code, country_code)
+            # Jitter before the real request: without it, every coroutine
+            # that acquires the semaphore fires at once — up to
+            # SURVEY_FETCH_CONCURRENCY simultaneous requests hitting the
+            # World Bank API in the same instant, a burst pattern that
+            # public APIs commonly rate-limit. Spread over half a second,
+            # negligible against the survey's overall wall-clock time.
+            await asyncio.sleep(random.uniform(0, 0.5))  # noqa: S311 — jitter, not crypto
+            # mrnev=1: only the latest non-null value is needed here, so
+            # ask the API for just that instead of the full history — a
+            # much smaller/faster response per indicator (worldbank.py
+            # keeps this cached under a key distinct from a full-history
+            # request for the same indicator+country).
+            return await worldbank.get_cached_or_fetch(code, country_code, mrnev=1)
 
     try:
         cached_list = await asyncio.gather(*(_bounded_fetch(code) for code in codes))

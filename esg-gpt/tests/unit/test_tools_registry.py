@@ -4,11 +4,12 @@ analysis.py's deterministic logic).
 
 Only the tools with real decision logic worth covering here: the
 anti-hallucination gate on fetch_indicator_data/run_analysis (the two
-live-confirmed findings documented in src/tools/llm_agent.py), and
-resolve_indicators_in_question's confident/low_confidence shape. The
-thin fetch_*/list_regions passthrough wrappers mirror already-tested
-src/tools/worldbank.py|regions.py|resolution.py behavior 1:1 and aren't
-re-tested here.
+live-confirmed findings documented in src/tools/llm_agent.py),
+resolve_indicators_in_question's confident/low_confidence shape, and
+fetch_indicator_survey's per-indicator latest-year selection + coverage
+math. The thin fetch_*/list_regions passthrough wrappers mirror
+already-tested src/tools/worldbank.py|regions.py|resolution.py behavior
+1:1 and aren't re-tested here.
 """
 
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -283,6 +284,57 @@ async def test_run_analysis_reads_data_from_prior_tool_result_never_from_argumen
 
     assert result.content["output"] == 5.0
     assert result.content["formula_with_values"] == "(4.2 - 4.0) / 4.0 * 100 = 5.0"
+
+
+# --- fetch_indicator_survey / _latest_value ------------------------------
+
+
+def test_latest_value_returns_year_alongside_the_value():
+    """Regression: used to return just the number, discarding the year —
+    "latest" differs per indicator, so without the year two values from
+    the same survey could silently be from different years."""
+    result = tools_registry._latest_value({"2019": 4.0, "2020": None, "2021": 4.2})
+    assert result == {"year": "2021", "value": 4.2}
+
+
+def test_latest_value_skips_trailing_nulls_to_find_the_real_latest():
+    result = tools_registry._latest_value({"2020": 3.9, "2021": None, "2022": None})
+    assert result == {"year": "2020", "value": 3.9}
+
+
+def test_latest_value_returns_none_when_indicator_has_no_data_at_all():
+    assert tools_registry._latest_value({"2020": None, "2021": None}) is None
+
+
+@pytest.mark.asyncio
+async def test_fetch_indicator_survey_reports_year_per_indicator_and_coverage():
+    codes = ["SP.POP.TOTL", "EN.ATM.CO2E.PC"]
+    cached_results = {
+        "SP.POP.TOTL": {
+            "indicator_code": "SP.POP.TOTL",
+            "values": {"2021": 10467366.0},
+            "cache_hit": True,
+        },
+        "EN.ATM.CO2E.PC": {
+            "indicator_code": "EN.ATM.CO2E.PC",
+            "values": {"2021": None},  # no real data for this country
+            "cache_hit": True,
+        },
+    }
+
+    async def fake_get_cached_or_fetch(code, country_code, *, mrnev=None):
+        return cached_results[code]
+
+    with (
+        patch.object(tools_registry.worldbank, "list_catalog_codes", AsyncMock(return_value=codes)),
+        patch.object(tools_registry.worldbank, "get_cached_or_fetch", fake_get_cached_or_fetch),
+        patch.object(tools_registry.asyncio, "sleep", AsyncMock()),  # skip jitter, keep tests fast
+    ):
+        result = await tools_registry.fetch_indicator_survey({"country_code": "PRT"}, _base_state())
+
+    assert result.content["values"]["SP.POP.TOTL"] == {"year": "2021", "value": 10467366.0}
+    assert result.content["values"]["EN.ATM.CO2E.PC"] is None
+    assert result.content["coverage_ratio"] == 0.5  # 1 of 2 indicators has real data
 
 
 # --- build_clarification_request -------------------------------------

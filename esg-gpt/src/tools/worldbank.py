@@ -14,6 +14,7 @@ update — so replaying the same data_snapshot_id always reproduces the same
 output.
 """
 
+import asyncio
 import json
 import logging
 import uuid
@@ -64,7 +65,12 @@ async def _request_entries(
 ) -> list[dict]:
     """Real API call with retry on transient errors (timeout/5xx) — never
     retries a WorldBankAPIError. Shared by fetch_indicator (one country)
-    and fetch_indicator_bulk (many countries in one call)."""
+    and fetch_indicator_bulk (many countries in one call).
+
+    Exponential backoff between attempts (1s, 2s, ...) — retrying a rate
+    limit or a momentarily overloaded API immediately, with no delay, tends
+    to hit the same wall again; a growing pause gives it a chance to
+    recover instead of hammering it."""
     last_exc: Exception | None = None
     payload = None
     for attempt in range(1, RETRY_ATTEMPTS + 1):
@@ -77,6 +83,8 @@ async def _request_entries(
         except (httpx.TimeoutException, httpx.HTTPStatusError) as exc:
             last_exc = exc
             logger.warning("worldbank_api_retry", extra={**log_context, "attempt": attempt})
+            if attempt < RETRY_ATTEMPTS:
+                await asyncio.sleep(2 ** (attempt - 1))
 
     if payload is None:
         logger.error("worldbank_api_timeout", extra=log_context)
@@ -101,11 +109,19 @@ async def fetch_indicator(
     country_code: str,
     *,
     date_range: str | None = None,
+    mrnev: int | None = None,
     timeout: float = REQUEST_TIMEOUT_SECONDS,
 ) -> RawWorldBankData:
+    """mrnev=N asks the API itself for the N most recent NON-NULL values
+    (skipping years with no data) instead of the full history — much
+    smaller/faster response for callers that only want "the latest known
+    value" (e.g. fetch_indicator_survey). Mutually exclusive in practice
+    with date_range: pass one or the other, not both."""
     params: dict[str, str] = {"format": "json", "per_page": "1000"}
     if date_range:
         params["date"] = date_range
+    if mrnev:
+        params["mrnev"] = str(mrnev)
 
     url = f"{BASE_URL}/country/{country_code}/indicator/{indicator_code}"
     entries = await _request_entries(
@@ -136,8 +152,15 @@ async def fetch_indicator(
     }
 
 
-def _cache_key(indicator_code: str, country_code: str, date_range: str | None) -> str:
-    return f"worldbank:{country_code}:{indicator_code}:{date_range or 'all'}"
+def _cache_key(
+    indicator_code: str, country_code: str, date_range: str | None, mrnev: int | None = None
+) -> str:
+    # mrnev is part of the key on purpose — a "latest value only" response
+    # and a full-history response for the same (country, indicator,
+    # date_range) must never share a cache slot, or whichever one is
+    # written first silently shadows the other on every later read.
+    key = f"worldbank:{country_code}:{indicator_code}:{date_range or 'all'}"
+    return f"{key}:mrnev{mrnev}" if mrnev else key
 
 
 async def get_cached_or_fetch(
@@ -145,12 +168,13 @@ async def get_cached_or_fetch(
     country_code: str,
     *,
     date_range: str | None = None,
+    mrnev: int | None = None,
 ) -> CachedWorldBankData:
     """Redis (hot, native TTL, 24h) -> Postgres api_cache (expires_at
     checked manually — Postgres has no native TTL, the row just sits until
     overwritten, 7d) -> real API. Postgres is the safety net for Redis's
     volume-less restarts."""
-    cache_key = _cache_key(indicator_code, country_code, date_range)
+    cache_key = _cache_key(indicator_code, country_code, date_range, mrnev)
 
     cached_raw = await get_redis().get(cache_key)
     if cached_raw is not None:
@@ -179,7 +203,9 @@ async def get_cached_or_fetch(
             )
             return result
 
-        data = await fetch_indicator(indicator_code, country_code, date_range=date_range)
+        data = await fetch_indicator(
+            indicator_code, country_code, date_range=date_range, mrnev=mrnev
+        )
 
         snapshot_id = uuid.uuid4()
         result = {

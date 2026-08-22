@@ -7,7 +7,7 @@ without needing network access or a real stack to run.
 
 import json
 from datetime import UTC, datetime, timedelta
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import httpx
 import pytest
@@ -265,7 +265,10 @@ async def test_fetch_indicator_handles_none_data_as_zero_coverage():
 @pytest.mark.asyncio
 async def test_fetch_indicator_retries_on_timeout_then_succeeds():
     responses = [httpx.TimeoutException("timeout"), _FakeResponse(SUCCESS_PAYLOAD)]
-    with patch("httpx.AsyncClient", _fake_client(responses)):
+    with (
+        patch("httpx.AsyncClient", _fake_client(responses)),
+        patch.object(worldbank.asyncio, "sleep", AsyncMock()),
+    ):
         data = await fetch_indicator("SP.POP.TOTL", "BR")
     assert data["coverage_ratio"] == 0.5
 
@@ -273,8 +276,29 @@ async def test_fetch_indicator_retries_on_timeout_then_succeeds():
 @pytest.mark.asyncio
 async def test_fetch_indicator_raises_timeout_error_after_exhausting_retries():
     responses = [httpx.TimeoutException("timeout")] * worldbank.RETRY_ATTEMPTS
-    with patch("httpx.AsyncClient", _fake_client(responses)), pytest.raises(TimeoutError):
+    with (
+        patch("httpx.AsyncClient", _fake_client(responses)),
+        patch.object(worldbank.asyncio, "sleep", AsyncMock()),
+        pytest.raises(TimeoutError),
+    ):
         await fetch_indicator("SP.POP.TOTL", "BR")
+
+
+@pytest.mark.asyncio
+async def test_fetch_indicator_backs_off_exponentially_between_retries():
+    """Regression: retrying immediately after a transient failure (rate
+    limit, momentary overload) tends to hit the same wall again — a
+    growing delay between attempts gives the API a chance to recover."""
+    responses = [httpx.TimeoutException("timeout")] * worldbank.RETRY_ATTEMPTS
+    with (
+        patch("httpx.AsyncClient", _fake_client(responses)),
+        patch.object(worldbank.asyncio, "sleep", AsyncMock()) as mock_sleep,
+        pytest.raises(TimeoutError),
+    ):
+        await fetch_indicator("SP.POP.TOTL", "BR")
+
+    # RETRY_ATTEMPTS failures -> sleeps between attempts, never after the last
+    assert mock_sleep.await_args_list == [call(1), call(2)]
 
 
 @pytest.mark.asyncio
@@ -330,6 +354,67 @@ async def test_get_cached_or_fetch_writes_snapshot_and_cache_on_full_miss():
         redis_mock.set.call_args[0][1],
         ex=worldbank.REDIS_CACHE_TTL_SECONDS,
     )
+
+
+def test_cache_key_with_mrnev_differs_from_plain_key():
+    """Regression: a "latest value only" response and a full-history
+    response for the same (country, indicator, date_range) must never
+    share a cache slot — whichever is written first would silently
+    shadow the other on every later read."""
+    plain = worldbank._cache_key("SP.POP.TOTL", "BR", None)
+    with_mrnev = worldbank._cache_key("SP.POP.TOTL", "BR", None, mrnev=1)
+    assert plain != with_mrnev
+
+
+@pytest.mark.asyncio
+async def test_fetch_indicator_passes_mrnev_to_the_api():
+    captured_params = {}
+
+    class _RecordingClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            pass
+
+        async def get(self, url, params=None):
+            captured_params.update(params or {})
+            return _FakeResponse(SUCCESS_PAYLOAD)
+
+    with patch("httpx.AsyncClient", _RecordingClient):
+        await fetch_indicator("SP.POP.TOTL", "BR", mrnev=1)
+
+    assert captured_params["mrnev"] == "1"
+
+
+@pytest.mark.asyncio
+async def test_get_cached_or_fetch_uses_distinct_cache_key_when_mrnev_set():
+    """Same regression as the _cache_key unit test above, but end-to-end:
+    a mrnev=1 call must write under a different Redis key than a plain
+    call for the same indicator+country would."""
+    redis_mock = MagicMock()
+    redis_mock.get = AsyncMock(return_value=None)
+    redis_mock.set = AsyncMock()
+
+    session = MagicMock()
+    session.scalar = AsyncMock(return_value=None)
+    session.commit = AsyncMock()
+
+    with (
+        patch.object(worldbank, "get_redis", return_value=redis_mock),
+        patch.object(
+            worldbank, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+        ),
+        patch("httpx.AsyncClient", _fake_client([_FakeResponse(SUCCESS_PAYLOAD)])),
+    ):
+        await get_cached_or_fetch("SP.POP.TOTL", "BR", mrnev=1)
+
+    used_key = redis_mock.set.call_args[0][0]
+    assert used_key == worldbank._cache_key("SP.POP.TOTL", "BR", None, mrnev=1)
+    assert used_key != worldbank._cache_key("SP.POP.TOTL", "BR", None)
 
 
 @pytest.mark.asyncio
