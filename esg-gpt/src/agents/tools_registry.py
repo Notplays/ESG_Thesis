@@ -622,28 +622,41 @@ async def answer_system_question(arguments: dict, state: ESGQueryState) -> ToolR
     )
 
 
-def _known_facts(state: ESGQueryState) -> str:
+def _known_facts(state: ESGQueryState, *, limit: int = 5) -> str:
     """Scans tool_call_results (persists across turns of the same
-    thread_id, unlike `messages`) from most to least recent and returns
-    the deterministic facts of the first recognizable fetch_*/run_analysis
-    result — same shape heuristic as `_sourced_data_shape`."""
+    thread_id, unlike `messages`) from most to least recent and returns up
+    to `limit` labeled entries — never just the single most recent one.
+    Multiple fetches/analyses can happen across a conversation; deciding
+    WHICH one a follow-up question actually refers to is a semantic
+    judgment, left to the LLM (see the explain_previous_answer prompt),
+    not assumed here. Same shape heuristic as `_sourced_data_shape`."""
+    entries: list[str] = []
     for result in reversed(list(state["tool_call_results"].values())):
+        if len(entries) >= limit:
+            break
         if "formula_with_values" in result:
-            return f"{result['method_description']} | {result['formula_with_values']}"
-        if "bundles" in result and result["bundles"]:
+            entries.append(f"[{result['method_description']}] {result['formula_with_values']}")
+        elif "bundles" in result and result["bundles"]:
             bundle = result["bundles"][0]
-            return (
+            entries.append(
+                f"[{bundle['indicator_code']}, {bundle['country_code']}] "
                 f"data_snapshot_id={bundle['data_snapshot_id']}, cache_hit={bundle['cache_hit']}, "
                 f"coverage_ratio={bundle['coverage_ratio']}"
             )
-        if "indicator_code" in result and "year" in result:
-            return (
+        elif "indicator_code" in result and "year" in result:
+            entries.append(
+                f"[{result['indicator_code']}, multiple countries] "
                 f"cache_hit={result['cache_hit']}, coverage_ratio={result['coverage_ratio']}, "
                 f"year={result['year']}"
             )
-        if "country_code" in result and "values" in result and "coverage_ratio" in result:
-            return f"cache_hit={result['cache_hit']}, coverage_ratio={result['coverage_ratio']}"
-    return _NOTHING_TO_EXPLAIN
+        elif "country_code" in result and "values" in result and "coverage_ratio" in result:
+            entries.append(
+                f"[survey of all indicators for {result['country_code']}] "
+                f"cache_hit={result['cache_hit']}, coverage_ratio={result['coverage_ratio']}"
+            )
+    if not entries:
+        return _NOTHING_TO_EXPLAIN
+    return "\n".join(f"{i + 1}. {entry}" for i, entry in enumerate(entries))
 
 
 async def explain_previous_answer(arguments: dict, state: ESGQueryState) -> ToolResult:

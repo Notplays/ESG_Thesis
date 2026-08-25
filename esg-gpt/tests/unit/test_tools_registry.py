@@ -18,7 +18,7 @@ import pytest
 
 from src.agents import tools_registry
 from src.agents.clarification import NONE_OF_THESE_VALUE
-from src.models.contracts import AnalysisResult, GeneratedAnalysisCode
+from src.models.contracts import AnalysisResult, ExplainPreviousAnswer, GeneratedAnalysisCode
 from src.models.db import IndicatorCatalog
 from src.tools.prompts import LoadedPrompt
 from src.tools.resolution import ScoredMatch
@@ -404,6 +404,101 @@ async def test_fetch_population_data_forces_explicit_message_on_zero_coverage():
 
     assert result.content["coverage_ratio"] == 0.0
     assert "No real data" in result.content["warning"]
+
+
+# --- explain_previous_answer / _known_facts -------------------------------
+
+
+def test_known_facts_lists_multiple_candidates_most_recent_first():
+    """Regression: used to return only the single most recent result,
+    silently ignoring the rest — a follow-up naming an EARLIER fetch had
+    no way to reach it. The LLM decides which entry matches the question,
+    not this function."""
+    co2_bundle = {
+        "bundles": [
+            {
+                "indicator_code": "EN.ATM.CO2E.PC",
+                "country_code": "PRT",
+                "data_snapshot_id": "snap-1",
+                "cache_hit": True,
+                "coverage_ratio": 1.0,
+            }
+        ]
+    }
+    pop_survey = {"country_code": "PRT", "values": {}, "cache_hit": True, "coverage_ratio": 0.8}
+    state = _base_state(tool_call_results={"call_1": co2_bundle, "call_2": pop_survey})
+
+    facts = tools_registry._known_facts(state)
+
+    assert "EN.ATM.CO2E.PC" in facts
+    assert "survey of all indicators for PRT" in facts
+    # call_2 (survey) is the most recent -> listed first
+    assert facts.index("survey") < facts.index("EN.ATM.CO2E.PC")
+
+
+def test_known_facts_caps_at_limit():
+    bundles = {
+        f"call_{i}": {
+            "bundles": [
+                {
+                    "indicator_code": f"IND.{i}",
+                    "country_code": "PRT",
+                    "data_snapshot_id": f"snap-{i}",
+                    "cache_hit": True,
+                    "coverage_ratio": 1.0,
+                }
+            ]
+        }
+        for i in range(10)
+    }
+    state = _base_state(tool_call_results=bundles)
+
+    facts = tools_registry._known_facts(state, limit=3)
+
+    assert facts.count("IND.") == 3
+
+
+def test_known_facts_returns_nothing_to_explain_when_conversation_is_empty():
+    assert tools_registry._known_facts(_base_state()) == tools_registry._NOTHING_TO_EXPLAIN
+
+
+@pytest.mark.asyncio
+async def test_explain_previous_answer_passes_facts_and_question_to_the_prompt():
+    co2_bundle = {
+        "bundles": [
+            {
+                "indicator_code": "EN.ATM.CO2E.PC",
+                "country_code": "PRT",
+                "data_snapshot_id": "snap-1",
+                "cache_hit": True,
+                "coverage_ratio": 1.0,
+            }
+        ]
+    }
+    state = _base_state(tool_call_results={"call_1": co2_bundle})
+    loaded_prompt = LoadedPrompt(
+        name="explain_previous_answer", version="1.1.0", template="{facts}||{question}"
+    )
+    answer = ExplainPreviousAnswer(answer="Veio de cache, cobertura total.")
+
+    with (
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=loaded_prompt)),
+        patch(
+            "src.tools.llm.complete",
+            AsyncMock(
+                return_value=type("C", (), {"parsed": answer, "token_usage": {"total_tokens": 5}})()
+            ),
+        ) as mock_complete,
+    ):
+        result = await tools_registry.explain_previous_answer(
+            {"question": "de onde veio o CO2 de Portugal?"}, state
+        )
+
+    assert result.content["answer"] == "Veio de cache, cobertura total."
+    assert result.content["had_facts"] is True
+    prompt_sent = mock_complete.call_args[0][0]
+    assert "EN.ATM.CO2E.PC" in prompt_sent
+    assert "de onde veio o CO2 de Portugal?" in prompt_sent
 
 
 # --- build_clarification_request -------------------------------------

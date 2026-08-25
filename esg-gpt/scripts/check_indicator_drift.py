@@ -70,9 +70,7 @@ async def main() -> None:
 
     added = sorted(set(live) - set(committed))
     removed = sorted(set(committed) - set(live))
-    renamed = sorted(
-        code for code in set(live) & set(committed) if live[code] != committed[code]
-    )
+    renamed = sorted(code for code in set(live) & set(committed) if live[code] != committed[code])
 
     if not added and not removed and not renamed:
         logger.info("indicator_drift_none", extra={"checked": len(committed)})
@@ -117,7 +115,7 @@ async def main() -> None:
         lines.append(f"## Renamed ({len(renamed)})")
         lines.append("")
         for code in renamed:
-            lines.append(f"- `{code}` — \"{committed[code]}\" -> \"{live[code]}\"")
+            lines.append(f'- `{code}` — "{committed[code]}" -> "{live[code]}"')
         lines.append("")
 
     REPORT_PATH.write_text("\n".join(lines))
