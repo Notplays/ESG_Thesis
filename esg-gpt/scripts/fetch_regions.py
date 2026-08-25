@@ -62,9 +62,33 @@ POLITICAL_BLOCS = {
         "name": "European Union",
         "name_pt": "União Europeia",
         "members": [
-            "AUT", "BEL", "BGR", "HRV", "CYP", "CZE", "DNK", "EST", "FIN", "FRA",
-            "DEU", "GRC", "HUN", "IRL", "ITA", "LVA", "LTU", "LUX", "MLT", "NLD",
-            "POL", "PRT", "ROU", "SVK", "SVN", "ESP", "SWE",
+            "AUT",
+            "BEL",
+            "BGR",
+            "HRV",
+            "CYP",
+            "CZE",
+            "DNK",
+            "EST",
+            "FIN",
+            "FRA",
+            "DEU",
+            "GRC",
+            "HUN",
+            "IRL",
+            "ITA",
+            "LVA",
+            "LTU",
+            "LUX",
+            "MLT",
+            "NLD",
+            "POL",
+            "PRT",
+            "ROU",
+            "SVK",
+            "SVN",
+            "ESP",
+            "SWE",
         ],
     },
     "G7": {
@@ -76,7 +100,16 @@ POLITICAL_BLOCS = {
         "name": "Association of Southeast Asian Nations",
         "name_pt": "ASEAN",
         "members": [
-            "BRN", "KHM", "IDN", "LAO", "MYS", "MMR", "PHL", "SGP", "THA", "VNM",
+            "BRN",
+            "KHM",
+            "IDN",
+            "LAO",
+            "MYS",
+            "MMR",
+            "PHL",
+            "SGP",
+            "THA",
+            "VNM",
         ],
     },
     "MERCOSUL": {
@@ -89,8 +122,16 @@ POLITICAL_BLOCS = {
 # WB region.value -> (key, EN name, PT name). "Asia" combines 2 WB regions
 # (see module docstring) — the others map 1:1 to the API's `region` field.
 WB_REGION_LABELS = {
-    "Europe & Central Asia": ("WB_EUROPE_CENTRAL_ASIA", "Europe & Central Asia", "Europa e Ásia Central"),
-    "Latin America & Caribbean": ("WB_LATIN_AMERICA", "Latin America & Caribbean", "América Latina e Caraíbas"),
+    "Europe & Central Asia": (
+        "WB_EUROPE_CENTRAL_ASIA",
+        "Europe & Central Asia",
+        "Europa e Ásia Central",
+    ),
+    "Latin America & Caribbean": (
+        "WB_LATIN_AMERICA",
+        "Latin America & Caribbean",
+        "América Latina e Caraíbas",
+    ),
     "Sub-Saharan Africa": ("WB_SUB_SAHARAN_AFRICA", "Sub-Saharan Africa", "África Subsariana"),
     "Middle East, North Africa, Afghanistan & Pakistan": (
         "WB_MENA_AFG_PAK",
@@ -141,7 +182,9 @@ async def main() -> None:
             "members": sorted(by_income_level.get(income_id, [])),
         }
 
-    REGIONS_PATH.write_text(json.dumps(regions, indent=2, ensure_ascii=False, sort_keys=True) + "\n")
+    REGIONS_PATH.write_text(
+        json.dumps(regions, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
+    )
     print(f"Wrote {len(regions)} groups to {REGIONS_PATH}")
 
 

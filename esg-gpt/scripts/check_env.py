@@ -1,4 +1,5 @@
 """Fase 0 gate: verifica ligação a Postgres, Redis e Qdrant."""
+
 import os, sys
 import httpx, redis as redis_lib
 from sqlalchemy import create_engine, text
@@ -8,15 +9,18 @@ try:
     create_engine(os.environ["DATABASE_URL"]).connect().execute(text("SELECT 1"))
     print("postgres: ok")
 except Exception as e:
-    ok = False; print(f"postgres: FAIL ({e})")
+    ok = False
+    print(f"postgres: FAIL ({e})")
 try:
     redis_lib.from_url(os.environ["REDIS_URL"]).ping()
     print("redis: ok")
 except Exception as e:
-    ok = False; print(f"redis: FAIL ({e})")
+    ok = False
+    print(f"redis: FAIL ({e})")
 try:
     httpx.get(os.environ["QDRANT_URL"] + "/collections", timeout=5).raise_for_status()
     print("qdrant: ok")
 except Exception as e:
-    ok = False; print(f"qdrant: FAIL ({e})")
+    ok = False
+    print(f"qdrant: FAIL ({e})")
 sys.exit(0 if ok else 1)
