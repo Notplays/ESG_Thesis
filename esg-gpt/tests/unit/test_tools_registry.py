@@ -149,6 +149,31 @@ async def test_fetch_indicator_data_warns_when_requested_year_missing():
     assert "warning" in result.content
 
 
+@pytest.mark.asyncio
+async def test_fetch_indicator_data_forces_explicit_message_on_zero_coverage():
+    """coverage_ratio == 0.0 is unambiguous — never left to the model's own
+    judgment of a bare number (invariant: missing data reported, never
+    inferred)."""
+    state = _base_state(resolved_indicator_codes=["EN.ATM.CO2E.PC"])
+    cached = {
+        "indicator_code": "EN.ATM.CO2E.PC",
+        "country_code": "PRT",
+        "values": {"2020": None, "2021": None},
+        "coverage_ratio": 0.0,
+        "first_year": None,
+        "last_year": None,
+        "cache_hit": True,
+        "data_snapshot_id": "snap-1",
+    }
+
+    with patch("src.tools.worldbank.get_cached_or_fetch", AsyncMock(return_value=cached)):
+        result = await tools_registry.fetch_indicator_data(
+            {"indicator_code": "EN.ATM.CO2E.PC", "country_codes": ["PRT"]}, state
+        )
+
+    assert "entirely empty" in result.content["warning"]
+
+
 # --- explain_indicator ---------------------------------------------------
 
 
@@ -335,6 +360,50 @@ async def test_fetch_indicator_survey_reports_year_per_indicator_and_coverage():
     assert result.content["values"]["SP.POP.TOTL"] == {"year": "2021", "value": 10467366.0}
     assert result.content["values"]["EN.ATM.CO2E.PC"] is None
     assert result.content["coverage_ratio"] == 0.5  # 1 of 2 indicators has real data
+
+
+@pytest.mark.asyncio
+async def test_fetch_indicator_survey_forces_explicit_message_on_zero_coverage():
+    codes = ["SP.POP.TOTL"]
+    cached_results = {
+        "SP.POP.TOTL": {
+            "indicator_code": "SP.POP.TOTL",
+            "values": {"2021": None},
+            "cache_hit": True,
+        }
+    }
+
+    async def fake_get_cached_or_fetch(code, country_code, *, mrnev=None):
+        return cached_results[code]
+
+    with (
+        patch.object(tools_registry.worldbank, "list_catalog_codes", AsyncMock(return_value=codes)),
+        patch.object(tools_registry.worldbank, "get_cached_or_fetch", fake_get_cached_or_fetch),
+        patch.object(tools_registry.asyncio, "sleep", AsyncMock()),
+    ):
+        result = await tools_registry.fetch_indicator_survey({"country_code": "XXX"}, _base_state())
+
+    assert result.content["coverage_ratio"] == 0.0
+    assert "No indicator in the catalog" in result.content["warning"]
+
+
+# --- fetch_population_data ------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_fetch_population_data_forces_explicit_message_on_zero_coverage():
+    state = _base_state(resolved_indicator_codes=["SP.POP.TOTL"])
+    bulk_result = ({}, 2021, 0.0, True)  # values, resolved_year, coverage_ratio, cache_hit
+
+    with patch.object(
+        tools_registry.worldbank, "get_cached_or_fetch_bulk", AsyncMock(return_value=bulk_result)
+    ):
+        result = await tools_registry.fetch_population_data(
+            {"indicator_code": "SP.POP.TOTL"}, state
+        )
+
+    assert result.content["coverage_ratio"] == 0.0
+    assert "No real data" in result.content["warning"]
 
 
 # --- build_clarification_request -------------------------------------

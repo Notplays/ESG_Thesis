@@ -252,6 +252,16 @@ async def fetch_indicator_data(arguments: dict, state: ESGQueryState) -> ToolRes
         bundles, year=year, year_range_start=year_range_start, year_range_end=year_range_end
     )
     worst = min(bundles, key=lambda b: b.coverage_ratio)
+    if worst.coverage_ratio == 0.0:
+        # Zero coverage is unambiguous — there is nothing to phrase
+        # carefully about, only something to state plainly. A stronger,
+        # explicit signal here, not left to the model's own judgment of
+        # a bare number (invariant: missing data reported, never inferred).
+        warning = (
+            "No real data exists for at least one of these indicator/country "
+            "combinations — the series is entirely empty. State this plainly in "
+            "the final answer; never invent or imply a value."
+        )
     content: dict[str, Any] = {
         "bundles": [b.model_dump() for b in bundles],
         "coverage_ratio": worst.coverage_ratio,
@@ -294,16 +304,19 @@ async def fetch_population_data(arguments: dict, state: ESGQueryState) -> ToolRe
         await _record_audit_event(state["trace_id"], "api_timeout", {"error": str(exc)})
         return ToolResult(content={"error": "api_timeout", "message": str(exc)}, state_updates={})
 
-    return ToolResult(
-        content={
-            "indicator_code": indicator_code,
-            "values": values,
-            "year": resolved_year,
-            "coverage_ratio": coverage_ratio,
-            "cache_hit": cache_hit,
-        },
-        state_updates={},
-    )
+    content: dict[str, Any] = {
+        "indicator_code": indicator_code,
+        "values": values,
+        "year": resolved_year,
+        "coverage_ratio": coverage_ratio,
+        "cache_hit": cache_hit,
+    }
+    if coverage_ratio == 0.0:
+        content["warning"] = (
+            "No real data exists for this indicator across the requested countries — "
+            "state this plainly in the final answer; never invent or imply a value."
+        )
+    return ToolResult(content=content, state_updates={})
 
 
 def _latest_value(values: dict[str, float | None]) -> dict[str, str | float] | None:
@@ -351,15 +364,18 @@ async def fetch_indicator_survey(arguments: dict, state: ESGQueryState) -> ToolR
     coverage_ratio = (non_null / len(values)) if values else 0.0
     all_cache_hit = all(cached["cache_hit"] for cached in cached_list)
 
-    return ToolResult(
-        content={
-            "country_code": country_code,
-            "values": values,
-            "coverage_ratio": coverage_ratio,
-            "cache_hit": all_cache_hit,
-        },
-        state_updates={},
-    )
+    content: dict[str, Any] = {
+        "country_code": country_code,
+        "values": values,
+        "coverage_ratio": coverage_ratio,
+        "cache_hit": all_cache_hit,
+    }
+    if coverage_ratio == 0.0:
+        content["warning"] = (
+            "No indicator in the catalog has real data for this country — state this "
+            "plainly in the final answer; never invent or imply a value."
+        )
+    return ToolResult(content=content, state_updates={})
 
 
 async def fetch_region_membership(arguments: dict, state: ESGQueryState) -> ToolResult:
