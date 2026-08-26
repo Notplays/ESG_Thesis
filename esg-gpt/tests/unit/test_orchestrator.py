@@ -305,7 +305,12 @@ async def test_execute_tool_forces_clarify_on_unconfident_indicator_mention():
                 "confident": False,
                 "low_confidence": True,
                 "candidates": [
-                    {"code": "SI.POV.NAHC", "name": "Poverty headcount ratio", "method": "semantic"}
+                    {
+                        "code": "SI.POV.NAHC",
+                        "name": "Poverty headcount ratio",
+                        "method": "semantic",
+                        "description": "Share of the population below the national poverty line.",
+                    }
                 ],
             }
         ]
@@ -328,7 +333,13 @@ async def test_execute_tool_forces_clarify_on_unconfident_indicator_mention():
         "name": "ask_user_to_clarify",
         "arguments": {
             "clarification_type": "indicator_ambiguous",
-            "options": [{"value": "SI.POV.NAHC", "label": "Poverty headcount ratio"}],
+            "options": [
+                {
+                    "value": "SI.POV.NAHC",
+                    "label": "Poverty headcount ratio",
+                    "description": "Share of the population below the national poverty line.",
+                }
+            ],
         },
     }
     # message history must stay API-valid: a synthetic assistant tool_calls

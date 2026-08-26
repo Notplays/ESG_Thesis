@@ -109,16 +109,19 @@ def _forced_clarification_call(
     """Builds the ask_user_to_clarify call straight from the resolve_*
     tool's own candidates — never from model-authored text. Country labels
     are localized to `locale` (Babel/CLDR, ADR 58's data reused for
-    display, not matching); indicator labels stay in English — there is no
-    translation source for indicator names, unlike country names (see
-    src.tools.resolution.localized_country_name)."""
+    display, not matching); indicator labels and descriptions stay in
+    English — there is no translation source for indicator content, unlike
+    country names (see src.tools.resolution.localized_country_name)."""
     if tool_name == "resolve_countries_in_question":
         options = [
             {"value": c["code"], "label": resolution.localized_country_name(c["code"], locale)}
             for c in mention["candidates"]
         ]
     else:
-        options = [{"value": c["code"], "label": c["name"]} for c in mention["candidates"]]
+        options = [
+            {"value": c["code"], "label": c["name"], "description": c.get("description")}
+            for c in mention["candidates"]
+        ]
     return ToolCallRequest(
         id=f"{original_call_id}-forced-clarify",
         name="ask_user_to_clarify",

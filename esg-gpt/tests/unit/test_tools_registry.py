@@ -90,6 +90,45 @@ async def test_resolve_indicators_accumulates_codes_across_calls():
 
 
 @pytest.mark.asyncio
+async def test_resolve_indicators_fetches_short_descriptions_only_when_not_confident():
+    match = ScoredMatch(code="SI.POV.GINI", name="Gini index", score=0.5, method="fuzzy")
+    descriptions_mock = AsyncMock(return_value={"SI.POV.GINI": "Measures income inequality."})
+
+    with (
+        patch("src.agents.tools_registry._indicator_mentions", AsyncMock(return_value=[[match]])),
+        patch("src.tools.resolution.short_descriptions_for", descriptions_mock),
+    ):
+        result = await tools_registry.resolve_indicators_in_question(
+            {"question": "inequality"}, _base_state()
+        )
+
+    descriptions_mock.assert_awaited_once_with(["SI.POV.GINI"])
+    assert (
+        result.content["mentions"][0]["candidates"][0]["description"]
+        == "Measures income inequality."
+    )
+
+
+@pytest.mark.asyncio
+async def test_resolve_indicators_does_not_fetch_short_descriptions_when_confident():
+    match = ScoredMatch(
+        code="EN.ATM.CO2E.PC", name="CO2 emissions per capita", score=1.0, method="exact"
+    )
+    descriptions_mock = AsyncMock(return_value={})
+
+    with (
+        patch("src.agents.tools_registry._indicator_mentions", AsyncMock(return_value=[[match]])),
+        patch("src.tools.resolution.short_descriptions_for", descriptions_mock),
+    ):
+        result = await tools_registry.resolve_indicators_in_question(
+            {"question": "CO2 emissions per capita"}, _base_state()
+        )
+
+    descriptions_mock.assert_not_awaited()
+    assert "description" not in result.content["mentions"][0]["candidates"][0]
+
+
+@pytest.mark.asyncio
 async def test_resolve_indicators_skips_fuzzy_for_a_non_pt_en_locale():
     """ADR 58: fuzzy is only curated for PT/EN — a confidently-detected
     other language goes straight to semantic, never even calling the

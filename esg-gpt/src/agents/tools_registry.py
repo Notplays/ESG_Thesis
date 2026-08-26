@@ -157,6 +157,15 @@ async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) 
         confident = _indicator_is_confident(mention)
         low_confidence = (not confident) and _is_low_confidence_semantic(mention)
         candidates = [{"code": m.code, "name": m.name, "method": m.method} for m in mention]
+        if not confident:
+            # Only fetched for candidates the user might actually need to
+            # tell apart in a clarification — never on a confident
+            # resolution, which never reaches the user (orphaned since the
+            # ADR 53 rewrite; this is where it was always meant to plug
+            # back in, see resolution.short_descriptions_for's docstring).
+            descriptions = await resolution.short_descriptions_for([c["code"] for c in candidates])
+            for candidate in candidates:
+                candidate["description"] = descriptions.get(candidate["code"])
         resolved_codes.update(m.code for m in mention)
         mention_results.append(
             {

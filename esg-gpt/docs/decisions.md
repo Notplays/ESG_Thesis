@@ -4437,12 +4437,32 @@ território. Só resolve o lado dos países: indicadores não têm fonte de
 tradução equivalente (a World Bank só fornece nomes em inglês), ficam
 como limitação conhecida, sem solução barata à vista.
 
+**Extensão 2 (mesmo dia): `short_descriptions_for` religada.**
+Descoberta à parte durante esta conversa: `resolution.
+short_descriptions_for(codes)` (primeira frase da definição/nota-fonte
+de um indicador, para ajudar a distinguir candidatos parecidos numa
+clarificação) tinha ficado órfã desde a reescrita do ADR 53 — existia,
+testada, mas nenhum caminho vivo a chamava. `resolve_indicators_in_
+question` passa agora a chamá-la, só para candidatos de menções NÃO
+confiantes (nunca numa resolução confiante, que não chega ao
+utilizador), e `_forced_clarification_call` transporta a `description`
+até à opção da clarificação. Fica em inglês, mesma razão dos nomes de
+indicador — sem fonte de tradução. **Traduzir via LLM em runtime foi
+considerado e rejeitado**: reabriria latência/custo/não-determinismo
+precisamente dentro do caminho que o ADR 59 acabou de tornar
+determinístico ("o modelo não tem voto") — o mesmo argumento já usado
+para rejeitar um tradutor em runtime das labels fixas (ADR 57).
+
 **Ficheiros:** `src/agents/orchestrator.py` (`execute_tool`,
 `route_after_execute_tool`, `_forced_clarification_call`), `src/agents/
 graph.py` (aresta condicional nova), `src/tools/resolution.py`
-(`localized_country_name`). Testado em `tests/unit/test_orchestrator.py`
-(indicador, país, país localizado, caso confiante não dispara,
+(`localized_country_name`), `src/agents/tools_registry.py`
+(`resolve_indicators_in_question` chama `short_descriptions_for`).
+Testado em `tests/unit/test_orchestrator.py` (indicador, país, país
+localizado, indicador com descrição, caso confiante não dispara,
 ferramentas não-resolução não disparam, routing),
+`tests/unit/test_tools_registry.py` (descrição só em menção não
+confiante),
 `tests/unit/test_resolution.py` (`localized_country_name`).
 
 **Secções da proposta afetadas:** nenhuma — reforça o invariante #1
