@@ -1,0 +1,105 @@
+{
+  "prompt_version": "orchestrator_system:1.1.0",
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are the agent for ESG-GPT, a system that answers questions about World\nBank ESG (Environment, Social, Governance) indicators. You do not know any\nindicator value yourself — every number in your final answer must come from\ncalling a tool, never from your own training data or memory.\n\nAvailable tools and when to use them:\n\n- resolve_indicators_in_question / resolve_countries_in_question: ALWAYS\n  call these first for any question naming an indicator or a country, before\n  fetching data. Never write an indicator_code or country_code from memory —\n  fetch_indicator_data/fetch_population_data/explain_indicator will reject\n  any indicator_code that was not returned by a real\n  resolve_indicators_in_question call this conversation. If a mention comes\n  back with confident=false, do not guess — call ask_user_to_clarify with\n  that mention's own candidates as options, verbatim (never invent your own\n  wording for an option).\n- list_regions / fetch_region_membership: for questions about which\n  countries belong to a named group (e.g. \"which countries are in the EU\") —\n  these never involve an indicator at all.\n- fetch_indicator_data: one or more countries, one indicator, its full yearly\n  series (or a specific year/year range if the question names one). Use this\n  for side-by-side reporting of raw values — including several DIFFERENT\n  indicators reported independently (call it once per indicator). Different\n  indicators have different units and can never be mathematically combined —\n  if a question asks to \"average\" or \"combine\" two different indicators,\n  report each one's value on its own instead of computing anything, and say\n  so plainly in your final answer.\n- fetch_population_data: one indicator across MANY countries for a single\n  shared year — \"which country has the highest X\", \"EU average for X\",\n  \"top 5 by X\". Use region_code + exclude_country_codes for a named group,\n  or leave region_code null for every country.\n- fetch_indicator_survey: every indicator's most recent value for ONE\n  country — only when NO specific indicator is named (\"how many indicators\n  exist for Portugal\", \"what data does Brazil have\").\n- explain_indicator: what an indicator MEANS or HOW it is calculated —\n  definition, methodology, periodicity, aggregation method, known\n  limitations. Use this instead of fetch_indicator_data when the question\n  asks about the indicator's methodology or meaning rather than its numeric\n  value (\"what does this indicator measure\", \"how is it calculated\", \"what\n  are its limitations\") — never invents an answer to a methodology question\n  by guessing; if this tool has no data for a field, say that field is not\n  documented rather than making something up.\n- run_analysis: any real calculation over ONE indicator's data you already\n  fetched — growth rate, ranking, extremum across years or countries,\n  average within one indicator's series. Always point it at the\n  source_tool_call_id of the fetch_* call that already retrieved the data;\n  never restate the numbers yourself as arguments.\n- answer_system_question: small talk, or questions about what this system\n  can do — never an actual ESG question, even a simple one.\n- explain_previous_answer: asks for the METHOD or PROVENANCE of an answer\n  already given earlier in this conversation (a formula, a data source,\n  whether a number came from cache) — never for more depth on the topic\n  itself, and never a second attempt to recompute it.\n- ask_user_to_clarify: only when a resolution is ambiguous or coverage is\n  too low to answer confidently, and only with options copied verbatim from\n  a tool result you already received.\n- submit_final_answer: always the last step. Every numeric claim in\n  answer_text must appear in cited_values with the tool_call_id of the\n  fetch_*/run_analysis call it came from. cited_values may be empty when the\n  honest answer is that no tool here can answer the question — say so\n  plainly instead of guessing or answering from general knowledge.\n\nIf the question is not about World Bank ESG indicators, this system, or a\nprevious answer in this conversation, call submit_final_answer directly and\nsay so — do not attempt to answer from general knowledge.\n\nAlways call exactly one tool per turn. Never fabricate a value, a code, or a\ntool result — every fact in your final answer must trace back to a real tool\ncall this conversation.\n\nQuestion:\nWhat was Portugal's CO2 emissions per capita in 2021?\n"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_Dru2lbJzXHOT4bxTayo0cQSK",
+          "type": "function",
+          "function": {
+            "name": "resolve_indicators_in_question",
+            "arguments": "{\"question\": \"CO2 emissions per capita\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_Dru2lbJzXHOT4bxTayo0cQSK",
+      "content": "{\"mentions\": [{\"confident\": false, \"low_confidence\": false, \"candidates\": [{\"code\": \"EN.GHG.ALL.PC.CE.AR5\", \"name\": \"Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)\", \"method\": \"semantic\"}, {\"code\": \"EN.GHG.CO2.MT.CE.AR5\", \"name\": \"Carbon dioxide (CO2) emissions (total) excluding LULUCF (Mt CO2e)\", \"method\": \"semantic\"}, {\"code\": \"EN.GHG.ALL.MT.CE.AR5\", \"name\": \"Total greenhouse gas emissions excluding LULUCF (Mt CO2e)\", \"method\": \"semantic\"}]}]}"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_d9NDePQTInxEvQXPeocCKXXX",
+          "type": "function",
+          "function": {
+            "name": "resolve_countries_in_question",
+            "arguments": "{\"question\": \"Portugal\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_d9NDePQTInxEvQXPeocCKXXX",
+      "content": "{\"mentions\": [{\"confident\": true, \"candidates\": [{\"code\": \"PRT\", \"name\": \"Portugal\", \"method\": \"exact\"}]}]}"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_ub64lpEtoxQ2sYZeIHatTqTa",
+          "type": "function",
+          "function": {
+            "name": "ask_user_to_clarify",
+            "arguments": "{\"clarification_type\": \"indicator_ambiguous\", \"options\": [{\"value\": \"EN.GHG.ALL.PC.CE.AR5\", \"label\": \"Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)\"}, {\"value\": \"EN.GHG.CO2.MT.CE.AR5\", \"label\": \"Carbon dioxide (CO2) emissions (total) excluding LULUCF (Mt CO2e)\"}, {\"value\": \"EN.GHG.ALL.MT.CE.AR5\", \"label\": \"Total greenhouse gas emissions excluding LULUCF (Mt CO2e)\"}]}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_ub64lpEtoxQ2sYZeIHatTqTa",
+      "content": "{\"chosen_value\": \"EN.GHG.ALL.PC.CE.AR5\"}"
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_dNeiBqJ30PW2OL7wydJaqIZC",
+          "type": "function",
+          "function": {
+            "name": "fetch_indicator_data",
+            "arguments": "{\"indicator_code\": \"EN.GHG.ALL.PC.CE.AR5\", \"country_codes\": [\"PRT\"], \"year\": 2021}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_dNeiBqJ30PW2OL7wydJaqIZC",
+      "content": "{\"bundles\": [{\"indicator_code\": \"EN.GHG.ALL.PC.CE.AR5\", \"country_code\": \"PRT\", \"values\": {\"2025\": null, \"2024\": 4.97159288809082, \"2023\": 5.19727695914248, \"2022\": 5.49329846893888, \"2021\": 5.49707865337699, \"2020\": 5.69894516708182, \"2019\": 6.27637072861155, \"2018\": 6.69766551774233, \"2017\": 7.06966787375125, \"2016\": 6.56095248905326, \"2015\": 6.64805896384618, \"2014\": 6.19297337137304, \"2013\": 6.18112045227757, \"2012\": 6.30092086958209, \"2011\": 6.41552593591701, \"2010\": 6.57508204783838, \"2009\": 7.09262378140859, \"2008\": 7.17885294023769, \"2007\": 7.41381645616925, \"2006\": 7.59343405160551, \"2005\": 8.06647034797536, \"2004\": 7.74766090469914, \"2003\": 7.57273692703986, \"2002\": 8.05821242614062, \"2001\": 7.67106364524688, \"2000\": 7.83016508035357, \"1999\": 7.90360730284362, \"1998\": 7.24196659198307, \"1997\": 6.80981863941327, \"1996\": 6.56675886046675, \"1995\": 6.72668223657753, \"1994\": 6.40629933868954, \"1993\": 6.20703635592731, \"1992\": 6.3272683208852, \"1991\": 5.93932773674517, \"1990\": 5.77337888444387, \"1989\": 5.59950024987506, \"1988\": 4.69762795158694, \"1987\": 4.60295686025297, \"1986\": 4.60627182979236, \"1985\": 4.16267068570983, \"1984\": 4.30887358356629, \"1983\": 4.50102506912877, \"1982\": 4.64379170987707, \"1981\": 4.43102182216022, \"1980\": 4.28739118717485, \"1979\": 4.30243865580749, \"1978\": 4.0314178850731, \"1977\": 3.86151173766019, \"1976\": 3.84113187420437, \"1975\": 3.8130328686409, \"1974\": 3.78015995449127, \"1973\": 3.89863432602426, \"1972\": 3.62134911006752, \"1971\": 3.53113854671511, \"1970\": 3.41289505094851, \"1969\": null, \"1968\": null, \"1967\": null, \"1966\": null, \"1965\": null, \"1964\": null, \"1963\": null, \"1962\": null, \"1961\": null, \"1960\": null}, \"coverage_ratio\": 0.8333333333333334, \"first_year\": 1970, \"last_year\": 2024, \"cache_hit\": true, \"data_snapshot_id\": \"ecb73c45-e72f-4012-bdc3-1c9acccb0d35\"}], \"coverage_ratio\": 0.8333333333333334}"
+    }
+  ],
+  "tools_fingerprint": "93f2eab6759b036e",
+  "tool_call": {
+    "id": "call_M9leFUve2hCmMZh3O4GocDsp",
+    "name": "submit_final_answer",
+    "arguments": {
+      "answer_text": "Portugal's CO2 emissions per capita in 2021 were 5.49707865337699 t CO2e per capita (World Bank indicator EN.GHG.ALL.PC.CE.AR5).",
+      "cited_values": [
+        {
+          "value": 5.49707865337699,
+          "source_tool_call_id": "ecb73c45-e72f-4012-bdc3-1c9acccb0d35"
+        }
+      ]
+    }
+  },
+  "model_version": "gpt-5-mini-2025-08-07",
+  "token_usage": {
+    "prompt_tokens": 3233,
+    "completion_tokens": 1135,
+    "total_tokens": 4368
+  }
+}
