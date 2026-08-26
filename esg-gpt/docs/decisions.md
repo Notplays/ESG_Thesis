@@ -4065,3 +4065,276 @@ assumir que o incidente está fechado.
 **Secções da proposta afetadas:** nenhuma — reverte uma extensão de
 âmbito para o estado que a automação já tinha, silenciosamente,
 reposto.
+
+## ADR 56 — Calibração formal de todos os limiares do sistema (desenho, não implementado)
+**Data:** 2026-08-25
+**Contexto:** todo o limiar numérico usado neste sistema — resolução de
+entidades, camada semântica, confiança do Contextualizador, concorrência
+do fan-out — foi escolhido por validação ao vivo, iterativa, motivada por
+casos concretos de falha encontrados durante o desenvolvimento (ADR 9,
+10, 13, 21, 43), nunca por um processo de otimização estatística formal
+sobre um conjunto de validação rotulado. Este método já provou apanhar e
+corrigir erros reais, mas não garante que os valores atuais sejam os
+matematicamente ótimos, nem que generalizem bem além dos casos que
+motivaram cada ajuste.
+
+**Levantamento completo dos limiares existentes**, confirmado por
+grep ao código-fonte, não por memória. Dividido em dois grupos de
+natureza distinta (ver Decisão): limiares de pontuação/confiança, onde
+"correto" é uma noção bem definida (o candidato anotado como certo), e
+parâmetros de capacidade/engenharia, onde não há resposta certa a anotar.
+
+*Limiares de pontuação/confiança:*
+
+| Limiar | Valor | Ficheiro | Papel |
+|---|---|---|---|
+| `SCORE_THRESHOLD` | 0.85 | `src/tools/resolution.py` | pontuação mínima para aceitação automática (fuzzy) |
+| `MARGIN_THRESHOLD` | 0.10 | `src/tools/resolution.py` | margem mínima entre 1º e 2º candidato |
+| `_MISSING_TOPIC_WORD_SCORE_CAP` | 0.6 | `src/tools/resolution.py` | teto de pontuação quando falta a palavra de tópico (ADR 43) |
+| `SEMANTIC_SCORE_THRESHOLD` | 0.5 | `src/agents/tools_registry.py` | aceitação automática na camada semântica |
+| `SEMANTIC_FLOOR_THRESHOLD` | 0.55 | `src/agents/tools_registry.py` | rotula `low_confidence` um candidato semântico único e fraco, distinguindo-o de ambiguidade genuína entre vários candidatos — nunca remove candidatos da lista |
+| `CONFIDENCE_THRESHOLD` | 0.75 | `src/agents/contextualizer.py` | dispara confirmação de contexto (`interrupt()`) |
+| `MIN_CONFIDENCE` (i18n) | 0.65 | `src/i18n/detect.py` | pontuação mínima do `langdetect` para aceitar um locale suportado (ADR 57); abaixo disto cai em inglês |
+
+*Parâmetros de capacidade/engenharia (sem noção de "correto" a anotar —
+afinação por carga observada, não por conjunto rotulado):*
+
+| Parâmetro | Valor | Ficheiro | Papel |
+|---|---|---|---|
+| `MAX_TOOL_ITERATIONS` | 12 | `src/agents/orchestrator.py` | teto do ciclo de tool-calling (calibrado por contagens reais, não estatisticamente) |
+| `SURVEY_FETCH_CONCURRENCY` | 20 | `src/agents/tools_registry.py` | concorrência do fan-out da sondagem, escolhido por heurística de latência, não pela capacidade real do servidor |
+
+**Achado à parte, descoberto ao fazer este levantamento:**
+`LOW_COVERAGE_THRESHOLD = 0.5` (`src/agents/tools_registry.py`) está
+definida mas **nunca é lida em lado nenhum do código** — resto morto do
+mecanismo de resposta graduada por `coverage_ratio` da proposta original,
+nunca reconstruído depois da reescrita ADR 53 (só o caso `coverage_ratio
+== 0.0` tem hoje um comportamento determinístico, decisão tomada
+separadamente). Vale a pena removê-la na próxima limpeza, distinto desta
+calibração.
+
+**Decisão:** registar como trabalho futuro, não implementar agora — mas
+os dois grupos pedem tratamento diferente, não a mesma calibração.
+
+Para os limiares de pontuação/confiança: calibração formal exigiria um
+conjunto de validação rotulado (perguntas com o candidato correto
+anotado) e, para cada limiar independentemente, uma curva de
+precisão-revocação ou equivalente — trabalho de avaliação, distinto de
+H4 (que compara abordagens de resolução entre si — fuzzy/semântico/
+híbrido — não otimiza os valores numéricos dentro da abordagem já
+escolhida).
+
+Para os parâmetros de capacidade/engenharia (`MAX_TOOL_ITERATIONS`,
+`SURVEY_FETCH_CONCURRENCY`): não há conjunto rotulado que fizesse
+sentido aqui — não existe "resposta certa" por pergunta, só um
+compromisso latência/custo/débito do servidor. A sua afinação, se algum
+dia justificada, é trabalho de observabilidade (P95 de iterações por
+pergunta, taxa de erro sob concorrência real), a apoiar-se no stack
+Prometheus+Grafana já decidido — não uma otimização estatística sobre
+dados rotulados, e não prioritária face aos limiares de confiança.
+
+**Secções da proposta afetadas:** nenhuma — os limiares continuam
+explicitamente provisórios, como já assumido desde o ADR 9.
+
+## ADR 57 — Suporte a idioma arbitrário nas mensagens determinísticas voltadas ao utilizador (implementado)
+**Data:** 2026-08-26
+**Contexto:** o sistema tem utentes potenciais em qualquer idioma (dados
+World Bank cobrem todos os países). O único texto determinístico (não
+gerado pelo LLM) voltado ao utilizador era o conjunto de labels de
+`ClarificationRequest` — a opção "nenhuma destas" (`clarification.py`)
+e os labels de confirmação/rejeição da reescrita de contexto
+(`contextualizer.py`) — decidido por `looks_portuguese()`, uma
+heurística binária PT/EN (accented chars + stopwords) que não escala
+além de dois idiomas. Os `warning` determinísticos em `tools_registry.py`
+(coverage_ratio==0.0) são instruções internas dirigidas ao LLM, sempre em
+inglês, e ficam FORA deste âmbito — o modelo já responde no idioma da
+pergunta independentemente delas.
+
+**Decisão final** (revista durante a implementação — duas mudanças de
+desenho relativamente à ideia inicial, ambas por críticas levantadas em
+conversa antes de escrever código):
+
+1. **Catálogo i18n** (`src/i18n/catalog.py`): `{message_key: {locale:
+   str}}`, inglês como fonte canónica e fallback quando falta tradução
+   para um locale — nunca gerado pelo LLM em runtime, para preservar a
+   propriedade de determinismo/teste por valor exato já usada hoje.
+   `SUPPORTED_LOCALES` é derivado automaticamente como a interseção dos
+   locales presentes em TODAS as chaves — evita um locale "parcial" que
+   renderizava algumas labels traduzidas e outras em inglês.
+2. **Deteção por mensagem, sem persistência** (`src/i18n/detect.py`):
+   corre `langdetect.detect_langs()` em CADA mensagem, restrito aos
+   candidatos em `SUPPORTED_LOCALES` (um "es"/"fr" confiante nunca vence
+   a comparação só para cair no fallback inglês de qualquer forma); usa
+   o candidato suportado com maior pontuação; abaixo de
+   `MIN_CONFIDENCE=0.65` (ver ADR 56 — provisório, mesmo estatuto de
+   qualquer outro limiar de confiança) cai em inglês. Rejeitada a
+   ideia inicial de detetar só na primeira mensagem e persistir por
+   `thread_id`: a primeira mensagem de muitos utilizadores é
+   giberish/teste ("oi", "asdf") e travar nela prenderia uma preferência
+   errada para a conversa inteira. Sem persistência, um palpite errado
+   só afeta as labels dessa mensagem — nunca fica preso — e o desenho
+   fica consistente com o resto do sistema, onde o próprio LLM já
+   responde no idioma de cada mensagem sem "trancar" um idioma de sessão.
+   `users.locale`/persistência por thread também foram descartados por
+   um motivo à parte: `users` só tem 4 linhas (chaves de papel
+   `user`/`jury`/`reviewer`/`experimenter`, `src/api/auth.py`), não uma
+   conta por pessoa — gravar aqui misturaria o idioma de toda a gente
+   que partilha o papel "user".
+3. `ESGQueryState` ganha `locale: str | None`, recalculado por
+   `contextualizer.run()` a partir de `raw_message` em cada turno.
+4. `looks_portuguese()` e as labels PT/EN hardcoded em `clarification.py`
+   e `contextualizer.py` foram substituídas por lookups no catálogo
+   chaveados por `state["locale"]`.
+5. Traduções arrancam com os idiomas abaixo; novos idiomas
+   acrescentam-se ao catálogo por prioridade de utilizadores reais — a
+   infraestrutura suporta N idiomas desde o commit inicial, não é
+   preciso traduzir tudo de uma vez.
+
+**Idiomas suportados** (`src/i18n/catalog.SUPPORTED_LOCALES`, 47 no
+total — os 24 idiomas oficiais da UE, os idiomas europeus não-UE mais
+comuns em menus de software, e os idiomas mais falados do mundo fora da
+Europa; sem variantes regionais, ex. um só `en`, não `en-US`/`en-GB`).
+Traduzido num único passo pelo LLM, não revisto por falante nativo —
+suficiente para expedir, mas candidato a revisão antes de ser usado além
+de labels de clarificação:
+
+| Locale | Idioma | Locale | Idioma | Locale | Idioma |
+|---|---|---|---|---|---|
+| `en` | Inglês (fonte/fallback) | `hu` | Húngaro | `sw` | Suaíli |
+| `pt` | Português | `ga` | Irlandês | `mr` | Marathi |
+| `fr` | Francês | `lv` | Letão | `te` | Telugu |
+| `de` | Alemão | `lt` | Lituano | `ta` | Tamil |
+| `it` | Italiano | `mt` | Maltês | `vi` | Vietnamita |
+| `es` | Espanhol | `pl` | Polaco | `ko` | Coreano |
+| `bg` | Búlgaro | `ro` | Romeno | `zh` | Chinês (mandarim) |
+| `hr` | Croata | `sk` | Eslovaco | `hi` | Hindi |
+| `cs` | Checo | `sl` | Esloveno | `ar` | Árabe |
+| `da` | Dinamarquês | `sv` | Sueco | `bn` | Bengali |
+| `nl` | Neerlandês | `ru` | Russo | `ur` | Urdu |
+| `et` | Estónio | `tr` | Turco | `id` | Indonésio |
+| `fi` | Finlandês | `no` | Norueguês | `ja` | Japonês |
+| `el` | Grego | `is` | Islandês | | |
+| | | `uk` | Ucraniano | | |
+| | | `sr` | Sérvio | | |
+| | | `bs` | Bósnio | | |
+| | | `sq` | Albanês | | |
+| | | `mk` | Macedónio | | |
+| | | `be` | Bielorrusso | | |
+
+**Porquê:** ao contrário do ADR 56 (limiares de confiança/capacidade,
+sem urgência de negócio), isto tem um requisito real e crescente — dados
+globais implicam utentes globais. Duas alternativas foram rejeitadas
+explicitamente: (a) um agente/tradutor LLM em runtime — sacrificaria a
+garantia de determinismo que motivou estas mensagens serem fixas, e
+quebraria os testes que afirmam sobre o valor exato do label; (b)
+detetar uma vez e persistir por thread — mais barato de implementar mas
+frágil à primeira mensagem ser giberish, e desalinhado com o facto de o
+resto do sistema já não ter noção de "idioma de sessão".
+
+**Risco residual descoberto ao expandir para 47 idiomas, aceite em vez de
+resolvido:** confirmado empiricamente que texto sem sentido em letras
+latinas ("qwertyuiop asdfghjkl...") pode ocasionalmente pontuar com
+confiança para um idioma suportado real (`nl` a 0.857 num caso testado) —
+restringir a um conjunto maior de locales aumenta mecanicamente a
+probabilidade de uma correspondência espúria. Texto sem carateres
+alfabéticos nenhuns (dígitos/pontuação/emoji) continua sempre rejeitado
+de forma fiável (`langdetect` levanta `LangDetectException`, sempre
+apanhada). Aceitável apenas porque nada fica persistido: o pior caso é
+as labels de UMA mensagem aparecerem num idioma suportado inesperado,
+autocorrigindo-se na mensagem seguinte — o mesmo argumento que já
+justificava abandonar a deteção-e-trancar da primeira versão do desenho.
+
+**Ficheiros:** `src/i18n/catalog.py`, `src/i18n/detect.py`,
+`src/models/state.py` (`locale`), `src/agents/clarification.py`
+(`with_decline_option`), `src/agents/contextualizer.py` (`run`,
+`confirm_low_confidence`), `src/agents/tools_registry.py`
+(`build_clarification_request`), `src/agents/orchestrator.py`
+(`ask_user_to_clarify`). Testado em `tests/unit/test_i18n.py`,
+`tests/unit/test_clarification.py`, `tests/integration/
+test_contextualizer.py`.
+
+**Secções da proposta afetadas:** nenhuma diretamente — extensão da
+Contextualizer/resumable-clarification (proposta §5.18/§6.10) para
+idioma arbitrário, sem mudar o mecanismo de interrupt()/resume em si.
+
+## ADR 58 — Cascata de resolução multilíngue: fuzzy restrito a PT/EN por omissão, decisão de reintrodução por dados (parcialmente implementado)
+**Data:** 2026-08-26
+**Contexto:** com o ADR 57 (mensagens determinísticas) e as respostas do
+próprio LLM já a cobrir qualquer idioma, a peça que falta é a cascata de
+resolução (`src/tools/resolution.py`, `src/agents/tools_registry.py`) —
+exact → fuzzy → (só indicadores) semântico. Confirmado no código: países
+tinham variantes curadas só EN+PT (`scripts/countries.json`); indicadores
+não têm variante nenhuma além do nome canónico inglês da World Bank; as
+âncoras de proteção contra falsos positivos (`_ALWAYS_SIGNIFICANT =
+{"sul", "gdp", "ppp"}`, `_MISSING_TOPIC_WORD_SCORE_CAP`) foram afinadas
+só contra ~40 perguntas PT/EN, nunca validadas para outra língua.
+
+**Proposta trazida de fora** (colega consultado pelo utilizador) e
+avaliada em conversa antes de implementar: não eliminar fuzzy, só deixar
+de o usar diretamente fora de PT/EN — línguas próximas (ES/FR/IT
+partilham vocabulário latino com termos ESG comuns) podiam legitimamente
+funcionar sem curadoria nenhuma, ao contrário do que uma proibição total
+assumiria. Decidir por dados, não por decreto: construir um conjunto de
+perguntas equivalentes rotuladas (10-15 indicadores × 4-5 línguas,
+incluindo casos negativos/erros ortográficos), medindo não só a taxa de
+acerto mas sobretudo a **taxa de falsos positivos** (score alto +
+indicador errado) — essa é a métrica que decide se fuzzy é seguro numa
+língua, não a taxa de acerto isolada.
+
+**Correções feitas à proposta antes de implementar:**
+1. A amostra proposta (~50-75 perguntas) é um teste de fumo, não uma
+   decisão estatística — tratar como tal na conclusão, mesmo espírito do
+   ADR 56 (limiares "provisórios").
+2. O teste da proposta só mede fuzzy, mas quem usa uma língua não-PT/EN
+   depende do **semântico** por omissão (é para lá que tudo cai agora) —
+   o mesmo conjunto de perguntas rotuladas deve registar também o que o
+   semântico devolveria, nunca medido até agora.
+3. O resultado não devia ser um interruptor binário por língua — os
+   dados recolhidos (score + indicador escolhido por pergunta) suportam
+   um **limiar calibrado por língua**, não só ligado/desligado. Se fuzzy
+   for reintroduzido nalguma língua, `_ALWAYS_SIGNIFICANT` precisa de
+   âncoras próprias dessa língua, ou reintroduz-se sem a rede de
+   segurança que o torna seguro em PT/EN.
+
+**Decisão e o que já foi implementado:**
+1. **Países (implementado):** `_load_countries()` passou a acrescentar,
+   por país, o nome localizado em cada um dos 47 locales de
+   `src.i18n.catalog.SUPPORTED_LOCALES`, via `babel` (já dependência
+   direta — `Locale(loc).territories[iso2]`, dados CLDR, sem tradução
+   manual). Tratado como risco baixo mesmo sem avaliação por língua:
+   nomes de país são substantivos próprios únicos, colisão entre países
+   diferentes é quase impossível ("Allemagne" não confunde com nenhum
+   outro país), ao contrário de conceitos de indicador que partilham
+   vocabulário ambíguo entre si. **Achado durante a implementação:**
+   os nomes do Babel foram adicionados só como variantes FUZZY, nunca
+   como aliases de match EXATO — o locale espanhol do CLDR mapeia
+   "Congo" sem qualificador só para a República do Congo (COG), e como
+   alias exato isto curto-circuitava `_rank()` e devolvia só COG,
+   destruindo silenciosamente a ambiguidade genuína COD/COG que este
+   módulo protege deliberadamente (ver docstring do módulo). Apanhado
+   por um teste existente (`test_resolve_country_genuine_ambiguity_not_
+   confident`), corrigido antes de commit — não confiar cegamente em
+   dados CLDR para decisões de match exato.
+2. **Indicadores, fuzzy (implementado):** `_indicator_mentions` salta a
+   chamada fuzzy inteiramente quando `state["locale"]` está definido e
+   fora de `{"pt", "en"}` — vai direto a `_semantic_fallback`. Efeito
+   colateral aceite, não resolvido: `resolve_indicator_mentions` faz
+   deteção de múltiplas entidades (agrupamento por palavras partilhadas)
+   NA MESMA passagem que o scoring fuzzy — saltar fuzzy também salta essa
+   deteção, pelo que uma comparação multi-país numa língua não-PT/EN é
+   tratada como uma única menção implícita, não separada. Não testado,
+   não medido como seguro corrigir agora.
+3. **Harness de avaliação (por implementar):** conjunto de perguntas
+   rotuladas cobrindo PT/EN/ES/FR/IT, medindo fuzzy E semântico lado a
+   lado por pergunta (score, indicador escolhido, correto/falso
+   positivo/falso negativo) — decide, com dados, se/quando reintroduzir
+   fuzzy por língua e com que limiar.
+
+**Ficheiros:** `src/tools/resolution.py` (`_load_countries`,
+`_LOCALES_FOR_COUNTRY_NAMES`), `src/agents/tools_registry.py`
+(`_indicator_mentions`, `_FUZZY_LOCALES`). Testado em
+`tests/unit/test_resolution.py`, `tests/unit/test_tools_registry.py`.
+
+**Secções da proposta afetadas:** nenhuma — extensão da cascata híbrida
+(proposta §5.16), mesma disciplina do ADR 56/57 de tratar isto como
+calibração, não arquitetura nova.

@@ -337,6 +337,33 @@ def test_resolve_country_resolves_via_pt_name_when_unrelated_to_english_name(
     assert is_confident(matches) is True
 
 
+def test_resolve_country_resolves_via_babel_localized_name(tmp_path, monkeypatch, _fake_countries):
+    """ADR 58: countries get a fuzzy variant per catalog-supported locale
+    from Babel's CLDR data, not just EN+PT — "Deutschland" (native German
+    name, present nowhere in the EN/PT variant list) should now resolve."""
+    _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
+
+    matches = resolve_country("Wie viele Krankenhäuser gibt es in Deutschland?")
+
+    assert matches[0] == ScoredMatch(code="DEU", name="Germany", score=1.0, method="fuzzy")
+
+
+def test_resolve_country_babel_variant_never_becomes_an_exact_alias(
+    tmp_path, monkeypatch, _fake_countries
+):
+    """Regression guard: a Babel-sourced name must only ever compete as a
+    fuzzy variant, never get registered as an exact alias — an exact alias
+    short-circuits _rank() and would silently break genuine ambiguity (the
+    Spanish CLDR entry for "Congo" with no qualifier, which maps to COG
+    only, was caught doing exactly this during implementation)."""
+    _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
+
+    matches = resolve_country("Congo")
+
+    assert {m.code for m in matches[:2]} == {"COD", "COG"}
+    assert is_confident(matches) is False
+
+
 def test_is_confident_empty_list():
     assert is_confident([]) is False
 

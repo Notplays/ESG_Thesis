@@ -89,6 +89,44 @@ async def test_resolve_indicators_accumulates_codes_across_calls():
     assert result.state_updates["resolved_indicator_codes"] == ["EN.ATM.CO2E.PC", "SP.POP.TOTL"]
 
 
+@pytest.mark.asyncio
+async def test_resolve_indicators_skips_fuzzy_for_a_non_pt_en_locale():
+    """ADR 58: fuzzy is only curated for PT/EN — a confidently-detected
+    other language goes straight to semantic, never even calling the
+    fuzzy/exact resolver."""
+    semantic_match = ScoredMatch(
+        code="SP.POP.TOTL", name="Population, total", score=0.9, method="semantic"
+    )
+    fuzzy_mock = AsyncMock(return_value=[[semantic_match]])  # would fail the test if ever called
+
+    with (
+        patch("src.tools.resolution.resolve_indicator_mentions", fuzzy_mock),
+        patch(
+            "src.agents.tools_registry._semantic_fallback", AsyncMock(return_value=[semantic_match])
+        ),
+    ):
+        result = await tools_registry.resolve_indicators_in_question(
+            {"question": "population totale de la France"}, _base_state(locale="fr")
+        )
+
+    fuzzy_mock.assert_not_awaited()
+    assert result.content["mentions"][0]["candidates"][0]["code"] == "SP.POP.TOTL"
+
+
+@pytest.mark.asyncio
+async def test_resolve_indicators_uses_fuzzy_for_pt_and_unset_locale():
+    match = ScoredMatch(code="SP.POP.TOTL", name="Population, total", score=1.0, method="exact")
+    fuzzy_mock = AsyncMock(return_value=[[match]])
+
+    for locale in ("pt", None):
+        with patch("src.tools.resolution.resolve_indicator_mentions", fuzzy_mock):
+            await tools_registry.resolve_indicators_in_question(
+                {"question": "população total"}, _base_state(locale=locale)
+            )
+        fuzzy_mock.assert_awaited()
+        fuzzy_mock.reset_mock()
+
+
 # --- fetch_indicator_data anti-hallucination gate -------------------------
 
 

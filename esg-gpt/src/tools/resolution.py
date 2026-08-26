@@ -49,10 +49,12 @@ import re
 from pathlib import Path
 from typing import Literal, NamedTuple
 
+from babel import Locale
 from rapidfuzz import fuzz
 from sqlalchemy import select
 
 from src.api.db import get_session_factory
+from src.i18n.catalog import SUPPORTED_LOCALES
 from src.models.db import IndicatorCatalog
 
 COUNTRIES_PATH = Path(__file__).resolve().parent.parent.parent / "scripts" / "countries.json"
@@ -75,6 +77,23 @@ class ScoredMatch(NamedTuple):
 # different grammatical form (adjective vs. noun — "mundial" vs. "Mundo").
 _EXTRA_ALIASES: dict[str, list[str]] = {"WLD": ["mundial"]}
 
+# Localized country names for every catalog-supported locale beyond EN/PT
+# (ADR 58), sourced from Babel's CLDR territory data — already a direct
+# dependency, no hand-curated translation needed. Unlike indicators, country
+# names are unique proper nouns with near-zero collision risk across
+# languages ("Allemagne" doesn't plausibly fuzzy-match a DIFFERENT country),
+# so adding these as extra FUZZY variants is safe even without per-language
+# evaluation. They are deliberately NOT added to the exact-match `aliases`
+# dict, though: CLDR data isn't consistent about qualifying ambiguous names
+# (Babel's Spanish locale maps bare "Congo" to Republic of Congo only, no
+# "Dem. Rep." qualifier) — an exact alias short-circuits _rank() and returns
+# a single confident match, which would have silently broken the genuine
+# COD/COG ambiguity this module deliberately routes to clarification (see
+# module docstring). As a fuzzy variant it only ever competes for score,
+# never short-circuits. Parsed once, not per country, to keep
+# _load_countries() a one-time cost.
+_LOCALES_FOR_COUNTRY_NAMES = [Locale.parse(loc) for loc in sorted(SUPPORTED_LOCALES)]
+
 
 def _load_countries() -> tuple[dict[str, tuple[str, str]], dict[str, list[str]]]:
     global _countries_cache, _countries_variants_cache
@@ -83,15 +102,19 @@ def _load_countries() -> tuple[dict[str, tuple[str, str]], dict[str, list[str]]]
         aliases: dict[str, tuple[str, str]] = {}
         variants: dict[str, list[str]] = {}
         for code, entry in raw.items():
-            name, name_pt = entry["name"], entry["name_pt"]
+            name, name_pt, iso2 = entry["name"], entry["name_pt"], entry["iso2"]
             aliases[code.upper()] = (code, name)
-            aliases[entry["iso2"].upper()] = (code, name)
+            aliases[iso2.upper()] = (code, name)
             aliases[name.upper()] = (code, name)
             aliases[name_pt.upper()] = (code, name)
             variants[code] = [name] if name_pt == name else [name, name_pt]
             for extra in _EXTRA_ALIASES.get(code, []):
                 aliases[extra.upper()] = (code, name)
                 variants[code].append(extra)
+            for locale in _LOCALES_FOR_COUNTRY_NAMES:
+                localized = locale.territories.get(iso2)
+                if localized and localized not in variants[code]:
+                    variants[code].append(localized)
         _countries_cache = aliases
         _countries_variants_cache = variants
     return _countries_cache, _countries_variants_cache
