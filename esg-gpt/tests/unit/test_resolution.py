@@ -17,6 +17,7 @@ from src.tools.resolution import (
     ScoredMatch,
     country_names,
     is_confident,
+    localized_country_name,
     resolve_country,
     resolve_country_mentions,
     resolve_indicator,
@@ -46,9 +47,11 @@ class _FakeIndicatorRow:
 def _reset_countries_cache():
     resolution._countries_cache = None
     resolution._countries_variants_cache = None
+    resolution._countries_iso2_cache = None
     yield
     resolution._countries_cache = None
     resolution._countries_variants_cache = None
+    resolution._countries_iso2_cache = None
 
 
 @pytest.fixture
@@ -362,6 +365,30 @@ def test_resolve_country_babel_variant_never_becomes_an_exact_alias(
 
     assert {m.code for m in matches[:2]} == {"COD", "COG"}
     assert is_confident(matches) is False
+
+
+def test_localized_country_name_returns_the_translation_for_a_locale(
+    tmp_path, monkeypatch, _fake_countries
+):
+    _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
+    assert localized_country_name("DEU", "fr") == "Allemagne"
+
+
+def test_localized_country_name_falls_back_to_english_when_locale_is_none(
+    tmp_path, monkeypatch, _fake_countries
+):
+    _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
+    assert localized_country_name("DEU", None) == "Germany"
+
+
+def test_localized_country_name_falls_back_to_english_for_unrecognized_locale(
+    tmp_path, monkeypatch, _fake_countries
+):
+    """An unrecognized locale code (Babel raises UnknownLocaleError) falls
+    back to the English canonical name rather than raising — never crash
+    the graph over a display label."""
+    _patch_countries_file(tmp_path, _fake_countries, monkeypatch)
+    assert localized_country_name("DEU", "xx") == "Germany"
 
 
 def test_is_confident_empty_list():

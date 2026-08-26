@@ -51,7 +51,7 @@ from src.agents.tools_registry import (
 from src.api.db import get_session_factory
 from src.models.db import AuditLog
 from src.models.state import ESGQueryState
-from src.tools import llm_agent, prompts
+from src.tools import llm_agent, prompts, resolution
 from src.tools.llm_agent import ToolCallRequest
 
 logger = logging.getLogger(__name__)
@@ -104,13 +104,21 @@ def _first_unconfident_mention(content: dict) -> dict | None:
 
 
 def _forced_clarification_call(
-    tool_name: str, original_call_id: str, mention: dict
+    tool_name: str, original_call_id: str, mention: dict, locale: str | None
 ) -> ToolCallRequest:
     """Builds the ask_user_to_clarify call straight from the resolve_*
-    tool's own candidates (code/name) — never from model-authored text,
-    so the options are exact and language-agnostic (labels are the
-    catalog's canonical indicator/country names, not a paraphrase)."""
-    options = [{"value": c["code"], "label": c["name"]} for c in mention["candidates"]]
+    tool's own candidates — never from model-authored text. Country labels
+    are localized to `locale` (Babel/CLDR, ADR 58's data reused for
+    display, not matching); indicator labels stay in English — there is no
+    translation source for indicator names, unlike country names (see
+    src.tools.resolution.localized_country_name)."""
+    if tool_name == "resolve_countries_in_question":
+        options = [
+            {"value": c["code"], "label": resolution.localized_country_name(c["code"], locale)}
+            for c in mention["candidates"]
+        ]
+    else:
+        options = [{"value": c["code"], "label": c["name"]} for c in mention["candidates"]]
     return ToolCallRequest(
         id=f"{original_call_id}-forced-clarify",
         name="ask_user_to_clarify",
@@ -323,7 +331,9 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
             # tool_calls entry), exactly as if the model had chosen this
             # itself. See _CLARIFICATION_TYPE_BY_TOOL for why this isn't
             # left to the prompt.
-            forced_call = _forced_clarification_call(pending["name"], pending["id"], mention)
+            forced_call = _forced_clarification_call(
+                pending["name"], pending["id"], mention, state.get("locale")
+            )
             messages = [*messages, llm_agent.assistant_tool_call_message(forced_call)]
             pending_tool_call = {
                 "id": forced_call.id,

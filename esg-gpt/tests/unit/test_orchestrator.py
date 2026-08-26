@@ -379,6 +379,48 @@ async def test_execute_tool_forces_clarify_on_unconfident_country_mention():
 
 
 @pytest.mark.asyncio
+async def test_execute_tool_localizes_country_clarify_labels_to_detected_locale():
+    """Country clarification labels are localized (Babel/CLDR), unlike
+    indicator labels, which stay in English (no translation source
+    exists) — see resolution.localized_country_name."""
+    state = _seeded_state(
+        locale="de",
+        pending_tool_call={
+            "id": "call_1",
+            "name": "resolve_countries_in_question",
+            "arguments": {"question": "Kongo"},
+        },
+    )
+    content = {
+        "mentions": [
+            {
+                "confident": False,
+                "candidates": [
+                    {"code": "COD", "name": "Congo, Dem. Rep.", "method": "fuzzy"},
+                    {"code": "COG", "name": "Congo, Rep.", "method": "fuzzy"},
+                ],
+            }
+        ]
+    }
+
+    async def _fake_tool(arguments, tool_state):
+        from src.agents.tools_registry import ToolResult
+
+        return ToolResult(content=content, state_updates={})
+
+    with patch.dict(
+        "src.agents.tools_registry.TOOL_DISPATCH", {"resolve_countries_in_question": _fake_tool}
+    ):
+        result = await orchestrator.execute_tool(state)
+
+    labels = {
+        opt["value"]: opt["label"] for opt in result["pending_tool_call"]["arguments"]["options"]
+    }
+    assert labels["COD"] == "Kongo-Kinshasa"
+    assert labels["COG"] == "Kongo-Brazzaville"
+
+
+@pytest.mark.asyncio
 async def test_execute_tool_does_not_force_clarify_when_confident():
     state = _seeded_state(
         pending_tool_call={

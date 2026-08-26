@@ -49,7 +49,7 @@ import re
 from pathlib import Path
 from typing import Literal, NamedTuple
 
-from babel import Locale
+from babel import Locale, UnknownLocaleError
 from rapidfuzz import fuzz
 from sqlalchemy import select
 
@@ -64,6 +64,7 @@ MARGIN_THRESHOLD = 0.10
 
 _countries_cache: dict[str, tuple[str, str]] | None = None  # alias -> (code, display_name)
 _countries_variants_cache: dict[str, list[str]] | None = None  # code -> [name, name_pt]
+_countries_iso2_cache: dict[str, str] | None = None  # code -> iso2, for localized_country_name
 
 
 class ScoredMatch(NamedTuple):
@@ -96,13 +97,15 @@ _LOCALES_FOR_COUNTRY_NAMES = [Locale.parse(loc) for loc in sorted(SUPPORTED_LOCA
 
 
 def _load_countries() -> tuple[dict[str, tuple[str, str]], dict[str, list[str]]]:
-    global _countries_cache, _countries_variants_cache
+    global _countries_cache, _countries_variants_cache, _countries_iso2_cache
     if _countries_cache is None:
         raw: dict[str, dict[str, str]] = json.loads(COUNTRIES_PATH.read_text())
         aliases: dict[str, tuple[str, str]] = {}
         variants: dict[str, list[str]] = {}
+        iso2_by_code: dict[str, str] = {}
         for code, entry in raw.items():
             name, name_pt, iso2 = entry["name"], entry["name_pt"], entry["iso2"]
+            iso2_by_code[code] = iso2
             aliases[code.upper()] = (code, name)
             aliases[iso2.upper()] = (code, name)
             aliases[name.upper()] = (code, name)
@@ -117,7 +120,30 @@ def _load_countries() -> tuple[dict[str, tuple[str, str]], dict[str, list[str]]]
                     variants[code].append(localized)
         _countries_cache = aliases
         _countries_variants_cache = variants
+        _countries_iso2_cache = iso2_by_code
     return _countries_cache, _countries_variants_cache
+
+
+def localized_country_name(code: str, locale: str | None) -> str:
+    """Country display name in `locale`, via the same Babel/CLDR data used
+    for fuzzy variants (ADR 58) — but looked up directly for exactly this
+    one locale, not merged into the matching list. Display-only: matching
+    itself never filters by locale (see module docstring), this only
+    controls what a clarification option's label says. Falls back to the
+    English canonical name when locale is None, unrecognized, or CLDR has
+    no translation for this territory — never raises over a display
+    label."""
+    _, variants_by_code = _load_countries()
+    fallback = variants_by_code[code][0]
+    if locale is None:
+        return fallback
+    iso2 = _countries_iso2_cache[code]
+    try:
+        parsed_locale = Locale.parse(locale)
+    except UnknownLocaleError:
+        return fallback
+    return parsed_locale.territories.get(iso2, fallback)
+    return Locale.parse(locale).territories.get(iso2, fallback)
 
 
 # Three exceptions to the >=4-letter significant-word filter, each found

@@ -4423,11 +4423,27 @@ razoavelmente responder às partes confiantes e sinalizar a incerteza só
 na parte fraca. Trade-off explícito: preferir nunca avançar com dados
 incertos a preferir responder parcialmente.
 
+**Extensão (mesmo dia): labels de países localizadas.** Como a
+clarificação de países passou a ser sempre construída pelo servidor
+(nunca mais pelo LLM), tornou-se trivial corrigir uma limitação notada
+em conversa: as labels dos candidatos saíam sempre em inglês, mesmo
+sabendo a língua da pergunta — só a opção "nenhuma destas" (ADR 57) era
+traduzida. Nova função `resolution.localized_country_name(code, locale)`
+reaproveita os dados Babel/CLDR já carregados para o fuzzy (ADR 58), mas
+para exibição, não correspondência — dado um `iso2` e um `locale`,
+devolve o nome nesse idioma, com fallback para o nome inglês quando
+`locale` é `None`, desconhecido do Babel, ou sem tradução para esse
+território. Só resolve o lado dos países: indicadores não têm fonte de
+tradução equivalente (a World Bank só fornece nomes em inglês), ficam
+como limitação conhecida, sem solução barata à vista.
+
 **Ficheiros:** `src/agents/orchestrator.py` (`execute_tool`,
 `route_after_execute_tool`, `_forced_clarification_call`), `src/agents/
-graph.py` (aresta condicional nova). Testado em
-`tests/unit/test_orchestrator.py` (indicador, país, caso confiante não
-dispara, ferramentas não-resolução não disparam, routing).
+graph.py` (aresta condicional nova), `src/tools/resolution.py`
+(`localized_country_name`). Testado em `tests/unit/test_orchestrator.py`
+(indicador, país, país localizado, caso confiante não dispara,
+ferramentas não-resolução não disparam, routing),
+`tests/unit/test_resolution.py` (`localized_country_name`).
 
 **Secções da proposta afetadas:** nenhuma — reforça o invariante #1
 ("no LLM-generated numbers... verified") para o passo de resolução, sem
