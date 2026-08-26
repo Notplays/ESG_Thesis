@@ -273,7 +273,9 @@ async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
     if pending is None:
         raise ValueError("ask_user_to_clarify called without a pending_tool_call")
 
-    clarification = build_clarification_request(pending["arguments"], state["trace_id"])
+    clarification = build_clarification_request(
+        pending["arguments"], state["trace_id"], locale=state.get("locale")
+    )
     await record_clarification_offered(state["trace_id"], state["thread_id"], clarification)
     resumed_value = interrupt(clarification.model_dump())
 

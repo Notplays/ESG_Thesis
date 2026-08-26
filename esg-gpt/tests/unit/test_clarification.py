@@ -14,12 +14,15 @@ import pytest
 from src.agents import clarification
 from src.agents.clarification import (
     CLARIFICATION_TTL_SECONDS,
+    NONE_OF_THESE_VALUE,
     is_clarification_expired,
     record_clarification_chosen,
     record_clarification_expired,
     record_clarification_offered,
     validate_resumed_choice,
+    with_decline_option,
 )
+from src.i18n import catalog
 from src.models.contracts import ClarificationOption, ClarificationRequest
 from src.models.db import AuditLog
 
@@ -50,6 +53,19 @@ def _clarification() -> ClarificationRequest:
         ],
         trace_id="trace-1",
     )
+
+
+@pytest.mark.parametrize("locale", ["pt", "en"])
+def test_with_decline_option_uses_catalog_label_for_locale(locale):
+    options = with_decline_option([], locale=locale)
+    decline = next(opt for opt in options if opt.value == NONE_OF_THESE_VALUE)
+    assert decline.label == catalog.get("none_of_these", locale)
+
+
+def test_with_decline_option_falls_back_to_english_when_locale_is_none():
+    options = with_decline_option([], locale=None)
+    decline = next(opt for opt in options if opt.value == NONE_OF_THESE_VALUE)
+    assert decline.label == catalog.get("none_of_these", "en")
 
 
 def test_validate_resumed_choice_accepts_offered_value():

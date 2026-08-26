@@ -43,6 +43,7 @@ def _base_state(
         "thread_id": "thread-1",
         "trace_id": "trace-1",
         "user_sub": "user-1",
+        "locale": None,
         "history_window": None,
         "rewritten": RewrittenQuestion(
             standalone_question=question,

@@ -19,11 +19,10 @@ import logging
 
 from langgraph.types import interrupt
 
-from src.agents.clarification import (
-    record_clarification_chosen,
-    record_clarification_offered,
-)
+from src.agents.clarification import record_clarification_chosen, record_clarification_offered
 from src.api.db import get_session_factory
+from src.i18n import catalog
+from src.i18n.detect import detect_locale
 from src.models.contracts import ClarificationOption, ClarificationRequest, RewrittenQuestion, Turn
 from src.models.db import AuditLog
 from src.models.state import ESGQueryState
@@ -66,6 +65,11 @@ async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> 
 
 
 async def run(state: ESGQueryState) -> ESGQueryState:
+    # Recomputed every turn, never carried over from a prior one — a wrong
+    # guess only affects this turn's labels, not the whole thread (ADR 57,
+    # src/i18n/detect.py).
+    locale = detect_locale(state["raw_message"])
+
     history = state.get("history_window")
     if not history:
         rewritten = RewrittenQuestion(
@@ -74,7 +78,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             confidence=1.0,
             interpretation_note=None,
         )
-        return {**state, "rewritten": rewritten}
+        return {**state, "rewritten": rewritten, "locale": locale}
 
     capped = _cap_history(history)
     loaded = await prompts.get_active_prompt(PROMPT_NAME)
@@ -105,12 +109,14 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         return {
             **state,
             "rewritten": rewritten,
+            "locale": locale,
             "prompt_versions": {**state["prompt_versions"], "contextualizer": prompt_version},
         }
 
     return {
         **state,
         "rewritten": completion.parsed,
+        "locale": locale,
         "prompt_versions": {**state["prompt_versions"], "contextualizer": prompt_version},
         "token_usage": {
             **state["token_usage"],
@@ -132,13 +138,15 @@ async def confirm_low_confidence(state: ESGQueryState) -> ESGQueryState:
     if rewritten is None:
         raise ValueError("confirm_low_confidence called before run() populated state['rewritten']")
 
+    locale = state.get("locale")
+    confirm_label = catalog.get("confirm_rewrite", locale, question=rewritten.standalone_question)
+    reject_label = catalog.get("reject_rewrite", locale)
+
     clarification = ClarificationRequest(
         type="context_confirmation",
         options=[
-            ClarificationOption(
-                value="confirm", label=f"Sim, queres dizer: {rewritten.standalone_question}"
-            ),
-            ClarificationOption(value="reject", label="Não, é uma pergunta diferente"),
+            ClarificationOption(value="confirm", label=confirm_label),
+            ClarificationOption(value="reject", label=reject_label),
         ],
         trace_id=state["trace_id"],
     )

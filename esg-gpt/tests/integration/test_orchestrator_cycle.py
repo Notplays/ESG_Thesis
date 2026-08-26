@@ -38,6 +38,7 @@ def _base_state(question: str, thread_id: str) -> ESGQueryState:
         "thread_id": thread_id,
         "trace_id": thread_id,
         "user_sub": "integration-test",
+        "locale": None,
         "history_window": None,
         "rewritten": None,
         "clarification": None,

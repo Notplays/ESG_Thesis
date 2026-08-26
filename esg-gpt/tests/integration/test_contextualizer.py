@@ -32,6 +32,12 @@ def _base_state(thread_id: str) -> ESGQueryState:
         "thread_id": thread_id,
         "trace_id": "trace-1",
         "user_sub": "user-1",
+        # locale is recomputed fresh every turn (ADR 57) — the PT-labels
+        # test below patches detect_locale directly instead of relying on
+        # this short raw_message clearing a real confidence threshold,
+        # which stays free to be recalibrated (ADR 56) without breaking
+        # this test.
+        "locale": None,
         "history_window": [
             Turn(role="user", content="pergunta original", timestamp=datetime.now(UTC))
         ],
@@ -98,9 +104,17 @@ async def test_low_confidence_confirm_keeps_the_rewrite():
     config = {"configurable": {"thread_id": thread_id}}
 
     try:
-        with patch("src.tools.llm.complete", AsyncMock(return_value=_low_confidence_completion())):
+        with (
+            patch("src.tools.llm.complete", AsyncMock(return_value=_low_confidence_completion())),
+            patch("src.agents.contextualizer.detect_locale", return_value="pt"),
+        ):
             paused = await graph.ainvoke(_base_state(thread_id), config=config)
         assert "__interrupt__" in paused
+        # detect_locale said "pt" for this message — the clarification
+        # options must match, not be hardcoded to one language regardless
+        # of input.
+        offered_labels = [opt["label"] for opt in paused["__interrupt__"][0].value["options"]]
+        assert any("Sim, queres dizer" in label for label in offered_labels)
 
         result = await graph.ainvoke(Command(resume="confirm"), config=config)
 

@@ -22,6 +22,12 @@ class ESGQueryState(TypedDict):
     thread_id: str
     trace_id: str
     user_sub: str  # logical user_id from the validated API key
+    # ISO 639-1 code or None (undetected/unsupported). Recomputed by
+    # contextualizer.run() via src.i18n.detect on every turn, from that
+    # turn's raw_message alone — deliberately not persisted across turns,
+    # so a low-confidence guess only affects this turn's labels (ADR 57).
+    # Never derived from user_sub (an API key/role, shared by many people).
+    locale: str | None
 
     # contextualization — runs BEFORE the agent loop (invariant #5: thread
     # history never enters the tool-calling loop, only the rewritten

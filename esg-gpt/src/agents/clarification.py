@@ -19,6 +19,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 
 from src.api.db import get_session_factory
+from src.i18n import catalog
 from src.models.contracts import ClarificationOption, ClarificationRequest
 from src.models.db import AuditLog
 
@@ -91,9 +92,14 @@ async def is_clarification_expired(thread_id: str) -> bool:
 # A user picking among concrete candidates (e.g. indicator_ambiguous)
 # needs an escape hatch when none of the offered options actually fit.
 NONE_OF_THESE_VALUE = "none_of_these"
-NONE_OF_THESE_LABEL = "Nenhuma destas opções — quero refinar a pergunta"
 
 
-def with_decline_option(options: list[ClarificationOption]) -> list[ClarificationOption]:
-    """Appends the escape-hatch option to a list of concrete candidates."""
-    return [*options, ClarificationOption(value=NONE_OF_THESE_VALUE, label=NONE_OF_THESE_LABEL)]
+def with_decline_option(
+    options: list[ClarificationOption], *, locale: str | None = None
+) -> list[ClarificationOption]:
+    """Appends the escape-hatch option to a list of concrete candidates,
+    in `locale` (ADR 57's message catalog — falls back to English when
+    locale is unset or untranslated) — never hardcoded to one language
+    regardless of who's asking."""
+    label = catalog.get("none_of_these", locale)
+    return [*options, ClarificationOption(value=NONE_OF_THESE_VALUE, label=label)]
