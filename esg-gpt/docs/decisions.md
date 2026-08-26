@@ -4095,6 +4095,7 @@ parâmetros de capacidade/engenharia, onde não há resposta certa a anotar.
 | `SEMANTIC_FLOOR_THRESHOLD` | 0.55 | `src/agents/tools_registry.py` | rotula `low_confidence` um candidato semântico único e fraco, distinguindo-o de ambiguidade genuína entre vários candidatos — nunca remove candidatos da lista |
 | `CONFIDENCE_THRESHOLD` | 0.75 | `src/agents/contextualizer.py` | dispara confirmação de contexto (`interrupt()`) |
 | `MIN_CONFIDENCE` (i18n) | 0.65 | `src/i18n/detect.py` | pontuação mínima do `langdetect` para aceitar um locale suportado (ADR 57); abaixo disto cai em inglês |
+| `_FUZZY_LOCALES` | `{"pt", "en"}` | `src/agents/tools_registry.py` | não é escalar, mas mesmo estatuto — línguas onde fuzzy corre para indicadores (ADR 58); decidido por precaução, não por dados, antes do harness de avaliação existir. Candidato natural a crescer (ou encolher) quando o harness tiver mais cobertura do que o smoke test inicial |
 
 *Parâmetros de capacidade/engenharia (sem noção de "correto" a anotar —
 afinação por carga observada, não por conjunto rotulado):*
@@ -4375,3 +4376,59 @@ resolution.py`, `scripts/multilingual_resolution_eval.json`. Testado em
 **Secções da proposta afetadas:** nenhuma — extensão da cascata híbrida
 (proposta §5.16), mesma disciplina do ADR 56/57 de tratar isto como
 calibração, não arquitetura nova.
+
+## ADR 59 — Clarificação de baixa confiança imposta deterministicamente, não deixada ao critério do agente (implementado)
+**Data:** 2026-08-26
+**Contexto:** o ciclo de tool-calling (ADR 53) deixa cada decisão ao
+LLM, incluindo se deve chamar `ask_user_to_clarify` depois de um
+`resolve_indicators_in_question`/`resolve_countries_in_question` devolver
+`confident=False`. Confirmado no código: o gate anti-alucinação de
+`fetch_indicator_data` só verifica que um código foi DEVOLVIDO por uma
+chamada real de resolução nesta conversa — nunca verifica que foi
+resolvido COM confiança. `resolved_indicator_codes` acumula todos os
+candidatos de uma menção, confiantes ou não. Ou seja: nada impedia o
+LLM de ver `confident=False` e mesmo assim avançar com o candidato mais
+fraco — o mesmo tipo de risco que já motivou o `verifier.py` nunca
+confiar na citação do próprio modelo, aqui sem proteção equivalente.
+
+**Decisão:** `execute_tool` (`src/agents/orchestrator.py`) passa a
+inspecionar o resultado de `resolve_indicators_in_question`/`resolve_
+countries_in_question` diretamente; se alguma menção tiver
+`confident=False`, constrói e injeta a chamada a `ask_user_to_clarify`
+ele próprio — a partir dos candidatos reais (`code`/`name`) devolvidos
+pela ferramenta, nunca de texto escrito pelo modelo — e o grafo
+encaminha direto para `ask_user_to_clarify`, saltando `agent_step`
+inteiramente (`route_after_execute_tool`, aresta condicional nova em
+`graph.py`, substitui a aresta fixa anterior). O modelo não é consultado
+sobre se deve pedir clarificação; só é informado depois de a decisão já
+estar tomada, da mesma forma que já não é consultado sobre se um número
+citado está correto.
+
+**Detalhe técnico não óbvio**: a mensagem "tool" de resposta ao
+`ask_user_to_clarify` tem de corresponder a uma entrada `tool_calls` de
+uma mensagem "assistant" anterior, ou a API rejeita a sequência no
+próximo turno. Como o modelo nunca pediu esta chamada, `execute_tool`
+sintetiza também a mensagem "assistant" correspondente (mesmo
+`ToolCallRequest`/`assistant_tool_call_message` já usados para chamadas
+reais) — do ponto de vista da API e do histórico que o modelo lê depois,
+é indistinguível de o modelo ter decidido isto sozinho.
+
+**Regra aplicada** (por pedido explícito, versão simples, não a variante
+por menção): qualquer menção não confiante bloqueia — não distingue
+"esta entidade específica precisa de clarificação, as outras podem
+avançar" de "toda a pergunta pára". Contraponto conhecido e aceite: uma
+pergunta multi-entidade com uma mistura de confiantes/não-confiantes
+pára inteira por causa de uma só, mesmo que o agente pudesse
+razoavelmente responder às partes confiantes e sinalizar a incerteza só
+na parte fraca. Trade-off explícito: preferir nunca avançar com dados
+incertos a preferir responder parcialmente.
+
+**Ficheiros:** `src/agents/orchestrator.py` (`execute_tool`,
+`route_after_execute_tool`, `_forced_clarification_call`), `src/agents/
+graph.py` (aresta condicional nova). Testado em
+`tests/unit/test_orchestrator.py` (indicador, país, caso confiante não
+dispara, ferramentas não-resolução não disparam, routing).
+
+**Secções da proposta afetadas:** nenhuma — reforça o invariante #1
+("no LLM-generated numbers... verified") para o passo de resolução, sem
+mudar o mecanismo de `interrupt()`/resume em si.

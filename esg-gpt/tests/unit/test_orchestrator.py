@@ -284,6 +284,148 @@ async def test_execute_tool_catches_unexpected_exception_without_crashing():
     assert result["messages"][-1]["role"] == "tool"
 
 
+# --- execute_tool: forced clarification on low confidence -----------------
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_forces_clarify_on_unconfident_indicator_mention():
+    """The model never gets a turn to decide here — low confidence from
+    resolve_indicators_in_question goes straight to ask_user_to_clarify,
+    built from the tool's own candidates, not model-authored text."""
+    state = _seeded_state(
+        pending_tool_call={
+            "id": "call_1",
+            "name": "resolve_indicators_in_question",
+            "arguments": {"question": "poverty rate"},
+        }
+    )
+    content = {
+        "mentions": [
+            {
+                "confident": False,
+                "low_confidence": True,
+                "candidates": [
+                    {"code": "SI.POV.NAHC", "name": "Poverty headcount ratio", "method": "semantic"}
+                ],
+            }
+        ]
+    }
+
+    async def _fake_tool(arguments, tool_state):
+        from src.agents.tools_registry import ToolResult
+
+        return ToolResult(
+            content=content, state_updates={"resolved_indicator_codes": ["SI.POV.NAHC"]}
+        )
+
+    with patch.dict(
+        "src.agents.tools_registry.TOOL_DISPATCH", {"resolve_indicators_in_question": _fake_tool}
+    ):
+        result = await orchestrator.execute_tool(state)
+
+    assert result["pending_tool_call"] == {
+        "id": "call_1-forced-clarify",
+        "name": "ask_user_to_clarify",
+        "arguments": {
+            "clarification_type": "indicator_ambiguous",
+            "options": [{"value": "SI.POV.NAHC", "label": "Poverty headcount ratio"}],
+        },
+    }
+    # message history must stay API-valid: a synthetic assistant tool_calls
+    # entry precedes the (future) tool result, exactly as if the model had
+    # chosen this itself.
+    assert result["messages"][-1]["role"] == "assistant"
+    assert result["messages"][-1]["tool_calls"][0]["id"] == "call_1-forced-clarify"
+    assert result["messages"][-2]["role"] == "tool"  # the real resolve_* result, unchanged
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_forces_clarify_on_unconfident_country_mention():
+    state = _seeded_state(
+        pending_tool_call={
+            "id": "call_1",
+            "name": "resolve_countries_in_question",
+            "arguments": {"question": "Congo"},
+        }
+    )
+    content = {
+        "mentions": [
+            {
+                "confident": False,
+                "candidates": [
+                    {"code": "COD", "name": "Congo, Dem. Rep.", "method": "fuzzy"},
+                    {"code": "COG", "name": "Congo, Rep.", "method": "fuzzy"},
+                ],
+            }
+        ]
+    }
+
+    async def _fake_tool(arguments, tool_state):
+        from src.agents.tools_registry import ToolResult
+
+        return ToolResult(content=content, state_updates={})
+
+    with patch.dict(
+        "src.agents.tools_registry.TOOL_DISPATCH", {"resolve_countries_in_question": _fake_tool}
+    ):
+        result = await orchestrator.execute_tool(state)
+
+    assert result["pending_tool_call"]["name"] == "ask_user_to_clarify"
+    assert result["pending_tool_call"]["arguments"]["clarification_type"] == "country_ambiguous"
+    assert {opt["value"] for opt in result["pending_tool_call"]["arguments"]["options"]} == {
+        "COD",
+        "COG",
+    }
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_does_not_force_clarify_when_confident():
+    state = _seeded_state(
+        pending_tool_call={
+            "id": "call_1",
+            "name": "resolve_indicators_in_question",
+            "arguments": {"question": "CO2 emissions"},
+        }
+    )
+    content = {
+        "mentions": [
+            {
+                "confident": True,
+                "low_confidence": False,
+                "candidates": [{"code": "EN.GHG.CO2.MT.CE.AR5", "name": "CO2", "method": "exact"}],
+            }
+        ]
+    }
+
+    async def _fake_tool(arguments, tool_state):
+        from src.agents.tools_registry import ToolResult
+
+        return ToolResult(content=content, state_updates={})
+
+    with patch.dict(
+        "src.agents.tools_registry.TOOL_DISPATCH", {"resolve_indicators_in_question": _fake_tool}
+    ):
+        result = await orchestrator.execute_tool(state)
+
+    assert result["pending_tool_call"] is None
+    assert result["messages"][-1]["role"] == "tool"
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_does_not_force_clarify_for_unrelated_tools():
+    """Only the two resolve_* tools are gated — fetch_*/run_analysis/etc.
+    never trigger this, regardless of their own content shape."""
+    state = _seeded_state(
+        pending_tool_call={"id": "call_1", "name": "list_regions", "arguments": {}}
+    )
+    fake_regions = []
+
+    with patch("src.agents.tools_registry.regions.available_regions", return_value=fake_regions):
+        result = await orchestrator.execute_tool(state)
+
+    assert result["pending_tool_call"] is None
+
+
 # --- routing -------------------------------------------------------
 
 
@@ -301,6 +443,18 @@ def test_route_after_agent_step_ask_user_to_clarify():
 
 def test_route_after_agent_step_verify_when_no_pending():
     assert orchestrator.route_after_agent_step(_base_state(pending_tool_call=None)) == "verify"
+
+
+def test_route_after_execute_tool_goes_to_agent_step_by_default():
+    assert (
+        orchestrator.route_after_execute_tool(_base_state(pending_tool_call=None)) == "agent_step"
+    )
+
+
+def test_route_after_execute_tool_goes_to_clarify_when_forced():
+    pending = {"id": "1-forced-clarify", "name": "ask_user_to_clarify", "arguments": {}}
+    state = _base_state(pending_tool_call=pending)
+    assert orchestrator.route_after_execute_tool(state) == "ask_user_to_clarify"
 
 
 # --- ask_user_to_clarify -------------------------------------------------------

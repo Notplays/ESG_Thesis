@@ -63,7 +63,11 @@ def build_graph(checkpointer):
                 "verify": "verify",
             },
         )
-        .add_edge("execute_tool", "agent_step")
+        .add_conditional_edges(
+            "execute_tool",
+            orchestrator.route_after_execute_tool,
+            {"ask_user_to_clarify": "ask_user_to_clarify", "agent_step": "agent_step"},
+        )
         .add_edge("ask_user_to_clarify", "agent_step")
         .add_edge("verify", "report")
         .add_edge("report", END)

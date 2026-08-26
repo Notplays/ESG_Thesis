@@ -7,15 +7,27 @@ re-executes the ENTIRE node body it was called in, so `ask_user_to_clarify`
 
     agent_step ──(submit_final_answer / no tool_call)──▶ verify (verifier.py)
         │
-        ├──(ask_user_to_clarify)──▶ ask_user_to_clarify ──▶ agent_step
-        │
-        └──(any other tool)──▶ execute_tool ──▶ agent_step
+        ├──(ask_user_to_clarify)───────────────────────▶ ask_user_to_clarify ──▶ agent_step
+        │                                                        ▲
+        └──(any other tool)──▶ execute_tool ──(low confidence)───┘
+                                    │
+                                    └──(else)──▶ agent_step
 
 `agent_step` never executes a tool itself — it only decides which one to
 call and stores that in `state["pending_tool_call"]`; `route_after_agent_step`
 (used by graph.py) reads that field to pick the edge. Separating "decide"
 from "execute" is what makes it safe to re-run `agent_step` alone on every
 loop iteration without repeating network side effects.
+
+`execute_tool` -> `ask_user_to_clarify` is the one edge the model doesn't
+get a vote on: when resolve_indicators_in_question/resolve_countries_in_
+question comes back with any `confident=False` mention, execute_tool
+synthesizes the ask_user_to_clarify call itself (see
+`_forced_clarification_call`) instead of asking the model whether to —
+fetch_indicator_data's anti-hallucination gate only checks that a code was
+returned by a real resolve_* call, not that it was resolved confidently,
+so leaving this to the prompt would let the model press on with a weak
+top candidate.
 """
 
 import json
@@ -40,6 +52,7 @@ from src.api.db import get_session_factory
 from src.models.db import AuditLog
 from src.models.state import ESGQueryState
 from src.tools import llm_agent, prompts
+from src.tools.llm_agent import ToolCallRequest
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +79,46 @@ _DECLINED_CLARIFICATION_CONTENT = {
         "submit_final_answer that this cannot be resolved."
     ),
 }
+
+# Resolution tools whose "confident" flag is enforced deterministically,
+# never left to the model's judgment: fetch_indicator_data's anti-
+# hallucination gate only checks that a code was RETURNED by a real
+# resolve_*_in_question call this conversation, not that it was resolved
+# WITH confidence — resolved_indicator_codes accumulates every candidate,
+# confident or not (tools_registry.py). Without this, a model could see
+# confident=False and still choose to press on with the weak top
+# candidate. Mirrors the project's existing stance on numeric grounding
+# (verifier.py never trusts the model's own citation either) — "only
+# start working once certain about all the data", per the user.
+_CLARIFICATION_TYPE_BY_TOOL = {
+    "resolve_indicators_in_question": "indicator_ambiguous",
+    "resolve_countries_in_question": "country_ambiguous",
+}
+
+
+def _first_unconfident_mention(content: dict) -> dict | None:
+    for mention in content.get("mentions", []):
+        if not mention.get("confident", True):
+            return mention
+    return None
+
+
+def _forced_clarification_call(
+    tool_name: str, original_call_id: str, mention: dict
+) -> ToolCallRequest:
+    """Builds the ask_user_to_clarify call straight from the resolve_*
+    tool's own candidates (code/name) — never from model-authored text,
+    so the options are exact and language-agnostic (labels are the
+    catalog's canonical indicator/country names, not a paraphrase)."""
+    options = [{"value": c["code"], "label": c["name"]} for c in mention["candidates"]]
+    return ToolCallRequest(
+        id=f"{original_call_id}-forced-clarify",
+        name="ask_user_to_clarify",
+        arguments={
+            "clarification_type": _CLARIFICATION_TYPE_BY_TOOL[tool_name],
+            "options": options,
+        },
+    )
 
 
 async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:
@@ -258,13 +311,33 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         signatures = {**signatures, signature: pending["id"]}
 
     messages = [*state["messages"], llm_agent.tool_result_message(pending["id"], content)]
+    pending_tool_call = None
+
+    if pending["name"] in _CLARIFICATION_TYPE_BY_TOOL:
+        mention = _first_unconfident_mention(content)
+        if mention is not None:
+            # Forced, not offered: the model never gets a turn to decide
+            # whether to ask here — the assistant tool_call is synthesized
+            # so the message history stays valid for the next LLM call
+            # (a "tool" message must always answer a preceding "assistant"
+            # tool_calls entry), exactly as if the model had chosen this
+            # itself. See _CLARIFICATION_TYPE_BY_TOOL for why this isn't
+            # left to the prompt.
+            forced_call = _forced_clarification_call(pending["name"], pending["id"], mention)
+            messages = [*messages, llm_agent.assistant_tool_call_message(forced_call)]
+            pending_tool_call = {
+                "id": forced_call.id,
+                "name": forced_call.name,
+                "arguments": forced_call.arguments,
+            }
+
     return {
         **state,
         **updates,
         "messages": messages,
         "tool_call_results": {**state["tool_call_results"], pending["id"]: content},
         "tool_call_signatures": signatures,
-        "pending_tool_call": None,
+        "pending_tool_call": pending_tool_call,
     }
 
 
@@ -315,3 +388,14 @@ def route_after_agent_step(state: ESGQueryState) -> str:
     if pending["name"] == "ask_user_to_clarify":
         return "ask_user_to_clarify"
     return "execute_tool"
+
+
+def route_after_execute_tool(state: ESGQueryState) -> str:
+    # pending_tool_call is None in the normal case (execute_tool always
+    # clears it) — non-None here means execute_tool just forced a
+    # clarification (see _forced_clarification_call), which skips
+    # agent_step entirely: the model never gets a turn to decide whether
+    # to ask, low confidence goes straight to the user.
+    if state["pending_tool_call"] is not None:
+        return "ask_user_to_clarify"
+    return "agent_step"
