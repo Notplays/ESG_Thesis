@@ -1,0 +1,89 @@
+{
+  "_comment": "ADR 58 — labeled questions for scripts/eval_multilingual_resolution.py. 12 indicators x 5 languages (pt/en/es/fr/it) + negative cases (concepts absent from the 80-indicator catalog, and misspelled variants of real questions). expected_indicator_code is null for cases where no match should be trusted. Indicator codes verified against the live indicator_catalog (80 rows) before writing, not invented.",
+  "cases": [
+    {"id": "electricity_pt", "language": "pt", "question": "Qual é o acesso à eletricidade em Portugal?", "expected_indicator_code": "EG.ELC.ACCS.ZS"},
+    {"id": "electricity_en", "language": "en", "question": "What is the access to electricity in Portugal?", "expected_indicator_code": "EG.ELC.ACCS.ZS"},
+    {"id": "electricity_es", "language": "es", "question": "¿Cuál es el acceso a la electricidad en Portugal?", "expected_indicator_code": "EG.ELC.ACCS.ZS"},
+    {"id": "electricity_fr", "language": "fr", "question": "Quel est l'accès à l'électricité au Portugal ?", "expected_indicator_code": "EG.ELC.ACCS.ZS"},
+    {"id": "electricity_it", "language": "it", "question": "Qual è l'accesso all'elettricità in Portogallo?", "expected_indicator_code": "EG.ELC.ACCS.ZS"},
+
+    {"id": "co2_pt", "language": "pt", "question": "Quais são as emissões de dióxido de carbono de Portugal?", "expected_indicator_code": "EN.GHG.CO2.MT.CE.AR5"},
+    {"id": "co2_en", "language": "en", "question": "What are the carbon dioxide emissions of Portugal?", "expected_indicator_code": "EN.GHG.CO2.MT.CE.AR5"},
+    {"id": "co2_es", "language": "es", "question": "¿Cuáles son las emisiones de dióxido de carbono de Portugal?", "expected_indicator_code": "EN.GHG.CO2.MT.CE.AR5"},
+    {"id": "co2_fr", "language": "fr", "question": "Quelles sont les émissions de dioxyde de carbone du Portugal ?", "expected_indicator_code": "EN.GHG.CO2.MT.CE.AR5"},
+    {"id": "co2_it", "language": "it", "question": "Quali sono le emissioni di anidride carbonica del Portogallo?", "expected_indicator_code": "EN.GHG.CO2.MT.CE.AR5"},
+
+    {"id": "forest_pt", "language": "pt", "question": "Qual é a área florestal de Portugal?", "expected_indicator_code": "AG.LND.FRST.ZS"},
+    {"id": "forest_en", "language": "en", "question": "What is the forest area of Portugal?", "expected_indicator_code": "AG.LND.FRST.ZS"},
+    {"id": "forest_es", "language": "es", "question": "¿Cuál es el área forestal de Portugal?", "expected_indicator_code": "AG.LND.FRST.ZS"},
+    {"id": "forest_fr", "language": "fr", "question": "Quelle est la superficie forestière du Portugal ?", "expected_indicator_code": "AG.LND.FRST.ZS"},
+    {"id": "forest_it", "language": "it", "question": "Qual è l'area forestale del Portogallo?", "expected_indicator_code": "AG.LND.FRST.ZS"},
+
+    {"id": "child_mortality_pt", "language": "pt", "question": "Qual é a taxa de mortalidade infantil em Portugal?", "expected_indicator_code": "SH.DYN.MORT"},
+    {"id": "child_mortality_en", "language": "en", "question": "What is the child mortality rate in Portugal?", "expected_indicator_code": "SH.DYN.MORT"},
+    {"id": "child_mortality_es", "language": "es", "question": "¿Cuál es la tasa de mortalidad infantil en Portugal?", "expected_indicator_code": "SH.DYN.MORT"},
+    {"id": "child_mortality_fr", "language": "fr", "question": "Quel est le taux de mortalité infantile au Portugal ?", "expected_indicator_code": "SH.DYN.MORT"},
+    {"id": "child_mortality_it", "language": "it", "question": "Qual è il tasso di mortalità infantile in Portogallo?", "expected_indicator_code": "SH.DYN.MORT"},
+
+    {"id": "gini_pt", "language": "pt", "question": "Qual é o índice de Gini de Portugal?", "expected_indicator_code": "SI.POV.GINI"},
+    {"id": "gini_en", "language": "en", "question": "What is the Gini index of Portugal?", "expected_indicator_code": "SI.POV.GINI"},
+    {"id": "gini_es", "language": "es", "question": "¿Cuál es el índice de Gini de Portugal?", "expected_indicator_code": "SI.POV.GINI"},
+    {"id": "gini_fr", "language": "fr", "question": "Quel est l'indice de Gini du Portugal ?", "expected_indicator_code": "SI.POV.GINI"},
+    {"id": "gini_it", "language": "it", "question": "Qual è l'indice di Gini del Portogallo?", "expected_indicator_code": "SI.POV.GINI"},
+
+    {"id": "unemployment_pt", "language": "pt", "question": "Qual é a taxa de desemprego em Portugal?", "expected_indicator_code": "SL.UEM.TOTL.ZS"},
+    {"id": "unemployment_en", "language": "en", "question": "What is the unemployment rate in Portugal?", "expected_indicator_code": "SL.UEM.TOTL.ZS"},
+    {"id": "unemployment_es", "language": "es", "question": "¿Cuál es la tasa de desempleo en Portugal?", "expected_indicator_code": "SL.UEM.TOTL.ZS"},
+    {"id": "unemployment_fr", "language": "fr", "question": "Quel est le taux de chômage au Portugal ?", "expected_indicator_code": "SL.UEM.TOTL.ZS"},
+    {"id": "unemployment_it", "language": "it", "question": "Qual è il tasso di disoccupazione in Portogallo?", "expected_indicator_code": "SL.UEM.TOTL.ZS"},
+
+    {"id": "literacy_pt", "language": "pt", "question": "Qual é a taxa de alfabetização de adultos em Portugal?", "expected_indicator_code": "SE.ADT.LITR.ZS"},
+    {"id": "literacy_en", "language": "en", "question": "What is the adult literacy rate in Portugal?", "expected_indicator_code": "SE.ADT.LITR.ZS"},
+    {"id": "literacy_es", "language": "es", "question": "¿Cuál es la tasa de alfabetización de adultos en Portugal?", "expected_indicator_code": "SE.ADT.LITR.ZS"},
+    {"id": "literacy_fr", "language": "fr", "question": "Quel est le taux d'alphabétisation des adultes au Portugal ?", "expected_indicator_code": "SE.ADT.LITR.ZS"},
+    {"id": "literacy_it", "language": "it", "question": "Qual è il tasso di alfabetizzazione degli adulti in Portogallo?", "expected_indicator_code": "SE.ADT.LITR.ZS"},
+
+    {"id": "life_expectancy_pt", "language": "pt", "question": "Qual é a esperança de vida em Portugal?", "expected_indicator_code": "SP.DYN.LE00.IN"},
+    {"id": "life_expectancy_en", "language": "en", "question": "What is the life expectancy in Portugal?", "expected_indicator_code": "SP.DYN.LE00.IN"},
+    {"id": "life_expectancy_es", "language": "es", "question": "¿Cuál es la esperanza de vida en Portugal?", "expected_indicator_code": "SP.DYN.LE00.IN"},
+    {"id": "life_expectancy_fr", "language": "fr", "question": "Quelle est l'espérance de vie au Portugal ?", "expected_indicator_code": "SP.DYN.LE00.IN"},
+    {"id": "life_expectancy_it", "language": "it", "question": "Qual è l'aspettativa di vita in Portogallo?", "expected_indicator_code": "SP.DYN.LE00.IN"},
+
+    {"id": "internet_pt", "language": "pt", "question": "Qual é a percentagem de pessoas que usam a Internet em Portugal?", "expected_indicator_code": "IT.NET.USER.ZS"},
+    {"id": "internet_en", "language": "en", "question": "What percentage of people use the Internet in Portugal?", "expected_indicator_code": "IT.NET.USER.ZS"},
+    {"id": "internet_es", "language": "es", "question": "¿Qué porcentaje de personas usa Internet en Portugal?", "expected_indicator_code": "IT.NET.USER.ZS"},
+    {"id": "internet_fr", "language": "fr", "question": "Quel pourcentage de personnes utilise Internet au Portugal ?", "expected_indicator_code": "IT.NET.USER.ZS"},
+    {"id": "internet_it", "language": "it", "question": "Qual è la percentuale di persone che usano Internet in Portogallo?", "expected_indicator_code": "IT.NET.USER.ZS"},
+
+    {"id": "women_parliament_pt", "language": "pt", "question": "Qual é a percentagem de mulheres no parlamento de Portugal?", "expected_indicator_code": "SG.GEN.PARL.ZS"},
+    {"id": "women_parliament_en", "language": "en", "question": "What is the percentage of women in parliament in Portugal?", "expected_indicator_code": "SG.GEN.PARL.ZS"},
+    {"id": "women_parliament_es", "language": "es", "question": "¿Cuál es el porcentaje de mujeres en el parlamento de Portugal?", "expected_indicator_code": "SG.GEN.PARL.ZS"},
+    {"id": "women_parliament_fr", "language": "fr", "question": "Quel est le pourcentage de femmes au parlement du Portugal ?", "expected_indicator_code": "SG.GEN.PARL.ZS"},
+    {"id": "women_parliament_it", "language": "it", "question": "Qual è la percentuale di donne in parlamento in Portogallo?", "expected_indicator_code": "SG.GEN.PARL.ZS"},
+
+    {"id": "renewable_energy_pt", "language": "pt", "question": "Qual é o consumo de energia renovável em Portugal?", "expected_indicator_code": "EG.FEC.RNEW.ZS"},
+    {"id": "renewable_energy_en", "language": "en", "question": "What is the renewable energy consumption in Portugal?", "expected_indicator_code": "EG.FEC.RNEW.ZS"},
+    {"id": "renewable_energy_es", "language": "es", "question": "¿Cuál es el consumo de energía renovable en Portugal?", "expected_indicator_code": "EG.FEC.RNEW.ZS"},
+    {"id": "renewable_energy_fr", "language": "fr", "question": "Quelle est la consommation d'énergie renouvelable au Portugal ?", "expected_indicator_code": "EG.FEC.RNEW.ZS"},
+    {"id": "renewable_energy_it", "language": "it", "question": "Qual è il consumo di energia rinnovabile in Portogallo?", "expected_indicator_code": "EG.FEC.RNEW.ZS"},
+
+    {"id": "drinking_water_pt", "language": "pt", "question": "Que percentagem da população tem acesso a água potável segura em Portugal?", "expected_indicator_code": "SH.H2O.SMDW.ZS"},
+    {"id": "drinking_water_en", "language": "en", "question": "What percentage of the population has access to safely managed drinking water in Portugal?", "expected_indicator_code": "SH.H2O.SMDW.ZS"},
+    {"id": "drinking_water_es", "language": "es", "question": "¿Qué porcentaje de la población tiene acceso a agua potable segura en Portugal?", "expected_indicator_code": "SH.H2O.SMDW.ZS"},
+    {"id": "drinking_water_fr", "language": "fr", "question": "Quel pourcentage de la population a accès à une eau potable gérée en toute sécurité au Portugal ?", "expected_indicator_code": "SH.H2O.SMDW.ZS"},
+    {"id": "drinking_water_it", "language": "it", "question": "Quale percentuale della popolazione ha accesso ad acqua potabile gestita in modo sicuro in Portogallo?", "expected_indicator_code": "SH.H2O.SMDW.ZS"},
+
+    {"id": "negative_gdp_per_capita_pt", "language": "pt", "question": "Qual é o PIB per capita de Portugal?", "expected_indicator_code": null, "note": "GDP is not in this 80-indicator catalog"},
+    {"id": "negative_weather_en", "language": "en", "question": "What is the weather like in Portugal?", "expected_indicator_code": null},
+    {"id": "negative_total_population_es", "language": "es", "question": "¿Cuál es la población total de España?", "expected_indicator_code": null, "note": "total population is not in this 80-indicator catalog"},
+    {"id": "negative_capital_fr", "language": "fr", "question": "Quelle est la capitale de la France ?", "expected_indicator_code": null},
+    {"id": "negative_unrelated_it", "language": "it", "question": "Qual è la ricetta della pizza margherita?", "expected_indicator_code": null},
+
+    {"id": "typo_unemployment_pt", "language": "pt", "question": "Qaul é a taxa de desemprgo em Portugla?", "expected_indicator_code": "SL.UEM.TOTL.ZS", "note": "misspelled: robustness check, not a negative case"},
+    {"id": "typo_unemployment_en", "language": "en", "question": "Wat is the unemploymnt rate in Portugl?", "expected_indicator_code": "SL.UEM.TOTL.ZS"},
+    {"id": "typo_unemployment_es", "language": "es", "question": "¿Cuál es la tasa de desmpleo en Portgal?", "expected_indicator_code": "SL.UEM.TOTL.ZS"},
+
+    {"id": "gibberish_1", "language": null, "question": "asdkj qpwoe xkcjv zpqmw", "expected_indicator_code": null},
+    {"id": "gibberish_2", "language": null, "question": "1234567890 !!!???...", "expected_indicator_code": null}
+  ]
+}

@@ -4324,15 +4324,52 @@ língua, não a taxa de acerto isolada.
    deteção, pelo que uma comparação multi-país numa língua não-PT/EN é
    tratada como uma única menção implícita, não separada. Não testado,
    não medido como seguro corrigir agora.
-3. **Harness de avaliação (por implementar):** conjunto de perguntas
-   rotuladas cobrindo PT/EN/ES/FR/IT, medindo fuzzy E semântico lado a
-   lado por pergunta (score, indicador escolhido, correto/falso
-   positivo/falso negativo) — decide, com dados, se/quando reintroduzir
-   fuzzy por língua e com que limiar.
+3. **Harness de avaliação (implementado, primeira corrida feita):**
+   `scripts/eval_multilingual_resolution.py` + `scripts/multilingual_
+   resolution_eval.json` (70 perguntas: 12 indicadores × 5 línguas +
+   negativos/gibberish/erros ortográficos, códigos verificados contra o
+   catálogo real de 80 antes de escrever). Replica a lógica de produção
+   exata (`is_confident()`, top_k=3, `SCORE_THRESHOLD`/`MARGIN_THRESHOLD`
+   para fuzzy, `SEMANTIC_SCORE_THRESHOLD` para semântico) em vez de
+   comparar só o top-1 bruto — uma primeira versão com top_k=1 dava
+   números enganadores (perdia o sinal de margem).
+
+   **Resultado da primeira corrida** (smoke test, ~13-14 perguntas por
+   língua — sinal direcional, não decisão estatística):
+
+   | Língua | fuzzy confiante | fuzzy correto (dado confiante) | semântico confiante | semântico correto (dado confiante) |
+   |---|---|---|---|---|
+   | en | 7% | 100% | 57% | 100% |
+   | es | 0% | — | 36% | 100% |
+   | pt | 0% | — | 36% | 100% |
+   | fr | 0% | — | 23% | 100% |
+   | it | 0% | — | 15% | 100% |
+
+   Zero falsos positivos observados (fuzzy ou semântico) em qualquer
+   língua, incluindo os 7 casos negativos/gibberish — todos corretamente
+   não-confiantes nas duas camadas.
+
+   **Achado inesperado, mais importante do que a pergunta original deste
+   ADR:** fuzzy quase nunca fica confiante nem em PT/EN quando a
+   pergunta é uma FRASE completa em linguagem natural ("Qual é a taxa de
+   desemprego em Portugal?") em vez de curta tipo nome-de-indicador —
+   `_has_substring_match` exige TODAS as palavras significativas do nome
+   do candidato na pergunta, raro numa frase completa, e o
+   `partial_ratio` fica tipicamente entre 0.45-0.7, abaixo do limiar
+   0.85. Ou seja: a restrição "fuzzy só PT/EN" continua correta como
+   precaução, mas tem pouco efeito prático NESTE estilo de pergunta — o
+   semântico já carregava a maior parte do peso em PT/EN mesmo antes
+   desta mudança, e o ganho de restringir fuzzy só se materializa nos
+   casos (mais raros do que a intuição inicial sugeria) em que ele
+   consegue mesmo agarrar-se com confiança, tipicamente correspondência
+   exata de substring com um nome curto. Corrigido/registado, não
+   corrigido no código — a decisão de restringir fuzzy mantém-se, só a
+   sua justificação passa a assentar em dados, não em intuição.
 
 **Ficheiros:** `src/tools/resolution.py` (`_load_countries`,
 `_LOCALES_FOR_COUNTRY_NAMES`), `src/agents/tools_registry.py`
-(`_indicator_mentions`, `_FUZZY_LOCALES`). Testado em
+(`_indicator_mentions`, `_FUZZY_LOCALES`), `scripts/eval_multilingual_
+resolution.py`, `scripts/multilingual_resolution_eval.json`. Testado em
 `tests/unit/test_resolution.py`, `tests/unit/test_tools_registry.py`.
 
 **Secções da proposta afetadas:** nenhuma — extensão da cascata híbrida
