@@ -203,11 +203,15 @@ def _missing_topic_word(query_lower: str, variants: list[str]) -> bool:
     return any(w not in variant_words for w in query_topic_words)
 
 
-def _best_variant_score(query: str, query_lower: str, variants: list[str]) -> float:
-    if any(_has_substring_match(query_lower, variant) for variant in variants):
+def _best_variant_score(
+    query: str, query_lower: str, variants: list[str], *, use_significant_word_logic: bool
+) -> float:
+    if use_significant_word_logic and any(
+        _has_substring_match(query_lower, variant) for variant in variants
+    ):
         return 1.0
     score = max(fuzz.partial_ratio(query, variant) / 100.0 for variant in variants)
-    if _missing_topic_word(query_lower, variants):
+    if use_significant_word_logic and _missing_topic_word(query_lower, variants):
         return min(score, _MISSING_TOPIC_WORD_SCORE_CAP)
     return score
 
@@ -218,7 +222,16 @@ def _rank(
     *,
     exact_aliases: dict[str, tuple[str, str]],
     top_k: int,
+    use_significant_word_logic: bool = True,
 ) -> list[ScoredMatch]:
+    """`use_significant_word_logic=False` (countries, ADR 61 attempt 2)
+    drops the substring-match/topic-word machinery — script-dependent,
+    lexically PT/EN (see module docstring for the full reasoning) — and
+    relies instead on a much wider confidence margin at the caller
+    (tools_registry.py: COUNTRY_MARGIN_THRESHOLD=0.3, not the default 0.10)
+    to catch near-ties like COD/COG that the removed machinery used to
+    catch by accident (see ADR 61 for the Babel-variant asymmetry that
+    caused the first attempt to regress)."""
     normalized_query = query.strip().upper()
 
     hit = exact_aliases.get(normalized_query)
@@ -231,7 +244,9 @@ def _rank(
         ScoredMatch(
             code=code,
             name=variants[0],
-            score=_best_variant_score(query, query_lower, variants),
+            score=_best_variant_score(
+                query, query_lower, variants, use_significant_word_logic=use_significant_word_logic
+            ),
             method="fuzzy",
         )
         for code, variants in variants_by_code.items()
@@ -276,9 +291,16 @@ async def resolve_indicator(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
 
 
 def resolve_country(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
-    """Resolves ONE country mention — see resolve_indicator's docstring."""
+    """Resolves ONE country mention — see resolve_indicator's docstring.
+    See _rank's docstring for use_significant_word_logic=False."""
     exact_aliases, variants_by_code = _load_countries()
-    return _rank(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)
+    return _rank(
+        query,
+        variants_by_code,
+        exact_aliases=exact_aliases,
+        top_k=top_k,
+        use_significant_word_logic=False,
+    )
 
 
 def _short_description(row: IndicatorCatalog) -> str | None:

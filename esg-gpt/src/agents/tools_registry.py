@@ -61,6 +61,15 @@ SEMANTIC_SCORE_THRESHOLD = 0.5  # provisional; needs calibration against a label
 # Below this, a semantic match is still offered but flagged low_confidence
 # rather than rejected outright.
 SEMANTIC_FLOOR_THRESHOLD = 0.55
+# Wider than the default MARGIN_THRESHOLD (0.10) — compensates for country
+# resolution dropping the substring/topic-word protection (ADR 61 attempt
+# 2): that protection used to catch near-ties like COD/COG by accident
+# (both got boosted to 1.0), so without it a plain 0.10 margin isn't enough
+# headroom against coincidental scoring asymmetries in the Babel-sourced
+# name variants (ADR 58). Provisional, same status as every other
+# threshold in this project — chosen to clear the specific regression
+# found live, not calibrated against a labeled dataset.
+COUNTRY_MARGIN_THRESHOLD = 0.3
 LOW_COVERAGE_THRESHOLD = 0.5
 # Caps concurrent per-indicator fetches so a full catalog survey doesn't
 # exhaust the Redis/Postgres connection pool.
@@ -185,7 +194,9 @@ async def resolve_countries_in_question(arguments: dict, state: ESGQueryState) -
         matches = resolution.resolve_country(phrase, top_k=TOP_K)
         mention_results.append(
             {
-                "confident": resolution.is_confident(matches),
+                "confident": resolution.is_confident(
+                    matches, margin_threshold=COUNTRY_MARGIN_THRESHOLD
+                ),
                 "candidates": [
                     {"code": m.code, "name": m.name, "method": m.method} for m in matches
                 ],

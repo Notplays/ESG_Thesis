@@ -4556,7 +4556,7 @@ confiança, já imposta deterministicamente pelo ADR 59). Testado em
 segmentação multi-entidade deixa de ser parte da cascata determinística,
 passa a ser responsabilidade do agente.
 
-## ADR 61 — Correção gramatical de países no prompt (implementado); remoção da proteção por palavra significativa tentada e revertida (rejeitado, com evidência)
+## ADR 61 — Correção gramatical de países no prompt; proteção por palavra significativa removida para países, compensada por margem mais larga (implementado, após uma tentativa revertida)
 **Data:** 2026-08-28
 **Contexto:** discussão sobre se a proteção por palavra significativa
 (`_significant_words`/`_has_substring_match`/`_missing_topic_word`,
@@ -4603,16 +4603,45 @@ variantes Babel), dava 1.0 a ambos por igual — estava, sem se saber,
 a compensar esta assimetria ao mesmo tempo que protegia contra o Togo.
 Removida, a assimetria fica exposta.
 
-**Decisão:** reverter a parte 2 por completo — `_rank`/
-`_best_variant_score` voltam à assinatura original, sem parâmetro.
-Fica registado como o que PARECIA seguro por um teste isolado
-(nome nu vs. frase completa) não é o mesmo que seguro em geral —
-a suite de regressão existente é que confirmou isto, não o raciocínio
-nem um teste novo construído para a ocasião. Não avançar sem a suite
-completa a passar, mesmo quando a lógica do porquê parece sólida.
+**Primeira decisão:** reverter a parte 2 por completo. Fica registado
+como o que PARECIA seguro por um teste isolado (nome nu vs. frase
+completa) não é o mesmo que seguro em geral — a suite de regressão
+existente é que confirmou isto, não o raciocínio nem um teste novo
+construído para a ocasião.
 
-**Ficheiros:** `src/agents/prompts/orchestrator_system_v1.3.0.md`
-(implementado). `src/tools/resolution.py` (tentativa revertida — sem
-alteração líquida face ao ADR 60).
+**Parte 2, segunda tentativa — implementada.** Em vez de reintroduzir a
+proteção por palavra significativa, compensou-se a assimetria com uma
+margem de confiança mais larga, só para países: `resolution._rank`/
+`_best_variant_score` voltam a ganhar `use_significant_word_logic`
+(`False` para países, `True` para indicadores, valor por omissão), e
+`tools_registry.resolve_countries_in_question` passa a chamar
+`is_confident(matches, margin_threshold=COUNTRY_MARGIN_THRESHOLD)` com
+`COUNTRY_MARGIN_THRESHOLD = 0.3` (vs. o `MARGIN_THRESHOLD=0.10` por
+omissão do módulo) em vez de confiar na margem por omissão. Testado com
+o cenário exato da regressão (COG=1.0, COD=0.8, margem 0.2): à margem
+por omissão continua (corretamente) "confiante" — 0.2 ≥ 0.10 — mas à
+margem de país (0.3) já não — 0.2 < 0.3 — devolvendo `confident=False`
+como devia. Confirmado contra os dados reais de produção (não só a
+fixture de teste): "Congo" continua a dar COD/COG empatados a 1.0
+(ambiguidade genuína, sempre não-confiante independentemente da
+margem); Portugal/Brasil/Alemanha resolvem via alias exato, sem
+alteração.
+
+**Nota**: a proteção por palavra significativa nunca esteve a proteger
+contra falsos positivos isolados — estava, sem se saber, a mascarar uma
+assimetria de dados. A margem larga é uma rede de segurança mais
+genérica (não depende de que palavras existem em que língua), à custa
+de perguntar ao utilizador com mais frequência em casos limítrofes —
+troca deliberada, pedida explicitamente ("prefiro que perguntes mais
+vezes ao user").
+
+**Ficheiros:** `src/agents/prompts/orchestrator_system_v1.3.0.md`,
+`src/tools/resolution.py` (`_rank`, `_best_variant_score`,
+`resolve_country`), `src/agents/tools_registry.py`
+(`COUNTRY_MARGIN_THRESHOLD`, `resolve_countries_in_question`). Testado
+em `tests/unit/test_resolution.py` (cenário da regressão com a margem
+de país explícita + um teste que documenta por que a margem por omissão
+não chega), `tests/unit/test_tools_registry.py` (o mesmo cenário ao
+nível da ferramenta, onde a margem real é aplicada).
 
 **Secções da proposta afetadas:** nenhuma.

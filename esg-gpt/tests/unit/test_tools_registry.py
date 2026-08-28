@@ -218,6 +218,25 @@ async def test_resolve_countries_genuine_ambiguity_is_not_confident():
     assert {c["code"] for c in result.content["mentions"][0]["candidates"]} == {"COD", "COG"}
 
 
+@pytest.mark.asyncio
+async def test_resolve_countries_uses_wider_margin_than_the_module_default():
+    """ADR 61 attempt 2: a live-found asymmetry in the Babel-sourced name
+    variants gives COG (which has a bare "Congo" variant from Spanish
+    CLDR) a real edge over COD (which doesn't) — a 0.2 margin that the
+    module's default MARGIN_THRESHOLD (0.10) would wrongly call
+    confident. COUNTRY_MARGIN_THRESHOLD (0.3) is what actually catches
+    this, not resolution.py's own default."""
+    cog = ScoredMatch(code="COG", name="Congo, Rep.", score=1.0, method="fuzzy")
+    cod = ScoredMatch(code="COD", name="Congo, Dem. Rep.", score=0.8, method="fuzzy")
+
+    with patch("src.tools.resolution.resolve_country", return_value=[cog, cod]):
+        result = await tools_registry.resolve_countries_in_question(
+            {"mentions": ["Qual é o valor para o Congo?"]}, _base_state()
+        )
+
+    assert result.content["mentions"][0]["confident"] is False
+
+
 # --- fetch_indicator_data anti-hallucination gate -------------------------
 
 

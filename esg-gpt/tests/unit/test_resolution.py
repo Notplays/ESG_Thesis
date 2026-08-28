@@ -295,12 +295,14 @@ def test_resolve_country_genuine_ambiguity_not_confident(tmp_path, monkeypatch, 
 
 
 def test_resolve_country_ambiguity_survives_full_sentence(tmp_path, monkeypatch, _fake_countries):
-    """Regressão: verificado ao vivo que partial_ratio sozinho, contra uma
-    frase completa (não só "Congo" isolado), deixava "Togo" (nome curto)
-    pontuar mais alto (0.75) que "Congo, Rep." (0.588) por coincidência de
-    alinhamento de caracteres — e "Congo, Dem. Rep." nem aparecia no
-    top-3. A camada de substring (palavras >=4 letras como fronteira de
-    palavra) corrige isto: ambas as variantes de Congo ficam a 1.0."""
+    """Regressão (ADR 61 attempt 2): sem a proteção por substring (removida
+    para países), "Congo, Rep." (COG) pontua 1.0 contra esta frase e
+    "Congo, Dem. Rep." (COD) só 0.8 — COG herdou do Babel/CLDR espanhol
+    uma variante "Congo" (com C) que COD não tem (só "Kongo", com K).
+    Margem 0.2, insuficiente para a margem por omissão (0.10) mas
+    corretamente insuficiente para a margem real usada em produção para
+    países (tools_registry.COUNTRY_MARGIN_THRESHOLD=0.3) — ver o teste
+    seguinte para o porquê de 0.10 já não bastar sozinho."""
     countries = dict(_fake_countries)
     countries["TGO"] = {"name": "Togo", "iso2": "TG", "name_pt": "Togo"}
     _patch_countries_file(tmp_path, countries, monkeypatch)
@@ -308,7 +310,23 @@ def test_resolve_country_ambiguity_survives_full_sentence(tmp_path, monkeypatch,
     matches = resolve_country("Qual é o valor para o Congo?")
 
     assert {m.code for m in matches[:2]} == {"COD", "COG"}
-    assert is_confident(matches) is False
+    assert is_confident(matches, margin_threshold=0.3) is False
+
+
+def test_resolve_country_ambiguity_needs_wider_margin_than_default(
+    tmp_path, monkeypatch, _fake_countries
+):
+    """Documenta explicitamente porque tools_registry.py usa uma margem
+    mais larga (0.3) para países em vez do default do módulo (0.10): à
+    margem por omissão, este cenário conta (incorretamente) como
+    confiante."""
+    countries = dict(_fake_countries)
+    countries["TGO"] = {"name": "Togo", "iso2": "TG", "name_pt": "Togo"}
+    _patch_countries_file(tmp_path, countries, monkeypatch)
+
+    matches = resolve_country("Qual é o valor para o Congo?")
+
+    assert is_confident(matches) is True  # margem por omissão: errado, não devia ser confiante
 
 
 def test_resolve_country_unique_substring_in_full_sentence_is_confident(
