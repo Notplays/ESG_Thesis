@@ -62,11 +62,9 @@ async def test_resolve_indicators_records_candidate_codes_and_confidence():
         code="EN.ATM.CO2E.PC", name="CO2 emissions per capita", score=1.0, method="exact"
     )
 
-    with patch(
-        "src.tools.resolution.resolve_indicator_mentions", AsyncMock(return_value=[[match]])
-    ):
+    with patch("src.tools.resolution.resolve_indicator", AsyncMock(return_value=[match])):
         result = await tools_registry.resolve_indicators_in_question(
-            {"question": "CO2 emissions per capita"}, _base_state()
+            {"mentions": ["CO2 emissions per capita"]}, _base_state()
         )
 
     assert result.content["mentions"][0]["confident"] is True
@@ -75,15 +73,36 @@ async def test_resolve_indicators_records_candidate_codes_and_confidence():
 
 
 @pytest.mark.asyncio
+async def test_resolve_indicators_resolves_each_mention_in_the_list_independently():
+    """ADR: multi-entity splitting moved from resolution.py's own word-
+    overlap clustering to the agent itself — it now passes one phrase per
+    entity in `mentions`, each resolved independently, one tool call for
+    all of them (not a round trip per entity)."""
+    co2 = ScoredMatch(
+        code="EN.ATM.CO2E.PC", name="CO2 emissions per capita", score=1.0, method="exact"
+    )
+    pop = ScoredMatch(code="SP.POP.TOTL", name="Population, total", score=1.0, method="exact")
+    resolve_mock = AsyncMock(side_effect=[[co2], [pop]])
+
+    with patch("src.tools.resolution.resolve_indicator", resolve_mock):
+        result = await tools_registry.resolve_indicators_in_question(
+            {"mentions": ["CO2 emissions", "population"]}, _base_state()
+        )
+
+    assert resolve_mock.await_count == 2
+    codes = [m["candidates"][0]["code"] for m in result.content["mentions"]]
+    assert codes == ["EN.ATM.CO2E.PC", "SP.POP.TOTL"]
+    assert result.state_updates["resolved_indicator_codes"] == ["EN.ATM.CO2E.PC", "SP.POP.TOTL"]
+
+
+@pytest.mark.asyncio
 async def test_resolve_indicators_accumulates_codes_across_calls():
     match = ScoredMatch(code="SP.POP.TOTL", name="Population, total", score=1.0, method="exact")
     state = _base_state(resolved_indicator_codes=["EN.ATM.CO2E.PC"])
 
-    with patch(
-        "src.tools.resolution.resolve_indicator_mentions", AsyncMock(return_value=[[match]])
-    ):
+    with patch("src.tools.resolution.resolve_indicator", AsyncMock(return_value=[match])):
         result = await tools_registry.resolve_indicators_in_question(
-            {"question": "population total"}, state
+            {"mentions": ["population total"]}, state
         )
 
     assert result.state_updates["resolved_indicator_codes"] == ["EN.ATM.CO2E.PC", "SP.POP.TOTL"]
@@ -95,11 +114,11 @@ async def test_resolve_indicators_fetches_short_descriptions_only_when_not_confi
     descriptions_mock = AsyncMock(return_value={"SI.POV.GINI": "Measures income inequality."})
 
     with (
-        patch("src.agents.tools_registry._indicator_mentions", AsyncMock(return_value=[[match]])),
+        patch("src.agents.tools_registry._indicator_mentions", AsyncMock(return_value=[match])),
         patch("src.tools.resolution.short_descriptions_for", descriptions_mock),
     ):
         result = await tools_registry.resolve_indicators_in_question(
-            {"question": "inequality"}, _base_state()
+            {"mentions": ["inequality"]}, _base_state()
         )
 
     descriptions_mock.assert_awaited_once_with(["SI.POV.GINI"])
@@ -117,11 +136,11 @@ async def test_resolve_indicators_does_not_fetch_short_descriptions_when_confide
     descriptions_mock = AsyncMock(return_value={})
 
     with (
-        patch("src.agents.tools_registry._indicator_mentions", AsyncMock(return_value=[[match]])),
+        patch("src.agents.tools_registry._indicator_mentions", AsyncMock(return_value=[match])),
         patch("src.tools.resolution.short_descriptions_for", descriptions_mock),
     ):
         result = await tools_registry.resolve_indicators_in_question(
-            {"question": "CO2 emissions per capita"}, _base_state()
+            {"mentions": ["CO2 emissions per capita"]}, _base_state()
         )
 
     descriptions_mock.assert_not_awaited()
@@ -136,16 +155,16 @@ async def test_resolve_indicators_skips_fuzzy_for_a_non_pt_en_locale():
     semantic_match = ScoredMatch(
         code="SP.POP.TOTL", name="Population, total", score=0.9, method="semantic"
     )
-    fuzzy_mock = AsyncMock(return_value=[[semantic_match]])  # would fail the test if ever called
+    fuzzy_mock = AsyncMock(return_value=[semantic_match])  # would fail the test if ever called
 
     with (
-        patch("src.tools.resolution.resolve_indicator_mentions", fuzzy_mock),
+        patch("src.tools.resolution.resolve_indicator", fuzzy_mock),
         patch(
             "src.agents.tools_registry._semantic_fallback", AsyncMock(return_value=[semantic_match])
         ),
     ):
         result = await tools_registry.resolve_indicators_in_question(
-            {"question": "population totale de la France"}, _base_state(locale="fr")
+            {"mentions": ["population totale de la France"]}, _base_state(locale="fr")
         )
 
     fuzzy_mock.assert_not_awaited()
@@ -155,15 +174,48 @@ async def test_resolve_indicators_skips_fuzzy_for_a_non_pt_en_locale():
 @pytest.mark.asyncio
 async def test_resolve_indicators_uses_fuzzy_for_pt_and_unset_locale():
     match = ScoredMatch(code="SP.POP.TOTL", name="Population, total", score=1.0, method="exact")
-    fuzzy_mock = AsyncMock(return_value=[[match]])
+    fuzzy_mock = AsyncMock(return_value=[match])
 
     for locale in ("pt", None):
-        with patch("src.tools.resolution.resolve_indicator_mentions", fuzzy_mock):
+        with patch("src.tools.resolution.resolve_indicator", fuzzy_mock):
             await tools_registry.resolve_indicators_in_question(
-                {"question": "população total"}, _base_state(locale=locale)
+                {"mentions": ["população total"]}, _base_state(locale=locale)
             )
         fuzzy_mock.assert_awaited()
         fuzzy_mock.reset_mock()
+
+
+# --- resolve_countries_in_question -------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_resolve_countries_resolves_each_mention_in_the_list_independently():
+    bra = ScoredMatch(code="BRA", name="Brazil", score=1.0, method="exact")
+    ind = ScoredMatch(code="IND", name="India", score=1.0, method="exact")
+
+    with patch("src.tools.resolution.resolve_country", side_effect=[[bra], [ind]]) as mock:
+        result = await tools_registry.resolve_countries_in_question(
+            {"mentions": ["Brazil", "India"]}, _base_state()
+        )
+
+    assert mock.call_count == 2
+    codes = [m["candidates"][0]["code"] for m in result.content["mentions"]]
+    assert codes == ["BRA", "IND"]
+    assert all(m["confident"] for m in result.content["mentions"])
+
+
+@pytest.mark.asyncio
+async def test_resolve_countries_genuine_ambiguity_is_not_confident():
+    cod = ScoredMatch(code="COD", name="Congo, Dem. Rep.", score=1.0, method="fuzzy")
+    cog = ScoredMatch(code="COG", name="Congo, Rep.", score=1.0, method="fuzzy")
+
+    with patch("src.tools.resolution.resolve_country", return_value=[cod, cog]):
+        result = await tools_registry.resolve_countries_in_question(
+            {"mentions": ["Congo"]}, _base_state()
+        )
+
+    assert result.content["mentions"][0]["confident"] is False
+    assert {c["code"] for c in result.content["mentions"][0]["candidates"]} == {"COD", "COG"}
 
 
 # --- fetch_indicator_data anti-hallucination gate -------------------------

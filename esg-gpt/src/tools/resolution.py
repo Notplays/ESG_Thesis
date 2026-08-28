@@ -35,13 +35,18 @@ Two more fixes, found via manual testing across ~40 varied PT/EN questions:
    to appear by coincidence in free text, so only indicators get literal
    substring code detection, not the shorter, collision-prone country codes.
 
-Multi-entity support (`resolve_*_mentions`, e.g. "compare Brazil and
-India"): literal substring hits are grouped by SHARED significant words —
-candidates matching on the same word compete for one mention (e.g. "Congo"
--> COD and COG, genuinely ambiguous); candidates matching on disjoint words
-are distinct, separately-resolved mentions. The original
-`resolve_indicator`/`resolve_country` (single implicit mention) are
-unchanged and still used wherever only "best candidate" matters.
+Multi-entity questions ("compare Brazil and India") are NOT split here —
+that used to be a hand-rolled clustering step (group candidates by shared
+significant words: same word competing = genuine ambiguity like "Congo",
+disjoint words = distinct mentions), removed because segmenting free text
+into entity mentions is exactly the kind of task an LLM generalizes at
+far better than a word-overlap heuristic ever could, especially outside
+PT/EN. The orchestrating agent now splits multi-entity questions into one
+phrase per entity itself (tools_registry.py's tool schema takes a list),
+and each phrase is resolved independently through `resolve_indicator`/
+`resolve_country` below — a genuinely ambiguous single phrase like "Congo"
+still resolves to two tied top candidates (is_confident() catches it via
+margin), no clustering needed for that case either.
 """
 
 import json
@@ -143,7 +148,6 @@ def localized_country_name(code: str, locale: str | None) -> str:
     except UnknownLocaleError:
         return fallback
     return parsed_locale.territories.get(iso2, fallback)
-    return Locale.parse(locale).territories.get(iso2, fallback)
 
 
 # Three exceptions to the >=4-letter significant-word filter, each found
@@ -236,27 +240,6 @@ def _rank(
     return scored[:top_k]
 
 
-async def resolve_indicator(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
-    session_factory = get_session_factory()
-    async with session_factory() as session:
-        rows = (await session.scalars(select(IndicatorCatalog))).all()
-    names = {row.indicator_code: row.name for row in rows}
-    exact_aliases = {code.upper(): (code, name) for code, name in names.items()}
-    exact_aliases.update({name.upper(): (code, name) for code, name in names.items()})
-
-    code_hits = _code_substring_matches(query, names)
-    if code_hits:
-        return [code_hits[0]]
-
-    variants_by_code = {code: [name] for code, name in names.items()}
-    return _rank(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)
-
-
-def resolve_country(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
-    exact_aliases, variants_by_code = _load_countries()
-    return _rank(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)
-
-
 def country_names(codes: list[str]) -> dict[str, str]:
     """English name by ISO3 code, from the same cache as resolve_country —
     a direct lookup by already-known code, no query/matching involved."""
@@ -273,107 +256,10 @@ def _code_substring_matches(query: str, codes: dict[str, str]) -> list[ScoredMat
     ]
 
 
-def _literal_hit_words(
-    query_lower: str, variants_by_code: dict[str, list[str]]
-) -> dict[str, set[str]]:
-    """code -> the significant words that literally matched, from the
-    first name variant that matched in full."""
-    hits: dict[str, set[str]] = {}
-    for code, variants in variants_by_code.items():
-        for variant in variants:
-            words = set(_significant_words(variant))
-            if words and all(re.search(rf"\b{re.escape(w)}\b", query_lower) for w in words):
-                hits[code] = words
-                break
-    return hits
-
-
-def _cluster_by_shared_words(hits: dict[str, set[str]]) -> list[list[str]]:
-    """Union-find: codes sharing >=1 word land in the same group (they
-    compete for one mention, e.g. Congo); disjoint groups are distinct
-    mentions in the query (e.g. Brazil and India)."""
-    parent = {code: code for code in hits}
-
-    def find(x: str) -> str:
-        while parent[x] != x:
-            x = parent[x]
-        return x
-
-    def union(a: str, b: str) -> None:
-        ra, rb = find(a), find(b)
-        if ra != rb:
-            parent[ra] = rb
-
-    codes = list(hits)
-    for i, code_a in enumerate(codes):
-        for code_b in codes[i + 1 :]:
-            if hits[code_a] & hits[code_b]:
-                union(code_a, code_b)
-
-    groups: dict[str, list[str]] = {}
-    for code in codes:
-        groups.setdefault(find(code), []).append(code)
-    return list(groups.values())
-
-
-def _detect_mentions(
-    query: str,
-    variants_by_code: dict[str, list[str]],
-    *,
-    exact_aliases: dict[str, tuple[str, str]],
-    top_k: int,
-) -> list[list[ScoredMatch]]:
-    """Detects one or more distinct mentions in the query. With no literal
-    hits, falls back to a single implicit mention via fuzzy (same as
-    `_rank`). A group of 1 candidate is an unambiguous mention
-    (method="exact"); a group of >1 is genuine ambiguity within that
-    mention (method="fuzzy", tied 1.0 scores — is_confident() handles this
-    correctly via margin).
-
-    An entity misspelled next to one that matches literally must not
-    silently disappear — confirmed live that "Brazil and Portgal" only
-    returned Brazil, dropping the typo without any signal. After resolving
-    literal hits, fuzzy runs over the still-uncaptured candidates; if the
-    best one clears the normal threshold/margin, it's added as another
-    confident mention."""
-    normalized_query = query.strip().upper()
-    hit = exact_aliases.get(normalized_query)
-    if hit is not None:
-        code, name = hit
-        return [[ScoredMatch(code=code, name=name, score=1.0, method="exact")]]
-
-    query_lower = query.lower()
-    literal_hits = _literal_hit_words(query_lower, variants_by_code)
-
-    if not literal_hits:
-        return [_rank(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)]
-
-    mentions = []
-    for group_codes in _cluster_by_shared_words(literal_hits):
-        method = "exact" if len(group_codes) == 1 else "fuzzy"
-        candidates = sorted(
-            (
-                ScoredMatch(code=code, name=variants_by_code[code][0], score=1.0, method=method)
-                for code in group_codes
-            ),
-            key=lambda m: m.code,
-        )
-        mentions.append(candidates)
-
-    remaining = {
-        code: variants for code, variants in variants_by_code.items() if code not in literal_hits
-    }
-    if remaining:
-        fuzzy_leftover = _rank(query, remaining, exact_aliases={}, top_k=top_k)
-        if is_confident(fuzzy_leftover):
-            mentions.append(fuzzy_leftover)
-
-    return mentions
-
-
-async def resolve_indicator_mentions(query: str, *, top_k: int = 3) -> list[list[ScoredMatch]]:
-    """Like resolve_indicator, but detects multiple mentions — e.g. two
-    indicator codes in the same question."""
+async def resolve_indicator(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
+    """Resolves ONE indicator mention — the caller (tools_registry.py) is
+    responsible for splitting a multi-entity question into one phrase per
+    indicator before calling this, once per phrase."""
     session_factory = get_session_factory()
     async with session_factory() as session:
         rows = (await session.scalars(select(IndicatorCatalog))).all()
@@ -383,17 +269,16 @@ async def resolve_indicator_mentions(query: str, *, top_k: int = 3) -> list[list
 
     code_hits = _code_substring_matches(query, names)
     if code_hits:
-        return [[hit] for hit in code_hits]
+        return [code_hits[0]]
 
     variants_by_code = {code: [name] for code, name in names.items()}
-    return _detect_mentions(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)
+    return _rank(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)
 
 
-def resolve_country_mentions(query: str, *, top_k: int = 3) -> list[list[ScoredMatch]]:
-    """Like resolve_country, but detects multiple mentions — e.g. "compare
-    Brazil and India" resolves both, no clarification needed."""
+def resolve_country(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
+    """Resolves ONE country mention — see resolve_indicator's docstring."""
     exact_aliases, variants_by_code = _load_countries()
-    return _detect_mentions(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)
+    return _rank(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)
 
 
 def _short_description(row: IndicatorCatalog) -> str | None:

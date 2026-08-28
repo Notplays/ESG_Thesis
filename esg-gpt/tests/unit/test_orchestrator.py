@@ -301,7 +301,7 @@ async def test_execute_tool_forces_clarify_on_unconfident_indicator_mention():
         pending_tool_call={
             "id": "call_1",
             "name": "resolve_indicators_in_question",
-            "arguments": {"question": "poverty rate"},
+            "arguments": {"mentions": ["poverty rate"]},
         }
     )
     content = {
@@ -361,7 +361,7 @@ async def test_execute_tool_forces_clarify_on_unconfident_country_mention():
         pending_tool_call={
             "id": "call_1",
             "name": "resolve_countries_in_question",
-            "arguments": {"question": "Congo"},
+            "arguments": {"mentions": ["Congo"]},
         }
     )
     content = {
@@ -405,7 +405,7 @@ async def test_execute_tool_localizes_country_clarify_labels_to_detected_locale(
         pending_tool_call={
             "id": "call_1",
             "name": "resolve_countries_in_question",
-            "arguments": {"question": "Kongo"},
+            "arguments": {"mentions": ["Kongo"]},
         },
     )
     content = {
@@ -443,7 +443,7 @@ def _indicator_clarify_state(locale):
         pending_tool_call={
             "id": "call_1",
             "name": "resolve_indicators_in_question",
-            "arguments": {"question": "pauvreté"},
+            "arguments": {"mentions": ["pauvreté"]},
         },
     )
 
@@ -577,7 +577,7 @@ async def test_execute_tool_does_not_force_clarify_when_confident():
         pending_tool_call={
             "id": "call_1",
             "name": "resolve_indicators_in_question",
-            "arguments": {"question": "CO2 emissions"},
+            "arguments": {"mentions": ["CO2 emissions"]},
         }
     )
     content = {

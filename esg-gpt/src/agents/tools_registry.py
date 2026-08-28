@@ -126,20 +126,20 @@ _FUZZY_LOCALES = {"pt", "en"}
 
 
 async def _indicator_mentions(
-    question: str, trace_id: str, locale: str | None
-) -> list[list[resolution.ScoredMatch]]:
+    phrase: str, trace_id: str, locale: str | None
+) -> list[resolution.ScoredMatch]:
+    """Resolves ONE phrase, already segmented by the agent (it splits a
+    multi-entity question into one phrase per indicator itself — see the
+    resolve_indicators_in_question tool schema; resolution.py no longer
+    does any text-splitting/clustering of its own)."""
     if locale is not None and locale not in _FUZZY_LOCALES:
-        # Straight to semantic, no fuzzy attempt at all. Known gap: this
-        # also skips resolve_indicator_mentions' multi-entity clustering
-        # (it does both fuzzy scoring AND mention-splitting in one pass),
-        # so a multi-country comparison in e.g. French is treated as a
-        # single implicit mention rather than split — untested, not yet
-        # measured safe to reintroduce (ADR 58).
-        return [await _semantic_fallback(question, [], trace_id)]
-    mentions = await resolution.resolve_indicator_mentions(question, top_k=TOP_K)
-    if len(mentions) == 1 and not _indicator_is_confident(mentions[0]):
-        mentions = [await _semantic_fallback(question, mentions[0], trace_id)]
-    return mentions
+        # Straight to semantic, no fuzzy attempt at all — never validated
+        # outside PT/EN (ADR 58).
+        return await _semantic_fallback(phrase, [], trace_id)
+    matches = await resolution.resolve_indicator(phrase, top_k=TOP_K)
+    if not _indicator_is_confident(matches):
+        matches = await _semantic_fallback(phrase, matches, trace_id)
+    return matches
 
 
 # --------------------------------------------------------------------------
@@ -148,15 +148,13 @@ async def _indicator_mentions(
 
 
 async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) -> ToolResult:
-    question = arguments["question"]
-    mentions = await _indicator_mentions(question, state["trace_id"], state.get("locale"))
-
     resolved_codes = set(state.get("resolved_indicator_codes", []))
     mention_results = []
-    for mention in mentions:
-        confident = _indicator_is_confident(mention)
-        low_confidence = (not confident) and _is_low_confidence_semantic(mention)
-        candidates = [{"code": m.code, "name": m.name, "method": m.method} for m in mention]
+    for phrase in arguments["mentions"]:
+        matches = await _indicator_mentions(phrase, state["trace_id"], state.get("locale"))
+        confident = _indicator_is_confident(matches)
+        low_confidence = (not confident) and _is_low_confidence_semantic(matches)
+        candidates = [{"code": m.code, "name": m.name, "method": m.method} for m in matches]
         if not confident:
             # Only fetched for candidates the user might actually need to
             # tell apart in a clarification — never on a confident
@@ -166,7 +164,7 @@ async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) 
             descriptions = await resolution.short_descriptions_for([c["code"] for c in candidates])
             for candidate in candidates:
                 candidate["description"] = descriptions.get(candidate["code"])
-        resolved_codes.update(m.code for m in mention)
+        resolved_codes.update(m.code for m in matches)
         mention_results.append(
             {
                 "confident": confident,
@@ -182,15 +180,17 @@ async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) 
 
 
 async def resolve_countries_in_question(arguments: dict, state: ESGQueryState) -> ToolResult:
-    question = arguments["question"]
-    mentions = resolution.resolve_country_mentions(question, top_k=TOP_K)
-    mention_results = [
-        {
-            "confident": resolution.is_confident(mention),
-            "candidates": [{"code": m.code, "name": m.name, "method": m.method} for m in mention],
-        }
-        for mention in mentions
-    ]
+    mention_results = []
+    for phrase in arguments["mentions"]:
+        matches = resolution.resolve_country(phrase, top_k=TOP_K)
+        mention_results.append(
+            {
+                "confident": resolution.is_confident(matches),
+                "candidates": [
+                    {"code": m.code, "name": m.name, "method": m.method} for m in matches
+                ],
+            }
+        )
     return ToolResult(content={"mentions": mention_results}, state_updates={})
 
 
@@ -758,19 +758,26 @@ TOOL_SCHEMAS: list[dict] = [
         "function": {
             "name": "resolve_indicators_in_question",
             "description": (
-                "Resolve one or more ESG indicator mentions in free text against the real "
-                "indicator catalog. Always call this before fetch_indicator_data/"
-                "fetch_population_data — never type an indicator_code from memory."
+                "Resolve one or more ESG indicator mentions against the real indicator "
+                "catalog. Always call this before fetch_indicator_data/fetch_population_data "
+                "— never type an indicator_code from memory."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "question": {
-                        "type": "string",
-                        "description": "The phrase or question naming the indicator(s).",
+                    "mentions": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": (
+                            "One short phrase per DISTINCT indicator named in the question — "
+                            "split multi-indicator questions yourself, e.g. "
+                            '["CO2 emissions", "population"] for two indicators, not one '
+                            "combined string. A single-indicator question is still a "
+                            "one-element list."
+                        ),
                     }
                 },
-                "required": ["question"],
+                "required": ["mentions"],
             },
         },
     },
@@ -778,16 +785,22 @@ TOOL_SCHEMAS: list[dict] = [
         "type": "function",
         "function": {
             "name": "resolve_countries_in_question",
-            "description": "Resolve one or more country mentions in free text against ISO3 codes.",
+            "description": "Resolve one or more country mentions against ISO3 codes.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "question": {
-                        "type": "string",
-                        "description": "The phrase or question naming the country/countries.",
+                    "mentions": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": (
+                            "One short phrase per DISTINCT country named in the question — "
+                            'split multi-country questions yourself, e.g. ["Brazil", "India"] '
+                            "for two countries, not one combined string. A single-country "
+                            "question is still a one-element list."
+                        ),
                     }
                 },
-                "required": ["question"],
+                "required": ["mentions"],
             },
         },
     },

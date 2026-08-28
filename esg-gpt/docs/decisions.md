@@ -4491,3 +4491,67 @@ menção não confiante), `tests/unit/test_resolution.py`
 **Secções da proposta afetadas:** nenhuma — reforça o invariante #1
 ("no LLM-generated numbers... verified") para o passo de resolução, sem
 mudar o mecanismo de `interrupt()`/resume em si.
+
+## ADR 60 — Segmentação de múltiplas entidades passa do clustering por palavras para o agente (implementado)
+**Data:** 2026-08-28
+**Contexto:** perguntas com várias entidades ("compara Brasil e Índia")
+eram divididas dentro de `resolution.py`, por uma heurística própria
+(`_detect_mentions`/`_literal_hit_words`/`_cluster_by_shared_words`):
+agrupava candidatos por palavras significativas partilhadas — mesma
+palavra a bater em dois países = uma menção ambígua (Congo); palavras
+diferentes = menções distintas (Brasil, Índia). Era a peça mais frágil
+de toda a cascata — a lista de bugs apanhados aqui (ambiguidade do
+Congo, "Brasil e Portgal" a perder o typo) é mais longa do que em
+qualquer outra parte do módulo — e só funciona em PT/EN (`_significant_
+words` usa uma regex só-latina).
+
+**Decisão:** a segmentação deixa de ser feita em código. O próprio
+agente (LLM) divide a pergunta em frases, uma por entidade, e passa-as
+como lista (`mentions: list[str]`) no schema de `resolve_indicators_in_
+question`/`resolve_countries_in_question` — cada frase é resolvida
+independentemente contra o catálogo, sem clustering nenhum. Uma
+pergunta de entidade única continua a ser só uma lista de um elemento
+— não perde nada. A ambiguidade genuína ("Congo", uma frase só) continua
+corretamente detetada: `_rank()` já dava scores empatados a 1.0 para
+COD/COG sozinho, `is_confident()` já apanhava isso pela margem, sem
+precisar do clustering.
+
+**Porquê:** segmentar texto livre em menções de entidades é exatamente
+o tipo de tarefa em que um LLM generaliza muito melhor do que uma
+heurística de sobreposição de palavras afinada à mão — e não há
+argumento de "risco de alucinação" contra isto: ao contrário de
+escolher QUAL código corresponde a uma entidade (isso continua sempre
+determinístico, nunca ao critério do modelo), reconhecer ONDE estão as
+fronteiras do texto não é uma decisão que precise de proteção — é a
+mesma categoria de confiança que já se dá ao modelo quando ele decide
+que frase passar a qualquer ferramenta. O risco de custo (uma chamada
+de ferramenta por entidade, em vez de uma só) foi mitigado logo no
+desenho — schema aceita uma lista, não uma chamada por entidade.
+
+**Confirmado ao vivo** (Groq dev, antes de assumir o desenho como
+seguro): "Compara as emissões de CO2 do Brasil e da Índia" →
+`resolve_indicators_in_question(mentions=["CO2 emissions"])`; "Quantos
+habitantes tem o Brasil e a Índia?" →
+`resolve_countries_in_question(mentions=["Brazil", "India"])` — o
+modelo separa corretamente sem instrução detalhada além do schema.
+
+**Removido:** `resolution._detect_mentions`, `_literal_hit_words`,
+`_cluster_by_shared_words`, `resolve_indicator_mentions`, `resolve_
+country_mentions`. **Restaurado** (tinham sido apagados horas antes
+como código órfão, ironicamente a peça certa para este desenho):
+`resolution.resolve_indicator`/`resolve_country`, uma menção só, sem
+clustering.
+
+**Ficheiros:** `src/tools/resolution.py`, `src/agents/tools_registry.py`
+(`_indicator_mentions`, `resolve_indicators_in_question`, `resolve_
+countries_in_question`, `TOOL_SCHEMAS`), `src/agents/prompts/
+orchestrator_system_v1.2.0.md` (nova versão — schema `mentions` +
+remove instrução obsoleta sobre chamar `ask_user_to_clarify` para baixa
+confiança, já imposta deterministicamente pelo ADR 59). Testado em
+`tests/unit/test_resolution.py`, `tests/unit/test_tools_registry.py`
+(segmentação múltipla ao nível da ferramenta, não mais em
+`resolution.py`).
+
+**Secções da proposta afetadas:** proposta §5.16 (cascata híbrida) —
+segmentação multi-entidade deixa de ser parte da cascata determinística,
+passa a ser responsabilidade do agente.
