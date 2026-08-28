@@ -4555,3 +4555,64 @@ confiança, já imposta deterministicamente pelo ADR 59). Testado em
 **Secções da proposta afetadas:** proposta §5.16 (cascata híbrida) —
 segmentação multi-entidade deixa de ser parte da cascata determinística,
 passa a ser responsabilidade do agente.
+
+## ADR 61 — Correção gramatical de países no prompt (implementado); remoção da proteção por palavra significativa tentada e revertida (rejeitado, com evidência)
+**Data:** 2026-08-28
+**Contexto:** discussão sobre se a proteção por palavra significativa
+(`_significant_words`/`_has_substring_match`/`_missing_topic_word`,
+ADR original pré-58) ainda fazia sentido para países, dado (a) ser
+lexicalmente PT/EN (`_ALWAYS_SIGNIFICANT`) e script-dependente (regex
+`[a-zà-ÿ]+`, confirmado a partir-se em checo/polaco/vietnamita e a
+falhar por completo em scripts não-latinos), e (b) o ADR 60 ter mudado
+a natureza do texto que chega a `resolve_country` — já não é a pergunta
+inteira, é uma menção curta já extraída pelo agente.
+
+**Parte 1 — implementada:** o prompt do agente (`orchestrator_system`,
+nova versão 1.3.0) passa a instruir explicitamente a corrigir erros
+ortográficos/gramaticais óbvios em nomes de país ao escrever `mentions`
+("Portgal" → "Portugal"), com a condição explícita "em dúvida, não
+mexer". Formaliza um comportamento já observado emergente (o modelo já
+corrigia sozinho, sem instrução), tornando-o política declarada em vez
+de sorte. Confirmado ao vivo, sem regressão.
+
+**Parte 2 — tentada e revertida.** Testei ao vivo (números reais,
+`fuzz.partial_ratio`) a hipótese de que remover a proteção para países
+seria segura, dado o ADR 60: contra só o nome nu "congo" (sem frase à
+volta), "Congo, Rep." sobe de 0.588 para 1.0, claramente à frente de
+"Togo" (0.75) — parecia confirmar que o problema original (Togo a
+ganhar por coincidência numa frase longa) desaparecia com entradas
+curtas. Implementei a remoção (`_rank`/`_best_variant_score` ganham
+`use_significant_word_logic`, `False` para países) — e a suite de
+testes existente apanhou uma regressão real que o teste isolado não
+tinha revelado: `test_resolve_country_ambiguity_survives_full_sentence`
+passou a falhar, porque "Qual é o valor para o Congo?" (frase completa,
+cenário ainda possível mesmo pós-ADR 60, já que nada impede o agente de
+mandar uma frase maior) deixou de detetar a ambiguidade COD/COG —
+"Congo, Rep." ficava a 1.0 e "Congo, Dem. Rep." só a 0.8, margem 0.2,
+`is_confident()` dava `True` e o sistema escolhia silenciosamente o
+país errado.
+
+**Causa raiz, não é a proteção que faltava — é uma assimetria nos
+próprios dados Babel/CLDR** (ADR 58): COG herdou, do espanhol, uma
+variante "Congo" (com C) que COD não tem — COD só tem "Kongo" (com K,
+de um locale nórdico/germânico). Uma pergunta escrita com "Congo" (C)
+favorece sempre COG por coincidência ortográfica dessa variante
+específica, não por ser realmente mais provável. A proteção por palavra
+significativa, ao verificar o nome OFICIAL do candidato (não as
+variantes Babel), dava 1.0 a ambos por igual — estava, sem se saber,
+a compensar esta assimetria ao mesmo tempo que protegia contra o Togo.
+Removida, a assimetria fica exposta.
+
+**Decisão:** reverter a parte 2 por completo — `_rank`/
+`_best_variant_score` voltam à assinatura original, sem parâmetro.
+Fica registado como o que PARECIA seguro por um teste isolado
+(nome nu vs. frase completa) não é o mesmo que seguro em geral —
+a suite de regressão existente é que confirmou isto, não o raciocínio
+nem um teste novo construído para a ocasião. Não avançar sem a suite
+completa a passar, mesmo quando a lógica do porquê parece sólida.
+
+**Ficheiros:** `src/agents/prompts/orchestrator_system_v1.3.0.md`
+(implementado). `src/tools/resolution.py` (tentativa revertida — sem
+alteração líquida face ao ADR 60).
+
+**Secções da proposta afetadas:** nenhuma.
