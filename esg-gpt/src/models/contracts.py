@@ -83,6 +83,28 @@ class ExplainPreviousAnswer(BaseModel):
     answer: str
 
 
+class TranslatedIndicatorCandidate(BaseModel):
+    """One candidate's name/description translated for display in a
+    forced clarification (ADR 59). `code` is echoed back unchanged —
+    matching translations back to their candidate by code, never by
+    position, since a structured-output model isn't trusted to preserve
+    list order."""
+
+    code: str
+    name: str
+    description: str | None = None
+
+
+class TranslatedIndicatorOptions(BaseModel):
+    """LLM output for translate_indicator_options — display-only
+    translation, never touches resolution/matching (which stays in
+    English, the source verifier.py/lineage check against). Faithful
+    translation only, enforced by instruction: never add information
+    beyond what the English candidate already says."""
+
+    candidates: list[TranslatedIndicatorCandidate]
+
+
 class RawDataBundle(BaseModel):
     """One (indicator, country) pair's World Bank result. Mirrors the
     shape of src/tools/worldbank.py's CachedWorldBankData. Self-identifies

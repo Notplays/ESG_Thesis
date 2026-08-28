@@ -34,6 +34,7 @@ import json
 import logging
 
 import openai
+from babel import Locale
 from langgraph.types import interrupt
 
 from src.agents.clarification import (
@@ -49,9 +50,10 @@ from src.agents.tools_registry import (
     build_clarification_request,
 )
 from src.api.db import get_session_factory
+from src.models.contracts import TranslatedIndicatorOptions
 from src.models.db import AuditLog
 from src.models.state import ESGQueryState
-from src.tools import llm_agent, prompts, resolution
+from src.tools import llm, llm_agent, prompts, resolution
 from src.tools.llm_agent import ToolCallRequest
 
 logger = logging.getLogger(__name__)
@@ -103,26 +105,85 @@ def _first_unconfident_mention(content: dict) -> dict | None:
     return None
 
 
-def _forced_clarification_call(
-    tool_name: str, original_call_id: str, mention: dict, locale: str | None
-) -> ToolCallRequest:
+TRANSLATE_INDICATOR_OPTIONS_PROMPT_NAME = "translate_indicator_options"
+
+
+async def _translate_indicator_options(
+    candidates: list[dict], locale: str, trace_id: str
+) -> tuple[list[dict], int]:
+    """Translates indicator name/description for DISPLAY only — never
+    touches resolution/matching, which stays in English (tool_call_results
+    keeps the original candidates; verifier.py/lineage always check
+    against that, never against this translated copy). Falls back to the
+    original English candidates on any LLM failure — a clarification must
+    never fail to render because translation did. Returns (candidates,
+    tokens_used) so the caller can fold the cost into token_usage."""
+    language_name = Locale.parse(locale).get_display_name("en")
+    candidates_text = "\n".join(
+        f"{c['code']} | {c['name']} | {c.get('description') or ''}" for c in candidates
+    )
+    loaded = await prompts.get_active_prompt(TRANSLATE_INDICATOR_OPTIONS_PROMPT_NAME)
+    prompt = loaded.template.format(locale=language_name, candidates=candidates_text)
+    prompt_version = f"{loaded.name}:{loaded.version}"
+
+    try:
+        completion = await llm.complete(
+            prompt, response_model=TranslatedIndicatorOptions, prompt_version=prompt_version
+        )
+    except TimeoutError as exc:
+        logger.error("translate_indicator_options_llm_timeout", extra={"trace_id": trace_id})
+        await _record_audit_event(trace_id, "llm_timeout", {"error": str(exc)})
+        return candidates, 0
+
+    translated_by_code = {t.code: t for t in completion.parsed.candidates}
+    translated = [
+        {
+            "code": c["code"],
+            "name": translated_by_code[c["code"]].name
+            if c["code"] in translated_by_code
+            else c["name"],
+            "description": (
+                translated_by_code[c["code"]].description
+                if c["code"] in translated_by_code
+                else c.get("description")
+            ),
+        }
+        for c in candidates
+    ]
+    return translated, completion.token_usage["total_tokens"]
+
+
+async def _forced_clarification_call(
+    tool_name: str, original_call_id: str, mention: dict, locale: str | None, trace_id: str
+) -> tuple[ToolCallRequest, int]:
     """Builds the ask_user_to_clarify call straight from the resolve_*
     tool's own candidates — never from model-authored text. Country labels
     are localized to `locale` (Babel/CLDR, ADR 58's data reused for
-    display, not matching); indicator labels and descriptions stay in
-    English — there is no translation source for indicator content, unlike
-    country names (see src.tools.resolution.localized_country_name)."""
+    display, not matching). Indicator labels/descriptions go through an
+    LLM translation pass (ADR 59 revision) when locale is set and not
+    English — this is the one LLM call inside an otherwise fully
+    deterministic path: it only affects WORDING, never WHICH candidates
+    are offered or whether to clarify at all, both decided before this
+    function runs. Returns the token cost of any translation performed
+    (0 when skipped)."""
     if tool_name == "resolve_countries_in_question":
         options = [
             {"value": c["code"], "label": resolution.localized_country_name(c["code"], locale)}
             for c in mention["candidates"]
         ]
+        tokens_used = 0
     else:
+        candidates = mention["candidates"]
+        tokens_used = 0
+        if locale and locale != "en":
+            candidates, tokens_used = await _translate_indicator_options(
+                candidates, locale, trace_id
+            )
         options = [
             {"value": c["code"], "label": c["name"], "description": c.get("description")}
-            for c in mention["candidates"]
+            for c in candidates
         ]
-    return ToolCallRequest(
+    call = ToolCallRequest(
         id=f"{original_call_id}-forced-clarify",
         name="ask_user_to_clarify",
         arguments={
@@ -130,6 +191,7 @@ def _forced_clarification_call(
             "options": options,
         },
     )
+    return call, tokens_used
 
 
 async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:
@@ -323,6 +385,7 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
 
     messages = [*state["messages"], llm_agent.tool_result_message(pending["id"], content)]
     pending_tool_call = None
+    token_usage = state["token_usage"]
 
     if pending["name"] in _CLARIFICATION_TYPE_BY_TOOL:
         mention = _first_unconfident_mention(content)
@@ -334,8 +397,8 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
             # tool_calls entry), exactly as if the model had chosen this
             # itself. See _CLARIFICATION_TYPE_BY_TOOL for why this isn't
             # left to the prompt.
-            forced_call = _forced_clarification_call(
-                pending["name"], pending["id"], mention, state.get("locale")
+            forced_call, translation_tokens = await _forced_clarification_call(
+                pending["name"], pending["id"], mention, state.get("locale"), state["trace_id"]
             )
             messages = [*messages, llm_agent.assistant_tool_call_message(forced_call)]
             pending_tool_call = {
@@ -343,6 +406,12 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
                 "name": forced_call.name,
                 "arguments": forced_call.arguments,
             }
+            if translation_tokens:
+                token_usage = {
+                    **token_usage,
+                    "clarification_translation": token_usage.get("clarification_translation", 0)
+                    + translation_tokens,
+                }
 
     return {
         **state,
@@ -351,6 +420,7 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         "tool_call_results": {**state["tool_call_results"], pending["id"]: content},
         "tool_call_signatures": signatures,
         "pending_tool_call": pending_tool_call,
+        "token_usage": token_usage,
     }
 
 

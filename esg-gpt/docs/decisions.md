@@ -4453,17 +4453,40 @@ precisamente dentro do caminho que o ADR 59 acabou de tornar
 determinístico ("o modelo não tem voto") — o mesmo argumento já usado
 para rejeitar um tradutor em runtime das labels fixas (ADR 57).
 
+**Extensão 3 (mesmo dia): reversão parcial — nome/descrição do
+indicador passam a ser traduzidos via LLM.** A extensão 2 (acima) tinha
+rejeitado tradução em runtime por LLM; revisto depois de mais conversa.
+`_forced_clarification_call` continua 100% determinístico na DECISÃO
+(quais candidatos, se clarificar) — isso não muda. O que muda é que,
+quando `locale` está definido e não é inglês, uma chamada nova,
+`_translate_indicator_options` (`orchestrator.py`), pede a um LLM para
+traduzir nome+descrição de todos os candidatos de uma só vez (batch, não
+uma chamada por candidato), usando um prompt dedicado
+(`translate_indicator_options`, novo, registado em `scripts/
+seed_prompts.py`) com instrução explícita de tradução fiel — nunca
+acrescentar informação. Mitigações mantidas: falha/timeout cai
+silenciosamente para os candidatos em inglês (uma clarificação nunca
+pode ficar bloqueada por causa da tradução); a tradução nunca toca em
+`tool_call_results` — a cópia guardada para `verifier.py`/lineage
+continua sempre em inglês, só a opção mostrada no `interrupt()` é
+traduzida. Custo registado em `token_usage["clarification_translation"]`,
+separado dos outros agentes.
+
 **Ficheiros:** `src/agents/orchestrator.py` (`execute_tool`,
-`route_after_execute_tool`, `_forced_clarification_call`), `src/agents/
-graph.py` (aresta condicional nova), `src/tools/resolution.py`
-(`localized_country_name`), `src/agents/tools_registry.py`
-(`resolve_indicators_in_question` chama `short_descriptions_for`).
-Testado em `tests/unit/test_orchestrator.py` (indicador, país, país
-localizado, indicador com descrição, caso confiante não dispara,
-ferramentas não-resolução não disparam, routing),
-`tests/unit/test_tools_registry.py` (descrição só em menção não
-confiante),
-`tests/unit/test_resolution.py` (`localized_country_name`).
+`route_after_execute_tool`, `_forced_clarification_call`,
+`_translate_indicator_options`), `src/agents/graph.py` (aresta
+condicional nova), `src/tools/resolution.py` (`localized_country_name`),
+`src/agents/tools_registry.py` (`resolve_indicators_in_question` chama
+`short_descriptions_for`), `src/models/contracts.py`
+(`TranslatedIndicatorOptions`), `src/agents/prompts/translate_indicator_
+options_v1.0.0.md`. Testado em `tests/unit/test_orchestrator.py`
+(indicador, país, país localizado, indicador com descrição, tradução
+com locale não-inglês, tradução saltada em inglês/indefinido, fallback
+em timeout, caso confiante não dispara, ferramentas não-resolução não
+disparam, routing), `tests/unit/test_tools_registry.py` (descrição só em
+menção não confiante), `tests/unit/test_resolution.py`
+(`localized_country_name`). Confirmado ao vivo contra o LLM real
+(Groq dev).
 
 **Secções da proposta afetadas:** nenhuma — reforça o invariante #1
 ("no LLM-generated numbers... verified") para o passo de resolução, sem

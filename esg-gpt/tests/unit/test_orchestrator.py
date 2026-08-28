@@ -16,7 +16,12 @@ import pytest
 
 from src.agents import clarification, orchestrator
 from src.agents.clarification import NONE_OF_THESE_VALUE
-from src.models.contracts import RewrittenQuestion
+from src.models.contracts import (
+    RewrittenQuestion,
+    TranslatedIndicatorCandidate,
+    TranslatedIndicatorOptions,
+)
+from src.tools.llm import LLMCompletion
 from src.tools.prompts import LoadedPrompt
 
 
@@ -391,9 +396,10 @@ async def test_execute_tool_forces_clarify_on_unconfident_country_mention():
 
 @pytest.mark.asyncio
 async def test_execute_tool_localizes_country_clarify_labels_to_detected_locale():
-    """Country clarification labels are localized (Babel/CLDR), unlike
-    indicator labels, which stay in English (no translation source
-    exists) — see resolution.localized_country_name."""
+    """Country clarification labels are localized via Babel/CLDR (no LLM
+    involved, deterministic) — see resolution.localized_country_name.
+    Indicator labels are localized separately, via LLM translation (see
+    the _translate_indicator_options tests below)."""
     state = _seeded_state(
         locale="de",
         pending_tool_call={
@@ -429,6 +435,140 @@ async def test_execute_tool_localizes_country_clarify_labels_to_detected_locale(
     }
     assert labels["COD"] == "Kongo-Kinshasa"
     assert labels["COG"] == "Kongo-Brazzaville"
+
+
+def _indicator_clarify_state(locale):
+    return _seeded_state(
+        locale=locale,
+        pending_tool_call={
+            "id": "call_1",
+            "name": "resolve_indicators_in_question",
+            "arguments": {"question": "pauvreté"},
+        },
+    )
+
+
+def _indicator_clarify_content():
+    return {
+        "mentions": [
+            {
+                "confident": False,
+                "low_confidence": True,
+                "candidates": [
+                    {
+                        "code": "SI.POV.GINI",
+                        "name": "Gini index",
+                        "method": "semantic",
+                        "description": "Measures income inequality.",
+                    }
+                ],
+            }
+        ]
+    }
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_translates_indicator_clarify_labels_for_non_english_locale():
+    state = _indicator_clarify_state("fr")
+    content = _indicator_clarify_content()
+
+    async def _fake_tool(arguments, tool_state):
+        from src.agents.tools_registry import ToolResult
+
+        return ToolResult(content=content, state_updates={})
+
+    translated = TranslatedIndicatorOptions(
+        candidates=[
+            TranslatedIndicatorCandidate(
+                code="SI.POV.GINI",
+                name="Indice de Gini",
+                description="Mesure l'inégalité des revenus.",
+            )
+        ]
+    )
+    loaded_prompt = LoadedPrompt(
+        name="translate_indicator_options", version="1.0.0", template="{locale}||{candidates}"
+    )
+
+    with (
+        patch.dict(
+            "src.agents.tools_registry.TOOL_DISPATCH",
+            {"resolve_indicators_in_question": _fake_tool},
+        ),
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=loaded_prompt)),
+        patch(
+            "src.tools.llm.complete",
+            AsyncMock(
+                return_value=LLMCompletion(
+                    parsed=translated, model_version="mock", token_usage={"total_tokens": 12}
+                )
+            ),
+        ),
+    ):
+        result = await orchestrator.execute_tool(state)
+
+    option = result["pending_tool_call"]["arguments"]["options"][0]
+    assert option["label"] == "Indice de Gini"
+    assert option["description"] == "Mesure l'inégalité des revenus."
+    assert result["token_usage"]["clarification_translation"] == 12
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_skips_translation_when_locale_is_english_or_unset():
+    content = _indicator_clarify_content()
+
+    async def _fake_tool(arguments, tool_state):
+        from src.agents.tools_registry import ToolResult
+
+        return ToolResult(content=content, state_updates={})
+
+    complete_mock = AsyncMock()
+    for locale in ("en", None):
+        with (
+            patch.dict(
+                "src.agents.tools_registry.TOOL_DISPATCH",
+                {"resolve_indicators_in_question": _fake_tool},
+            ),
+            patch("src.tools.llm.complete", complete_mock),
+        ):
+            result = await orchestrator.execute_tool(_indicator_clarify_state(locale))
+
+        option = result["pending_tool_call"]["arguments"]["options"][0]
+        assert option["label"] == "Gini index"
+        assert "clarification_translation" not in result["token_usage"]
+    complete_mock.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_falls_back_to_english_when_translation_times_out():
+    state = _indicator_clarify_state("fr")
+    content = _indicator_clarify_content()
+
+    async def _fake_tool(arguments, tool_state):
+        from src.agents.tools_registry import ToolResult
+
+        return ToolResult(content=content, state_updates={})
+
+    loaded_prompt = LoadedPrompt(
+        name="translate_indicator_options", version="1.0.0", template="{locale}||{candidates}"
+    )
+    session = MagicMock()
+
+    with (
+        patch.dict(
+            "src.agents.tools_registry.TOOL_DISPATCH",
+            {"resolve_indicators_in_question": _fake_tool},
+        ),
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=loaded_prompt)),
+        patch("src.tools.llm.complete", AsyncMock(side_effect=TimeoutError("unreachable"))),
+        _patched_session_factory(orchestrator, session),
+    ):
+        result = await orchestrator.execute_tool(state)
+
+    option = result["pending_tool_call"]["arguments"]["options"][0]
+    assert option["label"] == "Gini index"
+    assert option["description"] == "Measures income inequality."
+    assert "clarification_translation" not in result["token_usage"]
 
 
 @pytest.mark.asyncio
