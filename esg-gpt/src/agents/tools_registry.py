@@ -671,8 +671,23 @@ def _known_facts(state: ESGQueryState, *, limit: int = 5) -> str:
     Multiple fetches/analyses can happen across a conversation; deciding
     WHICH one a follow-up question actually refers to is a semantic
     judgment, left to the LLM (see the explain_previous_answer prompt),
-    not assumed here. Same shape heuristic as `_sourced_data_shape`."""
+    not assumed here. Same shape heuristic as `_sourced_data_shape`.
+
+    Also surfaces THIS turn's own Contextualizer interpretation
+    (state["rewritten"]), when history was used to rewrite the question —
+    lets explain_previous_answer answer "why did you understand my
+    question this way", not just "where did this number come from".
+    Scoped to this turn only: rewritten is recomputed every turn, never
+    accumulated across turns the way tool_call_results is, so an earlier
+    turn's interpretation is no longer visible once a later turn's
+    Contextualizer call has overwritten it."""
     entries: list[str] = []
+    rewritten = state.get("rewritten")
+    if rewritten is not None and rewritten.used_history and rewritten.interpretation_note:
+        entries.append(
+            f'[how this question was understood] "{rewritten.standalone_question}" — '
+            f"{rewritten.interpretation_note}"
+        )
     for result in reversed(list(state["tool_call_results"].values())):
         if len(entries) >= limit:
             break

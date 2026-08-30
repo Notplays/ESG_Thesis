@@ -4645,3 +4645,49 @@ não chega), `tests/unit/test_tools_registry.py` (o mesmo cenário ao
 nível da ferramenta, onde a margem real é aplicada).
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 62 — `interpretation_note` liga-se a `explain_previous_answer`, não ao relatório automático (implementado)
+**Data:** 2026-08-28
+**Contexto:** `RewrittenQuestion.interpretation_note` (Contextualizador)
+existe e é preenchido desde sempre, com o comentário "shown to user only
+when used_history=True" — e o invariante #5 do `CLAUDE.md` diz
+explicitamente "interpretation ALWAYS shown when used". Verificado por
+grep: **nunca foi ligado a nada** — `report.py` (o nó que monta a
+resposta final) nunca lê `state["rewritten"]`, só usa
+`state["verification"]`. Order da mesma categoria de achados já feitos
+esta sessão (`short_descriptions_for`, `resolve_indicator`/
+`resolve_country` antes do ADR 60): existe, testado, nunca ligado —
+provavelmente órfão desde a reescrita do ADR 53.
+
+**Decisão, depois de avaliar onde o valor está de facto:** não ligar ao
+relatório automático (mostraria a interpretação em toda a resposta que
+usa histórico, mesmo quando óbvia — ruído + tokens sem benefício
+correspondente na maioria dos casos) nem deixar por ligar. Em vez disso,
+liga-se a `explain_previous_answer`: `_known_facts` passa a incluir a
+interpretação do turno atual (quando `used_history=True` e há
+`interpretation_note`) como mais uma entrada rotulada, ao lado dos
+resultados de ferramentas já cobertos. Também se confirmou que
+`explain_previous_answer` **não tinha esta informação disponível de
+todo** — só via `tool_call_results`, nunca `state["rewritten"]` — pelo
+que perguntas como "porque entendeste que eu falava da Índia?" não
+tinham resposta possível antes desta mudança.
+
+**Limitação aceite, documentada no código:** `state["rewritten"]` é
+recalculado a cada turno pelo Contextualizador, nunca acumulado entre
+turnos como `tool_call_results` — por isso só a interpretação do turno
+ATUAL fica visível; a de um turno anterior já foi substituída quando
+`explain_previous_answer` é chamado. Cobre o caso mais comum (perguntar
+pela interpretação logo a seguir), não o caso geral (perguntar por uma
+interpretação de vários turnos atrás).
+
+**Confirmado ao vivo**: `explain_previous_answer` com uma pergunta tipo
+"porque é que entendeste que eu falava da Índia?" e um `interpretation_note`
+no estado devolve uma explicação correta, citando o motivo real da
+reescrita.
+
+**Ficheiros:** `src/agents/tools_registry.py` (`_known_facts`). Testado
+em `tests/unit/test_tools_registry.py` (inclui quando `used_history`,
+salta quando não, conta para o `limit`).
+
+**Secções da proposta afetadas:** nenhuma — refina como o invariante #5
+("interpretation always shown when used") se cumpre, não o altera.

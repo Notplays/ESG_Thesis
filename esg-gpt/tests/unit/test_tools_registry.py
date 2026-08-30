@@ -18,7 +18,12 @@ import pytest
 
 from src.agents import tools_registry
 from src.agents.clarification import NONE_OF_THESE_VALUE
-from src.models.contracts import AnalysisResult, ExplainPreviousAnswer, GeneratedAnalysisCode
+from src.models.contracts import (
+    AnalysisResult,
+    ExplainPreviousAnswer,
+    GeneratedAnalysisCode,
+    RewrittenQuestion,
+)
 from src.models.db import IndicatorCatalog
 from src.tools.prompts import LoadedPrompt
 from src.tools.resolution import ScoredMatch
@@ -608,6 +613,64 @@ def test_known_facts_caps_at_limit():
 
 def test_known_facts_returns_nothing_to_explain_when_conversation_is_empty():
     assert tools_registry._known_facts(_base_state()) == tools_registry._NOTHING_TO_EXPLAIN
+
+
+def test_known_facts_includes_this_turns_interpretation_when_history_was_used():
+    """explain_previous_answer can now answer "why did you understand my
+    question this way", not just "where did this number come from"."""
+    rewritten = RewrittenQuestion(
+        standalone_question="Qual a população da Índia em 2021?",
+        used_history=True,
+        confidence=0.8,
+        interpretation_note="Assumi que 'lá' se referia à Índia, mencionada na pergunta anterior.",
+    )
+    state = _base_state(rewritten=rewritten)
+
+    facts = tools_registry._known_facts(state)
+
+    assert "Qual a população da Índia em 2021?" in facts
+    assert "Assumi que 'lá' se referia à Índia" in facts
+
+
+def test_known_facts_skips_interpretation_when_history_was_not_used():
+    rewritten = RewrittenQuestion(
+        standalone_question="Qual a população de Portugal?",
+        used_history=False,
+        confidence=1.0,
+        interpretation_note=None,
+    )
+    state = _base_state(rewritten=rewritten)
+
+    assert tools_registry._known_facts(state) == tools_registry._NOTHING_TO_EXPLAIN
+
+
+def test_known_facts_interpretation_counts_toward_the_limit():
+    rewritten = RewrittenQuestion(
+        standalone_question="Qual a população da Índia?",
+        used_history=True,
+        confidence=0.8,
+        interpretation_note="Assumi Índia.",
+    )
+    bundles = {
+        f"call_{i}": {
+            "bundles": [
+                {
+                    "indicator_code": f"IND.{i}",
+                    "country_code": "PRT",
+                    "data_snapshot_id": f"snap-{i}",
+                    "cache_hit": True,
+                    "coverage_ratio": 1.0,
+                }
+            ]
+        }
+        for i in range(3)
+    }
+    state = _base_state(tool_call_results=bundles, rewritten=rewritten)
+
+    facts = tools_registry._known_facts(state, limit=2)
+
+    assert "Assumi Índia." in facts
+    assert facts.count("IND.") == 1
 
 
 @pytest.mark.asyncio
