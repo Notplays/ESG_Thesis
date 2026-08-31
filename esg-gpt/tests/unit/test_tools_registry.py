@@ -167,6 +167,7 @@ async def test_resolve_indicators_skips_fuzzy_for_a_non_pt_en_locale():
         patch(
             "src.agents.tools_registry._semantic_fallback", AsyncMock(return_value=[semantic_match])
         ),
+        patch("src.tools.resolution.short_descriptions_for", AsyncMock(return_value={})),
     ):
         result = await tools_registry.resolve_indicators_in_question(
             {"mentions": ["population totale de la France"]}, _base_state(locale="fr")
@@ -455,6 +456,7 @@ async def test_run_analysis_reads_data_from_prior_tool_result_never_from_argumen
             ),
         ),
         patch("src.tools.sandbox.run_in_sandbox", AsyncMock(return_value=sandbox_result)),
+        patch("src.agents.tools_registry._record_audit_event", AsyncMock(return_value=None)),
     ):
         result = await tools_registry.run_analysis(
             {"question": "growth rate from 2010 to 2021", "source_tool_call_id": "call_1"}, state
