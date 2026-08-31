@@ -305,32 +305,27 @@ def _pick_common_year(
     *,
     requested_year: int | None = None,
 ) -> tuple[int | None, dict[str, float | None], float]:
-    """The most recent year with the BEST coverage across requested_codes —
-    never the latest year per country (that would silently mix different
-    years across countries). Stops at the first (most recent) year with
-    full coverage; otherwise keeps the best one seen.
+    """The requested year if given, otherwise the single most recent year
+    present in `by_year` — never a search across the window for whichever
+    year happens to have the BEST coverage. A silent "best coverage" search
+    could quietly prefer an older, more complete year over the true latest
+    one just because fewer countries had reported yet — the newest year's
+    real (possibly low) coverage_ratio is reported instead, missing
+    countries visible rather than papered over by reaching backwards
+    (invariant #4: missing data is reported, never inferred).
 
-    When `requested_year` is given, NEVER picks a different year — returns
-    that year specifically, with whatever real coverage it has (0.0 if
-    `by_year` doesn't have it at all, e.g. a future year). Otherwise a
-    requested year with no data would be indistinguishable from "no year
-    requested", and this would silently substitute another real year."""
-    if requested_year is not None:
-        year_values = by_year.get(requested_year, {})
-        non_null = sum(1 for code in requested_codes if year_values.get(code) is not None)
-        ratio = non_null / len(requested_codes) if requested_codes else 0.0
-        return requested_year, year_values, ratio
-
-    best_year, best_values, best_ratio = None, {}, -1.0
-    for year in sorted(by_year, reverse=True):
-        year_values = by_year[year]
-        non_null = sum(1 for code in requested_codes if year_values.get(code) is not None)
-        ratio = non_null / len(requested_codes) if requested_codes else 0.0
-        if ratio > best_ratio:
-            best_year, best_values, best_ratio = year, year_values, ratio
-        if ratio == 1.0:
-            break
-    return best_year, best_values, best_ratio
+    Same "never substitute" guarantee either way: when `requested_year` is
+    given but absent from `by_year` (e.g. a future year), returns that year
+    with coverage_ratio 0.0 rather than falling back to a different one —
+    a requested year with no data must stay distinguishable from "no year
+    requested"."""
+    year = requested_year if requested_year is not None else (max(by_year) if by_year else None)
+    if year is None:
+        return None, {}, 0.0
+    year_values = by_year.get(year, {})
+    non_null = sum(1 for code in requested_codes if year_values.get(code) is not None)
+    ratio = non_null / len(requested_codes) if requested_codes else 0.0
+    return year, year_values, ratio
 
 
 async def get_cached_or_fetch_bulk(

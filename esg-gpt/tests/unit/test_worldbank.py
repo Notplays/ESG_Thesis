@@ -16,6 +16,7 @@ from src.models.db import ApiCache, IndicatorCatalog
 from src.tools import worldbank
 from src.tools.worldbank import (
     WorldBankAPIError,
+    _pick_common_year,
     fetch_indicator,
     fetch_indicator_metadata,
     get_cached_or_fetch,
@@ -437,6 +438,55 @@ async def test_get_cached_or_fetch_bulk_skips_snapshot_when_there_is_no_year():
     assert year is None
     assert data_snapshot_id is None
     session.add.assert_not_called()
+
+
+def test_pick_common_year_uses_most_recent_year_even_if_an_older_year_covers_more():
+    """No requested_year -> the single latest year, never a search for
+    whichever year in the window happens to have the best coverage."""
+    by_year = {
+        2019: {"PRT": 4.2, "BRA": 5.1, "DEU": 3.0},  # full coverage, but older
+        2021: {"PRT": 4.5, "BRA": None, "DEU": None},  # latest, partial coverage
+    }
+
+    year, values, coverage_ratio = _pick_common_year(by_year, ["PRT", "BRA", "DEU"])
+
+    assert year == 2021
+    assert values == {"PRT": 4.5, "BRA": None, "DEU": None}
+    assert coverage_ratio == pytest.approx(1 / 3)
+
+
+def test_pick_common_year_requested_year_always_wins_even_with_worse_coverage():
+    by_year = {
+        2019: {"PRT": 4.2, "BRA": 5.1, "DEU": 3.0},
+        2021: {"PRT": 4.5, "BRA": None, "DEU": None},
+    }
+
+    year, values, coverage_ratio = _pick_common_year(
+        by_year, ["PRT", "BRA", "DEU"], requested_year=2019
+    )
+
+    assert year == 2019
+    assert coverage_ratio == 1.0
+
+
+def test_pick_common_year_requested_year_absent_from_by_year_reports_zero_coverage():
+    """A requested year with no data must stay distinguishable from 'no year
+    requested' — never silently substitute a different year."""
+    by_year = {2021: {"PRT": 4.5}}
+
+    year, values, coverage_ratio = _pick_common_year(by_year, ["PRT"], requested_year=2030)
+
+    assert year == 2030
+    assert values == {}
+    assert coverage_ratio == 0.0
+
+
+def test_pick_common_year_empty_by_year_returns_none():
+    year, values, coverage_ratio = _pick_common_year({}, ["PRT"], requested_year=None)
+
+    assert year is None
+    assert values == {}
+    assert coverage_ratio == 0.0
 
 
 def test_cache_key_with_mrnev_differs_from_plain_key():

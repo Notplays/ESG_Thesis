@@ -4765,3 +4765,42 @@ independentes). Confirmado ao vivo.
 **Secções da proposta afetadas:** nenhuma — extensão do invariante #3
 ("every answer carries lineage") à cobertura de reprodutibilidade, não
 uma mudança ao invariante em si.
+
+**Extensão (mesmo dia): `_pick_common_year` deixa de procurar a "melhor
+cobertura", passa a usar sempre o ano pedido ou o mais recente
+disponível.** Achado ao rever o caminho em bloco para esta ADR:
+`_pick_common_year` (sem `requested_year`) percorria toda a janela de
+`BULK_YEAR_WINDOW=10` anos à procura do ano com melhor `coverage_ratio`
+entre os países pedidos, só parando cedo em `ratio==1.0`. Confirmado ao
+vivo (`EN.GHG.CO2.PC.CE.AR5` para 12 países): 2025 tem `coverage_ratio
+0.0` (ainda não reportado por nenhum país), 2024 tem `1.0` — a busca
+antiga escolheria silenciosamente 2024, escondendo que o ano
+verdadeiramente mais recente ainda não tem dados nenhuns. Isto viola o
+invariante #4 ("missing data is reported, never inferred"): a escolha
+"melhor cobertura" é uma forma de inferência sobre qual ano o utilizador
+queria, não uma leitura literal do que a API tem.
+
+**Decisão:** sem `requested_year`, usar sempre `max(by_year)` — o ano
+mais recente presente na janela já obtida, ponto final — reportando o
+`coverage_ratio` real (por vezes baixo) desse ano em vez de recuar para
+um ano mais antigo e mais completo. Mantém-se a garantia já existente
+para quando `requested_year` É dado: se esse ano não aparecer em
+`by_year` (ex.: um ano futuro), devolve-se esse ano com
+`coverage_ratio 0.0` em vez de substituir por outro — um ano pedido sem
+dados tem de continuar distinguível de "nenhum ano pedido".
+`fetch_indicator_bulk` (a função que decide QUE janela pedir à API) não
+foi alterada — já delegava a escolha do "ano comum" a
+`_pick_common_year`, e essa divisão de responsabilidades mantém-se
+correta. `BULK_YEAR_WINDOW=10` também não foi alterado (decisão
+deliberada de manter a mudança cirúrgica, mesmo que agora só o ano mais
+recente da janela seja normalmente usado).
+
+**Ficheiros:** `src/tools/worldbank.py` (`_pick_common_year`). Testado
+em `tests/unit/test_worldbank.py` (4 testes novos dedicados a
+`_pick_common_year`: ano mais recente vence mesmo com pior cobertura,
+`requested_year` sempre vence, `requested_year` ausente de `by_year`
+devolve `coverage_ratio 0.0`, janela vazia devolve `None`). Confirmado
+ao vivo contra a API real do World Bank (cenário acima).
+
+**Secções da proposta afetadas:** nenhuma — reforço do invariante #4,
+não uma mudança ao invariante em si.
