@@ -546,7 +546,9 @@ async def test_fetch_indicator_survey_forces_explicit_message_on_zero_coverage()
 @pytest.mark.asyncio
 async def test_fetch_population_data_forces_explicit_message_on_zero_coverage():
     state = _base_state(resolved_indicator_codes=["SP.POP.TOTL"])
-    bulk_result = ({}, 2021, 0.0, True)  # values, resolved_year, coverage_ratio, cache_hit
+    # values, resolved_year, coverage_ratio, cache_hit, data_snapshot_id — no
+    # snapshot when there's genuinely nothing to make reproducible.
+    bulk_result = ({}, 2021, 0.0, True, None)
 
     with patch.object(
         tools_registry.worldbank, "get_cached_or_fetch_bulk", AsyncMock(return_value=bulk_result)
@@ -557,6 +559,22 @@ async def test_fetch_population_data_forces_explicit_message_on_zero_coverage():
 
     assert result.content["coverage_ratio"] == 0.0
     assert "No real data" in result.content["warning"]
+    assert result.content["data_snapshot_id"] is None
+
+
+@pytest.mark.asyncio
+async def test_fetch_population_data_surfaces_the_bulk_snapshot_id():
+    state = _base_state(resolved_indicator_codes=["SP.POP.TOTL"])
+    bulk_result = ({"PRT": 10.3, "BRA": 214.3}, 2021, 1.0, False, "snap-bulk-1")
+
+    with patch.object(
+        tools_registry.worldbank, "get_cached_or_fetch_bulk", AsyncMock(return_value=bulk_result)
+    ):
+        result = await tools_registry.fetch_population_data(
+            {"indicator_code": "SP.POP.TOTL"}, state
+        )
+
+    assert result.content["data_snapshot_id"] == "snap-bulk-1"
 
 
 # --- explain_previous_answer / _known_facts -------------------------------

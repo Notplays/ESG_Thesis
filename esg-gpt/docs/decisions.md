@@ -4691,3 +4691,62 @@ salta quando não, conta para o `limit`).
 
 **Secções da proposta afetadas:** nenhuma — refina como o invariante #5
 ("interpretation always shown when used") se cumpre, não o altera.
+
+## ADR 63 — `data_snapshots` também para o caminho em bloco (`fetch_population_data`), sem reintroduzir escrita por país (implementado)
+**Data:** 2026-08-31
+**Contexto:** `fetch_population_data`/`get_cached_or_fetch_bulk` só tinha
+cache Redis (24h) — nenhuma durabilidade em Postgres, nenhum
+`data_snapshot_id`, ao contrário do caminho por país
+(`fetch_indicator_data`/`get_cached_or_fetch`), que escreve em
+`api_cache` e `data_snapshots`. Verificado que `LineageEntry` (a garantia
+de proveniência do invariante #3) não exige `data_snapshot_id` — só
+`source_tool_call_id`/`tool_name`, que ambos os caminhos já davam
+igualmente bem — por isso isto não era uma violação do invariante, só
+uma lacuna de auditoria/reprodutibilidade: uma resposta tipo "que país
+tem o valor mais alto de X" deixava de ser reproduzível passadas 24h,
+sem alternativa.
+
+**Decisão:** tabela nova, `bulk_data_snapshots`, **um registo por
+chamada em bloco, nunca um por país** — `values: {country_code: valor}`
+para um ano só, em vez do formato de `data_snapshots`
+(`values: {ano: valor}` para um país só). Escrever um `DataSnapshot`
+por país aqui reintroduzia exatamente o custo de N escritas que o
+caminho em bloco existe para evitar; a tabela nova preserva "uma leitura
+em bloco, uma escrita em bloco" em vez de replicar a forma da tabela
+existente. `get_cached_or_fetch_bulk` passa a devolver um 5-tuplo
+(antes 4) — `data_snapshot_id` viaja também dentro do payload guardado
+no Redis, para uma resposta em cache continuar a devolver o mesmo id, não
+`None` só por ter vindo do Redis em vez da API. Caso limite tratado:
+`year` pode ser `None` (zero dados para o indicador, nenhum ano) — nesse
+caso não se escreve snapshot nenhum, `data_snapshot_id` fica `None`,
+mesma semântica já usada para `coverage_ratio == 0.0`.
+
+**Rejeitado deliberadamente**: fundir `fetch_indicator_data`/
+`fetch_population_data` numa ferramenta só. Mesmo com os dois backends
+alinhados, continuariam a despachar de forma diferente por baixo (um
+país de cada vez vs. bloco) — fundir só esconderia essa divisão dentro
+de uma função, e o schema unificado exigiria parâmetros mutuamente
+exclusivos (`country_codes` XOR `region_code`, `year` XOR `year_range`)
+sem nada estrutural a impedir o LLM de os combinar mal — a separação
+atual impõe isso implicitamente através de qual ferramenta é escolhida.
+
+**Confirmado ao vivo** contra a BD real do VPS: `SP.DYN.LE00.IN` para
+PRT/BRA/DEU em 2021 — primeira chamada escreve o snapshot e devolve um
+id novo; segunda chamada (cache Redis) devolve `cache_hit=True` com o
+MESMO id.
+
+**Ficheiros:** `src/models/db.py` (`BulkDataSnapshot`),
+`migrations/versions/a91fd18ba880_add_bulk_data_snapshots_table.py`
+(aplicada — nota: o autogenerate do Alembic também propôs apagar as
+tabelas `checkpoint*` do LangGraph, geridas fora do Alembic; removido à
+mão da migração), `src/tools/worldbank.py`
+(`get_cached_or_fetch_bulk`), `src/agents/tools_registry.py`
+(`fetch_population_data`, `_known_facts`), `src/models/contracts.py`
+(`PopulationDataBundle.data_snapshot_id`, campo órfão mas atualizado por
+completude). Testado em `tests/unit/test_worldbank.py` (cache hit
+devolve o id existente, escrita em bloco é uma só, sem ano não escreve
+nada), `tests/unit/test_tools_registry.py`.
+
+**Secções da proposta afetadas:** nenhuma — extensão do invariante #3
+("every answer carries lineage") à cobertura de reprodutibilidade, não
+uma mudança ao invariante em si.

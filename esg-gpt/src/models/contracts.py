@@ -135,6 +135,7 @@ class PopulationDataBundle(BaseModel):
     year: int
     coverage_ratio: float = Field(ge=0.0, le=1.0)
     cache_hit: bool
+    data_snapshot_id: str | None = None  # None only when there was no data at all to snapshot
 
 
 class IndicatorSurveyBundle(BaseModel):

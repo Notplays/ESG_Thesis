@@ -338,7 +338,13 @@ async def fetch_population_data(arguments: dict, state: ESGQueryState) -> ToolRe
     )
 
     try:
-        values, resolved_year, coverage_ratio, cache_hit = await worldbank.get_cached_or_fetch_bulk(
+        (
+            values,
+            resolved_year,
+            coverage_ratio,
+            cache_hit,
+            data_snapshot_id,
+        ) = await worldbank.get_cached_or_fetch_bulk(
             indicator_code, country_codes, requested_year=year
         )
     except TimeoutError as exc:
@@ -352,6 +358,7 @@ async def fetch_population_data(arguments: dict, state: ESGQueryState) -> ToolRe
         "year": resolved_year,
         "coverage_ratio": coverage_ratio,
         "cache_hit": cache_hit,
+        "data_snapshot_id": data_snapshot_id,
     }
     if coverage_ratio == 0.0:
         content["warning"] = (
@@ -703,6 +710,7 @@ def _known_facts(state: ESGQueryState, *, limit: int = 5) -> str:
         elif "indicator_code" in result and "year" in result:
             entries.append(
                 f"[{result['indicator_code']}, multiple countries] "
+                f"data_snapshot_id={result.get('data_snapshot_id')}, "
                 f"cache_hit={result['cache_hit']}, coverage_ratio={result['coverage_ratio']}, "
                 f"year={result['year']}"
             )

@@ -134,6 +134,26 @@ class DataSnapshot(Base):
     )
 
 
+class BulkDataSnapshot(Base):
+    """The bulk equivalent of DataSnapshot, one row per fetch_population_data
+    call instead of one per country — get_cached_or_fetch_bulk's whole point
+    is answering "many countries, one year" with a SINGLE API/DB round trip;
+    writing one DataSnapshot per country here would silently reintroduce the
+    N-write cost that design avoids. Immutable — INSERT only, same
+    replay-reproduces-the-same-output guarantee as DataSnapshot."""
+
+    __tablename__ = "bulk_data_snapshots"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    indicator_code: Mapped[str] = mapped_column(String(32), index=True)
+    year: Mapped[int] = mapped_column(index=True)
+    values: Mapped[dict] = mapped_column(JSONB)  # {"PRT": 4.2, "BRA": None, ...} — null = missing
+    coverage_ratio: Mapped[float]
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+
+
 class PromptVersion(Base):
     """Never edit a shipped version in place; rollback = flip is_active."""
 

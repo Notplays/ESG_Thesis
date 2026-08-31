@@ -25,7 +25,7 @@ import httpx
 from sqlalchemy import select
 
 from src.api.db import get_redis, get_session_factory
-from src.models.db import ApiCache, DataSnapshot, IndicatorCatalog
+from src.models.db import ApiCache, BulkDataSnapshot, DataSnapshot, IndicatorCatalog
 
 logger = logging.getLogger(__name__)
 
@@ -338,10 +338,15 @@ async def get_cached_or_fetch_bulk(
     country_codes: list[str] | None,
     *,
     requested_year: int | None = None,
-) -> tuple[dict[str, float | None], int | None, float, bool]:
-    """Redis only (no durable Postgres/data_snapshots layer here yet, unlike
-    the per-country get_cached_or_fetch). Returns (values per country,
-    chosen year, coverage_ratio, cache_hit).
+) -> tuple[dict[str, float | None], int | None, float, bool, str | None]:
+    """Returns (values per country, chosen year, coverage_ratio, cache_hit,
+    data_snapshot_id). Durable storage is a SEPARATE table from the
+    per-country path (BulkDataSnapshot, one row per call here — never one
+    per country, which would reintroduce the N-write cost this whole bulk
+    path exists to avoid). `data_snapshot_id` rides inside the Redis
+    payload too, so a cache hit still returns the id of the snapshot that
+    produced it — never `None` just because Redis served the request
+    instead of Postgres/the API.
 
     `requested_year` forces the returned year to be exactly that one —
     never _pick_common_year's automatic choice — and is part of the cache
@@ -353,7 +358,13 @@ async def get_cached_or_fetch_bulk(
     cached_raw = await get_redis().get(cache_key)
     if cached_raw is not None:
         cached = json.loads(cached_raw)
-        return cached["values"], cached["year"], cached["coverage_ratio"], True
+        return (
+            cached["values"],
+            cached["year"],
+            cached["coverage_ratio"],
+            True,
+            cached.get("data_snapshot_id"),
+        )
 
     by_year = await fetch_indicator_bulk(
         indicator_code, country_codes, requested_year=requested_year
@@ -366,9 +377,35 @@ async def get_cached_or_fetch_bulk(
         by_year, requested_codes, requested_year=requested_year
     )
 
-    result = {"values": values, "year": year, "coverage_ratio": coverage_ratio}
+    # year is None only when by_year is entirely empty (no data at all for
+    # this indicator, any year) — nothing to make reproducible in that
+    # case, so no snapshot is written and data_snapshot_id stays None,
+    # same "genuinely nothing here" semantics as coverage_ratio == 0.0
+    # elsewhere in this module.
+    data_snapshot_id: str | None = None
+    if year is not None:
+        snapshot_id = uuid.uuid4()
+        session_factory = get_session_factory()
+        async with session_factory() as session, session.begin():
+            session.add(
+                BulkDataSnapshot(
+                    id=snapshot_id,
+                    indicator_code=indicator_code,
+                    year=year,
+                    values=values,
+                    coverage_ratio=coverage_ratio,
+                )
+            )
+        data_snapshot_id = str(snapshot_id)
+
+    result = {
+        "values": values,
+        "year": year,
+        "coverage_ratio": coverage_ratio,
+        "data_snapshot_id": data_snapshot_id,
+    }
     await get_redis().set(cache_key, json.dumps(result), ex=REDIS_CACHE_TTL_SECONDS)
-    return values, year, coverage_ratio, False
+    return values, year, coverage_ratio, False, data_snapshot_id
 
 
 async def list_catalog_codes() -> list[str]:

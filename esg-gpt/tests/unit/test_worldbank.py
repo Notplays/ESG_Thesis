@@ -19,6 +19,7 @@ from src.tools.worldbank import (
     fetch_indicator,
     fetch_indicator_metadata,
     get_cached_or_fetch,
+    get_cached_or_fetch_bulk,
     ingest_indicator_catalog,
 )
 
@@ -354,6 +355,88 @@ async def test_get_cached_or_fetch_writes_snapshot_and_cache_on_full_miss():
         redis_mock.set.call_args[0][1],
         ex=worldbank.REDIS_CACHE_TTL_SECONDS,
     )
+
+
+@pytest.mark.asyncio
+async def test_get_cached_or_fetch_bulk_returns_cached_snapshot_id_without_hitting_api():
+    cached_payload = {
+        "values": {"PRT": 4.2, "BRA": 5.1},
+        "year": 2021,
+        "coverage_ratio": 1.0,
+        "data_snapshot_id": "existing-bulk-snapshot",
+    }
+    redis_mock = MagicMock()
+    redis_mock.get = AsyncMock(return_value=json.dumps(cached_payload))
+
+    with patch.object(worldbank, "get_redis", return_value=redis_mock):
+        values, year, coverage_ratio, cache_hit, data_snapshot_id = await get_cached_or_fetch_bulk(
+            "SP.POP.TOTL", ["PRT", "BRA"], requested_year=2021
+        )
+
+    assert cache_hit is True
+    assert data_snapshot_id == "existing-bulk-snapshot"
+    redis_mock.get.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_get_cached_or_fetch_bulk_writes_one_snapshot_row_not_one_per_country():
+    """The whole point of the bulk path: ONE Postgres write per call,
+    covering every requested country — never a write per country, which
+    would reintroduce the cost the bulk path exists to avoid."""
+    redis_mock = MagicMock()
+    redis_mock.get = AsyncMock(return_value=None)
+    redis_mock.set = AsyncMock()
+
+    session = MagicMock()
+
+    fake_by_year = {2021: {"PRT": 4.2, "BRA": 5.1, "DEU": 3.0}}
+
+    with (
+        patch.object(worldbank, "get_redis", return_value=redis_mock),
+        patch.object(
+            worldbank, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+        ),
+        patch.object(worldbank, "fetch_indicator_bulk", AsyncMock(return_value=fake_by_year)),
+    ):
+        values, year, coverage_ratio, cache_hit, data_snapshot_id = await get_cached_or_fetch_bulk(
+            "SP.POP.TOTL", ["PRT", "BRA", "DEU"], requested_year=2021
+        )
+
+    assert cache_hit is False
+    assert data_snapshot_id is not None
+    session.add.assert_called_once()  # one BulkDataSnapshot row, not three
+    added = session.add.call_args[0][0]
+    assert added.values == {"PRT": 4.2, "BRA": 5.1, "DEU": 3.0}
+    assert added.year == 2021
+    redis_mock.set.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_get_cached_or_fetch_bulk_skips_snapshot_when_there_is_no_year():
+    """year is None only when there's genuinely no data for this indicator
+    in any year — nothing to make reproducible, so no snapshot is written
+    and data_snapshot_id stays None (same semantics as coverage_ratio==0.0
+    elsewhere in this module)."""
+    redis_mock = MagicMock()
+    redis_mock.get = AsyncMock(return_value=None)
+    redis_mock.set = AsyncMock()
+
+    session = MagicMock()
+
+    with (
+        patch.object(worldbank, "get_redis", return_value=redis_mock),
+        patch.object(
+            worldbank, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+        ),
+        patch.object(worldbank, "fetch_indicator_bulk", AsyncMock(return_value={})),
+    ):
+        values, year, coverage_ratio, cache_hit, data_snapshot_id = await get_cached_or_fetch_bulk(
+            "SP.POP.TOTL", ["PRT"]
+        )
+
+    assert year is None
+    assert data_snapshot_id is None
+    session.add.assert_not_called()
 
 
 def test_cache_key_with_mrnev_differs_from_plain_key():
