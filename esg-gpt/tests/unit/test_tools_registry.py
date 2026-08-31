@@ -492,11 +492,13 @@ async def test_fetch_indicator_survey_reports_year_per_indicator_and_coverage():
             "indicator_code": "SP.POP.TOTL",
             "values": {"2021": 10467366.0},
             "cache_hit": True,
+            "data_snapshot_id": "snap-pop",
         },
         "EN.ATM.CO2E.PC": {
             "indicator_code": "EN.ATM.CO2E.PC",
             "values": {"2021": None},  # no real data for this country
             "cache_hit": True,
+            "data_snapshot_id": "snap-co2",
         },
     }
 
@@ -513,6 +515,10 @@ async def test_fetch_indicator_survey_reports_year_per_indicator_and_coverage():
     assert result.content["values"]["SP.POP.TOTL"] == {"year": "2021", "value": 10467366.0}
     assert result.content["values"]["EN.ATM.CO2E.PC"] is None
     assert result.content["coverage_ratio"] == 0.5  # 1 of 2 indicators has real data
+    assert result.content["data_snapshot_ids"] == {
+        "SP.POP.TOTL": "snap-pop",
+        "EN.ATM.CO2E.PC": "snap-co2",
+    }
 
 
 @pytest.mark.asyncio
@@ -523,6 +529,7 @@ async def test_fetch_indicator_survey_forces_explicit_message_on_zero_coverage()
             "indicator_code": "SP.POP.TOTL",
             "values": {"2021": None},
             "cache_hit": True,
+            "data_snapshot_id": "snap-pop",
         }
     }
 

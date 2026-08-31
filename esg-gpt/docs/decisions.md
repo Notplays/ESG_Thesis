@@ -4747,6 +4747,21 @@ completude). Testado em `tests/unit/test_worldbank.py` (cache hit
 devolve o id existente, escrita em bloco é uma só, sem ano não escreve
 nada), `tests/unit/test_tools_registry.py`.
 
+**Extensão (mesmo dia): `fetch_indicator_survey` também religado.**
+Achado à parte ao investigar isto: `fetch_indicator_survey` já usava o
+caminho por país (`get_cached_or_fetch`, o mesmo de `fetch_indicator_
+data`) para cada um dos ~80 indicadores do catálogo — os snapshots já
+eram escritos, um por indicador — mas o `data_snapshot_id` de cada
+resultado era descartado ao construir `content`, nunca exposto. Era a
+única das três ferramentas de obtenção de dados sem rasto de
+proveniência nenhum, apesar de a escrita já acontecer por baixo.
+Corrigido: `content` ganha `data_snapshot_ids: {indicator_code: id}`
+(dict, não um id só, dado que a sondagem cobre ~80 indicadores
+independentes). Confirmado ao vivo.
+
+**Ficheiros (extensão):** `src/agents/tools_registry.py`
+(`fetch_indicator_survey`). Testado em `tests/unit/test_tools_registry.py`.
+
 **Secções da proposta afetadas:** nenhuma — extensão do invariante #3
 ("every answer carries lineage") à cobertura de reprodutibilidade, não
 uma mudança ao invariante em si.

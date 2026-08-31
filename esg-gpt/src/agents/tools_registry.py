@@ -412,12 +412,20 @@ async def fetch_indicator_survey(arguments: dict, state: ESGQueryState) -> ToolR
     non_null = sum(1 for v in values.values() if v is not None)
     coverage_ratio = (non_null / len(values)) if values else 0.0
     all_cache_hit = all(cached["cache_hit"] for cached in cached_list)
+    # get_cached_or_fetch already writes/returns one data_snapshot_id per
+    # indicator (same per-country path fetch_indicator_data uses) — this
+    # used to be discarded here, the only fetch_* tool whose results had
+    # no snapshot trail at all despite the underlying writes happening.
+    data_snapshot_ids = {
+        cached["indicator_code"]: cached["data_snapshot_id"] for cached in cached_list
+    }
 
     content: dict[str, Any] = {
         "country_code": country_code,
         "values": values,
         "coverage_ratio": coverage_ratio,
         "cache_hit": all_cache_hit,
+        "data_snapshot_ids": data_snapshot_ids,
     }
     if coverage_ratio == 0.0:
         content["warning"] = (
