@@ -4804,3 +4804,47 @@ ao vivo contra a API real do World Bank (cenário acima).
 
 **Secções da proposta afetadas:** nenhuma — reforço do invariante #4,
 não uma mudança ao invariante em si.
+
+**Extensão (mesmo dia): caminho em bloco ganha camada de leitura em
+Postgres, resolvendo a assimetria com o caminho por país.**
+`get_cached_or_fetch_bulk` só tinha Redis (24h) antes de ir à API —
+`bulk_data_snapshots` era escrita, nunca lida de volta para servir um
+pedido. O caminho por país (`get_cached_or_fetch`) sempre teve uma
+segunda camada durável e legível (`api_cache`, 7d) entre o Redis e a
+API; o caminho em bloco não tinha equivalente. Detectado ao escrever a
+descrição das duas camadas para a tese — a assimetria era real, não só
+uma imprecisão de texto.
+
+**Decisão:** tabela nova, `bulk_api_cache`, espelhando `api_cache`
+exactamente — mutável, chave primária `cache_key` (mesmo formato já
+usado pelo Redis), UPSERT em vez de INSERT-only, `expires_at` com a
+mesma janela de 7 dias (`POSTGRES_CACHE_TTL_SECONDS`). Fica assim
+claramente distinta de `bulk_data_snapshots`, que continua imutável,
+INSERT-only, nunca lida de volta, só referenciada via
+`data_snapshot_id` para proveniência — a mesma divisão de papéis que já
+existe entre `api_cache` e `data_snapshots` no caminho por país.
+`get_cached_or_fetch_bulk` passa a três camadas: Redis → `bulk_api_cache`
+→ API, com a mesma disciplina do caminho por país (leitura nunca
+estende `expires_at`; TTL do Redis limitado ao que resta de validade em
+Postgres). Caso limite preservado sem alteração: quando `year is None`
+(zero dados), nem `bulk_data_snapshots` nem `bulk_api_cache` são
+escritas — nada para tornar reproduzível ou servir de novo.
+
+**Confirmado ao vivo** contra a BD real do VPS: `SP.POP.TOTL` para
+PRT/BRA/DEU em 2021 — primeira chamada atinge a API e escreve as duas
+tabelas; com o Redis limpo a seguir, a segunda chamada é servida do
+Postgres (`cache_hit=True`), sem tocar na API, devolvendo o MESMO
+`data_snapshot_id`.
+
+**Ficheiros:** `src/models/db.py` (`BulkApiCache`),
+`migrations/versions/4a10762bf19a_add_bulk_api_cache_table.py`
+(aplicada — mesma limpeza manual das tabelas `checkpoint*` do
+autogenerate), `src/tools/worldbank.py` (`get_cached_or_fetch_bulk`).
+Testado em `tests/unit/test_worldbank.py` (write count sobe de 1 para 2
+num miss total — `BulkDataSnapshot` + `BulkApiCache`; hit servido do
+Postgres sem tocar sessão nem API; caso `year is None` continua sem
+escrever nenhuma das duas tabelas).
+
+**Secções da proposta afetadas:** nenhuma — o caminho em bloco passa a
+seguir a mesma disciplina de duas camadas já descrita para o caminho
+por país, sem introduzir um conceito novo.

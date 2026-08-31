@@ -25,7 +25,7 @@ import httpx
 from sqlalchemy import select
 
 from src.api.db import get_redis, get_session_factory
-from src.models.db import ApiCache, BulkDataSnapshot, DataSnapshot, IndicatorCatalog
+from src.models.db import ApiCache, BulkApiCache, BulkDataSnapshot, DataSnapshot, IndicatorCatalog
 
 logger = logging.getLogger(__name__)
 
@@ -334,14 +334,16 @@ async def get_cached_or_fetch_bulk(
     *,
     requested_year: int | None = None,
 ) -> tuple[dict[str, float | None], int | None, float, bool, str | None]:
-    """Returns (values per country, chosen year, coverage_ratio, cache_hit,
-    data_snapshot_id). Durable storage is a SEPARATE table from the
-    per-country path (BulkDataSnapshot, one row per call here — never one
-    per country, which would reintroduce the N-write cost this whole bulk
-    path exists to avoid). `data_snapshot_id` rides inside the Redis
-    payload too, so a cache hit still returns the id of the snapshot that
-    produced it — never `None` just because Redis served the request
-    instead of Postgres/the API.
+    """Redis (hot, 24h) -> Postgres bulk_api_cache (durable read tier, 7d,
+    mirrors the per-country get_cached_or_fetch cascade) -> real API.
+    Returns (values per country, chosen year, coverage_ratio, cache_hit,
+    data_snapshot_id). `BulkDataSnapshot` is a SEPARATE, append-only table
+    from `bulk_api_cache` — one row per call that actually reaches the API,
+    never one per country (which would reintroduce the N-write cost this
+    whole bulk path exists to avoid), and never read back to serve a
+    request, only via `data_snapshot_id` for lineage. `data_snapshot_id`
+    rides inside both the Redis and Postgres cache payloads, so a cache hit
+    at either tier still returns the id of the snapshot that produced it.
 
     `requested_year` forces the returned year to be exactly that one —
     never _pick_common_year's automatic choice — and is part of the cache
@@ -361,27 +363,56 @@ async def get_cached_or_fetch_bulk(
             cached.get("data_snapshot_id"),
         )
 
-    by_year = await fetch_indicator_bulk(
-        indicator_code, country_codes, requested_year=requested_year
-    )
-    if country_codes is not None:
-        requested_codes = country_codes
-    else:
-        requested_codes = sorted({code for values in by_year.values() for code in values})
-    year, values, coverage_ratio = _pick_common_year(
-        by_year, requested_codes, requested_year=requested_year
-    )
+    session_factory = get_session_factory()
+    async with session_factory() as session:
+        now = datetime.now(UTC)
+        existing = await session.scalar(
+            select(BulkApiCache).where(BulkApiCache.cache_key == cache_key)
+        )
 
-    # year is None only when by_year is entirely empty (no data at all for
-    # this indicator, any year) — nothing to make reproducible in that
-    # case, so no snapshot is written and data_snapshot_id stays None,
-    # same "genuinely nothing here" semantics as coverage_ratio == 0.0
-    # elsewhere in this module.
-    data_snapshot_id: str | None = None
-    if year is not None:
-        snapshot_id = uuid.uuid4()
-        session_factory = get_session_factory()
-        async with session_factory() as session, session.begin():
+        if existing is not None and existing.expires_at > now:
+            # Read-only, same discipline as get_cached_or_fetch: never
+            # extend existing.expires_at here, and cap the Redis TTL to
+            # whatever validity is left in Postgres — a cache hit must
+            # never promise more freshness than the source still guarantees.
+            result = existing.response
+            ttl_remaining = max(int((existing.expires_at - now).total_seconds()), 1)
+            await get_redis().set(
+                cache_key, json.dumps(result), ex=min(REDIS_CACHE_TTL_SECONDS, ttl_remaining)
+            )
+            return (
+                result["values"],
+                result["year"],
+                result["coverage_ratio"],
+                True,
+                result.get("data_snapshot_id"),
+            )
+
+        by_year = await fetch_indicator_bulk(
+            indicator_code, country_codes, requested_year=requested_year
+        )
+        if country_codes is not None:
+            requested_codes = country_codes
+        else:
+            requested_codes = sorted({code for values in by_year.values() for code in values})
+        year, values, coverage_ratio = _pick_common_year(
+            by_year, requested_codes, requested_year=requested_year
+        )
+
+        # year is None only when by_year is entirely empty (no data at all
+        # for this indicator, any year) — nothing to make reproducible in
+        # that case, so neither table is written and data_snapshot_id stays
+        # None, same "genuinely nothing here" semantics as
+        # coverage_ratio == 0.0 elsewhere in this module.
+        data_snapshot_id: str | None = None
+        result = {
+            "values": values,
+            "year": year,
+            "coverage_ratio": coverage_ratio,
+            "data_snapshot_id": None,
+        }
+        if year is not None:
+            snapshot_id = uuid.uuid4()
             session.add(
                 BulkDataSnapshot(
                     id=snapshot_id,
@@ -391,14 +422,25 @@ async def get_cached_or_fetch_bulk(
                     coverage_ratio=coverage_ratio,
                 )
             )
-        data_snapshot_id = str(snapshot_id)
+            data_snapshot_id = str(snapshot_id)
+            result["data_snapshot_id"] = data_snapshot_id
 
-    result = {
-        "values": values,
-        "year": year,
-        "coverage_ratio": coverage_ratio,
-        "data_snapshot_id": data_snapshot_id,
-    }
+            expires_at = now + timedelta(seconds=POSTGRES_CACHE_TTL_SECONDS)
+            if existing is not None:
+                existing.response = dict(result)
+                existing.expires_at = expires_at
+            else:
+                session.add(
+                    BulkApiCache(
+                        cache_key=cache_key,
+                        indicator_code=indicator_code,
+                        country_selector=country_selector,
+                        response=dict(result),
+                        expires_at=expires_at,
+                    )
+                )
+        await session.commit()
+
     await get_redis().set(cache_key, json.dumps(result), ex=REDIS_CACHE_TTL_SECONDS)
     return values, year, coverage_ratio, False, data_snapshot_id
 

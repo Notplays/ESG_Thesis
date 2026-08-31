@@ -116,6 +116,25 @@ class ApiCache(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class BulkApiCache(Base):
+    """The bulk equivalent of ApiCache — durable Postgres read tier behind
+    Redis for get_cached_or_fetch_bulk, mirroring the per-country path's
+    Redis -> Postgres -> API cascade so the bulk path doesn't skip straight
+    to the API on every Redis miss. Mutable — UPSERTed on cache_key, unlike
+    BulkDataSnapshot which stays INSERT-only for lineage."""
+
+    __tablename__ = "bulk_api_cache"
+
+    # Longer than ApiCache.cache_key (256): a country_selector can be an
+    # explicit list of dozens of ISO3 codes, not a single country.
+    cache_key: Mapped[str] = mapped_column(String(1024), primary_key=True)
+    indicator_code: Mapped[str] = mapped_column(String(32), index=True)
+    country_selector: Mapped[str] = mapped_column(String(1024), index=True)
+    response: Mapped[dict] = mapped_column(JSONB)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class DataSnapshot(Base):
     """Immutable — INSERT only, never UPDATE: replaying the same
     data_snapshot_id must always reproduce the same output."""

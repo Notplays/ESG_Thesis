@@ -381,14 +381,18 @@ async def test_get_cached_or_fetch_bulk_returns_cached_snapshot_id_without_hitti
 
 @pytest.mark.asyncio
 async def test_get_cached_or_fetch_bulk_writes_one_snapshot_row_not_one_per_country():
-    """The whole point of the bulk path: ONE Postgres write per call,
-    covering every requested country — never a write per country, which
-    would reintroduce the cost the bulk path exists to avoid."""
+    """The whole point of the bulk path: ONE BulkDataSnapshot write per
+    call, covering every requested country — never a write per country,
+    which would reintroduce the cost the bulk path exists to avoid. The
+    second write (BulkApiCache) is the new Postgres read tier, one row
+    per cache_key, not per country either."""
     redis_mock = MagicMock()
     redis_mock.get = AsyncMock(return_value=None)
     redis_mock.set = AsyncMock()
 
     session = MagicMock()
+    session.scalar = AsyncMock(return_value=None)
+    session.commit = AsyncMock()
 
     fake_by_year = {2021: {"PRT": 4.2, "BRA": 5.1, "DEU": 3.0}}
 
@@ -405,10 +409,13 @@ async def test_get_cached_or_fetch_bulk_writes_one_snapshot_row_not_one_per_coun
 
     assert cache_hit is False
     assert data_snapshot_id is not None
-    session.add.assert_called_once()  # one BulkDataSnapshot row, not three
-    added = session.add.call_args[0][0]
-    assert added.values == {"PRT": 4.2, "BRA": 5.1, "DEU": 3.0}
-    assert added.year == 2021
+    assert session.add.call_count == 2  # BulkDataSnapshot + BulkApiCache (new row)
+    snapshot = session.add.call_args_list[0][0][0]
+    assert snapshot.values == {"PRT": 4.2, "BRA": 5.1, "DEU": 3.0}
+    assert snapshot.year == 2021
+    cache_row = session.add.call_args_list[1][0][0]
+    assert cache_row.country_selector == "BRA;DEU;PRT"
+    assert cache_row.response["data_snapshot_id"] == data_snapshot_id
     redis_mock.set.assert_awaited_once()
 
 
@@ -423,6 +430,8 @@ async def test_get_cached_or_fetch_bulk_skips_snapshot_when_there_is_no_year():
     redis_mock.set = AsyncMock()
 
     session = MagicMock()
+    session.scalar = AsyncMock(return_value=None)
+    session.commit = AsyncMock()
 
     with (
         patch.object(worldbank, "get_redis", return_value=redis_mock),
@@ -437,7 +446,57 @@ async def test_get_cached_or_fetch_bulk_skips_snapshot_when_there_is_no_year():
 
     assert year is None
     assert data_snapshot_id is None
+    session.add.assert_not_called()  # neither BulkDataSnapshot nor BulkApiCache
+
+
+@pytest.mark.asyncio
+async def test_get_cached_or_fetch_bulk_serves_from_postgres_on_redis_miss():
+    """Redis miss but a still-valid bulk_api_cache row exists -> served
+    from Postgres, never calls the real API, and Postgres itself is NOT
+    mutated (no session.add, no session.commit) — mirrors
+    test_get_cached_or_fetch_serves_from_postgres_on_redis_miss for the
+    per-country path, resolving what used to be an asymmetry: the bulk
+    path only had Redis, no Postgres read tier."""
+    now = datetime.now(UTC)
+    existing_row = worldbank.BulkApiCache(
+        cache_key="worldbank:bulk:BRA;PRT:SP.POP.TOTL:2021",
+        indicator_code="SP.POP.TOTL",
+        country_selector="BRA;PRT",
+        response={
+            "values": {"PRT": 4.2, "BRA": 5.1},
+            "year": 2021,
+            "coverage_ratio": 1.0,
+            "data_snapshot_id": "pg-bulk-snapshot-id",
+        },
+        expires_at=now + timedelta(days=3),  # well within the 7d postgres TTL
+    )
+    redis_mock = MagicMock()
+    redis_mock.get = AsyncMock(return_value=None)
+    redis_mock.set = AsyncMock()
+
+    session = MagicMock()
+    session.scalar = AsyncMock(return_value=existing_row)
+    session.commit = AsyncMock()
+
+    with (
+        patch.object(worldbank, "get_redis", return_value=redis_mock),
+        patch.object(
+            worldbank, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+        ),
+        patch.object(worldbank, "fetch_indicator_bulk", AsyncMock(side_effect=AssertionError)),
+    ):
+        values, year, coverage_ratio, cache_hit, data_snapshot_id = await get_cached_or_fetch_bulk(
+            "SP.POP.TOTL", ["PRT", "BRA"], requested_year=2021
+        )
+
+    assert cache_hit is True
+    assert data_snapshot_id == "pg-bulk-snapshot-id"
+    assert year == 2021
     session.add.assert_not_called()
+    session.commit.assert_not_called()
+    # ~3 days left in Postgres, but Redis's own policy caps it at 24h.
+    redis_mock.set.assert_awaited_once()
+    assert redis_mock.set.call_args.kwargs["ex"] == worldbank.REDIS_CACHE_TTL_SECONDS
 
 
 def test_pick_common_year_uses_most_recent_year_even_if_an_older_year_covers_more():
