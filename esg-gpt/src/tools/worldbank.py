@@ -152,6 +152,65 @@ async def fetch_indicator(
     }
 
 
+async def fetch_indicator_multi(
+    indicator_code: str,
+    country_codes: list[str],
+    *,
+    date_range: str | None = None,
+    mrnev: int | None = None,
+    timeout: float = REQUEST_TIMEOUT_SECONDS,
+) -> dict[str, RawWorldBankData]:
+    """Same as fetch_indicator, but for several countries in ONE API call
+    (';'-joined country selector, same trick fetch_indicator_bulk already
+    uses) instead of one call per country. Used by get_cached_or_fetch_many
+    to collapse a fetch_indicator_data call's cache MISSES into a single
+    HTTP round trip — never changes per-country cache granularity, only how
+    many real API calls it costs to fill it (see docs/decisions.md, ADR 64:
+    this is deliberately NOT the same access pattern as the bulk path,
+    which trades away per-country reuse for one shared-year write instead).
+
+    Returns one RawWorldBankData per requested country_code, split from the
+    combined response by countryiso3code — a country with genuinely no
+    entries in range still gets an entry here (empty values,
+    coverage_ratio 0.0), same as a solo fetch_indicator call would give it."""
+    params: dict[str, str] = {"format": "json", "per_page": "1000"}
+    if date_range:
+        params["date"] = date_range
+    if mrnev:
+        params["mrnev"] = str(mrnev)
+
+    country_selector = ";".join(sorted(country_codes))
+    url = f"{BASE_URL}/country/{country_selector}/indicator/{indicator_code}"
+    entries = await _request_entries(
+        url,
+        params,
+        log_context={"indicator_code": indicator_code, "country_selector": country_selector},
+        timeout=timeout,
+    )
+
+    by_country: dict[str, dict[str, float | None]] = {code: {} for code in country_codes}
+    for entry in entries:
+        code = entry.get("countryiso3code")
+        if code in by_country:
+            by_country[code][entry["date"]] = entry["value"]
+
+    result: dict[str, RawWorldBankData] = {}
+    for code, values in by_country.items():
+        total = len(values)
+        non_null = sum(1 for v in values.values() if v is not None)
+        coverage_ratio = (non_null / total) if total else 0.0
+        years = sorted(int(y) for y, v in values.items() if v is not None)
+        result[code] = {
+            "indicator_code": indicator_code,
+            "country_code": code,
+            "values": values,
+            "coverage_ratio": coverage_ratio,
+            "first_year": years[0] if years else None,
+            "last_year": years[-1] if years else None,
+        }
+    return result
+
+
 def _cache_key(
     indicator_code: str, country_code: str, date_range: str | None, mrnev: int | None = None
 ) -> str:
@@ -242,6 +301,119 @@ async def get_cached_or_fetch(
 
     await get_redis().set(cache_key, json.dumps(result), ex=REDIS_CACHE_TTL_SECONDS)
     return result
+
+
+async def get_cached_or_fetch_many(
+    indicator_code: str,
+    country_codes: list[str],
+    *,
+    date_range: str | None = None,
+    mrnev: int | None = None,
+) -> list[CachedWorldBankData]:
+    """Same cache/durability contract as get_cached_or_fetch, per country —
+    Redis -> Postgres api_cache -> API, one DataSnapshot/api_cache row per
+    country either way, so a later single-country lookup (or a different
+    combination of countries) still hits cache exactly as before. The only
+    difference: whichever countries are genuinely missing from BOTH cache
+    tiers are fetched in a SINGLE combined API call (fetch_indicator_multi)
+    instead of one call per country. Returns results in the same order as
+    country_codes."""
+    cache_keys = {
+        code: _cache_key(indicator_code, code, date_range, mrnev) for code in country_codes
+    }
+
+    redis = get_redis()
+    results: dict[str, CachedWorldBankData] = {}
+    missing_after_redis: list[str] = []
+    for code in country_codes:
+        cached_raw = await redis.get(cache_keys[code])
+        if cached_raw is not None:
+            cached: CachedWorldBankData = json.loads(cached_raw)
+            cached["cache_hit"] = True
+            results[code] = cached
+        else:
+            missing_after_redis.append(code)
+
+    if not missing_after_redis:
+        return [results[code] for code in country_codes]
+
+    session_factory = get_session_factory()
+    async with session_factory() as session:
+        now = datetime.now(UTC)
+        # No expires_at filter here on purpose, same reasoning as
+        # get_cached_or_fetch: need to know if a row exists even if
+        # expired, to decide UPDATE vs INSERT per country below.
+        existing_rows = (
+            await session.scalars(
+                select(ApiCache).where(
+                    ApiCache.cache_key.in_(cache_keys[code] for code in missing_after_redis)
+                )
+            )
+        ).all()
+        existing_by_key = {row.cache_key: row for row in existing_rows}
+
+        still_missing: list[str] = []
+        for code in missing_after_redis:
+            existing = existing_by_key.get(cache_keys[code])
+            if existing is not None and existing.expires_at > now:
+                # Read-only, same discipline as get_cached_or_fetch: never
+                # extend existing.expires_at here, cap Redis TTL to what's
+                # left in Postgres.
+                result: CachedWorldBankData = {**existing.response, "cache_hit": True}
+                results[code] = result
+                ttl_remaining = max(int((existing.expires_at - now).total_seconds()), 1)
+                await redis.set(
+                    cache_keys[code],
+                    json.dumps(result),
+                    ex=min(REDIS_CACHE_TTL_SECONDS, ttl_remaining),
+                )
+            else:
+                still_missing.append(code)
+
+        if still_missing:
+            fetched = await fetch_indicator_multi(
+                indicator_code, still_missing, date_range=date_range, mrnev=mrnev
+            )
+            expires_at = now + timedelta(seconds=POSTGRES_CACHE_TTL_SECONDS)
+            for code in still_missing:
+                data = fetched[code]
+                snapshot_id = uuid.uuid4()
+                result = {
+                    **data,
+                    "cache_hit": False,
+                    "data_snapshot_id": str(snapshot_id),
+                }
+                session.add(
+                    DataSnapshot(
+                        id=snapshot_id,
+                        indicator_code=data["indicator_code"],
+                        country_code=data["country_code"],
+                        values=data["values"],
+                        coverage_ratio=data["coverage_ratio"],
+                        first_year=data["first_year"],
+                        last_year=data["last_year"],
+                    )
+                )
+                existing = existing_by_key.get(cache_keys[code])
+                if existing is not None:
+                    existing.response = dict(result)
+                    existing.expires_at = expires_at
+                else:
+                    session.add(
+                        ApiCache(
+                            cache_key=cache_keys[code],
+                            indicator_code=indicator_code,
+                            country_code=code,
+                            response=dict(result),
+                            expires_at=expires_at,
+                        )
+                    )
+                results[code] = result
+                await redis.set(cache_keys[code], json.dumps(result), ex=REDIS_CACHE_TTL_SECONDS)
+
+        await session.commit()
+
+    return [results[code] for code in country_codes]
 
 
 # One indicator, many countries in a single call (country=all or a

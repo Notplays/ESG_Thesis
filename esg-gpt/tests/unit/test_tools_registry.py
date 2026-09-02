@@ -271,7 +271,7 @@ async def test_fetch_indicator_data_accepts_previously_resolved_code():
         "data_snapshot_id": "snap-1",
     }
 
-    with patch("src.tools.worldbank.get_cached_or_fetch", AsyncMock(return_value=cached)):
+    with patch("src.tools.worldbank.get_cached_or_fetch_many", AsyncMock(return_value=[cached])):
         result = await tools_registry.fetch_indicator_data(
             {"indicator_code": "EN.ATM.CO2E.PC", "country_codes": ["PRT"]}, state
         )
@@ -295,7 +295,7 @@ async def test_fetch_indicator_data_warns_when_requested_year_missing():
         "data_snapshot_id": "snap-1",
     }
 
-    with patch("src.tools.worldbank.get_cached_or_fetch", AsyncMock(return_value=cached)):
+    with patch("src.tools.worldbank.get_cached_or_fetch_many", AsyncMock(return_value=[cached])):
         result = await tools_registry.fetch_indicator_data(
             {"indicator_code": "EN.ATM.CO2E.PC", "country_codes": ["PRT"], "year": 2021}, state
         )
@@ -320,7 +320,7 @@ async def test_fetch_indicator_data_forces_explicit_message_on_zero_coverage():
         "data_snapshot_id": "snap-1",
     }
 
-    with patch("src.tools.worldbank.get_cached_or_fetch", AsyncMock(return_value=cached)):
+    with patch("src.tools.worldbank.get_cached_or_fetch_many", AsyncMock(return_value=[cached])):
         result = await tools_registry.fetch_indicator_data(
             {"indicator_code": "EN.ATM.CO2E.PC", "country_codes": ["PRT"]}, state
         )

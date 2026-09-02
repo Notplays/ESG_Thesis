@@ -158,29 +158,45 @@ async def _indicator_mentions(
 
 async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) -> ToolResult:
     resolved_codes = set(state.get("resolved_indicator_codes", []))
-    mention_results = []
-    for phrase in arguments["mentions"]:
-        matches = await _indicator_mentions(phrase, state["trace_id"], state.get("locale"))
+    phrases = arguments["mentions"]
+
+    # Each phrase's resolution is independent (fuzzy/exact, and Qdrant via
+    # _semantic_fallback when fuzzy isn't confident) — gathered instead of
+    # awaited one at a time so a multi-indicator question pays for one round
+    # trip's worth of latency, not len(phrases).
+    matches_per_phrase = await asyncio.gather(
+        *(_indicator_mentions(phrase, state["trace_id"], state.get("locale")) for phrase in phrases)
+    )
+
+    mention_data = []
+    for matches in matches_per_phrase:
         confident = _indicator_is_confident(matches)
         low_confidence = (not confident) and _is_low_confidence_semantic(matches)
         candidates = [{"code": m.code, "name": m.name, "method": m.method} for m in matches]
-        if not confident:
-            # Only fetched for candidates the user might actually need to
-            # tell apart in a clarification — never on a confident
-            # resolution, which never reaches the user (orphaned since the
-            # ADR 53 rewrite; this is where it was always meant to plug
-            # back in, see resolution.short_descriptions_for's docstring).
-            descriptions = await resolution.short_descriptions_for([c["code"] for c in candidates])
-            for candidate in candidates:
-                candidate["description"] = descriptions.get(candidate["code"])
         resolved_codes.update(m.code for m in matches)
-        mention_results.append(
-            {
-                "confident": confident,
-                "low_confidence": low_confidence,
-                "candidates": candidates,
-            }
+        mention_data.append((confident, low_confidence, candidates))
+
+    # Descriptions only fetched for candidates the user might actually need
+    # to tell apart in a clarification — never on a confident resolution,
+    # which never reaches the user (orphaned since the ADR 53 rewrite; this
+    # is where it was always meant to plug back in, see
+    # resolution.short_descriptions_for's docstring). Also independent per
+    # mention, so also gathered rather than awaited sequentially.
+    non_confident = [i for i, (confident, _, _) in enumerate(mention_data) if not confident]
+    descriptions_per_mention = await asyncio.gather(
+        *(
+            resolution.short_descriptions_for([c["code"] for c in mention_data[i][2]])
+            for i in non_confident
         )
+    )
+    for i, descriptions in zip(non_confident, descriptions_per_mention, strict=True):
+        for candidate in mention_data[i][2]:
+            candidate["description"] = descriptions.get(candidate["code"])
+
+    mention_results = [
+        {"confident": confident, "low_confidence": low_confidence, "candidates": candidates}
+        for confident, low_confidence, candidates in mention_data
+    ]
 
     return ToolResult(
         content={"mentions": mention_results},
@@ -271,6 +287,7 @@ async def fetch_indicator_data(arguments: dict, state: ESGQueryState) -> ToolRes
         )
 
     try:
+        cached_list = await worldbank.get_cached_or_fetch_many(indicator_code, country_codes)
         bundles = [
             RawDataBundle(
                 indicator_code=cached["indicator_code"],
@@ -282,8 +299,7 @@ async def fetch_indicator_data(arguments: dict, state: ESGQueryState) -> ToolRes
                 cache_hit=cached["cache_hit"],
                 data_snapshot_id=cached["data_snapshot_id"],
             )
-            for country_code in country_codes
-            for cached in [await worldbank.get_cached_or_fetch(indicator_code, country_code)]
+            for cached in cached_list
         ]
     except TimeoutError as exc:
         logger.error("fetch_indicator_data_api_timeout", extra={"trace_id": state["trace_id"]})

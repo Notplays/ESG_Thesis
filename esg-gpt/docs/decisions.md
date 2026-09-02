@@ -4848,3 +4848,75 @@ escrever nenhuma das duas tabelas).
 **Secções da proposta afetadas:** nenhuma — o caminho em bloco passa a
 seguir a mesma disciplina de duas camadas já descrita para o caminho
 por país, sem introduzir um conceito novo.
+
+## ADR 64 — Paralelização I/O em `resolve_indicators_in_question` e combinação de países em falta em `fetch_indicator_data` (implementado)
+**Data:** 2026-09-02
+**Contexto:** duas oportunidades de otimização I/O identificadas ao
+discutir se o agente podia ser melhorado com async — nenhuma delas exige
+mudar `tool_choice="required"`/`parallel_tool_calls=False` (essa
+combinação fica como está, confirmada ao vivo como necessária para
+fiabilidade nos dois fornecedores, `llm_agent.py`); são otimizações
+internas a UMA chamada de ferramenta já em curso, não ao número de
+chamadas que o LLM faz.
+
+**Decisão 1 — `resolve_indicators_in_question` (`tools_registry.py`):**
+quando a pergunta menciona vários indicadores (`mentions` com 2+ frases),
+cada frase disparava `_indicator_mentions` (fuzzy + `_semantic_fallback`,
+que chama Qdrant/embeddings, I/O real) sequencialmente, uma de cada vez.
+Substituído por `asyncio.gather` — resoluções independentes, sem
+dependência entre si, correm agora em paralelo. O mesmo aplicado à
+segunda fase (busca de `short_descriptions_for` para menções não
+confiantes), também independente por menção. `resolve_countries_in_question`
+NÃO foi tocada — `resolution.resolve_country` é síncrona (rapidfuzz em
+memória, sem I/O), não há nada a ganhar aí.
+
+**Decisão 2 — `fetch_indicator_data`/`get_cached_or_fetch` (`worldbank.py`):**
+achado mais profundo ao investigar a mesma pergunta: para vários países
+NOMEADOS (ex. "PIB de Portugal, Brasil e Alemanha"), a API do World Bank
+já aceita uma lista de países separada por `;` num só pedido
+(`.claude/skills/worldbank-api/SKILL.md`, mesmo mecanismo que
+`fetch_indicator_bulk` já usa) — `asyncio.gather` teria paralelizado N
+pedidos à API, mas combinar num só pedido é estritamente melhor (1
+pedido, não N em paralelo). Implementado como função nova,
+`fetch_indicator_multi`, e `get_cached_or_fetch_many`: verifica a cache
+(Redis → Postgres `api_cache`) PAÍS A PAÍS como antes — só os países que
+falham as duas camadas são combinados numa única chamada
+`fetch_indicator_multi`, e cada um continua a escrever o seu próprio
+`DataSnapshot`/`api_cache` depois de dividida a resposta por
+`countryiso3code`. A granularidade de cache por país mantém-se
+inalterada — uma pergunta futura só sobre "Portugal" continua a
+reaproveitar essa entrada isolada, mesmo tendo sido obtida numa
+combinação diferente.
+
+**Porquê não fundir com o caminho em bloco (ADR 63):** discutido
+explicitamente — combinar o pedido HTTP não resolve o mesmo problema que
+o bulk resolve. O bulk existe por causa do custo de ESCRITA (uma linha
+`bulk_data_snapshots` para o grupo inteiro, nunca uma por país) e do
+TAMANHO do que é pedido/guardado (só o ano que interessa, não a série
+completa). Esta correção só resolve o número de pedidos HTTP — continua
+a escrever um `DataSnapshot` por país (deliberado, para manter a
+reutilização por país) e continua a pedir/guardar a série completa. Para
+grupos grandes (uma região inteira, "todos os países") isto continuaria a
+ser N escritas — por isso esta correção serve bem "poucos países
+nomeados", nunca substitui o bulk para "muitos países, um ano só,
+corte transversal".
+
+**Confirmado ao vivo:** `SP.POP.TOTL` para ESP/ITA/NLD (nunca antes
+pedidos nesta sessão) — exactamente 1 `HTTP Request` no log para os 3
+países, não 3. Confirmado também que a reutilização por país sobrevive:
+pedir só `PRT` a seguir devolve o MESMO `data_snapshot_id` da chamada
+combinada anterior.
+
+**Ficheiros:** `src/tools/worldbank.py` (`fetch_indicator_multi`,
+`get_cached_or_fetch_many`), `src/agents/tools_registry.py`
+(`resolve_indicators_in_question`, `fetch_indicator_data`). Testado em
+`tests/unit/test_worldbank.py` (6 testes novos: split por país, país
+sem entradas na resposta combinada, todos os países em Redis nunca toca
+Postgres/API, só os países em falta são combinados numa chamada,
+ordem preservada), `tests/unit/test_tools_registry.py` (3 testes
+existentes atualizados para o novo `get_cached_or_fetch_many`).
+
+**Secções da proposta afetadas:** nenhuma — otimização de desempenho
+interna, não muda nenhum contrato observável (mesma forma de
+`RawDataBundle`, mesma granularidade de cache, mesmo invariante de
+proveniência por número).

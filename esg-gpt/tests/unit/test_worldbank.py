@@ -19,8 +19,10 @@ from src.tools.worldbank import (
     _pick_common_year,
     fetch_indicator,
     fetch_indicator_metadata,
+    fetch_indicator_multi,
     get_cached_or_fetch,
     get_cached_or_fetch_bulk,
+    get_cached_or_fetch_many,
     ingest_indicator_catalog,
 )
 
@@ -1034,3 +1036,192 @@ async def test_fetch_indicator_metadata_returns_none_on_non_json_response():
         result = await fetch_indicator_metadata("NOT.A.REAL.CODE", "57")
 
     assert result is None
+
+
+# --- fetch_indicator_multi / get_cached_or_fetch_many ---------------------
+
+MULTI_COUNTRY_PAYLOAD = [
+    {"page": 1, "pages": 1, "per_page": 1000, "total": 4},
+    [
+        {
+            "indicator": {"id": "SP.POP.TOTL", "value": "Population, total"},
+            "country": {"id": "BR", "value": "Brazil"},
+            "countryiso3code": "BRA",
+            "date": "2021",
+            "value": 209550294,
+            "unit": "",
+            "obs_status": "",
+            "decimal": 0,
+        },
+        {
+            "indicator": {"id": "SP.POP.TOTL", "value": "Population, total"},
+            "country": {"id": "PT", "value": "Portugal"},
+            "countryiso3code": "PRT",
+            "date": "2021",
+            "value": 10361831,
+            "unit": "",
+            "obs_status": "",
+            "decimal": 0,
+        },
+    ],
+]
+
+
+@pytest.mark.asyncio
+async def test_fetch_indicator_multi_makes_one_call_and_splits_by_country():
+    with patch("httpx.AsyncClient", _fake_client([_FakeResponse(MULTI_COUNTRY_PAYLOAD)])):
+        result = await fetch_indicator_multi("SP.POP.TOTL", ["PRT", "BRA"])
+
+    assert set(result.keys()) == {"PRT", "BRA"}
+    assert result["PRT"]["values"] == {"2021": 10361831}
+    assert result["BRA"]["values"] == {"2021": 209550294}
+    assert result["PRT"]["coverage_ratio"] == 1.0
+
+
+@pytest.mark.asyncio
+async def test_fetch_indicator_multi_country_with_no_entries_gets_empty_result():
+    """A requested country absent from the combined response (e.g. no data
+    at all in range) still gets an entry — empty values, coverage_ratio
+    0.0 — same as a solo fetch_indicator call would give it, never just
+    missing from the returned dict."""
+    payload = [
+        {"page": 1, "pages": 1, "per_page": 1000, "total": 1},
+        [MULTI_COUNTRY_PAYLOAD[1][0]],  # only BRA in the response
+    ]
+    with patch("httpx.AsyncClient", _fake_client([_FakeResponse(payload)])):
+        result = await fetch_indicator_multi("SP.POP.TOTL", ["PRT", "BRA"])
+
+    assert result["PRT"]["values"] == {}
+    assert result["PRT"]["coverage_ratio"] == 0.0
+    assert result["PRT"]["first_year"] is None
+
+
+@pytest.mark.asyncio
+async def test_get_cached_or_fetch_many_all_redis_hits_never_touches_postgres_or_api():
+    redis_mock = MagicMock()
+    redis_mock.get = AsyncMock(
+        side_effect=[
+            json.dumps({"values": {"2021": 4.2}, "cache_hit": True, "data_snapshot_id": "s-prt"}),
+            json.dumps({"values": {"2021": 5.1}, "cache_hit": True, "data_snapshot_id": "s-bra"}),
+        ]
+    )
+
+    with (
+        patch.object(worldbank, "get_redis", return_value=redis_mock),
+        patch.object(worldbank, "fetch_indicator_multi", AsyncMock(side_effect=AssertionError)),
+    ):
+        results = await get_cached_or_fetch_many("SP.POP.TOTL", ["PRT", "BRA"])
+
+    assert [r["data_snapshot_id"] for r in results] == ["s-prt", "s-bra"]
+
+
+@pytest.mark.asyncio
+async def test_get_cached_or_fetch_many_combines_only_the_missing_countries():
+    """PRT is a Redis hit, BRA and DEU are full misses — only BRA/DEU
+    should reach fetch_indicator_multi, combined into ONE call, never a
+    call per missing country."""
+    redis_mock = MagicMock()
+    redis_mock.get = AsyncMock(
+        side_effect=[
+            json.dumps(
+                {
+                    "country_code": "PRT",
+                    "values": {"2021": 4.2},
+                    "cache_hit": True,
+                    "data_snapshot_id": "s-prt",
+                }
+            ),
+            None,
+            None,
+        ]
+    )
+    redis_mock.set = AsyncMock()
+
+    session = MagicMock()
+    session.scalars = AsyncMock(return_value=MagicMock(all=MagicMock(return_value=[])))
+    session.commit = AsyncMock()
+
+    multi_mock = AsyncMock(
+        return_value={
+            "BRA": {
+                "indicator_code": "SP.POP.TOTL",
+                "country_code": "BRA",
+                "values": {"2021": 209550294},
+                "coverage_ratio": 1.0,
+                "first_year": 2021,
+                "last_year": 2021,
+            },
+            "DEU": {
+                "indicator_code": "SP.POP.TOTL",
+                "country_code": "DEU",
+                "values": {"2021": 83000000},
+                "coverage_ratio": 1.0,
+                "first_year": 2021,
+                "last_year": 2021,
+            },
+        }
+    )
+
+    with (
+        patch.object(worldbank, "get_redis", return_value=redis_mock),
+        patch.object(
+            worldbank, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+        ),
+        patch.object(worldbank, "fetch_indicator_multi", multi_mock),
+    ):
+        results = await get_cached_or_fetch_many("SP.POP.TOTL", ["PRT", "BRA", "DEU"])
+
+    multi_mock.assert_awaited_once_with("SP.POP.TOTL", ["BRA", "DEU"], date_range=None, mrnev=None)
+    assert [r["country_code"] for r in results] == ["PRT", "BRA", "DEU"]
+    assert session.add.call_count == 4  # DataSnapshot + ApiCache, per missing country (2)
+
+
+@pytest.mark.asyncio
+async def test_get_cached_or_fetch_many_preserves_requested_order():
+    redis_mock = MagicMock()
+    redis_mock.get = AsyncMock(return_value=None)
+    redis_mock.set = AsyncMock()
+
+    session = MagicMock()
+    session.scalars = AsyncMock(return_value=MagicMock(all=MagicMock(return_value=[])))
+    session.commit = AsyncMock()
+
+    multi_mock = AsyncMock(
+        return_value={
+            "DEU": {
+                "indicator_code": "SP.POP.TOTL",
+                "country_code": "DEU",
+                "values": {},
+                "coverage_ratio": 0.0,
+                "first_year": None,
+                "last_year": None,
+            },
+            "BRA": {
+                "indicator_code": "SP.POP.TOTL",
+                "country_code": "BRA",
+                "values": {},
+                "coverage_ratio": 0.0,
+                "first_year": None,
+                "last_year": None,
+            },
+            "PRT": {
+                "indicator_code": "SP.POP.TOTL",
+                "country_code": "PRT",
+                "values": {},
+                "coverage_ratio": 0.0,
+                "first_year": None,
+                "last_year": None,
+            },
+        }
+    )
+
+    with (
+        patch.object(worldbank, "get_redis", return_value=redis_mock),
+        patch.object(
+            worldbank, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+        ),
+        patch.object(worldbank, "fetch_indicator_multi", multi_mock),
+    ):
+        results = await get_cached_or_fetch_many("SP.POP.TOTL", ["PRT", "BRA", "DEU"])
+
+    assert [r["country_code"] for r in results] == ["PRT", "BRA", "DEU"]
