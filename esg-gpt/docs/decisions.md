@@ -5097,3 +5097,153 @@ avaliação, não corrigida aqui.
 **Secções da proposta afetadas:** reforça o invariante #1 ("no
 LLM-generated numbers") — que passa a ser garantido por construção para
 valores citados, não apenas por verificação a posteriori.
+
+## ADR 67 — O que falta decidir antes de ligar o endpoint real (desenho, não implementado)
+**Data:** 2026-09-03
+**Contexto:** todo o grafo (Contextualizador → orquestrador → Verifier →
+relatório) está implementado e testado — unitariamente, e ao vivo através
+de invocações diretas de `build_graph(...).ainvoke(...)` construídas à
+mão nesta sessão. O que NÃO existe é o próprio endpoint FastAPI que recebe
+o pedido HTTP do Pipe Function do OpenWebUI e o traduz numa dessas
+invocações — `src/api/main.py` só regista `health` e `lookup`. A proposta
+(§5.x, diagrama de arquitetura) descreve a intenção de alto nível; este
+ADR consolida as decisões concretas, por tomar, levantadas ao longo desta
+sessão ao testar o grafo diretamente e ao investigar o que aconteceria em
+produção.
+
+**1. Forma de cada invocação — reconstruir estado do zero, ou enviar só o
+novo?** Confirmado ao vivo (teste mínimo com `InMemorySaver`):
+`tool_call_results` sobrevive entre chamadas separadas de `ainvoke` para o
+mesmo `thread_id`, desde que o pedido novo NÃO o inclua explicitamente —
+LangGraph funde por cima do checkpoint anterior. Mas todos os scripts de
+teste ao vivo desta sessão (e os testes de integração existentes,
+`tests/integration/test_orchestrator_cycle.py`) constroem sempre um
+`_base_state(...)` completo, com `tool_call_results: {}` explícito. Se o
+endpoint real fizer o mesmo por hábito, `explain_previous_answer` nunca
+teria nada de uma pergunta anterior a explicar, apesar do mecanismo
+subjacente estar correto. Decisão pendente: o endpoint tem de enviar
+apenas `raw_message` + `history_window` (mais o `thread_id` na config) e
+deixar todo o resto vir do checkpoint — nunca reconstruir `tool_call_results`,
+`resolved_indicator_codes`, `tool_call_signatures` a partir do zero num
+pedido que não é o primeiro da thread.
+
+**2. Cancelamento a meio do processamento.** O comportamento de uma
+clarificação abandonada está implementado e testado (TTL 30min + job de
+limpeza, ver secção sobre `cleanup_expired_clarifications.py`). Por
+decidir: o que acontece se o utilizador fechar a aba ou cancelar a
+ligação HTTP enquanto o agente está ativamente a chamar ferramentas
+(antes de qualquer `interrupt()`). Depende de como o endpoint invoca o
+grafo — `await`ado diretamente no handler do pedido (um cancelamento do
+lado do cliente propaga-se e pode interromper a execução a meio, deixando
+o checkpoint num estado intermédio nunca visto até agora) ou desacoplado
+em background (a execução continua até ao fim independentemente da
+ligação, mas então é preciso decidir como o resultado chega ao utilizador
+se ele já não está a ouvir).
+
+**3. Concorrência multi-utilizador — validado só peça a peça.** Cada
+componente foi confirmado isoladamente nesta sessão: pool de Postgres
+(`POOL_SIZE=10 + MAX_OVERFLOW=15`, partilhado com o OpenWebUI), pool do
+Redis, rate limiting por `user_id` (`src/api/rate_limit.py`, 60/min),
+isolamento de estado por `thread_id`. O que nunca foi observado é o
+sistema a servir vários utilizadores em simultâneo através de um único
+processo `uvicorn` sem `--workers` — nomeadamente, se o único caminho
+verdadeiramente pesado em CPU do processo da API (a serialização/
+desserialização de payloads grandes, nunca o sandbox, que já corre num
+contentor à parte) introduz latência percetível sob carga concorrente
+real.
+
+**4. SSE de progresso por passo.** A proposta já decide streaming de
+EVENTOS de progresso, nunca do texto final (invariante #7, verify-before-
+release). Por decidir: o mapeamento concreto de cada nó do grafo
+(`contextualize`, `agent_step`, `execute_tool`, `ask_user_to_clarify`,
+`verify`, `report`) para um evento SSE que o Pipe Function consiga
+traduzir num indicador de progresso no chat do OpenWebUI — LangGraph
+expõe isto via `.astream_events()`, ainda por integrar.
+
+**5. Superfície do endpoint em si.** Autenticação (validar a API key
+forwarded contra `.env`/Key Vault, já desenhada na ADR 3, nunca ligada a
+um handler real), extração do `trace_id`, e a forma exata do payload que
+o Pipe Function envia e recebe — não decidido nesta sessão, apenas
+apontado como o que falta.
+
+**Não é uma limitação de desenho** — cada peça em separado (checkpointer,
+clarificação resumível, rate limiter, verificação) está implementada e
+testada correctamente; o que falta é exclusivamente a composição destas
+peças no ponto de entrada HTTP, que ainda não foi escrita.
+
+**Ficheiros:** nenhum — ADR de desenho, sem implementação. Referências:
+`src/api/main.py` (routers existentes), `src/agents/graph.py`
+(`build_graph`), `docs/thesis/proposta_v10_1.md` §5.x (intenção de
+arquitetura), `scripts/cleanup_expired_clarifications.py` (o único destes
+mecanismos já implementado e testado ao vivo).
+
+**Secções da proposta afetadas:** nenhuma — não muda a proposta, apenas
+consolida, num único sítio, decisões de implementação que a proposta
+deixa em aberto ao nível de detalhe em que está escrita.
+
+## ADR 68 — Harness de resolução estendido para calibração; limiares NÃO alterados (medido, decisão adiada)
+**Data:** 2026-09-03
+**Contexto:** o log de auditoria mostrava 1122 clarificações oferecidas
+para 84 respostas completas, o que levantou a suspeita de a cascata de
+resolução estar a falhar em termos inequívocos. A investigação desmentiu
+parcialmente a suspeita e reformulou o problema.
+
+**O que a investigação mostrou:** das 400 clarificações mais recentes,
+41% são `context_confirmation` (Contextualizador, não a cascata) e a
+maioria das `country_ambiguous` são o Congo — a ambiguidade genuína que a
+ADR 61 deliberadamente preserva. A cascata em si não está a falhar a
+RECUPERAÇÃO: no harness da ADR 58, a pesquisa semântica coloca o
+indicador correto em primeiro lugar em 61 de 63 casos positivos (97%),
+de forma equilibrada nas cinco línguas. O que falha é a CONFIANÇA: com os
+limiares de produção só 23 desses 61 são aceites automaticamente. O
+sistema encontra a resposta certa e não confia nela.
+
+**Extensão do harness (implementada):** `scripts/eval_multilingual_resolution.py`
+passa a registar a MARGEM sobre o segundo classificado, além do score — o
+segundo portão de `is_confident()`, invisível na versão anterior — e
+imprime uma tabela de varrimento dos dois limiares em simultâneo,
+contando aceites-corretos contra falsos positivos. O conjunto de dados
+subiu de 70 para 80 casos, reforçando os NEGATIVOS de 7 para 17
+(inflação, PIB total, dívida pública, salário mínimo, e conceitos que
+soam a ESG mas não estão no catálogo, como resíduos de plástico e quota
+de veículos elétricos): são os negativos que definem a margem de
+segurança de qualquer alteração de limiar, e 7 era demasiado pouco para
+sustentar uma decisão.
+
+**O que o varrimento revela (80 casos, 61 positivos alcançáveis, 17
+negativos):**
+
+| score | margem | aceites corretos | falsos positivos |
+|---|---|---|---|
+| 0.50 | 0.10 | 23 | 0 | ← **produção hoje** |
+| 0.40 | 0.10 | 27 | 0 |
+| 0.42 | 0.00 | 53 | 0 |
+| 0.40 | 0.00 | 56 | 0 |
+
+**Decisão: não alterar nenhum limiar agora.** O ganho grande não vem do
+score (0.50→0.40 com a margem atual move apenas 23→27), vem de relaxar a
+MARGEM — e é precisamente aí que este conjunto de dados não pode
+sustentar a decisão. A margem existe para travar o caso de dois
+indicadores do catálogo serem ambos plausíveis para a mesma frase (o
+equivalente ao Congo nos países: CO2 per capita vs. GEE totais per
+capita, ou as várias linhas de pobreza). Os 17 negativos deste conjunto
+são todos de conceito AUSENTE do catálogo, não de quase-duplicados
+presentes nele — ou seja, medem o cenário errado para justificar mexer na
+margem. Zero falsos positivos com margem 0.00 aqui não é evidência de que
+seja seguro, é evidência de que o conjunto não testa esse risco.
+
+**Próximo passo, antes de qualquer alteração de limiar:** acrescentar ao
+conjunto casos positivos de quase-duplicados — frases cuja resposta certa
+é um indicador específico, tendo o catálogo outro muito semelhante — e só
+então repetir o varrimento. Enquanto isso não existir, a calibração da
+Fase 2 sobre estes limiares não tem base para ser feita.
+
+**Ficheiros:** `scripts/eval_multilingual_resolution.py` (`_margin`,
+`_print_threshold_sweep`, margem nos resultados por caso),
+`scripts/multilingual_resolution_eval.json` (70→80 casos, negativos
+7→17), `scripts/multilingual_resolution_eval_results.json` (regenerado).
+Nenhum ficheiro de `src/` alterado — nenhum limiar mexido.
+
+**Secções da proposta afetadas:** nenhuma — instrumenta a calibração que
+a proposta (§5.16) e o `CLAUDE.md` já dizem estar pendente para a Fase 2,
+sem antecipar a decisão.

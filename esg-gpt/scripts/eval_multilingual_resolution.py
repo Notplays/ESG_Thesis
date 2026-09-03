@@ -65,6 +65,16 @@ def _top1(matches: list[ScoredMatch]) -> tuple[str | None, float]:
     return matches[0].code, matches[0].score
 
 
+def _margin(matches: list[ScoredMatch]) -> float:
+    """Gap between top-1 and the runner-up — the SECOND gate inside
+    is_confident(), and the reason a case can clear the score threshold
+    and still not be trusted. Recorded so a threshold sweep can tell the
+    two gates apart instead of attributing every rejection to the score."""
+    if len(matches) < 2:
+        return 1.0  # nothing to be confused with
+    return matches[0].score - matches[1].score
+
+
 async def _evaluate_case(case: dict) -> dict:
     question = case["question"]
     expected = case.get("expected_indicator_code")
@@ -86,11 +96,13 @@ async def _evaluate_case(case: dict) -> dict:
         "expected": expected,
         "fuzzy_code": fuzzy_code,
         "fuzzy_score": round(fuzzy_score, 4),
+        "fuzzy_margin": round(_margin(fuzzy_matches), 4),
         "fuzzy_confident": fuzzy_confident,
         "fuzzy_confident_correct": fuzzy_confident and fuzzy_code == expected,
         "fuzzy_false_positive": fuzzy_confident and fuzzy_code != expected,
         "semantic_code": semantic_code,
         "semantic_score": round(semantic_score, 4),
+        "semantic_margin": round(_margin(semantic_matches), 4),
         "semantic_confident": semantic_confident,
         "semantic_confident_correct": semantic_confident and semantic_code == expected,
         "semantic_false_positive": semantic_confident and semantic_code != expected,
@@ -142,11 +154,61 @@ def _print_summary(rows: list[dict]) -> None:
                 )
 
 
+_SCORE_SWEEP = (0.30, 0.35, 0.38, 0.40, 0.42, 0.45, 0.48, 0.50, 0.55)
+_MARGIN_SWEEP = (0.00, 0.05, 0.10, 0.15, 0.20)
+
+
+def _print_threshold_sweep(rows: list[dict]) -> None:
+    """The calibration table this harness exists to produce.
+
+    A case is POSITIVE when the dataset names an expected code and the
+    method actually ranked it first; NEGATIVE when the dataset expects no
+    trustworthy match at all (a concept absent from the 80-indicator
+    catalog, or gibberish). Accepting a negative is a false positive —
+    the system answering confidently with something the catalog cannot
+    support, which is the failure this project cares about most.
+
+    Both gates are swept, because is_confident() requires BOTH: a case
+    can clear the score threshold and still be rejected on margin, and
+    lowering only one of them moves fewer cases than it appears to."""
+    positives = [r for r in rows if r["expected"] and r["semantic_code"] == r["expected"]]
+    negatives = [r for r in rows if not r["expected"]]
+    missed_top1 = [r for r in rows if r["expected"] and r["semantic_code"] != r["expected"]]
+
+    print(
+        f"\nThreshold sweep (semantic) — {len(positives)} positives ranked #1, "
+        f"{len(negatives)} negatives, {len(missed_top1)} positives not ranked #1 "
+        "(unreachable at any threshold)"
+    )
+    header = (
+        f"{'score':>6} {'margin':>7} {'accepted_correct':>17} {'false_positives':>16} {'lost':>6}"
+    )
+    print(header)
+    print("-" * len(header))
+    for score_t in _SCORE_SWEEP:
+        for margin_t in _MARGIN_SWEEP:
+            accepted_correct = sum(
+                1
+                for r in positives
+                if r["semantic_score"] >= score_t and r["semantic_margin"] >= margin_t
+            )
+            false_positives = sum(
+                1
+                for r in negatives
+                if r["semantic_score"] >= score_t and r["semantic_margin"] >= margin_t
+            )
+            print(
+                f"{score_t:>6.2f} {margin_t:>7.2f} {accepted_correct:>17} "
+                f"{false_positives:>16} {len(positives) - accepted_correct:>6}"
+            )
+
+
 async def run() -> None:
     dataset: dict[str, Any] = json.loads(DATASET_PATH.read_text())
     rows = [await _evaluate_case(case) for case in dataset["cases"]]
 
     _print_summary(rows)
+    _print_threshold_sweep(rows)
     RESULTS_PATH.write_text(json.dumps(rows, indent=2, ensure_ascii=False))
     print(f"\nFull results written to {RESULTS_PATH}")
 
