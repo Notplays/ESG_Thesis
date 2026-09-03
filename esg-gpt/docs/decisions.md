@@ -4134,6 +4134,60 @@ pergunta, taxa de erro sob concorrência real), a apoiar-se no stack
 Prometheus+Grafana já decidido — não uma otimização estatística sobre
 dados rotulados, e não prioritária face aos limiares de confiança.
 
+**Extensão (2026-09-03): primeira medição real, e o achado de que o
+limiar que importa não é o que se suspeitava.** A calibração acima
+continua por fazer, mas passou a ter dados. O ponto de partida foi uma
+suspeita levantada pelo log de auditoria — 1122 clarificações oferecidas
+para 84 respostas completas — que se revelou parcialmente um erro de
+leitura: 41% dessas clarificações são `context_confirmation`
+(Contextualizador, não a cascata) e a maioria das de país são o Congo, a
+ambiguidade genuína que a ADR 61 preserva de propósito.
+
+O que a medição mostrou, com o harness da ADR 58 estendido (80 casos, 5
+línguas, 17 negativos): **a cascata não tem um problema de recuperação**
+— a pesquisa semântica coloca o indicador correto em primeiro lugar em 61
+de 63 casos positivos (97%), de forma equilibrada entre línguas. O que
+falha é o portão de confiança: desses 61, apenas 23 são aceites
+automaticamente. O sistema encontra a resposta certa e não confia nela.
+
+Varrimento dos dois limiares em simultâneo (aceites corretos / falsos
+positivos sobre os 17 negativos):
+
+| `SEMANTIC_SCORE_THRESHOLD` | `MARGIN_THRESHOLD` | aceites corretos | falsos positivos |
+|---|---|---|---|
+| 0.50 | 0.10 | 23 | 0 | ← produção |
+| 0.40 | 0.10 | 27 | 0 |
+| 0.42 | 0.00 | 53 | 0 |
+| 0.40 | 0.00 | 56 | 0 |
+
+**O achado que muda a prioridade:** a hipótese inicial era que
+`SEMANTIC_SCORE_THRESHOLD=0.5` estivesse alto demais — está (a média dos
+acertos é 0.491, ou seja o limiar fica acima da média dos casos certos),
+mas corrigi-lo isoladamente move apenas 23→27. O peso está quase todo em
+`MARGIN_THRESHOLD`, que sozinho rejeita cerca de 30 respostas corretas.
+A calibração destes dois limiares não pode portanto ser feita
+independentemente, como a tabela de inventário acima poderia sugerir: é a
+combinação que decide.
+
+**Porque é que os limiares NÃO foram alterados apesar dos zeros na
+coluna dos falsos positivos.** Os 17 negativos deste conjunto são todos
+de conceitos AUSENTES do catálogo (inflação, PIB total, dívida pública,
+salário mínimo). A margem existe para o cenário oposto: dois indicadores
+PRESENTES no catálogo serem ambos plausíveis para a mesma frase — CO2 per
+capita vs. GEE totais per capita, ou as várias linhas de pobreza, o
+equivalente ao Congo nos países. Esse cenário não está representado no
+conjunto, pelo que zero falsos positivos com margem 0.00 não é evidência
+de segurança: é evidência de que o conjunto não olha para onde está o
+risco. Alterar a margem com base nestes dados seria calibrar contra o
+teste errado.
+
+**Pré-requisito concreto para a calibração da Fase 2 avançar:**
+acrescentar ao conjunto casos positivos de quase-duplicados — frases cuja
+resposta certa é um indicador específico, existindo no catálogo outro
+muito semelhante — e repetir o varrimento. Sem isso, `MARGIN_THRESHOLD`
+não tem base para ser mexido, e é ele que governa o ganho. Instrumentação
+e dados em ADR 68.
+
 **Secções da proposta afetadas:** nenhuma — os limiares continuam
 explicitamente provisórios, como já assumido desde o ADR 9.
 
@@ -5181,69 +5235,44 @@ mecanismos já implementado e testado ao vivo).
 consolida, num único sítio, decisões de implementação que a proposta
 deixa em aberto ao nível de detalhe em que está escrita.
 
-## ADR 68 — Harness de resolução estendido para calibração; limiares NÃO alterados (medido, decisão adiada)
+## ADR 68 — Harness de resolução regista margem e varre limiares (implementado)
 **Data:** 2026-09-03
-**Contexto:** o log de auditoria mostrava 1122 clarificações oferecidas
-para 84 respostas completas, o que levantou a suspeita de a cascata de
-resolução estar a falhar em termos inequívocos. A investigação desmentiu
-parcialmente a suspeita e reformulou o problema.
+**Contexto:** o harness da ADR 58 media confiança com os limiares fixos
+de produção, o que respondia à pergunta dessa ADR (é seguro ligar fuzzy
+para esta língua?) mas não servia para calibrar: não registava a MARGEM
+sobre o segundo classificado — o segundo portão de `is_confident()` — nem
+permitia ver o efeito de outros valores sem reescrever o script.
 
-**O que a investigação mostrou:** das 400 clarificações mais recentes,
-41% são `context_confirmation` (Contextualizador, não a cascata) e a
-maioria das `country_ambiguous` são o Congo — a ambiguidade genuína que a
-ADR 61 deliberadamente preserva. A cascata em si não está a falhar a
-RECUPERAÇÃO: no harness da ADR 58, a pesquisa semântica coloca o
-indicador correto em primeiro lugar em 61 de 63 casos positivos (97%),
-de forma equilibrada nas cinco línguas. O que falha é a CONFIANÇA: com os
-limiares de produção só 23 desses 61 são aceites automaticamente. O
-sistema encontra a resposta certa e não confia nela.
+**Decisão:** o harness passa a registar a margem por caso, além do score,
+e a imprimir uma tabela de varrimento dos DOIS limiares em simultâneo,
+contando aceites-corretos contra falsos positivos. Sweep conjunto e não
+sequencial porque `is_confident()` exige ambos: um caso pode passar o
+score e ser travado pela margem, e varrer um de cada vez atribuiria ao
+score rejeições que são da margem.
 
-**Extensão do harness (implementada):** `scripts/eval_multilingual_resolution.py`
-passa a registar a MARGEM sobre o segundo classificado, além do score — o
-segundo portão de `is_confident()`, invisível na versão anterior — e
-imprime uma tabela de varrimento dos dois limiares em simultâneo,
-contando aceites-corretos contra falsos positivos. O conjunto de dados
-subiu de 70 para 80 casos, reforçando os NEGATIVOS de 7 para 17
-(inflação, PIB total, dívida pública, salário mínimo, e conceitos que
-soam a ESG mas não estão no catálogo, como resíduos de plástico e quota
-de veículos elétricos): são os negativos que definem a margem de
-segurança de qualquer alteração de limiar, e 7 era demasiado pouco para
-sustentar uma decisão.
+O conjunto de dados subiu de 70 para 80 casos, com os NEGATIVOS
+reforçados de 7 para 17 — conceitos económicos/demográficos ausentes do
+catálogo ESG (inflação, PIB total, dívida pública, salário mínimo) e
+conceitos que soam a ESG sem lá estarem (resíduos de plástico, quota de
+veículos elétricos). São os negativos que definem a margem de segurança
+de qualquer alteração de limiar, e 7 era demasiado pouco para sustentar
+uma decisão.
 
-**O que o varrimento revela (80 casos, 61 positivos alcançáveis, 17
-negativos):**
+**Os resultados desta medição, e a decisão de não alterar limiares,
+estão na ADR 56** (extensão de 2026-09-03), que é onde vive a calibração
+— esta ADR cobre apenas o instrumento.
 
-| score | margem | aceites corretos | falsos positivos |
-|---|---|---|---|
-| 0.50 | 0.10 | 23 | 0 | ← **produção hoje** |
-| 0.40 | 0.10 | 27 | 0 |
-| 0.42 | 0.00 | 53 | 0 |
-| 0.40 | 0.00 | 56 | 0 |
-
-**Decisão: não alterar nenhum limiar agora.** O ganho grande não vem do
-score (0.50→0.40 com a margem atual move apenas 23→27), vem de relaxar a
-MARGEM — e é precisamente aí que este conjunto de dados não pode
-sustentar a decisão. A margem existe para travar o caso de dois
-indicadores do catálogo serem ambos plausíveis para a mesma frase (o
-equivalente ao Congo nos países: CO2 per capita vs. GEE totais per
-capita, ou as várias linhas de pobreza). Os 17 negativos deste conjunto
-são todos de conceito AUSENTE do catálogo, não de quase-duplicados
-presentes nele — ou seja, medem o cenário errado para justificar mexer na
-margem. Zero falsos positivos com margem 0.00 aqui não é evidência de que
-seja seguro, é evidência de que o conjunto não testa esse risco.
-
-**Próximo passo, antes de qualquer alteração de limiar:** acrescentar ao
-conjunto casos positivos de quase-duplicados — frases cuja resposta certa
-é um indicador específico, tendo o catálogo outro muito semelhante — e só
-então repetir o varrimento. Enquanto isso não existir, a calibração da
-Fase 2 sobre estes limiares não tem base para ser feita.
+**Limitação conhecida do conjunto, herdada:** não tem casos positivos de
+quase-duplicados (dois indicadores do catálogo ambos plausíveis para a
+mesma frase). É exatamente o cenário que `MARGIN_THRESHOLD` existe para
+travar, pelo que o varrimento, tal como está, não pode justificar mexer
+nesse limiar. Próximo passo registado na ADR 56.
 
 **Ficheiros:** `scripts/eval_multilingual_resolution.py` (`_margin`,
 `_print_threshold_sweep`, margem nos resultados por caso),
 `scripts/multilingual_resolution_eval.json` (70→80 casos, negativos
-7→17), `scripts/multilingual_resolution_eval_results.json` (regenerado).
-Nenhum ficheiro de `src/` alterado — nenhum limiar mexido.
+7→17), `scripts/multilingual_resolution_eval_results.json` (regenerado
+contra Qdrant e catálogo reais). Nenhum ficheiro de `src/` alterado.
 
 **Secções da proposta afetadas:** nenhuma — instrumenta a calibração que
-a proposta (§5.16) e o `CLAUDE.md` já dizem estar pendente para a Fase 2,
-sem antecipar a decisão.
+a proposta (§5.16) e o `CLAUDE.md` já dão como pendente para a Fase 2.
