@@ -289,6 +289,20 @@ async def test_a_correction_written_straight_into_the_prose_still_gets_a_note():
     assert "corrected to 4.2" in result["final_answer"]
 
 
+def test_render_number_rounds_for_display_without_losing_small_values():
+    """The model no longer writes digits itself, so an unrounded float
+    would reach the reader as 81.3780487804878. Rounded for display only —
+    cited_values and the lineage keep the exact value either way."""
+    assert report._render_number(81.3780487804878) == "81.378"
+    assert report._render_number(4.5678) == "4.568"
+    assert report._render_number(4.2) == "4.2"  # no padding to 4.200
+    assert report._render_number(10361831.0) == "10361831"
+    assert report._render_number(212812405) == "212812405"
+    # Rounding this to "0" would show a figure the data does not support.
+    assert report._render_number(0.0001) == "0.0001"
+    assert report._render_number(0.0) == "0"
+
+
 @pytest.mark.asyncio
 async def test_integral_values_render_without_a_trailing_zero():
     session = MagicMock()

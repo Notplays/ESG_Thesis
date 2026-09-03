@@ -5066,17 +5066,33 @@ novos: preenchimento, correção silenciosa com marcador, nota mantida sem
 marcador, formatação de inteiros, marcador por preencher),
 `tests/unit/test_prompts.py` (guarda de chavetas), `tests/unit/test_verifier.py`.
 
-**Por confirmar ao vivo:** a lógica de substituição está coberta por
-testes unitários e o prompt 1.4.2 foi confirmado a renderizar (o
-`KeyError` desapareceu e a execução chega à chamada real ao modelo), mas
-**a conformidade do modelo com o contrato dos marcadores ainda não foi
-observada ponta a ponta** — o Groq esteve em timeout sucessivo no fim
-desta sessão, por sobrecarga acumulada dos testes ao vivo. Fica por
-verificar se o modelo escreve mesmo `{vN}` em vez dos dígitos, com que
-fiabilidade, e o que acontece quando não cumpre (caminho já implementado:
-o valor sem marcador segue o comportamento anterior, e um marcador por
-preencher força `delivered_low_confidence`). Deve ser a primeira coisa a
-testar na próxima sessão, antes de assumir esta ADR como validada.
+**Confirmado ao vivo (Azure Foundry, gpt-5-mini — o Groq estava em
+timeout sucessivo por sobrecarga dos testes desta sessão; troca só por
+`LLM_PROVIDER`, como previsto):** o modelo cumpriu o contrato à primeira,
+submetendo `"A esperança de vida em Portugal em 2021 foi de {vN} anos."`
+com o valor em `cited_values`. A mesma corrida reconfirmou, por acaso, o
+achado que motivou a verificação por valor: o `source_tool_call_id`
+citado foi `"functions.fetch_indicator_data"` — o NOME da ferramenta, não
+o id — e o valor ficou na mesma `verified`, porque a comparação é por
+valor.
+
+**Extensão imediata — precisão de apresentação.** A mesma corrida expôs
+uma regressão introduzida por esta ADR: deixando o modelo de escrever os
+dígitos, o valor cru chega ao leitor com toda a precisão do float
+(`81.3780487804878`, onde o modelo escreveria naturalmente "81,4").
+Corrigido com arredondamento de apresentação a `DISPLAY_DECIMALS = 3`,
+sem zeros à direita (4.2, nunca 4.200) e com inteiros renderizados como
+inteiros. O valor exato sobrevive intacto em `cited_values` e no lineage
+— o arredondamento é só o que o leitor vê, feito deterministicamente
+sobre um valor já verificado, nunca digitado pelo modelo. Caso limite
+tratado: um valor pequeno que arredondasse para "0" é mostrado com
+precisão completa, porque mostrar 0 seria apresentar um número que os
+dados não suportam.
+
+**Observação para a Fase 7:** o `REQUEST_TIMEOUT_SECONDS = 10.0` de
+`agent_step` revelou-se apertado para o gpt-5-mini, que excedeu esse
+limite em turnos com histórico mais longo. Calibração a rever antes da
+avaliação, não corrigida aqui.
 
 **Secções da proposta afetadas:** reforça o invariante #1 ("no
 LLM-generated numbers") — que passa a ser garantido por construção para

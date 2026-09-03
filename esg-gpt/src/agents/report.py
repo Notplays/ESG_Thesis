@@ -98,13 +98,30 @@ def _build_lineage(state: ESGQueryState) -> list[LineageEntry]:
     ]
 
 
+DISPLAY_DECIMALS = 3
+
+
 def _render_number(value: float | int) -> str:
-    """Integral floats render without the trailing `.0` (a population of
-    10361831, not 10361831.0). No thousands separator on purpose — that
-    is locale-dependent, and this system answers in ~47 languages."""
-    if isinstance(value, float) and value.is_integer():
+    """Display rendering only — the exact value always survives untouched
+    in cited_values and in the lineage; this is what the reader sees.
+
+    Rounded to DISPLAY_DECIMALS: the model no longer writes the digits
+    itself, so without this a life expectancy reaches the answer as
+    81.3780487804878 instead of the 81.4 it used to phrase naturally.
+    Trailing zeros are dropped (4.2, never 4.200) and integral values
+    render as integers (a population of 10361831, not 10361831.0). No
+    thousands separator on purpose — that is locale-dependent, and this
+    system answers in ~47 languages."""
+    if isinstance(value, int) or float(value).is_integer():
         return str(int(value))
-    return str(value)
+
+    text = f"{value:.{DISPLAY_DECIMALS}f}".rstrip("0").rstrip(".")
+    if float(text) == 0.0 and value != 0:
+        # Rounding a small non-zero value down to "0" would show the
+        # reader a figure the data does not support — the one case where
+        # full precision is less wrong than the rounded form.
+        return repr(value)
+    return text
 
 
 def _fill_placeholders(answer_text: str, cited_values: list[dict]) -> tuple[str, list[str]]:
