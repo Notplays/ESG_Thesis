@@ -4920,3 +4920,58 @@ existentes atualizados para o novo `get_cached_or_fetch_many`).
 interna, não muda nenhum contrato observável (mesma forma de
 `RawDataBundle`, mesma granularidade de cache, mesmo invariante de
 proveniência por número).
+
+## ADR 65 — Limite de sondagens completas por conversa, com clarificação em vez de esgotar o ciclo (implementado)
+**Data:** 2026-09-02
+**Contexto:** `fetch_indicator_survey` cobre TODOS os indicadores do
+catálogo (~80 chamadas à API, semáforo de 20) para UM país de cada vez —
+não existe variante multi-país. Uma pergunta como "todos os indicadores
+dos membros da UE" obriga o agente a iterar país a país: 27 turnos, com
+`parallel_tool_calls=False` (uma chamada por turno). Como
+`MAX_TOOL_ITERATIONS = 12`, o agente batia no limite por volta do 9.º
+país — tendo já gasto ~720 chamadas à API — e terminava com a resposta
+degradada, sem entregar nada. O pior dos dois mundos: caro e inútil. Não
+havia nada a impedir a tentativa: nenhuma validação sinalizava que a
+pergunta era demasiado larga.
+
+**Decisão:** limite determinístico de `MAX_SURVEY_CALLS_PER_CONVERSATION
+= 3` sondagens distintas por conversa. À 4.ª, `execute_tool` interceta
+**antes** de despachar a ferramenta (ao contrário da clarificação da ADR
+59, que inspeciona um resultado já produzido — aqui o objetivo é
+precisamente não gastar mais ~80 chamadas) e sintetiza um
+`ask_user_to_clarify` do tipo `topic_broad`, oferecendo como opções os
+países já sondados (resultados reais, dos quais o agente ainda consegue
+responder), nunca texto inventado pelo modelo. Mesma disciplina "forced,
+not offered" da ADR 59: o modelo nunca tem um turno para decidir se
+continua país a país.
+
+**Porquê 3 e não 1:** "compara a cobertura de indicadores destes dois/três
+países" é uma pergunta legítima e razoável; 3 cobre-a. Acima disso, é
+quase de certeza uma pergunta de grupo inteiro, que passa a clarificação
+enquanto só custou 3 sondagens em vez de 9.
+
+**Rejeitado:** instrução ao nível do prompt ("se forem muitos países,
+pergunta primeiro"). Mesmo raciocínio da ADR 59 — deixar isto ao critério
+do LLM não é fiável, e o custo de ele não cumprir é alto (centenas de
+chamadas à API). A alternativa estrutural (sondagem multi-país que use o
+caminho em bloco por indicador: 80 chamadas em bloco em vez de 2160)
+ficou explicitamente por fazer — resolve o problema de forma mais
+ambiciosa, mas é trabalho especulativo para um caso de uso ainda não
+observado em produção; esta decisão é o mínimo honesto.
+
+**Confirmado ao vivo:** estado com 3 sondagens (PRT/ESP/FRA) e uma 4.ª
+(DEU) pendente — interceta (`execute_tool_survey_cap_reached`), a
+sondagem nunca corre, devolve `ask_user_to_clarify`/`topic_broad` com as
+opções localizadas em português via Babel (Portugal/Espanha/França), e
+`route_after_execute_tool` encaminha para o nó de clarificação.
+
+**Ficheiros:** `src/agents/orchestrator.py`
+(`MAX_SURVEY_CALLS_PER_CONVERSATION`, `_survey_call_count`,
+`_surveyed_country_codes`, interceção em `execute_tool`). Testado em
+`tests/unit/test_orchestrator.py` (interceta à 4.ª sem correr a
+ferramenta e oferece só os países já sondados; corre normalmente abaixo
+do limite).
+
+**Secções da proposta afetadas:** nenhuma — usa o mecanismo de
+clarificação resumível já descrito (§6.10), com um dos tipos já
+previstos no taxonomia (`topic_broad`), sem introduzir conceito novo.

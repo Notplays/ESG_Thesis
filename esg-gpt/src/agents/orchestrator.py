@@ -97,6 +97,36 @@ _CLARIFICATION_TYPE_BY_TOOL = {
     "resolve_countries_in_question": "country_ambiguous",
 }
 
+# fetch_indicator_survey is ONE country at a time and costs ~80 API calls
+# per call (one per catalog indicator). A question like "every indicator
+# for every EU member" makes the agent iterate country by country — 27
+# turns it can never reach (MAX_TOOL_ITERATIONS caps it at 12), so it
+# would burn ~700 API calls and still end in a degraded answer. Capped at
+# 3 instead: enough for a genuine "compare the coverage of these few
+# countries" question, low enough that a whole-group question is turned
+# into a clarification while it has only cost 3 surveys, not 9.
+MAX_SURVEY_CALLS_PER_CONVERSATION = 3
+_SURVEY_TOOL_NAME = "fetch_indicator_survey"
+
+
+def _survey_call_count(signatures: dict[str, str]) -> int:
+    """Distinct survey calls already made this conversation. Counted from
+    signatures, not results, so a repeated identical call (already served
+    free from the duplicate-reuse path above) never counts twice."""
+    return sum(1 for sig in signatures if sig.startswith(f"{_SURVEY_TOOL_NAME}:"))
+
+
+def _surveyed_country_codes(tool_call_results: dict[str, dict]) -> list[str]:
+    """Countries already surveyed this conversation, in call order.
+    `data_snapshot_ids` (plural) is the survey result's own marker — no
+    other tool produces it, unlike the country_code/values/coverage_ratio
+    trio, which fetch_* results share."""
+    return [
+        result["country_code"]
+        for result in tool_call_results.values()
+        if "data_snapshot_ids" in result and "country_code" in result
+    ]
+
 
 def _first_unconfident_mention(content: dict) -> dict | None:
     for mention in content.get("mentions", []):
@@ -355,7 +385,37 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         )
         content = {**state["tool_call_results"][first_call_id], "note": "duplicate_call_reused"}
         updates: dict = {}
+        survey_cap_reached = False
+    elif (
+        pending["name"] == _SURVEY_TOOL_NAME
+        and _survey_call_count(signatures) >= MAX_SURVEY_CALLS_PER_CONVERSATION
+    ):
+        # Intercepted BEFORE dispatch, unlike the resolve_* clarification
+        # below (which inspects a result the tool already produced): the
+        # whole point here is not to spend another ~80 API calls first.
+        logger.warning(
+            "execute_tool_survey_cap_reached",
+            extra={"trace_id": state["trace_id"], "cap": MAX_SURVEY_CALLS_PER_CONVERSATION},
+        )
+        await _record_audit_event(
+            state["trace_id"],
+            "survey_cap_reached",
+            {"cap": MAX_SURVEY_CALLS_PER_CONVERSATION, "requested": pending["arguments"]},
+        )
+        content = {
+            "error": "too_many_surveys",
+            "message": (
+                f"A full indicator survey covers every catalog indicator for ONE country, and "
+                f"{MAX_SURVEY_CALLS_PER_CONVERSATION} have already run in this conversation. "
+                "Surveying a whole group of countries this way is not supported — the user is "
+                "being asked to narrow the question instead."
+            ),
+        }
+        updates = {}
+        signatures = {**signatures, signature: pending["id"]}
+        survey_cap_reached = True
     else:
+        survey_cap_reached = False
         try:
             tool_fn = TOOL_DISPATCH[pending["name"]]
             result: ToolResult = await tool_fn(pending["arguments"], state)
@@ -387,7 +447,33 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
     pending_tool_call = None
     token_usage = state["token_usage"]
 
-    if pending["name"] in _CLARIFICATION_TYPE_BY_TOOL:
+    if survey_cap_reached:
+        # Same "forced, not offered" discipline as the resolve_* path
+        # below — the model never gets a turn to decide whether to press
+        # on country by country. Options are the countries already
+        # surveyed (real results it can still answer from), never
+        # model-authored text.
+        forced_call = ToolCallRequest(
+            id=f"{pending['id']}-forced-clarify",
+            name="ask_user_to_clarify",
+            arguments={
+                "clarification_type": "topic_broad",
+                "options": [
+                    {
+                        "value": code,
+                        "label": resolution.localized_country_name(code, state.get("locale")),
+                    }
+                    for code in _surveyed_country_codes(state["tool_call_results"])
+                ],
+            },
+        )
+        messages = [*messages, llm_agent.assistant_tool_call_message(forced_call)]
+        pending_tool_call = {
+            "id": forced_call.id,
+            "name": forced_call.name,
+            "arguments": forced_call.arguments,
+        }
+    elif pending["name"] in _CLARIFICATION_TYPE_BY_TOOL:
         mention = _first_unconfident_mention(content)
         if mention is not None:
             # Forced, not offered: the model never gets a turn to decide

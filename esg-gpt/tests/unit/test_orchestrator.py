@@ -711,3 +711,85 @@ async def test_ask_user_to_clarify_degrades_gracefully_on_value_outside_offered_
     assert content["declined"] is True
     assert result["pending_tool_call"] is None
     assert result["awaiting_clarification"] is False
+
+
+# --- fetch_indicator_survey cap ----------------------------------------
+
+
+def _survey_result(country_code: str) -> dict:
+    return {
+        "country_code": country_code,
+        "values": {"SP.DYN.LE00.IN": 81.5},
+        "coverage_ratio": 1.0,
+        "cache_hit": False,
+        "data_snapshot_ids": {"SP.DYN.LE00.IN": f"snap-{country_code}"},
+    }
+
+
+def _state_with_surveys(codes: list[str], **overrides) -> dict:
+    return _seeded_state(
+        tool_call_results={f"call_{c}": _survey_result(c) for c in codes},
+        tool_call_signatures={
+            f'fetch_indicator_survey:{{"country_code": "{c}"}}': f"call_{c}" for c in codes
+        },
+        **overrides,
+    )
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_forces_clarify_once_the_survey_cap_is_reached():
+    """A whole-group question ("every indicator for every EU member")
+    makes the agent iterate country by country — intercepted BEFORE the
+    4th survey runs, so it never spends another ~80 API calls."""
+    state = _state_with_surveys(
+        ["PRT", "ESP", "FRA"],
+        pending_tool_call={
+            "id": "call_4",
+            "name": "fetch_indicator_survey",
+            "arguments": {"country_code": "DEU"},
+        },
+    )
+
+    async def _fake_tool(arguments, tool_state):
+        raise AssertionError("the survey must never run once the cap is reached")
+
+    session = MagicMock()
+    with (
+        patch.dict(
+            "src.agents.tools_registry.TOOL_DISPATCH", {"fetch_indicator_survey": _fake_tool}
+        ),
+        _patched_session_factory(orchestrator, session),
+    ):
+        result = await orchestrator.execute_tool(state)
+
+    assert result["pending_tool_call"]["name"] == "ask_user_to_clarify"
+    assert result["pending_tool_call"]["arguments"]["clarification_type"] == "topic_broad"
+    offered = [o["value"] for o in result["pending_tool_call"]["arguments"]["options"]]
+    assert offered == ["PRT", "ESP", "FRA"]  # the countries already surveyed, never DEU
+    content = json.loads(result["messages"][-2]["content"])
+    assert content["error"] == "too_many_surveys"
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_runs_the_survey_while_under_the_cap():
+    state = _state_with_surveys(
+        ["PRT", "ESP"],
+        pending_tool_call={
+            "id": "call_3",
+            "name": "fetch_indicator_survey",
+            "arguments": {"country_code": "FRA"},
+        },
+    )
+
+    async def _fake_tool(arguments, tool_state):
+        from src.agents.tools_registry import ToolResult
+
+        return ToolResult(content=_survey_result("FRA"), state_updates={})
+
+    with patch.dict(
+        "src.agents.tools_registry.TOOL_DISPATCH", {"fetch_indicator_survey": _fake_tool}
+    ):
+        result = await orchestrator.execute_tool(state)
+
+    assert result["pending_tool_call"] is None  # ran normally, no clarification forced
+    assert result["tool_call_results"]["call_3"]["country_code"] == "FRA"
