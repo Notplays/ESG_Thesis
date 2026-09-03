@@ -5002,3 +5002,82 @@ localizados em português, encaminha para clarificação.
 **Secções da proposta afetadas:** nenhuma — usa o mecanismo de
 clarificação resumível já descrito (§6.10), com um dos tipos já
 previstos no taxonomia (`topic_broad`), sem introduzir conceito novo.
+
+## ADR 66 — Números entram na resposta por marcador, não escritos pelo modelo (implementado)
+**Data:** 2026-09-03
+**Contexto:** até aqui, o agente escrevia os números diretamente na prosa
+e o Verifier conferia-os a posteriori. Quando divergiam, o nó de relatório
+anexava uma nota — nunca reescrevia o texto, por a edição de prosa livre
+ser frágil e por fazer parecer que "o modelo se corrigiu a si próprio".
+A consequência era uma experiência confusa: o número errado permanecia
+visível no corpo da resposta, seguido de uma nota a dizer que o valor
+confirmado era outro. Levantado ao escrever a secção 4.10 da tese, com a
+observação de que os sistemas em produção raramente mostram as duas
+versões — ou preenchem a partir de um molde, ou regeneram, ou falham
+fechado.
+
+**Alternativas consideradas:** *regenerar* pedindo nova resposta ao modelo
+é literalmente autocorreção pelo LLM, proibida pelo invariante #1;
+*falhar fechado* contraria o princípio de que nada bloqueia; *substituir
+no texto* é a edição frágil já rejeitada.
+
+**Decisão:** o modelo deixa de escrever números. `submit_final_answer`
+passa a receber a prosa com marcadores (`{vN}`) e os valores em separado,
+cada um com o nome do marcador, o valor e o `tool_call_id` de origem; o
+nó de relatório substitui deterministicamente cada marcador pelo valor já
+verificado (e já corrigido a partir da fonte, quando a correção era
+possível). Um número citado errado passa a ser estruturalmente impossível
+em vez de meramente detetável — e a regra "nunca editar a prosa do
+agente" mantém-se intacta precisamente porque o número nunca fez parte
+dessa prosa.
+
+**O que sobrevive como nota anexada:** apenas o que a substituição não
+resolve — um valor que divergiu e não pôde ser corrigido sem ambiguidade
+(fonte com vários valores), uma origem citada inexistente, ou um marcador
+que o modelo referiu no texto mas nunca citou. Uma correção feita a um
+valor com marcador deixa de gerar nota: aconteceu antes de o número ser
+renderizado, pelo que assinalá-la descreveria ao leitor uma discrepância
+que ele nunca viu (fica no log de auditoria e no lineage). Marcadores por
+preencher ficam visíveis, nunca adivinhados nem apagados, e forçam
+`delivered_low_confidence`.
+
+**Compatibilidade:** um valor citado sem marcador (formato antigo, ou um
+modelo que ignore o contrato) segue o caminho anterior — verificado e,
+divergindo, assinalado por nota. O comportamento de uma resposta sem
+marcadores nenhuns é idêntico ao de antes desta ADR.
+
+**Achado durante a implementação:** as duas primeiras versões do prompt
+(`orchestrator_system` 1.4.0 e 1.4.1) documentavam os marcadores `{vN}`
+sem duplicar as chavetas — como o template é renderizado com
+`str.format()`, `KeyError('v1')` rebentava ao montar a mensagem de
+sistema, antes sequer de chamar o modelo. Apanhado ao vivo, nunca chegou
+a servir um pedido. Corrigido na 1.4.2 (as versões partidas ficam no
+repositório, imutáveis, como qualquer prompt já semeado) e coberto por um
+teste novo que rejeita marcadores de formatação soltos na versão mais
+recente de cada família de prompts.
+
+**Ficheiros:** `src/agents/tools_registry.py` (schema de
+`submit_final_answer`), `src/agents/prompts/orchestrator_system_v1.4.2.md`
+(+1.4.0/1.4.1 superseded), `scripts/seed_prompts.py`,
+`src/agents/report.py` (`_fill_placeholders`, `_render_number`,
+`_caveat_note`, `_status_for`), `src/agents/verifier.py` (correções passam
+a registar o marcador). Testado em `tests/unit/test_report.py` (5 testes
+novos: preenchimento, correção silenciosa com marcador, nota mantida sem
+marcador, formatação de inteiros, marcador por preencher),
+`tests/unit/test_prompts.py` (guarda de chavetas), `tests/unit/test_verifier.py`.
+
+**Por confirmar ao vivo:** a lógica de substituição está coberta por
+testes unitários e o prompt 1.4.2 foi confirmado a renderizar (o
+`KeyError` desapareceu e a execução chega à chamada real ao modelo), mas
+**a conformidade do modelo com o contrato dos marcadores ainda não foi
+observada ponta a ponta** — o Groq esteve em timeout sucessivo no fim
+desta sessão, por sobrecarga acumulada dos testes ao vivo. Fica por
+verificar se o modelo escreve mesmo `{vN}` em vez dos dígitos, com que
+fiabilidade, e o que acontece quando não cumpre (caminho já implementado:
+o valor sem marcador segue o comportamento anterior, e um marcador por
+preencher força `delivered_low_confidence`). Deve ser a primeira coisa a
+testar na próxima sessão, antes de assumir esta ADR como validada.
+
+**Secções da proposta afetadas:** reforça o invariante #1 ("no
+LLM-generated numbers") — que passa a ser garantido por construção para
+valores citados, não apenas por verificação a posteriori.

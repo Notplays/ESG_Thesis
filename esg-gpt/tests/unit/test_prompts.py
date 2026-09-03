@@ -115,3 +115,55 @@ async def test_set_active_version_raises_for_unknown_version():
 
     with _patched_session_factory(session), pytest.raises(PromptNotFoundError):
         await set_active_version("supervisor_route", "9.9.9")
+
+
+# --- prompt template rendering guard ------------------------------------
+
+# Each registered prompt is rendered with str.format(), so every literal
+# brace in the text has to be doubled. The only single-brace placeholders
+# allowed are the arguments the calling site actually passes.
+# Kept in sync with the `.format(...)` call sites by hand — the point of
+# the test is exactly that these two can drift apart silently.
+_EXPECTED_FORMAT_ARGS: dict[str, set[str]] = {
+    "contextualizer_rewrite": {"history", "new_message"},
+    "analysis_generate_code": {"question", "data_shape", "data_json"},
+    "system_answer": {"question"},
+    "explain_previous_answer": {"question", "facts"},
+    "orchestrator_system": {"question"},
+    "translate_indicator_options": {"locale", "candidates"},
+}
+
+
+def test_no_prompt_template_has_a_stray_format_placeholder():
+    """Caught live: orchestrator_system v1.4.0 documented the {vN} answer
+    placeholders without doubling the braces, so rendering the template
+    raised KeyError('v1') before the model was ever called. Any literal
+    brace in prompt text must be escaped."""
+    import re
+    from pathlib import Path
+
+    prompts_dir = Path(__file__).resolve().parents[2] / "src" / "agents" / "prompts"
+
+    # Only the newest version of each family is checked: superseded ones
+    # stay in the repo as immutable history (a shipped prompt is never
+    # edited, only replaced), and two of them are the very versions this
+    # bug produced — they must keep failing to render, exactly as they did.
+    latest: dict[str, Path] = {}
+    for path in sorted(prompts_dir.glob("*_v*.md")):  # skips README.md
+        name, version = path.stem.rsplit("_v", 1)
+        key = tuple(int(part) for part in version.split("."))
+        if name not in latest or key > latest[name][0]:
+            latest[name] = (key, path)
+
+    offenders: list[str] = []
+    for name, (_version, path) in sorted(latest.items()):
+        allowed = _EXPECTED_FORMAT_ARGS.get(name)
+        if allowed is None:  # a prompt family with no registered call site yet
+            continue
+        text = path.read_text()
+        found = {m.group(1) for m in re.finditer(r"(?<!\{)\{([^{}]+)\}(?!\})", text)}
+        unexpected = found - allowed
+        if unexpected:
+            offenders.append(f"{path.name}: {sorted(unexpected)}")
+
+    assert not offenders, "unescaped braces in prompt templates: " + "; ".join(offenders)

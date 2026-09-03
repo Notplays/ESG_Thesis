@@ -147,7 +147,15 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         if primary is not None:
             corrected_count += 1
             corrections.append(
-                {"source_tool_call_id": source_id, "claimed": claimed, "actual": primary}
+                {
+                    "source_tool_call_id": source_id,
+                    "claimed": claimed,
+                    "actual": primary,
+                    # Lets report.py tell apart a correction the reader
+                    # would have seen (the model wrote the digits itself)
+                    # from one filled into a placeholder before rendering.
+                    "placeholder": cited.get("placeholder"),
+                }
             )
             corrected_cited_values.append({**cited, "value": primary, "verified": True})
         elif source_is_usable:

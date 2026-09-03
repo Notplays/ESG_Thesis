@@ -198,3 +198,135 @@ async def test_status_delivered_low_confidence_on_divergence():
 
     assert result["status"] == "delivered_low_confidence"
     assert "could not be confirmed" in result["final_answer"]
+
+
+# --- placeholder substitution ------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_placeholders_are_filled_with_the_verified_value():
+    """The model never writes digits into the prose — it writes {v1} and
+    cites the value, and the real figure is substituted here."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer="Life expectancy in Portugal was {v1} years in 2023.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 81.5,
+                "source_tool_call_id": "call_1",
+                "verified": True,
+            }
+        ],
+        verification=_empty_verification(checked_count=1, verified_count=1),
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["final_answer"] == "Life expectancy in Portugal was 81.5 years in 2023."
+    assert result["status"] == "verified"
+
+
+@pytest.mark.asyncio
+async def test_a_corrected_value_is_filled_silently_without_a_note():
+    """The correction happened BEFORE the number reached the prose, so the
+    reader never saw a wrong figure — flagging it would describe a
+    discrepancy that was never visible. Still recorded in the audit log."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer="Growth was {v1}%.",
+        cited_values=[
+            {"placeholder": "v1", "value": 4.2, "source_tool_call_id": "call_1", "verified": True}
+        ],
+        verification=_empty_verification(
+            checked_count=1,
+            corrected_count=1,
+            corrections=[
+                {
+                    "source_tool_call_id": "call_1",
+                    "claimed": 4.5,
+                    "actual": 4.2,
+                    "placeholder": "v1",
+                }
+            ],
+        ),
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["final_answer"] == "Growth was 4.2%."
+    assert "Verification note" not in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_a_correction_written_straight_into_the_prose_still_gets_a_note():
+    """Backward-compatible path: no placeholder, so the wrong figure IS in
+    the text and the note is the only way the reader learns of it."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer="Growth was 4.5%.",
+        cited_values=[{"value": 4.2, "source_tool_call_id": "call_1", "verified": True}],
+        verification=_empty_verification(
+            checked_count=1,
+            corrected_count=1,
+            corrections=[
+                {
+                    "source_tool_call_id": "call_1",
+                    "claimed": 4.5,
+                    "actual": 4.2,
+                    "placeholder": None,
+                }
+            ],
+        ),
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["final_answer"].startswith("Growth was 4.5%.")
+    assert "corrected to 4.2" in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_integral_values_render_without_a_trailing_zero():
+    session = MagicMock()
+    state = _base_state(
+        final_answer="Portugal had {v1} inhabitants.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 10361831.0,
+                "source_tool_call_id": "call_1",
+                "verified": True,
+            }
+        ],
+        verification=_empty_verification(checked_count=1, verified_count=1),
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["final_answer"] == "Portugal had 10361831 inhabitants."
+
+
+@pytest.mark.asyncio
+async def test_a_placeholder_with_no_cited_value_is_reported_not_hidden():
+    """Left visible rather than guessed at or deleted — and the answer can
+    never count as verified with a hole in it."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer="Portugal was {v1} and Spain was {v2}.",
+        cited_values=[
+            {"placeholder": "v1", "value": 4.2, "source_tool_call_id": "call_1", "verified": True}
+        ],
+        verification=_empty_verification(checked_count=1, verified_count=1),
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert "Portugal was 4.2 and Spain was {v2}." in result["final_answer"]
+    assert "1 placeholder(s)" in result["final_answer"]
+    assert result["status"] == "delivered_low_confidence"

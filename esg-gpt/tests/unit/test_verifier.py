@@ -96,7 +96,15 @@ async def test_corrects_when_primary_value_available_and_claim_diverges():
 
     report = result["verification"]
     assert report.corrected_count == 1
-    expected_correction = {"source_tool_call_id": "call_1", "claimed": 999.0, "actual": 4.2}
+    expected_correction = {
+        "source_tool_call_id": "call_1",
+        "claimed": 999.0,
+        "actual": 4.2,
+        # None: the model wrote this number straight into the prose rather
+        # than citing it through a {vN} placeholder — report.py uses this
+        # to decide whether the reader ever saw the wrong figure.
+        "placeholder": None,
+    }
     assert report.corrections == [expected_correction]
     assert result["cited_values"][0]["value"] == 4.2
     assert result["cited_values"][0]["verified"] is True

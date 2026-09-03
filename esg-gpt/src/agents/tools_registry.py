@@ -1067,22 +1067,39 @@ TOOL_SCHEMAS: list[dict] = [
         "function": {
             "name": "submit_final_answer",
             "description": (
-                "Submit the final answer to the user. Ends the conversation loop. cited_values "
-                "may be empty when the honest answer is that no tool covers this question."
+                "Submit the final answer to the user. Ends the conversation loop. Numbers go in "
+                "answer_text as placeholders ({v1}, {v2}, ...), never written out — the real "
+                "value is substituted from the tool result before the user sees it. "
+                "cited_values may be empty when the honest answer is that no tool covers this "
+                "question."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "answer_text": {"type": "string"},
+                    "answer_text": {
+                        "type": "string",
+                        "description": (
+                            "The answer, with every numeric value written as a {vN} placeholder "
+                            'instead of the digits themselves — e.g. "Life expectancy in '
+                            'Portugal was {v1} years in 2023."'
+                        ),
+                    },
                     "cited_values": {
                         "type": "array",
                         "items": {
                             "type": "object",
                             "properties": {
+                                "placeholder": {
+                                    "type": "string",
+                                    "description": (
+                                        "The placeholder name used in answer_text, without "
+                                        'braces — e.g. "v1" for {v1}.'
+                                    ),
+                                },
                                 "value": {"type": "number"},
                                 "source_tool_call_id": {"type": "string"},
                             },
-                            "required": ["value", "source_tool_call_id"],
+                            "required": ["placeholder", "value", "source_tool_call_id"],
                         },
                     },
                 },

@@ -36,6 +36,12 @@ PROMPT_REGISTRY = [
     ("orchestrator_system", "1.1.0", "orchestrator_system_v1.1.0.md"),
     ("orchestrator_system", "1.2.0", "orchestrator_system_v1.2.0.md"),
     ("orchestrator_system", "1.3.0", "orchestrator_system_v1.3.0.md"),
+    ("orchestrator_system", "1.4.0", "orchestrator_system_v1.4.0.md"),
+    # 1.4.0 had the {vN} examples unescaped, so str.format() raised KeyError
+    # rendering the template — caught live before it ever served a request.
+    ("orchestrator_system", "1.4.1", "orchestrator_system_v1.4.1.md"),
+    # 1.4.1 still had one unescaped {vN}, in the "about {{v1}}" example.
+    ("orchestrator_system", "1.4.2", "orchestrator_system_v1.4.2.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),
 ]
 

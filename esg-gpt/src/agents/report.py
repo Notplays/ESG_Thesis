@@ -1,12 +1,20 @@
 """Report — terminal node of the tool-calling cycle (agent_step -> verify ->
 report -> END).
 
-Never rewrites the agent's own final_answer prose — regex-editing free
-text to fix a number is fragile and would make it look like the model
-"corrected itself", which verification exists specifically to never do
-(see verifier.py). Any correction/divergence instead becomes a short note
-APPENDED to the answer — the user always sees both what the agent wrote
-and what the real data confirms, never a silent substitution.
+Never rewrites the agent's own final_answer prose. Numbers do not need
+rewriting because the model never writes them: `submit_final_answer` takes
+the answer with {vN} placeholders and the values separately, and this node
+substitutes the verified value (already corrected from source by
+verifier.py where possible) into each slot. A wrong cited number is
+therefore structurally impossible rather than merely detectable — there is
+no competing figure in the prose to reconcile.
+
+What survives as an APPENDED note is only what substitution cannot fix: a
+value that diverged and could not be unambiguously corrected, a cited
+source that could not be found, or a placeholder the model referenced but
+never cited. Regex-editing free text to fix a number was rejected as
+fragile, and would have made it look like the model "corrected itself",
+which verification exists specifically to never do.
 
 Verify-before-release (invariant #7): never streams, only composes the
 final text once.
@@ -22,6 +30,7 @@ normally explained by the model itself in its own `submit_final_answer`
 prose."""
 
 import logging
+import re
 
 from src.api.db import get_session_factory
 from src.models.contracts import LineageEntry
@@ -89,13 +98,59 @@ def _build_lineage(state: ESGQueryState) -> list[LineageEntry]:
     ]
 
 
-def _caveat_note(state: ESGQueryState) -> str | None:
-    verification = state["verification"]
-    if verification is None or not verification.enabled:
-        return None
+def _render_number(value: float | int) -> str:
+    """Integral floats render without the trailing `.0` (a population of
+    10361831, not 10361831.0). No thousands separator on purpose — that
+    is locale-dependent, and this system answers in ~47 languages."""
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)
 
+
+def _fill_placeholders(answer_text: str, cited_values: list[dict]) -> tuple[str, list[str]]:
+    """Substitutes {vN} placeholders with the verified values (already
+    corrected from source by verifier.py where correction was possible).
+
+    This is what makes a wrong number impossible for cited values rather
+    than merely detectable: the model never writes digits into the prose,
+    so there is nothing to rewrite afterwards — the "never edit the
+    agent's prose" rule is upheld precisely BECAUSE the number was never
+    part of that prose. Values with no placeholder (an older-format call,
+    or a model that ignored the contract) are left alone and still go
+    through the caveat note below, exactly as before.
+
+    Returns (filled text, placeholder names that were referenced in the
+    text but never cited) — those stay visible rather than being guessed
+    at or silently deleted, and are reported to the user in the note."""
+    filled = answer_text
+    for cited in cited_values:
+        name = cited.get("placeholder")
+        if not name:
+            continue
+        filled = filled.replace(f"{{{name}}}", _render_number(cited["value"]))
+    unresolved = sorted(set(re.findall(r"\{(v\d+)\}", filled)))
+    return filled, unresolved
+
+
+def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
+    verification = state["verification"]
     lines = []
+    if unresolved:
+        lines.append(
+            f"- {len(unresolved)} placeholder(s) in the answer had no cited value and could "
+            "not be filled."
+        )
+    if verification is None or not verification.enabled:
+        return "\n\nVerification note:\n" + "\n".join(lines) if lines else None
+
     for correction in verification.corrections:
+        # Only worth telling the user about when the wrong number actually
+        # reached the prose. A placeholder-filled value was corrected
+        # before it was ever rendered, so the text already shows the real
+        # figure — flagging it would describe a discrepancy the reader
+        # never saw. The correction is still in the audit log and lineage.
+        if correction.get("placeholder"):
+            continue
         lines.append(
             f"- A cited value ({correction['claimed']}) did not match the retrieved data — "
             f"corrected to {correction['actual']}."
@@ -115,8 +170,13 @@ def _caveat_note(state: ESGQueryState) -> str | None:
     return "\n\nVerification note:\n" + "\n".join(lines)
 
 
-def _status_for(state: ESGQueryState) -> str:
+def _status_for(state: ESGQueryState, unresolved: list[str]) -> str:
     verification = state["verification"]
+    if unresolved:
+        # A placeholder the model never cited leaves a visible gap in the
+        # answer — never "verified", whatever the verifier says about the
+        # values that DID get filled.
+        return "delivered_low_confidence"
     if verification is None or not verification.enabled:
         return "completed"
     if verification.divergent_count or verification.unverifiable_source_count:
@@ -143,9 +203,17 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         }
 
     lineage = _build_lineage(state)
-    caveat = _caveat_note(state)
-    final_answer = state["final_answer"] + caveat if caveat else state["final_answer"]
-    status = _status_for(state)
+    filled_answer, unresolved = _fill_placeholders(
+        state["final_answer"], state["cited_values"] or []
+    )
+    if unresolved:
+        logger.warning(
+            "report_unresolved_placeholders",
+            extra={"trace_id": state["trace_id"], "placeholders": unresolved},
+        )
+    caveat = _caveat_note(state, unresolved)
+    final_answer = filled_answer + caveat if caveat else filled_answer
+    status = _status_for(state, unresolved)
 
     await _record_audit_event(
         state["trace_id"],
