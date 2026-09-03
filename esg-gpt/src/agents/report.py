@@ -201,6 +201,31 @@ def _status_for(state: ESGQueryState, unresolved: list[str]) -> str:
     return "verified"
 
 
+def _folded_history(state: ESGQueryState) -> dict:
+    """Closes the turn: this turn's tool results move into
+    history_call_results and tool_call_results is emptied.
+
+    Done here, in the terminal node, rather than by whatever calls the
+    graph — the guarantee then holds however the caller builds its next
+    request, instead of depending on it remembering to reset one field and
+    not the other.
+
+    Two things this buys. verifier.py only ever compares against results
+    from the turn being verified: without the split, a number invented in
+    turn 3 could be accepted because it coincidentally matches something a
+    tool really returned in turn 1 (the fallback search scans the whole
+    pool). And explain_previous_answer keeps reaching earlier turns, since
+    nothing is discarded — only moved somewhere the model's context never
+    sees unless that tool is called."""
+    return {
+        "history_call_results": {
+            **state.get("history_call_results", {}),
+            **state.get("tool_call_results", {}),
+        },
+        "tool_call_results": {},
+    }
+
+
 async def run(state: ESGQueryState) -> ESGQueryState:
     if state["final_answer"] is None:
         await _record_audit_event(
@@ -217,6 +242,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             "final_answer": _degraded_message(state),
             "answer_lineage": [],
             "status": "degraded",
+            **_folded_history(state),
         }
 
     lineage = _build_lineage(state)
@@ -243,4 +269,10 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         },
     )
 
-    return {**state, "final_answer": final_answer, "answer_lineage": lineage, "status": status}
+    return {
+        **state,
+        "final_answer": final_answer,
+        "answer_lineage": lineage,
+        "status": status,
+        **_folded_history(state),
+    }

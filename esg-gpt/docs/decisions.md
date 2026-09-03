@@ -5276,3 +5276,70 @@ contra Qdrant e catálogo reais). Nenhum ficheiro de `src/` alterado.
 
 **Secções da proposta afetadas:** nenhuma — instrumenta a calibração que
 a proposta (§5.16) e o `CLAUDE.md` já dão como pendente para a Fase 2.
+
+## ADR 69 — Resultado filtrado ao ano pedido, e separação entre memória do turno e memória da conversa (implementado)
+**Data:** 2026-09-03
+**Contexto:** três lacunas encontradas ao explicar o funcionamento do
+orquestrador, todas ligadas ao mesmo ponto — o que ocupa o contexto do
+modelo e o que atravessa turnos.
+
+**1. `fetch_indicator_data` devolvia sempre a série completa.** Os
+parâmetros `year`/`year_range_*` alimentavam apenas
+`_bundle_year_warning`, nunca filtravam o que era devolvido. Como a lista
+de mensagens é reenviada por inteiro a CADA iteração do ciclo, uma
+pergunta sobre um ano pagava a série toda repetidamente — o custo cresce
+com o número de passos, não é pago uma vez. Medido ao vivo (SP.POP.TOTL,
+Portugal): 1537 caracteres (~384 tokens) contra 267 (~66) filtrando ao
+ano pedido, **82% menos, por chamada e por iteração**.
+
+Decidido filtrar apenas a cópia entregue ao modelo. A chamada à API não
+muda e a série completa continua a ser arquivada em `data_snapshots` —
+que é o que sustenta a reprodutibilidade; o resultado da ferramenta é
+cópia de trabalho, não de arquivo. `coverage_ratio`, `first_year` e
+`last_year` continuam deliberadamente a descrever a série COMPLETA: é o
+que mantém a mensagem de "série inteiramente vazia" a significar
+exatamente isso, em vez de disparar sempre que um ano pedido em concreto
+falta — esse caso mais estreito é o que `_bundle_year_warning` reporta.
+
+**2. `_known_facts` resumia só o primeiro país de cada obtenção.** Uma
+pergunta como "de onde veio o valor de Espanha?" ficava sem resposta se
+só a proveniência de Portugal tivesse sido resumida. Passa a descrever
+todos os países, continuando a contar como UMA entrada contra o limite de
+cinco — o limite conta chamadas a descrever, não países, pelo que alargar
+isto nunca expulsa um resultado mais antigo que o utilizador possa estar
+a referir.
+
+**3. `tool_call_results` acumulava tudo, e isso quebrava a verificação.**
+A memória entre perguntas (que o `explain_previous_answer` precisa) e o
+conjunto de resultados contra o qual se verificam os números citados
+estavam no mesmo dicionário. Se ele persiste entre turnos — que é a
+intenção —, `_matches_anywhere` (a procura de recurso do Verifier, que
+varre todo o conjunto quando o identificador citado está errado) podia
+dar por verificado um número inventado no turno 3 só por coincidir com um
+valor realmente obtido no turno 1. **Falso positivo de verificação**, e
+silencioso.
+
+Decisão: campo novo `history_call_results`, com a mesma forma. O
+`report.py` fecha o turno passando para lá os resultados e esvaziando
+`tool_call_results`. O `verifier.py` só vê o turno corrente; o
+`explain_previous_answer` é o ÚNICO consumidor do histórico, e nada dele
+entra no contexto do modelo a não ser que essa ferramenta seja chamada —
+resolvendo ao mesmo tempo a preocupação de custo (o histórico não enche
+o contexto) e a de correção (a verificação não alcança turnos antigos).
+
+Feito no nó terminal, e não em quem invoca o grafo, de propósito: a
+garantia passa a valer independentemente de como o futuro endpoint
+construir o pedido seguinte, em vez de depender de ele se lembrar de
+reiniciar um campo e não o outro (ADR 67, ponto 1).
+
+**Ficheiros:** `src/models/state.py` (`history_call_results`),
+`src/agents/tools_registry.py` (`_filtered_values`, `_known_facts`),
+`src/agents/report.py` (`_folded_history`). Testado em
+`tests/unit/test_tools_registry.py` (filtro por ano, por intervalo, sem
+ano; todos os países no resumo; histórico alcançável e ordenado depois do
+turno corrente) e `tests/unit/test_report.py` (passagem para histórico,
+incluindo em turno degradado).
+
+**Secções da proposta afetadas:** nenhuma — o ponto 3 fecha uma via de
+falso positivo no invariante #1, o ponto 1 é custo, o ponto 2 é cobertura
+de proveniência.

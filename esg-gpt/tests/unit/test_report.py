@@ -46,6 +46,8 @@ def _base_state(**overrides) -> dict:
         "final_answer": "Portugal's CO2 emissions per capita were 4.2 in 2021.",
         "cited_values": [],
         "verification": _empty_verification(),
+        "tool_call_results": {},
+        "history_call_results": {},
         "messages": [],
         "iteration_count": 1,
         "fallback_level": "none",
@@ -344,3 +346,44 @@ async def test_a_placeholder_with_no_cited_value_is_reported_not_hidden():
     assert "Portugal was 4.2 and Spain was {v2}." in result["final_answer"]
     assert "1 placeholder(s)" in result["final_answer"]
     assert result["status"] == "delivered_low_confidence"
+
+
+# --- turn boundary: results move to history -----------------------------
+
+
+@pytest.mark.asyncio
+async def test_this_turns_results_move_to_history_when_the_turn_ends():
+    """Closing the turn here, not in whatever calls the graph, is what
+    makes the guarantee hold regardless of how the caller builds its next
+    request."""
+    session = MagicMock()
+    state = _base_state(
+        tool_call_results={"call_2": {"output": 4.2}},
+        history_call_results={"call_1": {"output": 1.0}},
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["tool_call_results"] == {}
+    assert result["history_call_results"] == {"call_1": {"output": 1.0}, "call_2": {"output": 4.2}}
+
+
+@pytest.mark.asyncio
+async def test_results_move_to_history_even_on_a_degraded_turn():
+    """A turn that never produced an answer still spent real tool calls —
+    losing them would make explain_previous_answer blind to exactly the
+    turns most worth asking about."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer=None,
+        fallback_level="no_answer",
+        tool_call_results={"call_1": {"output": 4.2}},
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "degraded"
+    assert result["tool_call_results"] == {}
+    assert result["history_call_results"] == {"call_1": {"output": 4.2}}

@@ -754,3 +754,149 @@ def test_build_clarification_request_appends_decline_option():
     values = {opt.value for opt in request.options}
     assert "EN.ATM.CO2E.PC" in values
     assert NONE_OF_THESE_VALUE in values
+
+
+# --- year filtering / known_facts across turns ---------------------------
+
+
+@pytest.mark.asyncio
+async def test_fetch_indicator_data_returns_only_the_requested_year():
+    """The full series is still fetched and archived, but the copy handed
+    to the model is narrowed — the message list is re-sent on every later
+    iteration, so an unfiltered series is paid for again at each step."""
+    state = _base_state(resolved_indicator_codes=["EN.ATM.CO2E.PC"])
+    cached = {
+        "indicator_code": "EN.ATM.CO2E.PC",
+        "country_code": "PRT",
+        "values": {"2019": 4.0, "2020": 4.1, "2021": 4.2},
+        "coverage_ratio": 1.0,
+        "first_year": 2019,
+        "last_year": 2021,
+        "cache_hit": True,
+        "data_snapshot_id": "snap-1",
+    }
+
+    with patch("src.tools.worldbank.get_cached_or_fetch_many", AsyncMock(return_value=[cached])):
+        result = await tools_registry.fetch_indicator_data(
+            {"indicator_code": "EN.ATM.CO2E.PC", "country_codes": ["PRT"], "year": 2021}, state
+        )
+
+    assert result.content["bundles"][0]["values"] == {"2021": 4.2}
+    # Describes the whole series on purpose, not the filtered window.
+    assert result.content["bundles"][0]["first_year"] == 2019
+
+
+@pytest.mark.asyncio
+async def test_fetch_indicator_data_returns_only_the_requested_range():
+    state = _base_state(resolved_indicator_codes=["EN.ATM.CO2E.PC"])
+    cached = {
+        "indicator_code": "EN.ATM.CO2E.PC",
+        "country_code": "PRT",
+        "values": {"2018": 3.9, "2019": 4.0, "2020": 4.1, "2021": 4.2},
+        "coverage_ratio": 1.0,
+        "first_year": 2018,
+        "last_year": 2021,
+        "cache_hit": True,
+        "data_snapshot_id": "snap-1",
+    }
+
+    with patch("src.tools.worldbank.get_cached_or_fetch_many", AsyncMock(return_value=[cached])):
+        result = await tools_registry.fetch_indicator_data(
+            {
+                "indicator_code": "EN.ATM.CO2E.PC",
+                "country_codes": ["PRT"],
+                "year_range_start": 2019,
+                "year_range_end": 2020,
+            },
+            state,
+        )
+
+    assert result.content["bundles"][0]["values"] == {"2019": 4.0, "2020": 4.1}
+
+
+@pytest.mark.asyncio
+async def test_fetch_indicator_data_keeps_the_whole_series_when_no_year_asked():
+    state = _base_state(resolved_indicator_codes=["EN.ATM.CO2E.PC"])
+    cached = {
+        "indicator_code": "EN.ATM.CO2E.PC",
+        "country_code": "PRT",
+        "values": {"2020": 4.1, "2021": 4.2},
+        "coverage_ratio": 1.0,
+        "first_year": 2020,
+        "last_year": 2021,
+        "cache_hit": True,
+        "data_snapshot_id": "snap-1",
+    }
+
+    with patch("src.tools.worldbank.get_cached_or_fetch_many", AsyncMock(return_value=[cached])):
+        result = await tools_registry.fetch_indicator_data(
+            {"indicator_code": "EN.ATM.CO2E.PC", "country_codes": ["PRT"]}, state
+        )
+
+    assert result.content["bundles"][0]["values"] == {"2020": 4.1, "2021": 4.2}
+
+
+def test_known_facts_describes_every_country_in_a_fetch_not_just_the_first():
+    """ "Where did the value for Spain come from?" has no answer if only
+    Portugal's provenance was summarized."""
+    result = {
+        "bundles": [
+            {
+                "indicator_code": "EN.ATM.CO2E.PC",
+                "country_code": "PRT",
+                "values": {"2021": 4.2},
+                "coverage_ratio": 1.0,
+                "cache_hit": True,
+                "data_snapshot_id": "snap-prt",
+            },
+            {
+                "indicator_code": "EN.ATM.CO2E.PC",
+                "country_code": "ESP",
+                "values": {"2021": 5.1},
+                "coverage_ratio": 1.0,
+                "cache_hit": False,
+                "data_snapshot_id": "snap-esp",
+            },
+        ],
+        "coverage_ratio": 1.0,
+    }
+    state = _base_state(tool_call_results={"call_1": result})
+
+    facts = tools_registry._known_facts(state)
+
+    assert "snap-prt" in facts
+    assert "snap-esp" in facts
+    assert facts.count("\n") == 0  # still ONE entry against the limit
+
+
+def test_known_facts_reaches_earlier_turns_through_history():
+    """After a turn ends its results live in history_call_results — read
+    only here, never in the model's message context."""
+    state = _base_state(
+        tool_call_results={},
+        history_call_results={
+            "call_old": {
+                "formula_with_values": "(4.2 - 4.0) / 4.0 * 100 = 5.0",
+                "method_description": "total % change",
+            }
+        },
+    )
+
+    facts = tools_registry._known_facts(state)
+
+    assert "5.0" in facts
+
+
+def test_known_facts_puts_this_turn_before_earlier_turns():
+    state = _base_state(
+        tool_call_results={
+            "call_now": {"formula_with_values": "now", "method_description": "this turn"}
+        },
+        history_call_results={
+            "call_old": {"formula_with_values": "before", "method_description": "earlier turn"}
+        },
+    )
+
+    facts = tools_registry._known_facts(state)
+
+    assert facts.index("this turn") < facts.index("earlier turn")

@@ -239,6 +239,36 @@ async def list_regions(arguments: dict, state: ESGQueryState) -> ToolResult:
 # --------------------------------------------------------------------------
 
 
+def _filtered_values(
+    values: dict[str, float | None],
+    *,
+    year: int | None,
+    year_range_start: int | None,
+    year_range_end: int | None,
+) -> dict[str, float | None]:
+    """Narrows a full series to what the question actually asked for.
+
+    The World Bank call itself is not narrowed — the whole series is
+    fetched and archived in data_snapshots either way, which is what keeps
+    a result reproducible. What this narrows is the copy handed to the
+    model: a single-year question used to ship 66 years of values into the
+    message list, and the message list is re-sent on EVERY later iteration
+    of the loop, so the cost was paid again at each step. Measured: ~384
+    tokens per country per turn, down to ~15 for a single year.
+
+    Missing years are NOT filled in here: a requested year absent from the
+    series simply is not in the output, and _bundle_year_warning is what
+    tells the model about it (invariant #4 — missing data is reported,
+    never inferred)."""
+    if year is not None:
+        return {y: v for y, v in values.items() if y == str(year)}
+    if year_range_start is not None or year_range_end is not None:
+        start = year_range_start if year_range_start is not None else -(10**9)
+        end = year_range_end if year_range_end is not None else 10**9
+        return {y: v for y, v in values.items() if start <= int(y) <= end}
+    return values
+
+
 def _bundle_year_warning(
     bundles: list[RawDataBundle],
     *,
@@ -292,7 +322,19 @@ async def fetch_indicator_data(arguments: dict, state: ESGQueryState) -> ToolRes
             RawDataBundle(
                 indicator_code=cached["indicator_code"],
                 country_code=cached["country_code"],
-                values=cached["values"],
+                values=_filtered_values(
+                    cached["values"],
+                    year=year,
+                    year_range_start=year_range_start,
+                    year_range_end=year_range_end,
+                ),
+                # coverage_ratio and first_year/last_year keep describing
+                # the FULL series, not the filtered window — they answer
+                # "what does this country have at all". Deliberate: it is
+                # what keeps the zero-coverage message ("the series is
+                # entirely empty") meaning exactly that, instead of firing
+                # whenever a single requested year happens to be missing —
+                # that narrower case is what _bundle_year_warning reports.
                 coverage_ratio=cached["coverage_ratio"],
                 first_year=cached["first_year"],
                 last_year=cached["last_year"],
@@ -719,18 +761,33 @@ def _known_facts(state: ESGQueryState, *, limit: int = 5) -> str:
             f'[how this question was understood] "{rewritten.standalone_question}" — '
             f"{rewritten.interpretation_note}"
         )
-    for result in reversed(list(state["tool_call_results"].values())):
+    # This turn's results first, then earlier turns' — most recent to
+    # least recent overall. history_call_results is read ONLY here: it
+    # never enters the model's message context, and verifier.py never sees
+    # it (a value from an earlier turn must not be able to "verify" a
+    # number in this one).
+    pool = [
+        *reversed(list(state["tool_call_results"].values())),
+        *reversed(list(state.get("history_call_results", {}).values())),
+    ]
+    for result in pool:
         if len(entries) >= limit:
             break
         if "formula_with_values" in result:
             entries.append(f"[{result['method_description']}] {result['formula_with_values']}")
         elif "bundles" in result and result["bundles"]:
-            bundle = result["bundles"][0]
-            entries.append(
-                f"[{bundle['indicator_code']}, {bundle['country_code']}] "
-                f"data_snapshot_id={bundle['data_snapshot_id']}, cache_hit={bundle['cache_hit']}, "
-                f"coverage_ratio={bundle['coverage_ratio']}"
+            # Every country in the fetch, not just the first: a question
+            # like "where did the value for Spain come from?" has no answer
+            # if only Portugal's provenance was summarized. Still ONE entry
+            # against the limit — the limit counts tool calls to describe,
+            # not countries, so widening this never crowds out an older
+            # result the user might be asking about instead.
+            per_country = "; ".join(
+                f"{b['country_code']}: data_snapshot_id={b['data_snapshot_id']}, "
+                f"cache_hit={b['cache_hit']}, coverage_ratio={b['coverage_ratio']}"
+                for b in result["bundles"]
             )
+            entries.append(f"[{result['bundles'][0]['indicator_code']}] {per_country}")
         elif "indicator_code" in result and "year" in result:
             entries.append(
                 f"[{result['indicator_code']}, multiple countries] "
