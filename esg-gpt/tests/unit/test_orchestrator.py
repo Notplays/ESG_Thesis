@@ -793,3 +793,112 @@ async def test_execute_tool_runs_the_survey_while_under_the_cap():
 
     assert result["pending_tool_call"] is None  # ran normally, no clarification forced
     assert result["tool_call_results"]["call_3"]["country_code"] == "FRA"
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_blocks_the_very_first_survey_when_a_whole_region_is_in_play():
+    """The 4-country problem: waiting for the count-based cap meant
+    running 3 surveys (~240 API calls) and only then asking the user to
+    pick one of them. A region membership result bigger than the cap is
+    an upfront signal — intercepted before ANY survey runs."""
+    state = _seeded_state(
+        tool_call_results={
+            "call_1": {
+                "region_code": "EU",
+                "members": {"PRT": "Portugal", "ESP": "Spain", "FRA": "France", "DEU": "Germany"},
+                "count": 4,
+            }
+        },
+        pending_tool_call={
+            "id": "call_2",
+            "name": "fetch_indicator_survey",
+            "arguments": {"country_code": "PRT"},
+        },
+    )
+
+    async def _fake_tool(arguments, tool_state):
+        raise AssertionError("no survey may run when a whole region is in play")
+
+    session = MagicMock()
+    with (
+        patch.dict(
+            "src.agents.tools_registry.TOOL_DISPATCH", {"fetch_indicator_survey": _fake_tool}
+        ),
+        _patched_session_factory(orchestrator, session),
+    ):
+        result = await orchestrator.execute_tool(state)
+
+    assert result["pending_tool_call"]["name"] == "ask_user_to_clarify"
+    offered = [o["value"] for o in result["pending_tool_call"]["arguments"]["options"]]
+    # Nothing surveyed yet, so the region's own members are offered instead.
+    assert offered == ["PRT", "ESP", "FRA", "DEU"]
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_allows_a_survey_when_only_a_few_countries_are_in_play():
+    """ "Compare the indicator coverage of these three countries" is a
+    legitimate question — neither signal exceeds the cap, so it runs."""
+    state = _seeded_state(
+        tool_call_results={
+            "call_1": {
+                "region_code": "EU",
+                "members": {"PRT": "Portugal", "ESP": "Spain"},
+                "count": 2,
+            }
+        },
+        pending_tool_call={
+            "id": "call_2",
+            "name": "fetch_indicator_survey",
+            "arguments": {"country_code": "PRT"},
+        },
+    )
+
+    async def _fake_tool(arguments, tool_state):
+        from src.agents.tools_registry import ToolResult
+
+        return ToolResult(content=_survey_result("PRT"), state_updates={})
+
+    with patch.dict(
+        "src.agents.tools_registry.TOOL_DISPATCH", {"fetch_indicator_survey": _fake_tool}
+    ):
+        result = await orchestrator.execute_tool(state)
+
+    assert result["pending_tool_call"] is None
+    assert result["tool_call_results"]["call_2"]["country_code"] == "PRT"
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_blocks_the_first_survey_when_many_countries_resolved_by_name():
+    """Same upfront interception via the other signal: countries named
+    explicitly rather than through a region."""
+    state = _seeded_state(
+        tool_call_results={
+            "call_1": {
+                "mentions": [
+                    {"confident": True, "candidates": [{"code": c, "name": c, "method": "exact"}]}
+                    for c in ("PRT", "ESP", "FRA", "DEU")
+                ]
+            }
+        },
+        pending_tool_call={
+            "id": "call_2",
+            "name": "fetch_indicator_survey",
+            "arguments": {"country_code": "PRT"},
+        },
+    )
+
+    async def _fake_tool(arguments, tool_state):
+        raise AssertionError("no survey may run when many countries were resolved")
+
+    session = MagicMock()
+    with (
+        patch.dict(
+            "src.agents.tools_registry.TOOL_DISPATCH", {"fetch_indicator_survey": _fake_tool}
+        ),
+        _patched_session_factory(orchestrator, session),
+    ):
+        result = await orchestrator.execute_tool(state)
+
+    assert result["pending_tool_call"]["name"] == "ask_user_to_clarify"
+    offered = [o["value"] for o in result["pending_tool_call"]["arguments"]["options"]]
+    assert offered == ["PRT", "ESP", "FRA", "DEU"]

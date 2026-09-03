@@ -116,6 +116,28 @@ def _survey_call_count(signatures: dict[str, str]) -> int:
     return sum(1 for sig in signatures if sig.startswith(f"{_SURVEY_TOOL_NAME}:"))
 
 
+def _many_countries_already_in_play(tool_call_results: dict[str, dict]) -> bool:
+    """True when the conversation ALREADY shows a "many countries" intent
+    before any survey has run — a region membership result with more
+    members than the cap, or that many countries resolved by name. Lets
+    the very first survey be intercepted (0 API calls spent) instead of
+    waiting for the count-based cap to trip after 3 surveys (~240 calls),
+    which for a 4-country question would have meant paying for 3 and then
+    asking the user to pick one of them.
+
+    A genuine "compare the coverage of these 2-3 countries" question
+    never trips this: neither signal exceeds the cap there."""
+    for result in tool_call_results.values():
+        if result.get("count", 0) > MAX_SURVEY_CALLS_PER_CONVERSATION:
+            return True  # fetch_region_membership: a whole group
+        mentions = result.get("mentions")
+        if mentions is not None and isinstance(mentions, list):
+            confident = sum(1 for m in mentions if m.get("confident"))
+            if confident > MAX_SURVEY_CALLS_PER_CONVERSATION:
+                return True  # resolve_countries_in_question: many named countries
+    return False
+
+
 def _surveyed_country_codes(tool_call_results: dict[str, dict]) -> list[str]:
     """Countries already surveyed this conversation, in call order.
     `data_snapshot_ids` (plural) is the survey result's own marker — no
@@ -125,6 +147,30 @@ def _surveyed_country_codes(tool_call_results: dict[str, dict]) -> list[str]:
         result["country_code"]
         for result in tool_call_results.values()
         if "data_snapshot_ids" in result and "country_code" in result
+    ]
+
+
+def _survey_clarification_codes(tool_call_results: dict[str, dict]) -> list[str]:
+    """Which countries to offer when a survey is refused. Already-surveyed
+    ones come first when they exist (their results are already paid for,
+    so picking one costs nothing more); otherwise the countries the agent
+    was about to iterate — the region's members, or the ones resolved by
+    name. Never truncated: hiding valid choices to keep the list short
+    would silently drop countries the user might have wanted."""
+    surveyed = _surveyed_country_codes(tool_call_results)
+    if surveyed:
+        return surveyed
+
+    for result in tool_call_results.values():
+        members = result.get("members")
+        if isinstance(members, dict) and members:
+            return list(members)
+    return [
+        candidate["code"]
+        for result in tool_call_results.values()
+        for mention in (result.get("mentions") or [])
+        if mention.get("confident")
+        for candidate in mention["candidates"][:1]
     ]
 
 
@@ -386,9 +432,9 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         content = {**state["tool_call_results"][first_call_id], "note": "duplicate_call_reused"}
         updates: dict = {}
         survey_cap_reached = False
-    elif (
-        pending["name"] == _SURVEY_TOOL_NAME
-        and _survey_call_count(signatures) >= MAX_SURVEY_CALLS_PER_CONVERSATION
+    elif pending["name"] == _SURVEY_TOOL_NAME and (
+        _survey_call_count(signatures) >= MAX_SURVEY_CALLS_PER_CONVERSATION
+        or _many_countries_already_in_play(state["tool_call_results"])
     ):
         # Intercepted BEFORE dispatch, unlike the resolve_* clarification
         # below (which inspects a result the tool already produced): the
@@ -405,10 +451,10 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         content = {
             "error": "too_many_surveys",
             "message": (
-                f"A full indicator survey covers every catalog indicator for ONE country, and "
-                f"{MAX_SURVEY_CALLS_PER_CONVERSATION} have already run in this conversation. "
-                "Surveying a whole group of countries this way is not supported — the user is "
-                "being asked to narrow the question instead."
+                "A full indicator survey covers every catalog indicator for ONE country. "
+                "Surveying a whole group of countries this way is not supported — the user "
+                "is being asked to narrow the question to a single country instead. Do not "
+                "retry this tool for another country; wait for the user's choice."
             ),
         }
         updates = {}
@@ -463,7 +509,7 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
                         "value": code,
                         "label": resolution.localized_country_name(code, state.get("locale")),
                     }
-                    for code in _surveyed_country_codes(state["tool_call_results"])
+                    for code in _survey_clarification_codes(state["tool_call_results"])
                 ],
             },
         )

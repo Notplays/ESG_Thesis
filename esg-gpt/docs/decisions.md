@@ -4972,6 +4972,33 @@ opções localizadas em português via Babel (Portugal/Espanha/França), e
 ferramenta e oferece só os países já sondados; corre normalmente abaixo
 do limite).
 
+**Extensão (mesmo dia): deteção antecipada, antes da primeira
+sondagem.** Falha apontada logo a seguir à implementação inicial: com o
+limite baseado só na contagem, uma pergunta de 4 países corria 3
+sondagens (~240 chamadas à API) e só depois bloqueava a 4.ª — pedindo ao
+utilizador para escolher UM dos 3 já sondados, quando ele tinha pedido
+4. Melhor que as ~720 de antes, mas ainda mau.
+
+O agente não declara a intenção ("vou sondar 27 países"), revela-a uma
+chamada de cada vez — mas a conversa tem sinais ANTES da primeira
+sondagem: um resultado de `fetch_region_membership` com mais membros que
+o limite, ou mais países que o limite resolvidos por
+`resolve_countries_in_question`. Qualquer um deles interceta já a
+PRIMEIRA sondagem (`_many_countries_already_in_play`), 0 chamadas
+gastas. O limite por contagem fica como rede de segurança, para o caso
+de nenhum sinal aparecer e o agente iterar à mesma.
+
+As opções oferecidas passam a adaptar-se (`_survey_clarification_codes`):
+os países já sondados quando existem (resultados já pagos, escolher um
+não custa nada), senão os países que o agente ia iterar — os membros da
+região, ou os resolvidos por nome. Nunca truncadas: esconder opções
+válidas para encurtar a lista deixaria de fora países que o utilizador
+podia querer.
+
+**Confirmado ao vivo (extensão):** região de 4 membros em estado, nenhuma
+sondagem corrida — interceta na primeira, oferece os 4 países
+localizados em português, encaminha para clarificação.
+
 **Secções da proposta afetadas:** nenhuma — usa o mecanismo de
 clarificação resumível já descrito (§6.10), com um dos tipos já
 previstos no taxonomia (`topic_broad`), sem introduzir conceito novo.
