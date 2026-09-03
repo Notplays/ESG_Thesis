@@ -738,13 +738,20 @@ async def answer_system_question(arguments: dict, state: ESGQueryState) -> ToolR
 
 
 def _known_facts(state: ESGQueryState, *, limit: int = 5) -> str:
-    """Scans tool_call_results (persists across turns of the same
-    thread_id, unlike `messages`) from most to least recent and returns up
-    to `limit` labeled entries — never just the single most recent one.
-    Multiple fetches/analyses can happen across a conversation; deciding
-    WHICH one a follow-up question actually refers to is a semantic
-    judgment, left to the LLM (see the explain_previous_answer prompt),
-    not assumed here. Same shape heuristic as `_sourced_data_shape`.
+    """Scans this turn's results and then earlier turns' (ADR 69:
+    report.py moves the former into history_call_results when a turn
+    ends), most to least recent, returning up to `limit` labeled entries —
+    never just the single most recent one. Multiple fetches/analyses can
+    happen across a conversation; deciding WHICH one a follow-up question
+    actually refers to is a semantic judgment, left to the LLM (see the
+    explain_previous_answer prompt), not assumed here. Same shape
+    heuristic as `_sourced_data_shape`.
+
+    Entries are METADATA, never the values themselves: which indicator and
+    country, the snapshot id, whether it came from cache, the coverage.
+    The question this answers is "where did this number come from and how
+    was it obtained", not "what was the number" — so the data itself would
+    be cost without purpose.
 
     Also surfaces THIS turn's own Contextualizer interpretation
     (state["rewritten"]), when history was used to rewrite the question —
