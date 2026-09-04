@@ -217,13 +217,11 @@ def _folded_history(state: ESGQueryState) -> dict:
     pool). And explain_previous_answer keeps reaching earlier turns, since
     nothing is discarded — only moved somewhere the model's context never
     sees unless that tool is called."""
-    return {
-        "history_call_results": {
-            **state.get("history_call_results", {}),
-            **state.get("tool_call_results", {}),
-        },
-        "tool_call_results": {},
-    }
+    current = state.get("tool_call_results", {})
+    history = list(state.get("history_call_results", []))
+    if current:  # a turn that called no tool adds no entry
+        history.append(current)
+    return {"history_call_results": history, "tool_call_results": {}}
 
 
 async def run(state: ESGQueryState) -> ESGQueryState:

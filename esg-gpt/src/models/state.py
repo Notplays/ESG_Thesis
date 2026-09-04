@@ -52,9 +52,14 @@ class ESGQueryState(TypedDict):
     # text — neither provider reliably echoes back the exact tool_call_id
     # when asked to cite a source later.
     tool_call_results: dict[str, dict]
-    # The SAME shape as tool_call_results, but for turns already finished:
-    # report.py folds the current turn's results in here and clears
-    # tool_call_results when a turn ends. Two consequences, both deliberate:
+    # One entry per FINISHED turn, oldest first, each holding that turn's
+    # tool_call_results. A list rather than one flat dict because the unit
+    # a follow-up question refers to is a turn ("how did you work out the
+    # last answer?"), not an individual tool call — flattening loses the
+    # boundary between questions, and with it the ability to say "the last
+    # N turns" at all. report.py appends the current turn and clears
+    # tool_call_results when a turn ends. Two consequences, both
+    # deliberate:
     #
     # 1. verifier.py only ever sees THIS turn's results. Without the split,
     #    a value invented in turn 3 could be "verified" by coincidentally
@@ -63,7 +68,7 @@ class ESGQueryState(TypedDict):
     # 2. explain_previous_answer can still reach earlier turns, and it is
     #    the ONLY consumer that reads this — nothing here is ever put in
     #    the model's message context unless that tool is actually called.
-    history_call_results: dict[str, dict]
+    history_call_results: list[dict[str, dict]]
     # (tool name, canonicalized arguments) -> the tool_call_id of the FIRST
     # time that exact call was made this conversation — detects repetition
     # without relying on the model noticing it asked the same thing twice.

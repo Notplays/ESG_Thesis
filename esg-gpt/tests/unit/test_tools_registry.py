@@ -616,26 +616,41 @@ def test_known_facts_lists_multiple_candidates_most_recent_first():
     assert facts.index("survey") < facts.index("EN.ATM.CO2E.PC")
 
 
-def test_known_facts_caps_at_limit():
-    bundles = {
-        f"call_{i}": {
+def _turn(*indicator_codes: str) -> dict:
+    return {
+        f"call_{code}": {
             "bundles": [
                 {
-                    "indicator_code": f"IND.{i}",
+                    "indicator_code": code,
                     "country_code": "PRT",
-                    "data_snapshot_id": f"snap-{i}",
+                    "data_snapshot_id": f"snap-{code}",
                     "cache_hit": True,
                     "coverage_ratio": 1.0,
                 }
             ]
         }
-        for i in range(10)
+        for code in indicator_codes
     }
-    state = _base_state(tool_call_results=bundles)
 
-    facts = tools_registry._known_facts(state, limit=3)
 
-    assert facts.count("IND.") == 3
+def test_known_facts_caps_at_the_turn_limit_never_splitting_a_turn():
+    """The limit counts TURNS, not tool calls: a follow-up question refers
+    to an answer, and one answer can have taken several calls — cutting
+    mid-turn would describe the fetch but not the calculation that used
+    it, which is the pair a "how did you work that out" question needs."""
+    state = _base_state(
+        tool_call_results={},
+        history_call_results=[
+            _turn("OLD.1"),
+            _turn("KEEP.1", "KEEP.2", "KEEP.3"),  # a 3-call turn, kept whole
+            _turn("KEEP.4"),
+        ],
+    )
+
+    facts = tools_registry._known_facts(state, turns=2)
+
+    assert "OLD.1" not in facts
+    assert facts.count("[KEEP.") == 4  # every call of both kept turns, none split off
 
 
 def test_known_facts_returns_nothing_to_explain_when_conversation_is_empty():
@@ -671,7 +686,7 @@ def test_known_facts_skips_interpretation_when_history_was_not_used():
     assert tools_registry._known_facts(state) == tools_registry._NOTHING_TO_EXPLAIN
 
 
-def test_known_facts_interpretation_counts_toward_the_limit():
+def test_known_facts_leads_with_the_interpretation_when_history_was_used():
     rewritten = RewrittenQuestion(
         standalone_question="Qual a população da Índia?",
         used_history=True,
@@ -694,10 +709,10 @@ def test_known_facts_interpretation_counts_toward_the_limit():
     }
     state = _base_state(tool_call_results=bundles, rewritten=rewritten)
 
-    facts = tools_registry._known_facts(state, limit=2)
+    facts = tools_registry._known_facts(state)
 
-    assert "Assumi Índia." in facts
-    assert facts.count("IND.") == 1
+    assert facts.splitlines()[0].endswith("Assumi Índia.")
+    assert facts.count("IND.") == 3  # every call of the current turn
 
 
 @pytest.mark.asyncio
@@ -874,12 +889,14 @@ def test_known_facts_reaches_earlier_turns_through_history():
     only here, never in the model's message context."""
     state = _base_state(
         tool_call_results={},
-        history_call_results={
-            "call_old": {
-                "formula_with_values": "(4.2 - 4.0) / 4.0 * 100 = 5.0",
-                "method_description": "total % change",
+        history_call_results=[
+            {
+                "call_old": {
+                    "formula_with_values": "(4.2 - 4.0) / 4.0 * 100 = 5.0",
+                    "method_description": "total % change",
+                }
             }
-        },
+        ],
     )
 
     facts = tools_registry._known_facts(state)
@@ -892,9 +909,9 @@ def test_known_facts_puts_this_turn_before_earlier_turns():
         tool_call_results={
             "call_now": {"formula_with_values": "now", "method_description": "this turn"}
         },
-        history_call_results={
-            "call_old": {"formula_with_values": "before", "method_description": "earlier turn"}
-        },
+        history_call_results=[
+            {"call_old": {"formula_with_values": "before", "method_description": "earlier turn"}}
+        ],
     )
 
     facts = tools_registry._known_facts(state)

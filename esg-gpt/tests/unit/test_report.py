@@ -47,7 +47,7 @@ def _base_state(**overrides) -> dict:
         "cited_values": [],
         "verification": _empty_verification(),
         "tool_call_results": {},
-        "history_call_results": {},
+        "history_call_results": [],
         "messages": [],
         "iteration_count": 1,
         "fallback_level": "none",
@@ -359,14 +359,19 @@ async def test_this_turns_results_move_to_history_when_the_turn_ends():
     session = MagicMock()
     state = _base_state(
         tool_call_results={"call_2": {"output": 4.2}},
-        history_call_results={"call_1": {"output": 1.0}},
+        history_call_results=[{"call_1": {"output": 1.0}}],
     )
 
     with _patched_session_factory(session):
         result = await report.run(state)
 
     assert result["tool_call_results"] == {}
-    assert result["history_call_results"] == {"call_1": {"output": 1.0}, "call_2": {"output": 4.2}}
+    # One entry per turn, oldest first — never merged into a flat pool, so
+    # "the last N turns" stays answerable.
+    assert result["history_call_results"] == [
+        {"call_1": {"output": 1.0}},
+        {"call_2": {"output": 4.2}},
+    ]
 
 
 @pytest.mark.asyncio
@@ -386,4 +391,18 @@ async def test_results_move_to_history_even_on_a_degraded_turn():
 
     assert result["status"] == "degraded"
     assert result["tool_call_results"] == {}
-    assert result["history_call_results"] == {"call_1": {"output": 4.2}}
+    assert result["history_call_results"] == [{"call_1": {"output": 4.2}}]
+
+
+@pytest.mark.asyncio
+async def test_a_turn_that_called_no_tool_adds_no_entry_to_history():
+    """Small talk or a question answered without data would otherwise
+    push an empty turn into the history, spending one of the last-N slots
+    on nothing."""
+    session = MagicMock()
+    state = _base_state(tool_call_results={}, history_call_results=[{"call_1": {"output": 4.2}}])
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["history_call_results"] == [{"call_1": {"output": 4.2}}]

@@ -737,7 +737,17 @@ async def answer_system_question(arguments: dict, state: ESGQueryState) -> ToolR
     )
 
 
-def _known_facts(state: ESGQueryState, *, limit: int = 5) -> str:
+# Turns, not tool calls: a follow-up question refers to an answer ("how
+# did you work that out?"), and one answer can have taken any number of
+# tool calls. Counting calls would cut a turn in half — describing the
+# fetch but not the calculation that used it — which is exactly the pair
+# a "how" question needs together. Three rather than five because each
+# turn expands to one line per operation, so the text grows faster here
+# than a per-call limit would suggest.
+MAX_HISTORY_TURNS = 3
+
+
+def _known_facts(state: ESGQueryState, *, turns: int = MAX_HISTORY_TURNS) -> str:
     """Scans this turn's results and then earlier turns' (ADR 69:
     report.py moves the former into history_call_results when a turn
     ends), most to least recent, returning up to `limit` labeled entries —
@@ -768,18 +778,15 @@ def _known_facts(state: ESGQueryState, *, limit: int = 5) -> str:
             f'[how this question was understood] "{rewritten.standalone_question}" — '
             f"{rewritten.interpretation_note}"
         )
-    # This turn's results first, then earlier turns' — most recent to
-    # least recent overall. history_call_results is read ONLY here: it
-    # never enters the model's message context, and verifier.py never sees
-    # it (a value from an earlier turn must not be able to "verify" a
-    # number in this one).
-    pool = [
-        *reversed(list(state["tool_call_results"].values())),
-        *reversed(list(state.get("history_call_results", {}).values())),
-    ]
+    # The turn in progress, then the last `turns` finished ones, most
+    # recent first — every operation of each, never a partial turn.
+    # history_call_results is read ONLY here: it never enters the model's
+    # message context, and verifier.py never sees it (a value from an
+    # earlier turn must not be able to "verify" a number in this one).
+    history = state.get("history_call_results") or []
+    recent_turns = [state["tool_call_results"], *reversed(history[-turns:])]
+    pool = [result for turn in recent_turns for result in reversed(list(turn.values()))]
     for result in pool:
-        if len(entries) >= limit:
-            break
         if "formula_with_values" in result:
             entries.append(f"[{result['method_description']}] {result['formula_with_values']}")
         elif "bundles" in result and result["bundles"]:

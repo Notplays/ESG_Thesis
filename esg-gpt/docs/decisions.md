@@ -5340,6 +5340,23 @@ ano; todos os países no resumo; histórico alcançável e ordenado depois do
 turno corrente) e `tests/unit/test_report.py` (passagem para histórico,
 incluindo em turno degradado).
 
+**Extensão (mesmo dia): o histórico passa a contar TURNOS, não chamadas.**
+O limite de cinco aplicava-se a operações individuais, o que partia um
+turno ao meio: uma pergunta que fez uma obtenção e um cálculo sobre ela
+podia ver descrita a obtenção e não o cálculo — precisamente o par que
+uma pergunta "como chegaste a isso" precisa junto. A unidade a que um
+utilizador se refere é a resposta, não a chamada de ferramenta.
+
+`history_call_results` passa de dicionário plano a **lista, uma entrada
+por turno terminado**; sem essa fronteira, "os últimos N turnos" não é
+sequer exprimível. `_known_facts` passa a receber `turns` em vez de
+`limit`, descrevendo o turno em curso e os `MAX_HISTORY_TURNS = 3`
+anteriores, com TODAS as operações de cada. Três e não cinco porque cada
+turno se expande em várias linhas — o texto cresce mais depressa do que
+um limite por chamada faria supor. Um turno que não chamou ferramenta
+nenhuma (conversa social) não gera entrada, para não gastar uma das
+posições com nada.
+
 **Secções da proposta afetadas:** nenhuma — o ponto 3 fecha uma via de
 falso positivo no invariante #1, o ponto 1 é custo, o ponto 2 é cobertura
 de proveniência.
