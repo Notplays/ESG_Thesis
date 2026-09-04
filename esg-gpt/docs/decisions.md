@@ -5404,6 +5404,29 @@ antigas; não pede sequer o checkpointer quando não há nada a apagar — o
 caso comum num cron diário). SQL exercitado ao vivo contra a base de
 dados real.
 
+**Extensão (mesmo dia): retenção do `audit_log`, com janela muito mais
+larga.** O `audit_log` é tabela nossa e o `adelete_thread` não lhe toca —
+não tinha retenção nenhuma. Acrescentada ao mesmo job (um cron, não dois),
+mas com `AUDIT_RETENTION_DAYS = 180`, e a diferença de escala face aos 7
+dias do estado é deliberada.
+
+Medido: 1975 linhas, 1,2 MB em seis semanas — cerca de 100 MB/ano mesmo a
+dez vezes esta carga. Espaço não é, também aqui, uma razão. E o conteúdo
+é sobretudo metainformação analítica (estado terminal, custos,
+proveniência, código gerado); apenas 35 dos 1975 eventos contêm a
+pergunta do utilizador, pelo que o argumento de minimização de dados que
+justificou os 7 dias do estado quase não se aplica.
+
+Decisivo, porém, é o que se perderia: **é no `audit_log` que vivem os
+resultados da avaliação da Fase 7** e os dados dos painéis de análise de
+domínio (datasource Postgres do Grafana, já decidido). Uma janela curta
+apagaria a evidência da própria tese. Seis meses cobrem com folga o
+cronograma até à escrita, mantendo uma política de retenção em vez de
+crescimento indefinido. Um teste fixa esta relação (a janela do log tem
+de ser pelo menos uma ordem de grandeza maior que a do estado), para que
+uma futura alteração descuidada de um dos valores não passe silenciosa.
+
 **Secções da proposta afetadas:** nenhuma — a proposta (§5.16) já previa
 limpeza por job para as clarificações expiradas; isto estende o mesmo
-princípio ao estado das conversas terminadas, que tinha ficado por cobrir.
+princípio ao estado das conversas terminadas e ao log de auditoria, que
+tinham ficado por cobrir.

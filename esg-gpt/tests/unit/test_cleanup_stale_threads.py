@@ -61,3 +61,26 @@ async def test_never_asks_for_the_checkpointer_when_nothing_is_stale():
         await cleanup_stale_threads.main()
 
     get_checkpointer.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_prunes_the_audit_log_even_when_no_thread_is_stale():
+    """Duas políticas independentes no mesmo job: a saída antecipada do
+    lado das conversas não pode saltar a retenção do log."""
+    session = MagicMock()
+    session.execute = AsyncMock(return_value=MagicMock(all=MagicMock(return_value=[]), rowcount=12))
+
+    with patch.object(
+        cleanup_stale_threads, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+    ):
+        await cleanup_stale_threads.main()
+
+    statements = [str(c.args[0]) for c in session.execute.await_args_list]
+    assert any("delete from audit_log" in s for s in statements)
+
+
+@pytest.mark.asyncio
+async def test_audit_window_is_far_wider_than_the_conversation_window():
+    """O log guarda os resultados da avaliação e alimenta os painéis de
+    análise — uma janela curta apagaria a evidência da própria tese."""
+    assert cleanup_stale_threads.AUDIT_RETENTION_DAYS > cleanup_stale_threads.RETENTION_DAYS * 10
