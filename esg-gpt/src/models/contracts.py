@@ -265,4 +265,12 @@ class LineageEntry(BaseModel):
     value: float
     source_tool_call_id: str
     tool_name: str | None = None
+    # The immutable snapshot that produced this number. Without it here,
+    # the only record linking an answer to its data lives in the execution
+    # state, which is discarded a few days later (ADR 70) — the snapshots
+    # survive but nobody can tell which answer used which, and invariant
+    # #3 ("lineage per number + data_snapshot_id") stops holding past that
+    # window. None when the source is a derived calculation, which cites
+    # the fetch it used rather than owning a snapshot of its own.
+    data_snapshot_id: str | None = None
     verified: bool

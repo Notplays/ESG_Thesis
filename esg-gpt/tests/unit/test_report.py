@@ -406,3 +406,81 @@ async def test_a_turn_that_called_no_tool_adds_no_entry_to_history():
         result = await report.run(state)
 
     assert result["history_call_results"] == [{"call_1": {"output": 4.2}}]
+
+
+# --- lineage carries the snapshot -------------------------------------
+
+
+def _cited(value, call_id="call_1"):
+    return [{"value": value, "source_tool_call_id": call_id, "verified": True}]
+
+
+@pytest.mark.asyncio
+async def test_lineage_carries_the_snapshot_of_the_country_the_value_belongs_to():
+    """A per-country fetch has one snapshot PER country — picking the
+    first would attribute Spain's figure to Portugal's snapshot."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer="…",
+        cited_values=_cited(5.1),
+        tool_call_results={
+            "call_1": {
+                "bundles": [
+                    {
+                        "country_code": "PRT",
+                        "values": {"2021": 4.2},
+                        "data_snapshot_id": "snap-prt",
+                    },
+                    {
+                        "country_code": "ESP",
+                        "values": {"2021": 5.1},
+                        "data_snapshot_id": "snap-esp",
+                    },
+                ]
+            }
+        },
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["answer_lineage"][0].data_snapshot_id == "snap-esp"
+
+
+@pytest.mark.asyncio
+async def test_lineage_carries_the_snapshot_of_a_bulk_fetch():
+    session = MagicMock()
+    state = _base_state(
+        final_answer="…",
+        cited_values=_cited(83.5),
+        tool_call_results={
+            "call_1": {
+                "indicator_code": "SP.DYN.LE00.IN",
+                "values": {"DEU": 83.5},
+                "year": 2021,
+                "data_snapshot_id": "snap-bulk",
+            }
+        },
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["answer_lineage"][0].data_snapshot_id == "snap-bulk"
+
+
+@pytest.mark.asyncio
+async def test_lineage_has_no_snapshot_for_a_derived_calculation():
+    """A calculation owns no snapshot: it cites the fetch it used, whose
+    own entry carries one."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer="…",
+        cited_values=_cited(5.0),
+        tool_call_results={"call_1": {"output": 5.0, "formula_with_values": "…", "error": None}},
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["answer_lineage"][0].data_snapshot_id is None

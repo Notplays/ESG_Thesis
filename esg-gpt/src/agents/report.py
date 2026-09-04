@@ -86,12 +86,47 @@ def _tool_name_for(state: ESGQueryState, tool_call_id: str) -> str | None:
     return None
 
 
+def _snapshot_id_for(result: dict | None, value: float) -> str | None:
+    """The immutable snapshot behind one cited number.
+
+    Shape-based, like the other readers of tool results: a per-country
+    fetch carries one snapshot PER COUNTRY, so the right one is the bundle
+    that actually contains this value — picking the first would attribute
+    Spain's figure to Portugal's snapshot. A bulk fetch carries a single
+    snapshot for the whole call, and a catalog survey one per indicator.
+    A derived calculation has none of its own: it cites the fetch it used,
+    and that fetch's own lineage entry carries the snapshot."""
+    if not result:
+        return None
+
+    bundles = result.get("bundles")
+    if bundles:
+        for bundle in bundles:
+            if value in (bundle.get("values") or {}).values():
+                return bundle.get("data_snapshot_id")
+        return bundles[0].get("data_snapshot_id") if len(bundles) == 1 else None
+
+    if "data_snapshot_id" in result:  # bulk fetch: one per call
+        return result["data_snapshot_id"]
+
+    snapshot_ids = result.get("data_snapshot_ids")  # survey: one per indicator
+    if snapshot_ids:
+        for code, snapshot_value in (result.get("values") or {}).items():
+            if snapshot_value == value:
+                return snapshot_ids.get(code)
+    return None
+
+
 def _build_lineage(state: ESGQueryState) -> list[LineageEntry]:
+    results = state["tool_call_results"]
     return [
         LineageEntry(
             value=cited["value"],
             source_tool_call_id=cited["source_tool_call_id"],
             tool_name=_tool_name_for(state, cited["source_tool_call_id"]),
+            data_snapshot_id=_snapshot_id_for(
+                results.get(cited["source_tool_call_id"]), cited["value"]
+            ),
             verified=cited.get("verified", False),
         )
         for cited in (state["cited_values"] or [])

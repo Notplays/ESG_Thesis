@@ -5430,3 +5430,50 @@ uma futura alteração descuidada de um dos valores não passe silenciosa.
 limpeza por job para as clarificações expiradas; isto estende o mesmo
 princípio ao estado das conversas terminadas e ao log de auditoria, que
 tinham ficado por cobrir.
+
+## ADR 71 — `data_snapshot_id` no lineage: a ligação resposta→dados tinha de sobreviver ao estado (implementado)
+**Data:** 2026-09-04
+**Contexto:** achado ao rever a política de retenção da ADR 70. O
+invariante #3 do projeto diz, literalmente, "every answer carries lineage
+per number **+ data_snapshot_id**" — mas `LineageEntry` tinha quatro
+campos (`value`, `source_tool_call_id`, `tool_name`, `verified`) e o
+`data_snapshot_id` não era um deles. O único sítio onde a ligação entre
+uma resposta e o snapshot que a produziu existia era o estado de
+execução.
+
+**Porque é que isto passou a importar agora:** enquanto o estado era
+guardado indefinidamente, a ligação existia algures. Com a retenção de 7
+dias introduzida na ADR 70, passava a desaparecer — e os snapshots,
+imutáveis e guardados para sempre, ficariam órfãos: continuariam lá, mas
+ninguém saberia qual pertencia a que resposta. Guardá-los "por
+reprodutibilidade" deixaria de fazer sentido, porque a reprodutibilidade
+que suportam não seria alcançável. O invariante #3 passaria a ter, na
+prática, prazo de validade de uma semana.
+
+**Decisão:** `LineageEntry` ganha `data_snapshot_id`. Como o lineage
+viaja no evento `report_completed` do audit log, a ligação passa a viver
+os 180 dias da retenção desse log, em vez dos 7 dias do estado — o mesmo
+horizonte do registo da resposta a que diz respeito.
+
+**Extração por forma, e porquê não basta pegar no primeiro:** uma
+obtenção por país traz um snapshot POR PAÍS, pelo que o correto é o do
+bundle que contém aquele valor concreto — pegar no primeiro atribuiria o
+número de Espanha ao snapshot de Portugal. Uma obtenção em bloco traz um
+único snapshot para a chamada inteira; uma sondagem de catálogo traz um
+por indicador. Um cálculo derivado não tem snapshot próprio: cita a
+obtenção que usou, e é a entrada de lineage dessa obtenção que carrega o
+identificador — daí o campo ser opcional, e não um valor em falta.
+
+**Efeito secundário que abre uma porta:** com a ligação registada fora do
+estado, torna-se possível identificar snapshots órfãos (sem referência em
+nenhum lineage retido) e considerar apagá-los — coisa que hoje não é
+determinável. Não implementado, apenas registado como agora possível.
+
+**Ficheiros:** `src/models/contracts.py` (`LineageEntry.data_snapshot_id`),
+`src/agents/report.py` (`_snapshot_id_for`, `_build_lineage`). Testado em
+`tests/unit/test_report.py` (snapshot do país certo numa obtenção
+multi-país, snapshot único numa obtenção em bloco, ausência num cálculo
+derivado). Confirmado ao vivo que o identificador chega ao `audit_log`.
+
+**Secções da proposta afetadas:** nenhuma — torna verdadeiro um
+invariante que a proposta já afirmava e a implementação não cumpria.
