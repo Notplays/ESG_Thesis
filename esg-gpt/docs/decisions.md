@@ -5360,3 +5360,50 @@ posições com nada.
 **Secções da proposta afetadas:** nenhuma — o ponto 3 fecha uma via de
 falso positivo no invariante #1, o ponto 1 é custo, o ponto 2 é cobertura
 de proveniência.
+
+## ADR 70 — Job de retenção para o estado de conversas terminadas (implementado)
+**Data:** 2026-09-04
+**Contexto:** as tabelas de checkpoint do LangGraph não têm limpeza
+própria, e o único job existente
+(`scripts/cleanup_expired_clarifications.py`) apaga apenas threads
+abandonadas NUMA clarificação pendente. Medido na base de dados real: 9
+em cada 10 threads não têm sequer um evento de clarificação — ou seja,
+**a conversa que termina normalmente, o caso comum, nunca era apagada por
+ninguém**. Crescimento medido: ~320 kB por conversa (3,2 MB para 10
+threads de teste), dos quais ~62% em `checkpoint_writes`, precisamente a
+tabela mais efémera em significado (escritas intermédias, sem valor
+depois de o passo fechar).
+
+**Porquê 7 dias, e porque NÃO é por espaço.** Verificado antes de decidir:
+a base de dados inteira ocupa 14 MB e o disco do VPS tem 45 GB livres —
+dezenas de milhares de conversas caberiam sem problema, e o disco não é
+sequer a restrição (a preocupação inicial invocava a RAM, mas isto é
+armazenamento; os checkpoints antigos quase nunca são lidos, só o mais
+recente de cada thread ativa). A razão é **minimização de dados**: o
+estado guarda as perguntas do utilizador e o percurso que levou a cada
+resposta, e não há motivo para o reter depois de a conversa deixar de ser
+seguida. Sete dias cobrem com folga qualquer seguimento realista ("explica
+a resposta que me deste ontem"); o TTL de 30 minutos das clarificações
+continua a tratar, separadamente, do caso da retoma.
+
+**O que se perde, e o que não se perde:** apaga-se o percurso. Os
+`data_snapshots` que a conversa produziu **não são tocados** —
+sobrevivem por desenho, é o que sustenta a reprodutibilidade — e o
+histórico visível ao utilizador vive no OpenWebUI, não aqui. Confirmado
+ao vivo: a corrida real apagou 3 threads (80→71 checkpoints, 1783→1588
+escritas) e `data_snapshots` manteve-se nos 141.
+
+**Detalhe de implementação:** a data de cada thread vem do campo `ts`
+dentro do próprio checkpoint (`checkpoint->>'ts'`). As tabelas do
+checkpointer não têm coluna de data, e o `audit_log` não serve como
+alternativa — nem todos os eventos trazem `thread_id` (1728 de 1975).
+
+**Ficheiros:** `scripts/cleanup_stale_threads.py` (novo). Testado em
+`tests/unit/test_cleanup_stale_threads.py` (apaga todas as threads
+antigas; não pede sequer o checkpointer quando não há nada a apagar — o
+caso comum num cron diário). SQL exercitado ao vivo contra a base de
+dados real.
+
+**Secções da proposta afetadas:** nenhuma — a proposta (§5.16) já previa
+limpeza por job para as clarificações expiradas; isto estende o mesmo
+princípio ao estado das conversas terminadas, que tinha ficado por cobrir.
