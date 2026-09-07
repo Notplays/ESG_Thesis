@@ -689,6 +689,43 @@ def _codes_after_clarification(
     return [code for code in allowed if code not in rejected]
 
 
+def _declined_mentions(state: ESGQueryState, clarification) -> list[dict]:
+    """The mentions whose whole candidate set the user just rejected.
+
+    ADR 44 wanted unmatched fragments recorded instead of vanishing, and
+    proposed detecting them as "zero candidates" in the resolution
+    cascade. Measured on the 78-case multilingual set, that premise does
+    not hold: the semantic tier always returns something, and the scores
+    do not separate — the lowest genuine positive is 0.347 while the
+    highest out-of-domain negative is 0.393. No floor can tell them
+    apart, and every floor that rejects the negative also rejects five
+    legitimate cases, all of them non-English.
+
+    So the fragment is recorded where the answer is certain instead of
+    estimated: the person who asked looked at the candidates and said
+    none of them fit. No threshold is involved.
+
+    The clarification carries option values (indicator codes), not the
+    phrase, so the phrase is recovered the same way _codes_after_
+    clarification recovers the rejected codes — through the resolution
+    results that tagged each phrase with its candidates and request."""
+    if clarification.type != "indicator_ambiguous":
+        return []
+    offered = {
+        option.value for option in clarification.options if option.value != NONE_OF_THESE_VALUE
+    }
+    declined = []
+    for turn_results in [state["tool_call_results"], *(state.get("history_call_results") or [])]:
+        for result in turn_results.values():
+            for mention in result.get("mentions") or []:
+                codes = {c["code"] for c in mention.get("candidates") or []}
+                if codes and codes <= offered:
+                    entry = {"phrase": mention.get("phrase"), "request": mention.get("request")}
+                    if entry not in declined:
+                        declined.append(entry)
+    return declined
+
+
 async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
     pending = state["pending_tool_call"]
     if pending is None:
@@ -704,16 +741,19 @@ async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
     # the UI) is reported back to the model like NONE_OF_THESE_VALUE, never
     # raised — this is API-exposed input, not a value the UI can guarantee.
     # The raw resumed_value is never echoed into the LLM's context unvalidated.
+    declined_everything = False
     chosen_value: str | None = None
     if not validate_resumed_choice(clarification, resumed_value):
         logger.warning(
             "clarification_resume_value_invalid",
             extra={"trace_id": state["trace_id"], "thread_id": state["thread_id"]},
         )
+        declined_everything = True
         content = _DECLINED_CLARIFICATION_CONTENT
     else:
         await record_clarification_chosen(state["trace_id"], state["thread_id"], resumed_value)
         if resumed_value == NONE_OF_THESE_VALUE:
+            declined_everything = True
             content = _DECLINED_CLARIFICATION_CONTENT
         else:
             chosen_value = resumed_value
@@ -723,12 +763,19 @@ async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
         *state["messages"],
         llm_agent.tool_result_message(pending["id"], _without_server_only_keys(content)),
     ]
+    unmatched = list(state.get("unmatched_mentions") or [])
+    if declined_everything:
+        for entry in _declined_mentions(state, clarification):
+            if entry not in unmatched:
+                unmatched.append(entry)
+
     return {
         **state,
         "messages": messages,
         "clarification": None,
         "awaiting_clarification": False,
         "pending_tool_call": None,
+        "unmatched_mentions": unmatched,
         "resolved_indicator_codes": _codes_after_clarification(state, clarification, chosen_value),
     }
 
@@ -749,7 +796,7 @@ def _should_retry_for_coverage(state: ESGQueryState) -> bool:
         return False
     if state["iteration_count"] >= MAX_TOOL_ITERATIONS:
         return False
-    return bool(report.uncovered_intent_entries(state))
+    return bool(report.recoverable_uncovered(state))
 
 
 def coverage_retry(state: ESGQueryState) -> ESGQueryState:
@@ -771,7 +818,7 @@ def coverage_retry(state: ESGQueryState) -> ESGQueryState:
     delivered_incomplete, exactly as before this node existed. The retry
     can only improve the outcome, never replace a real partial answer with
     a degraded message."""
-    entries = report.uncovered_intent_entries(state)
+    entries = report.recoverable_uncovered(state)
     submit_call_id = None
     for message in reversed(state["messages"]):
         if message.get("role") != "assistant":

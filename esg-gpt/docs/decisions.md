@@ -2939,7 +2939,7 @@ falso negativo confirmado ao vivo contra um indicador real.
 **Secções da proposta afetadas:** nenhuma — calibração da cascata já
 prevista (§5.16, thresholds provisórios), não mudança de arquitetura.
 
-## ADR 44 — Fragmentos sem correspondência no domínio são descartados sem aviso (desenho, não implementado)
+## ADR 44 — Fragmentos sem correspondência no domínio são descartados sem aviso (desenho SUPERADO — ver ADR 44-bis)
 **Data:** 2026-07-29
 **Contexto:** confirmado ao vivo (`tests/integration/
 test_graph_ambiguous_cases.py::test_weather_mixed_with_co2_question`,
@@ -5783,3 +5783,72 @@ Falta observar o retry a disparar espontaneamente em produção.
 `RECURSION_LIMIT`), `src/models/state.py` (`coverage_retry_done`).
 Testado em `tests/unit/test_orchestrator.py`, `test_report.py`,
 `test_graph.py`.
+
+## ADR 44-bis — O fragmento sem correspondência é registado onde a resposta é certa (implementado)
+**Data:** 2026-09-07
+**Contexto:** a ADR 44 (julho) pedia que um trecho da pergunta sem
+correspondência no domínio fosse registado em vez de desaparecer, e
+propunha detetá-lo como "zero candidatos" na cascata de resolução,
+guardado num campo `unresolved_fragments` do `QueryPlan`. Ao retomá-la,
+duas das suas premissas caíram.
+
+**Primeira: `QueryPlan` e `query_planning` já não existem.** A ADR 44 foi
+desenhada para uma arquitetura substituída — o mesmo destino da ADR 42.
+
+**Segunda, e mais importante: a cascata nunca devolve zero candidatos.**
+Medido diretamente: "as chaves do azure" devolve *Coastal protection*
+(0.12), "preço do bitcoin" devolve indicadores de pobreza. O "não sei
+mais extremo" que a ADR 44 queria capturar **não ocorre**. E o limiar que
+o substituiria não é construível: nas 78 perguntas do conjunto
+multilingue (ADR 68), o positivo legítimo mais baixo pontua **0.347** e o
+negativo fora de domínio mais alto **0.393** — sobrepõem-se. Qualquer
+piso que rejeite o negativo rejeita também cinco casos legítimos, e os
+cinco positivos mais fracos são **todos** não-ingleses (es 0.347, pt
+0.359, fr 0.373, pt 0.373, es 0.381): um piso de score penalizaria
+precisamente as línguas que o trabalho multilingue existe para suportar.
+O sweep confirma um bom ponto de operação para o portão da *confiança*
+(score 0.40, margem 0.00: 56/61 aceites, 0 falsos positivos), mas isso é
+outro portão — separa "posso decidir sozinho" de "pergunto ao
+utilizador", não "existe no domínio" de "não existe".
+
+**O cenário original já está resolvido, por outra via.** Confirmado ao
+vivo com a pergunta da própria ADR 44: o Contextualizador classifica
+"what is the weather like there today?" como fora de âmbito (ADR 74), e
+`_out_of_scope_note` di-lo ao utilizador — literalmente o comportamento
+pedido. O mesmo para "preço do bitcoin" e "melhor restaurante de lisboa".
+
+**Decisão: registar o fragmento onde a resposta é certa, não estimada.**
+O resíduo real é a classificação de âmbito ser um juízo do modelo, que a
+ADR 74 instrui a preferir "dentro do âmbito" na dúvida; quando erra, a
+frase chega à resolução e produz um menu de clarificação a oferecer
+indicadores reais como se respondessem. Nesse menu existe já a opção de
+recusa (`NONE_OF_THESE_VALUE`), e é aí — e só aí — que "nada no catálogo
+corresponde a isto" é sabido **com certeza, sem limiar nenhum**: quem
+perguntou olhou para os candidatos e disse que nenhum serve. Recusando
+todos, a menção passa a ficar em `unmatched_mentions`, com a frase
+recuperada através das etiquetas de pedido dos resultados de resolução
+(a clarificação transporta códigos, não frases).
+
+**Duas consequências, opostas de propósito.** No Report, a nota separa-se
+em duas: "não foi respondido" continua para o pedido a que o agente não
+chegou, e "nada no catálogo do Banco Mundial corresponde a isto" para o
+recusado — a segunda é a mais útil, porque diz ao utilizador que
+reformular não vai ajudar. E o retry de cobertura (ADR 74 extensão)
+**não** insiste num pedido recusado: não há nada para ir buscar, e
+repetir gastaria uma iteração para chegar ao mesmo sítio.
+
+**Limitação registada.** Só cobre o caso em que houve clarificação e o
+utilizador recusou. Uma frase fora do domínio que resolva com confiança
+suficiente para nem chegar a perguntar continua sem deteção — e os dados
+acima dizem que nenhum limiar a apanha sem custo desproporcionado em
+recall multilingue. Fica assim, declaradamente, até haver evidência de
+que acontece com frequência que o justifique.
+
+**Ficheiros:** `src/models/state.py` (`unmatched_mentions`),
+`src/agents/orchestrator.py` (`_declined_mentions`, registo em
+`ask_user_to_clarify`), `src/agents/report.py` (`unmatched_requests`,
+`recoverable_uncovered`, `_uncovered_note` desdobrada). Testado em
+`tests/unit/test_orchestrator.py` e `test_report.py`.
+
+**Secções da proposta afetadas:** nenhuma — extensão da cascata de
+resolução já prevista (§5.16).

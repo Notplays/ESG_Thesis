@@ -278,16 +278,48 @@ def uncovered_intent_entries(state: ESGQueryState) -> list[tuple[int, QuestionIn
     return uncovered
 
 
-def _uncovered_intents(state: ESGQueryState) -> list[str]:
-    """The texts of `uncovered_intent_entries`, for the user-facing note."""
-    return [intent.text for _, intent in uncovered_intent_entries(state)]
+def unmatched_requests(state: ESGQueryState) -> set[int]:
+    """Request numbers the user declined every candidate for (ADR 44).
+
+    Kept apart from the rest of the uncovered set because the two need
+    opposite treatment: a request the agent simply never reached is worth
+    another pass through the loop, while one whose every candidate the
+    user rejected has nothing left to fetch — retrying it would burn an
+    iteration to arrive at the same place."""
+    return {
+        entry["request"]
+        for entry in state.get("unmatched_mentions") or []
+        if entry.get("request") is not None
+    }
+
+
+def recoverable_uncovered(state: ESGQueryState) -> list[tuple[int, QuestionIntent]]:
+    """Uncovered requests that another pass could still serve."""
+    unmatched = unmatched_requests(state)
+    return [(i, intent) for i, intent in uncovered_intent_entries(state) if i not in unmatched]
+
+
+_UNMATCHED_PREAMBLE = (
+    "\n\nNothing in the World Bank ESG indicator catalog matched these parts of the question:"
+)
 
 
 def _uncovered_note(state: ESGQueryState) -> str | None:
-    parts = _uncovered_intents(state)
-    if not parts:
-        return None
-    return _UNCOVERED_PREAMBLE + "\n" + "\n".join(f"- {part}" for part in parts)
+    """Two notes, because the two absences are not the same thing.
+
+    "I did not get to it" is a shortcoming of the run; "the catalog has
+    nothing like it" is a statement about the domain, and the more useful
+    of the two — it tells the user not to rephrase and try again."""
+    unmatched = unmatched_requests(state)
+    missed = [intent.text for i, intent in uncovered_intent_entries(state) if i not in unmatched]
+    absent = [intent.text for i, intent in uncovered_intent_entries(state) if i in unmatched]
+
+    note = ""
+    if missed:
+        note += _UNCOVERED_PREAMBLE + "\n" + "\n".join(f"- {part}" for part in missed)
+    if absent:
+        note += _UNMATCHED_PREAMBLE + "\n" + "\n".join(f"- {part}" for part in absent)
+    return note or None
 
 
 _UNSUPPORTED_PREAMBLE = (
@@ -435,7 +467,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         + (_out_of_scope_note(state) or "")
         + (caveat or "")
     )
-    status = _status_for(state, unresolved, _uncovered_intents(state))
+    status = _status_for(state, unresolved, uncovered_intent_entries(state))
 
     await _record_audit_event(
         state["trace_id"],

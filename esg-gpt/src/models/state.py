@@ -112,6 +112,12 @@ class ESGQueryState(TypedDict):
     verification: VerificationReport | None
     answer_lineage: list[LineageEntry] | None
 
+    # Mentions the user was offered candidates for and rejected ALL of
+    # them (ADR 44, re-sited). The one point in the pipeline where "nothing
+    # in the catalog matches this" is known with certainty rather than
+    # inferred from a similarity score. Entries: {"phrase", "request"}.
+    unmatched_mentions: list[dict]
+
     # Set once the orchestrator has already been sent back into the loop
     # for dropped requests (ADR 74 extension). One retry only: a question
     # the model cannot cover twice is not going to be covered on a third

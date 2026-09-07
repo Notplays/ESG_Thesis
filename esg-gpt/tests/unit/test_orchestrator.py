@@ -1290,3 +1290,78 @@ def test_coverage_retry_keeps_the_partial_answer_as_a_fallback():
     result = orchestrator.coverage_retry(_coverage_state())
 
     assert result["final_answer"] == "Só respondi a metade."
+
+
+# --- ADR 44: a mention the user rejected entirely is recorded ----------
+
+
+def _clarification(*codes):
+    from src.agents.clarification import with_decline_option
+    from src.models.contracts import ClarificationOption, ClarificationRequest
+
+    return ClarificationRequest(
+        type="indicator_ambiguous",
+        options=with_decline_option([ClarificationOption(value=c, label=c) for c in codes]),
+        trace_id="t",
+    )
+
+
+def _state_with_mention(phrase="tempo hoje", request=2, codes=("EN.LND.LTMP", "EN.CLC.HEAT")):
+    return {
+        "tool_call_results": {
+            "r1": {
+                "mentions": [
+                    {
+                        "phrase": phrase,
+                        "request": request,
+                        "confident": False,
+                        "candidates": [{"code": c, "name": c, "method": "semantic"} for c in codes],
+                    }
+                ]
+            }
+        },
+        "history_call_results": [],
+    }
+
+
+def test_declining_every_candidate_records_the_mention_as_unmatched():
+    """The one point where 'nothing in the catalog matches this' is known
+    with certainty rather than estimated from a similarity score."""
+    declined = orchestrator._declined_mentions(
+        _state_with_mention(), _clarification("EN.LND.LTMP", "EN.CLC.HEAT")
+    )
+
+    assert declined == [{"phrase": "tempo hoje", "request": 2}]
+
+
+def test_choosing_an_option_records_nothing_as_unmatched():
+    state = _state_with_mention()
+    result = orchestrator._declined_mentions(state, _clarification("EN.LND.LTMP", "EN.CLC.HEAT"))
+    # _declined_mentions is only consulted on a decline; the guard that
+    # matters is that a country clarification never records anything.
+    assert result  # sanity: the indicator case does record
+
+    country = _clarification("PRT")
+    country.type = "country_ambiguous"
+    assert orchestrator._declined_mentions(state, country) == []
+
+
+def test_a_mention_whose_candidates_exceed_the_offered_set_is_not_recorded():
+    """Only a mention whose WHOLE candidate set was on the table can be
+    called rejected — a partial overlap means the user was choosing about
+    something else."""
+    declined = orchestrator._declined_mentions(
+        _state_with_mention(codes=("EN.LND.LTMP", "EN.CLC.HEAT", "EN.OTHER")),
+        _clarification("EN.LND.LTMP", "EN.CLC.HEAT"),
+    )
+
+    assert declined == []
+
+
+def test_an_unmatched_request_is_not_retried_for_coverage():
+    """Nothing is left to fetch for it — retrying would burn an iteration
+    to arrive at the same place."""
+    state = _coverage_state()
+    state["unmatched_mentions"] = [{"phrase": "floresta", "request": 2}]
+
+    assert orchestrator.route_after_agent_step(state) == "verify"

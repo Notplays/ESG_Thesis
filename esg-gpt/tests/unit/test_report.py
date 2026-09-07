@@ -703,3 +703,28 @@ async def test_an_out_of_scope_request_is_never_reported_as_uncovered():
 
     assert result["status"] != "delivered_incomplete"
     assert "was not answered" not in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_a_rejected_mention_is_reported_as_absent_from_the_catalog():
+    """Distinct from 'was not answered': this tells the user the domain
+    has nothing like it, so rephrasing will not help."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer="Só respondi a metade.",
+        rewritten=_intents(("poluição", True, "poluição"), ("tempo hoje", True, "tempo hoje")),
+        tool_call_results={
+            "r1": _resolution_result(1, "EN.PM25"),
+            "r2": _resolution_result(2, "EN.LND.LTMP"),
+        },
+        messages=[_fetch_message("EN.PM25")],
+    )
+    state["unmatched_mentions"] = [{"phrase": "tempo hoje", "request": 2}]
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "delivered_incomplete"
+    assert "Nothing in the World Bank ESG indicator catalog matched" in result["final_answer"]
+    assert "- tempo hoje" in result["final_answer"]
+    assert "was not answered" not in result["final_answer"]
