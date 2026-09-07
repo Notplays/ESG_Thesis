@@ -42,8 +42,6 @@ def _base_state(**overrides) -> dict:
         "region_code": None,
         "region_exclusion_hint": None,
         "query_plan": None,
-        "clarification": None,
-        "awaiting_clarification": False,
         "compatibility_check": None,
         "raw_data": None,
         "population_data": None,

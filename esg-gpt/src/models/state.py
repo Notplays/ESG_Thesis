@@ -8,7 +8,6 @@ Never import agents from here; only the reverse.
 from typing import Literal, TypedDict
 
 from src.models.contracts import (
-    ClarificationRequest,
     LineageEntry,
     RewrittenQuestion,
     Turn,
@@ -34,8 +33,11 @@ class ESGQueryState(TypedDict):
     # question seeds the first `messages` entry).
     history_window: list[Turn] | None
     rewritten: RewrittenQuestion | None
-    clarification: ClarificationRequest | None
-    awaiting_clarification: bool
+    # No `clarification`/`awaiting_clarification` fields: a pending
+    # clarification is carried by LangGraph's own interrupt() payload,
+    # which reaches the caller as `__interrupt__[0].value` with the whole
+    # ClarificationRequest in it. Both fields existed, were only ever
+    # written as None/False, and were never read (ADR 75 extension).
 
     # tool-calling loop (src/agents/orchestrator.py) — native API message
     # format (system/user/assistant-with-tool_calls/tool).

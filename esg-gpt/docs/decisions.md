@@ -6103,9 +6103,18 @@ mesmas.
 `data_snapshot_id="0ed41e20-…"`, `repaired_source_count=1`, e a contagem
 de eventos passa de 4 ofertas para 2 — uma por clarificação real.
 
-**Nota registada:** `awaiting_clarification` é outro campo do estado
-escrito apenas com `False` e nunca lido — mesmo padrão do
-`fallback_level` antes da ADR 49-bis. Fica assinalado, não corrigido.
+**Terceiro, na sequência do anterior: `clarification` e
+`awaiting_clarification` removidos do estado.** Ambos eram escritos
+apenas como `None`/`False`, em três sítios, e nunca lidos — mesmo padrão
+do `fallback_level` antes da ADR 49-bis, mas com desfecho oposto. Ali o
+campo foi preenchido porque tinha um consumidor real (as métricas de
+domínio da Fase 7); aqui foi removido, porque o que o tornaria útil já
+existe noutro sítio: `interrupt(clarification.model_dump())` transporta o
+`ClarificationRequest` completo para quem chama o grafo, em
+`__interrupt__[0].value`. Mantê-los seria duplicar estado que o LangGraph
+já garante, com o risco de as duas cópias divergirem. Os únicos testes
+que os mencionavam limitavam-se a afirmar que continuavam `False` — isto
+é, testavam que o campo morto se mantinha morto.
 
 **Ficheiros:** `src/agents/verifier.py` (`_source_containing`, reparação),
 `src/models/contracts.py` (`repaired_source_count`),

@@ -157,13 +157,9 @@ async def confirm_low_confidence(state: ESGQueryState) -> ESGQueryState:
         return {
             **state,
             "rewritten": rewritten,
-            "clarification": None,
-            "awaiting_clarification": False,
         }
 
     return {
         **state,
-        "clarification": None,
-        "awaiting_clarification": False,
         "terminal_reason": "context_rejected",
     }

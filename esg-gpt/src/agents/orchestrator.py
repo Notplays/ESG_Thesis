@@ -772,8 +772,6 @@ async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
     return {
         **state,
         "messages": messages,
-        "clarification": None,
-        "awaiting_clarification": False,
         "pending_tool_call": None,
         "unmatched_mentions": unmatched,
         "resolved_indicator_codes": _codes_after_clarification(state, clarification, chosen_value),

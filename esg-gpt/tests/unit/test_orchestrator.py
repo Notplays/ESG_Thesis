@@ -59,8 +59,6 @@ def _base_state(
             confidence=1.0,
             interpretation_note=None,
         ),
-        "clarification": None,
-        "awaiting_clarification": False,
         "messages": [],
         "iteration_count": 0,
         "pending_tool_call": None,
@@ -679,7 +677,6 @@ async def test_ask_user_to_clarify_resumes_with_chosen_value():
         result = await orchestrator.ask_user_to_clarify(_clarify_state())
 
     assert result["pending_tool_call"] is None
-    assert result["awaiting_clarification"] is False
     content = json.loads(result["messages"][-1]["content"])
     assert content == {"chosen_value": "EN.ATM.CO2E.PC"}
 
@@ -713,7 +710,6 @@ async def test_ask_user_to_clarify_degrades_gracefully_on_value_outside_offered_
     content = json.loads(result["messages"][-1]["content"])
     assert content["declined"] is True
     assert result["pending_tool_call"] is None
-    assert result["awaiting_clarification"] is False
 
 
 # --- fetch_indicator_survey cap ----------------------------------------

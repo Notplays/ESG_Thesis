@@ -42,8 +42,6 @@ def _base_state(thread_id: str) -> ESGQueryState:
             Turn(role="user", content="pergunta original", timestamp=datetime.now(UTC))
         ],
         "rewritten": None,
-        "clarification": None,
-        "awaiting_clarification": False,
         "messages": [],
         "iteration_count": 0,
         "pending_tool_call": None,
@@ -120,7 +118,6 @@ async def test_low_confidence_confirm_keeps_the_rewrite():
 
         assert result["rewritten"].standalone_question == "pergunta ambígua reescrita"
         assert result["rewritten"].used_history is True
-        assert result["awaiting_clarification"] is False
         assert result["terminal_reason"] is None
     finally:
         await checkpointer.adelete_thread(thread_id)
@@ -146,7 +143,6 @@ async def test_low_confidence_reject_ends_the_turn_without_reprocessing_raw_mess
         result = await graph.ainvoke(Command(resume="reject"), config=config)
 
         assert result["terminal_reason"] == "context_rejected"
-        assert result["awaiting_clarification"] is False
     finally:
         await checkpointer.adelete_thread(thread_id)
 

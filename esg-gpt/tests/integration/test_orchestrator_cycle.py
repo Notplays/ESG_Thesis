@@ -41,8 +41,6 @@ def _base_state(question: str, thread_id: str) -> ESGQueryState:
         "locale": None,
         "history_window": None,
         "rewritten": None,
-        "clarification": None,
-        "awaiting_clarification": False,
         "messages": [],
         "iteration_count": 0,
         "pending_tool_call": None,
@@ -127,7 +125,6 @@ async def test_ambiguous_question_clarifies_then_resolves(llm_agent_cassette):
         result = await graph.ainvoke(Command(resume=options[0]), config=config)
 
         assert result["final_answer"] is not None
-        assert result["awaiting_clarification"] is False
     finally:
         await checkpointer.adelete_thread(thread_id)
 
