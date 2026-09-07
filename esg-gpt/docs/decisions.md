@@ -5924,3 +5924,63 @@ consumido pelo próprio modelo, no ciclo.
 
 **Secções da proposta afetadas:** nenhuma — mantém-se dentro do princípio
 de agentes especializados + verificação (§5.2, §6.1).
+
+## ADR 49-bis — Ano em falta para alguns países: já resolvido; e o que a verificação encontrou (implementado)
+**Data:** 2026-09-07
+**Contexto:** a ADR 49 apontava um gate tudo-ou-nada em
+`structured_retrieval.py` — bastava UM país sem o ano pedido para
+bloquear a resposta inteira — e propunha uma clarificação nova
+("prosseguir com os N que têm dado" vs. "refinar").
+
+**O problema desapareceu com a arquitetura, e a solução deixou de ser
+necessária.** Não existe `structured_retrieval.py` nem o gate. Existe
+`_bundle_year_warning`, que avisa e nunca bloqueia. Verificado ao vivo no
+cenário exato da ADR: desemprego em 2025 para Noruega, Brasil, Portugal,
+Timor-Leste e Sudão do Sul (só este último sem dado) devolve os quatro
+valores reais e declara "Sudão do Sul: sem dado disponível para 2025" —
+precisamente o comportamento que a ADR 49 queria, sem clarificação
+nenhuma. E a clarificação passou a ser fricção injustificada: a ADR
+justificava-a pelo invariante #5, porque excluir um país sozinho seria
+inferência não confirmada — mas nada é excluído, o país em falta aparece
+na resposta com a lacuna declarada. Não há inferência a confirmar.
+
+**Dois defeitos reais encontrados ao verificar, nenhum deles o previsto.**
+
+**Primeiro: `unsupported_parts` sobre-declarava, sistematicamente.** Na
+mesma execução, o modelo listou "formatação com rótulos de países e o
+símbolo '%' não vieram diretamente de uma ferramenta" — pondo em
+`delivered_unverified_content` uma resposta cujo conteúdo veio todo de
+ferramentas. Explica por que quase todas as execuções desta sessão
+terminavam nesse estado: o sinal disparava em redação, não em afirmações
+sem fonte, o que o esvaziava — um sinal que dispara sempre não distingue
+nada. Corrigido no prompt `orchestrator_system` 1.8.0 e no schema da
+ferramenta, delimitando a declaração a AFIRMAÇÕES (definições, causas,
+juízos, conselhos) e excluindo explicitamente língua, rótulos, unidades,
+títulos, ordenação e a prosa que apresenta resultados de ferramentas.
+Verificado ao vivo: duas perguntas puramente numéricas passam a declarar
+vazio (`verified`), e duas execuções de uma pergunta que pede a definição
+de PM2.5 declaram corretamente as duas afirmações — a definição e o
+risco para a saúde.
+
+**Segundo: `fallback_level` era um campo morto.** Só escrito no caminho
+degradado (`no_answer`), apenas copiado para o audit log, lido por
+ninguém; o valor `"partial"` nunca era atribuído. A resposta parcial
+acima ficou com `"none"`. Passa a ser derivado deterministicamente em
+`report.py`, ao lado do `status`, a partir de factos já no estado: um ano
+pedido que volta a `None`, ou ausente de uma série já estreitada por
+`_filtered_values`, é dado em falta.
+
+**Porque não foi fundido no `status`.** São eixos distintos e divergem na
+prática: a resposta do desemprego estava `verified` E faltava-lhe um
+país. `status` reporta verificação e processo; `fallback_level` reporta
+cobertura de dados. Colapsá-los perderia isso. O consumidor é concreto —
+o audit log, sobre o qual a Fase 7 responderá "com que frequência uma
+resposta é parcial por falta de dado", hoje inobtível porque o campo
+dizia sempre `none`.
+
+**Ficheiros:** `src/agents/report.py` (`_fallback_level_for`),
+`src/agents/tools_registry.py` (schema de `unsupported_parts`),
+`src/agents/prompts/orchestrator_system_v1.8.0.md`,
+`scripts/seed_prompts.py`. Testado em `tests/unit/test_report.py`.
+
+**Secções da proposta afetadas:** nenhuma.

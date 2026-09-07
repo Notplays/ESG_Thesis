@@ -728,3 +728,68 @@ async def test_a_rejected_mention_is_reported_as_absent_from_the_catalog():
     assert "Nothing in the World Bank ESG indicator catalog matched" in result["final_answer"]
     assert "- tempo hoje" in result["final_answer"]
     assert "was not answered" not in result["final_answer"]
+
+
+# --- fallback_level: data coverage, a separate axis from status ---------
+
+
+@pytest.mark.asyncio
+async def test_a_missing_country_makes_the_answer_partial_even_when_verified():
+    """The live case this rule came from: unemployment 2025 for five
+    countries, South Sudan absent — fully verified AND missing a country.
+    No value of `status` expresses that."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer="Aqui estão os valores.",
+        tool_call_results={
+            "f1": {
+                "bundles": [
+                    {"country_code": "PRT", "values": {"2025": 6.1}},
+                    {"country_code": "SSD", "values": {"2025": None}},
+                ]
+            }
+        },
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["fallback_level"] == "partial"
+    assert result["status"] != "delivered_incomplete"
+
+
+@pytest.mark.asyncio
+async def test_every_requested_value_present_leaves_fallback_level_none():
+    session = MagicMock()
+    state = _base_state(
+        final_answer="Aqui estão os valores.",
+        tool_call_results={
+            "f1": {
+                "bundles": [
+                    {"country_code": "PRT", "values": {"2025": 6.1}},
+                    {"country_code": "NOR", "values": {"2025": 4.6}},
+                ]
+            }
+        },
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["fallback_level"] == "none"
+
+
+@pytest.mark.asyncio
+async def test_a_requested_year_absent_from_the_series_is_partial():
+    """_filtered_values narrows to the requested year, so an empty dict
+    means the request matched nothing at all."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer="Aqui está.",
+        tool_call_results={"f1": {"bundles": [{"country_code": "PRT", "values": {}}]}},
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["fallback_level"] == "partial"

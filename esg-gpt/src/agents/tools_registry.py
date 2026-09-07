@@ -1257,13 +1257,14 @@ TOOL_SCHEMAS: list[dict] = [
                         "type": "array",
                         "items": {"type": "string"},
                         "description": (
-                            "Anything you wrote that did NOT come from a tool result — "
-                            "explanations, context, definitions, advice written from your "
-                            "own knowledge. Quote or summarize each such statement. Leave "
-                            "empty only when every statement in answer_text traces back to "
-                            "something a tool returned. Declaring this is not an admission "
-                            "of error: it is how the system tells the reader which parts "
-                            "carry a source and which do not."
+                            "CLAIMS you wrote from your own knowledge instead of a tool "
+                            "result — definitions, causes, comparisons or judgments the "
+                            "data does not itself state, advice. Quote or summarize each. "
+                            "This is about claims, never about wording: never list the "
+                            "language, labels, units, headings, bullets, ordering, or the "
+                            "prose that presents tool results. An answer whose every "
+                            "factual statement traces back to a tool result leaves this "
+                            "empty, however much prose it took to present it."
                         ),
                     },
                     "out_of_scope": {

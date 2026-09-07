@@ -408,6 +408,48 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
     return "verified"
 
 
+def _fallback_level_for(state: ESGQueryState, uncovered: list) -> str:
+    """How much of what was ASKED FOR came back with real data.
+
+    A separate axis from `status`, deliberately. `status` reports on
+    verification and process — whether the cited numbers checked out,
+    whether prose carries a source, whether a request was dropped.
+    This reports on data coverage, and the two genuinely diverge: the
+    live answer that prompted this (unemployment 2025 for five countries,
+    South Sudan absent) was fully `verified` AND missing a country. No
+    value of `status` says that, and collapsing the two would lose it.
+
+    Derived here rather than written by anyone along the way, from facts
+    already in the state: a requested year that came back None, or absent
+    from an already-narrowed series, is missing data. The degraded path
+    in orchestrator.py sets `no_answer` before this node ever runs and is
+    left alone.
+
+    Read by the audit log, which is what Fase 7's domain analytics query
+    — "how often is an answer partial for want of data?" — will run on."""
+    if state.get("fallback_level") == "no_answer":
+        return "no_answer"
+    if not state.get("final_answer"):
+        return "no_answer"
+    if uncovered:
+        return "partial"
+
+    for result in state["tool_call_results"].values():
+        for bundle in result.get("bundles") or []:
+            values = bundle.get("values")
+            # Already narrowed to the requested year/range by
+            # _filtered_values: empty means the request matched nothing.
+            if values is not None and (not values or any(v is None for v in values.values())):
+                return "partial"
+        if (
+            "bundles" not in result
+            and isinstance(result.get("values"), dict)
+            and any(v is None for v in result["values"].values())
+        ):
+            return "partial"
+    return "none"
+
+
 def _folded_history(state: ESGQueryState) -> dict:
     """Closes the turn: this turn's tool results move into
     history_call_results and tool_call_results is emptied.
@@ -467,13 +509,16 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         + (_out_of_scope_note(state) or "")
         + (caveat or "")
     )
-    status = _status_for(state, unresolved, uncovered_intent_entries(state))
+    uncovered = uncovered_intent_entries(state)
+    status = _status_for(state, unresolved, uncovered)
+    fallback_level = _fallback_level_for(state, uncovered)
 
     await _record_audit_event(
         state["trace_id"],
         "report_completed",
         {
             "status": status,
+            "fallback_level": fallback_level,
             "prompt_versions": state["prompt_versions"],
             "token_usage": state["token_usage"],
             "lineage": [entry.model_dump() for entry in lineage],
@@ -485,5 +530,6 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         "final_answer": final_answer,
         "answer_lineage": lineage,
         "status": status,
+        "fallback_level": fallback_level,
         **_folded_history(state),
     }
