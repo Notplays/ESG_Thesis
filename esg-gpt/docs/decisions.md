@@ -6169,6 +6169,35 @@ confrontável com um resultado de ferramenta, logo tem fonte. Esta ADR
 torna o erro menos provável (o nome está ao lado do número, não a dez
 mensagens de distância); não o torna impossível.
 
+**Medido, antes de decidir não construir o verificador.** Oito perguntas
+ao vivo, uma por família de unidade do catálogo: `micrograms per cubic
+meter`, `Mt CO2e`, `% of population`, `years`, `hectares`, o índice
+adimensional `approx. -2.5 to +2.5`, e dois indicadores cujo nome NÃO
+declara unidade nenhuma (`Coastal protection`, `Land Surface
+Temperature`). Resultado: **8/8 corretas, zero unidades erradas**. Os dois
+casos sem unidade no nome — os que se esperava falharem — apresentaram o
+número SEM unidade em vez de inventarem uma; numa execução anterior a
+esta ADR, o mesmo `Coastal protection` saíra como "97.22 %", um símbolo
+que não existe no nome.
+
+**Decisão: não construir verificação de unidades.** A medição não
+encontrou a falha contra a qual defenderia, e o mecanismo teria de
+assentar em comparação difusa de strings sobre 36 formas distintas de
+unidade em cinco línguas — a mesma técnica que os dados da ADR 44-bis já
+reprovaram. Se um dia houver evidência de erro, o caminho certo não é um
+verificador difuso mas estender os placeholders da ADR 66 para renderizar
+a unidade deterministicamente, tornando o erro impossível em vez de
+detetável; isso exige um mapeamento unidade→símbolo por língua que hoje
+não existe.
+
+**O que a medição NÃO prova:** oito execuções, uma por família, chegam
+para excluir uma falha grosseira e sistemática, não para estimar uma taxa
+de erro baixa. E o caso sem defesa possível mantém-se: um indicador cujo
+nome não declara unidade mas cujo valor É uma percentagem — como o
+`Coastal protection` — fica apresentado como número nu. É honesto e
+incompleto, e nenhuma alteração o corrige, porque a informação não existe
+no catálogo.
+
 **Ficheiros:** `src/tools/resolution.py` (`names_for`),
 `src/agents/tools_registry.py` (três formatos + descrições de shape).
 Testado em `tests/unit/test_tools_registry.py`.
