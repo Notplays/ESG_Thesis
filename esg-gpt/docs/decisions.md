@@ -5512,3 +5512,45 @@ módulo, que afirmava serem "o mesmo objeto nos dois sítios"). Testado em
 `tests/unit/test_orchestrator.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 73 — O portão anti-alucinação estreita-se quando o utilizador escolhe (implementado)
+**Data:** 2026-09-04
+**Contexto:** achado ao observar ao vivo uma pergunta com dois
+indicadores ambíguos ("compara a poluição e a pobreza em Portugal").
+`resolve_indicators_in_question` acrescenta a `resolved_indicator_codes`
+TODOS os candidatos que apresenta, e é esse conjunto que
+`fetch_indicator_data` aceita. Correto enquanto uma menção está por
+resolver; deixa de o ser assim que uma clarificação a decide. Medido: seis
+códigos ficavam permitidos, de dois que o utilizador tinha escolhido — o
+agente podia ir buscar dados de `EN.H2O.BDYS.ZS` (corpos de água) numa
+pergunta sobre poluição do ar, sem que nada o impedisse. Não o fez, mas
+nada o impedia.
+
+**Decisão:** ao resolver uma clarificação de indicador, as opções
+oferecidas e NÃO escolhidas são removidas do conjunto permitido — foram
+ativamente rejeitadas pelo utilizador. Recusar todas (`none_of_these`, ou
+uma retoma fora do conjunto oferecido) remove-as todas: nada ali foi
+aceite. O portão passa de "veio de uma resolução real" para "veio de uma
+resolução real e não foi rejeitado".
+
+**Nada se perde de forma permanente:** voltar a resolver a frase repõe o
+código, que é o caminho correto se o agente genuinamente precisar dele —
+um código só sai do conjunto por ter perdido uma escolha, não por ser
+inválido.
+
+**Clarificações de país passam intocadas:** só os códigos de indicador têm
+portão. Um teste fixa isto, para que uma futura generalização descuidada
+não passe a mexer onde não deve.
+
+**Confirmado ao vivo** com a mesma pergunta que expôs o problema: seis
+códigos permitidos antes da correção, dois depois — os escolhidos —, com
+a resposta final inalterada.
+
+**Ficheiros:** `src/agents/orchestrator.py` (`_codes_after_clarification`,
+aplicado no retorno de `ask_user_to_clarify`). Testado em
+`tests/unit/test_orchestrator.py` (irmãos rejeitados; recusa total remove
+todos; resolução confiante de outra menção sobrevive; clarificação de país
+não toca no portão).
+
+**Secções da proposta afetadas:** nenhuma — aperta um portão já existente,
+sem alterar o seu propósito.

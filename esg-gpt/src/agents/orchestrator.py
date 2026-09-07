@@ -588,6 +588,38 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
     }
 
 
+def _codes_after_clarification(
+    state: ESGQueryState, clarification, chosen_value: str | None
+) -> list[str]:
+    """Narrows the anti-hallucination gate once the user has spoken.
+
+    resolve_indicators_in_question adds EVERY candidate it surfaced to
+    resolved_indicator_codes, which is what lets fetch_indicator_data
+    accept a code at all. That is right while a mention is unresolved, but
+    stops being right the moment a clarification settles it: options the
+    user did not pick were actively rejected, and the gate would still let
+    the agent fetch one of them. Observed live — a question about
+    pollution and poverty left six codes allowed, of which the user had
+    chosen two.
+
+    Declining every option (NONE_OF_THESE_VALUE, or a resume outside the
+    offered set) removes all of them: nothing there was accepted. Nothing
+    is lost permanently either way — re-resolving the phrase puts a code
+    back, which is the correct path if the agent really needs it.
+
+    Country clarifications pass through untouched: only indicator codes
+    are gated."""
+    allowed = list(state.get("resolved_indicator_codes", []))
+    if clarification.type != "indicator_ambiguous":
+        return allowed
+    rejected = {
+        option.value
+        for option in clarification.options
+        if option.value != chosen_value and option.value != NONE_OF_THESE_VALUE
+    }
+    return [code for code in allowed if code not in rejected]
+
+
 async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
     pending = state["pending_tool_call"]
     if pending is None:
@@ -603,6 +635,7 @@ async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
     # the UI) is reported back to the model like NONE_OF_THESE_VALUE, never
     # raised — this is API-exposed input, not a value the UI can guarantee.
     # The raw resumed_value is never echoed into the LLM's context unvalidated.
+    chosen_value: str | None = None
     if not validate_resumed_choice(clarification, resumed_value):
         logger.warning(
             "clarification_resume_value_invalid",
@@ -614,6 +647,7 @@ async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
         if resumed_value == NONE_OF_THESE_VALUE:
             content = _DECLINED_CLARIFICATION_CONTENT
         else:
+            chosen_value = resumed_value
             content = {"chosen_value": resumed_value}
 
     messages = [
@@ -626,6 +660,7 @@ async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
         "clarification": None,
         "awaiting_clarification": False,
         "pending_tool_call": None,
+        "resolved_indicator_codes": _codes_after_clarification(state, clarification, chosen_value),
     }
 
 

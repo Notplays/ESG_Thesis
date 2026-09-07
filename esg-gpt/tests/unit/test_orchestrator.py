@@ -958,3 +958,83 @@ async def test_stripping_omits_fields_without_altering_any_value():
     assert stripped["bundles"][0]["values"] == {"2021": 73.0}
     assert "data_snapshot_id" not in stripped["bundles"][0]
     assert "data_snapshot_ids" not in stripped
+
+
+# --- the gate narrows once the user has chosen -------------------------
+
+
+def _two_option_clarify_state(**overrides) -> dict:
+    return _seeded_state(
+        resolved_indicator_codes=["EN.ATM.PM25.MC.M3", "EN.H2O.BDYS.ZS", "SI.POV.GINI"],
+        pending_tool_call={
+            "id": "call_1",
+            "name": "ask_user_to_clarify",
+            "arguments": {
+                "clarification_type": "indicator_ambiguous",
+                "options": [
+                    {"value": "EN.ATM.PM25.MC.M3", "label": "PM2.5"},
+                    {"value": "EN.H2O.BDYS.ZS", "label": "Water bodies"},
+                ],
+            },
+        },
+        **overrides,
+    )
+
+
+@pytest.mark.asyncio
+async def test_options_the_user_did_not_pick_stop_being_fetchable():
+    """Observed live: a question about two ambiguous indicators left six
+    codes allowed, of which the user had chosen two — the gate accepted
+    any of them. Choosing one option rejects its siblings."""
+    session = MagicMock()
+    with (
+        _patched_session_factory(clarification, session),
+        patch("src.agents.orchestrator.interrupt", return_value="EN.ATM.PM25.MC.M3"),
+    ):
+        result = await orchestrator.ask_user_to_clarify(_two_option_clarify_state())
+
+    assert "EN.H2O.BDYS.ZS" not in result["resolved_indicator_codes"]
+    assert "EN.ATM.PM25.MC.M3" in result["resolved_indicator_codes"]
+    # Never offered here, so never rejected — a confident resolution from
+    # another mention keeps standing.
+    assert "SI.POV.GINI" in result["resolved_indicator_codes"]
+
+
+@pytest.mark.asyncio
+async def test_declining_every_option_rejects_all_of_them():
+    session = MagicMock()
+    with (
+        _patched_session_factory(clarification, session),
+        patch("src.agents.orchestrator.interrupt", return_value=NONE_OF_THESE_VALUE),
+    ):
+        result = await orchestrator.ask_user_to_clarify(_two_option_clarify_state())
+
+    assert result["resolved_indicator_codes"] == ["SI.POV.GINI"]
+
+
+@pytest.mark.asyncio
+async def test_a_country_clarification_never_touches_the_indicator_gate():
+    """Only indicator codes are gated — a country clarification has no
+    business narrowing them."""
+    session = MagicMock()
+    state = _seeded_state(
+        resolved_indicator_codes=["EN.ATM.PM25.MC.M3"],
+        pending_tool_call={
+            "id": "call_1",
+            "name": "ask_user_to_clarify",
+            "arguments": {
+                "clarification_type": "country_ambiguous",
+                "options": [
+                    {"value": "COD", "label": "DR Congo"},
+                    {"value": "COG", "label": "Congo"},
+                ],
+            },
+        },
+    )
+    with (
+        _patched_session_factory(clarification, session),
+        patch("src.agents.orchestrator.interrupt", return_value="COD"),
+    ):
+        result = await orchestrator.ask_user_to_clarify(state)
+
+    assert result["resolved_indicator_codes"] == ["EN.ATM.PM25.MC.M3"]
