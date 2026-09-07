@@ -3079,7 +3079,7 @@ existia no docstring mas nunca tinha sido emitido.
 precedente de extensão incremental por ADR (12, 18, 24, 28, 36), esta
 seria mais uma, não mudança de arquitetura aprovada na proposta.
 
-## ADR 46a — Agente de fallback autónomo para perguntas sem ferramenta dedicada (desenho, não implementado)
+## ADR 46a — Agente de fallback autónomo para perguntas sem ferramenta dedicada (desenho SUPERADO — ver ADR 46a-bis)
 **Data:** 2026-07-29
 **Contexto:** discussão de arquitetura, não bug nem regressão. A primeira
 formulação propunha um único **Reasoning Agent** a substituir por
@@ -5852,3 +5852,75 @@ que acontece com frequência que o justifique.
 
 **Secções da proposta afetadas:** nenhuma — extensão da cascata de
 resolução já prevista (§5.16).
+
+## ADR 46a-bis — Lacuna de capacidade separada de bug no código gerado (implementado)
+**Data:** 2026-09-07
+**Contexto:** a ADR 46a pedia um agente de fallback isolado para perguntas
+que nenhuma ferramenta dedicada serve, alcançado por um sinal estrutural
+vindo dos nós que já tinham falhado. Ao retomá-la, quase tudo o que a
+motivava desapareceu ou foi resolvido por outra via.
+
+**O problema que a motivava já não existe.** A ADR 46a partia de um
+Supervisor classificador de escolha forçada, sem sinal nativo de "não sei
+classificar isto", a encaminhar para um nó fixo. Não há Supervisor, nem
+Query Planning, nem encaminhamento fixo: o orquestrador é um ciclo de
+tool-calling em que o modelo escolhe livremente a sequência de chamadas.
+Isto é, na prática, o ponto 4 da própria ADR 46a — "a autonomia está na
+SEQUÊNCIA de chamadas, nunca na geração do número" — já implementado como
+caminho por omissão, com o invariante #1 garantido por construção
+(`resolved_indicator_codes` como porta anti-alucinação, e os
+placeholders da ADR 66 a impedirem que um número citado não venha de uma
+ferramenta).
+
+**E "nenhuma ferramenta serve" já tem sinais explícitos**, todos
+posteriores à ADR 46a: `out_of_scope` e `unsupported_parts` (ADR 74),
+`unmatched_mentions` (ADR 44-bis) e a verificação de cobertura com
+devolução ao ciclo (ADR 74 extensão). O pré-requisito (a) da ADR 46a — os
+`unresolved_fragments` da ADR 44 — foi resolvido pela ADR 44-bis por
+outra via, sem limiar. A "nota à parte" sobre `WorldBankAPIError` a
+propagar até `graph.ainvoke()` também já não se verifica:
+`execute_tool` apanha qualquer exceção de ferramenta e devolve-a como
+resultado.
+
+**Decisão: implementar o único mecanismo da ADR 46a que continua
+necessário e continua correto — o pré-requisito (b), na Análise.**
+`AnalysisResult.error` misturava falhas de infraestrutura, bugs do código
+gerado e lacunas reais de dados, e mesmo um `KeyError` era ambíguo: tanto
+pode ser "o dado não existe" como "o LLM escreveu a chave errada para
+algo que existe". `GeneratedAnalysisCode` ganha
+`required_data_fields: list[str]` — o modelo declara, ao gerar o código,
+que chaves de topo de `data` a sua conta assume, incluindo as que
+esperava encontrar e não encontrou. Antes de o sandbox correr, uma
+verificação puramente determinística confronta essa declaração com o
+`data` real. Campo declarado e comprovadamente ausente → `capability_gap`,
+sem sequer executar código. Todos presentes e o sandbox falha na mesma →
+continua `sandbox_error`, **nunca** promovido a lacuna de capacidade: de
+dentro do sandbox as duas causas são indistinguíveis. É o mesmo espírito
+da ADR 40 — declarar antes, não adivinhar depois — e do padrão que
+atravessa as ADR 44-bis e 74: registar o que se sabe com certeza, em vez
+de estimar.
+
+**Validado ao vivo** (gpt-5-mini). "total de emissões de CO2 de Portugal
+em 2021 multiplicado pela população do país", sobre dados que só contêm
+CO2 per capita: `capability_gap`, `missing_fields=['population']`, sandbox
+não corre. "variação percentual do CO2 per capita entre 2019 e 2021",
+sobre os mesmos dados: calcula normalmente (5.0). A mensagem devolvida ao
+modelo diz-lhe para ir buscar o que falta se houver ferramenta, ou
+admitir via `submit_final_answer` que não é calculável — nunca estimar.
+
+**O que fica por fazer, declaradamente.** O agente de fallback em si não
+é construído, e este ADR não o constrói: com o ciclo de tool-calling
+atual, "encaminhar para raciocínio livre" não é uma aresta nova do grafo,
+é o que o orquestrador já faz. Se um dia houver evidência de perguntas
+que os sinais acima marcam como não servíveis e que um agente distinto
+serviria, o `capability_gap` é o gatilho que ficará disponível — hoje é
+consumido pelo próprio modelo, no ciclo.
+
+**Ficheiros:** `src/models/contracts.py` (`required_data_fields`),
+`src/agents/tools_registry.py` (verificação em `run_analysis`),
+`src/agents/prompts/analysis_generate_code_v1.3.0.md`,
+`scripts/seed_prompts.py`, `src/agents/CLAUDE.md` (taxonomia). Testado em
+`tests/unit/test_tools_registry.py`.
+
+**Secções da proposta afetadas:** nenhuma — mantém-se dentro do princípio
+de agentes especializados + verificação (§5.2, §6.1).

@@ -12,6 +12,7 @@ already-tested src/tools/worldbank.py|regions.py|resolution.py behavior
 1:1 and aren't re-tested here.
 """
 
+import contextlib
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -988,3 +989,128 @@ async def test_a_phrase_belonging_to_no_request_is_tagged_null_not_rejected():
 
     assert result.content["mentions"][0]["request"] is None
     assert result.content["mentions"][0]["confident"] is True
+
+
+# --- ADR 46a: capability gap vs. bug in the generated code ---------------
+
+
+def _analysis_patches(generated, sandbox_mock):
+    loaded_prompt = LoadedPrompt(
+        name="analysis_generate_code",
+        version="1.3.0",
+        template="{question} {data_shape} {data_json}",
+    )
+    return (
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=loaded_prompt)),
+        patch(
+            "src.tools.llm.complete",
+            AsyncMock(
+                return_value=type(
+                    "C", (), {"parsed": generated, "token_usage": {"total_tokens": 10}}
+                )()
+            ),
+        ),
+        patch("src.tools.sandbox.run_in_sandbox", sandbox_mock),
+        patch("src.agents.tools_registry._record_audit_event", AsyncMock(return_value=None)),
+    )
+
+
+_BUNDLE_RESULT = {
+    "bundles": [
+        {
+            "indicator_code": "EN.ATM.CO2E.PC",
+            "country_code": "PRT",
+            "values": {"2021": 4.2},
+            "coverage_ratio": 1.0,
+            "first_year": 2021,
+            "last_year": 2021,
+            "cache_hit": True,
+            "data_snapshot_id": "snap-1",
+        }
+    ],
+    "coverage_ratio": 1.0,
+}
+
+
+@pytest.mark.asyncio
+async def test_a_declared_field_that_is_absent_is_a_capability_gap_not_a_code_error():
+    """The distinction ADR 46a asked for: the calculation needs data the
+    system never fetched, established deterministically against the real
+    data — not inferred from a KeyError, which cannot tell a missing
+    quantity from a mistyped key."""
+    state = _base_state(tool_call_results={"call_1": _BUNDLE_RESULT})
+    generated = GeneratedAnalysisCode(
+        code="result = 1.0",
+        required_data_fields=["bundles", "population"],
+        method_description="per capita",
+        formula="x / population",
+        formula_with_values="4.2 / population",
+    )
+    sandbox_mock = AsyncMock()
+
+    with contextlib.ExitStack() as stack:
+        for p in _analysis_patches(generated, sandbox_mock):
+            stack.enter_context(p)
+        result = await tools_registry.run_analysis(
+            {"question": "co2 per capita weighted by population", "source_tool_call_id": "call_1"},
+            state,
+        )
+
+    assert result.content["error"] == "capability_gap"
+    assert result.content["missing_fields"] == ["population"]
+    sandbox_mock.assert_not_awaited()  # no code was run
+
+
+@pytest.mark.asyncio
+async def test_all_declared_fields_present_runs_the_sandbox_as_before():
+    state = _base_state(tool_call_results={"call_1": _BUNDLE_RESULT})
+    generated = GeneratedAnalysisCode(
+        code="result = 4.2",
+        required_data_fields=["bundles"],
+        method_description="latest value",
+        formula="valor de 2021",
+        formula_with_values="4.2",
+    )
+    sandbox_mock = AsyncMock(
+        return_value=AnalysisResult(code="result = 4.2", output=4.2, stdout="", error=None)
+    )
+
+    with contextlib.ExitStack() as stack:
+        for p in _analysis_patches(generated, sandbox_mock):
+            stack.enter_context(p)
+        result = await tools_registry.run_analysis(
+            {"question": "latest value", "source_tool_call_id": "call_1"}, state
+        )
+
+    assert result.content["output"] == 4.2
+    assert "error" not in result.content or result.content["error"] is None
+
+
+@pytest.mark.asyncio
+async def test_a_sandbox_failure_with_every_field_present_stays_a_code_error():
+    """A sandbox error is never promoted to a capability gap: from inside,
+    a KeyError cannot distinguish a genuinely absent quantity from the
+    model mistyping a key that exists."""
+    state = _base_state(tool_call_results={"call_1": _BUNDLE_RESULT})
+    generated = GeneratedAnalysisCode(
+        code="result = data['bundels']",
+        required_data_fields=["bundles"],
+        method_description="typo",
+        formula="x",
+        formula_with_values="x",
+    )
+    sandbox_mock = AsyncMock(
+        return_value=AnalysisResult(
+            code="result = data['bundels']", output=None, stdout="", error="KeyError: 'bundels'"
+        )
+    )
+
+    with contextlib.ExitStack() as stack:
+        for p in _analysis_patches(generated, sandbox_mock):
+            stack.enter_context(p)
+        result = await tools_registry.run_analysis(
+            {"question": "anything", "source_tool_call_id": "call_1"}, state
+        )
+
+    assert result.content["error"] == "KeyError: 'bundels'"
+    assert result.content["error"] != "capability_gap"

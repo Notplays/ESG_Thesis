@@ -70,7 +70,13 @@ async def run(state: ESGQueryState) -> ESGQueryState:
 ## Failure taxonomy (use these exact enum values in audit logs)
 `api_timeout | unresolvable_indicator | low_confidence_routing |
 reranker_below_threshold | llm_timeout | sandbox_error |
-guardrails_validation_failed | injection_suspected | cost_budget_exceeded`
+guardrails_validation_failed | injection_suspected | cost_budget_exceeded |
+capability_gap`
+
+`capability_gap` (ADR 46a) is deliberately NOT `sandbox_error`: it means
+the analysis needed data the system never fetched, established before any
+code ran. A sandbox failure is never promoted to it — from inside, a
+KeyError cannot tell an absent quantity from a mistyped key.
 
 ## Runaway guards (proposal §5.5)
 - LangGraph `recursion_limit` set on the graph — hard iteration cap.

@@ -233,6 +233,17 @@ class GeneratedAnalysisCode(BaseModel):
     validation."""
 
     code: str
+    required_data_fields: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The top-level keys of `data` this code assumes exist — e.g. "
+            "['bundles'], or ['values', 'population'] if the calculation "
+            "needs a population field. Declare what the calculation "
+            "REQUIRES, including anything you expected to find and did "
+            "not: a declared field that is genuinely absent is how the "
+            "system tells a real capability gap from a bug in this code."
+        ),
+    )
     method_description: str = Field(
         description=(
             "Short, plain-language description of the calculation method "

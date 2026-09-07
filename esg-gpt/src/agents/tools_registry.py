@@ -692,6 +692,46 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
             },
         )
 
+    state_updates_on_gap = {
+        "prompt_versions": {**state["prompt_versions"], "run_analysis": prompt_version},
+        "token_usage": {
+            **state["token_usage"],
+            "run_analysis": state["token_usage"].get("run_analysis", 0)
+            + completion.token_usage["total_tokens"],
+        },
+    }
+    missing = [field for field in completion.parsed.required_data_fields if field not in data]
+    if missing:
+        # ADR 46a: the one place where "this needs data the system does not
+        # have" is separable from "the generated code has a bug". Checked
+        # BEFORE the sandbox runs, deterministically, against the real
+        # data — a declared field that is absent is a fact, not a guess.
+        # Everything the sandbox itself reports stays a code error, because
+        # a KeyError from inside it cannot tell the two apart.
+        logger.warning(
+            "run_analysis_capability_gap",
+            extra={"trace_id": state["trace_id"], "missing_fields": missing},
+        )
+        await _record_audit_event(
+            state["trace_id"],
+            "capability_gap",
+            {"missing_fields": missing, "question": question},
+        )
+        return ToolResult(
+            content={
+                "error": "capability_gap",
+                "missing_fields": missing,
+                "message": (
+                    "This calculation needs data that was never fetched: "
+                    f"{', '.join(missing)}. No code was run. Fetch what is missing "
+                    "if a tool can provide it, otherwise say plainly via "
+                    "submit_final_answer that this cannot be computed with the "
+                    "available data — never estimate the missing values."
+                ),
+            },
+            state_updates=state_updates_on_gap,
+        )
+
     result = await sandbox.run_in_sandbox(completion.parsed.code, data)
     result = result.model_copy(
         update={

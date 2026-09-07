@@ -35,6 +35,7 @@ PROMPT_REGISTRY = [
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),
+    ("analysis_generate_code", "1.3.0", "analysis_generate_code_v1.3.0.md"),
     ("system_answer", "1.0.0", "system_answer_v1.0.0.md"),
     ("explain_previous_answer", "1.0.0", "explain_previous_answer_v1.0.0.md"),
     ("explain_previous_answer", "1.1.0", "explain_previous_answer_v1.1.0.md"),
