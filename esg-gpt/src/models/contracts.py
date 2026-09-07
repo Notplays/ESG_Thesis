@@ -24,13 +24,51 @@ class Turn(BaseModel):
     timestamp: datetime
 
 
+class QuestionIntent(BaseModel):
+    """One distinct request inside a user message.
+
+    A single message can carry several ("give me the pollution value for
+    Brazil, the Azure keys, and how to look up an id in O(log N)"), and
+    nothing downstream could tell: the agent received one string and
+    produced one answer, with no record of how many things had been asked.
+    Measured live, that had two failure modes — silently dropping a part,
+    and answering an out-of-scope part from the model's own knowledge as
+    if the system supported it."""
+
+    text: str
+    # False for anything this system has no tool for. The refusal text for
+    # these is written by report.py, never by the model.
+    in_scope: bool
+    # The PHRASE naming the indicator, never a catalog code — resolving it
+    # is the agent's job through a real resolution call, and a code
+    # invented here would defeat the anti-hallucination gate. At most one:
+    # two indicators in a message are two intents, which is what makes the
+    # merge that was observed live structurally hard rather than merely
+    # discouraged. ("pollution for Norway and the Brazilian coastline" was
+    # read as ONE request about pollution in a coastal location, and the
+    # wrong reading then drove resolution, the clarification options and
+    # the final answer — none of which verification can catch, since it
+    # only checks that a number matches the indicator that was FETCHED,
+    # never that it is the one that was ASKED for.)
+    indicator: str | None = None
+    # Phrases naming countries or groups for THIS request. Empty is normal:
+    # plenty of requests name none ("what can you do?", "which countries
+    # are in the EU?").
+    countries: list[str] = Field(default_factory=list)
+
+
 class RewrittenQuestion(BaseModel):
-    """Contextualizer output."""
+    """Contextualizer output — the question made standalone AND broken
+    into its distinct requests. Both come from the same LLM call so they
+    are consistent by construction: decomposing separately would risk
+    describing the ORIGINAL message while the agent works on the
+    REWRITTEN one."""
 
     standalone_question: str
     used_history: bool
     confidence: float = Field(ge=0.0, le=1.0)
     interpretation_note: str | None = None  # shown to user only when used_history=True
+    intents: list[QuestionIntent] = Field(default_factory=list)
 
 
 class ClarificationOption(BaseModel):

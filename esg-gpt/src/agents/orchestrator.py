@@ -299,6 +299,66 @@ def _degraded(
     }
 
 
+def _intent_briefing(intents: list) -> str:
+    """Appended to the system message: what the user actually asked for,
+    enumerated, with the out-of-scope parts named.
+
+    A general rule in the prompt ("do not answer from general knowledge")
+    was in place and was violated twice in live testing — the model
+    answered an O(log N) database question at length, and recited internal
+    identifiers when asked for credentials. A rule about questions in
+    general is weaker than a statement about THIS question: naming the
+    offending request removes the ambiguity about whether it applies.
+
+    Present whenever the decomposition produced anything, including for a
+    single in-scope request: the agent relays these indicator phrases to
+    the resolution tool instead of extracting its own, so identification
+    happens in ONE place (the Contextualizer). Omitting the briefing for
+    simple questions would put the duplication straight back in through
+    the most common case.
+
+    Empty only when the list is empty, which means the decomposition
+    failed (the Contextualizer timed out) — there is nothing to relay, and
+    the agent falls back to reading the question itself."""
+    if not intents:
+        return ""
+
+    header = (
+        "\n\nThis message contains one request:"
+        if len(intents) == 1
+        else f"\n\nThis message contains {len(intents)} requests:"
+    )
+    lines = [header]
+    for i, intent in enumerate(intents, 1):
+        mark = "in scope" if intent.in_scope else "NOT something this system can do"
+        # The indicator/country pairing is spelled out so the agent
+        # resolves each request against its OWN indicator phrase, rather
+        # than against the whole message.
+        pairing = ""
+        if intent.indicator or intent.countries:
+            parts = []
+            if intent.indicator:
+                parts.append(f"indicator: {intent.indicator!r}")
+            if intent.countries:
+                parts.append(f"countries: {', '.join(intent.countries)}")
+            pairing = f" [{'; '.join(parts)}]"
+        lines.append(f"{i}. {intent.text}{pairing} — {mark}")
+    lines.append(
+        "The indicator and country phrases above were already identified from the "
+        "question — pass them to the resolution tools as they are, one call per "
+        "phrase, rather than extracting your own from the question text."
+    )
+    if any(not intent.in_scope for intent in intents):
+        lines.append(
+            "Address only the in-scope ones. Say NOTHING about the others — not an "
+            "answer, not advice, not a reformulation into something you can do. The "
+            "system appends its own explanation for them, and anything you write "
+            "would hide from the user that the request went unanswered. List them in "
+            "submit_final_answer's out_of_scope field instead."
+        )
+    return "\n".join(lines)
+
+
 async def agent_step(state: ESGQueryState) -> ESGQueryState:
     prompt_versions = state["prompt_versions"]
     if not state["messages"]:
@@ -308,7 +368,13 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         question = state["rewritten"].standalone_question
         loaded = await prompts.get_active_prompt(ORCHESTRATOR_PROMPT_NAME)
         prompt_version = f"{loaded.name}:{loaded.version}"
-        messages = [{"role": "system", "content": loaded.template.format(question=question)}]
+        messages = [
+            {
+                "role": "system",
+                "content": loaded.template.format(question=question)
+                + _intent_briefing(state["rewritten"].intents),
+            }
+        ]
         prompt_versions = {**prompt_versions, "orchestrator_system": prompt_version}
     else:
         messages = state["messages"]
@@ -404,6 +470,8 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         state_out["pending_tool_call"] = None
         state_out["final_answer"] = tool_call.arguments.get("answer_text")
         state_out["cited_values"] = tool_call.arguments.get("cited_values", [])
+        state_out["out_of_scope"] = tool_call.arguments.get("out_of_scope", [])
+        state_out["unsupported_parts"] = tool_call.arguments.get("unsupported_parts", [])
 
     return state_out
 

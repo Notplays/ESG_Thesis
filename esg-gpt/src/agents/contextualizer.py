@@ -70,17 +70,13 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     # src/i18n/detect.py).
     locale = detect_locale(state["raw_message"])
 
-    history = state.get("history_window")
-    if not history:
-        rewritten = RewrittenQuestion(
-            standalone_question=state["raw_message"],
-            used_history=False,
-            confidence=1.0,
-            interpretation_note=None,
-        )
-        return {**state, "rewritten": rewritten, "locale": locale}
-
-    capped = _cap_history(history)
+    # No short-circuit for a history-less question any more (ADR 74): this
+    # call now also decomposes the message into its distinct requests, and
+    # a first question needs that as much as a follow-up does. The cost is
+    # one LLM call on questions that previously needed none — accepted so
+    # that the decomposition always describes the same text the agent will
+    # receive, which a separate step could not guarantee.
+    capped = _cap_history(state.get("history_window") or [])
     loaded = await prompts.get_active_prompt(PROMPT_NAME)
     prompt = loaded.template.format(
         history=_format_history(capped), new_message=state["raw_message"]
@@ -102,6 +98,8 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             standalone_question=state["raw_message"],
             used_history=False,
             confidence=1.0,
+            # intents stays empty: no decomposition was obtained, and an
+            # empty list means "unknown", never "one in-scope request".
             interpretation_note=(
                 "Falha ao contactar o LLM; a pergunta não foi contextualizada com o histórico."
             ),

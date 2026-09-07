@@ -9,13 +9,13 @@ tests/integration/test_checkpointer.py.
 """
 
 from datetime import UTC, datetime, timedelta
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 from src.agents import contextualizer
 from src.agents.contextualizer import _cap_history, _format_history
-from src.models.contracts import RewrittenQuestion, Turn
+from src.models.contracts import QuestionIntent, RewrittenQuestion, Turn
 from src.tools.prompts import LoadedPrompt
 
 
@@ -64,30 +64,54 @@ def _base_state(**overrides) -> dict:
     return state
 
 
-@pytest.mark.asyncio
-async def test_run_without_history_passes_message_through_unchanged():
-    state = _base_state(history_window=None)
-
-    with patch("src.tools.llm.complete", AsyncMock()) as mock_complete:
-        result = await contextualizer.run(state)
-
-    mock_complete.assert_not_awaited()
-    assert result["rewritten"] == RewrittenQuestion(
-        standalone_question="e a Espanha?",
-        used_history=False,
-        confidence=1.0,
-        interpretation_note=None,
+def _loaded_prompt() -> LoadedPrompt:
+    return LoadedPrompt(
+        name="contextualizer_rewrite",
+        version="2.0.0",
+        template="hist: {history}\nnew: {new_message}",
     )
 
 
 @pytest.mark.asyncio
-async def test_run_without_history_handles_empty_list_same_as_none():
-    state = _base_state(history_window=[])
+async def test_run_without_history_still_calls_the_model_to_decompose():
+    """ADR 74 removed the no-history short-circuit: this call now also
+    breaks the message into its distinct requests, and a first question
+    needs that as much as a follow-up does. The cost is one LLM call on
+    questions that previously needed none."""
+    state = _base_state(history_window=None)
+    parsed = RewrittenQuestion(
+        standalone_question="e a Espanha?",
+        used_history=False,
+        confidence=1.0,
+        interpretation_note=None,
+        intents=[QuestionIntent(text="e a Espanha?", in_scope=True)],
+    )
+    completion = MagicMock(parsed=parsed, token_usage={"total_tokens": 10})
 
-    with patch("src.tools.llm.complete", AsyncMock()) as mock_complete:
+    with (
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_loaded_prompt())),
+        patch("src.tools.llm.complete", AsyncMock(return_value=completion)) as mock_complete,
+    ):
         result = await contextualizer.run(state)
 
-    mock_complete.assert_not_awaited()
+    mock_complete.assert_awaited_once()
+    assert result["rewritten"].intents[0].in_scope is True
+
+
+@pytest.mark.asyncio
+async def test_run_with_an_empty_history_list_behaves_like_no_history():
+    state = _base_state(history_window=[])
+    parsed = RewrittenQuestion(
+        standalone_question="e a Espanha?", used_history=False, confidence=1.0
+    )
+    completion = MagicMock(parsed=parsed, token_usage={"total_tokens": 10})
+
+    with (
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_loaded_prompt())),
+        patch("src.tools.llm.complete", AsyncMock(return_value=completion)),
+    ):
+        result = await contextualizer.run(state)
+
     assert result["rewritten"].used_history is False
 
 

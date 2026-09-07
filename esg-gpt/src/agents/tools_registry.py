@@ -1174,6 +1174,29 @@ TOOL_SCHEMAS: list[dict] = [
                             "required": ["placeholder", "value", "source_tool_call_id"],
                         },
                     },
+                    "unsupported_parts": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": (
+                            "Anything you wrote that did NOT come from a tool result — "
+                            "explanations, context, definitions, advice written from your "
+                            "own knowledge. Quote or summarize each such statement. Leave "
+                            "empty only when every statement in answer_text traces back to "
+                            "something a tool returned. Declaring this is not an admission "
+                            "of error: it is how the system tells the reader which parts "
+                            "carry a source and which do not."
+                        ),
+                    },
+                    "out_of_scope": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": (
+                            "Parts of the user's request this system cannot answer, copied "
+                            "from the briefing in the system message. The system writes its "
+                            "own explanation for these — never write one yourself, and never "
+                            "answer them."
+                        ),
+                    },
                 },
                 "required": ["answer_text", "cited_values"],
             },

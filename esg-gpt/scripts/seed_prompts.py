@@ -26,6 +26,12 @@ PROMPTS_DIR = Path(__file__).resolve().parent.parent / "src" / "agents" / "promp
 # (name in prompt_versions.name, version, file in src/agents/prompts/)
 PROMPT_REGISTRY = [
     ("contextualizer_rewrite", "1.0.0", "contextualizer_rewrite_v1.0.0.md"),
+    # 2.0.0 also decomposes the question into intents (ADR 74) — same call,
+    # so the decomposition always describes the question the agent will see.
+    ("contextualizer_rewrite", "2.0.0", "contextualizer_rewrite_v2.0.0.md"),
+    # 2.1.0 pairs each intent with its indicator/countries, so two indicators
+    # cannot be merged into one request (ADR 74 extension).
+    ("contextualizer_rewrite", "2.1.0", "contextualizer_rewrite_v2.1.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),
@@ -42,6 +48,11 @@ PROMPT_REGISTRY = [
     ("orchestrator_system", "1.4.1", "orchestrator_system_v1.4.1.md"),
     # 1.4.1 still had one unescaped {vN}, in the "about {{v1}}" example.
     ("orchestrator_system", "1.4.2", "orchestrator_system_v1.4.2.md"),
+    # 1.5.0 adds unsupported_parts/out_of_scope declarations (ADR 74).
+    ("orchestrator_system", "1.5.0", "orchestrator_system_v1.5.0.md"),
+    # 1.6.0: entity phrases come from the briefing, not re-derived here —
+    # identification happens in one place only (ADR 74 extension).
+    ("orchestrator_system", "1.6.0", "orchestrator_system_v1.6.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),
 ]
 

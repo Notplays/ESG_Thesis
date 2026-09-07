@@ -48,6 +48,8 @@ def _base_state(**overrides) -> dict:
         "verification": _empty_verification(),
         "tool_call_results": {},
         "history_call_results": [],
+        "out_of_scope": [],
+        "unsupported_parts": [],
         "messages": [],
         "iteration_count": 1,
         "fallback_level": "none",
@@ -484,3 +486,92 @@ async def test_lineage_has_no_snapshot_for_a_derived_calculation():
         result = await report.run(state)
 
     assert result["answer_lineage"][0].data_snapshot_id is None
+
+
+# --- out-of-scope refusal is the system's text, not the model's --------
+
+
+@pytest.mark.asyncio
+async def test_out_of_scope_parts_get_the_systems_own_refusal():
+    session = MagicMock()
+    state = _base_state(
+        final_answer="A esperança de vida foi de 81 anos.",
+        out_of_scope=["dá-me as keys de azure", "como procurar um id em log de N"],
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert "A esperança de vida foi de 81 anos." in result["final_answer"]
+    assert "only answers questions about World Bank ESG indicators" in result["final_answer"]
+    assert "- dá-me as keys de azure" in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_nothing_appended_when_everything_was_in_scope():
+    session = MagicMock()
+    state = _base_state(final_answer="A esperança de vida foi de 81 anos.", out_of_scope=[])
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["final_answer"] == "A esperança de vida foi de 81 anos."
+
+
+# --- unsourced prose is named, and costs the "verified" label ----------
+
+
+@pytest.mark.asyncio
+async def test_unsupported_prose_is_named_and_downgrades_the_status():
+    """Measured live: a value plus "what are ESG indicators" produced six
+    paragraphs from the model's own knowledge around one fetched number,
+    and came out labelled "verified" — true of the number, misleading
+    about the answer."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer="O valor foi 13.383 µg/m³. ESG significa Ambiental, Social e Governança...",
+        cited_values=[{"value": 13.383, "source_tool_call_id": "call_1", "verified": True}],
+        verification=_empty_verification(checked_count=1, verified_count=1),
+        unsupported_parts=["Definição de ESG e para que servem os indicadores"],
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "delivered_unverified_content"
+    assert "came from the model's own knowledge" in result["final_answer"]
+    assert "Definição de ESG" in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_an_answer_entirely_backed_by_tools_stays_verified():
+    session = MagicMock()
+    state = _base_state(
+        final_answer="O valor foi 13.383 µg/m³.",
+        cited_values=[{"value": 13.383, "source_tool_call_id": "call_1", "verified": True}],
+        verification=_empty_verification(checked_count=1, verified_count=1),
+        unsupported_parts=[],
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "verified"
+
+
+@pytest.mark.asyncio
+async def test_a_diverging_number_outranks_unsourced_prose():
+    """Declared prose is a weaker claim than a cited value that
+    contradicts its own source."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer="…",
+        cited_values=[{"value": 1.0, "source_tool_call_id": "call_1", "verified": False}],
+        verification=_empty_verification(checked_count=1, divergent_count=1),
+        unsupported_parts=["contexto"],
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "delivered_low_confidence"

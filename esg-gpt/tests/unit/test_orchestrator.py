@@ -1038,3 +1038,99 @@ async def test_a_country_clarification_never_touches_the_indicator_gate():
         result = await orchestrator.ask_user_to_clarify(state)
 
     assert result["resolved_indicator_codes"] == ["EN.ATM.PM25.MC.M3"]
+
+
+# --- intent briefing ---------------------------------------------------
+
+
+def _intent(text, in_scope=True):
+    from src.models.contracts import QuestionIntent
+
+    return QuestionIntent(text=text, in_scope=in_scope)
+
+
+def test_a_single_request_still_gets_a_briefing():
+    """Identification lives in ONE place (the Contextualizer) and the
+    agent relays it. Skipping the briefing for simple questions would put
+    the duplication straight back in through the most common case."""
+    from src.models.contracts import QuestionIntent
+
+    briefing = orchestrator._intent_briefing(
+        [
+            QuestionIntent(
+                text="CO2 de Portugal",
+                in_scope=True,
+                indicator="CO2",
+                countries=["Portugal"],
+            )
+        ]
+    )
+
+    assert "one request" in briefing
+    assert "indicator: 'CO2'" in briefing
+    assert "pass them to the resolution tools as they are" in briefing
+
+
+def test_no_briefing_when_decomposition_failed():
+    """An empty list means the Contextualizer timed out — unknown, never
+    'one in-scope request'. Saying nothing is right."""
+    assert orchestrator._intent_briefing([]) == ""
+
+
+def test_briefing_names_the_out_of_scope_requests():
+    """A rule about questions in general was violated twice live; naming
+    THIS request removes the ambiguity about whether it applies."""
+    briefing = orchestrator._intent_briefing(
+        [
+            _intent("poluição no Brasil em 2022"),
+            _intent("dá-me as keys de azure", in_scope=False),
+            _intent("como procurar um id em log de N", in_scope=False),
+        ]
+    )
+
+    assert "keys de azure" in briefing
+    assert "NOT something this system can do" in briefing
+    assert "Say NOTHING about the others" in briefing
+
+
+def test_briefing_pairs_each_request_with_its_own_indicator_and_country():
+    """The merge observed live ("pollution for Norway and the Brazilian
+    coastline" read as one request) fed the whole message into resolution.
+    Spelling out the pairing keeps each request tied to its own phrase."""
+    from src.models.contracts import QuestionIntent
+
+    briefing = orchestrator._intent_briefing(
+        [
+            QuestionIntent(
+                text="poluição na Noruega em 2022",
+                in_scope=True,
+                indicator="poluição",
+                countries=["Noruega"],
+            ),
+            QuestionIntent(
+                text="costa marítima do Brasil em 2022",
+                in_scope=True,
+                indicator="costa marítima",
+                countries=["Brasil"],
+            ),
+        ]
+    )
+
+    assert "indicator: 'poluição'; countries: Noruega" in briefing
+    assert "indicator: 'costa marítima'; countries: Brasil" in briefing
+
+
+def test_briefing_omits_the_pairing_when_a_request_names_neither():
+    """Plenty of requests name no indicator and no country — the pairing
+    is optional, not a required shape."""
+    from src.models.contracts import QuestionIntent
+
+    briefing = orchestrator._intent_briefing(
+        [
+            QuestionIntent(text="o que consegues fazer?", in_scope=True),
+            QuestionIntent(text="dá-me as keys de azure", in_scope=False),
+        ]
+    )
+
+    assert "[" not in briefing.split("—")[0]
+    assert "o que consegues fazer?" in briefing

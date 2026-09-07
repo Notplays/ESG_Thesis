@@ -90,6 +90,25 @@ class ESGQueryState(TypedDict):
     # verifier.py reads this, never rewrites final_answer directly without
     # first checking against tool_call_results.
     cited_values: list[dict] | None
+    # Parts of the request the system cannot answer, declared by the model
+    # in submit_final_answer. Only the LIST is the model's; the text shown
+    # to the user for them is written by report.py — leaving that to the
+    # model is what produced, live, an out-of-scope request answered from
+    # its own knowledge as if the system supported it (ADR 74).
+    out_of_scope: list[str]
+    # Statements the model wrote from its OWN knowledge, with no tool
+    # result behind them, declared by it in submit_final_answer. Measured
+    # live: asked for a value plus "what are ESG indicators", the agent
+    # fetched the value and answered the second half from memory — six
+    # paragraphs with no source — and the answer still came out labelled
+    # "verified", because the one cited number checked out. The label was
+    # true of the numbers and misleading about the answer.
+    #
+    # Forward-compatible with the corpus (Fase 4): a claim grounded in a
+    # retrieved document is NOT unsupported — it gets a citation, and
+    # drops out of this list. What stays here is what genuinely came from
+    # the model itself.
+    unsupported_parts: list[str]
     verification: VerificationReport | None
     answer_lineage: list[LineageEntry] | None
 
@@ -101,6 +120,9 @@ class ESGQueryState(TypedDict):
         "pending",
         "verified",
         "delivered_low_confidence",
+        # Every cited number checked out, but part of the prose came from
+        # the model's own knowledge rather than from a source.
+        "delivered_unverified_content",
         "completed",
         "degraded",
     ]

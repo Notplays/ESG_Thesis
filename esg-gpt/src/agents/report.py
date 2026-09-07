@@ -184,6 +184,48 @@ def _fill_placeholders(answer_text: str, cited_values: list[dict]) -> tuple[str,
     return filled, unresolved
 
 
+_OUT_OF_SCOPE_PREAMBLE = (
+    "\n\nThis system only answers questions about World Bank ESG indicators. "
+    "The following part(s) of your request were not answered:"
+)
+
+
+def _out_of_scope_note(state: ESGQueryState) -> str | None:
+    """Fixed text, written here and never by the model.
+
+    The model declares WHICH parts it could not answer; the wording of the
+    refusal is the system's. Leaving it to the model produced, in live
+    testing, the opposite of a refusal: asked for Azure keys and for
+    database advice alongside a real indicator question, it recited an
+    internal identifier for one and answered the other at length from its
+    own knowledge — in both cases presenting the result as if the system
+    supported the request."""
+    parts = state.get("out_of_scope") or []
+    if not parts:
+        return None
+    return _OUT_OF_SCOPE_PREAMBLE + "\n" + "\n".join(f"- {part}" for part in parts)
+
+
+_UNSUPPORTED_PREAMBLE = (
+    "\n\nThe following came from the model's own knowledge, not from a retrieved source:"
+)
+
+
+def _unsupported_note(state: ESGQueryState) -> str | None:
+    """Names the parts of the answer that carry no source.
+
+    Distinct from the verification note below, which is about cited
+    numbers that did not match. This is about prose that was never
+    checkable in the first place, because nothing was cited for it —
+    invisible until now, and the reason an answer could be six paragraphs
+    of unsourced explanation around one verified figure and still be
+    labelled "verified"."""
+    parts = state.get("unsupported_parts") or []
+    if not parts:
+        return None
+    return _UNSUPPORTED_PREAMBLE + "\n" + "\n".join(f"- {part}" for part in parts)
+
+
 def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
     verification = state["verification"]
     lines = []
@@ -223,6 +265,10 @@ def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
 
 
 def _status_for(state: ESGQueryState, unresolved: list[str]) -> str:
+    """Most severe outcome wins. Unsupported prose ranks BELOW a diverging
+    number: content the model openly declares as its own is a weaker
+    claim, whereas a cited value that does not match its source is an
+    outright contradiction."""
     verification = state["verification"]
     if unresolved:
         # A placeholder the model never cited leaves a visible gap in the
@@ -233,6 +279,11 @@ def _status_for(state: ESGQueryState, unresolved: list[str]) -> str:
         return "completed"
     if verification.divergent_count or verification.unverifiable_source_count:
         return "delivered_low_confidence"
+    if state.get("unsupported_parts"):
+        # Every cited number checked out — but calling this "verified"
+        # would extend a guarantee that only covers the numbers to prose
+        # that has no source at all.
+        return "delivered_unverified_content"
     return "verified"
 
 
@@ -288,7 +339,12 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             extra={"trace_id": state["trace_id"], "placeholders": unresolved},
         )
     caveat = _caveat_note(state, unresolved)
-    final_answer = filled_answer + caveat if caveat else filled_answer
+    final_answer = (
+        filled_answer
+        + (_unsupported_note(state) or "")
+        + (_out_of_scope_note(state) or "")
+        + (caveat or "")
+    )
     status = _status_for(state, unresolved)
 
     await _record_audit_event(

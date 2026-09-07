@@ -5554,3 +5554,114 @@ não toca no portão).
 
 **Secções da proposta afetadas:** nenhuma — aperta um portão já existente,
 sem alterar o seu propósito.
+
+## ADR 74 — Decomposição da pergunta em pedidos, no Contextualizador (implementado)
+**Data:** 2026-09-07
+**Contexto:** medido ao vivo, duas falhas do mesmo tipo perante mensagens
+com vários pedidos. Perguntado por um valor ESG **e** pelas chaves do
+Azure **e** pela melhor forma de procurar um id em O(log N), o agente
+respondeu ao primeiro corretamente, reciclou um identificador interno
+como se fosse "as chaves", e respondeu à terceira com ~300 palavras de
+conhecimento paramétrico — tudo isto contra instruções explícitas do
+prompt, que já mandava recusar o que está fora de âmbito. Nada no sistema
+registava quantos pedidos tinham sido feitos: o agente recebia uma cadeia
+de texto e devolvia uma resposta, sem nada contra que comparar.
+
+O problema não é a resposta estar errada, é **parecer completa**: um
+pedido silenciosamente reinterpretado é mais difícil de detetar do que um
+pedido visivelmente ignorado — que era o modo de falha da arquitetura
+anterior, documentado na ADR 42.
+
+**Decisão:** o Contextualizador passa a decompor a mensagem nos pedidos
+que contém, na MESMA chamada em que a torna autónoma. Cada pedido traz o
+seu texto, se está dentro do âmbito, e — desde a extensão abaixo — o
+indicador e os países a que respeita.
+
+**Porquê na mesma chamada, e não num passo novo:** um passo autónomo teria
+de decompor ou a mensagem original, arriscando descrever algo diferente do
+que o agente vai receber, ou a versão já reescrita, obrigando a duas
+chamadas em série. Na mesma passagem, saem consistentes por construção.
+Custo assumido: o Contextualizador deixa de poder atalhar quando não há
+histórico, pelo que perguntas que antes não exigiam chamada nenhuma
+passam a exigir uma.
+
+**O que decorre da decomposição:**
+- o agente recebe as intenções enumeradas, com as fora de âmbito
+  nomeadas, e instrução de não escrever nada sobre elas;
+- `submit_final_answer` ganha `out_of_scope` (a lista é do modelo) e o nó
+  de relatório escreve a recusa com **texto fixo nosso** — deixá-la ao
+  modelo foi o que produziu, ao vivo, o oposto de uma recusa;
+- `submit_final_answer` ganha ainda `unsupported_parts`: o que o modelo
+  escreveu a partir do seu próprio conhecimento, sem ferramenta por trás.
+
+**O rótulo `verified` deixou de se aplicar a prosa sem fonte.** Achado
+separado, na mesma sessão: perguntado por um valor **e** por "o que são
+indicadores ESG", o agente obteve o valor e respondeu à segunda metade de
+memória — seis parágrafos sem fonte — e a resposta saiu marcada como
+`verified`, porque o único número citado conferia. Verdadeiro quanto aos
+números, enganador quanto à resposta. Estado novo,
+`delivered_unverified_content`, abaixo de `delivered_low_confidence` na
+hierarquia: prosa que o modelo declara abertamente como sua é uma
+afirmação mais fraca do que um valor citado que contradiz a própria
+fonte. Compatível com a Fase 4: uma afirmação fundamentada num documento
+recuperado deixará de estar nesta lista e passará a ter citação, sem o
+mecanismo mudar.
+
+**Extensão (mesmo dia): o par indicador/país, e uma só fonte de verdade.**
+A primeira versão decompunha apenas em texto, e uma pergunta com dois
+indicadores foi lida como um só pedido: "poluição na Noruega e costa
+marítima do Brasil" tornou-se "poluição para a Noruega e para a costa
+marítima do Brasil" — a costa lida como localização. A frase fundida foi
+o que seguiu para a resolução, a pesquisa semântica puxou para
+indicadores costeiros, e as opções de clarificação vieram todas do sítio
+errado. **A verificação não apanha nada disto**, por construção: garante
+que um número corresponde ao indicador que foi OBTIDO, nunca que esse é o
+indicador que foi PEDIDO.
+
+Cada intenção passou a trazer `indicator` (no máximo um — dois
+indicadores são dois pedidos) e `countries`, como FRASES e nunca códigos,
+que o Contextualizador não conhece e não deve adivinhar. Confirmado ao
+vivo: as opções de clarificação passaram de costeiras para poluição, o
+que é consequência mecânica da frase resolvida ter mudado, e não variação
+entre execuções.
+
+Levantada então a objeção de a identificação de entidades passar a
+existir em dois sítios (aqui e na segmentação que o agente já fazia desde
+a ADR 60). Resolvida a favor de **uma só fonte**: o Contextualizador
+identifica, o agente transmite as frases verbatim à resolução. Retirar os
+campos e deixar tudo ao agente não eliminaria a duplicação — o
+Contextualizador teria na mesma de identificar indicadores para decidir a
+contagem, e deitava esse trabalho fora. Consequência assumida: o
+Contextualizador passa a ser autoritativo; se ler mal, o agente já não
+corrige. Para que a duplicação não regressasse pelo caso mais comum, o
+*briefing* passou a aparecer sempre que existam intenções, e não só
+quando há várias.
+
+**Confirmado ao vivo:** o agente passou à resolução exatamente
+`["indicador de poluição", "costa maritima"]` e `["noruega", "brasil"]` —
+as frases do *briefing*, verbatim — com uma clarificação por indicador e
+candidatos coerentes em cada.
+
+**Limitações registadas.** A classificação de âmbito é um juízo do
+modelo, não uma verificação; perante dúvida, a instrução é classificar
+como dentro do âmbito, por se preferir uma tentativa desperdiçada a uma
+recusa indevida. E nada impede o modelo de escrever prosa não declarada:
+`unsupported_parts` é auto-declaração, não deteção. A deteção exigiria um
+juiz à saída, que fica desenhado e não implementado — a decidir com
+evidência, depois de medir quantas vezes a declaração falha.
+
+**Ficheiros:** `src/models/contracts.py` (`QuestionIntent`,
+`RewrittenQuestion.intents`), `src/models/state.py` (`out_of_scope`,
+`unsupported_parts`, estado novo), `src/agents/contextualizer.py` (sem
+atalho), `src/agents/orchestrator.py` (`_intent_briefing`, captura dos
+campos), `src/agents/report.py` (`_out_of_scope_note`,
+`_unsupported_note`, `_status_for`), `src/agents/tools_registry.py`
+(schema), prompts `contextualizer_rewrite` 2.0.0/2.1.0 e
+`orchestrator_system` 1.5.0/1.6.0. Testado em
+`tests/unit/test_orchestrator.py`, `test_report.py`,
+`test_contextualizer.py`.
+
+**Secções da proposta afetadas:** responde estruturalmente ao problema
+que a ADR 42 desenhou e nunca implementou, por outra via — a decomposição
+substitui a orquestração multi-categoria, que assentava num Supervisor
+que já não existe.
