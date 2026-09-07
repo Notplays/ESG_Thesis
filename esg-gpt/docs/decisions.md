@@ -6124,3 +6124,53 @@ idempotente). Testado em `tests/unit/test_verifier.py` e
 
 **Secções da proposta afetadas:** reforça o invariante #3 (§5.2), que
 estava a ser incumprido na prática sem que nada o assinalasse.
+
+## ADR 76 — A unidade viaja com os dados, não com a memória do contexto (implementado)
+**Data:** 2026-09-07
+**Contexto:** ao explicar como o sistema sabe as unidades, verificou-se
+que o resultado de `fetch_indicator_data` não continha nenhuma —
+`indicator_code`, `values`, `coverage_ratio`, anos, `data_snapshot_id`,
+e mais nada. A unidade só existe num sítio: o nome do indicador no
+catálogo, onde o Banco Mundial a escreve por convenção ("PM2.5 air
+pollution, mean annual exposure (micrograms per cubic meter)";
+"Unemployment, total (% of total labor force)").
+
+O modelo escrevia a unidade certa porque tinha visto esse nome num
+resultado anterior de `resolve_indicators_in_question`, no mesmo turno.
+Funcionava, mas por memória de contexto, não por facto local: numa
+pergunta com dois indicadores há dois nomes em contexto e nada que os
+ligue mecanicamente ao `indicator_code` de cada bundle — a associação era
+feita pelo modelo. E a ADR 69, ao estreitar os valores ao ano pedido,
+afasta ainda mais o nome do número a que pertence.
+
+**Decisão: cada resultado de fetch passa a declarar o seu próprio nome de
+catálogo.** `resolution.names_for` faz o lookup, e os três formatos
+ganham-no: `indicator_name` nos de indicador único
+(`fetch_indicator_data`, `fetch_population_data`) e `indicator_names`
+(mapa código→nome) no survey — este último é o caso mais agudo, porque
+mistura muitos indicadores, cada um com a sua unidade, e sem nomes o
+modelo não tinha como enunciar unidade nenhuma. As descrições de formato
+passadas ao prompt da Análise foram atualizadas em conformidade.
+
+**Custo medido:** 92 caracteres (~25 tokens) por chamada, uma string por
+resultado e não por país nem por ano — o payload de dois países passou de
+485 para 577 caracteres.
+
+**Validado ao vivo** com dois indicadores de unidades diferentes na mesma
+pergunta: "Brasil 14.946 µg/m³" e "Portugal 6.138%", cada unidade com o
+seu indicador.
+
+**Limitação registada, e importante para a tese.** A unidade continua a
+NÃO ser verificada. O verificador confronta números com resultados de
+ferramentas; a unidade é prosa que o modelo extrai de uma string. Escrever
+"toneladas" onde era "Mt CO2e" não é detetado, e o estado continua
+`verified`. Também não conta como `unsupported_parts` — pela ADR 49-bis é
+confrontável com um resultado de ferramenta, logo tem fonte. Esta ADR
+torna o erro menos provável (o nome está ao lado do número, não a dez
+mensagens de distância); não o torna impossível.
+
+**Ficheiros:** `src/tools/resolution.py` (`names_for`),
+`src/agents/tools_registry.py` (três formatos + descrições de shape).
+Testado em `tests/unit/test_tools_registry.py`.
+
+**Secções da proposta afetadas:** nenhuma.

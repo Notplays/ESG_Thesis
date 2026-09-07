@@ -341,6 +341,25 @@ async def short_descriptions_for(codes: list[str]) -> dict[str, str | None]:
     return {row.indicator_code: _short_description(row) for row in rows}
 
 
+async def names_for(codes: list[str]) -> dict[str, str]:
+    """Catalog names for indicator codes.
+
+    The name is where the UNIT lives — the World Bank writes it into the
+    name by convention ("... (micrograms per cubic meter)", "Unemployment,
+    total (% of total labor force)"). Nothing else in the pipeline carries
+    a unit, so this is what lets a fetch result state its own."""
+    if not codes:
+        return {}
+    session_factory = get_session_factory()
+    async with session_factory() as session:
+        rows = (
+            await session.scalars(
+                select(IndicatorCatalog).where(IndicatorCatalog.indicator_code.in_(codes))
+            )
+        ).all()
+    return {row.indicator_code: row.name for row in rows}
+
+
 def is_confident(
     matches: list[ScoredMatch],
     *,

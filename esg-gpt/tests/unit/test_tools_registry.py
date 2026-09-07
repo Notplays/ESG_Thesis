@@ -1114,3 +1114,39 @@ async def test_a_sandbox_failure_with_every_field_present_stays_a_code_error():
 
     assert result.content["error"] == "KeyError: 'bundels'"
     assert result.content["error"] != "capability_gap"
+
+
+# --- the unit travels with the data (ADR 76) ----------------------------
+
+
+@pytest.mark.asyncio
+async def test_a_fetch_result_carries_the_catalog_name_that_holds_the_unit():
+    """Nothing else a fetch returns carries a unit. Without this the model
+    had to remember the name from an earlier resolve_* result and
+    re-associate it with this code itself — guesswork once two indicators
+    are in play."""
+    state = _base_state(resolved_indicator_codes=["EN.ATM.PM25.MC.M3"])
+    cached = [
+        {
+            "indicator_code": "EN.ATM.PM25.MC.M3",
+            "country_code": "BRA",
+            "values": {"2022": 14.9},
+            "coverage_ratio": 1.0,
+            "first_year": 1990,
+            "last_year": 2023,
+            "cache_hit": True,
+            "data_snapshot_id": "snap-1",
+        }
+    ]
+    names = {"EN.ATM.PM25.MC.M3": "PM2.5 air pollution (micrograms per cubic meter)"}
+
+    with (
+        patch("src.tools.worldbank.get_cached_or_fetch_many", AsyncMock(return_value=cached)),
+        patch("src.tools.resolution.names_for", AsyncMock(return_value=names)),
+    ):
+        result = await tools_registry.fetch_indicator_data(
+            {"indicator_code": "EN.ATM.PM25.MC.M3", "country_codes": ["BRA"], "year": 2022}, state
+        )
+
+    assert result.content["indicator_name"] == names["EN.ATM.PM25.MC.M3"]
+    assert result.content["indicator_code"] == "EN.ATM.PM25.MC.M3"

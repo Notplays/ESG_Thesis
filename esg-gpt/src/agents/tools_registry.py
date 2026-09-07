@@ -403,6 +403,15 @@ async def fetch_indicator_data(arguments: dict, state: ESGQueryState) -> ToolRes
             "the final answer; never invent or imply a value."
         )
     content: dict[str, Any] = {
+        "indicator_code": indicator_code,
+        # The catalog name, because it is where the UNIT lives — the World
+        # Bank writes it into the name by convention ("... (micrograms per
+        # cubic meter)"). Nothing else a fetch returns carries a unit, so
+        # without this the model had to remember the name from an earlier
+        # resolve_* result and re-associate it with this code itself. With
+        # two indicators in one conversation that association is guesswork;
+        # here it is a fact local to the result. One string per call.
+        "indicator_name": (await resolution.names_for([indicator_code])).get(indicator_code),
         "bundles": [b.model_dump() for b in bundles],
         "coverage_ratio": worst.coverage_ratio,
     }
@@ -452,6 +461,7 @@ async def fetch_population_data(arguments: dict, state: ESGQueryState) -> ToolRe
 
     content: dict[str, Any] = {
         "indicator_code": indicator_code,
+        "indicator_name": (await resolution.names_for([indicator_code])).get(indicator_code),
         "values": values,
         "year": resolved_year,
         "coverage_ratio": coverage_ratio,
@@ -520,6 +530,10 @@ async def fetch_indicator_survey(arguments: dict, state: ESGQueryState) -> ToolR
 
     content: dict[str, Any] = {
         "country_code": country_code,
+        # Same reason as fetch_indicator_data, and more acute here: this
+        # result mixes many indicators, each with its own unit, so without
+        # names the model has no way to state a unit for any of them.
+        "indicator_names": await resolution.names_for(list(values)),
         "values": values,
         "coverage_ratio": coverage_ratio,
         "cache_hit": all_cache_hit,
@@ -623,6 +637,7 @@ async def explain_indicator(arguments: dict, state: ESGQueryState) -> ToolResult
 ANALYSIS_PROMPT_NAME = "analysis_generate_code"
 
 _RAW_DATA_SHAPE = (
+    "data['indicator_name'] is the catalog name, which carries the UNIT. "
     "data['bundles'] is a list of objects, one per country, each with "
     "indicator_code, country_code, values (a dict mapping year string, e.g. "
     "'2021', to a float or null), coverage_ratio, first_year, last_year. "
@@ -630,12 +645,15 @@ _RAW_DATA_SHAPE = (
     "indicators against each other)."
 )
 _POPULATION_DATA_SHAPE = (
-    "data has indicator_code, year (int), and values (a dict mapping "
+    "data has indicator_code, indicator_name (the catalog name, which "
+    "carries the UNIT), year (int), and values (a dict mapping "
     "country_code, e.g. 'PRT', to a float or null) — one indicator, many "
     "countries, a single shared year."
 )
 _INDICATOR_SURVEY_SHAPE = (
-    "data has country_code and values (a dict mapping indicator_code to its "
+    "data has country_code, indicator_names (a dict mapping indicator_code "
+    "to its catalog name, which carries that indicator's UNIT) and values "
+    "(a dict mapping indicator_code to its "
     "most recently available float value, or null if the indicator has "
     "never been observed for this country) — one country, many indicators, "
     "each at its own most recent year (years are not aligned across "
