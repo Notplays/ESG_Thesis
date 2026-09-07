@@ -39,6 +39,9 @@ class _FakeSessionCM:
 
 
 def _patched_session_factory(session):
+    # record_clarification_offered reads before it writes (idempotent
+    # under interrupt replay), so a mocked session must be awaitable.
+    session.execute = AsyncMock(return_value=MagicMock(first=MagicMock(return_value=None)))
     return patch.object(
         clarification, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
     )
@@ -167,3 +170,26 @@ async def test_is_clarification_expired_false_when_already_chosen():
 
     with _patched_session_factory(session):
         assert await is_clarification_expired("thread-1") is False
+
+
+@pytest.mark.asyncio
+async def test_offering_the_same_clarification_twice_records_one_row():
+    """Resuming an interrupt re-runs the whole node, so everything before
+    interrupt() executes a second time — measured live as two identical
+    audit rows per clarification, doubling any count of how often the
+    system asks."""
+    session = MagicMock()
+    clarification = ClarificationRequest(
+        type="indicator_ambiguous",
+        options=[ClarificationOption(value="A", label="A")],
+        trace_id="t",
+    )
+
+    with _patched_session_factory(session):
+        await record_clarification_offered("t", "th", clarification)
+        # the replay: the row now exists
+        session.execute = AsyncMock(return_value=MagicMock(first=MagicMock(return_value=(1,))))
+        await record_clarification_offered("t", "th", clarification)
+
+    rows = [c[0][0] for c in session.add.call_args_list if isinstance(c[0][0], AuditLog)]
+    assert len(rows) == 1

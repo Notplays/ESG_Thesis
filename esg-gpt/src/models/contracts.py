@@ -296,6 +296,10 @@ class VerificationReport(BaseModel):
     corrected_count: int
     divergent_count: int
     unverifiable_source_count: int
+    # Cited values whose source_tool_call_id did not exist but whose
+    # number was found in another real result: the citation is
+    # rewritten to that result so lineage stays resolvable.
+    repaired_source_count: int = 0
     corrections: list[dict] = Field(default_factory=list)
 
 

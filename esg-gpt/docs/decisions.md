@@ -6040,3 +6040,78 @@ tabelas do checkpointer que o autogenerate propõe apagar foram retiradas
 **Secções da proposta afetadas:** reforça §5.11 (observabilidade) — o
 Grafana sobre o datasource Postgres passa a ter com que responder às
 perguntas de domínio da Fase 7.
+
+## ADR 75 — Citação de proveniência inventada: reparada, não tolerada; e duplicação de eventos por replay (implementado)
+**Data:** 2026-09-07
+**Contexto:** ambos os defeitos foram encontrados a olhar para uma linha
+real da `question_trace` recém-criada, não por teste — o que é, em si, um
+argumento a favor da tabela.
+
+**Primeiro: o lineage saía sem proveniência.** A resposta a "taxa de
+desemprego em 2025 na noruega e sudão do sul" produziu uma entrada de
+lineage com `tool_name: null` e `data_snapshot_id: null`, violando o
+invariante #3 ("cada resposta transporta lineage por número +
+data_snapshot_id"). A causa: o modelo citou `source_tool_call_id:
+"call_5"` — um id **inventado**; o real era
+`call_AmBQ7x46RK7VmrOnemV24j4g`. E o valor estava marcado
+`verified: true`.
+
+Não é acidente do verificador: era decisão explícita. Perante uma citação
+inválida, `_matches_anywhere` procurava o número em TODOS os resultados da
+conversa e, encontrando-o, dava-o por verificado — "nunca penalizado por
+uma citação má". Isso preserva o invariante #1 (o número veio mesmo de
+uma ferramenta) mas quebra o #3 em silêncio, porque `report.py` resolve
+`tool_name` e `data_snapshot_id` ATRAVÉS do id citado. O resultado era o
+pior dos dois mundos: uma resposta a afirmar uma proveniência que não
+tinha.
+
+**Decisão: reparar a citação.** `_matches_anywhere` passa a
+`_source_containing`, que devolve o id do resultado que contém realmente
+o número em vez de um booleano — o que permite reescrever a citação para
+esse resultado. O número continua verificado (é genuíno), e o lineage
+volta a resolver ferramenta e snapshot. Havendo vários resultados com o
+mesmo número, qualquer um é fonte verdadeira; toma-se o primeiro,
+deterministicamente. Um novo `repaired_source_count` no
+`VerificationReport` torna o fenómeno mensurável, porque **é sistemático**:
+nas duas execuções observadas da mesma pergunta o modelo inventou o id
+das duas vezes.
+
+Alternativa posta de lado: rejeitar a submissão e devolver o ciclo ao
+modelo, como no retry de cobertura. Seria mais punitivo sem ser mais
+correto — a informação necessária para corrigir a citação já está do lado
+do servidor, e gastar uma iteração para o modelo chegar à mesma conclusão
+não acrescenta garantia nenhuma.
+
+**Segundo: cada clarificação gerava dois eventos idênticos.** Retomar um
+`interrupt()` reexecuta o nó desde o topo, pelo que tudo o que precede o
+`interrupt()` corre segunda vez — incluindo
+`record_clarification_offered`. Medido: quatro linhas
+`clarification_offered` para duas clarificações reais, duplicando
+qualquer contagem de com que frequência o sistema pergunta, que é
+precisamente uma das métricas da Fase 7.
+
+Mover a escrita para depois do `interrupt()` eliminaria o duplicado e o
+sinal com ele: uma clarificação que o utilizador abandona deixaria de ser
+registada, e "oferecida mas abandonada" é um desfecho real que interessa
+contar. A escrita fica onde está e passa a ser idempotente, comparando o
+`details` na íntegra — uma segunda oferta legítima na mesma pergunta
+traz opções diferentes, já que o modelo é instruído a nunca repetir as
+mesmas.
+
+**Validado ao vivo.** Mesma pergunta: lineage com
+`tool_name="fetch_indicator_data"` e
+`data_snapshot_id="0ed41e20-…"`, `repaired_source_count=1`, e a contagem
+de eventos passa de 4 ofertas para 2 — uma por clarificação real.
+
+**Nota registada:** `awaiting_clarification` é outro campo do estado
+escrito apenas com `False` e nunca lido — mesmo padrão do
+`fallback_level` antes da ADR 49-bis. Fica assinalado, não corrigido.
+
+**Ficheiros:** `src/agents/verifier.py` (`_source_containing`, reparação),
+`src/models/contracts.py` (`repaired_source_count`),
+`src/agents/clarification.py` (`record_clarification_offered`
+idempotente). Testado em `tests/unit/test_verifier.py` e
+`test_clarification.py`.
+
+**Secções da proposta afetadas:** reforça o invariante #3 (§5.2), que
+estava a ser incumprido na prática sem que nada o assinalasse.

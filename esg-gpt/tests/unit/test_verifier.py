@@ -237,3 +237,50 @@ async def test_marks_unverifiable_when_source_is_an_error_result():
     result = await verifier.run(state)
 
     assert result["verification"].unverifiable_source_count == 1
+
+
+# --- a fabricated source_tool_call_id is repaired, not just tolerated ---
+
+
+@pytest.mark.asyncio
+async def test_an_invented_source_id_is_rewritten_to_the_result_that_holds_the_value():
+    """Observed live: the model cited "call_5" for a value whose real
+    source was "call_AmBQ...". Tolerating it kept the number honest but
+    left lineage unable to resolve tool_name or data_snapshot_id — an
+    answer claiming provenance it did not have."""
+    state = _base_state(
+        cited_values=[{"placeholder": "v1", "value": 4.637, "source_tool_call_id": "call_5"}],
+        tool_call_results={
+            "call_real": {
+                "bundles": [
+                    {"country_code": "NOR", "values": {"2025": 4.637}, "data_snapshot_id": "snap-9"}
+                ]
+            }
+        },
+    )
+
+    result = await verifier.run(state)
+
+    assert result["cited_values"][0]["source_tool_call_id"] == "call_real"
+    assert result["cited_values"][0]["verified"] is True
+    assert result["verification"].repaired_source_count == 1
+    assert result["verification"].verified_count == 1
+
+
+@pytest.mark.asyncio
+async def test_a_correct_source_id_is_left_untouched():
+    state = _base_state(
+        cited_values=[{"placeholder": "v1", "value": 4.637, "source_tool_call_id": "call_real"}],
+        tool_call_results={
+            "call_real": {
+                "bundles": [
+                    {"country_code": "NOR", "values": {"2025": 4.637}, "data_snapshot_id": "snap-9"}
+                ]
+            }
+        },
+    )
+
+    result = await verifier.run(state)
+
+    assert result["cited_values"][0]["source_tool_call_id"] == "call_real"
+    assert result["verification"].repaired_source_count == 0

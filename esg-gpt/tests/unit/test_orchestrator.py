@@ -37,6 +37,9 @@ class _FakeSessionCM:
 
 
 def _patched_session_factory(module, session):
+    # record_clarification_offered reads before it writes (idempotent
+    # under interrupt replay), so a mocked session must be awaitable.
+    session.execute = AsyncMock(return_value=MagicMock(first=MagicMock(return_value=None)))
     return patch.object(module, "get_session_factory", return_value=lambda: _FakeSessionCM(session))
 
 

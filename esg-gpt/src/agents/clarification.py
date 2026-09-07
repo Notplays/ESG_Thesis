@@ -13,10 +13,11 @@ is API-exposed input (any client with a valid key, not just the UI), so an
 out-of-set value must degrade gracefully, not crash the request.
 """
 
+import json
 import logging
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from src.api.db import get_session_factory
 from src.i18n import catalog
@@ -42,18 +43,50 @@ async def _record_event(trace_id: str, thread_id: str, event_type: str, details:
     logger.info(event_type, extra={"trace_id": trace_id, "thread_id": thread_id})
 
 
+_ALREADY_OFFERED = text(
+    "select 1 from audit_log where trace_id = :trace_id "
+    "and event_type = 'clarification_offered' and details = cast(:details as jsonb) limit 1"
+)
+
+
 async def record_clarification_offered(
     trace_id: str, thread_id: str, clarification: ClarificationRequest
 ) -> None:
-    await _record_event(
-        trace_id,
-        thread_id,
-        "clarification_offered",
-        {
-            "type": clarification.type,
-            "options": [opt.model_dump() for opt in clarification.options],
-        },
-    )
+    """Recorded BEFORE interrupt(), and therefore idempotently.
+
+    Resuming an interrupt re-executes the whole node from the top, so
+    everything before interrupt() runs a second time — measured: every
+    clarification produced two identical `clarification_offered` rows,
+    doubling any count of how often the system asks, which is exactly one
+    of the metrics Fase 7 reports.
+
+    Moving the write after interrupt() would have removed the duplicate
+    and the signal with it: a clarification the user never answers would
+    stop being recorded at all, and "offered but abandoned" is a real
+    outcome worth counting. So the write stays where it is and is made
+    idempotent instead, keyed on the details being byte-identical — a
+    genuine second offer within the same question carries different
+    options, since the model is instructed never to repeat the same
+    ones."""
+    details = {
+        "type": clarification.type,
+        "options": [opt.model_dump() for opt in clarification.options],
+    }
+    session_factory = get_session_factory()
+    async with session_factory() as session:
+        already = (
+            await session.execute(
+                _ALREADY_OFFERED, {"trace_id": trace_id, "details": json.dumps(details)}
+            )
+        ).first()
+    if already:
+        logger.debug(
+            "clarification_offered_replay_skipped",
+            extra={"trace_id": trace_id, "thread_id": thread_id},
+        )
+        return
+
+    await _record_event(trace_id, thread_id, "clarification_offered", details)
 
 
 async def record_clarification_chosen(trace_id: str, thread_id: str, chosen_value: str) -> None:

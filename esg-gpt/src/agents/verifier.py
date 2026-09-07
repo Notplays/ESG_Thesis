@@ -21,11 +21,14 @@ marked divergent instead; report.py decides how to phrase that to the user.
 Grounding (RAG citation matching) is out of scope — not implemented yet.
 """
 
+import logging
 import os
 from typing import Any
 
 from src.models.contracts import VerificationReport
 from src.models.state import ESGQueryState
+
+logger = logging.getLogger(__name__)
 
 _NUMERIC_TYPES = (int, float)
 _FLOAT_TOLERANCE = 1e-6
@@ -86,13 +89,27 @@ def _is_error_result(result: dict) -> bool:
     return bool(result.get("error"))
 
 
-def _matches_anywhere(claimed: float, tool_call_results: dict[str, dict]) -> bool:
-    """The whole pool of real results this conversation, not just the one
-    pointed at by a source_tool_call_id that may be wrong or invented."""
-    return any(
-        not _is_error_result(result) and _matches(claimed, _real_numbers(result))
-        for result in tool_call_results.values()
-    )
+def _source_containing(claimed: float, tool_call_results: dict[str, dict]) -> str | None:
+    """The id of a real tool result that actually contains this number.
+
+    Searches the whole pool of results from this conversation, not just
+    the one a source_tool_call_id points at — that id may be wrong or
+    invented. Observed live: the model cited "call_5" for a value whose
+    real source was "call_AmBQ7x46RK7VmrOnemV24j4g"; the number was
+    genuine, the citation was not.
+
+    Returning the id rather than a bool is what lets the caller REPAIR
+    the citation instead of merely tolerating it. Tolerating it kept
+    invariant #1 (the number came from a tool) but silently broke
+    invariant #3: report.py resolves tool_name and data_snapshot_id
+    THROUGH the cited id, so a fabricated id produced a lineage entry
+    with both fields null — an answer that claimed provenance it did not
+    have. When several results contain the same number, any of them is a
+    truthful source; the first is taken, deterministically."""
+    for tool_call_id, result in tool_call_results.items():
+        if not _is_error_result(result) and _matches(claimed, _real_numbers(result)):
+            return tool_call_id
+    return None
 
 
 def _empty_report(*, enabled: bool, checked_count: int = 0) -> VerificationReport:
@@ -122,6 +139,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     corrected_count = 0
     divergent_count = 0
     unverifiable_source_count = 0
+    repaired_source_count = 0
     corrections: list[dict] = []
     corrected_cited_values: list[dict] = []
 
@@ -136,11 +154,26 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             corrected_cited_values.append({**cited, "verified": True})
             continue
 
-        if _matches_anywhere(claimed, state["tool_call_results"]):
-            # source_tool_call_id was wrong/invented, but the value itself
-            # is real — verified anyway, never penalized for a bad citation.
+        real_source = _source_containing(claimed, state["tool_call_results"])
+        if real_source is not None:
+            # source_tool_call_id was wrong or invented, but the value
+            # itself is real. The number is verified — never penalized for
+            # a bad citation — and the citation is REPAIRED to the result
+            # that actually holds it, so lineage can still resolve the
+            # tool name and the data snapshot behind it (invariant #3).
+            repaired_source_count += 1
+            logger.warning(
+                "verifier_repaired_source_tool_call_id",
+                extra={
+                    "trace_id": state["trace_id"],
+                    "cited": source_id,
+                    "actual": real_source,
+                },
+            )
             verified_count += 1
-            corrected_cited_values.append({**cited, "verified": True})
+            corrected_cited_values.append(
+                {**cited, "source_tool_call_id": real_source, "verified": True}
+            )
             continue
 
         primary = _primary_value(source) if source_is_usable else None
@@ -172,6 +205,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         corrected_count=corrected_count,
         divergent_count=divergent_count,
         unverifiable_source_count=unverifiable_source_count,
+        repaired_source_count=repaired_source_count,
         corrections=corrections,
     )
     return {**state, "verification": report, "cited_values": corrected_cited_values}
