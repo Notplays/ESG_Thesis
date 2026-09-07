@@ -120,6 +120,9 @@ class ESGQueryState(TypedDict):
         "pending",
         "verified",
         "delivered_low_confidence",
+        # An in-scope request that named an indicator never got a value —
+        # part of the question was dropped, not answered badly.
+        "delivered_incomplete",
         # Every cited number checked out, but part of the prose came from
         # the model's own knowledge rather than from a source.
         "delivered_unverified_content",

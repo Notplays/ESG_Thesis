@@ -5663,6 +5663,37 @@ que a contém. A etiqueta afirma "esta frase aparece no pedido N", não
 estrutural completa; fechá-la exigiria o número do pedido vir nos
 argumentos da chamada, em vez de ser inferido.
 
+**Extensão (mesmo dia): verificação de cobertura.** Continuava a não
+haver nada a confirmar que todos os pedidos tinham sido tratados — as duas
+metades existiam e nunca eram comparadas: a decomposição sabe o que foi
+pedido, e as etiquetas dizem que códigos foram resolvidos para cada
+pedido. O nó de relatório passa a comparar isso com os `fetch`
+efetivamente realizados; um pedido no âmbito, que nomeou um indicador e
+cujos candidatos nunca foram obtidos, é reportado ao utilizador e o estado
+passa a `delivered_incomplete`. Determinístico, sem custo de LLM.
+
+`delivered_incomplete` fica no topo da hierarquia de estados: um número
+errado ou não confirmável é ainda assim uma tentativa de responder ao que
+foi pedido, ao passo que um pedido sem resposta significa que parte da
+pergunta foi deixada cair. Excluídos de propósito, com teste próprio: os
+pedidos que não nomeiam indicador (servidos por ferramentas que não fazem
+`fetch` — exigir-lhes um valor reportaria ausências que não o são) e os
+que estão fora de âmbito (já têm a sua própria recusa; reportá-los duas
+vezes com explicações diferentes seria pior).
+
+**Smoke test (5 perguntas de duas intenções, gpt-5-mini).** A decomposição
+revelou-se estável: duas intenções nas cinco, sem variação. A
+instabilidade está no agente — uma das perguntas ("noruega e brasil X e
+brasil Y") deixou cair o segundo pedido em 2 de 5 execuções observadas,
+sempre a mesma formulação, e é a única com um país partilhado entre os
+dois pedidos. As restantes trataram sempre ambos.
+
+**Por confirmar:** a verificação de cobertura está coberta por testes
+unitários mas **ainda não disparou numa execução real** — nas duas
+tentativas dirigidas a provocá-la, a falha não se reproduziu. O mecanismo
+não depende de o agente se comportar bem, mas a confirmação ao vivo de que
+apanha o caso fica pendente, dada a intermitência.
+
 **Nota metodológica.** Duas execuções da mesma pergunta, com o mesmo
 prompt, produziram percursos diferentes — uma com as duas obtenções, outra
 só com a primeira. Com uma execução por configuração é fácil atribuir a

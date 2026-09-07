@@ -29,6 +29,7 @@ the agent sees mid-loop (API down, no data, unresolved indicator) is
 normally explained by the model itself in its own `submit_final_answer`
 prose."""
 
+import json
 import logging
 import re
 
@@ -206,6 +207,81 @@ def _out_of_scope_note(state: ESGQueryState) -> str | None:
     return _OUT_OF_SCOPE_PREAMBLE + "\n" + "\n".join(f"- {part}" for part in parts)
 
 
+_UNCOVERED_PREAMBLE = (
+    "\n\nThis part of your request was not answered — the system was able to "
+    "handle it but did not reach a value for it:"
+)
+
+
+def _tool_calls_named(state: ESGQueryState, name: str) -> list[dict]:
+    return [
+        tool_call
+        for message in state["messages"]
+        if message.get("role") == "assistant"
+        for tool_call in (message.get("tool_calls") or [])
+        if tool_call["function"]["name"] == name
+    ]
+
+
+def _uncovered_intents(state: ESGQueryState) -> list[str]:
+    """In-scope requests that named an indicator and never got a value.
+
+    Both halves of this check already existed and were never compared:
+    the decomposition knows what was asked, and the resolution results
+    carry the request each resolved phrase belongs to. Nothing looked at
+    them together, so a request could be dropped in silence — the failure
+    mode ADR 42 described for the old architecture, still open in the new
+    one for a different reason (there, one category was chosen and the
+    rest discarded; here, the agent simply may not get to it).
+
+    Deliberately narrow: only requests that named an indicator are
+    checked. A request with no indicator ("what can you do?", "which
+    countries are in the EU?") is served by tools that fetch nothing, and
+    demanding a value for it would report absences that are not
+    absences."""
+    rewritten = state.get("rewritten")
+    intents = getattr(rewritten, "intents", None) or []
+    if not intents:
+        return []
+
+    codes_by_request: dict[int, set[str]] = {}
+    for turn_results in [state["tool_call_results"], *(state.get("history_call_results") or [])]:
+        for result in turn_results.values():
+            for mention in result.get("mentions") or []:
+                request = mention.get("request")
+                if request is None:
+                    continue
+                codes = {c["code"] for c in mention.get("candidates") or []}
+                codes_by_request.setdefault(request, set()).update(codes)
+
+    fetched = set()
+    for tool_call in _tool_calls_named(state, "fetch_indicator_data") + _tool_calls_named(
+        state, "fetch_population_data"
+    ):
+        try:
+            fetched.add(json.loads(tool_call["function"]["arguments"])["indicator_code"])
+        except (KeyError, ValueError):
+            continue
+
+    uncovered = []
+    for index, intent in enumerate(intents, start=1):
+        if not intent.in_scope or not intent.indicator:
+            continue
+        candidates = codes_by_request.get(index)
+        # No candidates at all means resolution never ran for this request
+        # — also uncovered, and the more serious case.
+        if not candidates or not (candidates & fetched):
+            uncovered.append(intent.text)
+    return uncovered
+
+
+def _uncovered_note(state: ESGQueryState) -> str | None:
+    parts = _uncovered_intents(state)
+    if not parts:
+        return None
+    return _UNCOVERED_PREAMBLE + "\n" + "\n".join(f"- {part}" for part in parts)
+
+
 _UNSUPPORTED_PREAMBLE = (
     "\n\nThe following came from the model's own knowledge, not from a retrieved source:"
 )
@@ -264,12 +340,17 @@ def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
     return "\n\nVerification note:\n" + "\n".join(lines)
 
 
-def _status_for(state: ESGQueryState, unresolved: list[str]) -> str:
-    """Most severe outcome wins. Unsupported prose ranks BELOW a diverging
+def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str]) -> str:
+    """Most severe outcome wins. A request left unanswered ranks above
+    everything else: a wrong or unconfirmable number is at least an
+    attempt at what was asked, whereas an unanswered request means part
+    of the question was dropped. Unsupported prose ranks BELOW a diverging
     number: content the model openly declares as its own is a weaker
     claim, whereas a cited value that does not match its source is an
     outright contradiction."""
     verification = state["verification"]
+    if uncovered:
+        return "delivered_incomplete"
     if unresolved:
         # A placeholder the model never cited leaves a visible gap in the
         # answer — never "verified", whatever the verifier says about the
@@ -341,11 +422,12 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     caveat = _caveat_note(state, unresolved)
     final_answer = (
         filled_answer
+        + (_uncovered_note(state) or "")
         + (_unsupported_note(state) or "")
         + (_out_of_scope_note(state) or "")
         + (caveat or "")
     )
-    status = _status_for(state, unresolved)
+    status = _status_for(state, unresolved, _uncovered_intents(state))
 
     await _record_audit_event(
         state["trace_id"],

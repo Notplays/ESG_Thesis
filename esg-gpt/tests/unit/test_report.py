@@ -575,3 +575,131 @@ async def test_a_diverging_number_outranks_unsourced_prose():
         result = await report.run(state)
 
     assert result["status"] == "delivered_low_confidence"
+
+
+# --- coverage: was every in-scope request actually answered? -----------
+
+
+def _intents(*specs):
+    from src.models.contracts import QuestionIntent, RewrittenQuestion
+
+    return RewrittenQuestion(
+        standalone_question="…",
+        used_history=False,
+        confidence=1.0,
+        intents=[
+            QuestionIntent(text=text, in_scope=in_scope, indicator=indicator, countries=["PRT"])
+            for text, in_scope, indicator in specs
+        ],
+    )
+
+
+def _resolution_result(request: int, code: str) -> dict:
+    return {
+        "mentions": [
+            {
+                "phrase": "…",
+                "request": request,
+                "confident": True,
+                "candidates": [{"code": code, "name": code, "method": "exact"}],
+            }
+        ]
+    }
+
+
+def _fetch_message(code: str) -> dict:
+    import json as _json
+
+    return {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [
+            {
+                "id": f"call_{code}",
+                "type": "function",
+                "function": {
+                    "name": "fetch_indicator_data",
+                    "arguments": _json.dumps({"indicator_code": code, "country_codes": ["PRT"]}),
+                },
+            }
+        ],
+    }
+
+
+@pytest.mark.asyncio
+async def test_a_request_that_never_got_a_value_is_reported_not_silently_dropped():
+    """Both halves of this check existed and were never compared: the
+    decomposition knows what was asked, the resolution results carry the
+    request each phrase belongs to."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer="Só respondi a metade.",
+        rewritten=_intents(("poluição", True, "poluição"), ("floresta", True, "floresta")),
+        tool_call_results={
+            "r1": _resolution_result(1, "EN.PM25"),
+            "r2": _resolution_result(2, "AG.FRST"),
+        },
+        messages=[_fetch_message("EN.PM25")],  # only the first was fetched
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "delivered_incomplete"
+    assert "was not answered" in result["final_answer"]
+    assert "- floresta" in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_every_request_answered_leaves_the_status_alone():
+    session = MagicMock()
+    state = _base_state(
+        final_answer="Respondi a tudo.",
+        rewritten=_intents(("poluição", True, "poluição"), ("floresta", True, "floresta")),
+        tool_call_results={
+            "r1": _resolution_result(1, "EN.PM25"),
+            "r2": _resolution_result(2, "AG.FRST"),
+        },
+        messages=[_fetch_message("EN.PM25"), _fetch_message("AG.FRST")],
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] != "delivered_incomplete"
+    assert "was not answered" not in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_a_request_naming_no_indicator_is_never_reported_as_uncovered():
+    """ "What can you do?" or "which countries are in the EU?" are served
+    by tools that fetch nothing — demanding a value would report absences
+    that are not absences."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer="Posso responder sobre indicadores ESG.",
+        rewritten=_intents(("o que consegues fazer?", True, None)),
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] != "delivered_incomplete"
+
+
+@pytest.mark.asyncio
+async def test_an_out_of_scope_request_is_never_reported_as_uncovered():
+    """It already has its own refusal — reporting it twice, under two
+    different explanations, would be worse than not reporting it."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer="…",
+        rewritten=_intents(("dá-me as keys", False, "keys")),
+        out_of_scope=["dá-me as keys"],
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] != "delivered_incomplete"
+    assert "was not answered" not in result["final_answer"]
