@@ -157,6 +157,35 @@ async def _indicator_mentions(
 # --------------------------------------------------------------------------
 
 
+def _normalized(phrase: str) -> str:
+    return " ".join(phrase.lower().split())
+
+
+def _intent_index_for(state: ESGQueryState, phrase: str, *, as_country: bool) -> int | None:
+    """Which decomposed request a resolved phrase belongs to.
+
+    Carried in the tool result so the pairing between an indicator and its
+    countries travels as DATA, instead of having to be remembered from a
+    briefing several turns earlier. Observed live before this: the pairing
+    was reconstructed correctly, but nothing in the result said which
+    country belonged to which indicator — with a country shared between
+    two requests, the only record of the association was the briefing.
+
+    None when the phrase matches no request, which is normal and must not
+    be treated as an error: region membership resolves countries that were
+    never named in the question at all."""
+    rewritten = state.get("rewritten")
+    intents = getattr(rewritten, "intents", None) or []
+    target = _normalized(phrase)
+    for index, intent in enumerate(intents, start=1):
+        if as_country:
+            if any(_normalized(country) == target for country in intent.countries):
+                return index
+        elif intent.indicator and _normalized(intent.indicator) == target:
+            return index
+    return None
+
+
 async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) -> ToolResult:
     resolved_codes = set(state.get("resolved_indicator_codes", []))
     phrases = arguments["mentions"]
@@ -195,8 +224,16 @@ async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) 
             candidate["description"] = descriptions.get(candidate["code"])
 
     mention_results = [
-        {"confident": confident, "low_confidence": low_confidence, "candidates": candidates}
-        for confident, low_confidence, candidates in mention_data
+        {
+            "phrase": phrase,
+            "request": _intent_index_for(state, phrase, as_country=False),
+            "confident": confident,
+            "low_confidence": low_confidence,
+            "candidates": candidates,
+        }
+        for phrase, (confident, low_confidence, candidates) in zip(
+            phrases, mention_data, strict=True
+        )
     ]
 
     return ToolResult(
@@ -211,6 +248,8 @@ async def resolve_countries_in_question(arguments: dict, state: ESGQueryState) -
         matches = resolution.resolve_country(phrase, top_k=TOP_K)
         mention_results.append(
             {
+                "phrase": phrase,
+                "request": _intent_index_for(state, phrase, as_country=True),
                 "confident": resolution.is_confident(
                     matches, margin_threshold=COUNTRY_MARGIN_THRESHOLD
                 ),

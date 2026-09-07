@@ -53,6 +53,9 @@ PROMPT_REGISTRY = [
     # 1.6.0: entity phrases come from the briefing, not re-derived here —
     # identification happens in one place only (ADR 74 extension).
     ("orchestrator_system", "1.6.0", "orchestrator_system_v1.6.0.md"),
+    # 1.7.0: resolved mentions carry their request number, so the
+    # indicator/country pairing travels as data (ADR 74 extension).
+    ("orchestrator_system", "1.7.0", "orchestrator_system_v1.7.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),
 ]
 

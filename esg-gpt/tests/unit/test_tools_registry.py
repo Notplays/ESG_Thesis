@@ -917,3 +917,74 @@ def test_known_facts_puts_this_turn_before_earlier_turns():
     facts = tools_registry._known_facts(state)
 
     assert facts.index("this turn") < facts.index("earlier turn")
+
+
+# --- resolved mentions carry their request number -----------------------
+
+
+def _state_with_intents() -> dict:
+    from src.models.contracts import QuestionIntent, RewrittenQuestion
+
+    return _base_state(
+        rewritten=RewrittenQuestion(
+            standalone_question="…",
+            used_history=False,
+            confidence=1.0,
+            intents=[
+                QuestionIntent(
+                    text="poluição na Noruega e no Brasil",
+                    in_scope=True,
+                    indicator="indicador de poluição",
+                    countries=["noruega", "brasil"],
+                ),
+                QuestionIntent(
+                    text="indicador marítimo do Brasil",
+                    in_scope=True,
+                    indicator="indicador maritimo",
+                    countries=["brasil"],
+                ),
+            ],
+        )
+    )
+
+
+@pytest.mark.asyncio
+async def test_resolved_indicators_are_tagged_with_their_request():
+    """The pairing travels as data instead of having to be remembered from
+    a briefing several turns earlier."""
+    match = ScoredMatch(code="EN.ATM.PM25.MC.M3", name="PM2.5", score=1.0, method="exact")
+
+    with patch("src.agents.tools_registry._indicator_mentions", AsyncMock(return_value=[match])):
+        result = await tools_registry.resolve_indicators_in_question(
+            {"mentions": ["indicador maritimo", "indicador de poluição"]}, _state_with_intents()
+        )
+
+    requests = [m["request"] for m in result.content["mentions"]]
+    assert requests == [2, 1]  # tagged by phrase, not by position
+
+
+@pytest.mark.asyncio
+async def test_a_country_shared_by_two_requests_is_tagged_with_the_first():
+    match = ScoredMatch(code="BRA", name="Brazil", score=1.0, method="exact")
+
+    with patch("src.tools.resolution.resolve_country", return_value=[match]):
+        result = await tools_registry.resolve_countries_in_question(
+            {"mentions": ["brasil"]}, _state_with_intents()
+        )
+
+    assert result.content["mentions"][0]["request"] == 1
+
+
+@pytest.mark.asyncio
+async def test_a_phrase_belonging_to_no_request_is_tagged_null_not_rejected():
+    """Region members are resolved without ever being named in the
+    question — an untagged phrase is normal, never an error."""
+    match = ScoredMatch(code="DEU", name="Germany", score=1.0, method="exact")
+
+    with patch("src.tools.resolution.resolve_country", return_value=[match]):
+        result = await tools_registry.resolve_countries_in_question(
+            {"mentions": ["alemanha"]}, _state_with_intents()
+        )
+
+    assert result.content["mentions"][0]["request"] is None
+    assert result.content["mentions"][0]["confident"] is True

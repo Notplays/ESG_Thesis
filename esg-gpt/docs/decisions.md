@@ -5642,6 +5642,34 @@ quando há várias.
 as frases do *briefing*, verbatim — com uma clarificação por indicador e
 candidatos coerentes em cada.
 
+**Extensão (mesmo dia): os códigos resolvidos viajam etiquetados com o
+pedido.** Levantado que o emparelhamento indicador/país vivia apenas no
+*briefing*: a resolução devolvia listas planas, e o agente tinha de
+reconstruir de memória, várias voltas depois, que a poluição pertencia à
+Noruega e ao Brasil e o marítimo só ao Brasil. Cada menção resolvida passa
+a trazer a frase original e o número do pedido a que corresponde, pelo que
+a associação viaja como dados. Confirmado ao vivo com um país partilhado
+entre dois pedidos: duas obtenções, `PM2.5 → [NOR, BRA]` e
+`Proteção costeira → [BRA]`.
+
+Três cuidados: a etiqueta é atribuída por FRASE e não por posição, pelo
+que sobrevive a o agente enviar as menções por outra ordem; `null` é um
+valor válido e frequente, nunca um erro — os membros de uma região são
+resolvidos sem alguma vez terem sido nomeados na pergunta, e tratá-lo como
+erro partiria esse fluxo; e a etiquetagem por frase **não distingue para
+qual pedido uma frase partilhada foi resolvida**, devolvendo o primeiro
+que a contém. A etiqueta afirma "esta frase aparece no pedido N", não
+"esta resolução foi feita para o pedido N". É um auxiliar, não a garantia
+estrutural completa; fechá-la exigiria o número do pedido vir nos
+argumentos da chamada, em vez de ser inferido.
+
+**Nota metodológica.** Duas execuções da mesma pergunta, com o mesmo
+prompt, produziram percursos diferentes — uma com as duas obtenções, outra
+só com a primeira. Com uma execução por configuração é fácil atribuir a
+uma alteração o que é variação do modelo; as conclusões acima que
+dependem de comportamento observado (e não de consequência mecânica, como
+a mudança das opções de clarificação) devem ser lidas com essa reserva.
+
 **Limitações registadas.** A classificação de âmbito é um juízo do
 modelo, não uma verificação; perante dúvida, a instrução é classificar
 como dentro do âmbito, por se preferir uma tentativa desperdiçada a uma
