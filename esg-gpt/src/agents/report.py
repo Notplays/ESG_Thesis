@@ -34,7 +34,7 @@ import logging
 import re
 
 from src.api.db import get_session_factory
-from src.models.contracts import LineageEntry
+from src.models.contracts import LineageEntry, QuestionIntent
 from src.models.db import AuditLog
 from src.models.state import ESGQueryState
 
@@ -223,8 +223,11 @@ def _tool_calls_named(state: ESGQueryState, name: str) -> list[dict]:
     ]
 
 
-def _uncovered_intents(state: ESGQueryState) -> list[str]:
+def uncovered_intent_entries(state: ESGQueryState) -> list[tuple[int, QuestionIntent]]:
     """In-scope requests that named an indicator and never got a value.
+
+    Returns each one paired with its request number, so a caller can
+    name it back to the model the way the briefing numbered it.
 
     Both halves of this check already existed and were never compared:
     the decomposition knows what was asked, and the resolution results
@@ -271,8 +274,13 @@ def _uncovered_intents(state: ESGQueryState) -> list[str]:
         # No candidates at all means resolution never ran for this request
         # — also uncovered, and the more serious case.
         if not candidates or not (candidates & fetched):
-            uncovered.append(intent.text)
+            uncovered.append((index, intent))
     return uncovered
+
+
+def _uncovered_intents(state: ESGQueryState) -> list[str]:
+    """The texts of `uncovered_intent_entries`, for the user-facing note."""
+    return [intent.text for _, intent in uncovered_intent_entries(state)]
 
 
 def _uncovered_note(state: ESGQueryState) -> str | None:

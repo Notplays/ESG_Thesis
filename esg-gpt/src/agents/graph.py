@@ -13,7 +13,9 @@ from langgraph.graph import END, StateGraph
 from src.agents import contextualizer, orchestrator, report, verifier
 from src.models.state import ESGQueryState
 
-RECURSION_LIMIT = 25
+# 12 tool iterations x (agent_step + execute_tool) plus contextualize,
+# an optional coverage_retry pass, verify and report.
+RECURSION_LIMIT = 32
 
 
 def _needs_context_confirmation(state: ESGQueryState) -> str:
@@ -41,6 +43,7 @@ def build_graph(checkpointer):
         .add_node("agent_step", orchestrator.agent_step)
         .add_node("execute_tool", orchestrator.execute_tool)
         .add_node("ask_user_to_clarify", orchestrator.ask_user_to_clarify)
+        .add_node("coverage_retry", orchestrator.coverage_retry)
         .add_node("verify", verifier.run)
         .add_node("report", report.run)
         .set_entry_point("contextualize")
@@ -60,6 +63,7 @@ def build_graph(checkpointer):
             {
                 "execute_tool": "execute_tool",
                 "ask_user_to_clarify": "ask_user_to_clarify",
+                "coverage_retry": "coverage_retry",
                 "verify": "verify",
             },
         )
@@ -69,6 +73,7 @@ def build_graph(checkpointer):
             {"ask_user_to_clarify": "ask_user_to_clarify", "agent_step": "agent_step"},
         )
         .add_edge("ask_user_to_clarify", "agent_step")
+        .add_edge("coverage_retry", "agent_step")
         .add_edge("verify", "report")
         .add_edge("report", END)
         .compile(checkpointer=checkpointer)

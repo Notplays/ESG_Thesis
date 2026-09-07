@@ -60,6 +60,7 @@ def test_build_graph_wires_the_expected_nodes():
         "agent_step",
         "execute_tool",
         "ask_user_to_clarify",
+        "coverage_retry",
         "verify",
         "report",
     }

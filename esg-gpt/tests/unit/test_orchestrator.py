@@ -1134,3 +1134,159 @@ def test_briefing_omits_the_pairing_when_a_request_names_neither():
 
     assert "[" not in briefing.split("—")[0]
     assert "o que consegues fazer?" in briefing
+
+
+# --- coverage retry: a dropped request goes back into the loop ---------
+
+
+def _coverage_state(**overrides):
+    """A turn where the model submitted an answer covering request 1 only."""
+    from src.models.contracts import QuestionIntent, RewrittenQuestion
+
+    state = {
+        "trace_id": "t",
+        "iteration_count": 3,
+        "terminal_reason": None,
+        "final_answer": "Só respondi a metade.",
+        "pending_tool_call": None,
+        "coverage_retry_done": False,
+        "history_call_results": [],
+        "rewritten": RewrittenQuestion(
+            standalone_question="…",
+            used_history=False,
+            confidence=1.0,
+            intents=[
+                QuestionIntent(
+                    text="poluição", in_scope=True, indicator="poluição", countries=["PRT"]
+                ),
+                QuestionIntent(
+                    text="floresta", in_scope=True, indicator="floresta", countries=["BRA"]
+                ),
+            ],
+        ),
+        "tool_call_results": {
+            "r1": {
+                "mentions": [
+                    {
+                        "phrase": "poluição",
+                        "request": 1,
+                        "confident": True,
+                        "candidates": [{"code": "EN.PM25", "name": "x", "method": "exact"}],
+                    }
+                ]
+            },
+            "r2": {
+                "mentions": [
+                    {
+                        "phrase": "floresta",
+                        "request": 2,
+                        "confident": True,
+                        "candidates": [{"code": "AG.FRST", "name": "y", "method": "exact"}],
+                    }
+                ]
+            },
+        },
+        "messages": [
+            {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {
+                        "id": "call_fetch",
+                        "type": "function",
+                        "function": {
+                            "name": "fetch_indicator_data",
+                            "arguments": json.dumps(
+                                {"indicator_code": "EN.PM25", "country_codes": ["PRT"]}
+                            ),
+                        },
+                    }
+                ],
+            },
+            {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {
+                        "id": "call_submit",
+                        "type": "function",
+                        "function": {"name": "submit_final_answer", "arguments": "{}"},
+                    }
+                ],
+            },
+        ],
+    }
+    state.update(overrides)
+    return state
+
+
+def test_a_submitted_answer_missing_a_request_goes_back_into_the_loop():
+    assert orchestrator.route_after_agent_step(_coverage_state()) == "coverage_retry"
+
+
+def test_an_answer_covering_every_request_goes_straight_to_verify():
+    state = _coverage_state()
+    state["messages"] = [
+        *state["messages"][:1],
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": "call_fetch2",
+                    "type": "function",
+                    "function": {
+                        "name": "fetch_indicator_data",
+                        "arguments": json.dumps(
+                            {"indicator_code": "AG.FRST", "country_codes": ["BRA"]}
+                        ),
+                    },
+                }
+            ],
+        },
+        state["messages"][1],
+    ]
+    assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+def test_coverage_retry_happens_at_most_once():
+    assert (
+        orchestrator.route_after_agent_step(_coverage_state(coverage_retry_done=True)) == "verify"
+    )
+
+
+def test_a_turn_that_failed_for_another_reason_is_not_retried_for_coverage():
+    """cost_budget_exceeded and llm_timeout are not fixable by another pass,
+    and their terminal_reason is what report.py renders."""
+    state = _coverage_state(terminal_reason="cost_budget_exceeded", final_answer=None)
+    assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+def test_coverage_retry_is_not_attempted_with_no_iterations_left():
+    state = _coverage_state(iteration_count=orchestrator.MAX_TOOL_ITERATIONS)
+    assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+def test_coverage_retry_rejects_the_submission_as_its_own_tool_result():
+    """The model is told through the channel it already reacts to — the
+    tool result for its own submit_final_answer call — not through a new
+    prompt instruction."""
+    result = orchestrator.coverage_retry(_coverage_state())
+
+    message = result["messages"][-1]
+    assert message["role"] == "tool"
+    assert message["tool_call_id"] == "call_submit"
+    content = json.loads(message["content"])
+    assert content["error"] == "incomplete_coverage"
+    assert [r["request"] for r in content["uncovered_requests"]] == [2]
+    assert content["uncovered_requests"][0]["text"] == "floresta"
+    assert result["coverage_retry_done"] is True
+
+
+def test_coverage_retry_keeps_the_partial_answer_as_a_fallback():
+    """If the retry runs out of iterations the partial answer is still
+    delivered with delivered_incomplete — the retry can only improve the
+    outcome, never replace a real answer with a degraded message."""
+    result = orchestrator.coverage_retry(_coverage_state())
+
+    assert result["final_answer"] == "Só respondi a metade."

@@ -37,6 +37,7 @@ import openai
 from babel import Locale
 from langgraph.types import interrupt
 
+from src.agents import report
 from src.agents.clarification import (
     NONE_OF_THESE_VALUE,
     record_clarification_chosen,
@@ -732,11 +733,99 @@ async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
     }
 
 
+def _should_retry_for_coverage(state: ESGQueryState) -> bool:
+    """Whether a submitted answer is missing a request and is worth one
+    more pass through the loop.
+
+    Only for answers the model actually submitted: a turn that ended on
+    cost_budget_exceeded, llm_timeout or no_tool_call has already failed
+    for a reason another iteration cannot fix, and its `terminal_reason`
+    is what report.py renders."""
+    if state.get("coverage_retry_done"):
+        return False
+    if state.get("terminal_reason") is not None:
+        return False
+    if not state.get("final_answer"):
+        return False
+    if state["iteration_count"] >= MAX_TOOL_ITERATIONS:
+        return False
+    return bool(report.uncovered_intent_entries(state))
+
+
+def coverage_retry(state: ESGQueryState) -> ESGQueryState:
+    """Reject a submit_final_answer that left a decomposed request unserved.
+
+    Measured live on gpt-5-mini: 3 of 8 runs of a two-request question
+    silently answered only one of them, with the decomposition correct in
+    all 8 — the model, not the contextualizer, was dropping the request.
+    Repeating the instruction in the prompt does not fix a failure that is
+    intermittent at the same prompt, so the rejection is deterministic
+    instead (the ADR 73 pattern): the missing requests are computed
+    server-side and handed back as the tool result for the model's own
+    submit_final_answer call, the channel it already reacts to (cf.
+    too_many_surveys, duplicate_call_reused).
+
+    The submitted answer is deliberately LEFT IN STATE. If the retry
+    submits a better one, agent_step overwrites it; if the retry runs out
+    of iterations, the partial answer is still delivered with
+    delivered_incomplete, exactly as before this node existed. The retry
+    can only improve the outcome, never replace a real partial answer with
+    a degraded message."""
+    entries = report.uncovered_intent_entries(state)
+    submit_call_id = None
+    for message in reversed(state["messages"]):
+        if message.get("role") != "assistant":
+            continue
+        for tool_call in message.get("tool_calls") or []:
+            if tool_call["function"]["name"] == "submit_final_answer":
+                submit_call_id = tool_call["id"]
+                break
+        if submit_call_id is not None:
+            break
+
+    logger.warning(
+        "coverage_retry_triggered",
+        extra={
+            "trace_id": state["trace_id"],
+            "uncovered_requests": [index for index, _ in entries],
+        },
+    )
+
+    content = {
+        "error": "incomplete_coverage",
+        "message": (
+            "Your answer was NOT delivered. It leaves out requests the user made. "
+            "Fetch the data for every request listed below, then call "
+            "submit_final_answer again with an answer that covers all of them "
+            "as well as the parts you already had. If one of them genuinely "
+            "cannot be served with the available tools, list it in "
+            "unsupported_parts instead of leaving it unanswered."
+        ),
+        "uncovered_requests": [
+            {
+                "request": index,
+                "text": intent.text,
+                "indicator": intent.indicator,
+                "countries": intent.countries,
+            }
+            for index, intent in entries
+        ],
+    }
+
+    return {
+        **state,
+        "messages": [*state["messages"], llm_agent.tool_result_message(submit_call_id, content)],
+        "coverage_retry_done": True,
+    }
+
+
 def route_after_agent_step(state: ESGQueryState) -> str:
     # submit_final_answer never appears here — agent_step already clears
     # pending_tool_call to None in that case before returning.
     pending = state["pending_tool_call"]
     if pending is None:
+        if _should_retry_for_coverage(state):
+            return "coverage_retry"
         return "verify"
     if pending["name"] == "ask_user_to_clarify":
         return "ask_user_to_clarify"

@@ -5724,3 +5724,62 @@ campos), `src/agents/report.py` (`_out_of_scope_note`,
 que a ADR 42 desenhou e nunca implementou, por outra via — a decomposição
 substitui a orquestração multi-categoria, que assentava num Supervisor
 que já não existe.
+
+## ADR 74 (extensão) — Verificação de cobertura com devolução ao ciclo (implementado)
+**Data:** 2026-09-07
+**Contexto:** a decomposição da ADR 74 diz o que foi pedido e as
+ferramentas de resolução etiquetam cada menção com o número do pedido a
+que pertence. As duas metades existiam e nunca eram comparadas, pelo que
+um pedido podia cair em silêncio.
+
+Medido ao vivo (gpt-5-mini via Azure Foundry), oito execuções da mesma
+pergunta de dois pedidos, em duas variantes de quatro: uma com o mesmo
+país nos dois pedidos ("noruega e brasil poluição **e brasil** marítimo")
+e um controlo com países distintos. Resultado: **3 de 8 respostas
+incompletas** — 2/4 na variante partilhada, 1/4 no controlo, e nesta o
+agente não obteve indicador nenhum. A decomposição produziu dois pedidos
+em 8/8. **A hipótese do país partilhado não se sustenta**: quem falha não
+é o Contextualizador, é o orquestrador a não chegar ao segundo pedido, de
+forma intermitente e com o mesmo prompt.
+
+**Decisão.** Primeiro, `uncovered_intent_entries` compara pedidos com
+`indicator_code` efetivamente obtidos, via as etiquetas de pedido, e o
+estado `delivered_incomplete` passa ao topo da cadeia de precedência —
+apanhou as três falhas ao vivo, sem falsos positivos nas cinco corretas.
+Segundo, e porque detetar não é corrigir, um nó `coverage_retry` devolve
+o ciclo ao orquestrador antes de a resposta sair: o `submit_final_answer`
+é **rejeitado** com um resultado de ferramenta dirigido à sua própria
+`tool_call_id`, nomeando os pedidos em falta pelo número do briefing.
+
+Duas alternativas foram postas de lado. Reforçar a instrução no prompt
+não corrige uma falha que é intermitente **com o mesmo prompt** — a
+mesma razão que motivou as ADR 59, 65, 72 e 73. E limpar `final_answer`
+antes do retry trocaria, quando a segunda passagem esgotasse as
+iterações, uma resposta parcial real por uma mensagem degradada; deixando
+os campos intactos, o retry só pode melhorar o resultado.
+
+**Guardas.** Uma tentativa apenas (`coverage_retry_done`): o que o modelo
+não cobre à segunda não cobre à terceira, e cada passagem custa uma
+iteração. Só para respostas que o modelo submeteu de facto — um turno
+terminado em `cost_budget_exceeded`, `llm_timeout` ou `no_tool_call`
+falhou por razão que outra passagem não resolve. `RECURSION_LIMIT` subiu
+de 25 para 32, porque 12 iterações vezes dois nós já enchiam o limite
+antigo sem margem para a passagem extra.
+
+**Validação, e o que ela não prova.** Seis execuções posteriores da
+pergunta problemática deram 6/6 completas sem disparar o retry — a falha
+não se reproduziu, e há um fator de confusão claro (as corridas
+anteriores encheram a cache, eliminando os timeouts da World Bank que
+consumiam iterações), pelo que **essas seis não validam o mecanismo**. O
+caminho foi então forçado numa execução real: a rejeição é aceite pelo
+provider — o risco de protocolo desta mudança —, o modelo reage e
+resubmete uma resposta que cobre os dois pedidos, com estado `verified`.
+Falta observar o retry a disparar espontaneamente em produção.
+
+**Ficheiros:** `src/agents/report.py` (`uncovered_intent_entries`,
+`_uncovered_note`, `_status_for`), `src/agents/orchestrator.py`
+(`_should_retry_for_coverage`, `coverage_retry`,
+`route_after_agent_step`), `src/agents/graph.py` (nó e
+`RECURSION_LIMIT`), `src/models/state.py` (`coverage_retry_done`).
+Testado em `tests/unit/test_orchestrator.py`, `test_report.py`,
+`test_graph.py`.

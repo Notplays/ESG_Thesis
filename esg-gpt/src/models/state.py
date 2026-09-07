@@ -112,6 +112,12 @@ class ESGQueryState(TypedDict):
     verification: VerificationReport | None
     answer_lineage: list[LineageEntry] | None
 
+    # Set once the orchestrator has already been sent back into the loop
+    # for dropped requests (ADR 74 extension). One retry only: a question
+    # the model cannot cover twice is not going to be covered on a third
+    # pass, and each pass costs a full agent iteration.
+    coverage_retry_done: bool
+
     # operational
     fallback_level: Literal["none", "partial", "no_answer"]
     prompt_versions: dict[str, str]
