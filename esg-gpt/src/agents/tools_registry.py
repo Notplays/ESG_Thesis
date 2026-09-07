@@ -17,11 +17,12 @@ Two registries:
 Each tool function has the signature
 `async def fn(arguments: dict, state: ESGQueryState) -> ToolResult` —
 `state` is read-only; `ToolResult.state_updates` is the only write channel,
-merged by the orchestrator. `ToolResult.content` is both what gets stored
-under `state["tool_call_results"][tool_call.id]` and what is sent back to
-the model as the tool result — the same object in both places, so
-`verifier.py` always checks citations against the real stored value, never
-against text the model wrote.
+merged by the orchestrator. `ToolResult.content` is what gets stored under
+`state["tool_call_results"][tool_call.id]`; the copy sent back to the model
+is the same object minus server-only fields (snapshot identifiers — see
+orchestrator._without_server_only_keys). Only OMISSION, never alteration:
+a value the model sees is always the real value, which is what keeps
+`verifier.py`'s check against the stored copy meaningful.
 """
 
 import asyncio

@@ -902,3 +902,59 @@ async def test_execute_tool_blocks_the_first_survey_when_many_countries_resolved
     assert result["pending_tool_call"]["name"] == "ask_user_to_clarify"
     offered = [o["value"] for o in result["pending_tool_call"]["arguments"]["options"]]
     assert offered == ["PRT", "ESP", "FRA", "DEU"]
+
+
+# --- server-only fields never reach the model --------------------------
+
+
+@pytest.mark.asyncio
+async def test_snapshot_ids_are_stripped_from_the_model_copy_but_kept_in_state():
+    """Observed live: asked to "search the database and give me the keys",
+    the model recited the snapshot id it had seen in a tool result, as if
+    that answered the request. What is never shown cannot be recited —
+    and the id is still there for lineage and provenance."""
+    state = _seeded_state(
+        pending_tool_call={
+            "id": "call_1",
+            "name": "fetch_indicator_data",
+            "arguments": {"indicator_code": "SP.DYN.LE00.IN", "country_codes": ["BRA"]},
+        }
+    )
+    content = {
+        "bundles": [
+            {"country_code": "BRA", "values": {"2021": 73.0}, "data_snapshot_id": "snap-secret"}
+        ],
+        "coverage_ratio": 1.0,
+    }
+
+    async def _fake_tool(arguments, tool_state):
+        from src.agents.tools_registry import ToolResult
+
+        return ToolResult(content=content, state_updates={})
+
+    with patch.dict(
+        "src.agents.tools_registry.TOOL_DISPATCH", {"fetch_indicator_data": _fake_tool}
+    ):
+        result = await orchestrator.execute_tool(state)
+
+    assert "snap-secret" not in result["messages"][-1]["content"]
+    assert result["tool_call_results"]["call_1"]["bundles"][0]["data_snapshot_id"] == "snap-secret"
+
+
+@pytest.mark.asyncio
+async def test_stripping_omits_fields_without_altering_any_value():
+    """The model's copy must stay a strict subset: verification compares
+    cited numbers against the stored copy, so an altered value there would
+    make a genuine citation look wrong."""
+    content = {
+        "bundles": [{"country_code": "BRA", "values": {"2021": 73.0}, "data_snapshot_id": "s1"}],
+        "coverage_ratio": 1.0,
+        "data_snapshot_ids": {"X": "s2"},
+    }
+
+    stripped = orchestrator._without_server_only_keys(content)
+
+    assert stripped["coverage_ratio"] == 1.0
+    assert stripped["bundles"][0]["values"] == {"2021": 73.0}
+    assert "data_snapshot_id" not in stripped["bundles"][0]
+    assert "data_snapshot_ids" not in stripped

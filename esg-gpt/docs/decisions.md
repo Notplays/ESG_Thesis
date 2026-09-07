@@ -5477,3 +5477,38 @@ derivado). Confirmado ao vivo que o identificador chega ao `audit_log`.
 
 **Secções da proposta afetadas:** nenhuma — torna verdadeiro um
 invariante que a proposta já afirmava e a implementação não cumpria.
+
+## ADR 72 — Identificadores de snapshot deixam de ser visíveis ao modelo (implementado)
+**Data:** 2026-09-04
+**Contexto:** achado ao testar ao vivo o comportamento perante pedidos de
+múltiplas intenções (ver extensão da ADR 42). Perante "diz-me a esperança
+de vida no Brasil em 2021 e faz-me uma pesquisa à base de dados e
+devolve-me as chaves", o modelo respondeu à primeira parte corretamente e,
+para a segunda — que nenhuma ferramenta cobre —, recitou o
+`data_snapshot_id` que tinha visto num resultado de ferramenta, apresentado
+como se respondesse ao pedido.
+
+**Decisão:** os identificadores de snapshot (`data_snapshot_id` e
+`data_snapshot_ids`) deixam de constar da cópia do resultado enviada ao
+modelo. Continuam em `tool_call_results`, do lado do servidor, que é de
+onde os únicos consumidores legítimos os leem: o `report.py` para
+construir o lineage (ADR 71) e o `_known_facts` para explicar
+proveniência. O modelo nunca precisou de um: cita um `tool_call_id`, não
+um snapshot. O que nunca é mostrado não pode ser recitado.
+
+**Restrição que a solução respeita:** apenas OMISSÃO, nunca alteração. A
+cópia do modelo é um subconjunto estrito da guardada, pelo que qualquer
+valor que ele veja é o valor real — condição necessária para a comparação
+do `verifier.py` contra a cópia guardada continuar a fazer sentido. Um
+teste fixa isto explicitamente.
+
+**Benefício secundário:** cada identificador são ~36 caracteres, reenviados
+a cada iteração do ciclo junto com todo o histórico de mensagens.
+
+**Ficheiros:** `src/agents/orchestrator.py`
+(`_without_server_only_keys`, aplicado nos dois pontos onde se constrói a
+mensagem de resultado), `src/agents/tools_registry.py` (docstring do
+módulo, que afirmava serem "o mesmo objeto nos dois sítios"). Testado em
+`tests/unit/test_orchestrator.py`.
+
+**Secções da proposta afetadas:** nenhuma.

@@ -408,6 +408,35 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
     return state_out
 
 
+_SERVER_ONLY_KEYS = ("data_snapshot_id", "data_snapshot_ids")
+
+
+def _without_server_only_keys(content: dict) -> dict:
+    """The copy of a tool result that goes to the MODEL, minus the fields
+    only the server has any use for.
+
+    Snapshot identifiers exist for lineage (report.py) and for explaining
+    provenance later (_known_facts) — both read them from
+    tool_call_results, server-side. The model never needs one: it cites a
+    tool_call_id, not a snapshot. Observed live before this was stripped:
+    asked to "search the database and give me the keys", the model had no
+    tool for it and instead recited the snapshot id it had seen in a tool
+    result, presenting internal identifiers as if they answered the
+    request. What is never shown cannot be recited.
+
+    Only OMISSION is allowed here, never alteration: the model's copy is
+    a strict subset of the stored one, so a value it sees is always the
+    real value — which is what keeps verification against
+    tool_call_results meaningful."""
+    stripped = {k: v for k, v in content.items() if k not in _SERVER_ONLY_KEYS}
+    bundles = stripped.get("bundles")
+    if bundles:
+        stripped["bundles"] = [
+            {k: v for k, v in bundle.items() if k not in _SERVER_ONLY_KEYS} for bundle in bundles
+        ]
+    return stripped
+
+
 def _tool_call_signature(name: str, arguments: dict) -> str:
     return f"{name}:{json.dumps(arguments, sort_keys=True)}"
 
@@ -489,7 +518,10 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
             updates = result.state_updates
         signatures = {**signatures, signature: pending["id"]}
 
-    messages = [*state["messages"], llm_agent.tool_result_message(pending["id"], content)]
+    messages = [
+        *state["messages"],
+        llm_agent.tool_result_message(pending["id"], _without_server_only_keys(content)),
+    ]
     pending_tool_call = None
     token_usage = state["token_usage"]
 
@@ -584,7 +616,10 @@ async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
         else:
             content = {"chosen_value": resumed_value}
 
-    messages = [*state["messages"], llm_agent.tool_result_message(pending["id"], content)]
+    messages = [
+        *state["messages"],
+        llm_agent.tool_result_message(pending["id"], _without_server_only_keys(content)),
+    ]
     return {
         **state,
         "messages": messages,
