@@ -53,6 +53,15 @@ from src.tools.checkpointer import get_checkpointer
 RETENTION_DAYS = 7
 AUDIT_RETENTION_DAYS = 180
 
+# question_trace guarda a pergunta do utilizador e a estrutura derivada
+# dela, não telemetria operacional — daí um prazo mais curto que o
+# audit_log, pelo mesmo argumento de minimização de dados que fixou os 7
+# dias do estado das conversas. Continua muito acima dos 7 dias porque é
+# precisamente o que dá sentido às linhas do audit_log que lhe
+# sobrevivem: sem ele, uma linha diz que a resposta ficou incompleta e
+# nada diz ao quê.
+QUESTION_TRACE_RETENTION_DAYS = 90
+
 _STALE_THREADS = text("""
     select thread_id
     from checkpoints
@@ -69,12 +78,22 @@ async def _find_stale_thread_ids(days: int) -> list[str]:
 
 
 _PRUNE_AUDIT = text("delete from audit_log where created_at < now() - make_interval(days => :days)")
+_PRUNE_QUESTION_TRACE = text(
+    "delete from question_trace where created_at < now() - make_interval(days => :days)"
+)
 
 
 async def _prune_audit_log(days: int) -> int:
     session_factory = get_session_factory()
     async with session_factory() as session, session.begin():
         result = await session.execute(_PRUNE_AUDIT, {"days": days})
+    return result.rowcount or 0
+
+
+async def _prune_question_trace(days: int) -> int:
+    session_factory = get_session_factory()
+    async with session_factory() as session, session.begin():
+        result = await session.execute(_PRUNE_QUESTION_TRACE, {"days": days})
     return result.rowcount or 0
 
 
@@ -111,6 +130,18 @@ async def _run_audit_retention(logger: logging.Logger) -> None:
         )
     else:
         logger.info("audit_log_prune_none", extra={"retention_days": AUDIT_RETENTION_DAYS})
+
+    deleted = await _prune_question_trace(QUESTION_TRACE_RETENTION_DAYS)
+    if deleted:
+        logger.warning(
+            "question_trace_pruned",
+            extra={"count": deleted, "retention_days": QUESTION_TRACE_RETENTION_DAYS},
+        )
+    else:
+        logger.info(
+            "question_trace_prune_none",
+            extra={"retention_days": QUESTION_TRACE_RETENTION_DAYS},
+        )
 
 
 if __name__ == "__main__":

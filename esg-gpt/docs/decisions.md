@@ -5984,3 +5984,59 @@ dizia sempre `none`.
 `scripts/seed_prompts.py`. Testado em `tests/unit/test_report.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 70 (extensão) — `question_trace`: a pergunta e a estrutura, separadas da telemetria (implementado)
+**Data:** 2026-09-07
+**Contexto:** os prazos de retenção fixados pela ADR 70 criaram uma
+assimetria que só se viu ao verificar a ADR 49. O estado do LangGraph é
+apagado aos 7 dias; o `audit_log` dura 180. Mas quase tudo o que dá
+sentido a uma linha do `audit_log` vivia só no estado: o
+`report_completed` guardava `status`, `fallback_level`, `prompt_versions`,
+`token_usage` e o lineage — e mais nada. Uma semana depois, uma linha
+dizia que a resposta ficara `delivered_incomplete` e nada dizia ao quê.
+
+Não é hipotético: todas as medições desta sessão — "3 respostas
+incompletas em 8", a sobre-declaração do `unsupported_parts` — vieram de
+scripts ad hoc, e nenhuma seria recuperável do `audit_log`. Para os
+resultados H1–H4 isso não serve: têm de vir de armazenamento durável.
+
+**Decisão: uma segunda tabela, não mais colunas no `audit_log`.** O
+`audit_log` é telemetria operacional (taxonomia de falhas, versões de
+prompt, custos) e mantém os 180 dias. `question_trace` guarda conteúdo do
+utilizador — a mensagem original, a reescrita do Contextualizador — e a
+estrutura derivada dela: as intenções da ADR 74 com o seu `in_scope`,
+pedidos por cobrir, menções recusadas (ADR 44-bis), `unsupported_parts`,
+`out_of_scope`, se o retry de cobertura disparou, o `VerificationReport`
+inteiro, `status`, `fallback_level`, `terminal_reason` e
+`iteration_count`. Prazo de **90 dias**, mais curto por ser conteúdo do
+utilizador — o mesmo argumento de minimização que fixou os 7 dias do
+estado — e muito acima dos 7 porque é precisamente o que dá sentido às
+linhas de auditoria que lhe sobrevivem.
+
+**Sem identificador novo.** O `trace_id` já é definido uma vez por pedido
+HTTP, ou seja, um por pergunta, e já está indexado nas duas tabelas: é a
+chave da junção. Inventar um segundo id seria duplicar o que existe.
+
+**Nunca falha um turno.** A escrita está dentro de um `try/except`: a
+resposta do utilizador não depende desta linha existir.
+
+**Validado ao vivo.** "taxa de desemprego em 2025 na noruega e sudão do
+sul e diz-me o preço do bitcoin" — escolhida por exercitar quase todas as
+colunas — grava as duas intenções com o âmbito correto, o pedido fora de
+âmbito, o relatório de verificação completo, `status=verified` e
+`fallback_level=partial` (o Sudão do Sul não tem 2025). A junção com o
+`audit_log` pelo `trace_id` devolve os sete eventos do turno já
+contextualizados pela pergunta.
+
+**Migração:** `bc39ec6d4d3d`. Como em todas as anteriores, as quatro
+tabelas do checkpointer que o autogenerate propõe apagar foram retiradas
+à mão — pertencem ao `AsyncPostgresSaver`, não ao Alembic.
+
+**Ficheiros:** `src/models/db.py` (`QuestionTrace`),
+`src/agents/report.py` (`_record_question_trace`, nos dois caminhos),
+`scripts/cleanup_stale_threads.py` (`QUESTION_TRACE_RETENTION_DAYS`),
+`migrations/versions/bc39ec6d4d3d_add_question_trace_table.py`.
+
+**Secções da proposta afetadas:** reforça §5.11 (observabilidade) — o
+Grafana sobre o datasource Postgres passa a ter com que responder às
+perguntas de domínio da Fase 7.

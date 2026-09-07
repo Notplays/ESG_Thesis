@@ -7,7 +7,17 @@ different object, not to be confused with these.
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, func
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -51,6 +61,57 @@ class AuditLog(Base):
     prompt_versions: Mapped[dict | None] = mapped_column(JSONB)
     token_usage: Mapped[dict | None] = mapped_column(JSONB)
     details: Mapped[dict | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+
+
+class QuestionTrace(Base):
+    """One row per question — the text and the structure behind it.
+
+    Split from audit_log deliberately. audit_log is operational telemetry
+    (failure taxonomy, prompt versions, token usage) and stays at 180
+    days; this holds USER CONTENT and the decomposition derived from it,
+    so it gets a shorter life (90 days) under the same data-minimization
+    argument that justified the 7-day retention of conversation state.
+
+    Why it has to exist at all: everything here otherwise lives only in
+    the LangGraph checkpoint, which retention deletes after 7 days —
+    while the audit row that references it survives for 180. A week
+    later, a `delivered_incomplete` row said an answer was incomplete and
+    nothing said what had been asked. Fase 7's results cannot come from
+    storage that outlives its own meaning.
+
+    Joined to audit_log on trace_id, which is already one per HTTP
+    request — that is, one per question. No second identifier is
+    introduced."""
+
+    __tablename__ = "question_trace"
+
+    trace_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    thread_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    user_id: Mapped[str | None] = mapped_column(ForeignKey("users.user_id"), index=True)
+    locale: Mapped[str | None] = mapped_column(String(16))
+
+    raw_message: Mapped[str | None] = mapped_column(Text)
+    standalone_question: Mapped[str | None] = mapped_column(Text)
+    used_history: Mapped[bool | None] = mapped_column(Boolean)
+
+    # The ADR 74 decomposition, verbatim: one entry per request, each with
+    # its in_scope flag, indicator phrase and countries.
+    intents: Mapped[list | None] = mapped_column(JSONB)
+    uncovered_requests: Mapped[list | None] = mapped_column(JSONB)
+    unmatched_mentions: Mapped[list | None] = mapped_column(JSONB)
+    unsupported_parts: Mapped[list | None] = mapped_column(JSONB)
+    out_of_scope: Mapped[list | None] = mapped_column(JSONB)
+    coverage_retry_done: Mapped[bool | None] = mapped_column(Boolean)
+
+    verification: Mapped[dict | None] = mapped_column(JSONB)
+    status: Mapped[str | None] = mapped_column(String(48), index=True)
+    fallback_level: Mapped[str | None] = mapped_column(String(16), index=True)
+    terminal_reason: Mapped[str | None] = mapped_column(String(48))
+    iteration_count: Mapped[int | None] = mapped_column(Integer)
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
     )

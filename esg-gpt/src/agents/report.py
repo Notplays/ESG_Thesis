@@ -35,7 +35,7 @@ import re
 
 from src.api.db import get_session_factory
 from src.models.contracts import LineageEntry, QuestionIntent
-from src.models.db import AuditLog
+from src.models.db import AuditLog, QuestionTrace
 from src.models.state import ESGQueryState
 
 logger = logging.getLogger(__name__)
@@ -72,6 +72,50 @@ async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> 
     async with session_factory() as session, session.begin():
         session.add(AuditLog(trace_id=trace_id, event_type=event_type, details=details))
     logger.info(event_type, extra={"trace_id": trace_id})
+
+
+async def _record_question_trace(state: ESGQueryState, **outcome) -> None:
+    """One row per question: what was asked, and the structure derived
+    from it (ADR 70 extension).
+
+    Everything written here otherwise lives only in the LangGraph
+    checkpoint, which retention deletes after 7 days — while the
+    audit_log row that references the same trace_id survives for 180. A
+    week later a `delivered_incomplete` row said an answer was
+    incomplete and nothing recorded what had been asked. Kept apart from
+    audit_log because this holds user content, and so gets a shorter
+    life (90 days) under the same data-minimization argument that set the
+    7-day limit on conversation state.
+
+    Never lets a logging failure fail a turn that already produced an
+    answer: the user's answer does not depend on this row existing."""
+    rewritten = state.get("rewritten")
+    intents = getattr(rewritten, "intents", None) or []
+    verification = state.get("verification")
+    try:
+        session_factory = get_session_factory()
+        async with session_factory() as session, session.begin():
+            session.add(
+                QuestionTrace(
+                    trace_id=state["trace_id"],
+                    thread_id=state.get("thread_id"),
+                    locale=state.get("locale"),
+                    raw_message=state.get("raw_message"),
+                    standalone_question=getattr(rewritten, "standalone_question", None),
+                    used_history=getattr(rewritten, "used_history", None),
+                    intents=[intent.model_dump() for intent in intents],
+                    unmatched_mentions=state.get("unmatched_mentions") or [],
+                    unsupported_parts=state.get("unsupported_parts") or [],
+                    out_of_scope=state.get("out_of_scope") or [],
+                    coverage_retry_done=bool(state.get("coverage_retry_done")),
+                    verification=verification.model_dump() if verification else None,
+                    terminal_reason=state.get("terminal_reason"),
+                    iteration_count=state.get("iteration_count"),
+                    **outcome,
+                )
+            )
+    except Exception:  # noqa: BLE001 - observability must never break an answer
+        logger.exception("question_trace_write_failed", extra={"trace_id": state["trace_id"]})
 
 
 def _tool_name_for(state: ESGQueryState, tool_call_id: str) -> str | None:
@@ -484,6 +528,12 @@ async def run(state: ESGQueryState) -> ESGQueryState:
                 "terminal_reason": state.get("terminal_reason"),
             },
         )
+        await _record_question_trace(
+            state,
+            status="degraded",
+            fallback_level=state["fallback_level"],
+            uncovered_requests=[],
+        )
         return {
             **state,
             "final_answer": _degraded_message(state),
@@ -523,6 +573,13 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             "token_usage": state["token_usage"],
             "lineage": [entry.model_dump() for entry in lineage],
         },
+    )
+
+    await _record_question_trace(
+        state,
+        status=status,
+        fallback_level=fallback_level,
+        uncovered_requests=[{"request": index, "text": intent.text} for index, intent in uncovered],
     )
 
     return {

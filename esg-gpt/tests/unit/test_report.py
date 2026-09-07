@@ -60,6 +60,14 @@ def _base_state(**overrides) -> dict:
     return state
 
 
+def _audit_rows(session):
+    """report.run now writes a QuestionTrace alongside the AuditLog rows
+    (ADR 70 extension) — these assertions are about the audit events."""
+    from src.models.db import AuditLog
+
+    return [c[0][0] for c in session.add.call_args_list if isinstance(c[0][0], AuditLog)]
+
+
 @pytest.mark.asyncio
 async def test_degraded_final_answer_gets_honest_fallback_text():
     session = MagicMock()
@@ -71,7 +79,7 @@ async def test_degraded_final_answer_gets_honest_fallback_text():
     assert result["final_answer"] == report._DEGRADED_FALLBACK_ANSWER
     assert result["answer_lineage"] == []
     assert result["status"] == "degraded"
-    assert session.add.call_args[0][0].event_type == "report_degraded"
+    assert _audit_rows(session)[0].event_type == "report_degraded"
 
 
 @pytest.mark.asyncio
@@ -108,7 +116,7 @@ async def test_degraded_final_answer_uses_catalog_message_per_terminal_reason(te
 
     assert result["final_answer"] == report._TERMINAL_REASON_MESSAGES[terminal_reason]
     assert result["final_answer"] != report._DEGRADED_FALLBACK_ANSWER
-    logged = session.add.call_args[0][0]
+    logged = _audit_rows(session)[0]
     assert logged.details["terminal_reason"] == terminal_reason
 
 
