@@ -560,11 +560,19 @@ async def fetch_region_membership(arguments: dict, state: ESGQueryState) -> Tool
         )
     excluded = set(arguments.get("exclude_country_codes", []))
     member_codes = regions.get_region_members(region_code, exclude=excluded)
-    names = resolution.country_names(member_codes)
+    # Localized, like every other country label the user can end up seeing
+    # (ADR 78). This used to hand back English names unconditionally —
+    # resolution.country_names does not even accept a locale — so the
+    # Portuguese names in an answer about the EU were the model
+    # translating from memory rather than the system supplying a fact.
+    # Display-only: the ISO3 codes that drive the fetches are untouched.
+    locale = state.get("locale")
     return ToolResult(
         content={
             "region_code": region_code,
-            "members": {code: names.get(code, code) for code in member_codes},
+            "members": {
+                code: resolution.localized_country_name(code, locale) for code in member_codes
+            },
             "count": len(member_codes),
         },
         state_updates={},

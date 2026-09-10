@@ -26,6 +26,7 @@ from src.models.contracts import (
     RewrittenQuestion,
 )
 from src.models.db import IndicatorCatalog
+from src.tools import regions
 from src.tools.prompts import LoadedPrompt
 from src.tools.resolution import ScoredMatch
 
@@ -1150,3 +1151,32 @@ async def test_a_fetch_result_carries_the_catalog_name_that_holds_the_unit():
 
     assert result.content["indicator_name"] == names["EN.ATM.PM25.MC.M3"]
     assert result.content["indicator_code"] == "EN.ATM.PM25.MC.M3"
+
+
+# --- ADR 78: region members carry localized names ------------------------
+
+
+@pytest.mark.asyncio
+async def test_region_members_are_named_in_the_user_locale():
+    """These names are injected into the model's context as data. Handing
+    back English forced the model to translate them from memory — the same
+    class of problem as units before ADR 76."""
+    state = _base_state()
+    state["locale"] = "pt"
+
+    result = await tools_registry.fetch_region_membership({"region_code": "EU"}, state)
+
+    assert result.content["members"]["DEU"] == "Alemanha"
+    assert result.content["members"]["CZE"] == "Tchéquia"  # grafia do CLDR
+    # the codes that drive the fetches are untouched
+    assert set(result.content["members"]) == set(regions.get_region_members("EU"))
+
+
+@pytest.mark.asyncio
+async def test_region_members_fall_back_to_english_without_a_locale():
+    state = _base_state()
+    state["locale"] = None
+
+    result = await tools_registry.fetch_region_membership({"region_code": "EU"}, state)
+
+    assert result.content["members"]["DEU"] == "Germany"

@@ -6246,3 +6246,40 @@ evidência.
 `tests/unit/test_orchestrator.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 78 — Nomes de países dos grupos passam a ser localizados (implementado)
+**Data:** 2026-09-07
+**Contexto:** `fetch_region_membership` devolvia os membros de um grupo
+com `resolution.country_names`, cuja docstring diz "English name by ISO3
+code" e que nem sequer aceita `locale`. Perguntar "que países estão na
+União Europeia?" injetava no contexto do modelo 27 nomes em inglês; a
+resposta saía em português porque o MODELO os traduzia de memória, não
+porque o sistema lhos tivesse dado traduzidos.
+
+É a mesma classe de problema da ADR 76 (unidades): um facto que o sistema
+tem e não entrega, deixado à produção do modelo. Inofensivo em "Spain",
+arriscado em "Czechia" ou "Cote d'Ivoire".
+
+**Decisão: usar `localized_country_name`**, a função que as clarificações
+de país já usam, com o `locale` que a ferramenta já tem no `state`. Cai
+para inglês quando o locale é nulo, desconhecido, ou o CLDR não tem
+tradução — nunca levanta exceção por uma etiqueta. Display-only: os
+códigos ISO3 que alimentam os fetches não mudam.
+
+**Não localizar os NOMES DOS GRUPOS, e porquê.** Medido: o CLDR cobre 2
+dos 14 (`EU`, `ASIA`); `ASEAN`, `G7`, as quatro faixas de rendimento e os
+seis agregados do Banco Mundial não têm equivalente. Aplicá-lo daria 2
+traduzidos e 12 em inglês — a mistura que a ADR 77 acabou de decidir ser
+pior do que a coerência. E, ao contrário dos membros, estes nomes não
+chegam ao utilizador como dados: `list_regions` entrega-os ao MODELO para
+escolher o código, e `fetch_region_membership` devolve só o
+`region_code`. O que o utilizador lê é prosa do modelo. A alternativa
+real seriam 14 x 47 = 658 traduções à mão no catálogo i18n, a manter
+sempre que `regions.json` mudasse — desproporcionado para algo que não é
+visível ao utilizador.
+
+**Ficheiros:** `src/agents/tools_registry.py`
+(`fetch_region_membership`). Testado em
+`tests/unit/test_tools_registry.py`.
+
+**Secções da proposta afetadas:** nenhuma.
