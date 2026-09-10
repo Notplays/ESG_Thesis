@@ -6283,3 +6283,57 @@ visível ao utilizador.
 `tests/unit/test_tools_registry.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 79 — Países normalizados para inglês no Contextualizador (implementado)
+**Data:** 2026-09-10
+**Contexto:** a resolução de países compara a menção, por correspondência
+difusa, contra as variantes de cada país — inglês, português, aliases e
+os nomes nas 47 línguas do CLDR. A multiplicidade é o que permite
+resolver numa língua qualquer sem LLM, mas faz variantes de línguas
+diferentes competirem entre si, e a herança do CLDR é assimétrica: a ADR
+61 documenta que a República do Congo herdou do espanhol uma variante
+"Congo" que a RDC não tem, favorecendo-a por coincidência ortográfica, o
+que teve de ser compensado com uma margem mais larga.
+
+**A alternativa — normalizar a menção para inglês — foi medida antes de
+ser decidida, em três passos.**
+
+Primeiro, a linha de base: **0 em 10**. O modelo nunca traduz
+espontaneamente, em pt/es/fr/it. Não é acaso — a ADR 74 instrui-o
+explicitamente a passar as frases às ferramentas COMO ESTÃO.
+
+Segundo, o risco de o fazer no sítio errado. Se a instrução fosse dada ao
+orquestrador (que escreve as `mentions`), partiria a etiquetagem de
+pedidos: `_intent_index_for` casa a frase da menção com os países da
+intenção por igualdade normalizada, e o Contextualizador escreve-os na
+língua original — `"Germany"` deixaria de casar com `"Alemanha"` e o
+`request` viria `None`, partindo em silêncio a verificação de cobertura
+(ADR 74 ext.), o retry e o registo na `question_trace`.
+
+**Decisão: normalizar na ORIGEM, no Contextualizador**
+(`contextualizer_rewrite` 2.2.0). Sendo ele a escrever o país já em
+inglês na intenção, a frase que chega às ferramentas e a intenção são a
+MESMA string — a etiquetagem sobrevive por construção, não por
+coincidência. Só os países são traduzidos; a frase do INDICADOR fica na
+língua original, porque é sobre ela que a cascata semântica opera. E a
+instrução manda copiar a frase inalterada em caso de dúvida: um nome de
+país errado é muito pior do que um por traduzir.
+
+**Medido depois da alteração:** 10/11 em inglês (o 11.º é "Czech
+Republic", inglês igualmente, apenas não a grafia do catálogo), e **13/13
+etiquetas de pedido preservadas**. Todos os nomes produzidos resolvem
+para o país CERTO; três ficam não-confiantes e vão a clarificação — as
+duas Coreias, as duas Congos e "Czech Republic" vs "Kyrgyz Republic" —
+que é o comportamento correto em todos.
+
+**O que NÃO foi feito:** remover as variantes CLDR do fuzzy. É o que
+daria o ganho de colisão por inteiro, mas mede-se mal: sem elas, uma
+menção que chegue por traduzir não falha, resolve para OUTRO país com
+confiança — medido, "Sudão do Sul" dá Sudan (0.75, margem 0.23) e "Guiné
+Equatorial" dá Guinea (0.91, margem 0.14). As variantes ficam como rede
+de segurança para o caso em que a normalização não acontece.
+
+**Ficheiros:** `src/agents/prompts/contextualizer_rewrite_v2.2.0.md`,
+`scripts/seed_prompts.py`.
+
+**Secções da proposta afetadas:** nenhuma.

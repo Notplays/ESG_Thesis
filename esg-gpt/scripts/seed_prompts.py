@@ -32,6 +32,7 @@ PROMPT_REGISTRY = [
     # 2.1.0 pairs each intent with its indicator/countries, so two indicators
     # cannot be merged into one request (ADR 74 extension).
     ("contextualizer_rewrite", "2.1.0", "contextualizer_rewrite_v2.1.0.md"),
+    ("contextualizer_rewrite", "2.2.0", "contextualizer_rewrite_v2.2.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),
