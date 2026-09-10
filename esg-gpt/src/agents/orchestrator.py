@@ -187,7 +187,7 @@ TRANSLATE_INDICATOR_OPTIONS_PROMPT_NAME = "translate_indicator_options"
 
 async def _translate_indicator_options(
     candidates: list[dict], locale: str, trace_id: str
-) -> tuple[list[dict], int]:
+) -> tuple[list[dict], int, bool]:
     """Translates indicator name/description for DISPLAY only — never
     touches resolution/matching, which stays in English (tool_call_results
     keeps the original candidates; verifier.py/lineage always check
@@ -210,7 +210,7 @@ async def _translate_indicator_options(
     except TimeoutError as exc:
         logger.error("translate_indicator_options_llm_timeout", extra={"trace_id": trace_id})
         await _record_audit_event(trace_id, "llm_timeout", {"error": str(exc)})
-        return candidates, 0
+        return candidates, 0, False
 
     translated_by_code = {t.code: t for t in completion.parsed.candidates}
     translated = [
@@ -227,7 +227,7 @@ async def _translate_indicator_options(
         }
         for c in candidates
     ]
-    return translated, completion.token_usage["total_tokens"]
+    return translated, completion.token_usage["total_tokens"], True
 
 
 async def _forced_clarification_call(
@@ -243,6 +243,7 @@ async def _forced_clarification_call(
     are offered or whether to clarify at all, both decided before this
     function runs. Returns the token cost of any translation performed
     (0 when skipped)."""
+    labels_locale = locale
     if tool_name == "resolve_countries_in_question":
         options = [
             {"value": c["code"], "label": resolution.localized_country_name(c["code"], locale)}
@@ -252,20 +253,32 @@ async def _forced_clarification_call(
     else:
         candidates = mention["candidates"]
         tokens_used = 0
+        translated = True
         if locale and locale != "en":
-            candidates, tokens_used = await _translate_indicator_options(
+            candidates, tokens_used, translated = await _translate_indicator_options(
                 candidates, locale, trace_id
             )
         options = [
             {"value": c["code"], "label": c["name"], "description": c.get("description")}
             for c in candidates
         ]
+        if not translated:
+            # Translation fell back to the English candidate names, so the
+            # escape-hatch option goes to English too: a menu half in one
+            # language and half in another is harder to act on than a menu
+            # consistently in the fallback language (ADR 77). The option
+            # itself is never at risk — it comes from the static catalog,
+            # not from the call that just failed.
+            labels_locale = "en"
     call = ToolCallRequest(
         id=f"{original_call_id}-forced-clarify",
         name="ask_user_to_clarify",
         arguments={
             "clarification_type": _CLARIFICATION_TYPE_BY_TOOL[tool_name],
             "options": options,
+            # The language the option labels above are actually IN, which
+            # is not always the user's locale — see the fallback note.
+            "labels_locale": labels_locale,
         },
     )
     return call, tokens_used

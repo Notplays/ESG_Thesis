@@ -14,8 +14,9 @@ import httpx
 import openai
 import pytest
 
-from src.agents import clarification, orchestrator
+from src.agents import clarification, orchestrator, tools_registry
 from src.agents.clarification import NONE_OF_THESE_VALUE
+from src.i18n import catalog
 from src.models.contracts import (
     RewrittenQuestion,
     TranslatedIndicatorCandidate,
@@ -346,6 +347,9 @@ async def test_execute_tool_forces_clarify_on_unconfident_indicator_mention():
                     "description": "Share of the population below the national poverty line.",
                 }
             ],
+            # The language the labels are actually in (ADR 77) — here the
+            # state locale, since no translation was attempted.
+            "labels_locale": None,
         },
     }
     # message history must stay API-valid: a synthetic assistant tool_calls
@@ -1364,3 +1368,51 @@ def test_an_unmatched_request_is_not_retried_for_coverage():
     state["unmatched_mentions"] = [{"phrase": "floresta", "request": 2}]
 
     assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+# --- ADR 77: a failed translation keeps the whole menu in one language --
+
+
+@pytest.mark.asyncio
+async def test_a_failed_translation_puts_the_escape_option_in_english_too():
+    """The candidate names fall back to English on a translation failure;
+    the decline option follows them, instead of leaving a menu half in one
+    language and half in another."""
+    mention = {
+        "candidates": [{"code": "SI.POV.NAHC", "name": "Poverty headcount", "description": None}]
+    }
+
+    with patch.object(
+        orchestrator,
+        "_translate_indicator_options",
+        AsyncMock(return_value=(mention["candidates"], 0, False)),
+    ):
+        call, _ = await orchestrator._forced_clarification_call(
+            "resolve_indicators_in_question", "call_1", mention, "pt", "t"
+        )
+
+    assert call.arguments["labels_locale"] == "en"
+
+    request = tools_registry.build_clarification_request(call.arguments, "t", locale="pt")
+    assert request.options[-1].label == catalog.get("none_of_these", "en")
+
+
+@pytest.mark.asyncio
+async def test_a_successful_translation_keeps_the_escape_option_in_the_user_locale():
+    mention = {
+        "candidates": [{"code": "SI.POV.NAHC", "name": "Taxa de pobreza", "description": None}]
+    }
+
+    with patch.object(
+        orchestrator,
+        "_translate_indicator_options",
+        AsyncMock(return_value=(mention["candidates"], 12, True)),
+    ):
+        call, _ = await orchestrator._forced_clarification_call(
+            "resolve_indicators_in_question", "call_1", mention, "pt", "t"
+        )
+
+    assert call.arguments["labels_locale"] == "pt"
+
+    request = tools_registry.build_clarification_request(call.arguments, "t", locale="pt")
+    assert request.options[-1].label == catalog.get("none_of_these", "pt")

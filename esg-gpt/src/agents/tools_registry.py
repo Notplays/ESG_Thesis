@@ -961,6 +961,11 @@ async def explain_previous_answer(arguments: dict, state: ESGQueryState) -> Tool
 def build_clarification_request(
     arguments: dict, trace_id: str, *, locale: str | None = None
 ) -> ClarificationRequest:
+    # The decline option follows the language the LABELS are in, not the
+    # user's locale, when the two differ (ADR 77): indicator translation
+    # can fall back to English, and a menu half in one language and half
+    # in another is harder to act on than one consistently in English.
+    locale = arguments.get("labels_locale", locale)
     options = with_decline_option(
         [
             ClarificationOption(

@@ -6203,3 +6203,46 @@ no catálogo.
 Testado em `tests/unit/test_tools_registry.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 77 — Uma clarificação fala uma língua só, mesmo quando a tradução falha (implementado)
+**Data:** 2026-09-07
+**Contexto:** a tradução dos nomes de indicadores para a língua do
+utilizador (ADR 59) é a única chamada a LLM dentro de um caminho de outro
+modo determinista, e falha para inglês por desenho — uma clarificação
+nunca pode deixar de aparecer porque a tradução falhou. Mas a opção de
+escape ("nenhuma destas opções") vem do catálogo estático (ADR 57), que
+não falha nunca. O resultado, na falha, era um menu com os nomes em
+inglês e a opção de escape em português.
+
+Verificado que o problema NÃO existe no caminho normal: o catálogo cobre
+47 línguas, as três chaves têm cobertura idêntica, e a deteção só pontua
+línguas que o catálogo sabe render — logo, com tradução bem-sucedida, o
+menu inteiro sai coerente. A mistura era exclusiva do caminho de falha.
+
+**Decisão: na falha, o menu inteiro vai em inglês.** O
+`_forced_clarification_call` passa a declarar em `labels_locale` a língua
+em que as etiquetas realmente estão — que não é sempre a do utilizador —
+e o `build_clarification_request` alinha a opção de escape por ela.
+
+**Alternativa rejeitada: traduzir também a mensagem do sistema pelo LLM**,
+já que a chamada existe. Inverte-se no caso de falha, que é o único que
+importa aqui: hoje, quando a tradução falha, o utilizador fica com nomes
+em inglês mas continua a ter uma saída legível, porque ela não depende de
+nada que possa falhar. Passando pelo LLM, a mesma falha deixaria o menu em
+inglês E sem forma clara de dizer "nenhuma serve" — precisamente a opção
+que existe para o salvar de um menu mau. Seria trocar uma inconsistência
+cosmética por uma falha funcional. Acresce que o catálogo custa zero
+tokens, é revisível por humanos e é determinístico.
+
+**Não medido.** Ao contrário das ADR 74 e 76, esta não parte de uma falha
+observada: o fallback de tradução nunca foi visto a disparar em produção.
+É uma correção de coerência, barata e sem risco, não uma resposta a
+evidência.
+
+**Ficheiros:** `src/agents/orchestrator.py`
+(`_translate_indicator_options` devolve o sinal de sucesso,
+`_forced_clarification_call` propaga `labels_locale`),
+`src/agents/tools_registry.py` (`build_clarification_request`). Testado em
+`tests/unit/test_orchestrator.py`.
+
+**Secções da proposta afetadas:** nenhuma.
