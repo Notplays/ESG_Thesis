@@ -6395,3 +6395,39 @@ utilizador ideal mede o sistema errado.
 `tests/unit/test_report.py` e `test_tools_registry.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 81 — `LOW_COVERAGE_THRESHOLD` removida; a resposta graduada por cobertura fica com duas bandas, não quatro (implementado)
+**Data:** 2026-09-11
+**Contexto:** `LOW_COVERAGE_THRESHOLD = 0.5` estava definida em
+`src/agents/tools_registry.py` e nunca era lida em lado nenhum — resto
+morto do mecanismo de resposta graduada por `coverage_ratio` da proposta
+original, nunca reconstruído após a reescrita da ADR 53. Assinalada no
+levantamento de calibração, removida agora.
+
+**Decisão: remover, e registar a lacuna em vez de a esconder.** O
+invariante #4 (CLAUDE.md, proposta §5.16) descreve QUATRO bandas — 1.0
+normal, 0.5–0.99 parcial, <0.5 aviso via clarificação, 0.0 "sem dados"
+imediato. O sistema implementa DUAS: `coverage_ratio == 0.0` produz uma
+mensagem determinística explícita, e tudo o resto é entregue com o valor
+de cobertura visível ao modelo, que o menciona na resposta. As duas
+bandas intermédias nunca existiram no código.
+
+Manter a constante sugeria um comportamento inexistente — o mesmo padrão
+do `fallback_level` antes da ADR 49-bis e do `awaiting_clarification` na
+ADR 75, aqui com o mesmo desfecho que o segundo. Não foi implementada por
+não haver evidência de que ajudasse: interromper o utilizador com uma
+clarificação para lhe dizer que a série tem poucos anos é fricção sobre
+informação que já viaja no resultado e que a resposta já refere. Se
+houver evidência do contrário, a banda reconstrói-se com o limiar
+escolhido nessa altura, e não herdado de um valor nunca calibrado.
+
+**Limitação declarada, relevante para a tese:** o invariante #4 descreve
+quatro bandas e o sistema implementa duas. A parte essencial — "dado em
+falta é reportado, nunca inferido" — mantém-se garantida, por via do caso
+0.0 e de `_bundle_year_warning`; a graduação intermédia é que não existe.
+
+**Ficheiros:** `src/agents/tools_registry.py`.
+
+**Secções da proposta afetadas:** §5.16 — a resposta graduada por
+cobertura está implementada parcialmente, o que fica aqui registado em
+vez de ficar implícito numa constante morta.

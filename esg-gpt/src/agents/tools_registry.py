@@ -71,7 +71,6 @@ SEMANTIC_FLOOR_THRESHOLD = 0.55
 # threshold in this project — chosen to clear the specific regression
 # found live, not calibrated against a labeled dataset.
 COUNTRY_MARGIN_THRESHOLD = 0.3
-LOW_COVERAGE_THRESHOLD = 0.5
 # Caps concurrent per-indicator fetches so a full catalog survey doesn't
 # exhaust the Redis/Postgres connection pool.
 SURVEY_FETCH_CONCURRENCY = 20
