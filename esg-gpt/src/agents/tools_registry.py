@@ -919,16 +919,22 @@ def _known_facts(state: ESGQueryState, *, turns: int = MAX_HISTORY_TURNS) -> str
             # against the limit — the limit counts tool calls to describe,
             # not countries, so widening this never crowds out an older
             # result the user might be asking about instead.
+            # No data_snapshot_id here (ADR 84). ADR 72 stripped snapshot
+            # ids from the tool results the model sees, and this path
+            # rebuilt them as free text — observed live, an explanation
+            # turn answered "o valor veio do snapshot 30b3bdad-…",
+            # reciting an internal identifier to the user. The snapshot
+            # still reaches the reader where it belongs: the structured
+            # lineage built by report.py, which is server-side.
             per_country = "; ".join(
-                f"{b['country_code']}: data_snapshot_id={b['data_snapshot_id']}, "
-                f"cache_hit={b['cache_hit']}, coverage_ratio={b['coverage_ratio']}"
+                f"{b['country_code']}: cache_hit={b['cache_hit']}, "
+                f"coverage_ratio={b['coverage_ratio']}"
                 for b in result["bundles"]
             )
             entries.append(f"[{result['bundles'][0]['indicator_code']}] {per_country}")
         elif "indicator_code" in result and "year" in result:
             entries.append(
                 f"[{result['indicator_code']}, multiple countries] "
-                f"data_snapshot_id={result.get('data_snapshot_id')}, "
                 f"cache_hit={result['cache_hit']}, coverage_ratio={result['coverage_ratio']}, "
                 f"year={result['year']}"
             )

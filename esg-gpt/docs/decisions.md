@@ -6571,3 +6571,66 @@ hipótese da tese.
 **Secções da proposta afetadas:** nenhuma — §7 continua a prever
 calibração na Fase 7; esta é uma calibração parcial antecipada, com o
 conjunto que já existe.
+
+## ADR 84 — Endpoint HTTP implementado; e duas fugas que só o caminho real revelou (implementado)
+**Data:** 2026-09-11
+**Contexto:** o grafo só alguma vez tinha sido acionado por chamadas
+`ainvoke` construídas à mão. A ADR 67 levantou as decisões por tomar; esta
+implementa o `POST /v1/chat` e fecha duas delas.
+
+**Decisão 1 — o pedido envia só o turno novo.** As chaves da conversa
+(`tool_call_results`, `history_call_results`, `tool_call_signatures`,
+`resolved_indicator_codes`, `prompt_versions`, `token_usage`) vivem no
+checkpoint e o LangGraph funde o pedido por cima. Reenviá-las — o que
+todos os harnesses faziam por hábito — deixaria o
+`explain_previous_answer` sem nada para explicar e reabriria o portão
+anti-alucinação a cada turno.
+
+**Decisão 2 — mas os campos do turno TÊM de ser repostos.** `agent_step`
+semeia a mensagem de sistema apenas `if not state["messages"]`, pelo que
+uma lista deixada em estado faria a segunda pergunta continuar o ciclo de
+ferramentas da primeira, violando o invariante #5. Os dois conjuntos
+estão escritos explicitamente em `src/api/chat.py`, porque errar em
+qualquer deles falha em silêncio. O primeiro turno distingue-se por
+`aget_tuple`.
+
+Clarificações saem como dados (`status=awaiting_clarification` + payload
+do `interrupt`) e voltam por `resume`, mutuamente exclusivo com `message`.
+
+**E o caminho real revelou imediatamente duas falhas que nenhum script
+tinha mostrado — que era exatamente o argumento para o construir antes da
+Fase 4.**
+
+**Fuga de identificadores internos.** A ADR 72 removeu os
+`data_snapshot_id` da cópia dos resultados que o modelo vê. O
+`_known_facts` reconstruía-os como texto livre: observado ao vivo, uma
+resposta de proveniência dizia "o valor veio do snapshot
+30b3bdad-8b5f-4085-9148-7687dbbf4d9d". Corrigido nos dois formatos que os
+emitiam. O snapshot continua a chegar onde deve — o lineage estruturado
+do `report.py`, que é servidor.
+
+**Toda a resposta de proveniência saía `delivered_low_confidence`.**
+Medido: `checked_count=1, unverifiable_source_count=1`. O modelo citava o
+`coverage_ratio` (0.515) como valor, com um `source_tool_call_id`
+inexistente. O número não era inventado — vinha do resumo do
+`_known_facts` — mas o verificador procura em `tool_call_results`, que
+está vazio num turno de explicação (a ADR 69 dobra-o para o histórico no
+fim de cada turno, e um valor de um turno anterior NÃO deve poder
+verificar um número deste). O prompt `orchestrator_system` 1.10.0 passa a
+distinguir os dois casos: reportar um valor medido ganha placeholder;
+explicar de onde veio um valor não — esses números descrevem a obtenção,
+não o mundo. Validado ao vivo: o mesmo par de perguntas passa de
+`verified` + `delivered_low_confidence` para `verified` + `verified`.
+
+**Por implementar, declaradamente:** o SSE de progresso (ADR 67 ponto 4)
+e a decisão sobre cancelamento a meio (ponto 2) — ambos mudam a forma do
+endpoint e ficam para quando houver cliente real a exigi-los.
+
+**Ficheiros:** `src/api/chat.py` (novo), `src/api/main.py` (router),
+`src/agents/tools_registry.py` (`_known_facts`),
+`src/agents/prompts/orchestrator_system_v1.10.0.md`,
+`scripts/seed_prompts.py`. Testado em `tests/unit/test_chat_endpoint.py`
+e `test_tools_registry.py`.
+
+**Secções da proposta afetadas:** §5.x — o ponto de entrada HTTP que a
+proposta descreve passa a existir.

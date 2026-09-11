@@ -881,8 +881,11 @@ def test_known_facts_describes_every_country_in_a_fetch_not_just_the_first():
 
     facts = tools_registry._known_facts(state)
 
-    assert "snap-prt" in facts
-    assert "snap-esp" in facts
+    # Identified by country, not by snapshot id — ADR 84 keeps snapshot
+    # ids out of anything the model can read.
+    assert "PRT" in facts
+    assert "ESP" in facts
+    assert "snap-prt" not in facts
     assert facts.count("\n") == 0  # still ONE entry against the limit
 
 
@@ -1180,3 +1183,56 @@ async def test_region_members_fall_back_to_english_without_a_locale():
     result = await tools_registry.fetch_region_membership({"region_code": "EU"}, state)
 
     assert result.content["members"]["DEU"] == "Germany"
+
+
+# --- ADR 84: provenance summaries never carry snapshot ids ---------------
+
+
+def test_known_facts_never_recites_a_snapshot_id_to_the_model():
+    """ADR 72 stripped snapshot ids from tool results the model sees; this
+    path rebuilt them as free text. Observed live, an explanation answered
+    "o valor veio do snapshot 30b3bdad-…" — an internal identifier recited
+    to the user."""
+    state = _base_state(
+        tool_call_results={
+            "c1": {
+                "bundles": [
+                    {
+                        "indicator_code": "EN.ATM.PM25.MC.M3",
+                        "country_code": "BRA",
+                        "cache_hit": True,
+                        "coverage_ratio": 0.51,
+                        "data_snapshot_id": "30b3bdad-8b5f-4085-9148-7687dbbf4d9d",
+                    }
+                ]
+            }
+        }
+    )
+
+    facts = tools_registry._known_facts(state)
+
+    assert "30b3bdad" not in facts
+    assert "data_snapshot_id" not in facts
+    # the provenance that IS useful to the reader survives
+    assert "cache_hit=True" in facts
+    assert "coverage_ratio=0.51" in facts
+
+
+def test_known_facts_keeps_snapshot_ids_out_of_the_many_countries_shape_too():
+    state = _base_state(
+        tool_call_results={
+            "c1": {
+                "indicator_code": "SP.DYN.LE00.IN",
+                "year": 2021,
+                "cache_hit": False,
+                "coverage_ratio": 1.0,
+                "data_snapshot_id": "abc-123",
+                "values": {"PRT": 81.0},
+            }
+        }
+    )
+
+    facts = tools_registry._known_facts(state)
+
+    assert "abc-123" not in facts
+    assert "SP.DYN.LE00.IN" in facts

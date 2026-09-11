@@ -60,6 +60,7 @@ PROMPT_REGISTRY = [
     ("orchestrator_system", "1.7.0", "orchestrator_system_v1.7.0.md"),
     ("orchestrator_system", "1.8.0", "orchestrator_system_v1.8.0.md"),
     ("orchestrator_system", "1.9.0", "orchestrator_system_v1.9.0.md"),
+    ("orchestrator_system", "1.10.0", "orchestrator_system_v1.10.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),
 ]
 
