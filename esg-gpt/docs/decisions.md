@@ -6466,10 +6466,29 @@ significa uma pergunta interpretativa respondida por memória paramétrica
 — exatamente o que `unsupported_parts` regista, e que passou a ser fiável
 com o prompt `orchestrator_system` 1.8.0 (ADR 49-bis).
 
-**H4 eliminada, por decisão de âmbito.** A tese tem quatro hipóteses e o
-orientador considera-as demasiadas. Fica registado o custo desta escolha,
-que não é nulo: a H4 era a hipótese com MAIS infraestrutura já construída
-e a única com dados reais — `scripts/eval_multilingual_resolution.py`, 80
+**H4 eliminada — por validade, não só por âmbito.** A H4 comparava três
+braços (fuzzy isolado / semântico / híbrido) e previa a maior diferença
+em cross-lingual PT->EN. Medido nas 80 perguntas do conjunto multilingue,
+**o braço do fuzzy está vazio: resolve com confiança em 1 de 80 casos
+(1%)**, e esse único caso é inglês — em pt/es/fr/it é ZERO, contra 28% do
+semântico. A cascata não é híbrida na prática: é semântica com um atalho
+exato que quase nunca dispara. Demonstrar que "o híbrido supera o fuzzy"
+seria demonstrar que algo supera nada — uma tautologia com um teste
+estatístico por cima, não um achado. E o contraste que a hipótese queria
+isolar também não existe: a diferença é quase total em TODAS as línguas,
+inglês incluído (5% vs 47%), não maior em cross-lingual.
+
+| língua | n | fuzzy confiante | semântico confiante |
+|---|---|---|---|
+| en | 17 | 1 (5%) | 8 (47%) |
+| es | 15 | 0 (0%) | 5 (33%) |
+| fr | 14 | 0 (0%) | 3 (21%) |
+| it | 14 | 0 (0%) | 2 (14%) |
+| pt | 18 | 0 (0%) | 5 (27%) |
+| **total** | **80** | **1 (1%)** | **23 (28%)** |
+
+Fica registado o custo desta escolha, que não é nulo: a H4 era a hipótese
+com MAIS infraestrutura já construída e a única com dados reais — `scripts/eval_multilingual_resolution.py`, 80
 casos em cinco línguas, 17 negativos e o sweep conjunto de score x margem
 (ADR 68, estendido nesta sessão). O harness mantém-se como instrumento de
 engenharia — foi ele que sustentou a decisão da ADR 44-bis de não
