@@ -1213,9 +1213,10 @@ def test_known_facts_never_recites_a_snapshot_id_to_the_model():
 
     assert "30b3bdad" not in facts
     assert "data_snapshot_id" not in facts
-    # the provenance that IS useful to the reader survives
-    assert "cache_hit=True" in facts
-    assert "coverage_ratio=0.51" in facts
+    # the provenance that IS useful to the reader survives, in words
+    # rather than raw flags (ADR 85)
+    assert "at most 7 days old" in facts
+    assert "51% of the years in its series" in facts
 
 
 def test_known_facts_keeps_snapshot_ids_out_of_the_many_countries_shape_too():
@@ -1236,3 +1237,34 @@ def test_known_facts_keeps_snapshot_ids_out_of_the_many_countries_shape_too():
 
     assert "abc-123" not in facts
     assert "SP.DYN.LE00.IN" in facts
+
+
+# --- ADR 85: provenance in words the reader can act on -------------------
+
+
+def test_a_cached_reading_says_how_stale_it_can_possibly_be():
+    """ "cache_hit=True" told the reader nothing and came out in answers
+    verbatim. 7 days is the durable tier's TTL — the honest upper bound,
+    since the 24h hot tier is a subset of it."""
+    assert "at most 7 days old" in tools_registry._provenance_phrase(True)
+    assert "cache" not in tools_registry._provenance_phrase(False)
+    assert "World Bank API" in tools_registry._provenance_phrase(False)
+
+
+def test_coverage_is_described_as_the_series_never_as_the_request():
+    """Deliberate asymmetry (see _filtered_values): coverage_ratio keeps
+    describing the FULL series even when one year was asked for. Phrasing
+    it as "51% of what you asked for" would be false — asking for 2022 and
+    getting 2022 is 100% of the request."""
+    phrase = tools_registry._coverage_phrase(0.5151, 1990, 2023)
+
+    assert "52% of the years in its series" in phrase
+    assert "between 1990 and 2023" in phrase
+    assert "request" not in phrase
+
+
+def test_coverage_phrase_survives_a_series_with_no_year_bounds():
+    phrase = tools_registry._coverage_phrase(1.0, None, None)
+
+    assert "100%" in phrase
+    assert "between" not in phrase

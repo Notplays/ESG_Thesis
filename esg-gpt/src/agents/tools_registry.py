@@ -870,6 +870,32 @@ async def answer_system_question(arguments: dict, state: ESGQueryState) -> ToolR
 MAX_HISTORY_TURNS = 3
 
 
+def _provenance_phrase(cache_hit: bool) -> str:
+    """How the reading was obtained, in words the reader can act on.
+
+    `cache_hit=True` told the model nothing usable and came out in answers
+    verbatim (ADR 85). What a reader needs to know is whether the number
+    is live and, if not, how stale it can possibly be — 7 days, the
+    durable tier's TTL (the hot tier's 24h is a subset, so 7 is the honest
+    upper bound)."""
+    if cache_hit:
+        return "reused from a stored copy of an earlier lookup, at most 7 days old"
+    return "fetched from the World Bank API during this conversation"
+
+
+def _coverage_phrase(coverage_ratio: float, first_year, last_year) -> str:
+    """Coverage describes the SERIES, never the request.
+
+    Deliberate (see _filtered_values): coverage_ratio and first/last year
+    keep describing the full series even when the answer is one year. So
+    it must never be phrased as "51% of what you asked for" — asking for
+    2022 and getting 2022 is 100% of the request. It is the indicator's
+    historical completeness, and saying so is the only honest reading."""
+    pct = round(coverage_ratio * 100)
+    span = f" between {first_year} and {last_year}" if first_year and last_year else ""
+    return f"the indicator has real values for {pct}% of the years in its series{span}"
+
+
 def _known_facts(state: ESGQueryState, *, turns: int = MAX_HISTORY_TURNS) -> str:
     """Scans this turn's results and then earlier turns' (ADR 69:
     report.py moves the former into history_call_results when a turn
@@ -927,21 +953,24 @@ def _known_facts(state: ESGQueryState, *, turns: int = MAX_HISTORY_TURNS) -> str
             # still reaches the reader where it belongs: the structured
             # lineage built by report.py, which is server-side.
             per_country = "; ".join(
-                f"{b['country_code']}: cache_hit={b['cache_hit']}, "
-                f"coverage_ratio={b['coverage_ratio']}"
+                f"{b['country_code']}: {_provenance_phrase(b['cache_hit'])}; "
+                + _coverage_phrase(b["coverage_ratio"], b.get("first_year"), b.get("last_year"))
                 for b in result["bundles"]
             )
             entries.append(f"[{result['bundles'][0]['indicator_code']}] {per_country}")
         elif "indicator_code" in result and "year" in result:
             entries.append(
-                f"[{result['indicator_code']}, multiple countries] "
-                f"cache_hit={result['cache_hit']}, coverage_ratio={result['coverage_ratio']}, "
-                f"year={result['year']}"
+                f"[{result['indicator_code']}, multiple countries, year {result['year']}] "
+                f"{_provenance_phrase(result['cache_hit'])}; "
+                f"{round(result['coverage_ratio'] * 100)}% of the countries asked for have a "
+                "real value for that year"
             )
         elif "country_code" in result and "values" in result and "coverage_ratio" in result:
             entries.append(
                 f"[survey of all indicators for {result['country_code']}] "
-                f"cache_hit={result['cache_hit']}, coverage_ratio={result['coverage_ratio']}"
+                f"{_provenance_phrase(result['cache_hit'])}; "
+                f"{round(result['coverage_ratio'] * 100)}% of the catalog's indicators have a "
+                "real value for this country"
             )
     if not entries:
         return _NOTHING_TO_EXPLAIN

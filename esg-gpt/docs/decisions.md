@@ -6634,3 +6634,41 @@ e `test_tools_registry.py`.
 
 **Secções da proposta afetadas:** §5.x — o ponto de entrada HTTP que a
 proposta descreve passa a existir.
+
+## ADR 85 — Proveniência descrita em palavras, não em flags (implementado)
+**Data:** 2026-09-11
+**Contexto:** o `_known_facts` entregava ao modelo `cache_hit=True` e
+`coverage_ratio=0.5151515151515151`, e as respostas saíam com isso quase
+literal. Nenhum dos dois responde à pergunta que o utilizador faz: "estes
+dados são atuais?" e "isto está completo?".
+
+**`cache_hit` passa a dizer a idade máxima possível.** `True` →
+"reutilizado de uma cópia guardada de uma consulta anterior, no máximo com
+7 dias"; `False` → "obtido da API do Banco Mundial nesta conversa". Sete
+dias é o TTL da camada durável — o limite honesto, já que as 24h da camada
+quente são um subconjunto dele. Um booleano não deixava o leitor decidir
+se devia pedir uma atualização; uma idade máxima deixa.
+
+**`coverage_ratio` passa a percentagem — mas da SÉRIE, nunca do pedido.**
+Esta é a parte contra-intuitiva e é deliberada: por desenho
+(`_filtered_values`), `coverage_ratio` e `first_year`/`last_year`
+continuam a descrever a série COMPLETA mesmo quando a resposta é de um
+ano só. Formulá-lo como "entregámos 51% do que pediste" seria FALSO —
+pedir 2022 e receber 2022 é 100% do pedido. A formulação correta é "o
+indicador tem valores reais em 52% dos anos da série, entre 1990 e 2023".
+Nos outros dois formatos, onde a cobertura significa mesmo outra coisa, a
+frase muda em conformidade: "X% dos países pedidos têm valor real para
+esse ano" e "X% dos indicadores do catálogo têm valor real para este
+país".
+
+**Validado ao vivo** com a pergunta que o `cache_hit=True` não conseguia
+responder: "Sim — os dados que mostrei foram reutilizados a partir de uma
+cópia armazenada de uma consulta anterior, com até 7 dias de idade. (…) a
+série tem valores reais em 52% dos anos entre 1990 e 2023. Posso
+atualizar os dados agora se quiseres."
+
+**Ficheiros:** `src/agents/tools_registry.py` (`_provenance_phrase`,
+`_coverage_phrase`, `_known_facts`). Testado em
+`tests/unit/test_tools_registry.py`.
+
+**Secções da proposta afetadas:** nenhuma.
