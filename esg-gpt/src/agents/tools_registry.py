@@ -893,7 +893,7 @@ def _coverage_phrase(coverage_ratio: float, first_year, last_year) -> str:
     historical completeness, and saying so is the only honest reading."""
     pct = round(coverage_ratio * 100)
     span = f" between {first_year} and {last_year}" if first_year and last_year else ""
-    return f"the indicator has real values for {pct}% of the years in its series{span}"
+    return f"the indicator has data for {pct}% of the years in its series{span}"
 
 
 def _known_facts(state: ESGQueryState, *, turns: int = MAX_HISTORY_TURNS) -> str:
@@ -963,14 +963,14 @@ def _known_facts(state: ESGQueryState, *, turns: int = MAX_HISTORY_TURNS) -> str
                 f"[{result['indicator_code']}, multiple countries, year {result['year']}] "
                 f"{_provenance_phrase(result['cache_hit'])}; "
                 f"{round(result['coverage_ratio'] * 100)}% of the countries asked for have a "
-                "real value for that year"
+                "value for that year"
             )
         elif "country_code" in result and "values" in result and "coverage_ratio" in result:
             entries.append(
                 f"[survey of all indicators for {result['country_code']}] "
                 f"{_provenance_phrase(result['cache_hit'])}; "
                 f"{round(result['coverage_ratio'] * 100)}% of the catalog's indicators have a "
-                "real value for this country"
+                "value for this country"
             )
     if not entries:
         return _NOTHING_TO_EXPLAIN

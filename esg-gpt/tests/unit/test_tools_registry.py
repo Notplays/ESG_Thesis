@@ -1216,7 +1216,7 @@ def test_known_facts_never_recites_a_snapshot_id_to_the_model():
     # the provenance that IS useful to the reader survives, in words
     # rather than raw flags (ADR 85)
     assert "at most 7 days old" in facts
-    assert "51% of the years in its series" in facts
+    assert "has data for 51% of the years in its series" in facts
 
 
 def test_known_facts_keeps_snapshot_ids_out_of_the_many_countries_shape_too():
@@ -1258,7 +1258,9 @@ def test_coverage_is_described_as_the_series_never_as_the_request():
     getting 2022 is 100% of the request."""
     phrase = tools_registry._coverage_phrase(0.5151, 1990, 2023)
 
-    assert "52% of the years in its series" in phrase
+    assert "has data for 52% of the years in its series" in phrase
+    # never "real values" — it reads as though the rest were fake
+    assert "real" not in phrase
     assert "between 1990 and 2023" in phrase
     assert "request" not in phrase
 

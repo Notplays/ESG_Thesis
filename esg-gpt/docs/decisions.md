@@ -6672,3 +6672,51 @@ atualizar os dados agora se quiseres."
 `tests/unit/test_tools_registry.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 86 — "valores reais" reformulado; promessa de atualização mitigada, não resolvida (implementado)
+**Data:** 2026-09-11
+**Contexto:** dois defeitos de redação encontrados a ler uma resposta
+real produzida pelo endpoint.
+
+**"valores reais" implicava que os outros fossem falsos.** "a série tem
+valores reais em 52% dos anos" é uma tradução direta de "real values" —
+no código significa "não-nulo", em português lê-se como oposto de
+"falsos". Passa a "o indicador tem DADOS em 52% dos anos". O mesmo nas
+outras duas formas de cobertura.
+
+**O sistema ofereceu-se para fazer algo que não sabe fazer.** Uma
+resposta terminou com "posso atualizar os dados agora se quiseres obter a
+versão mais recente". Não há forma de forçar atualização: o cache é
+consultado dentro do próprio fetch e uma chamada repetida bate no guarda
+de duplicados, devolvendo o resultado guardado. Prometer um seguimento
+que não se pode cumprir é pior do que não oferecer nada — o utilizador
+pede, e o turno seguinte tem de recusar.
+
+**Mitigado no prompt (`orchestrator_system` 1.11.0), com efeito parcial
+MEDIDO, não presumido.** Em duas execuções da mesma pergunta: uma passou
+a oferecer com a ressalva correta ("posso buscar novamente; note que o
+sistema pode reutilizar cache ao refazer a consulta") — verdadeiro, o
+agente PODE repetir a chamada; a outra manteve "para verificar se há
+dados mais recentes", que continua falso. **1 em 2.** É a mesma
+não-determinância medida ao longo desta sessão: a instrução reduz a
+frequência, não elimina o comportamento.
+
+**Porque não há aqui interceção determinística.** O padrão que resolveu
+os casos anteriores (ADR 73, 74, 75) intercepta uma ESTRUTURA — uma
+chamada de ferramenta, um id, um pedido por cobrir. Uma promessa
+exagerada é prosa livre, e detetá-la exigiria o juiz à saída que a ADR 74
+desenhou e adiou.
+
+**A saída melhor, não implementada:** tornar a promessa verdadeira, com
+um parâmetro de refresh forçado em `fetch_indicator_data` que ignore as
+duas camadas de cache (os snapshots continuariam imutáveis, criando-se um
+novo). Deixa de ser mentira porque passa a ser capacidade. Fica registado
+como decisão em aberto, não como trabalho pendente — depende de haver
+procura real por dados mais frescos do que 7 dias, que a cadência de
+publicação do Banco Mundial não obviamente justifica.
+
+**Ficheiros:** `src/agents/tools_registry.py` (`_coverage_phrase` e as
+outras duas formas), `src/agents/prompts/orchestrator_system_v1.11.0.md`,
+`scripts/seed_prompts.py`. Testado em `tests/unit/test_tools_registry.py`.
+
+**Secções da proposta afetadas:** nenhuma.
