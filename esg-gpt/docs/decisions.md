@@ -6514,3 +6514,60 @@ um detalhe de implementação. O rasto fica nesta ADR e no histórico git.
 §7.3, §7.4, roteiro).
 
 **Secções da proposta afetadas:** §2, §7.1–§7.4.
+
+## ADR 83 — Limiar semântico calibrado contra o conjunto anotado; a calibração deixa de depender da H4 (implementado)
+**Data:** 2026-09-11
+**Contexto:** o `SEMANTIC_SCORE_THRESHOLD` estava em 0.50, marcado no
+código como "provisional; needs calibration against a labeled dataset", e
+a ADR 56 remetia a calibração para a Fase 7. Com a H4 eliminada (ADR 82),
+a justificação que sustentava esse trabalho — "é aí que está o ganho real
+da H4" — deixou de existir. O trabalho, porém, tornou-se MAIS relevante,
+por outro motivo: o limiar governa a frequência com que o sistema
+interrompe o utilizador.
+
+**O motivo agora é medido.** No conjunto multilingue de 78 casos, o
+limiar antigo (score 0.50, margem 0.10) aceitava **23 de 61** positivos —
+cerca de três perguntas em cada quatro iam a clarificação. Cada uma custa
+uma interrupção, um `interrupt()` com replay do nó, e uma chamada de
+tradução ao LLM medida em ~1.9k tokens. Não é um custo hipotético.
+
+**Decisão: score 0.40, margem 0.05.** O varrimento conjunto mostra 0.38
+como o ponto onde aparece o primeiro falso positivo, logo 0.40 é o último
+score seguro. Passa de 23 para **47 de 61 positivos**, mantendo **zero
+falsos positivos** — as clarificações de indicador caem cerca de 63%.
+
+| score | margem | aceites | falsos+ |
+|---|---|---|---|
+| 0.50 | 0.10 | 23 | 0 | (anterior)
+| 0.40 | 0.05 | 47 | 0 | (novo)
+| 0.40 | 0.00 | 56 | 0 |
+| 0.38 | 0.05 | 48 | 1 |
+
+**Porquê margem 0.05 e não 0.00**, que aceitaria mais 9 sem falsos
+positivos NESTE conjunto: o conjunto não tem pares quase-duplicados, que
+é exatamente a classe de casos para que um portão de margem existe. A ADR
+61 removeu uma proteção que parecia redundante e a suite de regressão
+apanhou um erro real de resposta silenciosamente errada. A mesma cautela
+aplica-se até haver quase-duplicados anotados.
+
+**Limitação medida, não escondida.** Frases legítimas reais continuam
+abaixo do limiar: "poluição do ar" pontua 0.396 e continua a ir a
+clarificação; só "taxa de desemprego" (0.434) e "emissões de CO2" (0.441)
+passam a resolver sozinhas. Baixar mais traria falsos positivos. É a
+mesma sobreposição que a ADR 44-bis documentou — positivos e negativos
+partilham a mesma faixa de pontuação — e nenhum limiar a resolve.
+
+**Reformulação do trabalho pendente da ADR 56.** Onde se lia "casos de
+quase-duplicados são o que falta para mexer no MARGIN_THRESHOLD, onde
+está o ganho real da H4", passa a ler-se: os quase-duplicados são o que
+falta para baixar a margem de 0.05 para 0 com segurança; a motivação é a
+taxa de clarificação e o seu custo em tokens e interrupções, não uma
+hipótese da tese.
+
+**Ficheiros:** `src/agents/tools_registry.py`
+(`SEMANTIC_SCORE_THRESHOLD`, `INDICATOR_MARGIN_THRESHOLD`,
+`_indicator_is_confident`).
+
+**Secções da proposta afetadas:** nenhuma — §7 continua a prever
+calibração na Fase 7; esta é uma calibração parcial antecipada, com o
+conjunto que já existe.

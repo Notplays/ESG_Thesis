@@ -58,7 +58,19 @@ class ToolResult(NamedTuple):
 ToolFn = Callable[[dict, ESGQueryState], Awaitable[ToolResult]]
 
 TOP_K = 3
-SEMANTIC_SCORE_THRESHOLD = 0.5  # provisional; needs calibration against a labeled dataset
+# Calibrated against the 78-case multilingual set (ADR 68), not chosen
+# live: 0.38 is where the first false positive appears, so 0.40 is the
+# last safe score. At the previous 0.50/0.10 only 23 of 61 positives
+# resolved confidently — roughly three questions in four went to a
+# clarification, each costing an interruption plus a ~1.9k-token
+# translation call. At 0.40/0.05: 47 of 61, still zero false positives.
+SEMANTIC_SCORE_THRESHOLD = 0.40
+# Not 0.00, which would accept 56 of 61 with zero false positives ON THIS
+# DATASET — the dataset has no near-duplicate pairs, which is exactly the
+# case a margin gate exists for. ADR 61 removed a protection that looked
+# redundant and the regression suite caught a real silent-wrong-answer
+# bug; the same caution applies here until near-duplicates are added.
+INDICATOR_MARGIN_THRESHOLD = 0.05
 # Below this, a semantic match is still offered but flagged low_confidence
 # rather than rejected outright.
 SEMANTIC_FLOOR_THRESHOLD = 0.55
@@ -90,7 +102,11 @@ async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> 
 
 def _indicator_is_confident(matches: list[resolution.ScoredMatch]) -> bool:
     if matches and matches[0].method == "semantic":
-        return resolution.is_confident(matches, score_threshold=SEMANTIC_SCORE_THRESHOLD)
+        return resolution.is_confident(
+            matches,
+            score_threshold=SEMANTIC_SCORE_THRESHOLD,
+            margin_threshold=INDICATOR_MARGIN_THRESHOLD,
+        )
     return resolution.is_confident(matches)
 
 
