@@ -37,6 +37,7 @@ from src.api.db import get_session_factory
 from src.models.contracts import LineageEntry, QuestionIntent
 from src.models.db import AuditLog, QuestionTrace
 from src.models.state import ESGQueryState
+from src.tools import regions
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +75,23 @@ async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> 
     logger.info(event_type, extra={"trace_id": trace_id})
 
 
+def _region_code_of(tool_call: dict) -> str | None:
+    """The group a tool call actually used, or None.
+
+    Only codes the catalog recognizes: the model also tries World Bank
+    aggregate codes that are not groups of ours — observed live, a request
+    for the European Union produced both "EU" (accepted) and "EUU"
+    (rejected by is_valid_region_code). Recording the rejected attempt
+    would make the trace say the question asked for two groups when it
+    asked for one, and would corrupt exactly the usage counts this field
+    exists to answer."""
+    try:
+        code = json.loads(tool_call["function"]["arguments"]).get("region_code")
+    except (KeyError, ValueError):
+        return None
+    return code if regions.is_valid_region_code(code) else None
+
+
 async def _record_question_trace(state: ESGQueryState, **outcome) -> None:
     """One row per question: what was asked, and the structure derived
     from it (ADR 70 extension).
@@ -92,6 +110,14 @@ async def _record_question_trace(state: ESGQueryState, **outcome) -> None:
     rewritten = state.get("rewritten")
     intents = getattr(rewritten, "intents", None) or []
     verification = state.get("verification")
+    regions_requested = sorted(
+        {
+            code
+            for tool in ("fetch_indicator_across_countries", "fetch_region_membership")
+            for call in _tool_calls_named(state, tool)
+            if (code := _region_code_of(call)) is not None
+        }
+    )
     try:
         session_factory = get_session_factory()
         async with session_factory() as session, session.begin():
@@ -106,6 +132,7 @@ async def _record_question_trace(state: ESGQueryState, **outcome) -> None:
                     intents=[intent.model_dump() for intent in intents],
                     unmatched_mentions=state.get("unmatched_mentions") or [],
                     unsupported_parts=state.get("unsupported_parts") or [],
+                    regions_requested=regions_requested,
                     out_of_scope=state.get("out_of_scope") or [],
                     coverage_retry_done=bool(state.get("coverage_retry_done")),
                     verification=verification.model_dump() if verification else None,
@@ -303,7 +330,7 @@ def uncovered_intent_entries(state: ESGQueryState) -> list[tuple[int, QuestionIn
 
     fetched = set()
     for tool_call in _tool_calls_named(state, "fetch_indicator_data") + _tool_calls_named(
-        state, "fetch_population_data"
+        state, "fetch_indicator_across_countries"
     ):
         try:
             fetched.add(json.loads(tool_call["function"]["arguments"])["indicator_code"])

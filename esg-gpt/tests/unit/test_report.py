@@ -3,6 +3,7 @@ tool-calling cycle (agent_step -> verify -> report -> END, see
 src/agents/graph.py). First real implementation of this agent.
 """
 
+import json
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -801,3 +802,88 @@ async def test_a_requested_year_absent_from_the_series_is_partial():
         result = await report.run(state)
 
     assert result["fallback_level"] == "partial"
+
+
+@pytest.mark.asyncio
+async def test_the_group_the_question_asked_for_is_recorded_not_just_its_members():
+    """The bulk snapshot stores only the expanded country set, and never
+    expires; question_trace is what says the request was "the EU"."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer="Aqui está.",
+        messages=[
+            {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {
+                        "id": "c1",
+                        "type": "function",
+                        "function": {
+                            "name": "fetch_indicator_across_countries",
+                            "arguments": json.dumps(
+                                {"indicator_code": "SP.POP.TOTL", "region_code": "EU"}
+                            ),
+                        },
+                    }
+                ],
+            }
+        ],
+    )
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    from src.models.db import QuestionTrace
+
+    traces = [c[0][0] for c in session.add.call_args_list if isinstance(c[0][0], QuestionTrace)]
+    assert traces[0].regions_requested == ["EU"]
+
+
+@pytest.mark.asyncio
+async def test_a_question_naming_no_group_records_an_empty_list():
+    session = MagicMock()
+    state = _base_state(final_answer="Aqui está.")
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    from src.models.db import QuestionTrace
+
+    traces = [c[0][0] for c in session.add.call_args_list if isinstance(c[0][0], QuestionTrace)]
+    assert traces[0].regions_requested == []
+
+
+@pytest.mark.asyncio
+async def test_a_rejected_group_code_is_not_recorded_as_requested():
+    """Observed live: a question about the European Union produced both
+    "EU" (a real group) and "EUU" (a World Bank aggregate the validator
+    rejects). Recording the rejected attempt would corrupt the usage
+    counts this field exists to answer."""
+    session = MagicMock()
+
+    def _call(cid, code):
+        return {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": cid,
+                    "type": "function",
+                    "function": {
+                        "name": "fetch_indicator_across_countries",
+                        "arguments": json.dumps({"region_code": code}),
+                    },
+                }
+            ],
+        }
+
+    state = _base_state(final_answer="Aqui está.", messages=[_call("c1", "EUU"), _call("c2", "EU")])
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    from src.models.db import QuestionTrace
+
+    traces = [c[0][0] for c in session.add.call_args_list if isinstance(c[0][0], QuestionTrace)]
+    assert traces[0].regions_requested == ["EU"]

@@ -103,6 +103,13 @@ class QuestionTrace(Base):
     uncovered_requests: Mapped[list | None] = mapped_column(JSONB)
     unmatched_mentions: Mapped[list | None] = mapped_column(JSONB)
     unsupported_parts: Mapped[list | None] = mapped_column(JSONB)
+    # Country groups the question actually asked for ("EU", "ASEAN"), as
+    # opposed to the countries they expand into. The bulk snapshot records
+    # only the expanded set — 27 ISO3 keys in a JSONB — so without this
+    # nothing says the request was "the European Union" rather than a
+    # hand-listed set of 27, and a country excluded by the agent makes the
+    # set stop matching the group at all.
+    regions_requested: Mapped[list | None] = mapped_column(JSONB)
     out_of_scope: Mapped[list | None] = mapped_column(JSONB)
     coverage_retry_done: Mapped[bool | None] = mapped_column(Boolean)
 
@@ -215,7 +222,7 @@ class DataSnapshot(Base):
 
 
 class BulkDataSnapshot(Base):
-    """The bulk equivalent of DataSnapshot, one row per fetch_population_data
+    """The bulk equivalent of DataSnapshot, one row per fetch_indicator_across_countries
     call instead of one per country — get_cached_or_fetch_bulk's whole point
     is answering "many countries, one year" with a SINGLE API/DB round trip;
     writing one DataSnapshot per country here would silently reintroduce the

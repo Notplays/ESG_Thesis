@@ -274,7 +274,7 @@ async def list_regions(arguments: dict, state: ESGQueryState) -> ToolResult:
 
 
 # --------------------------------------------------------------------------
-# fetch_indicator_data / fetch_population_data / fetch_indicator_survey /
+# fetch_indicator_data / fetch_indicator_across_countries / fetch_indicator_survey /
 # fetch_region_membership
 # --------------------------------------------------------------------------
 
@@ -420,7 +420,7 @@ async def fetch_indicator_data(arguments: dict, state: ESGQueryState) -> ToolRes
     return ToolResult(content=content, state_updates={})
 
 
-async def fetch_population_data(arguments: dict, state: ESGQueryState) -> ToolResult:
+async def fetch_indicator_across_countries(arguments: dict, state: ESGQueryState) -> ToolResult:
     indicator_code = arguments["indicator_code"]
     resolved_codes = set(state.get("resolved_indicator_codes", []))
     if indicator_code not in resolved_codes:
@@ -455,7 +455,9 @@ async def fetch_population_data(arguments: dict, state: ESGQueryState) -> ToolRe
             indicator_code, country_codes, requested_year=year
         )
     except TimeoutError as exc:
-        logger.error("fetch_population_data_api_timeout", extra={"trace_id": state["trace_id"]})
+        logger.error(
+            "fetch_indicator_across_countries_api_timeout", extra={"trace_id": state["trace_id"]}
+        )
         await _record_audit_event(state["trace_id"], "api_timeout", {"error": str(exc)})
         return ToolResult(content={"error": "api_timeout", "message": str(exc)}, state_updates={})
 
@@ -999,8 +1001,8 @@ TOOL_SCHEMAS: list[dict] = [
             "name": "resolve_indicators_in_question",
             "description": (
                 "Resolve one or more ESG indicator mentions against the real indicator "
-                "catalog. Always call this before fetch_indicator_data/fetch_population_data "
-                "— never type an indicator_code from memory."
+                "catalog. Always call this before fetch_indicator_data or "
+                "fetch_indicator_across_countries — never type an indicator_code from memory."
             ),
             "parameters": {
                 "type": "object",
@@ -1082,11 +1084,13 @@ TOOL_SCHEMAS: list[dict] = [
     {
         "type": "function",
         "function": {
-            "name": "fetch_population_data",
+            "name": "fetch_indicator_across_countries",
             "description": (
                 "Fetch one indicator's value across MANY countries for a single shared year "
                 "(e.g. 'which country has the highest X', 'EU average excluding Spain'). "
-                "Pass region_code=null and no exclusions for ALL countries."
+                "Pass region_code=null and no exclusions for ALL countries. The indicator is "
+                "whatever you resolved — this tool is not tied to population, despite what it "
+                "used to be called."
             ),
             "parameters": {
                 "type": "object",
@@ -1322,7 +1326,7 @@ TOOL_DISPATCH: dict[str, ToolFn] = {
     "resolve_countries_in_question": resolve_countries_in_question,
     "list_regions": list_regions,
     "fetch_indicator_data": fetch_indicator_data,
-    "fetch_population_data": fetch_population_data,
+    "fetch_indicator_across_countries": fetch_indicator_across_countries,
     "fetch_indicator_survey": fetch_indicator_survey,
     "fetch_region_membership": fetch_region_membership,
     "explain_indicator": explain_indicator,

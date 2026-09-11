@@ -6337,3 +6337,61 @@ de segurança para o caso em que a normalização não acontece.
 `scripts/seed_prompts.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 80 — `fetch_population_data` renomeada; e o grupo pedido fica registado (implementado)
+**Data:** 2026-09-11
+**Contexto:** dois achados a partir de uma pergunta sobre a União Europeia.
+
+**Primeiro: o snapshot em bulk não diz a que grupo pertence.**
+`bulk_data_snapshots` guarda `indicator_code`, `year`, `values` (um JSONB
+com os países como chaves) e `coverage_ratio` — não tem seletor. Uma
+consulta à UE fica indistinguível de uma lista de 27 países escrita à
+mão, e basta o agente excluir um país para o conjunto deixar de coincidir
+com o grupo. O caminho por país não tem este problema: escreve uma linha
+por país em `data_snapshots`.
+
+**Decisão: registar o grupo na `question_trace`, não no snapshot.** "O
+utilizador pediu a União Europeia" é um facto sobre a PERGUNTA; o
+snapshot deve continuar a ser um facto imutável sobre DADOS. Novo campo
+`regions_requested`, recolhido dos `region_code` das chamadas de
+ferramenta. Só códigos que `is_valid_region_code` aceita: observado ao
+vivo, uma pergunta sobre a UE produziu `["EU", "EUU"]` — o segundo é um
+agregado do Banco Mundial que a ferramenta rejeitou, e registá-lo faria a
+trace dizer que a pergunta pediu dois grupos quando pediu um, corrompendo
+exatamente as contagens de uso que o campo existe para responder.
+Limitação assumida: a `question_trace` expira aos 90 dias e os snapshots
+nunca expiram, pelo que um snapshot antigo continuará sem dizer o grupo.
+
+**Segundo: o nome da ferramenta prometia o que o catálogo não tem.**
+`fetch_population_data` não busca população — busca UM indicador
+qualquer, em MUITOS países, para um ano comum. Pior: `SP.POP.TOTL` não
+está no catálogo (80 indicadores ESG, e a população total não é um
+deles), pelo que o portão anti-alucinação torna impossível ao agente
+obter população total por via legítima. Uma ferramenta a prometer uma
+capacidade inexistente.
+
+**Decisão: renomear para `fetch_indicator_across_countries`** (prompt
+`orchestrator_system` 1.9.0), com a descrição a dizer explicitamente que
+não está ligada a população. Rejeitou-se a alternativa de acrescentar
+`SP.POP.TOTL` ao catálogo: este é sincronizado do Banco Mundial por um
+job, e um indicador acrescentado à mão ficaria órfão ou seria apagado. A
+população total passa a ser, declaradamente, fora do âmbito — como
+qualquer indicador que o Banco Mundial não classifica como ESG.
+
+**Nota metodológica.** A resposta errada que motivou esta investigação
+("população total" respondida com *Population ages 65 and above*) NÃO era
+um defeito de resolução: a cascata devolveu `confiante=False` e foi a
+clarificação, como devia. Foi o harness de teste que escolhia sempre a
+primeira opção. Repetido com o harness a recusar, o sistema regista
+`unmatched_mentions` e responde `delivered_incomplete` — o comportamento
+correto, que já existia. Fica como aviso: um harness que responde por um
+utilizador ideal mede o sistema errado.
+
+**Ficheiros:** `src/models/db.py` (`regions_requested`,
+`BulkDataSnapshot` docstring), `src/agents/report.py`
+(`_region_code_of`), `src/agents/tools_registry.py` (renome + descrição),
+`src/agents/prompts/orchestrator_system_v1.9.0.md`,
+`scripts/seed_prompts.py`, migração `c8502eb3b4ae`. Testado em
+`tests/unit/test_report.py` e `test_tools_registry.py`.
+
+**Secções da proposta afetadas:** nenhuma.
