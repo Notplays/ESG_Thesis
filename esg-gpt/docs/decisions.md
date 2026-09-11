@@ -6431,3 +6431,67 @@ falta é reportado, nunca inferido" — mantém-se garantida, por via do caso
 **Secções da proposta afetadas:** §5.16 — a resposta graduada por
 cobertura está implementada parcialmente, o que fica aqui registado em
 vez de ficar implícito numa constante morta.
+
+## ADR 82 — H2 reformulada, H4 eliminada, §7.4 atualizada (implementado)
+**Data:** 2026-09-11
+**Contexto:** as hipóteses foram escritas para uma arquitetura com
+Supervisor a encaminhar por categoria. O Supervisor foi removido (ADR 53)
+e o encaminhamento fixo deu lugar a um ciclo de tool-calling. Duas
+consequências ficaram por tratar, e ambas bloqueavam a Fase 4: construir
+o RAG contra uma hipótese que já não descreve o sistema seria construí-lo
+para a coisa errada.
+
+**H2 reformulada.** A formulação original — "invocar o agente de contexto
+RAG APENAS em perguntas interpretativas" — pressupõe um classificador que
+decide à cabeça. Não existe: a recuperação será uma FERRAMENTA que o
+modelo escolhe chamar, pelo que a seletividade passa de decisão de
+encaminhamento a comportamento emergente. A nova formulação separa as
+duas perguntas que a antiga confundia: **H2a**, a seletividade é fiável
+(taxa de invocação por tipo de pergunta, com n repetições e variabilidade
+reportada, porque a decisão é do modelo e não é determinística — esta
+sessão mediu instabilidade equivalente noutros pontos: 3 de 8 pedidos
+largados, identificadores de citação inventados sistematicamente); e
+**H2b**, a seletividade compensa (duas configurações do MESMO grafo,
+recuperação escolhida pelo agente vs. forçada em todas as perguntas). A
+H2b replica deliberadamente a metodologia de isolamento que a §7.4 já usa
+para H1 — mesmo pipeline, uma flag como única variável.
+
+A H2 passa também a ter teste estatístico especificado, que nunca teve:
+McNemar emparelhado para groundedness, bootstrap IC95% para latência e
+tokens, exatidão numérica como controlo.
+
+**O modo de falha da H2 já está instrumentado.** Antes, uma pergunta mal
+encaminhada ia para o ramo errado. Agora, uma ferramenta não invocada
+significa uma pergunta interpretativa respondida por memória paramétrica
+— exatamente o que `unsupported_parts` regista, e que passou a ser fiável
+com o prompt `orchestrator_system` 1.8.0 (ADR 49-bis).
+
+**H4 eliminada, por decisão de âmbito.** A tese tem quatro hipóteses e o
+orientador considera-as demasiadas. Fica registado o custo desta escolha,
+que não é nulo: a H4 era a hipótese com MAIS infraestrutura já construída
+e a única com dados reais — `scripts/eval_multilingual_resolution.py`, 80
+casos em cinco línguas, 17 negativos e o sweep conjunto de score x margem
+(ADR 68, estendido nesta sessão). O harness mantém-se como instrumento de
+engenharia — foi ele que sustentou a decisão da ADR 44-bis de não
+construir um piso de score — mas deixa de alimentar uma hipótese
+reportada. A justificação multilingue do modelo de embeddings, que
+dependia de H4, foi reatribuída à resolução de entidades em geral.
+
+**§7.4 atualizada.** Descrevia a escada de baselines da H1 sobre o grafo
+antigo ("Contextualizador → Supervisor → Planeamento → Recuperação
+Estruturada → Report"). Substituído pelo grafo real
+("Contextualizador → ciclo de tool-calling do Orquestrador → Report"),
+notando que o desenho da escada NÃO muda: as condições (2) e (3)
+continuam a partilhar todo o pipeline, com a flag do Verificador como
+única variável.
+
+**Nota de processo:** `docs/thesis/proposta_v10_1.md` está marcado como
+congelado e a convenção é registar desvios em ADRs, não editar a
+proposta. Aqui editou-se o documento por decisão explícita, por se tratar
+das hipóteses — que deixariam de descrever o sistema avaliado — e não de
+um detalhe de implementação. O rasto fica nesta ADR e no histórico git.
+
+**Ficheiros:** `docs/thesis/proposta_v10_1.md` (§2 hipóteses, §7.1, §7.2,
+§7.3, §7.4, roteiro).
+
+**Secções da proposta afetadas:** §2, §7.1–§7.4.
