@@ -7102,3 +7102,50 @@ e o que o sistema se propõe fazer a seguir.
 **Secções da proposta afetadas:** nenhuma — estende o princípio do §5.2
 (verificação determinística sobre saídas do modelo) das citações
 numéricas para as ofertas de ação.
+
+## ADR 95 — Três defeitos encontrados por varrimento de comportamento (implementado)
+**Data:** 2026-09-14
+**Contexto:** depois da ADR 94 a validação tinha sido feita numa só
+pergunta. Um varrimento de sete tipos — consulta simples, multi-país,
+série, fora de âmbito, sem ferramenta, sobre o sistema, e um segundo
+turno de explicação — encontrou três defeitos, um deles de correção.
+
+**O grave: a cobertura reportada COMO SE FOSSE o valor.** Perguntado como
+obtivera 14.946, o modelo respondeu "o valor que apresentei foi obtido
+como a percentagem de anos com dados disponíveis — 52%". A cobertura era
+o único número à frente dele — o bloco de factos não transporta valores,
+por desenho — e assumiu que era esse. É pior do que um número errado: é
+uma afirmação errada sobre o que um número CERTO significa, e a
+verificação numérica não a apanha, porque nenhum valor foi citado.
+
+Corrigido com um preâmbulo determinístico em todos os factos: "NONE of
+the numbers below is the value that was reported to the user — a coverage
+percentage is about the series, never the answer". No texto dos factos e
+não no prompt: o texto está sempre presente, o prompt é seguido às vezes.
+
+**A validação de ofertas tinha buracos.** `indicator_details` e
+`region_membership` não eram verificadas contra o estado, pelo que "o que
+consegues fazer?" — que não resolve indicador nenhum — oferecia explicar
+um indicador inexistente. Passam a exigir, respetivamente, um indicador
+resolvido e uma região em jogo.
+
+**E oferecia em 7 de 7, até três de cada vez.** Trocar ofertas falsas por
+ruído constante não é ganho. `MAX_FOLLOW_UPS = 2`: um bloco de seguimento
+é um empurrão, não um menu.
+
+**Verificado com o mesmo varrimento:** 7/7 `verified`, zero ofertas de
+entregável, zero confusões cobertura-valor, nunca mais de duas ofertas, e
+"o que consegues fazer?" deixou de oferecer. A explicação passou a dizer
+"a série entre 1990 e 2023 tem dados para 52% dos anos" — a cobertura
+como propriedade da série.
+
+**Nota de método:** os três só apareceram por se ter variado o TIPO de
+pergunta. Repetir a mesma pergunta muitas vezes mede estabilidade;
+variá-la mede cobertura, e foi a segunda que os encontrou. Ambas fazem
+falta, e nesta sessão a primeira tinha sido usada muito mais.
+
+**Ficheiros:** `src/agents/tools_registry.py` (`_FACTS_PREAMBLE`),
+`src/agents/report.py` (`_applicable_follow_ups`, `MAX_FOLLOW_UPS`).
+Testado em `tests/unit/test_tools_registry.py` e `test_report.py`.
+
+**Secções da proposta afetadas:** nenhuma.

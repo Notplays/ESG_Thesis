@@ -478,6 +478,11 @@ _FOLLOW_UP_TEXT = {
 
 _FOLLOW_UP_PREAMBLE = "\n\nI can also:"
 
+# Two at most (ADR 95). Measured across seven question types, the model
+# offered on 7 of 7 and picked up to three at a time — trading false
+# offers for constant noise. A follow-up block is a nudge, not a menu.
+MAX_FOLLOW_UPS = 2
+
 
 def _bundles_in_play(state: ESGQueryState) -> list[dict]:
     return [
@@ -497,16 +502,31 @@ def _applicable_follow_ups(state: ESGQueryState) -> list[str]:
     bundles = _bundles_in_play(state)
     has_series = any(len(bundle.get("values") or {}) >= 1 for bundle in bundles)
     enough_to_compute = any(len(bundle.get("values") or {}) >= 2 for bundle in bundles)
+    # Not "was an indicator mentioned" but "did one resolve": offering to
+    # explain an indicator when none was identified promises a lookup that
+    # would have nothing to look up.
+    has_indicator = bool(state.get("resolved_indicator_codes"))
+    has_region = any(
+        "region_code" in result for result in state["tool_call_results"].values()
+    ) or any(len(result.get("bundles") or []) > 1 for result in state["tool_call_results"].values())
+
+    requires = {
+        "full_series": has_series,
+        "other_countries": has_series,
+        "derived_calculation": enough_to_compute,
+        "indicator_details": has_indicator,
+        "region_membership": has_region,
+    }
 
     applicable = []
     for key in state.get("suggested_follow_ups") or []:
         if key not in _FOLLOW_UP_TEXT or key in applicable:
             continue
-        if key in ("full_series", "other_countries") and not has_series:
-            continue
-        if key == "derived_calculation" and not enough_to_compute:
+        if not requires[key]:
             continue
         applicable.append(key)
+        if len(applicable) == MAX_FOLLOW_UPS:
+            break
     return applicable
 
 

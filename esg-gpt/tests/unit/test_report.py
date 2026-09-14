@@ -1112,3 +1112,34 @@ async def test_no_offer_is_a_valid_answer():
         result = await report.run(_follow_up_state([]))
 
     assert "I can also:" not in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_at_most_two_follow_ups_are_offered():
+    """Measured across seven question types, the model offered on 7 of 7
+    and picked up to three — false offers traded for constant noise."""
+    session = MagicMock()
+    state = _follow_up_state(
+        ["full_series", "derived_calculation", "indicator_details"], {"2021": 13.0, "2022": 14.9}
+    )
+    state["resolved_indicator_codes"] = ["EN.PM25"]
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["final_answer"].count("\n- ") == report.MAX_FOLLOW_UPS
+
+
+@pytest.mark.asyncio
+async def test_explaining_an_indicator_needs_one_to_have_resolved():
+    """A system question resolves nothing, so there is nothing to explain —
+    offering it promises a lookup with nothing to look up."""
+    session = MagicMock()
+    state = _base_state(final_answer="Posso ajudar com indicadores ESG.")
+    state["suggested_follow_ups"] = ["indicator_details"]
+    state["resolved_indicator_codes"] = []
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert "I can also:" not in result["final_answer"]

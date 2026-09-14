@@ -713,7 +713,9 @@ def test_known_facts_leads_with_the_interpretation_when_history_was_used():
 
     facts = tools_registry._known_facts(state)
 
-    assert facts.splitlines()[0].endswith("Assumi Índia.")
+    # line 0 is the preamble that stops coverage being read as the value
+    # (ADR 95); the interpretation still leads the numbered entries
+    assert facts.splitlines()[1].endswith("Assumi Índia.")
     assert facts.count("IND.") == 3  # every call of the current turn
 
 
@@ -886,7 +888,8 @@ def test_known_facts_describes_every_country_in_a_fetch_not_just_the_first():
     assert "PRT" in facts
     assert "ESP" in facts
     assert "snap-prt" not in facts
-    assert facts.count("\n") == 0  # still ONE entry against the limit
+    # one newline: the preamble. Still ONE numbered entry against the limit.
+    assert facts.count("\n") == 1
 
 
 def test_known_facts_reaches_earlier_turns_through_history():
@@ -1289,3 +1292,32 @@ def test_coverage_phrase_survives_a_series_with_no_year_bounds():
 
     assert "100%" in phrase
     assert "between" not in phrase
+
+
+def test_the_facts_say_outright_that_none_of_their_numbers_is_the_value():
+    """Observed live: "o valor que apresentei foi obtido como a percentagem
+    de anos com dados disponíveis — 52%". The coverage was the only number
+    in front of the model, so it reported it as the value. Worse than a
+    wrong number: a wrong statement about what a right number means, which
+    numeric verification cannot catch."""
+    state = _base_state(
+        tool_call_results={
+            "c1": {
+                "bundles": [
+                    {
+                        "indicator_code": "EN.PM25",
+                        "country_code": "BRA",
+                        "coverage_ratio": 0.52,
+                        "cache_hit": True,
+                        "first_year": 1990,
+                        "last_year": 2023,
+                    }
+                ]
+            }
+        }
+    )
+
+    facts = tools_registry._known_facts(state)
+
+    assert "NONE of the numbers below is the value" in facts
+    assert "coverage percentage is about the series, never the answer" in facts

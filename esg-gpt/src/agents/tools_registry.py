@@ -883,6 +883,22 @@ def _coverage_phrase(coverage_ratio: float, first_year, last_year) -> str:
     return f"the indicator has data for {pct}% of the years in its series{span}"
 
 
+# Prepended to every facts block (ADR 95). Observed live: asked how a
+# value was obtained, the model answered "o valor que apresentei foi
+# obtido como a percentagem de anos com dados disponíveis — 52%",
+# reporting the coverage AS the value. It was the only number in front of
+# it, so it assumed that was the one. The block deliberately carries no
+# values (see below), and now says so instead of leaving it to be
+# inferred. Worse than a wrong number, this is a wrong statement about
+# what a right number MEANS — which numeric verification cannot catch.
+_FACTS_PREAMBLE = (
+    "These facts describe HOW the data was obtained and how complete it is. "
+    "NONE of the numbers below is the value that was reported to the user — "
+    "a coverage percentage is about the series, never the answer. Never "
+    "present any number here as the value that was given.\n"
+)
+
+
 def _known_facts(state: ESGQueryState, *, turns: int = MAX_HISTORY_TURNS) -> str:
     """Scans this turn's results and then earlier turns' (ADR 69:
     report.py moves the former into history_call_results when a turn
@@ -959,7 +975,7 @@ def _known_facts(state: ESGQueryState, *, turns: int = MAX_HISTORY_TURNS) -> str
             )
     if not entries:
         return _NOTHING_TO_EXPLAIN
-    return "\n".join(f"{i + 1}. {entry}" for i, entry in enumerate(entries))
+    return _FACTS_PREAMBLE + "\n".join(f"{i + 1}. {entry}" for i, entry in enumerate(entries))
 
 
 async def explain_previous_answer(arguments: dict, state: ESGQueryState) -> ToolResult:
