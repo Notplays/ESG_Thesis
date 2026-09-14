@@ -6993,3 +6993,55 @@ sinal em vez de a tentar calar.
 `tests/unit/test_report.py` e `test_worldbank.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 93 — Restrição de meio no prompt: medida e rejeitada (não adotada)
+**Data:** 2026-09-14
+**Contexto:** o modelo continua a oferecer entregáveis que o sistema não
+produz — um CSV, um ficheiro para descarregar. As tentativas anteriores
+(ADR 86, 88) proibiam CASOS, e enumerar proibições não generaliza: ele
+cumpre a lista e inventa o item seguinte. A hipótese testada aqui era
+diferente e melhor fundamentada: uma restrição POSITIVA sobre o meio —
+"a tua única saída é texto neste chat" — de que ele poderia derivar
+sozinho que ficheiros, gráficos e descarregamentos estão fora. Verificado
+que a afirmação é exata: `final_answer` é uma string e não existe
+mecanismo de anexo.
+
+**Resultado: 3/5 nas duas versões. Sem efeito mensurável.** A 1.14.0 foi
+**descartada** e a 1.13.0 reativada por `set_active_version` (rollback,
+sem tocar em templates).
+
+**Mas o resultado mais útil é sobre a MEDIÇÃO, não sobre o prompt.** A
+primeira contagem deu 5/5 nas duas versões — um número idêntico em
+condições diferentes, que é sinal de se estar a medir o instrumento e não
+o sistema. A expressão apanhava "gerar o gráfico" sem distinguir OFERTA
+de RECUSA, e contava como falha a frase correta "não consigo gerar um
+gráfico aqui". Corrigida para procurar só entregáveis, deu 3/5 — mas a
+leitura dos textos mostrou que continua a conflacionar: na 1.14.0 o
+modelo passou a listar os valores anuais no chat (a parte positiva da
+instrução funcionou) e menciona Excel como SUGESTÃO ao utilizador
+("pode colar no Excel"), que é perfeitamente cumprível.
+
+**Conclusão honesta: não se sabe medir isto com uma expressão regular**,
+porque a diferença entre oferecer e sugerir está na semântica da frase.
+Não se adota a versão por não haver evidência de que ajuda — manter um
+prompt sem evidência é o oposto do método seguido nesta sessão. É
+precisamente a classe de pergunta que o juiz à saída (desenhado e adiado
+desde a ADR 74) responderia.
+
+**Terceiro erro de instrumentação registado nesta ronda**, depois do
+harness que respondia sempre à primeira opção (ADR 80) e da expressão que
+marcava promessas impossíveis onde havia honestidade (ADR 86). Todos com
+a mesma forma: a métrica mal definida produz números que parecem
+resultados.
+
+**O que continua a funcionar sem depender disto:** `unsupported_parts`
+assinala a promessa quando o modelo a declara, e `unservable_requests`
+(ADR 91) regista a procura pela funcionalidade. O sinal existe mesmo
+quando a proibição falha.
+
+**Ficheiros:** `src/agents/prompts/orchestrator_system_v1.14.0.md` fica
+no repositório como registo do que foi testado, FORA de
+`scripts/seed_prompts.py` — numa base nova a 1.13.0 é a última semeada e
+torna-se a ativa, que é o comportamento pretendido.
+
+**Secções da proposta afetadas:** nenhuma.
