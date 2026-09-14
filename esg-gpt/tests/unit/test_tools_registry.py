@@ -1213,10 +1213,10 @@ def test_known_facts_never_recites_a_snapshot_id_to_the_model():
 
     assert "30b3bdad" not in facts
     assert "data_snapshot_id" not in facts
-    # the provenance that IS useful to the reader survives, in words
-    # rather than raw flags (ADR 85)
-    assert "at most 7 days old" in facts
+    # what survives is what describes the DATA, not our storage (ADR 88)
     assert "has data for 51% of the years in its series" in facts
+    assert "cache" not in facts.lower()
+    assert "7 days" not in facts
 
 
 def test_known_facts_keeps_snapshot_ids_out_of_the_many_countries_shape_too():
@@ -1242,13 +1242,32 @@ def test_known_facts_keeps_snapshot_ids_out_of_the_many_countries_shape_too():
 # --- ADR 85: provenance in words the reader can act on -------------------
 
 
-def test_a_cached_reading_says_how_stale_it_can_possibly_be():
-    """ "cache_hit=True" told the reader nothing and came out in answers
-    verbatim. 7 days is the durable tier's TTL — the honest upper bound,
-    since the 24h hot tier is a subset of it."""
-    assert "at most 7 days old" in tools_registry._provenance_phrase(True)
-    assert "cache" not in tools_registry._provenance_phrase(False)
-    assert "World Bank API" in tools_registry._provenance_phrase(False)
+def test_the_model_is_never_told_whether_a_reading_came_from_cache():
+    """Reverses ADR 85 (ADR 88): phrasing cache_hit in words made answers
+    hedge about staleness and offer refreshes the system cannot perform,
+    over indicators published about once a year. It is a fact about our
+    storage, not about the data, and stays server-side."""
+    state = _base_state(
+        tool_call_results={
+            "c1": {
+                "bundles": [
+                    {
+                        "indicator_code": "X",
+                        "country_code": "BRA",
+                        "cache_hit": True,
+                        "coverage_ratio": 1.0,
+                        "first_year": 2000,
+                        "last_year": 2020,
+                    }
+                ]
+            }
+        }
+    )
+
+    facts = tools_registry._known_facts(state)
+
+    assert "cache" not in facts.lower()
+    assert not hasattr(tools_registry, "_provenance_phrase")
 
 
 def test_coverage_is_described_as_the_series_never_as_the_request():

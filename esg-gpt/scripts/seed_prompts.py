@@ -40,6 +40,7 @@ PROMPT_REGISTRY = [
     ("system_answer", "1.0.0", "system_answer_v1.0.0.md"),
     ("explain_previous_answer", "1.0.0", "explain_previous_answer_v1.0.0.md"),
     ("explain_previous_answer", "1.1.0", "explain_previous_answer_v1.1.0.md"),
+    ("explain_previous_answer", "1.2.0", "explain_previous_answer_v1.2.0.md"),
     ("orchestrator_system", "1.0.0", "orchestrator_system_v1.0.0.md"),
     ("orchestrator_system", "1.1.0", "orchestrator_system_v1.1.0.md"),
     ("orchestrator_system", "1.2.0", "orchestrator_system_v1.2.0.md"),
@@ -62,6 +63,7 @@ PROMPT_REGISTRY = [
     ("orchestrator_system", "1.9.0", "orchestrator_system_v1.9.0.md"),
     ("orchestrator_system", "1.10.0", "orchestrator_system_v1.10.0.md"),
     ("orchestrator_system", "1.11.0", "orchestrator_system_v1.11.0.md"),
+    ("orchestrator_system", "1.12.0", "orchestrator_system_v1.12.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),
 ]
 

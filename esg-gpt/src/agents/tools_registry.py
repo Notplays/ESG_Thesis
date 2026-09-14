@@ -870,19 +870,6 @@ async def answer_system_question(arguments: dict, state: ESGQueryState) -> ToolR
 MAX_HISTORY_TURNS = 3
 
 
-def _provenance_phrase(cache_hit: bool) -> str:
-    """How the reading was obtained, in words the reader can act on.
-
-    `cache_hit=True` told the model nothing usable and came out in answers
-    verbatim (ADR 85). What a reader needs to know is whether the number
-    is live and, if not, how stale it can possibly be — 7 days, the
-    durable tier's TTL (the hot tier's 24h is a subset, so 7 is the honest
-    upper bound)."""
-    if cache_hit:
-        return "reused from a stored copy of an earlier lookup, at most 7 days old"
-    return "fetched from the World Bank API during this conversation"
-
-
 def _coverage_phrase(coverage_ratio: float, first_year, last_year) -> str:
     """Coverage describes the SERIES, never the request.
 
@@ -953,7 +940,7 @@ def _known_facts(state: ESGQueryState, *, turns: int = MAX_HISTORY_TURNS) -> str
             # still reaches the reader where it belongs: the structured
             # lineage built by report.py, which is server-side.
             per_country = "; ".join(
-                f"{b['country_code']}: {_provenance_phrase(b['cache_hit'])}; "
+                f"{b['country_code']}: "
                 + _coverage_phrase(b["coverage_ratio"], b.get("first_year"), b.get("last_year"))
                 for b in result["bundles"]
             )
@@ -961,14 +948,12 @@ def _known_facts(state: ESGQueryState, *, turns: int = MAX_HISTORY_TURNS) -> str
         elif "indicator_code" in result and "year" in result:
             entries.append(
                 f"[{result['indicator_code']}, multiple countries, year {result['year']}] "
-                f"{_provenance_phrase(result['cache_hit'])}; "
                 f"{round(result['coverage_ratio'] * 100)}% of the countries asked for have a "
                 "value for that year"
             )
         elif "country_code" in result and "values" in result and "coverage_ratio" in result:
             entries.append(
                 f"[survey of all indicators for {result['country_code']}] "
-                f"{_provenance_phrase(result['cache_hit'])}; "
                 f"{round(result['coverage_ratio'] * 100)}% of the catalog's indicators have a "
                 "value for this country"
             )

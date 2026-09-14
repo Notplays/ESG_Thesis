@@ -490,7 +490,13 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
     return state_out
 
 
-_SERVER_ONLY_KEYS = ("data_snapshot_id", "data_snapshot_ids")
+# cache_hit joins the snapshot ids here (ADR 88): it is a fact about our
+# own storage, not about the data. Shown to the model it produced answers
+# hedging about staleness and offering refreshes the system cannot do,
+# over indicators that change roughly once a year. It stays in
+# tool_call_results, the audit log and question_trace — server-side, where
+# it is an operational metric rather than something the reader must weigh.
+_SERVER_ONLY_KEYS = ("data_snapshot_id", "data_snapshot_ids", "cache_hit")
 
 
 def _without_server_only_keys(content: dict) -> dict:

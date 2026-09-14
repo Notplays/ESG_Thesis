@@ -6758,3 +6758,53 @@ segunda dava 500.
 `execute_tool`). Testado em `tests/unit/test_orchestrator.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 88 — Proveniência interna deixa de chegar ao modelo (implementado, reverte parte da ADR 85)
+**Data:** 2026-09-14
+**Contexto:** a ADR 85 traduziu `cache_hit` para palavras ("no máximo com
+7 dias") por ser mais legível do que uma flag. Legível era, mas errado de
+princípio: é um facto sobre o NOSSO armazenamento, não sobre os dados.
+Mostrado ao leitor, produziu respostas a hesitar sobre atualidade e a
+oferecer atualizações que o sistema não faz — sobre indicadores que o
+Banco Mundial publica cerca de uma vez por ano, onde "há quantos dias foi
+lido" nada diz sobre estar atual.
+
+**Decisão: `cache_hit` junta-se aos `data_snapshot_id` em
+`_SERVER_ONLY_KEYS`.** Some da cópia dos resultados que vai para o modelo
+(ADR 72) e do `_known_facts`. Continua em `tool_call_results`, no
+`audit_log` e na `question_trace` — servidor, onde é métrica operacional.
+O `_provenance_phrase` foi removido. Os prompts perderam as três menções
+a cache, incluindo — ironicamente — a instrução que a ADR 86 acrescentara
+a proibir a promessa de atualização, que ao explicá-la introduzia a ideia.
+`orchestrator_system` 1.12.0 e `explain_previous_answer` 1.2.0.
+
+**Medido em três execuções da mesma pergunta.** Nomes de ferramentas nas
+respostas: 3/3 eliminados (antes, o modelo recitava
+`resolve_indicators_in_question`, `fetch_indicator_data`). Menções a
+armazenamento: 1 em 3 limpa. As outras duas mantêm "posso verificar se há
+versões mais recentes".
+
+**Duas conclusões honestas.** A promessa impossível resiste à proibição
+por prompt — três versões consecutivas reduziram-na sem a eliminar, a
+mesma não-determinância medida ao longo destas sessões. Mas o
+`unsupported_parts` APANHOU-A sozinho, declarando "a oferta de verificar
+as datas — uma promessa de ação futura" como afirmação sem fonte: o
+mecanismo de deteção funciona onde a instrução falha, e é aí que está o
+caminho, não em mais proibições.
+
+**E proibir demais tem custo.** Numa das execuções o modelo, impedido de
+falar de proveniência interna, recusou-se a afirmar o que quer que fosse
+sobre atualidade e devolveu uma resposta evasiva sem usar os factos que
+tinha. Registado como aviso: cada restrição adicional ao que pode dizer
+aproxima-o de não responder.
+
+**Saída identificada, não implementada:** dar capacidade de refresh
+forçado ao `fetch_indicator_data`, tornando a oferta verdadeira em vez de
+a tentar calar.
+
+**Ficheiros:** `src/agents/orchestrator.py` (`_SERVER_ONLY_KEYS`),
+`src/agents/tools_registry.py` (`_known_facts`, `_provenance_phrase`
+removido), `orchestrator_system_v1.12.0.md`,
+`explain_previous_answer_v1.2.0.md`, `scripts/seed_prompts.py`.
+
+**Secções da proposta afetadas:** nenhuma.
