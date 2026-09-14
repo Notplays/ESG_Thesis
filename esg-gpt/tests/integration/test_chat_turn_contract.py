@@ -126,3 +126,81 @@ async def test_a_turn_leaves_an_attributable_question_trace_row():
     assert row.raw_message == "qual a poluição do ar no Brasil?"
     assert row.status == "delivered_incomplete"
     assert row.unservable_requests == ["faz-me um grafico"]
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_a_failed_tool_is_recorded_as_a_failure_not_as_a_missing_tool():
+    """ADR 102, against the real column: the two axes must not collapse.
+    Confirmed by hand once; a query is not a test."""
+    session_factory = get_session_factory()
+    user_id = f"u-{uuid.uuid4().hex[:10]}"
+    trace_id = f"tr-{uuid.uuid4().hex[:12]}"
+    async with session_factory() as session, session.begin():
+        session.add(User(user_id=user_id, role="user", api_key_hash=f"k-{uuid.uuid4().hex}"))
+
+    state = {
+        "trace_id": trace_id,
+        "thread_id": f"t-{uuid.uuid4().hex[:8]}",
+        "user_sub": user_id,
+        "locale": "pt",
+        "raw_message": "poluição do Brasil e faz-me um gráfico",
+        "rewritten": None,
+        "messages": [
+            {
+                "role": "assistant",
+                "tool_calls": [{"id": "c1", "function": {"name": "fetch_indicator_data"}}],
+            }
+        ],
+        "tool_call_results": {"c1": {"error": "api_timeout", "message": "unreachable"}},
+        "verification": None,
+        "unservable_requests": ["faz-me um gráfico"],
+        "iteration_count": 2,
+    }
+    await report._record_question_trace(
+        state, status="delivered_incomplete", fallback_level="no_answer", uncovered_requests=[]
+    )
+
+    async with session_factory() as session:
+        row = (
+            await session.execute(select(QuestionTrace).where(QuestionTrace.trace_id == trace_id))
+        ).scalar_one()
+
+    assert row.tool_failures == ["api_timeout"]
+    assert row.unservable_requests == ["faz-me um gráfico"]
+    assert report.TOOL_FAILURE_AXIS[row.tool_failures[0]] == "infrastructure"
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_an_unknown_user_still_leaves_a_trace_row():
+    """user_id is a foreign key. Against the real constraint, because the
+    regression it guards was invisible in unit tests: the write is wrapped
+    in a never-fail try/except, so the row simply vanished (ADR 102)."""
+    trace_id = f"tr-{uuid.uuid4().hex[:12]}"
+    await report._record_question_trace(
+        {
+            "trace_id": trace_id,
+            "thread_id": "t",
+            "user_sub": f"nao-existe-{uuid.uuid4().hex[:8]}",
+            "locale": "pt",
+            "raw_message": "x",
+            "rewritten": None,
+            "messages": [],
+            "tool_call_results": {},
+            "verification": None,
+            "unservable_requests": [],
+            "iteration_count": 1,
+        },
+        status="verified",
+        fallback_level="none",
+        uncovered_requests=[],
+    )
+
+    async with get_session_factory()() as session:
+        row = (
+            await session.execute(select(QuestionTrace).where(QuestionTrace.trace_id == trace_id))
+        ).scalar_one()
+
+    assert row.user_id is None
+    assert row.raw_message == "x"

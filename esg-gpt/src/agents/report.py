@@ -689,6 +689,25 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
     return "verified"
 
 
+def _fetch_outcome(state: ESGQueryState) -> tuple[int, int]:
+    """(calls that returned data, calls that failed on infrastructure) for
+    this turn. Scoped like `tool_failures`, and to the same window."""
+    results = state.get("tool_call_results") or {}
+    served = failed = 0
+    for message in state.get("messages") or []:
+        if message.get("role") != "assistant":
+            continue
+        for tool_call in message.get("tool_calls") or []:
+            result = results.get(tool_call["id"])
+            if not isinstance(result, dict):
+                continue
+            if TOOL_FAILURE_AXIS.get(result.get("error")) == "infrastructure":
+                failed += 1
+            elif "error" not in result:
+                served += 1
+    return served, failed
+
+
 def _fallback_level_for(state: ESGQueryState, uncovered: list) -> str:
     """How much of what was ASKED FOR came back with real data.
 
@@ -714,6 +733,16 @@ def _fallback_level_for(state: ESGQueryState, uncovered: list) -> str:
         return "no_answer"
     if uncovered:
         return "partial"
+
+    # An infrastructure failure never reaches the coverage scan below —
+    # a tool that raised produced no bundles to inspect, so a turn where
+    # the API was down read as `none`, i.e. "everything asked for came
+    # back". Measured live (ADR 102): `verified` + `none` on turns that
+    # delivered nothing at all. `status` is right there (no number
+    # diverged, because there were none); it is THIS axis that was lying.
+    served, failed = _fetch_outcome(state)
+    if failed:
+        return "no_answer" if not served else "partial"
 
     for result in state["tool_call_results"].values():
         for bundle in result.get("bundles") or []:

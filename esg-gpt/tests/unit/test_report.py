@@ -1297,3 +1297,34 @@ async def test_an_unknown_user_costs_the_attribution_not_the_row():
     assert len(written) == 1
     assert written[0]["user_id"] is None
     assert written[0]["trace_id"] == "trace-1"
+
+
+def test_a_turn_whose_fetches_all_failed_reports_no_answer():
+    """ADR 102: a failed tool produces no bundles, so the coverage scan
+    saw nothing missing and called a turn that delivered nothing `none`."""
+    state = _turn_with_calls({"error": "api_timeout", "message": "unreachable"})
+    state["final_answer"] = "Não foi possível obter os dados."
+
+    assert report._fallback_level_for(state, []) == "no_answer"
+
+
+def test_a_turn_where_only_some_fetches_failed_reports_partial():
+    state = _turn_with_calls(
+        {"error": "api_timeout"},
+        {"bundles": [{"values": {"2022": 14.9}}]},
+    )
+    state["final_answer"] = "Metade dos dados."
+
+    assert report._fallback_level_for(state, []) == "partial"
+
+
+def test_an_agent_protocol_error_is_not_an_infrastructure_failure():
+    """The guardrails correcting a malformed call inside the loop must not
+    downgrade an answer that came out right."""
+    state = _turn_with_calls(
+        {"error": "unresolved_indicator_code"},
+        {"bundles": [{"values": {"2022": 14.9}}]},
+    )
+    state["final_answer"] = "Resposta completa."
+
+    assert report._fallback_level_for(state, []) == "none"

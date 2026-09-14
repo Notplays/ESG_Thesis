@@ -7520,14 +7520,24 @@ protege a escrita engole-a em silêncio — trocou-se "linha sem atribuição"
 por "nenhuma linha". Foi o que destruiu a primeira medição. Agora repete
 uma vez sem `user_id`: perde-se a atribuição, nunca a linha.
 
-**Problema em aberto, não corrigido:** dois dos turnos terminaram em
-`status=verified` e `fallback_level=none` sem terem entregue coisa
-nenhuma. Ambos os campos estão tecnicamente certos — `verified` significa
-"nenhuma afirmação numérica divergiu da fonte", e sem números não há
-divergência; `fallback_level` deriva da cobertura dos dados (ADR 49-bis),
-eixo por onde uma falha de infraestrutura não passa. Mas lido num painel,
-`verified` + `none` descreve um turno bem-sucedido, e este não entregou
-nada. Fica por decidir, por mudar a semântica de dois campos em uso.
+**Decisão 5 — o `fallback_level` passa a ver a falha de infraestrutura.**
+Dois dos turnos medidos terminaram em `status=verified` e
+`fallback_level=none` sem terem entregue coisa nenhuma. A causa é
+mecânica: uma ferramenta que falhou não produz `bundles`, portanto o
+varrimento de cobertura não encontrava nada em falta e concluía "veio
+tudo o que foi pedido".
+
+Corrigido no eixo que já significa isso, e só nele. `status` fica
+intocado — `verified` é verdade sobre os números (nenhum divergiu, porque
+não havia nenhum), e alargá-lo a "entregou" colapsaria os dois eixos que
+a ADR 49-bis separou de propósito. É o `fallback_level` que estava a
+mentir: se todas as chamadas de dados do turno falharam por
+infraestrutura, `no_answer`; se só algumas, `partial`.
+
+Distinguido por `TOOL_FAILURE_AXIS`, para que um erro de protocolo do
+agente — as guardas a corrigirem uma chamada malformada dentro do ciclo,
+com a resposta a sair correcta — não despromova a resposta. Três testes
+unitários fixam os três casos.
 
 **Ficheiros:** `src/agents/report.py` (`tool_failures`,
 `TOOL_FAILURE_AXIS`, `_insert_question_trace`, `_record_question_trace`),
