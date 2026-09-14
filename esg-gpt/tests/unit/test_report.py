@@ -1174,6 +1174,15 @@ async def test_an_answer_that_served_the_whole_question_ends_without_offers():
 
 
 @pytest.mark.asyncio
+async def test_every_detected_locale_has_every_note():
+    """SUPPORTED_LOCALES gates detection; a locale that can be detected but
+    has no notes would produce a half-English answer (ADR 98)."""
+    for locale in catalog.SUPPORTED_LOCALES:
+        for key in catalog._REPORT_MESSAGES:
+            assert locale in catalog._REPORT_MESSAGES[key], (locale, key)
+
+
+@pytest.mark.asyncio
 async def test_the_notes_are_written_in_the_users_language():
     """A Portuguese answer used to end with English notes — the model
     mirrors the question's language, the notes were hardcoded."""
@@ -1193,13 +1202,13 @@ async def test_the_notes_are_written_in_the_users_language():
 
 @pytest.mark.asyncio
 async def test_an_untranslated_language_falls_back_to_english_per_note():
-    """Only six languages have the notes; the other 41 that detection
-    supports fall back per key rather than losing their clarification
-    labels too (ADR 97)."""
+    """All 47 detected locales now have the notes (ADR 98), so the
+    fallback is exercised with a locale outside that set — an unsupported
+    language must still produce a readable answer, never a KeyError."""
     session = MagicMock()
     state = _follow_up_state(["full_series"])
-    state["locale"] = "ja"
-    state["out_of_scope"] = ["レシピ"]
+    state["locale"] = "xx"
+    state["out_of_scope"] = ["algo"]
 
     with _patched_session_factory(session):
         result = await report.run(state)

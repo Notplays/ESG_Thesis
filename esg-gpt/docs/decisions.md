@@ -7235,3 +7235,49 @@ Testado em `tests/unit/test_report.py`.
 **Secções da proposta afetadas:** cumpre a intenção da §5.x sobre
 mensagens determinísticas localizadas, que estava implementada apenas
 para as etiquetas de clarificação.
+
+## ADR 98 — As notas cobrem as 47 línguas do catálogo (implementado)
+**Data:** 2026-09-14
+**Contexto:** a ADR 97 traduziu as 21 notas do Report em seis línguas, com
+recurso ao inglês nas outras 41 — argumentando que 987 traduções à mão
+seriam desproporcionadas. O argumento estava certo sobre o esforço MANUAL
+e errado sobre as opções: as três chaves de clarificação já existentes
+tinham as 47, e a docstring do catálogo diz como foram feitas — "drafted
+in a single LLM pass, not reviewed by native speakers". O mesmo método
+estava disponível e não foi considerado.
+
+**Decisão: gerar as 41 línguas em falta por LLM, uma vez, e commitar o
+resultado como dados estáticos.** Nada corre em tempo de pedido: o
+catálogo continua a ser uma tabela de cadeias, byte a byte testável. O
+gerador fica em `scripts/translate_report_notes.py`, com o método
+documentado, para a próxima chave nova não recomeçar do zero.
+
+**Duas validações automáticas, porque um erro aqui é silencioso e
+permanente:** os marcadores (`{n}`, `{claimed}`, `{actual}`) têm de
+sobreviver verbatim — senão a nota sairia com uma chaveta literal ou
+rebentaria ao formatar — e as quebras de linha iniciais também, porque a
+montagem da resposta depende delas. **861 cadeias geradas, 0 rejeitadas.**
+
+**Invariante fixada por teste:** toda a língua que a deteção suporta tem
+todas as 21 notas. Era exatamente a falha que a ADR 97 aceitava, e passa
+a ser impossível de reintroduzir sem o teste falhar.
+
+**Validado ao vivo** em japonês e polaco — duas línguas que antes caíam
+para inglês, uma em escrita não-latina: respostas inteiramente coerentes.
+
+**Defeito conhecido nas traduções geradas:** várias línguas mantiveram
+"World Bank ESG indicators" em inglês dentro da frase (ex.: sérvio,
+"Ovaj sistem odgovara samo na pitanja o World Bank ESG indicators"),
+porque a instrução dada ao modelo mandava preservar nomes convencionais.
+É inconsistente com as seis escritas à mão, que traduzem o termo. Não é
+incorreto — o termo é reconhecível — e fica registado em vez de
+corrigido, por ser regeneração completa para um ganho cosmético.
+
+**Ficheiros:** `src/i18n/catalog.py` (21 chaves x 47 línguas),
+`scripts/translate_report_notes.py`,
+`scripts/report_notes_translations.json` (saída do gerador),
+`pyproject.toml` (E501 dispensado no catálogo: é uma tabela de cadeias,
+onde a frase é a unidade e parti-la prejudica mais do que a linha longa).
+Testado em `tests/unit/test_report.py`.
+
+**Secções da proposta afetadas:** nenhuma.
