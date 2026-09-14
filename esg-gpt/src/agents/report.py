@@ -131,7 +131,7 @@ async def _record_question_trace(state: ESGQueryState, **outcome) -> None:
                     used_history=getattr(rewritten, "used_history", None),
                     intents=[intent.model_dump() for intent in intents],
                     unmatched_mentions=state.get("unmatched_mentions") or [],
-                    unsupported_parts=state.get("unsupported_parts") or [],
+                    unsupported_parts=_unsupported_claims(state),
                     regions_requested=regions_requested,
                     coverage_retry_done=bool(state.get("coverage_retry_done")),
                     verification=verification.model_dump() if verification else None,
@@ -406,10 +406,42 @@ def _unsupported_note(state: ESGQueryState) -> str | None:
     invisible until now, and the reason an answer could be six paragraphs
     of unsourced explanation around one verified figure and still be
     labelled "verified"."""
-    parts = state.get("unsupported_parts") or []
+    parts = _unsupported_claims(state)
     if not parts:
         return None
     return _UNSUPPORTED_PREAMBLE + "\n" + "\n".join(f"- {part}" for part in parts)
+
+
+def _unsupported_claims(state: ESGQueryState) -> list[str]:
+    """What the model declared as its own, minus its scope refusals.
+
+    Observed live: asked for an indicator AND a lasagna recipe, the model
+    listed "the request 'da-me uma receita de lasanha' is NOT something
+    this system can do" under unsupported_parts. That is a refusal, not an
+    unsourced claim — and counting it as one flipped the answer from
+    verified to delivered_unverified_content, inflating exactly the metric
+    the field exists to measure. Filtered here rather than forbidden in
+    the prompt: the out-of-scope texts are already known server-side, so
+    the overlap is decidable, and a metric must not depend on the model
+    classifying its own output correctly."""
+    declared = state.get("unsupported_parts") or []
+    refusals = [_normalized_text(part) for part in (state.get("out_of_scope") or [])]
+    rewritten = state.get("rewritten")
+    refusals += [
+        _normalized_text(intent.text)
+        for intent in (getattr(rewritten, "intents", None) or [])
+        if not intent.in_scope
+    ]
+    refusals = [r for r in refusals if r]
+    return [
+        part
+        for part in declared
+        if not any(refusal in _normalized_text(part) for refusal in refusals)
+    ]
+
+
+def _normalized_text(text: str) -> str:
+    return " ".join(text.lower().split())
 
 
 def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
@@ -470,7 +502,7 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         return "completed"
     if verification.divergent_count or verification.unverifiable_source_count:
         return "delivered_low_confidence"
-    if state.get("unsupported_parts"):
+    if _unsupported_claims(state):
         # Every cited number checked out — but calling this "verified"
         # would extend a guarantee that only covers the numbers to prose
         # that has no source at all.

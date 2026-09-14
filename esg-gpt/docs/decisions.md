@@ -6854,3 +6854,43 @@ mesmo que esta sessão já criticou noutras frentes.
 `scripts/seed_prompts.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 90 — Uma recusa de âmbito não é uma afirmação sem fonte (implementado)
+**Data:** 2026-09-14
+**Contexto:** perguntado por um indicador E por uma receita de lasanha, o
+modelo listou em `unsupported_parts` a sua própria recusa — "the request
+'da-me uma receita de lasanha' is NOT something this system can do". Uma
+recusa não é uma afirmação sem fonte, e contá-la como tal virou a
+resposta de `verified` para `delivered_unverified_content`.
+
+**O dano não é cosmético: é de dados.** A taxa de
+`delivered_unverified_content` é uma métrica de qualidade reportável, e
+recusas de âmbito contadas como conteúdo não fundamentado inflacionam
+exatamente aquilo que a métrica diz medir. Toda pergunta com uma parte
+fora de âmbito passaria a contar como resposta com conteúdo sem suporte.
+
+**Decisão: filtrar no servidor, não proibir no prompt.** Os textos fora de
+âmbito já são conhecidos deste lado — estão nos `intents` do
+Contextualizador e no `out_of_scope` do estado. A sobreposição é, por
+isso, decidível: `_unsupported_claims` remove da lista declarada
+qualquer entrada que contenha o texto de um pedido fora de âmbito, e é
+essa lista filtrada que alimenta a nota, o estado e a `question_trace`.
+Uma métrica não pode depender de o modelo classificar corretamente a sua
+própria saída.
+
+**Validado ao vivo**, duas execuções: ambas `verified`, com
+`unsupported_parts` gravado a `[]`, e a recusa a chegar na mesma ao
+utilizador — pela nota determinística, que é a nossa.
+
+**Uma correção deliberadamente NÃO feita.** A mesma resposta mostrou o
+modelo a escrever também a sua própria recusa em prosa, duplicando a nota
+(1 em 2 execuções). O prompt já lhe diz para não o fazer. Não se
+acrescentou mais uma instrução: o A/B da ADR 89 acabara de mostrar que
+mudar um prompt a partir de uma observação única leva a corrigir
+problemas que não existem. Fica para quando houver medição.
+
+**Ficheiros:** `src/agents/report.py` (`_unsupported_claims`,
+`_normalized_text`, `_unsupported_note`, `_status_for`,
+`_record_question_trace`). Testado em `tests/unit/test_report.py`.
+
+**Secções da proposta afetadas:** nenhuma.

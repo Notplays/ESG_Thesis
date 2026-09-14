@@ -887,3 +887,78 @@ async def test_a_rejected_group_code_is_not_recorded_as_requested():
 
     traces = [c[0][0] for c in session.add.call_args_list if isinstance(c[0][0], QuestionTrace)]
     assert traces[0].regions_requested == ["EU"]
+
+
+# --- ADR 90: a scope refusal is not an unsourced claim -------------------
+
+
+def _scope_state(declared, **overrides):
+    from src.models.contracts import QuestionIntent, RewrittenQuestion
+
+    state = _base_state(
+        final_answer="A poluição do Brasil foi 14.9.",
+        rewritten=RewrittenQuestion(
+            standalone_question="…",
+            used_history=False,
+            confidence=1.0,
+            intents=[
+                # no indicator: otherwise this request counts as uncovered and
+                # delivered_incomplete takes precedence, masking what is tested here
+                QuestionIntent(text="o que consegues fazer?", in_scope=True),
+                QuestionIntent(text="da-me uma receita de lasanha", in_scope=False),
+            ],
+        ),
+    )
+    state["unsupported_parts"] = declared
+    state["out_of_scope"] = ["da-me uma receita de lasanha"]
+    state.update(overrides)
+    return state
+
+
+@pytest.mark.asyncio
+async def test_a_scope_refusal_declared_as_unsupported_does_not_flip_the_status():
+    """Observed live: the model listed its own refusal under
+    unsupported_parts, turning a verified answer into
+    delivered_unverified_content — inflating the very metric the field
+    exists to measure."""
+    session = MagicMock()
+    state = _scope_state(
+        ["the request 'da-me uma receita de lasanha' is NOT something this system can do"]
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] != "delivered_unverified_content"
+    assert "came from the model's own knowledge" not in result["final_answer"]
+    # the refusal still reaches the user, through the note that is ours
+    assert "da-me uma receita de lasanha" in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_a_genuine_unsourced_claim_still_counts():
+    session = MagicMock()
+    state = _scope_state(["este aumento deve-se sobretudo à imigração"])
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "delivered_unverified_content"
+    assert "imigração" in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_the_refusal_is_filtered_but_a_real_claim_beside_it_survives():
+    session = MagicMock()
+    state = _scope_state(
+        [
+            "the request 'da-me uma receita de lasanha' is NOT something this system can do",
+            "este aumento deve-se sobretudo à imigração",
+        ]
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "delivered_unverified_content"
+    assert "lasanha' is NOT something" not in result["final_answer"]
