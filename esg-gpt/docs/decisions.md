@@ -7391,3 +7391,53 @@ cancelamento não propaga).
 
 **Secções da proposta afetadas:** nenhuma — a proposta já decidia
 streaming de eventos e nunca do texto final; esta ADR implementa-o.
+
+## ADR 101 — Integração cobre o contrato do endpoint; `question_trace` era inatribuível (implementado)
+**Data:** 2026-09-14
+**Contexto:** a suite de integração não corria desde a ADR 75, apesar de
+desde então terem entrado o endpoint (ADR 84), as notas traduzidas (ADR
+96), as sugestões de seguimento (ADR 94) e a tabela `question_trace` (ADR
+70 ext). Correu agora sem alterações: 15/15 passa. Mas o que passa não é
+o que mudou — nenhum dos 15 toca o endpoint nem a `question_trace`, e os
+testes do ciclo (`test_orchestrator_cycle.py`) constroem o estado à mão,
+com `tool_call_results: {}` explícito. É precisamente o hábito que a ADR
+84 identificou como a fuga silenciosa: um estado construído à mão não
+prova nada sobre o que um segundo turno real herda.
+
+**Decisão:** dois testes de integração novos
+(`test_chat_turn_contract.py`), contra o Postgres real e sem LLM. O que
+está em teste é o contrato de estado e a linha que ele deixa, não o
+modelo: um grafo mínimo sobre o checkpointer real exercita a semântica de
+fusão do LangGraph honestamente e em segundos, onde uma conversa ao vivo
+de dois turnos acrescentaria a variabilidade do modelo a um teste sobre
+persistência.
+
+1. **Herança entre turnos.** Turno 1 escreve `tool_call_results`; o payload
+do turno 2, construído pelo `_payload_for` do próprio endpoint, não os
+reenvia; depois da ida e volta ao Postgres, `tool_call_results` tem as
+duas entradas e `messages` tem só a pergunta nova. Cobre em simultâneo os
+dois lados do contrato — herdar o que é da conversa, reiniciar o que é do
+turno (invariante #5).
+
+2. **Atribuição da linha de traço.** Escrever a linha e lê-la de volta.
+
+**Defeito encontrado ao escrever o segundo teste:**
+`question_trace.user_id` foi declarado desde o início — com chave
+estrangeira para `users` — e **nunca era escrito**. Todas as linhas
+estavam a `NULL`. O `join` a `audit_log` por `trace_id` funcionava, o
+`join` ao utilizador não: era impossível perguntar à auditoria quantos
+utilizadores distintos tinham tido respostas incompletas, ou se um padrão
+de falha se concentrava num utilizador. Corrigido com
+`user_id=state.get("user_sub")`, que o endpoint já põe no estado. O teste
+foi confirmado a falhar sem a correção, para não ser tautológico.
+
+Que o defeito tenha sobrevivido a ADR 70, à sua extensão e a duas
+migrações ilustra o argumento da própria ADR 70: uma coluna que nunca é
+lida em teste não é observabilidade, é uma promessa. O `try/except` que
+protege a escrita — correto, porque a resposta do utilizador não pode
+depender desta linha — é também o que mantinha o silêncio.
+
+**Ficheiros:** `tests/integration/test_chat_turn_contract.py` (novo),
+`src/agents/report.py` (`_record_question_trace`).
+
+**Secções da proposta afetadas:** nenhuma.

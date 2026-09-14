@@ -119,6 +119,10 @@ async def _record_question_trace(state: ESGQueryState, **outcome) -> None:
                 QuestionTrace(
                     trace_id=state["trace_id"],
                     thread_id=state.get("thread_id"),
+                    # The column existed from the start and was never
+                    # filled, so every row was unattributable: the join to
+                    # audit_log worked, the join to the user did not.
+                    user_id=state.get("user_sub"),
                     locale=state.get("locale"),
                     raw_message=state.get("raw_message"),
                     standalone_question=getattr(rewritten, "standalone_question", None),
