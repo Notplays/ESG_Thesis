@@ -1416,3 +1416,60 @@ async def test_a_successful_translation_keeps_the_escape_option_in_the_user_loca
 
     request = tools_registry.build_clarification_request(call.arguments, "t", locale="pt")
     assert request.options[-1].label == catalog.get("none_of_these", "pt")
+
+
+# --- ADR 87: the duplicate guard outlived the results it points at -------
+
+
+def _duplicate_state(**overrides):
+    signature = orchestrator._tool_call_signature(
+        "fetch_indicator_data", {"indicator_code": "X", "country_codes": ["BRA"]}
+    )
+    state = {
+        "trace_id": "t",
+        "thread_id": "th",
+        "messages": [],
+        "pending_tool_call": {
+            "id": "call_2",
+            "name": "fetch_indicator_data",
+            "arguments": {"indicator_code": "X", "country_codes": ["BRA"]},
+        },
+        "tool_call_signatures": {signature: "call_1"},
+        "tool_call_results": {},
+        "history_call_results": [{"call_1": {"bundles": [{"country_code": "BRA"}]}}],
+        "token_usage": {},
+        "prompt_versions": {},
+        "resolved_indicator_codes": ["X"],
+    }
+    state.update(overrides)
+    return state
+
+
+@pytest.mark.asyncio
+async def test_repeating_a_question_in_the_same_thread_does_not_crash():
+    """tool_call_signatures survives a turn; tool_call_results does not
+    (report.py folds it into history). The guard used to look up an id
+    that no longer existed — a KeyError raised outside the handler that
+    wraps tool dispatch, so it propagated out of graph.ainvoke."""
+    result = await orchestrator.execute_tool(_duplicate_state())
+
+    content = result["tool_call_results"]["call_2"]
+    assert content["note"] == "duplicate_call_reused"
+    assert content["bundles"] == [{"country_code": "BRA"}]
+
+
+@pytest.mark.asyncio
+async def test_the_reused_result_is_stored_under_this_turn_call_id():
+    """So the verifier can still check a value cited from it: it never
+    reads history_call_results, by design."""
+    result = await orchestrator.execute_tool(_duplicate_state())
+
+    assert "call_2" in result["tool_call_results"]
+
+
+def test_a_signature_whose_result_is_gone_falls_through_to_a_real_call():
+    """Belt and braces: if neither turn holds the result, the guard must
+    not reuse a phantom — _stored_result returns None and dispatch runs."""
+    state = _duplicate_state(history_call_results=[])
+
+    assert orchestrator._stored_result(state, "call_1") is None

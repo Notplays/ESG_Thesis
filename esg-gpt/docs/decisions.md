@@ -6720,3 +6720,41 @@ outras duas formas), `src/agents/prompts/orchestrator_system_v1.11.0.md`,
 `scripts/seed_prompts.py`. Testado em `tests/unit/test_tools_registry.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 87 — O guarda de chamadas duplicadas sobrevivia aos resultados a que aponta (implementado)
+**Data:** 2026-09-14
+**Contexto:** encontrado a mapear os canais de memória entre turnos, não
+por uma falha reportada. `tool_call_signatures` é estado de conversa e
+sobrevive aos turnos — é o que evita repetir a mesma chamada. Mas o
+`tool_call_results`, onde estão os resultados a que essas assinaturas
+apontam, é ESVAZIADO no fim de cada turno pelo `_folded_history` (ADR 69),
+que o dobra para `history_call_results`. Os dois dessincronizaram-se.
+
+**Consequência:** fazer a MESMA pergunta duas vezes na mesma conversa
+levava o `execute_tool` a procurar um `call_id` já inexistente. O
+`KeyError` resultante é levantado FORA do `except` que envolve o dispatch
+de ferramentas — propagava até fora de `graph.ainvoke` e dava 500 no
+endpoint. Reproduzido antes de corrigir.
+
+**Porque nunca apareceu:** todos os testes e scripts anteriores usavam uma
+thread nova por pergunta. É o terceiro defeito desta classe nesta ronda —
+depois da fuga de snapshot e da verificação das explicações, todos
+invisíveis a quem nunca faz um segundo turno na mesma thread, e todos
+expostos assim que o endpoint real existiu (ADR 84).
+
+**Decisão:** `_stored_result(state, call_id)` procura no turno atual e,
+não encontrando, nos turnos anteriores — a mesma disciplina que o
+`_known_facts` já seguia. Não encontrando em lado nenhum, devolve `None` e
+a chamada é executada a sério, em vez de reutilizar um fantasma. O
+conteúdo reutilizado continua a ser guardado sob o id DESTE turno, pelo
+que o verificador consegue confrontar qualquer valor citado a partir dele
+— nunca lê `history_call_results`, por desenho.
+
+**Validado ao vivo** pelo endpoint: a mesma pergunta duas vezes na mesma
+thread devolve `200 verified` nas duas, com o mesmo valor. Antes, a
+segunda dava 500.
+
+**Ficheiros:** `src/agents/orchestrator.py` (`_stored_result`,
+`execute_tool`). Testado em `tests/unit/test_orchestrator.py`.
+
+**Secções da proposta afetadas:** nenhuma.

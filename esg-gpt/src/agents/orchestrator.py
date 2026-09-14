@@ -523,6 +523,26 @@ def _tool_call_signature(name: str, arguments: dict) -> str:
     return f"{name}:{json.dumps(arguments, sort_keys=True)}"
 
 
+def _stored_result(state: ESGQueryState, tool_call_id: str) -> dict | None:
+    """A tool result by call id, from this turn or an earlier one.
+
+    tool_call_signatures survives across turns (it is conversation state),
+    but tool_call_results does NOT — report.py folds it into
+    history_call_results when a turn ends (ADR 69). The two drifted apart:
+    asking the same question twice in one thread made the duplicate-call
+    guard look up an id that no longer existed, raising KeyError outside
+    the handler that wraps tool dispatch, so it propagated all the way out
+    of graph.ainvoke. Reproduced before fixing; never seen live only
+    because every earlier test used a fresh thread per question."""
+    result = state["tool_call_results"].get(tool_call_id)
+    if result is not None:
+        return result
+    for turn_results in reversed(state.get("history_call_results") or []):
+        if tool_call_id in turn_results:
+            return turn_results[tool_call_id]
+    return None
+
+
 async def execute_tool(state: ESGQueryState) -> ESGQueryState:
     pending = state["pending_tool_call"]
     if pending is None:
@@ -532,15 +552,19 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
     signatures = state["tool_call_signatures"]
     first_call_id = signatures.get(signature)
 
-    if first_call_id is not None:
+    earlier_result = _stored_result(state, first_call_id) if first_call_id else None
+
+    if earlier_result is not None:
         # Same tool + arguments already called this conversation — reuse
         # the real result instead of repeating the call, and tell the model
-        # explicitly so it stops repeating itself.
+        # explicitly so it stops repeating itself. Stored under THIS turn's
+        # call id below, so the verifier can still check anything cited
+        # from it against a result of this turn.
         logger.warning(
             "execute_tool_duplicate_call_reused",
             extra={"trace_id": state["trace_id"], "tool_name": pending["name"]},
         )
-        content = {**state["tool_call_results"][first_call_id], "note": "duplicate_call_reused"}
+        content = {**earlier_result, "note": "duplicate_call_reused"}
         updates: dict = {}
         survey_cap_reached = False
     elif pending["name"] == _SURVEY_TOOL_NAME and (
