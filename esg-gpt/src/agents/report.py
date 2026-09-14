@@ -124,7 +124,11 @@ def tool_failures(state: ESGQueryState) -> list[str]:
     these error codes ourselves, so nothing here depends on the model
     reporting its own failures. `unservable_requests` remains the
     model-declared half, and is the only source for "no tool exists at
-    all" — an absent tool leaves no structure to intercept."""
+    all" — an absent tool leaves no structure to intercept.
+
+    Call it BEFORE the turn's messages are folded into history: on the
+    state `report.run` returns, `messages` is already empty and this
+    yields []. The recorder below is inside that window."""
     call_ids = {
         tool_call["id"]
         for message in state.get("messages") or []

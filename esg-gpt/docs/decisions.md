@@ -7441,3 +7441,98 @@ depender desta linha — é também o que mantinha o silêncio.
 `src/agents/report.py` (`_record_question_trace`).
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 102 — Falha de ferramenta e ausência de ferramenta são eixos distintos (implementado)
+**Data:** 2026-09-14
+**Contexto:** ao rever o `unservable_requests` (ADR 91/94) surgiu a
+pergunta: quando a API do World Bank está em baixo ou excede o tempo, o
+pedido passa a ser reportado como insustentável? As duas coisas exigem
+acções opostas — "não existe ferramenta" quer dizer *construir uma*,
+"a ferramenta falhou" quer dizer *investigar a API* — e o
+`scripts/triage_unservable.py` existe precisamente para informar a
+primeira decisão. Uma semana de rede instável fabricaria procura por
+ferramentas que já existem.
+
+Verificação do código: o timeout já tem canal próprio — 3 tentativas com
+backoff, depois `{"error": "api_timeout"}` como resultado da ferramenta e
+uma linha na taxonomia de falhas do `audit_log`. Mas o prompt 1.15.0 não
+diz **nada** sobre o que fazer com um resultado que traz `error` (zero
+ocorrências), e o `unservable_requests` é preenchido exclusivamente pelo
+que o modelo declara (um único sítio, `orchestrator.py`). Nada o impedia
+de lá pôr um timeout.
+
+**Medição (8 turnos, gpt-5-mini, fetch do World Bank forçado a falhar
+depois das tentativas reais):** `unservable_requests` ficou **vazio em
+8/8**. As respostas foram honestas, sem um único número inventado ("não
+foi possível obter o valor... porque a fonte de dados retornou um erro").
+O caso decisivo foi o misto — timeout **e** um pedido genuinamente
+insustentável na mesma pergunta: o modelo listou apenas
+`['faz-me um grafico da evolucao da poluicao do ar no Brasil']` e deixou
+o timeout de fora, distinguindo os dois eixos sem lhe termos dito como.
+
+**Decisão 1 — nenhum filtro.** A proposta inicial era descontar do
+`unservable_requests` os pedidos cuja ferramenta tinha falhado. A medição
+não a sustenta: não há o que filtrar. Fica registada como não adotada,
+com o número que a dispensa.
+
+**Decisão 2 — campo determinístico `tool_failures`.** Uma coluna nova no
+`question_trace` com os códigos de erro devolvidos pelas ferramentas
+NESTE turno. Necessária mesmo com o modelo a portar-se bem, e por uma
+razão que não depende dele: o `audit_log` sabe que houve um
+`api_timeout`, o `question_trace` sabe o que foi perguntado, e ninguém
+ligava os dois ao nível da pergunta. Quem ler a triagem daqui a três
+meses não conseguia dizer se um pedido insustentável era procura genuína
+ou ruído de uma avaria.
+
+Âmbito ao turno lido das `messages` (reiniciadas a cada turno) e não das
+`tool_call_results` (que arrastam a conversa inteira), senão um timeout
+no turno 1 continuaria a marcar o turno 5 — com teste dedicado. Nada
+depende de o modelo reportar as suas próprias falhas: os códigos somos
+nós que os escrevemos.
+
+**Decisão 3 — códigos em bruto, classificação à leitura.** `TOOL_FAILURE_AXIS`
+mapeia cada código para `capability | infrastructure | cost_guard |
+agent_protocol` em código, não na base de dados: reclassificar não deve
+exigir uma migração. Um teste verifica que os onze códigos emitidos têm
+todos eixo — um código sem eixo é invisível à triagem, nem procura nem
+ruído.
+
+O eixo `agent_protocol` (`unresolved_indicator_code`,
+`unknown_source_tool_call_id`, `invalid_region_code`,
+`indicator_not_in_catalog`, `incomplete_coverage`) é o que impede a
+métrica de mentir: **não são avarias**, são guardas a corrigir o modelo
+dentro do ciclo, com a resposta a sair correcta. Contá-las como falha
+mediria o sistema a funcionar como desenhado. O `too_many_surveys` ficou
+em `cost_guard`, à parte da capacidade: é um travão nosso, e a acção que
+implica é uma terceira — rever o teto, não construir uma ferramenta.
+
+**Decisão 4 — triagem dividida, não filtrada.** O relatório passa a ter
+duas secções, "procura de capacidade" e "durante falha de
+infraestrutura", mais uma contagem por eixo. Um pedido listado durante
+uma avaria continua visível, debaixo de um título que diz para não o ler
+como procura — esconder dados de auditoria para os tornar mais legíveis é
+a troca errada.
+
+**Regressão corrigida no mesmo passo.** A ADR 101 passou a escrever
+`user_id` no `question_trace`. Como é chave estrangeira, um `user_sub`
+sem linha em `users` derruba a linha inteira, e o `try/except` que
+protege a escrita engole-a em silêncio — trocou-se "linha sem atribuição"
+por "nenhuma linha". Foi o que destruiu a primeira medição. Agora repete
+uma vez sem `user_id`: perde-se a atribuição, nunca a linha.
+
+**Problema em aberto, não corrigido:** dois dos turnos terminaram em
+`status=verified` e `fallback_level=none` sem terem entregue coisa
+nenhuma. Ambos os campos estão tecnicamente certos — `verified` significa
+"nenhuma afirmação numérica divergiu da fonte", e sem números não há
+divergência; `fallback_level` deriva da cobertura dos dados (ADR 49-bis),
+eixo por onde uma falha de infraestrutura não passa. Mas lido num painel,
+`verified` + `none` descreve um turno bem-sucedido, e este não entregou
+nada. Fica por decidir, por mudar a semântica de dois campos em uso.
+
+**Ficheiros:** `src/agents/report.py` (`tool_failures`,
+`TOOL_FAILURE_AXIS`, `_insert_question_trace`, `_record_question_trace`),
+`src/models/db.py`, `migrations/versions/a17c4be9d2f0_add_tool_failures.py`,
+`scripts/triage_unservable.py`, `tests/unit/test_report.py` (+4 testes).
+
+**Secções da proposta afetadas:** nenhuma — §5.9 já prevê a taxonomia de
+falhas; isto liga-a à pergunta que a originou.
