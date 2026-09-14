@@ -67,25 +67,111 @@ resposta exata; "e em Espanha?" → reescrita exibida → resposta.
 3. Fallback: sandbox falha → descrição textual (Supervisor).
 4. testcontainers: suite de integração (Postgres+Redis+Qdrant reais).
 
-## FASE 4 — Ingestão + RAG (mês 5)
-1. `uv add fastembed` (sparse) + llama-index embeddings via Azure Foundry.
-2. Pipeline LlamaIndex (LER src/ingestion/CLAUDE.md): load → chunk → enrich →
-   index dense+sparse; coleções versionadas (blue/green). Embeddings
-   SIMÉTRICOS — teste confirma AUSÊNCIA de prefixos; dimensão 1536 validada.
-3. Corpus: 20–30 PDFs do World Bank → data/corpus/ + manifest.yaml.
-4. Agente de Contexto com 3 estágios CONFIGURÁVEIS (ablation H3):
-   HyDE (confinado — teste primeiro) → retrieve(mode dense|hybrid RRF) →
-   rerank (cross-encoder local). Scores do estágio 1 auditados (Recall@K).
-5. `low_context` = reranker<0.4 AND recall_risk alto → **Knowledge Mode**.
-✅ A mesma pergunta corre nas 4 condições (Baseline/C1/C2/C3) só por config.
+## FASE 4 — Ingestão + RAG + três regimes (mês 5)
+Reescrita a 2026-09-14 sobre a arquitetura real: ciclo de tool-calling (ADR
+53), sem Supervisor — a recuperação é uma FERRAMENTA que o modelo escolhe
+chamar (H2 reformulada, ADR 82). Absorve o grounding e o Knowledge Mode que
+estavam na Fase 5: sem eles os três regimes não existem e a H3 não mede
+groundedness. Ordem fixa: nada a jusante é testável sem corpus indexado.
+
+**4.0 Corpus e fixtures (bloqueia tudo).**
+- 20–30 PDFs do World Bank em `data/corpus/`, heterogéneos de propósito
+  (artigos, relatórios técnicos, livros — é o que justifica a ADR 52);
+  proveniência de cada um em `manifest.yaml` (tema do vocabulário controlado).
+- 2 PDFs reais e pequenos em `tests/fixtures/corpus_sample/`, nunca sintéticos.
+- Conjunto de desenvolvimento de ~10 perguntas interpretativas com os chunks
+  ouro anotados à mão — sem ele não há Recall@K para calibrar; o golden
+  dataset completo continua na Fase 7.
+- Corrigir `src/ingestion/CLAUDE.md`: ainda diz "Kubernetes Job" (ADR 1).
+✅ manifest preenchido; fixtures com hierarquia de secções real.
+
+**4.1 Pipeline de ingestão (ADR 52) — `src/ingestion/`, job one-shot.**
+Estágios como funções separadas: load → chunk (`HierarchicalNodeParser`,
+folhas 50–512 tokens, fora disso → rejeitados no relatório) → contextualizar
+(contextual retrieval, gpt-5-mini, chunks AGRUPADOS por documento para a
+cache de prompt) → enrich (metadados só do vocabulário) → index dense+sparse
+em `esg_corpus_v1`, apontado por alias (blue/green).
+- **Piloto antes do corpus inteiro:** 1 documento, medir
+  `usage.prompt_tokens_details.cached_tokens` — o custo da ADR 52 é
+  estimativa até isto correr.
+- IDs determinísticos (hash de fonte + posição) → re-ingestão idempotente.
+- `ingestion_report.json`: documentos, chunks, rejeitados com motivo, modelos
+  dense e sparse com versão.
+✅ testes: ausência de prefixos no embedding (modelo simétrico), dimensão
+1536, re-ingestão do mesmo corpus = mesmo índice, filtro por metadado
+devolve os chunks esperados (testcontainers Qdrant).
+
+**4.2 Pipeline de recuperação com 3 estágios configuráveis (H3).**
+`src/tools/qdrant.hybrid_search` + reranker cross-encoder local, com
+`RetrievalConfig(hyde: bool, mode: dense|hybrid, rerank: bool)`. As 4
+condições da H3 são 4 valores desta config, nunca 4 caminhos de código.
+- **HyDE: teste de confinamento PRIMEIRO** — `HydeRewrite` rejeitado por
+  tipagem em qualquer função do answer-path, com teste dedicado (invariante
+  #6). O parágrafo hipotético pode conter números inventados por natureza.
+- Score top-1 pré-reranker registado → `estimated_recall_risk`.
+- Medir a latência do reranker na VPS já aqui: >500ms dispara os trade-offs
+  pré-definidos (top-K 10→5, quantização).
+✅ a mesma pergunta corre em Baseline/C1/C2/C3 mudando só a config;
+Recall@10, Recall@3 e MRR calculados sobre o conjunto de desenvolvimento.
+
+**4.3 Ferramenta `search_esg_documents` (H2).**
+Registada em `tools_registry.py`, devolvendo chunks com id de proveniência
+(documento, secção, página) — a mesma disciplina de `source_tool_call_id`
+dos números: uma afirmação interpretativa cita o chunk de onde veio.
+- Nova versão do `orchestrator_system` (nunca editar uma versão enviada).
+- Flag `FORCE_RETRIEVAL` para a H2b: a MESMA grafo com recuperação forçada
+  em todas as perguntas — uma única variável, como a §7.4 exige.
+- Números vindos de um chunk continuam proibidos: a verificação numérica
+  corre nos três regimes (invariante #1).
+✅ pergunta interpretativa → chama a ferramenta; factual → não chama;
+com `FORCE_RETRIEVAL` → chama sempre.
+
+**4.4 Knowledge Mode — decidido deterministicamente, não por prompt.**
+`low_context = reranker < 0.4 AND recall_risk alto` calculado DENTRO da
+ferramenta, que devolve `no_corpus_coverage` em vez de chunks fracos. O
+`report` acrescenta o aviso obrigatório ao utilizador a partir desse facto
+estruturado — o modelo não decide se avisa (mesmo princípio das ADRs
+59/65/74: intercetar estrutura, não confiar em instrução).
+- Aviso no catálogo i18n para os 47 locales, pelo `translate_report_notes.py`.
+- Limiares 0.4 e recall_risk são provisórios: calibrar contra o conjunto de
+  desenvolvimento, registar numa ADR com os números.
+✅ pergunta fora do corpus → resposta com flag visível, sempre; dentro →
+sem flag.
+
+**4.5 Grounding e `analysis_queue`.**
+Citation matching (método RAGAS) entre cada afirmação e os chunks citados.
+`< 0.75` → **entrega na mesma**, com aviso de baixa confiança + audit +
+inserção em `analysis_queue` (a tabela já existe desde a migração inicial,
+nunca escrita). Nunca bloqueia. LLM-judge só no caminho de baixa confiança.
+- Knowledge Mode → `GroundingReport(skipped, no_corpus_coverage)`: não se
+  mede fundamentação sem corpus, e estas respostas ficam segmentadas FORA das
+  métricas de groundedness (§7.2).
+- Decidir o `status` de uma resposta com grounding baixo antes de
+  implementar — é mais um eixo, e a ADR 49-bis já mostrou o custo de o
+  colapsar noutro.
+✅ grounding baixo → resposta entregue + linha em `analysis_queue`.
+
+**4.6 Métrica RAG vs. modelo no audit.**
+Colunas deterministas em `question_trace`, preenchidas pelo `report`:
+- `tools_invoked` — lista das ferramentas chamadas no turno (a mesma
+  janela de `tool_failures`, ADR 102);
+- `answer_regime` — `lookup | rag | knowledge | none`, derivado dessa lista
+  e do `no_corpus_coverage` da 4.4, nunca declarado pelo modelo.
+A percentagem RAG vs. modelo passa a ser uma query, não um campo retrofitado.
+Mantém-se como sinal operacional; a H2a mede-se na Fase 7 contra as etiquetas
+do golden dataset, porque em produção não há etiqueta de "interpretativa"
+fiável.
+✅ migração com as tabelas de checkpoint removidas à mão; triagem mostra a
+distribuição por regime.
+
+**Gate da fase:** os três regimes produzem-se ao vivo no `/v1/chat`; as 4
+condições da H3 e a variante forçada da H2b correm só por configuração;
+suites unitária e de integração verdes; ADR por cada limiar calibrado.
 
 ## FASE 5 — Verificação + Lineage (mês 6)
 1. Guardrails AI (schema/PII, re-ask máx.2) → 2. Verificador numérico (exact
-match, auto-corrige, corre nos TRÊS regimes) → 3. Grounding: citation
-matching contínuo (método RAGAS); <0.75 → **entrega com aviso de baixa
-confiança + audit + analysis_queue** (NÃO bloqueia; LLM-judge só no caminho
-de baixa confiança) → 4. Knowledge Mode: GroundingReport(skipped,
-no_corpus_coverage) + flag obrigatório → 5. build_lineage + snapshots.
+match, auto-corrige, corre nos TRÊS regimes) → 3. build_lineage + snapshots.
+(Grounding e Knowledge Mode passaram para a Fase 4, passos 4.4–4.5.)
 
 ## FASE 6 — Observabilidade + Compose de produção (mês 7)
 1. LangSmith wiring → 2. failure taxonomy (incl. injection_suspected,
@@ -95,7 +181,7 @@ pela RAM medida → 5. **compose.prod.yml**: mem limits por serviço,
 healthchecks, restart policies, nginx + companion ACME (TLS), serviços de
 dados SEM portas publicadas (verificar!) → 6. backups via cron do host
 (qdrant snapshots + pg_dump, retenção 7d) + **restore TESTADO** →
-7. SSE de progresso por passo (nunca tokens) → 8. calibração de componentes
+7. ~~SSE de progresso por passo~~ feito (ADR 100) → 8. calibração de componentes
 na VPS (ainda Groq). O dia que era do cutover k3s vai para os agentes.
 
 ## FASE 7 — Avaliação (mês 8)
