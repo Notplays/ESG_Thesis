@@ -34,6 +34,7 @@ import logging
 import re
 
 from src.api.db import get_session_factory
+from src.i18n import catalog
 from src.models.contracts import LineageEntry, QuestionIntent
 from src.models.db import AuditLog, QuestionTrace
 from src.models.state import ESGQueryState
@@ -41,31 +42,24 @@ from src.tools import regions
 
 logger = logging.getLogger(__name__)
 
-_DEGRADED_FALLBACK_ANSWER = "I couldn't get a verified answer to this question."
 
 # Keyed by terminal_reason (orchestrator.py); anything uncataloged (or
-# None) falls back to _DEGRADED_FALLBACK_ANSWER.
-_TERMINAL_REASON_MESSAGES: dict[str, str] = {
-    "cost_budget_exceeded": (
-        "I wasn't able to reach a complete answer within the allowed number of steps "
-        "for this question. Try rephrasing it more narrowly (one country, one indicator, "
-        "one year) and ask again."
-    ),
-    "llm_timeout": (
-        "The language model backing this system is temporarily unavailable. Please try "
-        "again in a moment."
-    ),
-    "no_tool_call": ("I couldn't decide how to answer this question. Please try rephrasing it."),
-    "context_rejected": (
-        "Ok, I won't assume that interpretation. Could you rephrase your question so it "
-        "stands on its own, without relying on earlier messages?"
-    ),
-}
+# None) falls back to the generic degraded message.
+
+
+_DEGRADED_KEYS = frozenset(
+    {"cost_budget_exceeded", "llm_timeout", "no_tool_call", "context_rejected"}
+)
+
+
+def _locale(state: ESGQueryState) -> str | None:
+    return state.get("locale")
 
 
 def _degraded_message(state: ESGQueryState) -> str:
     reason = state.get("terminal_reason")
-    return _TERMINAL_REASON_MESSAGES.get(reason, _DEGRADED_FALLBACK_ANSWER)
+    key = f"degraded_{reason}" if reason in _DEGRADED_KEYS else "degraded_fallback"
+    return catalog.get(key, _locale(state))
 
 
 async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:
@@ -259,12 +253,6 @@ def _fill_placeholders(answer_text: str, cited_values: list[dict]) -> tuple[str,
     return filled, unresolved
 
 
-_OUT_OF_SCOPE_PREAMBLE = (
-    "\n\nThis system only answers questions about World Bank ESG indicators. "
-    "The following part(s) of your request were not answered:"
-)
-
-
 def _out_of_scope_note(state: ESGQueryState) -> str | None:
     """Fixed text, written here and never by the model.
 
@@ -278,13 +266,12 @@ def _out_of_scope_note(state: ESGQueryState) -> str | None:
     parts = state.get("out_of_scope") or []
     if not parts:
         return None
-    return _OUT_OF_SCOPE_PREAMBLE + "\n" + "\n".join(f"- {part}" for part in parts)
+    return (
+        catalog.get("note_out_of_scope", _locale(state))
+        + "\n"
+        + "\n".join(f"- {part}" for part in parts)
+    )
 
-
-_UNCOVERED_PREAMBLE = (
-    "\n\nThis part of your request was not answered — the system was able to "
-    "handle it but did not reach a value for it:"
-)
 
 # Same absence, opposite cause (ADR 92). Once the coverage retry has run,
 # the agent was handed the request back with an explicit "go and serve
@@ -292,9 +279,6 @@ _UNCOVERED_PREAMBLE = (
 # contradicts what the answer itself says. Observed live: the model wrote
 # "não consigo gerar o gráfico pedido aqui" and the note underneath told
 # the user the opposite.
-_UNSERVED_PREAMBLE = (
-    "\n\nThis part of your request could not be answered — no tool here was able to serve it:"
-)
 
 
 def _tool_calls_named(state: ESGQueryState, name: str) -> list[dict]:
@@ -383,11 +367,6 @@ def recoverable_uncovered(state: ESGQueryState) -> list[tuple[int, QuestionInten
     return [(i, intent) for i, intent in uncovered_intent_entries(state) if i not in unmatched]
 
 
-_UNMATCHED_PREAMBLE = (
-    "\n\nNothing in the World Bank ESG indicator catalog matched these parts of the question:"
-)
-
-
 def _uncovered_note(state: ESGQueryState) -> str | None:
     """Three wordings, because the absences are not the same thing.
 
@@ -401,19 +380,19 @@ def _uncovered_note(state: ESGQueryState) -> str | None:
     missed = [intent.text for i, intent in uncovered_intent_entries(state) if i not in unmatched]
     absent = [intent.text for i, intent in uncovered_intent_entries(state) if i in unmatched]
     # After a retry, "did not reach a value" is the wrong story to tell.
-    preamble = _UNSERVED_PREAMBLE if state.get("coverage_retry_done") else _UNCOVERED_PREAMBLE
+    key = "note_unserved" if state.get("coverage_retry_done") else "note_uncovered"
+    preamble = catalog.get(key, _locale(state))
 
     note = ""
     if missed:
         note += preamble + "\n" + "\n".join(f"- {part}" for part in missed)
     if absent:
-        note += _UNMATCHED_PREAMBLE + "\n" + "\n".join(f"- {part}" for part in absent)
+        note += (
+            catalog.get("note_unmatched", _locale(state))
+            + "\n"
+            + "\n".join(f"- {part}" for part in absent)
+        )
     return note or None
-
-
-_UNSUPPORTED_PREAMBLE = (
-    "\n\nThe following came from the model's own knowledge, not from a retrieved source:"
-)
 
 
 def _unsupported_note(state: ESGQueryState) -> str | None:
@@ -428,7 +407,11 @@ def _unsupported_note(state: ESGQueryState) -> str | None:
     parts = _unsupported_claims(state)
     if not parts:
         return None
-    return _UNSUPPORTED_PREAMBLE + "\n" + "\n".join(f"- {part}" for part in parts)
+    return (
+        catalog.get("note_unsupported", _locale(state))
+        + "\n"
+        + "\n".join(f"- {part}" for part in parts)
+    )
 
 
 def _unsupported_claims(state: ESGQueryState) -> list[str]:
@@ -468,15 +451,16 @@ def _normalized_text(text: str) -> str:
 # turn is checked separately, because a capability the system has in
 # general may still be meaningless here (offering the full series when no
 # series was fetched).
-_FOLLOW_UP_TEXT = {
-    "full_series": "show every year of the series, not just the one asked for",
-    "other_countries": "fetch the same indicator for other countries",
-    "derived_calculation": "compute a change, an average or a ranking over this data",
-    "indicator_details": "explain what this indicator measures and how it is built",
-    "region_membership": "list which countries a group contains",
-}
+# The valid keys; the sentences live in the message catalog (ADR 97), so
+# a note appended to a Portuguese answer is written in Portuguese.
+_FOLLOW_UP_KEYS = (
+    "full_series",
+    "other_countries",
+    "derived_calculation",
+    "indicator_details",
+    "region_membership",
+)
 
-_FOLLOW_UP_PREAMBLE = "\n\nI can also:"
 
 # Two at most (ADR 95). Measured across seven question types, the model
 # offered on 7 of 7 and picked up to three at a time — trading false
@@ -520,7 +504,7 @@ def _applicable_follow_ups(state: ESGQueryState) -> list[str]:
 
     applicable = []
     for key in state.get("suggested_follow_ups") or []:
-        if key not in _FOLLOW_UP_TEXT or key in applicable:
+        if key not in _FOLLOW_UP_KEYS or key in applicable:
             continue
         if not requires[key]:
             continue
@@ -551,19 +535,22 @@ def _follow_up_note(state: ESGQueryState, *, unanswered: bool) -> str | None:
     keys = _applicable_follow_ups(state)
     if not keys:
         return None
-    return _FOLLOW_UP_PREAMBLE + "\n" + "\n".join(f"- {_FOLLOW_UP_TEXT[k]}" for k in keys)
+    locale = _locale(state)
+    return (
+        catalog.get("note_follow_up", locale)
+        + "\n"
+        + "\n".join(f"- {catalog.get(f'follow_up_{k}', locale)}" for k in keys)
+    )
 
 
 def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
+    locale = _locale(state)
     verification = state["verification"]
     lines = []
     if unresolved:
-        lines.append(
-            f"- {len(unresolved)} placeholder(s) in the answer had no cited value and could "
-            "not be filled."
-        )
+        lines.append(catalog.get("caveat_unresolved", locale, n=str(len(unresolved))))
     if verification is None or not verification.enabled:
-        return "\n\nVerification note:\n" + "\n".join(lines) if lines else None
+        return catalog.get("caveat_header", locale) + "\n".join(lines) if lines else None
 
     for correction in verification.corrections:
         # Only worth telling the user about when the wrong number actually
@@ -574,22 +561,24 @@ def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
         if correction.get("placeholder"):
             continue
         lines.append(
-            f"- A cited value ({correction['claimed']}) did not match the retrieved data — "
-            f"corrected to {correction['actual']}."
+            catalog.get(
+                "caveat_corrected",
+                locale,
+                claimed=str(correction["claimed"]),
+                actual=str(correction["actual"]),
+            )
         )
     if verification.divergent_count:
-        lines.append(
-            f"- {verification.divergent_count} cited value(s) could not be confirmed against "
-            "the retrieved data and could not be unambiguously corrected."
-        )
+        lines.append(catalog.get("caveat_divergent", locale, n=str(verification.divergent_count)))
     if verification.unverifiable_source_count:
         lines.append(
-            f"- {verification.unverifiable_source_count} cited value(s) pointed to a tool call "
-            "result that could not be found."
+            catalog.get(
+                "caveat_unverifiable", locale, n=str(verification.unverifiable_source_count)
+            )
         )
     if not lines:
         return None
-    return "\n\nVerification note:\n" + "\n".join(lines)
+    return catalog.get("caveat_header", locale) + "\n".join(lines)
 
 
 def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str]) -> str:

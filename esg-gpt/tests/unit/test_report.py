@@ -9,6 +9,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from src.agents import report
+from src.i18n import catalog
 from src.models.contracts import VerificationReport
 
 
@@ -77,7 +78,7 @@ async def test_degraded_final_answer_gets_honest_fallback_text():
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["final_answer"] == report._DEGRADED_FALLBACK_ANSWER
+    assert result["final_answer"] == catalog.get("degraded_fallback", None)
     assert result["answer_lineage"] == []
     assert result["status"] == "degraded"
     assert _audit_rows(session)[0].event_type == "report_degraded"
@@ -95,7 +96,7 @@ async def test_degraded_final_answer_uses_no_answer_fallback_when_reason_unknown
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["final_answer"] == report._DEGRADED_FALLBACK_ANSWER
+    assert result["final_answer"] == catalog.get("degraded_fallback", None)
 
 
 @pytest.mark.asyncio
@@ -115,8 +116,8 @@ async def test_degraded_final_answer_uses_catalog_message_per_terminal_reason(te
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["final_answer"] == report._TERMINAL_REASON_MESSAGES[terminal_reason]
-    assert result["final_answer"] != report._DEGRADED_FALLBACK_ANSWER
+    assert result["final_answer"] == catalog.get(f"degraded_{terminal_reason}", None)
+    assert result["final_answer"] != catalog.get("degraded_fallback", None)
     logged = _audit_rows(session)[0]
     assert logged.details["terminal_reason"] == terminal_reason
 
@@ -1071,7 +1072,7 @@ async def test_the_offer_wording_is_ours_not_the_models():
         result = await report.run(_follow_up_state(["full_series"]))
 
     assert "I can also:" in result["final_answer"]
-    assert report._FOLLOW_UP_TEXT["full_series"] in result["final_answer"]
+    assert catalog.get("follow_up_full_series", None) in result["final_answer"]
 
 
 @pytest.mark.asyncio
@@ -1104,7 +1105,7 @@ async def test_a_real_capability_that_makes_no_sense_this_turn_is_dropped():
             _follow_up_state(["derived_calculation"], {"2021": 13.0, "2022": 14.9})
         )
 
-    assert report._FOLLOW_UP_TEXT["derived_calculation"] in result2["final_answer"]
+    assert catalog.get("follow_up_derived_calculation", None) in result2["final_answer"]
 
 
 @pytest.mark.asyncio
@@ -1130,7 +1131,7 @@ async def test_at_most_two_follow_ups_are_offered():
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    bloco = result["final_answer"].split(report._FOLLOW_UP_PREAMBLE)[1]
+    bloco = result["final_answer"].split(catalog.get("note_follow_up", None))[1]
     assert bloco.count("\n- ") == report.MAX_FOLLOW_UPS
 
 
@@ -1167,3 +1168,41 @@ async def test_an_answer_that_served_the_whole_question_ends_without_offers():
 
     traces = [c[0][0] for c in session.add.call_args_list if isinstance(c[0][0], QuestionTrace)]
     assert traces[0].suggested_follow_ups == ["full_series", "indicator_details"]
+
+
+# --- ADR 97: the deterministic notes follow the user's language ----------
+
+
+@pytest.mark.asyncio
+async def test_the_notes_are_written_in_the_users_language():
+    """A Portuguese answer used to end with English notes — the model
+    mirrors the question's language, the notes were hardcoded."""
+    session = MagicMock()
+    state = _follow_up_state(["full_series"])
+    state["locale"] = "pt"
+    state["out_of_scope"] = ["receita de lasanha"]
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert "Também posso:" in result["final_answer"]
+    assert "mostrar todos os anos da série" in result["final_answer"]
+    assert "Este sistema responde apenas a perguntas" in result["final_answer"]
+    assert "I can also" not in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_an_untranslated_language_falls_back_to_english_per_note():
+    """Only six languages have the notes; the other 41 that detection
+    supports fall back per key rather than losing their clarification
+    labels too (ADR 97)."""
+    session = MagicMock()
+    state = _follow_up_state(["full_series"])
+    state["locale"] = "ja"
+    state["out_of_scope"] = ["レシピ"]
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert "I can also:" in result["final_answer"]
+    assert "This system only answers questions" in result["final_answer"]

@@ -176,6 +176,257 @@ _MESSAGES: dict[str, dict[str, str]] = {
 # every message key has a translation for it — a partial locale would
 # render some labels in it and silently fall back to English for others,
 # an inconsistent mix worse than just staying in English throughout.
+# Deterministic notes appended to answers by src/agents/report.py. Kept in
+# a separate dict from the clarification labels above for one structural
+# reason: SUPPORTED_LOCALES is the INTERSECTION of its members' locales,
+# and it gates language detection. These notes are translated into the six
+# languages the evaluation set uses, not 47 — folding them in would have
+# silently narrowed detection from 47 languages to 6.
+#
+# Mixing is accepted here, against the ADR 77 principle, because the
+# alternative is worse: the ANSWER's language is the model mirroring the
+# question, not our locale, so a Japanese user gets a Japanese answer
+# either way. Forcing English would only strip the clarification options
+# of their Japanese — the place where localization matters most, since the
+# user has to choose from them — without making the response any more
+# coherent.
+_REPORT_MESSAGES: dict[str, dict[str, str]] = {
+    "note_out_of_scope": {
+        "en": "\n\nThis system only answers questions about World Bank ESG indicators. "
+        "The following part(s) of your request were not answered:",
+        "pt": "\n\nEste sistema responde apenas a perguntas sobre indicadores ESG do Banco "
+        "Mundial. Estas partes do seu pedido não foram respondidas:",
+        "es": "\n\nEste sistema solo responde preguntas sobre indicadores ESG del Banco "
+        "Mundial. Estas partes de su solicitud no fueron respondidas:",
+        "fr": "\n\nCe système ne répond qu'aux questions sur les indicateurs ESG de la Banque "
+        "mondiale. Les parties suivantes de votre demande n'ont pas été traitées :",
+        "it": "\n\nQuesto sistema risponde solo a domande sugli indicatori ESG della Banca "
+        "Mondiale. Le seguenti parti della sua richiesta non hanno avuto risposta:",
+        "de": "\n\nDieses System beantwortet nur Fragen zu ESG-Indikatoren der Weltbank. "
+        "Die folgenden Teile Ihrer Anfrage wurden nicht beantwortet:",
+    },
+    "note_uncovered": {
+        "en": "\n\nThis part of your request was not answered — the system was able to handle "
+        "it but did not reach a value for it:",
+        "pt": "\n\nEsta parte do seu pedido não foi respondida — o sistema conseguia tratá-la "
+        "mas não chegou a um valor:",
+        "es": "\n\nEsta parte de su solicitud no fue respondida — el sistema podía tratarla "
+        "pero no llegó a un valor:",
+        "fr": "\n\nCette partie de votre demande n'a pas été traitée — le système pouvait la "
+        "traiter mais n'a pas obtenu de valeur :",
+        "it": "\n\nQuesta parte della sua richiesta non ha avuto risposta — il sistema poteva "
+        "gestirla ma non è arrivato a un valore:",
+        "de": "\n\nDieser Teil Ihrer Anfrage wurde nicht beantwortet — das System hätte ihn "
+        "bearbeiten können, kam aber zu keinem Wert:",
+    },
+    "note_unserved": {
+        "en": "\n\nThis part of your request could not be answered — no tool here was able to "
+        "serve it:",
+        "pt": "\n\nEsta parte do seu pedido não pôde ser respondida — nenhuma ferramenta aqui "
+        "a conseguiu servir:",
+        "es": "\n\nEsta parte de su solicitud no pudo ser respondida — ninguna herramienta "
+        "aquí pudo atenderla:",
+        "fr": "\n\nCette partie de votre demande n'a pas pu être traitée — aucun outil ici "
+        "n'était en mesure de la satisfaire :",
+        "it": "\n\nQuesta parte della sua richiesta non ha potuto avere risposta — nessuno "
+        "strumento qui è stato in grado di soddisfarla:",
+        "de": "\n\nDieser Teil Ihrer Anfrage konnte nicht beantwortet werden — kein Werkzeug "
+        "hier konnte ihn bedienen:",
+    },
+    "note_unmatched": {
+        "en": "\n\nNothing in the World Bank ESG indicator catalog matched these parts of the "
+        "question:",
+        "pt": "\n\nNada no catálogo de indicadores ESG do Banco Mundial corresponde a estas "
+        "partes da pergunta:",
+        "es": "\n\nNada en el catálogo de indicadores ESG del Banco Mundial corresponde a "
+        "estas partes de la pregunta:",
+        "fr": "\n\nRien dans le catalogue d'indicateurs ESG de la Banque mondiale ne "
+        "correspond à ces parties de la question :",
+        "it": "\n\nNulla nel catalogo di indicatori ESG della Banca Mondiale corrisponde a "
+        "queste parti della domanda:",
+        "de": "\n\nNichts im ESG-Indikatorenkatalog der Weltbank entspricht diesen Teilen der "
+        "Frage:",
+    },
+    "note_unsupported": {
+        "en": "\n\nThe following came from the model's own knowledge, not from a retrieved source:",
+        "pt": "\n\nO seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada:",
+        "es": "\n\nLo siguiente proviene del conocimiento propio del modelo, no de una fuente "
+        "consultada:",
+        "fr": "\n\nCe qui suit provient des connaissances propres du modèle, et non d'une "
+        "source consultée :",
+        "it": "\n\nQuanto segue proviene dalla conoscenza propria del modello, non da una "
+        "fonte consultata:",
+        "de": "\n\nDas Folgende stammt aus dem eigenen Wissen des Modells, nicht aus einer "
+        "abgerufenen Quelle:",
+    },
+    "note_follow_up": {
+        "en": "\n\nI can also:",
+        "pt": "\n\nTambém posso:",
+        "es": "\n\nTambién puedo:",
+        "fr": "\n\nJe peux aussi :",
+        "it": "\n\nPosso anche:",
+        "de": "\n\nIch kann auch:",
+    },
+    "follow_up_full_series": {
+        "en": "show every year of the series, not just the one asked for",
+        "pt": "mostrar todos os anos da série, não apenas o que foi pedido",
+        "es": "mostrar todos los años de la serie, no solo el solicitado",
+        "fr": "afficher toutes les années de la série, pas seulement celle demandée",
+        "it": "mostrare tutti gli anni della serie, non solo quello richiesto",
+        "de": "alle Jahre der Reihe zeigen, nicht nur das angefragte",
+    },
+    "follow_up_other_countries": {
+        "en": "fetch the same indicator for other countries",
+        "pt": "obter o mesmo indicador para outros países",
+        "es": "obtener el mismo indicador para otros países",
+        "fr": "récupérer le même indicateur pour d'autres pays",
+        "it": "recuperare lo stesso indicatore per altri paesi",
+        "de": "denselben Indikator für andere Länder abrufen",
+    },
+    "follow_up_derived_calculation": {
+        "en": "compute a change, an average or a ranking over this data",
+        "pt": "calcular uma variação, uma média ou um ordenamento sobre estes dados",
+        "es": "calcular una variación, un promedio o un ranking sobre estos datos",
+        "fr": "calculer une variation, une moyenne ou un classement sur ces données",
+        "it": "calcolare una variazione, una media o una classifica su questi dati",
+        "de": "eine Veränderung, einen Durchschnitt oder eine Rangfolge berechnen",
+    },
+    "follow_up_indicator_details": {
+        "en": "explain what this indicator measures and how it is built",
+        "pt": "explicar o que este indicador mede e como é construído",
+        "es": "explicar qué mide este indicador y cómo se construye",
+        "fr": "expliquer ce que mesure cet indicateur et comment il est construit",
+        "it": "spiegare che cosa misura questo indicatore e come è costruito",
+        "de": "erklären, was dieser Indikator misst und wie er gebildet wird",
+    },
+    "follow_up_region_membership": {
+        "en": "list which countries a group contains",
+        "pt": "listar que países um grupo contém",
+        "es": "enumerar qué países contiene un grupo",
+        "fr": "lister les pays que contient un groupe",
+        "it": "elencare quali paesi contiene un gruppo",
+        "de": "auflisten, welche Länder eine Gruppe enthält",
+    },
+    "degraded_fallback": {
+        "en": "I couldn't get a verified answer to this question.",
+        "pt": "Não consegui obter uma resposta verificada a esta pergunta.",
+        "es": "No pude obtener una respuesta verificada a esta pregunta.",
+        "fr": "Je n'ai pas pu obtenir de réponse vérifiée à cette question.",
+        "it": "Non sono riuscito a ottenere una risposta verificata a questa domanda.",
+        "de": "Ich konnte keine verifizierte Antwort auf diese Frage erhalten.",
+    },
+    "degraded_cost_budget_exceeded": {
+        "en": "I wasn't able to reach a complete answer within the allowed number of steps for "
+        "this question. Try rephrasing it more narrowly (one country, one indicator, one year) "
+        "and ask again.",
+        "pt": "Não consegui chegar a uma resposta completa dentro do número de passos permitido. "
+        "Tente reformular de forma mais restrita (um país, um indicador, um ano).",
+        "es": "No pude llegar a una respuesta completa dentro del número de pasos permitido. "
+        "Intente reformular de forma más acotada (un país, un indicador, un año).",
+        "fr": "Je n'ai pas pu aboutir à une réponse complète dans le nombre d'étapes autorisé. "
+        "Essayez de reformuler plus précisément (un pays, un indicateur, une année).",
+        "it": "Non sono riuscito a ottenere una risposta completa entro il numero di passi "
+        "consentito. Provi a riformulare in modo più ristretto (un paese, un indicatore, un anno).",
+        "de": "Ich konnte innerhalb der erlaubten Schritte keine vollständige Antwort erreichen. "
+        "Formulieren Sie die Frage enger (ein Land, ein Indikator, ein Jahr).",
+    },
+    "degraded_llm_timeout": {
+        "en": "The language model backing this system is temporarily unavailable. Please try "
+        "again in a moment.",
+        "pt": "O modelo de linguagem que suporta este sistema está temporariamente indisponível. "
+        "Tente novamente dentro de momentos.",
+        "es": "El modelo de lenguaje que sustenta este sistema está temporalmente no disponible. "
+        "Inténtelo de nuevo en un momento.",
+        "fr": "Le modèle de langage qui soutient ce système est temporairement indisponible. "
+        "Veuillez réessayer dans un instant.",
+        "it": "Il modello linguistico che supporta questo sistema è temporaneamente non "
+        "disponibile. Riprovi tra poco.",
+        "de": "Das Sprachmodell hinter diesem System ist vorübergehend nicht verfügbar. Bitte "
+        "versuchen Sie es gleich erneut.",
+    },
+    "degraded_no_tool_call": {
+        "en": "I couldn't decide how to answer this question. Please try rephrasing it.",
+        "pt": "Não consegui decidir como responder a esta pergunta. Tente reformulá-la.",
+        "es": "No pude decidir cómo responder a esta pregunta. Intente reformularla.",
+        "fr": "Je n'ai pas pu décider comment répondre à cette question. Essayez de la reformuler.",
+        "it": "Non sono riuscito a decidere come rispondere a questa domanda. Provi a "
+        "riformularla.",
+        "de": "Ich konnte nicht entscheiden, wie ich diese Frage beantworten soll. Bitte "
+        "formulieren Sie sie um.",
+    },
+    "degraded_context_rejected": {
+        "en": "Ok, I won't assume that interpretation. Could you rephrase your question so it "
+        "stands on its own, without relying on earlier messages?",
+        "pt": "Certo, não vou assumir essa interpretação. Pode reformular a pergunta de modo a "
+        "que se sustente sozinha, sem depender de mensagens anteriores?",
+        "es": "De acuerdo, no asumiré esa interpretación. ¿Puede reformular la pregunta para que "
+        "se sostenga por sí sola, sin depender de mensajes anteriores?",
+        "fr": "D'accord, je ne retiendrai pas cette interprétation. Pouvez-vous reformuler votre "
+        "question pour qu'elle se suffise à elle-même, sans dépendre des messages précédents ?",
+        "it": "Va bene, non assumerò quella interpretazione. Può riformulare la domanda in modo "
+        "che sia autonoma, senza dipendere dai messaggi precedenti?",
+        "de": "In Ordnung, ich nehme diese Deutung nicht an. Können Sie die Frage so "
+        "umformulieren, "
+        "dass sie für sich allein steht, ohne frühere Nachrichten?",
+    },
+    "caveat_header": {
+        "en": "\n\nVerification note:\n",
+        "pt": "\n\nNota de verificação:\n",
+        "es": "\n\nNota de verificación:\n",
+        "fr": "\n\nNote de vérification :\n",
+        "it": "\n\nNota di verifica:\n",
+        "de": "\n\nPrüfhinweis:\n",
+    },
+    "caveat_unresolved": {
+        "en": "- {n} placeholder(s) in the answer had no cited value and could not be filled.",
+        "pt": "- {n} marcador(es) na resposta não tinham valor citado e não puderam ser "
+        "preenchidos.",
+        "es": "- {n} marcador(es) en la respuesta no tenían valor citado y no pudieron llenarse.",
+        "fr": "- {n} marqueur(s) dans la réponse n'avaient pas de valeur citée et n'ont pas pu "
+        "être remplis.",
+        "it": "- {n} segnaposto nella risposta non avevano un valore citato e non è stato "
+        "possibile riempirli.",
+        "de": "- {n} Platzhalter in der Antwort hatten keinen zitierten Wert und konnten nicht "
+        "gefüllt werden.",
+    },
+    "caveat_corrected": {
+        "en": "- A cited value ({claimed}) did not match the retrieved data — corrected to "
+        "{actual}.",
+        "pt": "- Um valor citado ({claimed}) não correspondia aos dados obtidos — corrigido para "
+        "{actual}.",
+        "es": "- Un valor citado ({claimed}) no coincidía con los datos obtenidos — corregido a "
+        "{actual}.",
+        "fr": "- Une valeur citée ({claimed}) не correspondait pas aux données récupérées — "
+        "corrigée en {actual}.",
+        "it": "- Un valore citato ({claimed}) non corrispondeva ai dati recuperati — corretto in "
+        "{actual}.",
+        "de": "- Ein zitierter Wert ({claimed}) stimmte nicht mit den abgerufenen Daten überein — "
+        "korrigiert auf {actual}.",
+    },
+    "caveat_divergent": {
+        "en": "- {n} cited value(s) could not be confirmed against the retrieved data and could "
+        "not be unambiguously corrected.",
+        "pt": "- {n} valor(es) citado(s) não puderam ser confirmados contra os dados obtidos nem "
+        "corrigidos sem ambiguidade.",
+        "es": "- {n} valor(es) citado(s) no pudieron confirmarse contra los datos obtenidos ni "
+        "corregirse sin ambigüedad.",
+        "fr": "- {n} valeur(s) citée(s) n'ont pas pu être confirmées avec les données récupérées "
+        "ni corrigées sans ambiguïté.",
+        "it": "- {n} valore/i citato/i non hanno potuto essere confermati con i dati recuperati "
+        "né corretti senza ambiguità.",
+        "de": "- {n} zitierte Werte konnten weder mit den abgerufenen Daten bestätigt noch "
+        "eindeutig korrigiert werden.",
+    },
+    "caveat_unverifiable": {
+        "en": "- {n} cited value(s) pointed to a tool call result that could not be found.",
+        "pt": "- {n} valor(es) citado(s) apontavam para um resultado de ferramenta inexistente.",
+        "es": "- {n} valor(es) citado(s) apuntaban a un resultado de herramienta inexistente.",
+        "fr": "- {n} valeur(s) citée(s) pointaient vers un résultat d'outil introuvable.",
+        "it": "- {n} valore/i citato/i puntavano a un risultato di strumento inesistente.",
+        "de": "- {n} zitierte Werte verwiesen auf ein nicht auffindbares Werkzeugergebnis.",
+    },
+}
+
 SUPPORTED_LOCALES: frozenset[str] = frozenset.intersection(
     *(frozenset(translations) for translations in _MESSAGES.values())
 )
@@ -185,6 +436,6 @@ def get(key: str, locale: str | None, **kwargs: str) -> str:
     """Looks up `key` for `locale`, falling back to DEFAULT_LOCALE when
     `locale` is None or has no translation for this key. `kwargs` are
     formatted into the template (e.g. `question=` for confirm_rewrite)."""
-    translations = _MESSAGES[key]
+    translations = _MESSAGES.get(key) or _REPORT_MESSAGES[key]
     template = translations.get(locale or DEFAULT_LOCALE, translations[DEFAULT_LOCALE])
     return template.format(**kwargs) if kwargs else template

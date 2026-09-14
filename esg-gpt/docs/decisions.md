@@ -7186,3 +7186,52 @@ quando não é mostrado.
 Testado em `tests/unit/test_report.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 97 — As notas determinísticas passam a seguir a língua do utilizador (implementado)
+**Data:** 2026-09-14
+**Contexto:** uma resposta portuguesa terminava com notas em inglês. O
+corpo é escrito pelo modelo, que espelha a língua da pergunta; as notas
+do `report.py` — parte não respondida, conteúdo sem fonte, fora de
+âmbito, ofertas, ressalvas de verificação, mensagens degradadas — eram 21
+cadeias fixas em inglês. Pendência conhecida desde a ADR 57 e agravada
+pelas ADR 91-96, que acrescentaram texto visível.
+
+**Decisão: traduzir as 21 chaves em seis línguas** (en, pt, es, fr, it,
+de — as do conjunto de avaliação), com recurso ao inglês por chave. Não
+nas 47 do catálogo: seriam 987 traduções à mão, a manter a cada mudança
+de frase.
+
+**Uma recomendação minha foi revista a meio, e importa porquê.** A
+proposta inicial era: se a língua não tiver notas traduzidas, o sistema
+INTEIRO cai para inglês, para evitar a mistura que a ADR 77 proibiu. Está
+errada. A ADR 77 tratava de UM menu meio traduzido; aqui a língua do
+CORPO não é nossa — é o modelo a espelhar a pergunta. Um utilizador
+japonês recebe resposta em japonês de qualquer forma, e forçar inglês só
+lhe retiraria as opções de clarificação em japonês, que é onde a
+localização mais vale, já que tem de escolher de lá. Trocaria uma nota
+inglesa por uma clarificação inglesa, sem ganhar coerência.
+
+**Armadilha estrutural evitada:** `SUPPORTED_LOCALES` é a INTERSEÇÃO das
+línguas de todas as chaves do catálogo, e é o que limita a deteção de
+língua. Acrescentar 21 chaves com 6 línguas teria reduzido a deteção de
+47 para 6 sem um único erro. As notas vivem por isso em `_REPORT_MESSAGES`,
+um dicionário à parte que o `get` consulta mas que não entra no cálculo
+de `SUPPORTED_LOCALES`.
+
+**Validado ao vivo** em pt/es/fr, com um pedido por servir para forçar
+duas notas em simultâneo: respostas inteiramente coerentes, sem uma
+palavra de inglês.
+
+**Observado e não corrigido:** em es e fr o modelo descreveu a mecânica
+interna ao utilizador ("incluí esse pedido na lista de elementos que não
+se podem servir", "no campo apropriado") — o mesmo defeito que a ADR 88
+corrigiu para o cache, agora sobre os campos do `submit_final_answer`.
+
+**Ficheiros:** `src/i18n/catalog.py` (`_REPORT_MESSAGES`, 21 chaves x 6
+línguas; `get` consulta ambos os dicionários), `src/agents/report.py`
+(constantes de texto substituídas por chamadas ao catálogo, `_locale`).
+Testado em `tests/unit/test_report.py`.
+
+**Secções da proposta afetadas:** cumpre a intenção da §5.x sobre
+mensagens determinísticas localizadas, que estava implementada apenas
+para as etiquetas de clarificação.
