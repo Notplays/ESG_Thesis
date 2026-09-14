@@ -103,6 +103,12 @@ class QuestionTrace(Base):
     uncovered_requests: Mapped[list | None] = mapped_column(JSONB)
     unmatched_mentions: Mapped[list | None] = mapped_column(JSONB)
     unsupported_parts: Mapped[list | None] = mapped_column(JSONB)
+    # No out_of_scope column (ADR 89): it duplicated the intents above,
+    # which already carry each request's text and its in_scope flag — and
+    # duplicated it as the MODEL's copy of the briefing, which can drift
+    # from the Contextualizer's original without anything noticing. The
+    # field still exists in state, where it is the channel the model uses
+    # to return the out-of-scope requests it was told to relay verbatim.
     # Country groups the question actually asked for ("EU", "ASEAN"), as
     # opposed to the countries they expand into. The bulk snapshot records
     # only the expanded set — 27 ISO3 keys in a JSONB — so without this
@@ -110,7 +116,6 @@ class QuestionTrace(Base):
     # hand-listed set of 27, and a country excluded by the agent makes the
     # set stop matching the group at all.
     regions_requested: Mapped[list | None] = mapped_column(JSONB)
-    out_of_scope: Mapped[list | None] = mapped_column(JSONB)
     coverage_retry_done: Mapped[bool | None] = mapped_column(Boolean)
 
     verification: Mapped[dict | None] = mapped_column(JSONB)

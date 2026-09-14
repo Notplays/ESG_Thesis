@@ -6808,3 +6808,49 @@ removido), `orchestrator_system_v1.12.0.md`,
 `explain_previous_answer_v1.2.0.md`, `scripts/seed_prompts.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 89 — `out_of_scope` sai da `question_trace`; e a medição que evitou uma correção desnecessária (implementado)
+**Data:** 2026-09-14
+**Contexto:** duas questões levantadas ao rever o que o sistema regista.
+
+**A coluna `out_of_scope` duplicava os `intents`.** Cada intenção já
+guarda o seu texto e o seu `in_scope`; a coluna guardava o mesmo texto,
+com um sufixo. Pior: guardava a CÓPIA feita pelo modelo (que copia a lista
+do briefing), não o original do Contextualizador — duas versões da mesma
+informação, uma das quais pode divergir sem que nada o assinale.
+Removida da tabela (migração `d1f70b2ae914`). Mantém-se no ESTADO, onde
+tem função real: é o canal pelo qual o modelo devolve os pedidos fora de
+âmbito que lhe foi dito para relatar textualmente, e é o que alimenta a
+nota ao utilizador. Validado ao vivo: a nota continua a aparecer e os
+`intents` guardados preservam a informação inteira.
+
+**O padrão que isto NÃO é.** `unsupported_parts` e
+`delivered_unverified_content` parecem a mesma duplicação e não são: o
+estado é derivado, mas guarda-se por duas razões. A derivação é uma
+cadeia de precedência de cinco condições, que cada consumidor teria de
+reimplementar; e os prazos diferem — o estado vive 180 dias no
+`audit_log`, o detalhe 90 na `question_trace`. Passados 90 dias ainda se
+conta quantas respostas levaram conteúdo sem fonte, só pelo rótulo. O
+esquema segue esse par (detalhe que caduca, rótulo que dura) de forma
+consistente: `uncovered_requests`/`delivered_incomplete`,
+`verification`/`delivered_low_confidence`.
+
+**E uma correção que NÃO se fez, por medição.** Uma resposta evasiva
+observada uma vez levou à hipótese de que o prompt 1.12.0 — ao proibir
+falar de proveniência interna — empurrava o modelo a devolver a pergunta
+ao utilizador. Escreveu-se uma versão 1.13.0 com a instrução positiva
+primeiro e correu-se A/B, 5 execuções por versão, com critérios
+deterministas (usou os factos que já tinha? devolveu a pergunta?).
+Resultado: **1.12.0 — factos 4/5, devolveu 0/5; 1.13.0 — factos 5/5,
+devolveu 0/5**. O comportamento alarmante não se reproduziu uma única
+vez, e a diferença restante é de uma execução, indistinguível de ruído a
+n=5. A 1.13.0 foi **descartada**. Fica registado porque um "não havia
+problema" medido vale mais do que uma correção não medida — e porque o
+erro que se ia cometer (mudar o prompt a partir de um caso único) é o
+mesmo que esta sessão já criticou noutras frentes.
+
+**Ficheiros:** `src/models/db.py`, `src/agents/report.py`, migração
+`d1f70b2ae914_drop_out_of_scope_from_question_trace.py`,
+`scripts/seed_prompts.py`.
+
+**Secções da proposta afetadas:** nenhuma.

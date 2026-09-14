@@ -133,7 +133,6 @@ async def _record_question_trace(state: ESGQueryState, **outcome) -> None:
                     unmatched_mentions=state.get("unmatched_mentions") or [],
                     unsupported_parts=state.get("unsupported_parts") or [],
                     regions_requested=regions_requested,
-                    out_of_scope=state.get("out_of_scope") or [],
                     coverage_retry_done=bool(state.get("coverage_retry_done")),
                     verification=verification.model_dump() if verification else None,
                     terminal_reason=state.get("terminal_reason"),
