@@ -530,7 +530,24 @@ def _applicable_follow_ups(state: ESGQueryState) -> list[str]:
     return applicable
 
 
-def _follow_up_note(state: ESGQueryState) -> str | None:
+def _follow_up_note(state: ESGQueryState, *, unanswered: bool) -> str | None:
+    """Shown only when something was left unanswered (ADR 96).
+
+    Recorded always, rendered rarely — the two are deliberately split. The
+    field exists to stop the model inventing offers in prose, and it does
+    that by giving the urge somewhere legitimate to go; the model cannot
+    tell whether the block is rendered, so suppression survives the
+    silence. What changes is the reader's side: an answer that fully
+    served the question ends, instead of appending a menu nobody asked
+    for. ADR 94 was solving a correctness problem and introduced a UI
+    element as a side effect.
+
+    The cost is discoverability — nobody guesses the system can show the
+    full series — accepted because the offer still appears exactly where
+    it is useful: when the question was not fully served, a next step is
+    an answer to "what now?" rather than an interruption."""
+    if not unanswered:
+        return None
     keys = _applicable_follow_ups(state)
     if not keys:
         return None
@@ -703,15 +720,23 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             extra={"trace_id": state["trace_id"], "placeholders": unresolved},
         )
     caveat = _caveat_note(state, unresolved)
+    uncovered = uncovered_intent_entries(state)
     final_answer = (
         filled_answer
         + (_uncovered_note(state) or "")
         + (_unsupported_note(state) or "")
         + (_out_of_scope_note(state) or "")
-        + (_follow_up_note(state) or "")
+        + (
+            _follow_up_note(
+                state,
+                unanswered=bool(
+                    uncovered or state.get("out_of_scope") or state.get("unservable_requests")
+                ),
+            )
+            or ""
+        )
         + (caveat or "")
     )
-    uncovered = uncovered_intent_entries(state)
     status = _status_for(state, unresolved, uncovered)
     fallback_level = _fallback_level_for(state, uncovered)
 

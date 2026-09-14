@@ -1047,7 +1047,9 @@ async def test_without_a_retry_the_note_still_says_it_was_not_reached():
 # --- ADR 94: offers come from a closed list, worded by us ----------------
 
 
-def _follow_up_state(keys, values=None):
+def _follow_up_state(keys, values=None, *, unanswered=True):
+    """Follow-ups render only when something was left unanswered (ADR 96),
+    so the fixture leaves an unservable request behind by default."""
     state = _base_state(
         final_answer="A poluição do Brasil em 2022 foi 14.9.",
         tool_call_results={
@@ -1055,6 +1057,7 @@ def _follow_up_state(keys, values=None):
         },
     )
     state["suggested_follow_ups"] = keys
+    state["unservable_requests"] = ["faz-me um gráfico"] if unanswered else []
     return state
 
 
@@ -1127,7 +1130,8 @@ async def test_at_most_two_follow_ups_are_offered():
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["final_answer"].count("\n- ") == report.MAX_FOLLOW_UPS
+    bloco = result["final_answer"].split(report._FOLLOW_UP_PREAMBLE)[1]
+    assert bloco.count("\n- ") == report.MAX_FOLLOW_UPS
 
 
 @pytest.mark.asyncio
@@ -1143,3 +1147,23 @@ async def test_explaining_an_indicator_needs_one_to_have_resolved():
         result = await report.run(state)
 
     assert "I can also:" not in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_an_answer_that_served_the_whole_question_ends_without_offers():
+    """ADR 96: recorded always, rendered rarely. A complete answer stops —
+    the field still suppresses prose offers, because the model cannot tell
+    whether the block is shown."""
+    session = MagicMock()
+    state = _follow_up_state(["full_series", "indicator_details"], unanswered=False)
+    state["resolved_indicator_codes"] = ["EN.PM25"]
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert "I can also:" not in result["final_answer"]
+    # but what it would have offered is still on the record
+    from src.models.db import QuestionTrace
+
+    traces = [c[0][0] for c in session.add.call_args_list if isinstance(c[0][0], QuestionTrace)]
+    assert traces[0].suggested_follow_ups == ["full_series", "indicator_details"]

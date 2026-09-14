@@ -7149,3 +7149,40 @@ falta, e nesta sessão a primeira tinha sido usada muito mais.
 Testado em `tests/unit/test_tools_registry.py` e `test_report.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 96 — Ofertas: gravar sempre, mostrar raramente (implementado)
+**Data:** 2026-09-14
+**Contexto:** a ADR 94 resolvia um problema de CORREÇÃO — o modelo
+oferecia entregáveis inexistentes — e introduziu, como efeito lateral, um
+elemento de interface: um bloco "I can also:" em todas as respostas,
+medido em 7 de 7 no varrimento da ADR 95. Trocar ofertas falsas por ruído
+constante não é ganho, e numa avaliação de exatidão cada linha extra é
+superfície para erro.
+
+**Decisão: separar o registo da apresentação.** O modelo continua a
+preencher `suggested_follow_ups` — é isso que mantém a vontade de
+oferecer canalizada e a prosa suprimida, e ele não tem como saber se o
+bloco é renderizado. O que muda é o lado do leitor: uma resposta que
+serviu a pergunta inteira TERMINA. O bloco só aparece quando ficou algo
+por responder — um pedido por cobrir, fora de âmbito, ou sem ferramenta
+—, momento em que um próximo passo responde a "e agora?" em vez de
+interromper.
+
+**Custo aceite: descoberta.** Ninguém adivinha que o sistema mostra a
+série completa ou explica um indicador. Aceite porque a oferta continua a
+aparecer exatamente onde é útil, e porque a alternativa — mostrá-la
+sempre — foi medida a produzir ruído em todas as respostas. A opção
+intermédia (mostrar uma vez por conversa) foi considerada e posta de
+lado por acrescentar estado de apresentação sem resolver o essencial.
+
+**Validado ao vivo, três casos:** consulta simples e turno de explicação
+terminam sem ofertas; a pergunta com um gráfico por servir mostra-as. Nos
+TRÊS a `question_trace` gravou o que teria sido oferecido — o que o
+sistema acha que devia propor continua a ser um sinal observável mesmo
+quando não é mostrado.
+
+**Ficheiros:** `src/agents/report.py` (`_follow_up_note` com
+`unanswered`, `uncovered` calculado antes da montagem da resposta).
+Testado em `tests/unit/test_report.py`.
+
+**Secções da proposta afetadas:** nenhuma.
