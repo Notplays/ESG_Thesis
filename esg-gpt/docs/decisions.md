@@ -7281,3 +7281,47 @@ onde a frase é a unidade e parti-la prejudica mais do que a linha longa).
 Testado em `tests/unit/test_report.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 99 — Narração da mecânica interna: medida, inexistente, não corrigida (não adotada)
+**Data:** 2026-09-14
+**Contexto:** duas respostas, uma em espanhol e uma em francês, descreviam
+ao utilizador que campo do `submit_final_answer` tinham preenchido — "he
+incluido esa petición en la lista de elementos que no se pueden servir",
+"j'ai listé la demande comme non réalisable dans le champ approprié". É a
+classe de defeito que a ADR 88 corrigiu para o cache: o modelo a narrar a
+máquina em vez do domínio. Escreveu-se a `orchestrator_system` 1.16.0
+alargando a regra existente — que só cobria armazenamento, frescura e
+nomes de ferramentas — aos campos da própria chamada.
+
+**Medido em A/B, 3 línguas x 2 repetições por versão: 0/6 nas DUAS.** O
+comportamento não se reproduziu uma única vez, nem sequer na versão sem a
+regra. As duas frases observadas eram ocasionais. A 1.16.0 foi descartada
+e a 1.15.0 reativada.
+
+**Terceira vez nesta sessão que uma correção de prompt ia ser feita
+sobre uma observação única** (ver ADR 89 e 93). O padrão é sempre o mesmo:
+uma resposta má chama a atenção, a hipótese forma-se depressa, e a
+medição mostra que não havia regularidade. Fica registado porque o custo
+de NÃO medir seria invisível — um prompt mais longo, uma regra a mais, e
+a ilusão de ter corrigido algo.
+
+**E uma correção à leitura anterior.** A limitação "a promessa impossível
+em prosa persiste", herdada das ADR 86/93, deixou de ser exata depois da
+ADR 94: as ofertas de entregável mediram 0/4 na validação e
+`entregavel=nao` nos sete tipos do varrimento. O correto é "resolvido
+para entregáveis, sendo a garantia de INCENTIVO e não de impossibilidade
+— o canal fechado dá-lhe onde pôr a oferta, não impede a prosa".
+
+**Sobre esconder a informação em vez de a proibir**, que é o princípio
+que resolveu os casos anteriores: não se aplica aqui, e por razão
+estrutural. Ali a informação era ENTRADA — `data_snapshot_id`,
+`cache_hit` — e retirá-la tornou a fuga impossível. Aqui é a SAÍDA do
+modelo: ele tem de saber que `unservable_requests` existe para o
+preencher. Não se esconde um campo que ele é obrigado a escrever. A
+interceção determinística precisa de estrutura para intercetar, e
+narração em prosa não tem — é o mesmo limite da ADR 93.
+
+**Ficheiros:** `src/agents/prompts/orchestrator_system_v1.16.0.md` fica
+como registo do que foi testado, fora de `scripts/seed_prompts.py`.
+
+**Secções da proposta afetadas:** nenhuma.
