@@ -146,10 +146,18 @@ nunca escrita). Nunca bloqueia. LLM-judge só no caminho de baixa confiança.
 - Knowledge Mode → `GroundingReport(skipped, no_corpus_coverage)`: não se
   mede fundamentação sem corpus, e estas respostas ficam segmentadas FORA das
   métricas de groundedness (§7.2).
-- Decidir o `status` de uma resposta com grounding baixo antes de
-  implementar — é mais um eixo, e a ADR 49-bis já mostrou o custo de o
-  colapsar noutro.
-✅ grounding baixo → resposta entregue + linha em `analysis_queue`.
+- **Status próprio `delivered_low_grounding`** (decidido 2026-09-14), não
+  reutilizar `delivered_unverified_content`: aquele é prosa SEM fonte, este
+  é prosa COM fonte que a fonte não sustenta — quem revê a `analysis_queue`
+  precisa de distinguir os dois.
+- **Rejeitado: cair para os pesos do modelo (Knowledge Mode) com grounding
+  baixo.** Deitaria fora a parte sustentada e ficaria com a que não é, e
+  tiraria as falhas da métrica de groundedness (Knowledge Mode fica fora
+  dela, §7.2), inflacionando a H3 por viés de sobrevivência.
+- Opcional, a medir: uma reescrita limitada aos chunks recuperados antes de
+  marcar `delivered_low_grounding` (mesmo padrão do retry de cobertura).
+✅ grounding baixo → resposta entregue com `delivered_low_grounding` +
+aviso + linha em `analysis_queue`, e contada como falha na groundedness.
 
 **4.6 Métrica RAG vs. modelo no audit.**
 Colunas deterministas em `question_trace`, preenchidas pelo `report`:
