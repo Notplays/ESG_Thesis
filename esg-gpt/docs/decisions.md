@@ -6945,3 +6945,51 @@ medido e estável por um ganho ainda hipotético.
 `e4a91c5d7f28`. Testado em `tests/unit/test_report.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 92 — A nota contradizia a resposta; e cobertura arredondada na origem (implementado)
+**Data:** 2026-09-14
+**Contexto:** dois defeitos visíveis na mesma resposta real, a um pedido
+que o sistema não consegue servir ("faz-me um gráfico da evolução").
+
+**A nota do sistema afirmava o contrário do que o modelo dizia.** O texto
+era "o sistema ERA CAPAZ de o servir e não chegou a um valor" — escrito a
+pensar em pedidos largados por instabilidade do agente (medida em 3 de 8
+execuções) — e apareceu por baixo de "não consigo gerar o gráfico pedido
+aqui". A nota determinística, que existe precisamente por ser mais fiável
+do que a prosa do modelo, estava a ser a menos fiável das duas.
+
+**Decisão: a redação segue o `coverage_retry_done`.** Se o retry já
+correu, o pedido foi devolvido ao agente com uma ordem explícita de o
+servir e mesmo assim não foi servido: a causa é capacidade, não descuido,
+e a nota passa a "could not be answered — no tool here was able to serve
+it". É a mesma distinção que o `scripts/triage_unservable.py` usa para
+separar falha de execução de falta de ferramenta, aplicada agora ao texto
+que o utilizador lê.
+
+**E o `coverage_ratio` saiu em bruto: "cobertura da série:
+0.5151515151515151".** A ADR 85 tinha-o formatado no `_known_facts`, mas
+este veio pelo resultado do fetch, que o modelo lê diretamente.
+
+**Decisão: arredondar a 3 casas NO PONTO ONDE É CALCULADO**, não na
+apresentação. Formatar só para exibição criaria duas versões do mesmo
+número — uma no snapshot, outra no que o modelo vê — que é exatamente o
+que a regra das chaves só-de-servidor (ADR 72) existe para evitar:
+omitir, nunca alterar. Com `_coverage()` em `worldbank.py`, o snapshot, a
+cache, o bundle e o modelo têm todos `0.515`. A precisão perdida é
+espúria: é um rácio de anos contados (17 em 33).
+
+**Validado ao vivo:** a nota passa a dizer que não foi possível servir, o
+número aparece sem os dezasseis decimais, e o valor citado mantém-se
+correto e verificado.
+
+**Observado e NÃO corrigido:** na mesma resposta o modelo ofereceu-se
+para gerar "um ficheiro CSV para download", que também não consegue. É a
+classe de promessa impossível que a ADR 86 mediu resistir a três versões
+de prompt; o `unservable_requests` (ADR 91) existe para a apanhar como
+sinal em vez de a tentar calar.
+
+**Ficheiros:** `src/agents/report.py` (`_UNSERVED_PREAMBLE`,
+`_uncovered_note`), `src/tools/worldbank.py` (`_coverage`). Testado em
+`tests/unit/test_report.py` e `test_worldbank.py`.
+
+**Secções da proposta afetadas:** nenhuma.

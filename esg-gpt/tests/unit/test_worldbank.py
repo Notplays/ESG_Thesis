@@ -1225,3 +1225,16 @@ async def test_get_cached_or_fetch_many_preserves_requested_order():
         results = await get_cached_or_fetch_many("SP.POP.TOTL", ["PRT", "BRA", "DEU"])
 
     assert [r["country_code"] for r in results] == ["PRT", "BRA", "DEU"]
+
+
+def test_coverage_is_rounded_where_it_is_computed():
+    """0.5151515151515151 reached a user verbatim (ADR 92). Rounded at the
+    single point of computation so the snapshot, the cache, the bundle and
+    the model all hold the same number — rounding later, for display, would
+    create two versions of one value."""
+    from src.tools.worldbank import _coverage
+
+    assert _coverage(17, 33) == 0.515
+    assert _coverage(0, 33) == 0.0
+    assert _coverage(33, 33) == 1.0
+    assert _coverage(5, 0) == 0.0  # empty series never divides by zero

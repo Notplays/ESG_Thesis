@@ -134,7 +134,7 @@ async def fetch_indicator(
     values: dict[str, float | None] = {entry["date"]: entry["value"] for entry in entries}
     total = len(values)
     non_null = sum(1 for v in values.values() if v is not None)
-    coverage_ratio = (non_null / total) if total else 0.0
+    coverage_ratio = _coverage(non_null, total)
 
     # first_year/last_year mean "first/last year WITH a value", filtered to
     # non-null entries — the API returns an entry for every year in range
@@ -198,7 +198,7 @@ async def fetch_indicator_multi(
     for code, values in by_country.items():
         total = len(values)
         non_null = sum(1 for v in values.values() if v is not None)
-        coverage_ratio = (non_null / total) if total else 0.0
+        coverage_ratio = _coverage(non_null, total)
         years = sorted(int(y) for y, v in values.items() if v is not None)
         result[code] = {
             "indicator_code": indicator_code,
@@ -469,6 +469,19 @@ async def fetch_indicator_bulk(
             continue
         by_year.setdefault(int(entry["date"]), {})[code] = entry["value"]
     return by_year
+
+
+def _coverage(non_null: int, total: int) -> float:
+    """Fraction of years in the series that have a value, to 3 decimals.
+
+    Rounded at the single point where it is computed, so the snapshot, the
+    cache, the bundle and the model all hold the SAME number — rounding it
+    later, for display only, would create two versions of one value, which
+    is exactly what the server-only-keys rule exists to avoid. The
+    precision lost is spurious: this is a ratio of counted years (17/33),
+    and 0.5151515151515151 reached a user verbatim before this (ADR 92).
+    """
+    return round(non_null / total, 3) if total else 0.0
 
 
 def _pick_common_year(

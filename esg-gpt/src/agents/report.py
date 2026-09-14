@@ -283,6 +283,16 @@ _UNCOVERED_PREAMBLE = (
     "handle it but did not reach a value for it:"
 )
 
+# Same absence, opposite cause (ADR 92). Once the coverage retry has run,
+# the agent was handed the request back with an explicit "go and serve
+# this" and still did not — so claiming the system "was able to handle it"
+# contradicts what the answer itself says. Observed live: the model wrote
+# "não consigo gerar o gráfico pedido aqui" and the note underneath told
+# the user the opposite.
+_UNSERVED_PREAMBLE = (
+    "\n\nThis part of your request could not be answered — no tool here was able to serve it:"
+)
+
 
 def _tool_calls_named(state: ESGQueryState, name: str) -> list[dict]:
     return [
@@ -376,18 +386,23 @@ _UNMATCHED_PREAMBLE = (
 
 
 def _uncovered_note(state: ESGQueryState) -> str | None:
-    """Two notes, because the two absences are not the same thing.
+    """Three wordings, because the absences are not the same thing.
 
-    "I did not get to it" is a shortcoming of the run; "the catalog has
-    nothing like it" is a statement about the domain, and the more useful
-    of the two — it tells the user not to rephrase and try again."""
+    "I did not get to it" is a shortcoming of the run; "no tool could
+    serve it" is a statement about the system's capability, told apart by
+    whether the coverage retry already ran; "the catalog has nothing like
+    it" is a statement about the domain. The last two are the useful ones
+    — they tell the user that rephrasing and trying again will not
+    help."""
     unmatched = unmatched_requests(state)
     missed = [intent.text for i, intent in uncovered_intent_entries(state) if i not in unmatched]
     absent = [intent.text for i, intent in uncovered_intent_entries(state) if i in unmatched]
+    # After a retry, "did not reach a value" is the wrong story to tell.
+    preamble = _UNSERVED_PREAMBLE if state.get("coverage_retry_done") else _UNCOVERED_PREAMBLE
 
     note = ""
     if missed:
-        note += _UNCOVERED_PREAMBLE + "\n" + "\n".join(f"- {part}" for part in missed)
+        note += preamble + "\n" + "\n".join(f"- {part}" for part in missed)
     if absent:
         note += _UNMATCHED_PREAMBLE + "\n" + "\n".join(f"- {part}" for part in absent)
     return note or None

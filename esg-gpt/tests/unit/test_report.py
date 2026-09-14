@@ -998,3 +998,47 @@ async def test_the_count_reaches_the_audit_log_so_a_trend_outlives_the_texts():
 
     completed = [r for r in _audit_rows(session) if r.event_type == "report_completed"]
     assert completed[0].details["unservable_request_count"] == 2
+
+
+@pytest.mark.asyncio
+async def test_after_a_retry_the_note_says_it_could_not_be_served():
+    """Observed live: the model wrote "não consigo gerar o gráfico pedido"
+    and the note underneath told the user the system "was able to handle
+    it" — the opposite. Once the retry has run, the agent was handed the
+    request back explicitly and still did not serve it."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer="A poluição foi 14.9. Não consigo gerar o gráfico.",
+        rewritten=_intents(("poluição", True, "poluição"), ("um gráfico", True, "poluição")),
+        tool_call_results={
+            "r1": _resolution_result(1, "EN.PM25"),
+            "r2": _resolution_result(2, "X"),
+        },
+        messages=[_fetch_message("EN.PM25")],
+    )
+    state["coverage_retry_done"] = True
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert "no tool here was able to serve it" in result["final_answer"]
+    assert "was able to handle it" not in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_without_a_retry_the_note_still_says_it_was_not_reached():
+    session = MagicMock()
+    state = _base_state(
+        final_answer="Só metade.",
+        rewritten=_intents(("poluição", True, "poluição"), ("floresta", True, "floresta")),
+        tool_call_results={
+            "r1": _resolution_result(1, "EN.PM25"),
+            "r2": _resolution_result(2, "AG"),
+        },
+        messages=[_fetch_message("EN.PM25")],
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert "was able to handle it" in result["final_answer"]
