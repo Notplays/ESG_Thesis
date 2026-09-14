@@ -962,3 +962,39 @@ async def test_the_refusal_is_filtered_but_a_real_claim_beside_it_survives():
 
     assert result["status"] == "delivered_unverified_content"
     assert "lasanha' is NOT something" not in result["final_answer"]
+
+
+# --- ADR 91: the backlog signal -----------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_an_unservable_request_is_recorded_without_changing_the_status():
+    """A request the system has no tool for is a feature signal, not a
+    fault of the answer: the numbers it did give are still verified."""
+    session = MagicMock()
+    state = _base_state(final_answer="A poluição foi 14.9.")
+    state["unservable_requests"] = ["faz-me um gráfico da evolução"]
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    from src.models.db import QuestionTrace
+
+    traces = [c[0][0] for c in session.add.call_args_list if isinstance(c[0][0], QuestionTrace)]
+    assert traces[0].unservable_requests == ["faz-me um gráfico da evolução"]
+    assert result["status"] == "verified"
+
+
+@pytest.mark.asyncio
+async def test_the_count_reaches_the_audit_log_so_a_trend_outlives_the_texts():
+    """question_trace expires at 90 days, audit_log at 180 — a rising
+    trend must be visible after the texts are gone."""
+    session = MagicMock()
+    state = _base_state(final_answer="ok")
+    state["unservable_requests"] = ["exporta para Excel", "faz um gráfico"]
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    completed = [r for r in _audit_rows(session) if r.event_type == "report_completed"]
+    assert completed[0].details["unservable_request_count"] == 2

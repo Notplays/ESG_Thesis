@@ -111,6 +111,13 @@ class ESGQueryState(TypedDict):
     # drops out of this list. What stays here is what genuinely came from
     # the model itself.
     unsupported_parts: list[str]
+
+    # Requests that ARE about ESG indicators but that no tool can serve —
+    # a chart, an export, a forced data refresh (ADR 91). Distinct from
+    # out_of_scope (outside the domain) and from uncovered requests (the
+    # agent could have served it and did not). This is the backlog signal:
+    # a human reviews it to decide whether the system should gain a tool.
+    unservable_requests: list[str]
     verification: VerificationReport | None
     answer_lineage: list[LineageEntry] | None
 

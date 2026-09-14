@@ -107,6 +107,7 @@ def _new_turn_state(request: ChatRequest, *, user_sub: str, trace_id: str) -> di
         "cited_values": None,
         "out_of_scope": [],
         "unsupported_parts": [],
+        "unservable_requests": [],
         "unmatched_mentions": [],
         "coverage_retry_done": False,
         "verification": None,

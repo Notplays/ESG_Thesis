@@ -486,6 +486,7 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         state_out["cited_values"] = tool_call.arguments.get("cited_values", [])
         state_out["out_of_scope"] = tool_call.arguments.get("out_of_scope", [])
         state_out["unsupported_parts"] = tool_call.arguments.get("unsupported_parts", [])
+        state_out["unservable_requests"] = tool_call.arguments.get("unservable_requests", [])
 
     return state_out
 

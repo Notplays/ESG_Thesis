@@ -6894,3 +6894,54 @@ problemas que não existem. Fica para quando houver medição.
 `_record_question_trace`). Testado em `tests/unit/test_report.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 91 — Sinal de pedidos sem ferramenta, para alimentar o backlog (implementado)
+**Data:** 2026-09-14
+**Contexto:** o sistema registava três tipos de omissão — fora do domínio
+(`out_of_scope`), afirmação sem fonte (`unsupported_parts`) e pedido no
+âmbito que não chegou a valor (`uncovered_requests`). Faltava o que diz o
+que CONSTRUIR: pedidos que SÃO sobre indicadores ESG mas que nenhuma
+ferramenta serve — um gráfico, uma exportação, forçar atualização de
+dados. Desapareciam sem rasto: não são fora do domínio, não houve
+clarificação a recusar, e a verificação de cobertura só olha para pedidos
+COM indicador (`if not intent.in_scope or not intent.indicator: continue`).
+
+**Decisão: declaração do modelo, com recall sobre precisão.** O objetivo
+declarado é triagem humana — se a métrica subir, alguém decide se vale a
+pena construir a ferramenta. Nesse regime um falso positivo custa uma
+vista de olhos e um falso negativo custa não saber que a procura existe,
+pelo que o prompt manda listar em caso de dúvida. Novo campo
+`unservable_requests` no `submit_final_answer`, no estado e na
+`question_trace`, mais a CONTAGEM no `report_completed` — os textos
+expiram aos 90 dias e a tendência precisa dos 180 do audit_log.
+
+**Porque não determinístico.** Uma regra estrutural ("pedido no âmbito,
+sem indicador, sem chamadas de ferramenta") falharia justamente o caso
+mais comum: "faz-me um gráfico da poluição do Brasil" TEM indicador, está
+no âmbito e os dados são obtidos — só o gráfico é impossível. Há também
+um indício de que o modelo já queria declarar isto e não tinha onde: a
+ADR 90 documenta-o a pôr recusas em `unsupported_parts`.
+
+**Medido ao vivo, 4 casos: 3 corretos.** "exporta isso para excel" foi
+apanhado; a lasanha (fora do domínio) NÃO entrou, que era o risco
+principal de confusão entre os dois campos; o controlo ficou vazio. Mas
+"faz-me um gráfico da evolução" NÃO foi apanhado: o Contextualizador
+ligou-lhe um indicador herdado da pergunta principal, pelo que caiu na
+verificação de cobertura e saiu como `delivered_incomplete`.
+
+**Limitação registada:** os dois sinais sobrepõem-se, e qual dispara
+depende de o Contextualizador atribuir ou não um indicador ao pedido. O
+pedido fica registado em qualquer caso — quem revê `uncovered_requests`
+encontra-o — mas classificado como "o agente não chegou lá" em vez de
+"nenhuma ferramenta faz isto", que é uma leitura errada. Fica assim até
+haver volume que justifique separar melhor; a alternativa (impedir o
+Contextualizador de herdar indicadores entre pedidos) mexe num caminho
+medido e estável por um ganho ainda hipotético.
+
+**Ficheiros:** `src/models/state.py`, `src/models/db.py`,
+`src/agents/tools_registry.py` (schema), `src/agents/orchestrator.py`
+(captura), `src/agents/report.py` (gravação + contagem),
+`src/api/chat.py`, `orchestrator_system_v1.13.0.md`, migração
+`e4a91c5d7f28`. Testado em `tests/unit/test_report.py`.
+
+**Secções da proposta afetadas:** nenhuma.

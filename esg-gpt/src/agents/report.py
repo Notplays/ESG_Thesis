@@ -132,6 +132,7 @@ async def _record_question_trace(state: ESGQueryState, **outcome) -> None:
                     intents=[intent.model_dump() for intent in intents],
                     unmatched_mentions=state.get("unmatched_mentions") or [],
                     unsupported_parts=_unsupported_claims(state),
+                    unservable_requests=state.get("unservable_requests") or [],
                     regions_requested=regions_requested,
                     coverage_retry_done=bool(state.get("coverage_retry_done")),
                     verification=verification.model_dump() if verification else None,
@@ -627,6 +628,9 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         {
             "status": status,
             "fallback_level": fallback_level,
+            # Count only: the texts live in question_trace (90 days), but a
+            # trend needs the longer-lived table (ADR 91).
+            "unservable_request_count": len(state.get("unservable_requests") or []),
             "prompt_versions": state["prompt_versions"],
             "token_usage": state["token_usage"],
             "lineage": [entry.model_dump() for entry in lineage],

@@ -1347,6 +1347,19 @@ TOOL_SCHEMAS: list[dict] = [
                             "answer them."
                         ),
                     },
+                    "unservable_requests": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": (
+                            "Parts of the request that ARE about World Bank ESG indicators but "
+                            "that no tool here can serve — a chart, an export, forcing a data "
+                            "refresh, a comparison this system has no way to compute. Different "
+                            "from out_of_scope, which is about requests outside the domain "
+                            "entirely. Quote each. A human reviews these to decide whether the "
+                            "system should gain a tool for them, so err towards listing: a "
+                            "wrongly listed request costs a glance, a missing one is never seen."
+                        ),
+                    },
                 },
                 "required": ["answer_text", "cited_values"],
             },
