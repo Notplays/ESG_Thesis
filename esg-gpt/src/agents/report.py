@@ -32,6 +32,9 @@ prose."""
 import json
 import logging
 import re
+from typing import Any
+
+from sqlalchemy.exc import IntegrityError
 
 from src.api.db import get_session_factory
 from src.i18n import catalog
@@ -86,6 +89,59 @@ def _region_code_of(tool_call: dict) -> str | None:
     return code if regions.is_valid_region_code(code) else None
 
 
+# Deterministic failure codes a tool result can carry. Stored raw, never
+# pre-classified: which of these means "build a tool" and which means "fix
+# the API" is a reading decision, and a re-reading should not need a
+# migration. TOOL_FAILURE_AXIS below is that reading, in one place.
+TOOL_FAILURE_AXIS = {
+    "capability_gap": "capability",
+    "too_many_surveys": "cost_guard",
+    "api_timeout": "infrastructure",
+    "llm_timeout": "infrastructure",
+    "tool_execution_error": "infrastructure",
+    "sandbox_error": "infrastructure",
+    # Guardrails firing against a malformed tool call — the model is
+    # corrected inside the loop and the answer still comes out right.
+    # Counting these as failures would measure the system working as
+    # designed (ADR 102).
+    "unresolved_indicator_code": "agent_protocol",
+    "unknown_source_tool_call_id": "agent_protocol",
+    "invalid_region_code": "agent_protocol",
+    "indicator_not_in_catalog": "agent_protocol",
+    "incomplete_coverage": "agent_protocol",
+}
+
+
+def tool_failures(state: ESGQueryState) -> list[str]:
+    """Error codes returned by tools in THIS turn, deduplicated.
+
+    Scoped to this turn by reading the call ids out of `messages` (reset
+    every turn) rather than out of `tool_call_results` (which carries the
+    whole conversation), so a timeout in turn 1 does not keep marking
+    turn 5.
+
+    This is the deterministic half of the scope-expansion signal: we write
+    these error codes ourselves, so nothing here depends on the model
+    reporting its own failures. `unservable_requests` remains the
+    model-declared half, and is the only source for "no tool exists at
+    all" — an absent tool leaves no structure to intercept."""
+    call_ids = {
+        tool_call["id"]
+        for message in state.get("messages") or []
+        if message.get("role") == "assistant"
+        for tool_call in (message.get("tool_calls") or [])
+    }
+    results = state.get("tool_call_results") or {}
+    return sorted(
+        {
+            code
+            for call_id in call_ids
+            if isinstance(result := results.get(call_id), dict)
+            and isinstance(code := result.get("error"), str)
+        }
+    )
+
+
 async def _record_question_trace(state: ESGQueryState, **outcome) -> None:
     """One row per question: what was asked, and the structure derived
     from it (ADR 70 extension).
@@ -112,38 +168,54 @@ async def _record_question_trace(state: ESGQueryState, **outcome) -> None:
             if (code := _region_code_of(call)) is not None
         }
     )
+    fields: dict[str, Any] = dict(
+        trace_id=state["trace_id"],
+        thread_id=state.get("thread_id"),
+        # The column existed from the start and was never filled, so every
+        # row was unattributable: the join to audit_log worked, the join to
+        # the user did not.
+        user_id=state.get("user_sub"),
+        locale=state.get("locale"),
+        raw_message=state.get("raw_message"),
+        standalone_question=getattr(rewritten, "standalone_question", None),
+        used_history=getattr(rewritten, "used_history", None),
+        intents=[intent.model_dump() for intent in intents],
+        unmatched_mentions=state.get("unmatched_mentions") or [],
+        unsupported_parts=_unsupported_claims(state),
+        unservable_requests=state.get("unservable_requests") or [],
+        # What was actually offered, after the applicability check — not
+        # what the model picked (ADR 94).
+        suggested_follow_ups=_applicable_follow_ups(state),
+        # Deterministic, and the axis unservable_requests cannot carry: a
+        # tool that FAILED is not a tool that is MISSING (ADR 102).
+        tool_failures=tool_failures(state),
+        regions_requested=regions_requested,
+        coverage_retry_done=bool(state.get("coverage_retry_done")),
+        verification=verification.model_dump() if verification else None,
+        terminal_reason=state.get("terminal_reason"),
+        iteration_count=state.get("iteration_count"),
+        **outcome,
+    )
     try:
-        session_factory = get_session_factory()
-        async with session_factory() as session, session.begin():
-            session.add(
-                QuestionTrace(
-                    trace_id=state["trace_id"],
-                    thread_id=state.get("thread_id"),
-                    # The column existed from the start and was never
-                    # filled, so every row was unattributable: the join to
-                    # audit_log worked, the join to the user did not.
-                    user_id=state.get("user_sub"),
-                    locale=state.get("locale"),
-                    raw_message=state.get("raw_message"),
-                    standalone_question=getattr(rewritten, "standalone_question", None),
-                    used_history=getattr(rewritten, "used_history", None),
-                    intents=[intent.model_dump() for intent in intents],
-                    unmatched_mentions=state.get("unmatched_mentions") or [],
-                    unsupported_parts=_unsupported_claims(state),
-                    unservable_requests=state.get("unservable_requests") or [],
-                    # What was actually offered, after the applicability
-                    # check — not what the model picked (ADR 94).
-                    suggested_follow_ups=_applicable_follow_ups(state),
-                    regions_requested=regions_requested,
-                    coverage_retry_done=bool(state.get("coverage_retry_done")),
-                    verification=verification.model_dump() if verification else None,
-                    terminal_reason=state.get("terminal_reason"),
-                    iteration_count=state.get("iteration_count"),
-                    **outcome,
-                )
-            )
+        await _insert_question_trace(fields)
+    except IntegrityError:
+        # user_id is a foreign key, so a user_sub with no row in `users`
+        # (any harness, any future path where auth differs) takes the whole
+        # row down with it. Attribution must never cost the row: retry once
+        # without it, losing only who asked.
+        logger.warning("question_trace_user_unknown", extra={"trace_id": state["trace_id"]})
+        try:
+            await _insert_question_trace({**fields, "user_id": None})
+        except Exception:  # noqa: BLE001 - observability must never break an answer
+            logger.exception("question_trace_write_failed", extra={"trace_id": state["trace_id"]})
     except Exception:  # noqa: BLE001 - observability must never break an answer
         logger.exception("question_trace_write_failed", extra={"trace_id": state["trace_id"]})
+
+
+async def _insert_question_trace(fields: dict[str, Any]) -> None:
+    session_factory = get_session_factory()
+    async with session_factory() as session, session.begin():
+        session.add(QuestionTrace(**fields))
 
 
 def _tool_name_for(state: ESGQueryState, tool_call_id: str) -> str | None:

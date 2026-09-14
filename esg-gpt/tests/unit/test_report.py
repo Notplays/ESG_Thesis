@@ -1215,3 +1215,85 @@ async def test_an_untranslated_language_falls_back_to_english_per_note():
 
     assert "I can also:" in result["final_answer"]
     assert "This system only answers questions" in result["final_answer"]
+
+
+def _turn_with_calls(*results) -> dict:
+    """A turn whose assistant message made one tool call per result."""
+    return _base_state(
+        messages=[
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {"id": f"c{i}", "function": {"name": "fetch_indicator_data"}}
+                    for i, _ in enumerate(results)
+                ],
+            }
+        ],
+        tool_call_results={f"c{i}": result for i, result in enumerate(results)},
+    )
+
+
+def test_tool_failures_collects_the_error_codes_of_this_turn():
+    state = _turn_with_calls(
+        {"error": "api_timeout", "message": "unreachable"},
+        {"values": [1, 2]},
+        {"error": "capability_gap", "missing_fields": ["gdp"]},
+    )
+
+    assert report.tool_failures(state) == ["api_timeout", "capability_gap"]
+
+
+def test_tool_failures_ignores_results_from_earlier_turns():
+    """tool_call_results carries the whole conversation; messages is reset
+    every turn. A timeout in turn 1 must not keep marking turn 5."""
+    state = _turn_with_calls({"values": [1]})
+    state["tool_call_results"]["old"] = {"error": "api_timeout"}
+
+    assert report.tool_failures(state) == []
+
+
+def test_every_failure_code_the_system_emits_has_an_axis():
+    """A code with no axis is invisible to the triage — it would be
+    counted as neither capability demand nor infrastructure noise."""
+    emitted = {
+        "api_timeout",
+        "llm_timeout",
+        "tool_execution_error",
+        "sandbox_error",
+        "capability_gap",
+        "too_many_surveys",
+        "unresolved_indicator_code",
+        "unknown_source_tool_call_id",
+        "invalid_region_code",
+        "indicator_not_in_catalog",
+        "incomplete_coverage",
+    }
+
+    assert emitted <= set(report.TOOL_FAILURE_AXIS)
+
+
+@pytest.mark.asyncio
+async def test_an_unknown_user_costs_the_attribution_not_the_row():
+    """user_id is a foreign key: a user_sub with no row in `users` took the
+    whole trace row down with it, silently, because the write is wrapped in
+    a never-fail try/except."""
+    from sqlalchemy.exc import IntegrityError
+
+    written = []
+
+    async def insert(fields):
+        if fields["user_id"] is not None:
+            raise IntegrityError("insert", {}, Exception("fk"))
+        written.append(fields)
+
+    with patch.object(report, "_insert_question_trace", insert):
+        await report._record_question_trace(
+            _base_state(user_sub="nobody", thread_id="t1"),
+            status="verified",
+            fallback_level="none",
+            uncovered_requests=[],
+        )
+
+    assert len(written) == 1
+    assert written[0]["user_id"] is None
+    assert written[0]["trace_id"] == "trace-1"
