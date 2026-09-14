@@ -118,6 +118,15 @@ class ESGQueryState(TypedDict):
     # agent could have served it and did not). This is the backlog signal:
     # a human reviews it to decide whether the system should gain a tool.
     unservable_requests: list[str]
+
+    # Follow-ups the model picked from a CLOSED list of real capabilities
+    # (ADR 94). The model never writes an offer in prose: it cannot pick
+    # "generate a CSV" because the value does not exist, and report.py
+    # writes the wording. Same move as the placeholders of ADR 66 — a
+    # wrong number became impossible by not letting the model write
+    # numbers; a wrong offer becomes impossible by not letting it write
+    # offers.
+    suggested_follow_ups: list[str]
     verification: VerificationReport | None
     answer_lineage: list[LineageEntry] | None
 

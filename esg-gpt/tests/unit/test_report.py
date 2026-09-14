@@ -1042,3 +1042,73 @@ async def test_without_a_retry_the_note_still_says_it_was_not_reached():
         result = await report.run(state)
 
     assert "was able to handle it" in result["final_answer"]
+
+
+# --- ADR 94: offers come from a closed list, worded by us ----------------
+
+
+def _follow_up_state(keys, values=None):
+    state = _base_state(
+        final_answer="A poluição do Brasil em 2022 foi 14.9.",
+        tool_call_results={
+            "c1": {"bundles": [{"country_code": "BRA", "values": values or {"2022": 14.9}}]}
+        },
+    )
+    state["suggested_follow_ups"] = keys
+    return state
+
+
+@pytest.mark.asyncio
+async def test_the_offer_wording_is_ours_not_the_models():
+    """The model picks a key; the sentence is written here — the same move
+    as placeholders, where it picks a value id and never types the digits."""
+    session = MagicMock()
+
+    with _patched_session_factory(session):
+        result = await report.run(_follow_up_state(["full_series"]))
+
+    assert "I can also:" in result["final_answer"]
+    assert report._FOLLOW_UP_TEXT["full_series"] in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_an_offer_that_does_not_exist_cannot_be_rendered():
+    """The enum keeps "generate a CSV" out of the schema; anything not in
+    the map is dropped rather than echoed."""
+    session = MagicMock()
+
+    with _patched_session_factory(session):
+        result = await report.run(_follow_up_state(["generate_csv", "email_report"]))
+
+    assert "I can also:" not in result["final_answer"]
+    assert "csv" not in result["final_answer"].lower()
+
+
+@pytest.mark.asyncio
+async def test_a_real_capability_that_makes_no_sense_this_turn_is_dropped():
+    """derived_calculation needs at least two values to compute over; the
+    enum cannot know that, so the state check does."""
+    session = MagicMock()
+
+    with _patched_session_factory(session):
+        result = await report.run(_follow_up_state(["derived_calculation"], {"2022": 14.9}))
+
+    assert "I can also:" not in result["final_answer"]
+
+    session2 = MagicMock()
+    with _patched_session_factory(session2):
+        result2 = await report.run(
+            _follow_up_state(["derived_calculation"], {"2021": 13.0, "2022": 14.9})
+        )
+
+    assert report._FOLLOW_UP_TEXT["derived_calculation"] in result2["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_no_offer_is_a_valid_answer():
+    session = MagicMock()
+
+    with _patched_session_factory(session):
+        result = await report.run(_follow_up_state([]))
+
+    assert "I can also:" not in result["final_answer"]

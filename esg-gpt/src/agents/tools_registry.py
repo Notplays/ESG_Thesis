@@ -1347,6 +1347,31 @@ TOOL_SCHEMAS: list[dict] = [
                             "answer them."
                         ),
                     },
+                    "suggested_follow_ups": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "full_series",
+                                "other_countries",
+                                "derived_calculation",
+                                "indicator_details",
+                                "region_membership",
+                            ],
+                        },
+                        "description": (
+                            "What you can offer to do next, chosen ONLY from this list — each "
+                            "value maps to a tool that exists. Never write an offer in "
+                            "answer_text ('I can generate a CSV', 'I can check for newer "
+                            "values'): the system writes the wording for whatever you pick "
+                            "here, and drops anything that does not apply to this turn. "
+                            "full_series = show every year already fetched; other_countries = "
+                            "the same indicator for more countries; derived_calculation = a "
+                            "change, average or ranking over data already fetched; "
+                            "indicator_details = what the indicator measures and how; "
+                            "region_membership = which countries a group contains."
+                        ),
+                    },
                     "unservable_requests": {
                         "type": "array",
                         "items": {"type": "string"},

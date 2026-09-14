@@ -104,6 +104,7 @@ class QuestionTrace(Base):
     unmatched_mentions: Mapped[list | None] = mapped_column(JSONB)
     unsupported_parts: Mapped[list | None] = mapped_column(JSONB)
     unservable_requests: Mapped[list | None] = mapped_column(JSONB)
+    suggested_follow_ups: Mapped[list | None] = mapped_column(JSONB)
     # No out_of_scope column (ADR 89): it duplicated the intents above,
     # which already carry each request's text and its in_scope flag — and
     # duplicated it as the MODEL's copy of the briefing, which can drift

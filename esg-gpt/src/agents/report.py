@@ -133,6 +133,9 @@ async def _record_question_trace(state: ESGQueryState, **outcome) -> None:
                     unmatched_mentions=state.get("unmatched_mentions") or [],
                     unsupported_parts=_unsupported_claims(state),
                     unservable_requests=state.get("unservable_requests") or [],
+                    # What was actually offered, after the applicability
+                    # check — not what the model picked (ADR 94).
+                    suggested_follow_ups=_applicable_follow_ups(state),
                     regions_requested=regions_requested,
                     coverage_retry_done=bool(state.get("coverage_retry_done")),
                     verification=verification.model_dump() if verification else None,
@@ -460,6 +463,60 @@ def _normalized_text(text: str) -> str:
     return " ".join(text.lower().split())
 
 
+# Wording is ours, never the model's — it picks a key, not a sentence
+# (ADR 94). Each key maps to a tool that exists; applicability to THIS
+# turn is checked separately, because a capability the system has in
+# general may still be meaningless here (offering the full series when no
+# series was fetched).
+_FOLLOW_UP_TEXT = {
+    "full_series": "show every year of the series, not just the one asked for",
+    "other_countries": "fetch the same indicator for other countries",
+    "derived_calculation": "compute a change, an average or a ranking over this data",
+    "indicator_details": "explain what this indicator measures and how it is built",
+    "region_membership": "list which countries a group contains",
+}
+
+_FOLLOW_UP_PREAMBLE = "\n\nI can also:"
+
+
+def _bundles_in_play(state: ESGQueryState) -> list[dict]:
+    return [
+        bundle
+        for result in state["tool_call_results"].values()
+        for bundle in (result.get("bundles") or [])
+    ]
+
+
+def _applicable_follow_ups(state: ESGQueryState) -> list[str]:
+    """The offers that are real AND make sense this turn.
+
+    The enum already guarantees the capability exists; this drops the ones
+    that would be empty promises in context — offering the full series
+    when nothing was fetched, or a calculation when there is nothing to
+    calculate over."""
+    bundles = _bundles_in_play(state)
+    has_series = any(len(bundle.get("values") or {}) >= 1 for bundle in bundles)
+    enough_to_compute = any(len(bundle.get("values") or {}) >= 2 for bundle in bundles)
+
+    applicable = []
+    for key in state.get("suggested_follow_ups") or []:
+        if key not in _FOLLOW_UP_TEXT or key in applicable:
+            continue
+        if key in ("full_series", "other_countries") and not has_series:
+            continue
+        if key == "derived_calculation" and not enough_to_compute:
+            continue
+        applicable.append(key)
+    return applicable
+
+
+def _follow_up_note(state: ESGQueryState) -> str | None:
+    keys = _applicable_follow_ups(state)
+    if not keys:
+        return None
+    return _FOLLOW_UP_PREAMBLE + "\n" + "\n".join(f"- {_FOLLOW_UP_TEXT[k]}" for k in keys)
+
+
 def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
     verification = state["verification"]
     lines = []
@@ -631,6 +688,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         + (_uncovered_note(state) or "")
         + (_unsupported_note(state) or "")
         + (_out_of_scope_note(state) or "")
+        + (_follow_up_note(state) or "")
         + (caveat or "")
     )
     uncovered = uncovered_intent_entries(state)

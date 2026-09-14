@@ -7045,3 +7045,60 @@ no repositório como registo do que foi testado, FORA de
 torna-se a ativa, que é o comportamento pretendido.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 94 — Ofertas vêm de uma lista fechada, com redação do sistema (implementado)
+**Data:** 2026-09-14
+**Contexto:** o modelo oferecia entregáveis inexistentes — um CSV, um
+ficheiro para descarregar, verificar dados mais recentes. Três tentativas
+por instrução falharam: duas por proibição enumerada de casos (ADR 86,
+88) e uma por restrição positiva sobre o meio, esta última medida sem
+efeito (ADR 93). Enumerar proibições não generaliza — ele cumpre a lista
+e inventa o item seguinte.
+
+**Decisão: aplicar às ofertas o mecanismo que já resolveu os números.** A
+ADR 66 tornou um número errado IMPOSSÍVEL, não apenas detetável, ao
+retirar ao modelo a escrita dos números: ele indica um marcador e o
+sistema substitui pelo valor verificado. O mesmo movimento aqui — o
+modelo deixa de escrever ofertas em prosa e passa a escolher de uma
+ENUMERAÇÃO FECHADA em `suggested_follow_ups`, cujos valores mapeiam
+ferramentas que existem. Não pode escolher "gerar CSV" porque o valor não
+existe no esquema.
+
+Três peças: **(1)** o canal estruturado, com enum no schema do
+`submit_final_answer`; **(2)** validação determinística contra o estado do
+turno, porque uma capacidade que o sistema tem em geral pode não fazer
+sentido aqui — oferecer a série completa sem ter obtido série nenhuma, ou
+um cálculo derivado sobre um único valor; **(3)** a redação é do sistema,
+como já acontecia com a nota de fora de âmbito: o modelo escolhe uma
+chave, nunca uma frase.
+
+**Medido ao vivo, 4 execuções da pergunta que mais convida à oferta
+impossível ("faz-me um gráfico"): 0 ofertas de entregável**, contra 3 em
+5 antes. As ofertas passaram todas pelo canal fechado —
+`['full_series', 'derived_calculation', 'indicator_details']`. Dar-lhe o
+canal certo conseguiu o que três proibições não conseguiram: ele queria
+oferecer alguma coisa, e agora só pode oferecer o que existe.
+
+**Limitação:** o mecanismo não IMPEDE a prosa de conter uma oferta — só
+retira o motivo para a escrever. A garantia forte é sobre o que é
+apresentado como seguimento pelo sistema, não sobre cada frase da
+resposta. O que passou a ser impossível é uma oferta indevida no bloco de
+seguimentos; uma frase solta continua possível, agora sem incentivo e
+com o `unsupported_parts` a poder assinalá-la.
+
+**Auditoria:** `suggested_follow_ups` é gravado na `question_trace`
+DEPOIS da validação — o que foi realmente oferecido, não o que o modelo
+pediu para oferecer. Cruzado com `unservable_requests` (ADR 91), dá as
+duas metades da mesma pergunta: o que os utilizadores pedem e não existe,
+e o que o sistema se propõe fazer a seguir.
+
+**Ficheiros:** `src/agents/tools_registry.py` (enum no schema),
+`src/agents/orchestrator.py` (captura), `src/models/state.py`,
+`src/models/db.py`, `src/agents/report.py` (`_applicable_follow_ups`,
+`_follow_up_note`, `_FOLLOW_UP_TEXT`), `src/api/chat.py`,
+`orchestrator_system_v1.15.0.md`, migração `f2b83d6e1a45`. Testado em
+`tests/unit/test_report.py`.
+
+**Secções da proposta afetadas:** nenhuma — estende o princípio do §5.2
+(verificação determinística sobre saídas do modelo) das citações
+numéricas para as ofertas de ação.
