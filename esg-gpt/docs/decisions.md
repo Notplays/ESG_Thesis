@@ -7325,3 +7325,69 @@ narração em prosa não tem — é o mesmo limite da ADR 93.
 como registo do que foi testado, fora de `scripts/seed_prompts.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 100 — Cancelamento e SSE de progresso: fechar os dois pontos abertos da ADR 67 (implementado)
+**Data:** 2026-09-14
+**Contexto:** a ADR 84 ligou o endpoint `/v1/chat` e fechou os pontos 1, 3
+e 5 da ADR 67, mas deixou declaradamente por decidir os pontos 2
+(cancelamento a meio) e 4 (SSE de progresso), por ambos mudarem a forma do
+endpoint. Enquanto o único caminho fosse um `await` direto no handler, as
+duas questões eram na verdade a mesma: quem controla o ciclo de vida da
+execução do grafo — a ligação HTTP, ou o servidor.
+
+**Decisão 1 — a ligação não controla a execução (ponto 2).** O grafo passa
+a correr numa tarefa que o pedido apenas observa, através de
+`asyncio.shield` (`_detached`). Fechar a aba perde a resposta mas não
+cancela o turno.
+
+A alternativa — `await` direto, em que o cancelamento do cliente se
+propaga — foi rejeitada por duas razões concretas, não por preferência de
+estilo. Primeiro, o cancelamento cairia num ponto arbitrário do ciclo
+`agent_step`/`execute_tool`, deixando o checkpoint com metade de uma
+iteração; e o checkpoint não é descartável, é para onde o turno SEGUINTE
+da thread retoma (invariante #5 e o contrato de estado da ADR 84). Um
+estado intermédio nunca observado tornar-se-ia a base da pergunta
+seguinte. Segundo, `report` é quem escreve `question_trace` (ADR 70): um
+turno cancelado a meio desapareceria da auditoria precisamente nos casos
+mais interessantes — os lentos. O custo aceite é que um turno abandonado
+gasta na mesma as chamadas de ferramenta e os tokens até ao fim; é um
+custo limitado pelo `RECURSION_LIMIT` e pelo rate limiting por
+utilizador, ao contrário do estado corrompido, que não tem limite.
+
+**Decisão 2 — só o progresso transmite; a resposta não (ponto 4).** Novo
+`POST /v1/chat/stream`, mesmo contrato de pedido do `/v1/chat`, entregue
+como SSE: um evento `progress` por nó do grafo entrado, e depois
+exatamente um evento terminal — `result`, `clarification` ou `error`. O
+texto da resposta nunca é transmitido token a token: chega inteiro no
+evento terminal, depois de `verify` o ter libertado. Transmitir o texto
+violaria o invariante #7 (verify-before-release), pondo no ecrã do
+utilizador conteúdo ainda não verificado, que a verificação poderia a
+seguir rejeitar.
+
+Os nós mapeiam para *tokens* de fase (`understanding`, `thinking`,
+`fetching`, `clarifying`, `completing`, `verifying`, `finalising`), não
+para frases. O cliente é que as renderiza na língua do utilizador — pôr
+prosa aqui obrigaria a mais um conjunto de mensagens traduzido para 47
+locales (ADR 96), para texto que o OpenWebUI mostra como indicador de
+progresso e ninguém lê com atenção.
+
+A execução do grafo dentro do stream corre igualmente desacoplada, por uma
+fila: um gerador que iterasse `astream` diretamente seria fechado quando o
+cliente desaparecesse, cancelando o grafo a meio — exatamente o que a
+decisão 1 evita no caminho não-streaming.
+
+**Verificação ao vivo** (Postgres/Redis/Azure reais, pergunta em pt): o
+primeiro turno emitiu `understanding → thinking → fetching` e terminou em
+`clarification`; o `resume` na mesma thread emitiu `clarifying → thinking
+→ fetching → thinking → fetching → thinking → verifying → finalising` e
+terminou em `result` com a resposta verificada. Nenhum evento intermédio
+transporta `answer` — asserção também fixada em teste unitário.
+
+**Ficheiros:** `src/api/chat.py` (`_detached`, `_stream_turn`,
+`chat_stream`, `_PHASES`, `_payload_for`, `_response_payload`,
+`_reject_ambiguous_request`), `tests/unit/test_chat_endpoint.py` (+3
+testes: sequência de fases sem texto, terminal de clarificação,
+cancelamento não propaga).
+
+**Secções da proposta afetadas:** nenhuma — a proposta já decidia
+streaming de eventos e nunca do texto final; esta ADR implementa-o.

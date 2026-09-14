@@ -134,3 +134,94 @@ def test_a_request_must_carry_exactly_one_of_message_or_resume(body):
         response = client.post("/v1/chat", json=body)
 
     assert response.status_code == 422
+
+
+def _streaming_client(updates, *, has_history=False):
+    client, graph, cp_patch, graph_patch = _client({}, has_history=has_history)
+
+    async def astream(payload, config=None, stream_mode=None):
+        for update in updates:
+            yield update
+
+    graph.astream = astream
+    return client, cp_patch, graph_patch
+
+
+def _events(raw: str) -> list[tuple[str, dict]]:
+    import json
+
+    out = []
+    for block in raw.strip().split("\n\n"):
+        lines = dict(line.split(": ", 1) for line in block.splitlines())
+        out.append((lines["event"], json.loads(lines["data"])))
+    return out
+
+
+def test_the_stream_emits_one_progress_event_per_node_then_the_answer():
+    """Only phases stream; the text arrives whole, after verify released it
+    (invariant #7)."""
+    client, cp_patch, graph_patch = _streaming_client(
+        [
+            {"contextualize": {"rewritten": "x"}},
+            {"agent_step": {"iteration_count": 1}},
+            {"verify": {"verification": {}}},
+            {
+                "report": {
+                    "status": "verified",
+                    "final_answer": "14.9 µg/m³",
+                    "fallback_level": "none",
+                    "answer_lineage": [],
+                }
+            },
+        ]
+    )
+    with cp_patch, graph_patch:
+        response = client.post("/v1/chat/stream", json={"thread_id": "t1", "message": "poluição?"})
+
+    events = _events(response.text)
+    assert [name for name, _ in events] == ["progress"] * 4 + ["result"]
+    assert [data["phase"] for _, data in events[:4]] == [
+        "understanding",
+        "thinking",
+        "verifying",
+        "finalising",
+    ]
+    assert all("final_answer" not in data and "answer" not in data for _, data in events[:4])
+    assert events[-1][1]["answer"] == "14.9 µg/m³"
+
+
+def test_the_stream_ends_on_a_clarification_instead_of_a_result():
+    interrupt = MagicMock()
+    interrupt.value = {"type": "indicator_ambiguous", "options": []}
+    client, cp_patch, graph_patch = _streaming_client(
+        [{"agent_step": {}}, {"__interrupt__": [interrupt]}]
+    )
+    with cp_patch, graph_patch:
+        response = client.post("/v1/chat/stream", json={"thread_id": "t1", "message": "poluição?"})
+
+    events = _events(response.text)
+    assert events[-1][0] == "clarification"
+    assert events[-1][1]["status"] == "awaiting_clarification"
+    assert events[-1][1]["answer"] is None
+
+
+@pytest.mark.asyncio
+async def test_a_cancelled_request_does_not_cancel_the_turn():
+    """ADR 67 point 2: a closed tab loses the response, never leaves the
+    checkpoint half-written mid tool-loop."""
+    import asyncio
+
+    finished = asyncio.Event()
+
+    async def turn():
+        await asyncio.sleep(0.05)
+        finished.set()
+        return {"status": "verified"}
+
+    watcher = asyncio.ensure_future(chat._detached(turn()))
+    await asyncio.sleep(0)
+    watcher.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await watcher
+
+    await asyncio.wait_for(finished.wait(), timeout=1)

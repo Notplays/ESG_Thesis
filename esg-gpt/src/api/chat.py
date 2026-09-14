@@ -23,13 +23,36 @@ would make a second question continue the first one's tool-calling loop,
 violating invariant #5 (history reaches only the Contextualizer). The two
 sets are spelled out below rather than inferred, because getting either
 wrong fails silently.
+
+Two further decisions from ADR 67 are settled here, both about the
+connection rather than the state:
+
+**A client that disconnects does not cancel the turn** (ADR 67, point 2).
+The graph runs in a task the request only *watches*, via `asyncio.shield`.
+A closed tab therefore loses the response but never leaves the checkpoint
+half-written mid tool-loop, and `report` still runs — so the turn still
+reaches `question_trace`. The cost is that an abandoned turn still spends
+its tool calls and tokens; a half-written checkpoint would be worse,
+because the next turn on that thread resumes into it.
+
+**Progress streams; the answer does not** (ADR 67, point 4, invariant #7).
+`/v1/chat/stream` emits one `progress` event per graph node entered and
+nothing else until the end, where a single `result` (or `clarification`)
+event carries the answer `verify` already released. Node names map to
+stable phase tokens rather than to prose, so the client renders them in
+the user's language and we do not carry another set of strings across 47
+locales.
 """
 
+import asyncio
+import json
 import logging
 import uuid
+from collections.abc import AsyncIterator
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import StreamingResponse
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
@@ -122,6 +145,84 @@ async def _thread_has_history(checkpointer, config: dict) -> bool:
     return await checkpointer.aget_tuple(config) is not None
 
 
+# Graph nodes mapped to phase tokens. Tokens, not sentences: the client
+# renders them in the user's language, and nothing here has to be
+# translated 47 times.
+_PHASES = {
+    "contextualize": "understanding",
+    "confirm_context": "confirming",
+    "agent_step": "thinking",
+    "execute_tool": "fetching",
+    "ask_user_to_clarify": "clarifying",
+    "coverage_retry": "completing",
+    "verify": "verifying",
+    "report": "finalising",
+}
+
+
+def _reject_ambiguous_request(body: ChatRequest) -> None:
+    if (body.message is None) == (body.resume is None):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Send exactly one of `message` (a new question) or `resume` (an answer to a "
+            "pending clarification).",
+        )
+
+
+async def _payload_for(
+    body: ChatRequest, checkpointer, config: dict, *, user_sub: str, trace_id: str
+) -> Any:
+    if body.resume is not None:
+        return Command(resume=body.resume)
+    turn = _new_turn_state(body, user_sub=user_sub, trace_id=trace_id)
+    if not await _thread_has_history(checkpointer, config):
+        turn |= _fresh_conversation_state()
+    return turn
+
+
+async def _detached(coro: Any) -> Any:
+    """Run `coro` in a task the caller only watches.
+
+    `shield` is what makes a client disconnect lose the response instead of
+    killing the turn: cancelling the await leaves the inner task running to
+    its own completion, so the checkpoint is only ever written by a node
+    that finished (ADR 67, point 2).
+    """
+    task = asyncio.ensure_future(coro)
+    try:
+        return await asyncio.shield(task)
+    except asyncio.CancelledError:
+        logger.info("chat_client_disconnected_turn_continues")
+        raise
+
+
+def _sse(event: str, data: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+def _response_payload(result: dict, *, thread_id: str, trace_id: str) -> ChatResponse:
+    interrupts = result.get("__interrupt__")
+    if interrupts:
+        # Verify-before-release (invariant #7) applies to answers, not to
+        # questions: a clarification is returned as data for the client to
+        # render, and the thread stays parked on the checkpoint until a
+        # `resume` arrives or the TTL job reaps it.
+        return ChatResponse(
+            thread_id=thread_id,
+            trace_id=trace_id,
+            status="awaiting_clarification",
+            clarification=interrupts[0].value,
+        )
+    return ChatResponse(
+        thread_id=thread_id,
+        trace_id=trace_id,
+        status=result["status"],
+        answer=result.get("final_answer"),
+        fallback_level=result.get("fallback_level"),
+        lineage=[entry.model_dump() for entry in (result.get("answer_lineage") or [])],
+    )
+
+
 @router.post("/chat", response_model=ChatResponse)
 @limiter.limit(DEFAULT_RATE_LIMIT)
 async def chat(
@@ -129,12 +230,7 @@ async def chat(
     body: ChatRequest,
     user: User = Depends(get_current_user),
 ) -> ChatResponse:
-    if (body.message is None) == (body.resume is None):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Send exactly one of `message` (a new question) or `resume` (an answer to a "
-            "pending clarification).",
-        )
+    _reject_ambiguous_request(body)
 
     trace_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
     checkpointer = await get_checkpointer()
@@ -143,48 +239,105 @@ async def chat(
         "configurable": {"thread_id": body.thread_id},
         "recursion_limit": RECURSION_LIMIT,
     }
+    payload = await _payload_for(
+        body, checkpointer, config, user_sub=user.user_id, trace_id=trace_id
+    )
 
-    if body.resume is not None:
-        payload: Any = Command(resume=body.resume)
-    else:
-        turn = _new_turn_state(body, user_sub=user.user_id, trace_id=trace_id)
-        if not await _thread_has_history(checkpointer, config):
-            turn |= _fresh_conversation_state()
-        payload = turn
+    result: ESGQueryState = await _detached(graph.ainvoke(payload, config=config))
 
-    result: ESGQueryState = await graph.ainvoke(payload, config=config)
-
-    interrupts = result.get("__interrupt__")
-    if interrupts:
-        # Verify-before-release (invariant #7) applies to answers, not to
-        # questions: a clarification is returned as data for the client to
-        # render, and the thread stays parked on the checkpoint until a
-        # `resume` arrives or the TTL job reaps it.
-        logger.info(
-            "chat_clarification_requested",
-            extra={"trace_id": trace_id, "thread_id": body.thread_id},
-        )
-        return ChatResponse(
-            thread_id=body.thread_id,
-            trace_id=trace_id,
-            status="awaiting_clarification",
-            clarification=interrupts[0].value,
-        )
-
-    lineage = [entry.model_dump() for entry in (result.get("answer_lineage") or [])]
+    response = _response_payload(result, thread_id=body.thread_id, trace_id=trace_id)
     logger.info(
         "chat_completed",
         extra={
             "trace_id": trace_id,
             "thread_id": body.thread_id,
-            "status": result["status"],
+            "status": response.status,
         },
     )
-    return ChatResponse(
-        thread_id=body.thread_id,
-        trace_id=trace_id,
-        status=result["status"],
-        answer=result.get("final_answer"),
-        fallback_level=result.get("fallback_level"),
-        lineage=lineage,
+    return response
+
+
+async def _stream_turn(
+    graph, payload: Any, config: dict, *, thread_id: str, trace_id: str
+) -> AsyncIterator[str]:
+    """Drive the graph and emit one `progress` event per node, then exactly
+    one terminal event.
+
+    The graph runs in its own task pushing into a queue, rather than being
+    iterated directly by the generator, for the same reason `_detached`
+    exists: when the client goes away the generator is closed, and a graph
+    iterated inside it would be cancelled mid tool-loop. Here it keeps
+    running to `report` against a queue nobody is reading.
+    """
+    queue: asyncio.Queue = asyncio.Queue()
+    final: dict[str, Any] = {}
+
+    async def run() -> None:
+        try:
+            async for update in graph.astream(payload, config=config, stream_mode="updates"):
+                for node, values in update.items():
+                    if node == "__interrupt__":
+                        final["__interrupt__"] = values
+                        continue
+                    final.update(values or {})
+                    await queue.put(node)
+        except Exception:  # noqa: BLE001 - surfaced to the client as an event
+            logger.exception("chat_stream_failed", extra={"trace_id": trace_id})
+            final["__error__"] = True
+        finally:
+            await queue.put(None)
+
+    task = asyncio.ensure_future(run())
+    while True:
+        node = await queue.get()
+        if node is None:
+            break
+        phase = _PHASES.get(node)
+        if phase:
+            yield _sse("progress", {"trace_id": trace_id, "node": node, "phase": phase})
+
+    await asyncio.shield(task)
+    if final.pop("__error__", False):
+        yield _sse("error", {"trace_id": trace_id, "thread_id": thread_id})
+        return
+
+    response = _response_payload(final, thread_id=thread_id, trace_id=trace_id)
+    event = "clarification" if response.status == "awaiting_clarification" else "result"
+    logger.info(
+        "chat_completed",
+        extra={"trace_id": trace_id, "thread_id": thread_id, "status": response.status},
+    )
+    yield _sse(event, response.model_dump())
+
+
+@router.post("/chat/stream")
+@limiter.limit(DEFAULT_RATE_LIMIT)
+async def chat_stream(
+    request: Request,
+    body: ChatRequest,
+    user: User = Depends(get_current_user),
+) -> StreamingResponse:
+    """Same contract as `/v1/chat`, delivered as SSE.
+
+    Only progress tokens stream. The answer arrives whole, in one terminal
+    event, after `verify` has released it — streaming the text itself would
+    put unverified content on the user's screen (invariant #7).
+    """
+    _reject_ambiguous_request(body)
+
+    trace_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+    checkpointer = await get_checkpointer()
+    graph = build_graph(checkpointer)
+    config = {
+        "configurable": {"thread_id": body.thread_id},
+        "recursion_limit": RECURSION_LIMIT,
+    }
+    payload = await _payload_for(
+        body, checkpointer, config, user_sub=user.user_id, trace_id=trace_id
+    )
+
+    return StreamingResponse(
+        _stream_turn(graph, payload, config, thread_id=body.thread_id, trace_id=trace_id),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
