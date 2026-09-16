@@ -7806,3 +7806,55 @@ resolvem aqui:**
 **Ficheiros:** `src/agents/value_refs.py`, `tests/unit/test_value_refs.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 107 — H1 reformulada: o contraste é com NÃO verificar (implementado)
+**Data:** 2026-09-16
+**Contexto:** a ADR 103 criou uma H1b que opunha duas arquiteturas de
+verificação — **detecção** (o modelo escreve o número, o servidor
+confronta-o com a fonte) e **construção** (o modelo endereça o valor, o
+servidor lê-o e escreve-o). O utilizador apontou o defeito dessa oposição:
+**a detecção também usa valores do sistema.** Procura o número declarado
+nos resultados reais, repara a citação, corrige a partir do valor
+primário. Comparar detecção com construção é comparar dois caminhos para o
+mesmo sítio, e a diferença entre elas é pequena precisamente nos casos
+comuns.
+
+**Correção minha, explícita:** quando ele disse desde o início "confiar
+sempre no valor do LLM", eu mapeei isso para detecção. Estava errado.
+Confiar no valor do modelo é **não verificar** — e esse mecanismo já
+existia, mais antigo que tudo isto: a flag `VERIFY_NUMBERS_ENABLED`, com
+um teste que confirma que os `cited_values` passam intactos. Era também,
+desde sempre, a condição (2) da escada da §7.4.
+
+**Decisão — as hipóteses passam a ser duas, com eixos distintos:**
+- **H1** — a arquitetura compensa? LLM isolado contra ESG-GPT completo:
+  exatidão, valores inventados, qualidade, latência e tokens.
+- **H1a** — qual verificação? Dentro da MESMA arquitetura, confiar no
+  valor que o modelo escreve contra confiar apenas na localização que ele
+  indica. Uma variável: `VERIFY_NUMBERS_ENABLED`.
+
+A H1b desaparece, e com ela a `VERIFICATION_MODE` que a ADR 103 tinha
+introduzido: deixa de haver terceiro caminho para configurar.
+
+**Consequência para o código, ainda por executar:** a detecção pode ser
+removida de produção — a procura pelo valor declarado, a correção a partir
+do valor primário, os estados divergente/não-verificável e os contadores
+respetivos. Em verificação ligada fica uma regra só: **a morada resolve, ou
+é lacuna.** Fica para o passo seguinte, com testes próprios; esta ADR
+regista a decisão, não a remoção.
+
+**Medição que a sustenta** (ADR 103/106, gpt-5-mini, 36 turnos): com
+verificação ligada, 34 de 38 valores resolvidos por morada, 0 divergências;
+as 4 lacunas eram o defeito de endereçamento de derivadas, corrigido na ADR
+106. Com verificação DESLIGADA, o número escrito pelo modelo coincidiu com
+o real em **39 de 39** casos resolvíveis — nesta amostra e nestes tipos de
+pergunta, não inventou nenhum. É um resultado a reportar com cuidado: a
+verificação torna o erro **impossível**, o que é diferente de mostrar que
+ele estava a acontecer.
+
+**Ficheiros:** `docs/thesis/proposta_v10_1.md` (§2 e §7.4).
+
+**Secções da proposta afetadas: sim** — §2 (H1 e H1a substituem H1/H1a/H1b)
+e §7.4 (a escada perde o desdobramento 3a/3b; o par (2)→(3) passa a ser a
+comparação de H1a). Emenda com atribuição explícita à ADR, como a H2 em
+ADR 82.
