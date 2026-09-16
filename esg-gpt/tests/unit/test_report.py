@@ -1328,3 +1328,23 @@ def test_an_agent_protocol_error_is_not_an_infrastructure_failure():
     state["final_answer"] = "Resposta completa."
 
     assert report._fallback_level_for(state, []) == "none"
+
+
+@pytest.mark.asyncio
+async def test_the_audit_row_carries_the_two_rates_h1b_compares():
+    """ADR 103: construction turns a bad citation into a visible gap,
+    detection into a flagged wrong number. One rate cannot report both, so
+    audit_log (180 days) carries the mode and the gap count beside the
+    divergence counters."""
+    session = MagicMock()
+    state = _base_state(final_answer="O valor foi {v1}.", cited_values=[])
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    completed = [row for row in _audit_rows(session) if row.event_type == "report_completed"]
+    details = completed[0].details
+
+    assert details["verification_mode"] == "construction"
+    assert details["gap_count"] == 1
+    assert details["reference_unresolved_count"] == 0

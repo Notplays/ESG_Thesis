@@ -36,6 +36,7 @@ from typing import Any
 
 from sqlalchemy.exc import IntegrityError
 
+from src.agents import verifier
 from src.api.db import get_session_factory
 from src.i18n import catalog
 from src.models.contracts import LineageEntry, QuestionIntent
@@ -854,6 +855,30 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             # Count only: the texts live in question_trace (90 days), but a
             # trend needs the longer-lived table (ADR 91).
             "unservable_request_count": len(state.get("unservable_requests") or []),
+            # H1b (ADR 103): the two conditions of the verification ladder
+            # fail DIFFERENTLY, so one rate cannot report both. Construction
+            # turns a bad citation into a visible gap; detection turns it
+            # into a wrong number that is flagged. Reading only "numeric
+            # error rate" would score the first as an improvement while
+            # hiding what it cost — answers that are incomplete instead.
+            # Kept here, in audit_log (180 days), because question_trace
+            # holds the full verification blob for only 90.
+            "verification_mode": (
+                "construction" if verifier.is_construction_mode() else "detection"
+            ),
+            "gap_count": len(unresolved),
+            **(
+                {
+                    "divergent_count": verification.divergent_count,
+                    "corrected_count": verification.corrected_count,
+                    "unverifiable_source_count": verification.unverifiable_source_count,
+                    "reference_resolved_count": verification.reference_resolved_count,
+                    "reference_mismatch_count": verification.reference_mismatch_count,
+                    "reference_unresolved_count": verification.reference_unresolved_count,
+                }
+                if (verification := state.get("verification")) is not None
+                else {}
+            ),
             "prompt_versions": state["prompt_versions"],
             "token_usage": state["token_usage"],
             "lineage": [entry.model_dump() for entry in lineage],

@@ -7546,3 +7546,76 @@ unitários fixam os três casos.
 
 **Secções da proposta afetadas:** nenhuma — §5.9 já prevê a taxonomia de
 falhas; isto liga-a à pergunta que a originou.
+
+## ADR 103 — Valores citados por referência, não por número declarado (implementado)
+**Data:** 2026-09-16
+**Contexto:** a ADR 66 tirou os dígitos da prosa do modelo — os números
+passaram a `{vN}`, preenchidos pelo servidor. Ficou um canal aberto: o
+campo `value` de `cited_values`. Um número inventado aí, com um id também
+inventado, não tinha por onde ser corrigido e chegava ao utilizador
+assinalado mas intacto. A garantia real era mais estreita do que a
+formulação corrente ("um número errado é impossível"): impossível apenas
+quando existe uma fonte contra a qual corrigir.
+
+**Decisão 1 — o modelo endereça, o servidor lê.** `cited_values` passa a
+aceitar `country_code`, `indicator_code` e `year` além do
+`source_tool_call_id`. O servidor resolve o endereço contra a sua própria
+cópia do resultado e escreve esse valor. O modelo aponta; não afirma. Um
+endereço que não resolve deixa `{vN}` visível — nunca o valor declarado:
+a lacuna é o modo de falha pretendido.
+
+**Decisão 2 — o endereço é chave, o id é pista.** Não era o desenho
+inicial, e a primeira medição reprovou-o: **8 lacunas em 8 valores**, em
+ambos os braços. O sistema deixaria de mostrar números. O diagnóstico
+inverteu a suposição de partida — os campos semânticos estavam todos
+exactos (`BRA`, `EN.ATM.PM25.MC.M3`, `2022`) e o errado era o id, escrito
+como `"call_fetch_indicator_data"`, uma DESCRIÇÃO, onde o real era
+`call_jomPioJxBE05TYQYl2oqrxl4`. O modelo acerta na morada semântica e
+inventa a opaca. A resolução passou a varrer todos os resultados do turno,
+reparando a citação para o id verdadeiro (a proveniência continua a
+resolver, invariante #3). Moradas iguais com números diferentes resolvem
+para nada: ambiguidade nunca se adivinha.
+
+**Medição depois da correcção** (gpt-5-mini, 5 tipos de pergunta × 2
+braços): **12 valores citados, 12 moradas resolvidas, 0 lacunas, 0
+divergências.** Ressalva honesta: 5 dos 10 turnos degradaram com
+`llm_timeout` não provocado, pelo que a amostra útil são 5 turnos. O que
+se pode afirmar é que a falha catastrófica desapareceu; não taxas.
+
+**Resultado inesperado:** o braço 1.15.0 — prompt que não menciona os
+campos de endereço — resolveu 9/9. O modelo preenche-os a partir das
+descrições do esquema JSON. O prompt 1.17.0 foi escrito, registado e
+semeado, mas **não fica activo**: com 3 valores no seu braço (timeouts),
+não há evidência que o justifique, e o 1.15.0 basta.
+
+**Decisão 3 — `value` fica, como verificação cruzada.** Logicamente é
+dispensável para preencher. Mas o endereço elimina a fabricação e NÃO
+elimina apontar para o sítio errado: `PRT` onde se queria `BRA` resolve
+bem e mostra um número real do país errado. O valor declarado é o único
+segundo sinal que apanha isso (`reference_mismatch_count`), e nunca é
+renderizado. Se a divergência se medir perto de zero numa amostra grande,
+o campo pode cair — com o número que o justifique.
+
+**Decisão 4 — H1b: as duas arquitecturas medem-se, não se assumem.** Novo
+`VERIFICATION_MODE` (`construction` por omissão, `detection`), uma flag e
+não dois caminhos de código, para a §7.4 continuar a isolar uma variável.
+Não é questão óbvia: as duas garantem coisas diferentes — a detecção
+apanha divergência mas não corrige fabricação; a construção elimina a
+fabricação mas não o mau endereçamento — e, sobretudo, **mudam o tipo de
+erro**: a construção troca respostas erradas por respostas incompletas.
+Uma "taxa de erro numérico" sozinha leria isso como melhoria pura e
+esconderia o custo.
+
+Por isso o `audit_log` (180 dias, contra os 90 do `question_trace`) passa
+a registar no `details` do `report_completed`: `verification_mode`,
+`gap_count` e os contadores de divergência e de referência. Duas colunas,
+não uma.
+
+**Ficheiros:** `src/agents/value_refs.py` (novo), `src/agents/verifier.py`,
+`src/agents/report.py`, `src/models/contracts.py`,
+`src/agents/tools_registry.py`, `src/agents/prompts/orchestrator_system_v1.17.0.md`
+(registado, não activo), `scripts/seed_prompts.py`,
+`tests/unit/test_value_refs.py` (novo), `tests/unit/test_report.py`.
+
+**Secções da proposta afetadas:** §7.4 — a escada de H1 ganha um degrau
+(3a detecção / 3b construção). Proposta congelada: fica aqui.

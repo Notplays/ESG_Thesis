@@ -109,8 +109,36 @@ def resolve(result: dict, cited: dict) -> float | None:
     return None
 
 
-def has_reference(cited: dict) -> bool:
-    """A citation that addresses something. `run_analysis` results are
-    addressed by the call id alone, so the id counts as a reference when
-    no finer field is given."""
-    return bool(cited.get("source_tool_call_id"))
+def resolve_across(
+    tool_call_results: dict[str, dict], cited: dict
+) -> tuple[str | None, float | None]:
+    """The (result id, value) the address points at, searching every result
+    of the turn — not just the one the model named.
+
+    Measured live (ADR 103): the model gets the SEMANTIC address right
+    (country, indicator, year copied from the result it just read) and the
+    OPAQUE one wrong — it wrote "call_fetch_indicator_data" where the real
+    id was "call_jomPioJxBE05TYQYl2oqrxl4". Keying on the id it names
+    therefore turned every citation into a gap. The id is a hint; the
+    address is the key.
+
+    Two results holding different numbers for the same address resolve to
+    nothing: an ambiguous address must never be guessed at.
+    """
+    named = cited.get("source_tool_call_id")
+    preferred = tool_call_results.get(named)
+    if preferred is not None and (value := resolve(preferred, cited)) is not None:
+        return named, value
+
+    found: list[tuple[str, float]] = []
+    for result_id, result in tool_call_results.items():
+        if result_id == named:
+            continue
+        if (value := resolve(result, cited)) is not None:
+            found.append((result_id, value))
+    if not found:
+        return None, None
+    if len({value for _, value in found}) > 1:
+        logger.warning("value_refs_ambiguous_address", extra={"candidates": len(found)})
+        return None, None
+    return found[0]

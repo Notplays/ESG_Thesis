@@ -35,6 +35,7 @@ _NUMERIC_TYPES = (int, float)
 _FLOAT_TOLERANCE = 1e-6
 
 _verify_enabled: bool | None = None
+_verification_mode: str | None = None
 
 
 def _is_verification_enabled() -> bool:
@@ -90,7 +91,27 @@ def _has_address(cited: dict) -> bool:
     """Whether the model addressed a specific number. The call id alone is
     not an address — every citation has always carried one, and treating it
     as such would turn every legacy citation into an unfilled gap."""
+    if not is_construction_mode():
+        return False
     return any(cited.get(field) for field in _ADDRESS_FIELDS)
+
+
+def is_construction_mode() -> bool:
+    """Which verification ARCHITECTURE this run uses (H1b, ADR 103).
+
+    `construction` — the model addresses a number and the server writes it;
+    a fabricated figure has no channel to the reader, and a bad address
+    becomes a visible gap.
+    `detection` — the model writes the number and the server checks it
+    against the source; a fabricated figure reaches the reader, flagged.
+
+    A flag rather than two code paths: §7.4 isolates one variable at a
+    time, and the two conditions must otherwise share the whole pipeline.
+    Defaults to construction — the behaviour in force."""
+    global _verification_mode
+    if _verification_mode is None:
+        _verification_mode = os.environ.get("VERIFICATION_MODE", "construction").strip().lower()
+    return _verification_mode != "detection"
 
 
 def _is_error_result(result: dict) -> bool:
@@ -171,8 +192,15 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         # alone has always been part of every citation, so treating it as
         # an address would silently reroute legacy citations — turning a
         # correction (counted, audited) into a quiet "verified".
-        addressed = (
-            value_refs.resolve(source, cited) if source_is_usable and _has_address(cited) else None
+        # Searched across every result of the turn, not only the one named:
+        # live measurement showed the model naming a DESCRIPTION instead of
+        # an id ("call_fetch_indicator_data") while getting country,
+        # indicator and year exactly right. Keying on the id it names made
+        # every citation a gap.
+        addressed_id, addressed = (
+            value_refs.resolve_across(state["tool_call_results"], cited)
+            if _has_address(cited)
+            else (None, None)
         )
         if addressed is not None:
             reference_resolved_count += 1
@@ -189,7 +217,22 @@ async def run(state: ESGQueryState) -> ESGQueryState:
                     },
                 )
             verified_count += 1
-            corrected_cited_values.append({**cited, "value": addressed, "verified": True})
+            repaired = dict(cited)
+            if addressed_id is not None and addressed_id != source_id:
+                # The address resolved somewhere else: repair the citation
+                # so lineage still reaches the tool and the snapshot behind
+                # it (invariant #3).
+                repaired_source_count += 1
+                repaired["source_tool_call_id"] = addressed_id
+                logger.warning(
+                    "verifier_repaired_source_tool_call_id",
+                    extra={
+                        "trace_id": state["trace_id"],
+                        "cited": source_id,
+                        "actual": addressed_id,
+                    },
+                )
+            corrected_cited_values.append({**repaired, "value": addressed, "verified": True})
             continue
 
         if _has_address(cited):

@@ -5,6 +5,8 @@ the number that is really in the result, or to nothing at all. It never
 falls back to what the model said the number was.
 """
 
+from unittest.mock import patch
+
 import pytest
 
 from src.agents import value_refs, verifier
@@ -145,3 +147,92 @@ async def test_a_citation_without_an_address_still_follows_the_old_path():
 
     assert result["verification"].verified_count == 1
     assert result["verification"].reference_unresolved_count == 0
+
+
+@pytest.mark.asyncio
+async def test_an_invented_call_id_does_not_defeat_a_correct_address():
+    """Measured live (ADR 103): the model wrote
+    "call_fetch_indicator_data" as the source id — a description, not an
+    id — while country, indicator and year were exactly right. Keying on
+    the id it names turned every citation into a gap."""
+    state = _state(
+        [
+            {
+                "placeholder": "v1",
+                "value": 14.946,
+                "source_tool_call_id": "call_fetch_indicator_data",
+                "country_code": "BRA",
+                "indicator_code": "EN.ATM.PM25.MC.M3",
+                "year": "2022",
+            }
+        ],
+        {"call_real_xyz": _BUNDLES},
+    )
+
+    result = await verifier.run(state)
+
+    cited = result["cited_values"][0]
+    assert cited["value"] == 14.946
+    assert cited["source_tool_call_id"] == "call_real_xyz"
+    assert result["verification"].reference_resolved_count == 1
+    assert result["verification"].repaired_source_count == 1
+
+
+def test_an_address_two_results_answer_differently_resolves_to_nothing():
+    other = {
+        "bundles": [
+            {
+                "indicator_code": "EN.ATM.PM25.MC.M3",
+                "country_code": "BRA",
+                "values": {"2022": 99.9},
+            }
+        ]
+    }
+    resolved_id, value = value_refs.resolve_across(
+        {"c1": _BUNDLES, "c2": other}, {"country_code": "BRA", "year": "2022"}
+    )
+
+    assert (resolved_id, value) == (None, None)
+
+
+@pytest.mark.asyncio
+async def test_detection_mode_ignores_the_address_and_checks_the_declared_number():
+    """H1b (ADR 103): the other rung of the ladder. Same graph, same
+    citation — only the flag differs, so §7.4 still isolates one variable."""
+    cited = {
+        "placeholder": "v1",
+        "value": 99.9,
+        "source_tool_call_id": "c1",
+        "country_code": "BRA",
+        "year": "2022",
+    }
+    state = _state([cited], {"c1": _BUNDLES})
+
+    with patch.object(verifier, "_verification_mode", "detection"):
+        result = await verifier.run(state)
+
+    report = result["verification"]
+    # Nothing resolved by address: the declared number was checked instead,
+    # found nowhere, and the citation is left unverified rather than
+    # silently replaced.
+    assert report.reference_resolved_count == 0
+    assert report.verified_count == 0
+    assert result["cited_values"][0].get("unresolved") is None
+
+
+@pytest.mark.asyncio
+async def test_construction_mode_is_the_default():
+    cited = {
+        "placeholder": "v1",
+        "value": 99.9,
+        "source_tool_call_id": "c1",
+        "country_code": "BRA",
+        "year": "2022",
+    }
+    state = _state([cited], {"c1": _BUNDLES})
+
+    with patch.object(verifier, "_verification_mode", None):
+        result = await verifier.run(state)
+
+    assert result["cited_values"][0]["value"] == 14.946
+    assert result["verification"].reference_resolved_count == 1
