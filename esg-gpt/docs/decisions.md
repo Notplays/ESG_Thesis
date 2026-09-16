@@ -7928,3 +7928,73 @@ aqui:**
 `_analysis_source`, `run_analysis`), `tests/unit/test_tools_registry.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+## ADR 109 — Dados externos por recurso web quando falta um denominador (desenho, não implementado)
+**Data:** 2026-09-16
+**Contexto:** medido nesta sessão, uma pergunta per capita morre porque o
+denominador não existe no catálogo curado (80 indicadores, nenhum é
+população total). O `capability_gap` (ADR 46a) apanha o caso corretamente
+— declarou `['population']` e travou antes do sandbox — mas o utilizador
+fica sem resposta. O recurso ao WDI mais amplo resolve a maioria dos casos
+(população, PIB, área e força de trabalho confirmados obtíveis fora do
+catálogo), e é o passo barato. Esta ADR trata do que fazer quando **nem o
+WDI tem** o dado.
+
+**Decisão: ir à web, com proveniência, depois da Fase 4 — nunca aos pesos
+do modelo.** A distinção é o contributo da tese. Um número vindo dos pesos
+é o **baseline** contra o qual a H1 mede a arquitetura (condição (1) da
+§7.4, "LLM isolado a responder de memória paramétrica"); pô-lo dentro do
+sistema faria a H1 comparar a arquitetura consigo própria. Um número vindo
+de uma página citada, com URL e data, é outra FONTE — não uma alucinação —
+e mantém o princípio de que os números vêm de fontes.
+
+**Âmbito, deliberadamente estreito:** a web fornece **dados de apoio**
+(denominadores, populações, áreas, agregados), nunca o indicador ESG que
+foi perguntado. Deixar a web responder à pergunta principal substituiria o
+contributo em vez de o complementar.
+
+**Requisitos de proveniência (o núcleo do desenho):** cada valor externo
+carrega URL, publicador, data de obtenção e o excerto exato de onde foi
+lido; é gravado como snapshot imutável, à semelhança do `data_snapshot_id`,
+para a re-execução continuar reprodutível; e a entrada de linhagem
+distingue `external_source` de `world_bank`.
+
+**A verificação muda de natureza, e isto tem de ser dito na tese.** Um
+número externo não pode ser confrontado por correspondência exata com a
+fonte de registo, porque a fonte de registo é a própria página. A garantia
+degrada de "igual ao valor da API" para "é o que a página citada diz" — ou
+seja, passa a ser um problema de **grounding**, não de verificação
+numérica. É por isso que isto vem DEPOIS da Fase 4: reutiliza o citation
+matching construído lá, em vez de inventar um mecanismo paralelo. Quando
+houver duas fontes independentes, a concordância entre elas é o sinal mais
+forte disponível.
+
+**Aviso ao utilizador determinístico**, nomeando a fonte e a data, gerado
+pelo `report` a partir do facto estruturado — nunca confiado ao modelo
+(mesmo princípio das ADR 59/65/74).
+
+**Consequência para a avaliação, que é a razão de isto não ser gratuito:**
+respostas com valores externos ficam **segmentadas fora** das métricas de
+exatidão numérica da H1, pelo mesmo argumento que segmenta o Knowledge Mode
+fora das métricas de groundedness (§7.2). Sem isso, o resultado central da
+tese fica contaminado por números que o mecanismo central não verifica.
+
+**Segurança:** o texto obtido chega ao modelo e é conteúdo não confiável —
+tratado como dados, nunca como instruções, com `injection_suspected` na
+taxonomia de falhas a cobrir o caso.
+
+**Alternativas rejeitadas:** (a) pesos do modelo — é o baseline da H1, e o
+aviso não torna o número verificável pelo utilizador; (b) web sem
+restrição de âmbito — substituiria o contributo; (c) curar denominadores um
+a um no catálogo — não escala, como o utilizador apontou: população não é
+especial, PIB, área e força de trabalho são igualmente denominadores.
+
+**Pré-requisito:** Fase 4 concluída (retrieval, chunking e citation
+matching), mais o recurso ao WDI implementado — que cobre a maioria dos
+casos e reduz esta funcionalidade ao resíduo que a justifica.
+
+**Ficheiros:** nenhum — ADR de desenho, sem implementação.
+
+**Secções da proposta afetadas:** §7.2 (nova segmentação de métricas) e
+§5.11 (a exclusão de fontes externas passa a ter condição e data). A
+registar quando for implementada, não agora.
