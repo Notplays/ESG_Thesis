@@ -118,6 +118,34 @@ def resolve(result: dict, cited: dict) -> float | None:
     return None
 
 
+def _matching_analysis(tool_call_results: dict[str, dict], cited: dict) -> tuple[str, float] | None:
+    """A ÚNICA análise do turno cujo output é o valor declarado, se houver.
+
+    A regra anterior exigia que o turno tivesse exactamente uma análise, e
+    isso não sobrevive a uma pergunta derivada real: medido ao vivo, uma
+    única pergunta de variação percentual fez QUATRO `run_analysis`, e a
+    citação ficou sem morada resolvível — lacuna (ADR 106).
+
+    O valor declarado serve aqui só para escolher QUAL das análises, nunca
+    como o número escrito: esse continua a vir do resultado. Duas análises
+    com o mesmo output não criam ambiguidade — o número é o mesmo."""
+    declarado = _as_number(cited.get("value"))
+    if declarado is None:
+        return None
+    encontrados = [
+        (rid, saida)
+        for rid, resultado in tool_call_results.items()
+        if _is_analysis(resultado)
+        and (saida := _as_number(resultado.get("output"))) is not None
+        and abs(saida - declarado) <= 1e-6
+    ]
+    if not encontrados:
+        return None
+    if len({valor for _, valor in encontrados}) > 1:
+        return None
+    return encontrados[0]
+
+
 def addresses_analysis(tool_call_results: dict[str, dict], cited: dict) -> bool:
     """Whether this citation addresses a computed value (ADR 103).
 
@@ -136,12 +164,7 @@ def addresses_analysis(tool_call_results: dict[str, dict], cited: dict) -> bool:
         return True
     if named is not None:
         return False
-    analyses = [r for r in tool_call_results.values() if _is_analysis(r)]
-    if len(analyses) != 1:
-        return False
-    declared = _as_number(cited.get("value"))
-    output = _as_number(analyses[0].get("output"))
-    return declared is not None and output is not None and abs(declared - output) <= 1e-6
+    return _matching_analysis(tool_call_results, cited) is not None
 
 
 def resolve_across(
@@ -165,9 +188,21 @@ def resolve_across(
     if preferred is not None and (value := resolve(preferred, cited)) is not None:
         return named, value
 
+    # Um valor DERIVADO não está em bundle nenhum: o modelo endereça-o pelos
+    # inputs do cálculo (país, indicador) e isso nunca resolve. A análise
+    # certa identifica-se pelo output, não pela morada (ADR 106).
+    if preferred is None and (hit := _matching_analysis(tool_call_results, cited)) is not None:
+        return hit
+
     found: list[tuple[str, float]] = []
     for result_id, result in tool_call_results.items():
         if result_id == named:
+            continue
+        if _is_analysis(result):
+            # Só alcançável pelo id nomeado ou por _matching_analysis: o
+            # ramo de análise do resolve() devolve o output IGNORANDO o
+            # valor declarado, pelo que deixá-lo entrar aqui abençoava um
+            # número que não corresponde a análise nenhuma.
             continue
         if (value := resolve(result, cited)) is not None:
             found.append((result_id, value))

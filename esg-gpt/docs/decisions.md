@@ -7748,3 +7748,61 @@ produção; a medição só o tornou visível.
 
 **Secções da proposta afetadas:** nenhuma — §7.2 já previa decomposição de
 latência por passo; passa a existir o dado.
+
+## ADR 106 — Um valor derivado não se endereça pelos inputs do cálculo (implementado)
+**Data:** 2026-09-16
+**Contexto:** a medição da ADR 103 deu, no braço de construção, 34 valores
+resolvidos por morada e **4 lacunas**. A hipótese inicial — moradas
+ambíguas entre resultados — não se confirmou. O diagnóstico ao vivo
+mostrou outra coisa, e reproduzível offline: numa pergunta derivada, o
+modelo cita a variação percentual com
+`{country_code: BRA, indicator_code: EN.ATM.PM25.MC.M3}`. Endereçou os
+**inputs do cálculo**, não o cálculo — e um número derivado não existe em
+bundle nenhum, pelo que a morada nunca resolve.
+
+A regra da ADR 103 previa isto: uma análise é endereçada pela própria
+chamada. Mas exigia que o turno tivesse **exactamente uma** `run_analysis`,
+e isso não sobrevive a uma pergunta derivada real: medido ao vivo, uma
+única pergunta de variação percentual fez **quatro** análises (o modelo
+itera `fetch → run_analysis → fetch → run_analysis`). Com quatro, a regra
+recusava e a citação virava lacuna.
+
+**Decisão:** a análise certa identifica-se pelo **output**, não pela
+morada. Procura-se a análise do turno cujo output é o valor declarado; se
+houver exactamente uma, é essa (id reparado). Duas análises com o mesmo
+output não criam ambiguidade — o número é o mesmo. Se nenhuma corresponder,
+continua a ser lacuna: o valor declarado **escolhe qual**, nunca é o número
+escrito, que continua a vir do resultado. O princípio da ADR 103
+mantém-se; o que muda é deixar de exigir unicidade estrutural onde basta
+unicidade do valor.
+
+**Bug introduzido e corrigido no mesmo passo:** o varrimento genérico do
+`resolve_across` chamava `resolve()` sobre resultados de análise, e esse
+ramo devolve o `output` **ignorando** o valor declarado. Um número que não
+correspondia a análise nenhuma era, ainda assim, resolvido para a primeira
+que aparecesse. As análises passam a ser alcançáveis só pelo id nomeado ou
+pela correspondência de valor. Apanhado por um teste escrito antes da
+correção — que é a razão de o ter escrito assim.
+
+**Por explicar, declaradamente:** na medição grande houve 6
+`value_refs_ambiguous_address`; no diagnóstico focado não disparou
+nenhuma. A causa dessa ambiguidade **não é esta** e continua por isolar —
+não a fundo nesta explicação só porque as duas produzem lacunas.
+
+**Dois problemas próprios que este diagnóstico revelou e que NÃO se
+resolvem aqui:**
+1. **O ciclo não converge nas derivadas.** Até 13 iterações, quatro a cinco
+   `run_analysis` por turno, terminando em `cost_budget_exceeded`. A
+   assinatura de deduplicação inclui os argumentos, pelo que uma análise
+   com a pergunta ligeiramente diferente escapa à reutilização e consome
+   uma iteração. É um defeito de comportamento, independente de toda a
+   discussão sobre verificação.
+2. **O harness só sabia responder à clarificação de indicador.** Duas das
+   três corridas da pergunta de risco pararam numa confirmação de baixa
+   confiança do Contextualizador (`confirm`/`reject`) e foram saltadas —
+   parte dos dados da pergunta de risco na medição grande está contaminada
+   por isto.
+
+**Ficheiros:** `src/agents/value_refs.py`, `tests/unit/test_value_refs.py`.
+
+**Secções da proposta afetadas:** nenhuma.

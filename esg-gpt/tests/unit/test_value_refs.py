@@ -275,7 +275,11 @@ async def test_an_invented_id_finds_the_only_analysis_of_the_turn():
 
 
 @pytest.mark.asyncio
-async def test_an_invented_id_with_two_analyses_does_not_guess():
+async def test_an_invented_id_picks_the_analysis_whose_output_matches():
+    """Substitui uma regra anterior que exigia UMA só análise no turno.
+    Medido ao vivo (ADR 106): uma pergunta derivada faz quatro, e essa regra
+    transformava a citação em lacuna. O valor declarado escolhe QUAL
+    análise; o número escrito continua a vir do resultado."""
     other = {"code": "print(y)", "output": 55.5, "stdout": "", "error": None}
     state = _state(
         [{"placeholder": "v1", "value": 12.4, "source_tool_call_id": "call_run_analysis"}],
@@ -284,7 +288,9 @@ async def test_an_invented_id_with_two_analyses_does_not_guess():
 
     result = await verifier.run(state)
 
-    assert result["verification"].reference_resolved_count == 0
+    assert result["verification"].reference_resolved_count == 1
+    assert result["cited_values"][0]["value"] == 12.4
+    assert result["cited_values"][0]["source_tool_call_id"] == "c1"
 
 
 def test_a_bare_output_dict_is_not_an_analysis_result():
@@ -292,3 +298,35 @@ def test_a_bare_output_dict_is_not_an_analysis_result():
     fixtures, on the legacy path."""
     assert value_refs.resolve({"output": 4.2}, {}) is None
     assert value_refs.resolve(_ANALYSIS, {}) == 12.4
+
+
+def test_a_derived_value_resolves_even_with_several_analyses_in_the_turn():
+    """Measured live (ADR 106): one percentage-change question made FOUR
+    run_analysis calls, so the old "exactly one analysis" rule refused and
+    the citation became a gap. The declared value picks WHICH analysis; the
+    number written still comes from the result."""
+    pool = {
+        "c1": _BUNDLES,
+        "a1": {"code": "x", "output": 12.109365, "stdout": "", "error": None},
+        "a2": {"code": "x", "output": 11.2, "stdout": "", "error": None},
+        "a3": {"code": "x", "output": 9.9, "stdout": "", "error": None},
+    }
+    cited = {
+        "value": 12.109365,
+        "source_tool_call_id": "call_inventado",
+        "country_code": "BRA",
+        "indicator_code": "EN.ATM.PM25.MC.M3",
+    }
+
+    assert value_refs.addresses_analysis(pool, cited) is True
+    assert value_refs.resolve_across(pool, cited) == ("a1", 12.109365)
+
+
+def test_a_derived_value_that_matches_no_analysis_stays_a_gap():
+    """The declared value only DISAMBIGUATES. A number that is in no
+    analysis output is not blessed into existence by being declared."""
+    pool = {"a1": {"code": "x", "output": 12.1, "stdout": "", "error": None}}
+    cited = {"value": 999.0, "source_tool_call_id": "call_inventado"}
+
+    assert value_refs.addresses_analysis(pool, cited) is False
+    assert value_refs.resolve_across(pool, cited) == (None, None)
