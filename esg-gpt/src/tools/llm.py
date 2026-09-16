@@ -24,6 +24,7 @@ validação Pydantic NÃO é retentada aqui — isso é trabalho do Guardrails
 (§5.2, Fase 5, "re-ask máx.2"), uma camada acima.
 """
 
+import asyncio
 import json
 import logging
 import os
@@ -70,7 +71,12 @@ def get_client() -> tuple[openai.AsyncOpenAI, str]:
     global _client, _model
     if _client is None:
         base_url, api_key, model = _provider_config()
-        _client = openai.AsyncOpenAI(base_url=base_url, api_key=api_key)
+        # max_retries=0: this module owns the retry policy (RETRY_ATTEMPTS
+        # below, with its own logging and audit events). The SDK's default
+        # of 2 silently multiplied it — measured live, one agent turn spent
+        # ~33 minutes retrying because 2 of ours x 3 of the SDK x 10s ran
+        # inside a loop of up to MAX_TOOL_ITERATIONS (ADR 104).
+        _client = openai.AsyncOpenAI(base_url=base_url, api_key=api_key, max_retries=0)
         _model = model
     return _client, _model
 
@@ -117,6 +123,11 @@ async def complete(
                 "llm_call_retry",
                 extra={"model": model, "prompt_version": prompt_version, "attempt": attempt},
             )
+            # Backoff is ours now that the SDK's retries are off: without a
+            # pause, a rate limit is retried straight into the same wall
+            # (same pattern as src/tools/worldbank.py).
+            if attempt < RETRY_ATTEMPTS:
+                await asyncio.sleep(2 ** (attempt - 1))
 
     if response is None:
         logger.error(

@@ -160,3 +160,40 @@ async def test_complete_does_not_retry_on_auth_error(_groq_env):
         await llm.complete("q", response_model=_FakeAnswer, prompt_version="v1")
 
     fake_client.chat.completions.create.assert_awaited_once()
+
+
+def test_the_client_disables_the_sdk_own_retries(_groq_env):
+    """ADR 104: the SDK's default of 2 ran UNDER our own RETRY_ATTEMPTS
+    instead of replacing them — 2 x 3 x 10s per model call, inside a loop
+    of up to 12 iterations. The retry policy belongs to this module, which
+    is what logs it and decides what counts as transient."""
+    client, _ = llm.get_client()
+
+    assert client.max_retries == 0
+
+
+@pytest.mark.asyncio
+async def test_a_transient_failure_backs_off_before_retrying(_groq_env):
+    """Turning the SDK's retries off also removed the only backoff there
+    was: our loop repeated with no pause at all, which walks straight back
+    into a rate limit."""
+    client = MagicMock()
+    client.chat.completions.create = AsyncMock(
+        side_effect=[
+            openai.APITimeoutError(request=MagicMock()),
+            _fake_response('{"value": 7}'),
+        ]
+    )
+    slept: list[float] = []
+
+    async def _sleep(seconds):
+        slept.append(seconds)
+
+    with (
+        patch.object(llm, "get_client", return_value=(client, "m")),
+        patch.object(llm.asyncio, "sleep", _sleep),
+    ):
+        result = await llm.complete("p", response_model=_FakeAnswer, prompt_version="v1")
+
+    assert result.parsed.value == 7
+    assert slept == [1]

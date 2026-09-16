@@ -7652,3 +7652,47 @@ Nota de método para a escrita da tese: as duas condições reportam SEMPRE o
 par (erro numérico, lacuna). Reportar só a taxa de erro sobrestimaria o
 ganho da construção, porque parte dos erros que ela elimina reaparecem
 como respostas incompletas.
+
+## ADR 104 — As tentativas do SDK multiplicavam as nossas (implementado)
+**Data:** 2026-09-16
+**Contexto:** a medição da H1b (ADR 103) parou 33 minutos sem escrever uma
+linha, aparentemente bloqueada na primeira pergunta derivada. O
+diagnóstico desmentiu o bloqueio: traçado nó a nó, o turno **completa** em
+129 segundos (`verify → report`). O que se vê nos logs é outra coisa —
+`openai._base_client Retrying request` encadeado com o nosso
+`agent_step_retry`, e um único `agent_step` a consumir 64 desses 129
+segundos.
+
+**Causa:** nenhum dos clientes (`src/tools/llm.py`,
+`src/tools/embeddings.py`; o `llm_agent.py` reutiliza o primeiro) passava
+`max_retries`. O valor por omissão do SDK da OpenAI é 2, pelo que as suas
+tentativas corriam POR BAIXO das nossas em vez de as substituir: 2 nossas
+× 3 do SDK × 10s de timeout = até ~60s por chamada ao modelo — dentro de
+um ciclo de agente que pode dar 12 voltas. O orçamento de tempo que
+julgávamos ter estava multiplicado por três, sem aparecer em lado nenhum.
+
+**Decisão:** `max_retries=0` nos dois clientes. A política de tentativas é
+deste código — é ele que a regista, que emite os eventos de auditoria e
+que decide o que é transitório (incluindo o caso `tool_use_failed`, que o
+SDK nem sequer reconhece).
+
+**Consequência que obriga a uma segunda alteração:** desligar as
+tentativas do SDK remove o único *backoff* que existia — os nossos ciclos
+repetiam sem pausa nenhuma. Ficariam a bater num rate limit sem esperar,
+que é precisamente o cenário em que o SDK ajudava. Os três ciclos passam a
+ter espera exponencial (1s, 2s, ...), o mesmo padrão já usado em
+`src/tools/worldbank.py` e pela mesma razão.
+
+**Por explicar, declaradamente:** isto justifica um turno lento, não 33
+minutos de silêncio. Um turno derivado custa ~2 minutos mesmo com a
+repetição do harness. A hipótese por testar é o efeito cumulativo sob
+carga — 42 turnos seguidos a apanharem 429 da Azure, com o SDK a respeitar
+`Retry-After` — mas isso é especulação até haver medida. A medição da H1b
+tem de ser repetida com esta correção antes de qualquer conclusão sobre
+construção contra detecção.
+
+**Ficheiros:** `src/tools/llm.py`, `src/tools/llm_agent.py`,
+`src/tools/embeddings.py`.
+
+**Secções da proposta afetadas:** nenhuma — §5.x já previa retry com
+backoff; o que faltava era ele ser o único a correr.

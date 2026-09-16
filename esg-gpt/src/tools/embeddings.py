@@ -16,6 +16,7 @@ src/tools/llm.py (endpoint .../openai/v1 do Foundry fala com o SDK
 mesmo provider e o mesmo tipo de chamada de rede.
 """
 
+import asyncio
 import os
 
 import openai
@@ -33,6 +34,9 @@ def get_client() -> openai.AsyncOpenAI:
         _client = openai.AsyncOpenAI(
             base_url=os.environ["AZURE_FOUNDRY_ENDPOINT"],
             api_key=os.environ["AZURE_FOUNDRY_API_KEY"],
+            # See src/tools/llm.py: the SDK's own retries multiply ours
+            # instead of replacing them (ADR 104).
+            max_retries=0,
         )
     return _client
 
@@ -43,7 +47,7 @@ async def embed(texts: list[str]) -> list[list[float]]:
 
     last_exc: Exception | None = None
     response = None
-    for _attempt in range(1, RETRY_ATTEMPTS + 1):
+    for attempt in range(1, RETRY_ATTEMPTS + 1):
         try:
             response = await client.embeddings.create(
                 model=model, input=texts, timeout=REQUEST_TIMEOUT_SECONDS
@@ -56,6 +60,11 @@ async def embed(texts: list[str]) -> list[list[float]]:
             openai.InternalServerError,
         ) as exc:
             last_exc = exc
+            # Backoff is ours now that the SDK's is off: retrying a rate
+            # limit with no pause tends to hit the same wall (same pattern
+            # as src/tools/worldbank.py).
+            if attempt < RETRY_ATTEMPTS:
+                await asyncio.sleep(2 ** (attempt - 1))
 
     if response is None:
         raise TimeoutError(

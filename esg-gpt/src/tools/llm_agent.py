@@ -23,6 +23,7 @@ this design:
    returned by `resolve_indicators_in_question` this conversation.
 """
 
+import asyncio
 import json
 import logging
 from typing import NamedTuple
@@ -94,6 +95,9 @@ async def agent_step(
                 "agent_step_retry",
                 extra={"model": model, "prompt_version": prompt_version, "attempt": attempt},
             )
+            if attempt < RETRY_ATTEMPTS:
+                # Ours, now that the SDK's retries are off (ADR 104).
+                await asyncio.sleep(2 ** (attempt - 1))
         except openai.BadRequestError as exc:
             if not _is_transient_tool_use_failed(exc):
                 raise
@@ -102,6 +106,9 @@ async def agent_step(
                 "agent_step_retry_tool_use_failed",
                 extra={"model": model, "prompt_version": prompt_version, "attempt": attempt},
             )
+            if attempt < RETRY_ATTEMPTS:
+                # Ours, now that the SDK's retries are off (ADR 104).
+                await asyncio.sleep(2 ** (attempt - 1))
 
     if response is None:
         logger.error("agent_step_timeout", extra={"model": model, "prompt_version": prompt_version})
