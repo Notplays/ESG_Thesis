@@ -7998,3 +7998,45 @@ casos e reduz esta funcionalidade ao resíduo que a justifica.
 **Secções da proposta afetadas:** §7.2 (nova segmentação de métricas) e
 §5.11 (a exclusão de fontes externas passa a ter condição e data). A
 registar quando for implementada, não agora.
+
+
+## ADR 110 — O orçamento de tempo do sandbox não cobria a criação do container (implementado)
+**Data:** 2026-09-16
+**Contexto:** ao investigar um turno que parecia bloqueado, o sandbox foi o
+primeiro suspeito. Não era — a causa estava noutro lado (ADR 104/105/108) —
+mas a leitura do código expôs dois defeitos reais que nada tinham a ver com
+esse episódio e que continuavam por corrigir.
+
+**Defeito 1 — a criação do container era aguardada sem tecto.** O
+`asyncio.create_subprocess_exec` ficava FORA do `wait_for`; os 30 segundos
+cobriam apenas o `communicate`. Com o daemon do Docker bloqueado a criar
+(contenção, pressão de disco, puxar imagem), o pedido ficava pendurado
+indefinidamente — e o endpoint não tem tecto próprio que o apanhe.
+
+**Defeito 2 — no caminho de timeout, o processo nunca era recolhido.** O
+`wait_for` cancela o `communicate`, não o processo: o filho do `docker run`
+ficava por aguardar. O container morria (`docker rm -f` por nome), o
+processo não.
+
+**Verificado, não assumido:** o `--rm` ESTÁ nos argumentos, pelo que os
+restantes caminhos de saída (código de saída ≠ 0, JSON inválido) se limpam
+sozinhos. Foi confirmado no código antes de se lhes chamar defeito — a
+tentação era inventar um segundo problema para fechar a conta.
+
+**Decisão:** a criação passa para dentro do `wait_for`, junto com a
+comunicação, e o caminho de timeout recolhe o processo (`kill` + `wait`)
+depois de remover o container. A propriedade que torna isto possível já
+existia por desenho: **o nome do container é gerado ANTES de existir
+processo**, pelo que o `docker rm -f` funciona mesmo quando o tecto cai
+durante a criação, quando não há `proc` nenhum para matar.
+
+**Primeiros testes unitários desta peça.** Os que existiam eram de
+integração e exigem Docker, o que significa que estes dois caminhos nunca
+tinham sido exercitados em CI. Os novos simulam o `docker run`: um que
+nunca cria, outro que cria e nunca responde.
+
+**Ficheiros:** `src/tools/sandbox.py`,
+`tests/unit/test_sandbox_timeout.py` (novo).
+
+**Secções da proposta afetadas:** nenhuma — §5.5 já prevê timeout de 30s no
+sandbox; o que faltava era ele cobrir tudo o que devia.

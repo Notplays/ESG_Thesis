@@ -29,6 +29,7 @@ aparece em `docker ps -a` logo a seguir ao timeout.
 """
 
 import asyncio
+import contextlib
 import json
 import logging
 import uuid
@@ -66,30 +67,52 @@ async def run_in_sandbox(code: str, data: dict, timeout: float = 30.0) -> Analys
     container_name = f"esg-gpt-sandbox-{uuid.uuid4().hex}"
     payload = json.dumps({"code": code, "data": data}).encode()
 
-    proc = await asyncio.create_subprocess_exec(
-        "docker",
-        "run",
-        "--name",
-        container_name,
-        *_DOCKER_RUN_ARGS,
-        SANDBOX_IMAGE,
-        "python",
-        "/sandbox/run.py",
-        stdin=asyncio.subprocess.PIPE,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-    )
+    # `proc` sai por aqui para o caminho de timeout o poder recolher: quando
+    # o wait_for cancela, a coroutine interna já não devolve nada.
+    lancado: dict[str, asyncio.subprocess.Process] = {}
 
+    async def _correr() -> tuple[bytes, bytes]:
+        proc = await asyncio.create_subprocess_exec(
+            "docker",
+            "run",
+            "--name",
+            container_name,
+            *_DOCKER_RUN_ARGS,
+            SANDBOX_IMAGE,
+            "python",
+            "/sandbox/run.py",
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        lancado["proc"] = proc
+        return await proc.communicate(payload)
+
+    # A CRIAÇÃO do container está dentro do orçamento, não só a comunicação
+    # (ADR 110): `create_subprocess_exec` era aguardado sem tecto, e um
+    # daemon do Docker bloqueado pendurava o pedido para sempre. O nome do
+    # container é gerado ANTES de existir processo — é essa a propriedade
+    # que permite limpá-lo mesmo quando o timeout cai durante a criação.
     try:
-        stdout, stderr = await asyncio.wait_for(proc.communicate(payload), timeout=timeout)
+        stdout, stderr = await asyncio.wait_for(_correr(), timeout=timeout)
     except TimeoutError:
         logger.warning(
             "sandbox_timeout", extra={"container_name": container_name, "timeout": timeout}
         )
         await _kill_container(container_name)
+        proc = lancado.get("proc")
+        if proc is not None:
+            # Sem isto o filho do `docker run` fica por recolher: o wait_for
+            # cancela o communicate, não o processo.
+            with contextlib.suppress(ProcessLookupError):
+                proc.kill()
+            with contextlib.suppress(Exception):
+                await proc.wait()
         return AnalysisResult(
             code=code, output=None, stdout="", error=f"sandbox_timeout ({timeout}s)"
         )
+
+    proc = lancado["proc"]
 
     if proc.returncode != 0:
         error = stderr.decode(errors="replace").strip() or f"sandbox_exit_{proc.returncode}"
