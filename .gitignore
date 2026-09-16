@@ -228,3 +228,10 @@ esg-gpt/logs/*
 
 # Personal Claude Code global-preferences staging (lives at ~/.claude/CLAUDE.md, not tracked here)
 global-claude/
+
+# Scripts de medição/diagnóstico corridos a partir da raiz de esg-gpt.
+# Ancorados de propósito: scripts/measure_latency.py é do projeto (ADR 16)
+# e não pode ser apanhado por estes padrões.
+/esg-gpt/measure_h1*.py
+/esg-gpt/diag_*.py
+/esg-gpt/_*.py
