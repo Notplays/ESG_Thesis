@@ -36,7 +36,6 @@ from typing import Any
 
 from sqlalchemy.exc import IntegrityError
 
-from src.agents import verifier
 from src.api.db import get_session_factory
 from src.i18n import catalog
 from src.models.contracts import LineageEntry, QuestionIntent
@@ -863,15 +862,13 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             # hiding what it cost — answers that are incomplete instead.
             # Kept here, in audit_log (180 days), because question_trace
             # holds the full verification blob for only 90.
-            "verification_mode": (
-                "construction" if verifier.is_construction_mode() else "detection"
-            ),
             "gap_count": len(unresolved),
             **(
                 {
-                    "divergent_count": verification.divergent_count,
-                    "corrected_count": verification.corrected_count,
-                    "unverifiable_source_count": verification.unverifiable_source_count,
+                    # H1a (ADR 107): os dois braços são verificação ligada
+                    # contra desligada, e é `enabled` que os distingue —
+                    # a VERIFICATION_MODE desapareceu com a detecção.
+                    "verification_enabled": verification.enabled,
                     "reference_resolved_count": verification.reference_resolved_count,
                     "reference_mismatch_count": verification.reference_mismatch_count,
                     "reference_unresolved_count": verification.reference_unresolved_count,

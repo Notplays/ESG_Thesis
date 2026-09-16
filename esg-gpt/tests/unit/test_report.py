@@ -1331,11 +1331,12 @@ def test_an_agent_protocol_error_is_not_an_infrastructure_failure():
 
 
 @pytest.mark.asyncio
-async def test_the_audit_row_carries_the_two_rates_h1b_compares():
-    """ADR 103: construction turns a bad citation into a visible gap,
-    detection into a flagged wrong number. One rate cannot report both, so
-    audit_log (180 days) carries the mode and the gap count beside the
-    divergence counters."""
+async def test_the_audit_row_carries_the_two_rates_h1a_compares():
+    """ADR 107: os dois braços de H1a são verificação ligada contra
+    desligada, e falham de maneiras diferentes — ligada transforma uma
+    citação má em lacuna visível, desligada deixa passar o número do
+    modelo. Uma taxa só não reporta as duas, por isso o audit_log (180
+    dias) leva `verification_enabled` e `gap_count` lado a lado."""
     session = MagicMock()
     state = _base_state(final_answer="O valor foi {v1}.", cited_values=[])
 
@@ -1345,6 +1346,6 @@ async def test_the_audit_row_carries_the_two_rates_h1b_compares():
     completed = [row for row in _audit_rows(session) if row.event_type == "report_completed"]
     details = completed[0].details
 
-    assert details["verification_mode"] == "construction"
+    assert details["verification_enabled"] is True
     assert details["gap_count"] == 1
     assert details["reference_unresolved_count"] == 0

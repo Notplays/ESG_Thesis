@@ -7836,12 +7836,27 @@ desde sempre, a condição (2) da escada da §7.4.
 A H1b desaparece, e com ela a `VERIFICATION_MODE` que a ADR 103 tinha
 introduzido: deixa de haver terceiro caminho para configurar.
 
-**Consequência para o código, ainda por executar:** a detecção pode ser
-removida de produção — a procura pelo valor declarado, a correção a partir
-do valor primário, os estados divergente/não-verificável e os contadores
-respetivos. Em verificação ligada fica uma regra só: **a morada resolve, ou
-é lacuna.** Fica para o passo seguinte, com testes próprios; esta ADR
-regista a decisão, não a remoção.
+**Consequência para o código, executada no mesmo dia:** a detecção saiu de
+produção — a procura pelo valor declarado (`_source_containing`), a
+correção a partir do valor primário (`_primary_value`), os estados
+divergente/não-verificável, a `VERIFICATION_MODE` e o porteiro
+`_has_address`. Em verificação ligada fica uma regra só: **a morada
+resolve, ou é lacuna.** Sete testes que codificavam o caminho antigo foram
+removidos e dois que testavam reparação de id passaram a trazer morada,
+porque sem ela passariam a ser lacuna — a mudança de semântica ficou
+visível nos testes, como devia.
+
+`corrected_count`, `divergent_count`, `unverifiable_source_count` e
+`corrections` continuam no contrato mas são **sempre zero**: nenhum caminho
+os produz. Podá-los arrasta o `_status_for` e as notas de aviso ao
+utilizador (o `delivered_low_confidence` passa a disparar só por lacunas),
+e isso fica deliberadamente para um passo próprio — misturar as duas coisas
+seria o tipo de refactor meio aplicado que esta sessão já produziu duas
+vezes.
+
+No `audit_log`, o `verification_mode` deu lugar a `verification_enabled`:
+os dois braços de H1a são ligada contra desligada, e é `enabled` que os
+distingue.
 
 **Medição que a sustenta** (ADR 103/106, gpt-5-mini, 36 turnos): com
 verificação ligada, 34 de 38 valores resolvidos por morada, 0 divergências;

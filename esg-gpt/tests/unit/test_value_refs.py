@@ -5,7 +5,6 @@ the number that is really in the result, or to nothing at all. It never
 falls back to what the model said the number was.
 """
 
-from unittest.mock import patch
 
 import pytest
 
@@ -136,21 +135,6 @@ async def test_an_address_that_points_at_nothing_leaves_a_gap():
 
 
 @pytest.mark.asyncio
-async def test_a_citation_without_an_address_still_follows_the_old_path():
-    """Backwards compatible: the call id alone was always there, so it
-    cannot by itself mean 'addressed' without turning every legacy
-    citation into a gap."""
-    state = _state(
-        [{"placeholder": "v1", "value": 14.946, "source_tool_call_id": "c1"}], {"c1": _BUNDLES}
-    )
-
-    result = await verifier.run(state)
-
-    assert result["verification"].verified_count == 1
-    assert result["verification"].reference_unresolved_count == 0
-
-
-@pytest.mark.asyncio
 async def test_an_invented_call_id_does_not_defeat_a_correct_address():
     """Measured live (ADR 103): the model wrote
     "call_fetch_indicator_data" as the source id — a description, not an
@@ -194,49 +178,6 @@ def test_an_address_two_results_answer_differently_resolves_to_nothing():
     )
 
     assert (resolved_id, value) == (None, None)
-
-
-@pytest.mark.asyncio
-async def test_detection_mode_ignores_the_address_and_checks_the_declared_number():
-    """H1b (ADR 103): the other rung of the ladder. Same graph, same
-    citation — only the flag differs, so §7.4 still isolates one variable."""
-    cited = {
-        "placeholder": "v1",
-        "value": 99.9,
-        "source_tool_call_id": "c1",
-        "country_code": "BRA",
-        "year": "2022",
-    }
-    state = _state([cited], {"c1": _BUNDLES})
-
-    with patch.object(verifier, "_verification_mode", "detection"):
-        result = await verifier.run(state)
-
-    report = result["verification"]
-    # Nothing resolved by address: the declared number was checked instead,
-    # found nowhere, and the citation is left unverified rather than
-    # silently replaced.
-    assert report.reference_resolved_count == 0
-    assert report.verified_count == 0
-    assert result["cited_values"][0].get("unresolved") is None
-
-
-@pytest.mark.asyncio
-async def test_construction_mode_is_the_default():
-    cited = {
-        "placeholder": "v1",
-        "value": 99.9,
-        "source_tool_call_id": "c1",
-        "country_code": "BRA",
-        "year": "2022",
-    }
-    state = _state([cited], {"c1": _BUNDLES})
-
-    with patch.object(verifier, "_verification_mode", None):
-        result = await verifier.run(state)
-
-    assert result["cited_values"][0]["value"] == 14.946
-    assert result["verification"].reference_resolved_count == 1
 
 
 _ANALYSIS = {"code": "print(x)", "output": 12.4, "stdout": "", "error": None}
