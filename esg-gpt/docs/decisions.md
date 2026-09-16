@@ -7873,3 +7873,58 @@ ele estava a acontecer.
 e §7.4 (a escada perde o desdobramento 3a/3b; o par (2)→(3) passa a ser a
 comparação de H1a). Emenda com atribuição explícita à ADR, como a H2 em
 ADR 82.
+
+## ADR 108 — O id da fonte da análise é pista, não chave (implementado)
+**Data:** 2026-09-16
+**Contexto:** as perguntas derivadas morriam em `cost_budget_exceeded` — 12
+a 13 iterações, quatro a cinco `run_analysis` por turno. A primeira
+hipótese foi que o modelo reformulava o mesmo cálculo por não gostar da
+resposta, e os argumentos capturados pareciam confirmá-lo: cinco análises
+com a mesma fórmula, duas idênticas letra a letra.
+
+Estava errada. Capturados os RESULTADOS, as oito análises de uma corrida
+falharam todas com o mesmo erro: `unknown_source_tool_call_id`. O modelo
+passou `'call_fetch_indicator_data_1'`, `'..._2'`, `'..._3'` — **ids
+descritivos, inventados**. Nunca passou um id real. O ciclo não era
+teimosia: era cada análise a falhar, ele a re-obter os dados à procura de
+um id usável, e a tentar de novo até esgotar o orçamento.
+
+É a mesma falha que a ADR 103 mediu e corrigiu do lado das CITAÇÕES — o
+modelo acerta na morada semântica e inventa a opaca — deixada por corrigir
+do lado dos ARGUMENTOS das ferramentas. A `run_analysis` continuava a
+exigir um id exacto, que é precisamente o que este modelo não produz de
+forma fiável. Intermitente, não universal: noutra corrida usou `call_4` e
+`call_6` reais e a pergunta chegou ao fim.
+
+**A mensagem de erro alimentava o ciclo.** Dizia "call one of the fetch_*
+tools first" a um modelo que já os tinha chamado — conselho que só podia
+produzir mais uma re-obtenção.
+
+**Decisão:** o id nomeado manda se existir; se não existir, usa-se o único
+resultado de fetch utilizável do turno. Vários resultados IDÊNTICOS não são
+ambiguidade — é exactamente o que a reutilização de chamadas duplicadas
+produz. Vários resultados genuinamente diferentes continuam a ser recusa,
+porque escolher por adivinhação analisaria os dados errados e devolveria um
+número plausível, que é pior do que recusar. E a recusa passa a **listar os
+ids reais**, transformando um beco sem saída num passo recuperável.
+
+Os resultados de fetch são identificados pela FORMA (`bundles`/`values`) e
+não pelo nome da ferramenta: o nome não viaja com o resultado.
+
+**Dois problemas próprios que este diagnóstico expôs e que NÃO se resolvem
+aqui:**
+1. **O retry de cobertura desliga-se no teto.** `_should_retry_for_coverage`
+   exige `iteration_count < MAX_TOOL_ITERATIONS`; a corrida acabou em 12 de
+   12. O mecanismo de recuperação apaga-se precisamente nas corridas em que
+   o modelo se perdeu.
+2. **A cobertura mede a coisa errada para pedidos derivados.**
+   `uncovered_intent_entries` só assinala pedidos que nomearam um indicador
+   e nunca receberam valor. Numa pergunta de variação percentual, os
+   valores dos anos chegam — logo conta como coberta, mesmo que a variação
+   nunca seja calculada. Foi observado: uma resposta deu os dois valores
+   absolutos, sem a percentagem, com estado `verified`.
+
+**Ficheiros:** `src/agents/tools_registry.py` (`_usable_fetch_results`,
+`_analysis_source`, `run_analysis`), `tests/unit/test_tools_registry.py`.
+
+**Secções da proposta afetadas:** nenhuma.

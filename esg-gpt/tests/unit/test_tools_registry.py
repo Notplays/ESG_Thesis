@@ -1321,3 +1321,75 @@ def test_the_facts_say_outright_that_none_of_their_numbers_is_the_value():
 
     assert "NONE of the numbers below is the value" in facts
     assert "coverage percentage is about the series, never the answer" in facts
+
+
+# --- run_analysis: o id da fonte é pista, não chave (ADR 108) -------------
+
+
+_FETCH_RESULT = {
+    "bundles": [
+        {
+            "indicator_code": "EN.ATM.PM25.MC.M3",
+            "country_code": "BRA",
+            "values": {"2018": 13.33, "2022": 14.94},
+        }
+    ],
+    "coverage_ratio": 1.0,
+}
+
+
+def test_an_invented_source_id_falls_back_to_the_only_fetch_result():
+    """Medido ao vivo: o modelo passou 'call_fetch_indicator_data_1' — um id
+    descritivo, inventado — em OITO análises seguidas. Cada uma falhava, ele
+    re-obtinha os dados à procura de um id usável, e o turno esgotava as 12
+    iterações sem responder."""
+    state = _base_state(tool_call_results={"call_real": _FETCH_RESULT})
+
+    fonte, resolvido = tools_registry._analysis_source(state, "call_fetch_indicator_data_1")
+
+    assert fonte == _FETCH_RESULT
+    assert resolvido == "call_real"
+
+
+def test_duplicated_fetches_of_the_same_data_are_not_an_ambiguity():
+    """A reutilização de chamadas duplicadas produz exactamente isto: o
+    mesmo resultado sob dois ids. Não há o que desambiguar."""
+    state = _base_state(tool_call_results={"call_a": _FETCH_RESULT, "call_b": dict(_FETCH_RESULT)})
+
+    fonte, resolvido = tools_registry._analysis_source(state, "inventado")
+
+    assert fonte == _FETCH_RESULT
+    assert resolvido in {"call_a", "call_b"}
+
+
+def test_genuinely_different_sources_are_not_guessed_between():
+    """Escolher por adivinhação analisaria os dados errados e devolveria um
+    número plausível — pior do que recusar."""
+    outro = {"bundles": [{"indicator_code": "X", "country_code": "PRT", "values": {"2022": 9.2}}]}
+    state = _base_state(tool_call_results={"call_a": _FETCH_RESULT, "call_b": outro})
+
+    fonte, resolvido = tools_registry._analysis_source(state, "inventado")
+
+    assert (fonte, resolvido) == (None, None)
+
+
+def test_results_with_errors_are_never_offered_as_a_source():
+    state = _base_state(tool_call_results={"call_a": {"error": "api_timeout"}})
+
+    assert tools_registry._usable_fetch_results(state) == {}
+
+
+@pytest.mark.asyncio
+async def test_the_refusal_lists_the_real_ids_instead_of_sending_it_to_refetch():
+    """A mensagem antiga mandava chamar um fetch_* que ele já tinha
+    chamado — era ela que alimentava o ciclo."""
+    outro = {"bundles": [{"indicator_code": "X", "country_code": "PRT", "values": {"2022": 9.2}}]}
+    state = _base_state(tool_call_results={"call_a": _FETCH_RESULT, "call_b": outro})
+
+    result = await tools_registry.run_analysis(
+        {"question": "variação", "source_tool_call_id": "call_fetch_indicator_data_1"}, state
+    )
+
+    assert result.content["error"] == "unknown_source_tool_call_id"
+    assert result.content["available_source_tool_call_ids"] == ["call_a", "call_b"]
+    assert "call_a" in result.content["message"]

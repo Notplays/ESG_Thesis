@@ -26,6 +26,7 @@ a value the model sees is always the real value, which is what keeps
 """
 
 import asyncio
+import json
 import logging
 import random
 from collections.abc import Awaitable, Callable
@@ -699,21 +700,78 @@ def _sourced_data_shape(source_result: dict) -> tuple[dict, str]:
     raise ValueError("source_tool_call_id does not point at a recognized data-fetch result")
 
 
+def _usable_fetch_results(state: ESGQueryState) -> dict[str, dict]:
+    """Resultados de fetch_* utilizáveis deste turno, por id.
+
+    Identificados pela FORMA (bundles/values), não pelo nome da ferramenta:
+    o nome não viaja com o resultado, e a forma é o que a análise precisa."""
+    return {
+        call_id: resultado
+        for call_id, resultado in (state.get("tool_call_results") or {}).items()
+        if isinstance(resultado, dict)
+        and not resultado.get("error")
+        and ("bundles" in resultado or isinstance(resultado.get("values"), dict))
+    }
+
+
+def _analysis_source(state: ESGQueryState, named: str) -> tuple[dict | None, str | None]:
+    """A fonte da análise. O id nomeado manda, se existir.
+
+    Quando não existe, não se desiste: se houver exactamente um resultado
+    utilizável — ou vários que são o MESMO resultado, o caso que a
+    reutilização de chamadas duplicadas produz — usa-se esse. Vários
+    resultados genuinamente diferentes continuam a ser erro, porque
+    escolher por adivinhação analisaria os dados errados (ADR 108)."""
+    resultado = (state.get("tool_call_results") or {}).get(named)
+    if isinstance(resultado, dict) and not resultado.get("error"):
+        return resultado, named
+
+    candidatos = _usable_fetch_results(state)
+    if not candidatos:
+        return None, None
+    distintos = {json.dumps(v, sort_keys=True, default=str) for v in candidatos.values()}
+    if len(distintos) > 1:
+        return None, None
+    escolhido = sorted(candidatos)[0]
+    return candidatos[escolhido], escolhido
+
+
 async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
     question = arguments["question"]
     source_tool_call_id = arguments["source_tool_call_id"]
 
-    source_result = state["tool_call_results"].get(source_tool_call_id)
-    if source_result is None or "error" in source_result:
+    source_result, resolved_id = _analysis_source(state, source_tool_call_id)
+    if source_result is None:
+        disponiveis = sorted(_usable_fetch_results(state))
         return ToolResult(
             content={
                 "error": "unknown_source_tool_call_id",
+                # Listar os ids REAIS em vez de mandar chamar um fetch_*:
+                # medido ao vivo (ADR 108), o modelo inventa ids
+                # descritivos ("call_fetch_indicator_data_1"), oito análises
+                # seguidas falharam por isso, e a mensagem antiga mandava-o
+                # re-obter dados que já tinha — o ciclo que esgotava o
+                # orçamento de iterações.
                 "message": (
-                    f"{source_tool_call_id!r} is not a prior successful fetch_* result in this "
-                    "conversation — call one of the fetch_* tools first."
+                    f"{source_tool_call_id!r} is not a result of this conversation. "
+                    + (
+                        f"Use one of these ids verbatim: {disponiveis}."
+                        if disponiveis
+                        else "No fetch_* result exists yet — call one of the fetch_* tools first."
+                    )
                 ),
+                "available_source_tool_call_ids": disponiveis,
             },
             state_updates={},
+        )
+    if resolved_id != source_tool_call_id:
+        logger.warning(
+            "run_analysis_source_repaired",
+            extra={
+                "trace_id": state["trace_id"],
+                "cited": source_tool_call_id,
+                "actual": resolved_id,
+            },
         )
     data, data_shape = _sourced_data_shape(source_result)
 
