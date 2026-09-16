@@ -1,0 +1,147 @@
+"""Addressing a number inside a tool result (ADR 103).
+
+The point of every test here is the same: a reference either resolves to
+the number that is really in the result, or to nothing at all. It never
+falls back to what the model said the number was.
+"""
+
+import pytest
+
+from src.agents import value_refs, verifier
+from src.models.state import ESGQueryState
+
+_BUNDLES = {
+    "indicator_code": "EN.ATM.PM25.MC.M3",
+    "bundles": [
+        {
+            "indicator_code": "EN.ATM.PM25.MC.M3",
+            "country_code": "BRA",
+            "values": {"2021": 13.5, "2022": 14.946},
+        },
+        {
+            "indicator_code": "EN.ATM.PM25.MC.M3",
+            "country_code": "PRT",
+            "values": {"2022": 8.1},
+        },
+    ],
+}
+_ACROSS = {"indicator_code": "X", "year": "2022", "values": {"BRA": 14.946, "PRT": 8.1}}
+_SURVEY = {
+    "country_code": "BRA",
+    "values": {"EN.ATM.PM25.MC.M3": {"year": "2022", "value": 14.946}, "OTHER": None},
+}
+
+
+def test_a_bundle_is_addressed_by_country_and_year():
+    assert value_refs.resolve(_BUNDLES, {"country_code": "BRA", "year": "2022"}) == 14.946
+    assert value_refs.resolve(_BUNDLES, {"country_code": "PRT", "year": "2022"}) == 8.1
+
+
+def test_an_ambiguous_address_resolves_to_nothing():
+    """Two countries in the result and no country named: guessing would be
+    the whole failure this mechanism removes."""
+    assert value_refs.resolve(_BUNDLES, {"year": "2022"}) is None
+
+
+def test_a_year_the_series_does_not_have_resolves_to_nothing():
+    assert value_refs.resolve(_BUNDLES, {"country_code": "PRT", "year": "1999"}) is None
+
+
+def test_the_year_may_be_omitted_when_the_series_holds_one_value():
+    assert value_refs.resolve(_BUNDLES, {"country_code": "PRT"}) == 8.1
+
+
+def test_a_cross_country_result_is_addressed_by_country():
+    assert value_refs.resolve(_ACROSS, {"country_code": "BRA"}) == 14.946
+
+
+def test_a_survey_result_is_addressed_by_indicator():
+    assert value_refs.resolve(_SURVEY, {"indicator_code": "EN.ATM.PM25.MC.M3"}) == 14.946
+    assert value_refs.resolve(_SURVEY, {"indicator_code": "OTHER"}) is None
+
+
+def test_a_survey_year_that_does_not_match_resolves_to_nothing():
+    """ "Latest" differs per indicator, so a mismatched year means the model
+    is citing a year this indicator does not hold."""
+    assert (
+        value_refs.resolve(_SURVEY, {"indicator_code": "EN.ATM.PM25.MC.M3", "year": "2010"}) is None
+    )
+
+
+def test_an_analysis_result_is_addressed_by_its_call_alone():
+    assert value_refs.resolve({"output": 42.0, "error": None}, {}) == 42.0
+
+
+def test_an_errored_result_resolves_to_nothing():
+    assert value_refs.resolve({"error": "api_timeout"}, {"country_code": "BRA"}) is None
+
+
+def _state(cited: list[dict], results: dict) -> ESGQueryState:
+    return {
+        "trace_id": "t1",
+        "final_answer": "Foi {v1}.",
+        "cited_values": cited,
+        "tool_call_results": results,
+    }
+
+
+@pytest.mark.asyncio
+async def test_the_address_wins_over_the_number_the_model_typed():
+    """The declared value is a cross-check, never what the reader sees."""
+    state = _state(
+        [
+            {
+                "placeholder": "v1",
+                "value": 99.9,
+                "source_tool_call_id": "c1",
+                "country_code": "BRA",
+                "year": "2022",
+            }
+        ],
+        {"c1": _BUNDLES},
+    )
+
+    result = await verifier.run(state)
+
+    assert result["cited_values"][0]["value"] == 14.946
+    assert result["verification"].reference_mismatch_count == 1
+    assert result["verification"].verified_count == 1
+
+
+@pytest.mark.asyncio
+async def test_an_address_that_points_at_nothing_leaves_a_gap():
+    """Never fall back to the declared number — a visible gap is the
+    intended failure mode."""
+    state = _state(
+        [
+            {
+                "placeholder": "v1",
+                "value": 99.9,
+                "source_tool_call_id": "c1",
+                "country_code": "BRA",
+                "year": "1900",
+            }
+        ],
+        {"c1": _BUNDLES},
+    )
+
+    result = await verifier.run(state)
+
+    assert result["cited_values"][0]["unresolved"] is True
+    assert result["verification"].reference_unresolved_count == 1
+    assert result["verification"].verified_count == 0
+
+
+@pytest.mark.asyncio
+async def test_a_citation_without_an_address_still_follows_the_old_path():
+    """Backwards compatible: the call id alone was always there, so it
+    cannot by itself mean 'addressed' without turning every legacy
+    citation into a gap."""
+    state = _state(
+        [{"placeholder": "v1", "value": 14.946, "source_tool_call_id": "c1"}], {"c1": _BUNDLES}
+    )
+
+    result = await verifier.run(state)
+
+    assert result["verification"].verified_count == 1
+    assert result["verification"].reference_unresolved_count == 0

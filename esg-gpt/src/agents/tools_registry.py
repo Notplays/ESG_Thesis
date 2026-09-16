@@ -1305,8 +1305,10 @@ TOOL_SCHEMAS: list[dict] = [
             "name": "submit_final_answer",
             "description": (
                 "Submit the final answer to the user. Ends the conversation loop. Numbers go in "
-                "answer_text as placeholders ({v1}, {v2}, ...), never written out — the real "
-                "value is substituted from the tool result before the user sees it. "
+                "answer_text as placeholders ({v1}, {v2}, ...), never written out. Each one is "
+                "ADDRESSED in cited_values — the tool call it came from, plus the country, "
+                "indicator and year that identify it there — and the server reads the number "
+                "out of that result. Point at the number; do not retype it. "
                 "cited_values may be empty when the honest answer is that no tool covers this "
                 "question."
             ),
@@ -1333,8 +1335,36 @@ TOOL_SCHEMAS: list[dict] = [
                                         'braces — e.g. "v1" for {v1}.'
                                     ),
                                 },
-                                "value": {"type": "number"},
+                                "value": {
+                                    "type": "number",
+                                    "description": (
+                                        "The number you read, for cross-checking only. The "
+                                        "answer shows the value read from the tool result "
+                                        "itself, never this one."
+                                    ),
+                                },
                                 "source_tool_call_id": {"type": "string"},
+                                "country_code": {
+                                    "type": "string",
+                                    "description": (
+                                        "Which country's number, when the result holds more "
+                                        "than one. Copy it from the result."
+                                    ),
+                                },
+                                "indicator_code": {
+                                    "type": "string",
+                                    "description": (
+                                        "Which indicator's number, when the result holds more "
+                                        "than one. Copy it from the result."
+                                    ),
+                                },
+                                "year": {
+                                    "type": "string",
+                                    "description": (
+                                        "Which year's number. Copy the key from the result's "
+                                        "values; omit only when the series holds a single value."
+                                    ),
+                                },
                             },
                             "required": ["placeholder", "value", "source_tool_call_id"],
                         },

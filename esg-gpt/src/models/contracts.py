@@ -339,6 +339,17 @@ class VerificationReport(BaseModel):
     # number was found in another real result: the citation is
     # rewritten to that result so lineage stays resolvable.
     repaired_source_count: int = 0
+    # Citations resolved by REFERENCE — the server read the number out of
+    # the tool result instead of trusting the declared one (ADR 103).
+    reference_resolved_count: int = 0
+    # Resolved by reference AND the model's own declared value differed.
+    # The user never sees the declared number; this counter is the
+    # measurement of how often the model intends a figure other than the
+    # one it points at.
+    reference_mismatch_count: int = 0
+    # A reference that pointed at nothing: the placeholder is left unfilled
+    # and the gap stays visible, never filled from the declared value.
+    reference_unresolved_count: int = 0
     corrections: list[dict] = Field(default_factory=list)
 
 

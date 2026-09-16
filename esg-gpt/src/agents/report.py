@@ -328,6 +328,13 @@ def _fill_placeholders(answer_text: str, cited_values: list[dict]) -> tuple[str,
         name = cited.get("placeholder")
         if not name:
             continue
+        if cited.get("unresolved"):
+            # The model addressed a number that is not in the result it
+            # named (ADR 103). Filling from its declared value would put
+            # back exactly the unverifiable figure the address exists to
+            # keep out; the placeholder stays visible instead and is
+            # reported below like any other unresolved one.
+            continue
         filled = filled.replace(f"{{{name}}}", _render_number(cited["value"]))
     unresolved = sorted(set(re.findall(r"\{(v\d+)\}", filled)))
     return filled, unresolved

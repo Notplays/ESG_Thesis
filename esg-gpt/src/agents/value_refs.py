@@ -1,0 +1,116 @@
+"""Resolving a cited value by REFERENCE instead of by declared number.
+
+The placeholder mechanism (ADR 66) took the digits out of the model's
+prose. It left one channel open: the `value` field of `cited_values`. A
+number invented there, with an invented source id, could not be corrected
+— there was nothing to correct it from — so it reached the user flagged
+but intact.
+
+Here the model instead ADDRESSES a number already in a tool result
+(`source_tool_call_id` plus the fields that identify it within that
+result), and the server reads it. A fabricated number then has no channel
+to exist in: the model can point, not assert. A reference that does not
+resolve yields nothing, which surfaces as a visible `{vN}` gap rather than
+a plausible wrong figure — the failure mode we want.
+
+Every shape below is addressed by fields the result already carries, not
+by a synthetic handle, so tool results keep the shape the model has
+already been reading (and the recorded cassettes stay valid).
+"""
+
+import logging
+from typing import Any
+
+logger = logging.getLogger(__name__)
+
+_NUMERIC = (int, float)
+
+
+def _as_number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, _NUMERIC):
+        return None
+    return float(value)
+
+
+def _only_non_null(values: dict[str, Any]) -> float | None:
+    """The single real number in a series, when there is exactly one.
+
+    Lets a reference omit the year for a one-value series without ever
+    guessing: two candidates resolve to nothing at all."""
+    numbers = [n for v in values.values() if (n := _as_number(v)) is not None]
+    return numbers[0] if len(numbers) == 1 else None
+
+
+def _from_bundles(result: dict, cited: dict) -> float | None:
+    """fetch_indicator_data: bundles[(indicator, country)].values[year]."""
+    country = cited.get("country_code")
+    indicator = cited.get("indicator_code")
+    matches = [
+        bundle
+        for bundle in result.get("bundles") or []
+        if (country is None or bundle.get("country_code") == country)
+        and (indicator is None or bundle.get("indicator_code") == indicator)
+    ]
+    if len(matches) != 1:
+        return None
+    values = matches[0].get("values") or {}
+    year = cited.get("year")
+    if year is None:
+        return _only_non_null(values)
+    return _as_number(values.get(str(year)))
+
+
+def _from_country_map(result: dict, cited: dict) -> float | None:
+    """fetch_indicator_across_countries: one year, values keyed by country."""
+    values = result.get("values") or {}
+    country = cited.get("country_code")
+    if country is None:
+        return _only_non_null(values)
+    return _as_number(values.get(country))
+
+
+def _from_survey(result: dict, cited: dict) -> float | None:
+    """fetch_indicator_survey: one country, values keyed by indicator, each
+    {"year": ..., "value": ...} — the year travels with the value because
+    "latest" differs per indicator."""
+    values = result.get("values") or {}
+    indicator = cited.get("indicator_code")
+    entry = values.get(indicator) if indicator is not None else None
+    if not isinstance(entry, dict):
+        return None
+    year = cited.get("year")
+    if year is not None and str(entry.get("year")) != str(year):
+        # The reference names a year this indicator does not hold. Refusing
+        # is the point: silently returning the latest would answer a
+        # question the model did not ask.
+        return None
+    return _as_number(entry.get("value"))
+
+
+def resolve(result: dict, cited: dict) -> float | None:
+    """The number `cited` points at inside `result`, or None.
+
+    None is always safe: the caller leaves the placeholder unfilled and the
+    gap is visible. It never falls back to the model's declared value."""
+    if not isinstance(result, dict) or result.get("error"):
+        return None
+    if "bundles" in result:
+        return _from_bundles(result, cited)
+    values = result.get("values")
+    if isinstance(values, dict):
+        # A survey maps indicator -> {"year", "value"}; a cross-country
+        # fetch maps country -> number. Told apart by the value type, not
+        # by a flag, so nothing has to be added to the tool results.
+        if any(isinstance(v, dict) for v in values.values()):
+            return _from_survey(result, cited)
+        return _from_country_map(result, cited)
+    if "output" in result:
+        return _as_number(result.get("output"))
+    return None
+
+
+def has_reference(cited: dict) -> bool:
+    """A citation that addresses something. `run_analysis` results are
+    addressed by the call id alone, so the id counts as a reference when
+    no finer field is given."""
+    return bool(cited.get("source_tool_call_id"))

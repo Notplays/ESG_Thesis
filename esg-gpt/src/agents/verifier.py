@@ -25,6 +25,7 @@ import logging
 import os
 from typing import Any
 
+from src.agents import value_refs
 from src.models.contracts import VerificationReport
 from src.models.state import ESGQueryState
 
@@ -80,6 +81,16 @@ def _primary_value(source: dict) -> float | None:
 
 def _matches(claimed: float, real_numbers: list[float]) -> bool:
     return any(abs(claimed - real) < _FLOAT_TOLERANCE for real in real_numbers)
+
+
+_ADDRESS_FIELDS = ("country_code", "indicator_code", "year")
+
+
+def _has_address(cited: dict) -> bool:
+    """Whether the model addressed a specific number. The call id alone is
+    not an address — every citation has always carried one, and treating it
+    as such would turn every legacy citation into an unfilled gap."""
+    return any(cited.get(field) for field in _ADDRESS_FIELDS)
 
 
 def _is_error_result(result: dict) -> bool:
@@ -140,6 +151,9 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     divergent_count = 0
     unverifiable_source_count = 0
     repaired_source_count = 0
+    reference_resolved_count = 0
+    reference_mismatch_count = 0
+    reference_unresolved_count = 0
     corrections: list[dict] = []
     corrected_cited_values: list[dict] = []
 
@@ -148,6 +162,48 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         source_id = cited.get("source_tool_call_id")
         source = state["tool_call_results"].get(source_id)
         source_is_usable = source is not None and not _is_error_result(source)
+
+        # ADR 103: the address wins over the declared number. Reading the
+        # value out of the result is what makes a fabricated figure
+        # impossible rather than merely flagged — there is no path by which
+        # the model's own digits reach the reader.
+        # Only when the model actually addressed a number. The call id
+        # alone has always been part of every citation, so treating it as
+        # an address would silently reroute legacy citations — turning a
+        # correction (counted, audited) into a quiet "verified".
+        addressed = (
+            value_refs.resolve(source, cited) if source_is_usable and _has_address(cited) else None
+        )
+        if addressed is not None:
+            reference_resolved_count += 1
+            if not _matches(claimed, [addressed]):
+                # The model pointed at one number and typed another. The
+                # reader never sees the typed one; this counts it.
+                reference_mismatch_count += 1
+                logger.warning(
+                    "verifier_reference_mismatch",
+                    extra={
+                        "trace_id": state["trace_id"],
+                        "claimed": claimed,
+                        "addressed": addressed,
+                    },
+                )
+            verified_count += 1
+            corrected_cited_values.append({**cited, "value": addressed, "verified": True})
+            continue
+
+        if _has_address(cited):
+            # An address was given and it pointed at nothing. Never fall
+            # back to the declared value: the placeholder stays unfilled and
+            # the gap is visible, which is the failure mode this mechanism
+            # exists to produce.
+            reference_unresolved_count += 1
+            logger.warning(
+                "verifier_reference_unresolved",
+                extra={"trace_id": state["trace_id"], "source": source_id},
+            )
+            corrected_cited_values.append({**cited, "verified": False, "unresolved": True})
+            continue
 
         if source_is_usable and _matches(claimed, _real_numbers(source)):
             verified_count += 1
@@ -206,6 +262,9 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         divergent_count=divergent_count,
         unverifiable_source_count=unverifiable_source_count,
         repaired_source_count=repaired_source_count,
+        reference_resolved_count=reference_resolved_count,
+        reference_mismatch_count=reference_mismatch_count,
+        reference_unresolved_count=reference_unresolved_count,
         corrections=corrections,
     )
     return {**state, "verification": report, "cited_values": corrected_cited_values}
