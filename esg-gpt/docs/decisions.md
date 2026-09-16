@@ -7740,6 +7740,26 @@ existe; a distribuição de latência continua por observar, e os 30s
 continuam por calibrar contra dados. Corrigido no harness; a afirmar
 apenas depois de uma corrida o produzir.
 
+**Medido (mesma data), n=30 chamadas em 4 perguntas:** mediana **5.2s**,
+p90 **13.0s**, máximo **24.7s**, mínimo 0.7s. O número que justifica a
+decisão: **9 das 30 chamadas (30%) passaram dos 10 segundos**. O tecto
+antigo falhava cerca de um terço de todas as chamadas ao modelo — não um
+caso de cauda. É isso, e não a intuição, que explica as tentativas
+repetidas e os turnos perdidos das ADR 104/105.
+
+**Os 30s ficam validados, mas não são folgados:** nenhuma chamada os
+excedeu, e a máxima observada (24.7s) está a 82% do limite. Uma amostra
+maior, ou um dia mais lento do fornecedor, pode encostar à cauda —
+revisitar se `agent_step_timeout` voltar a aparecer nos logs.
+
+**Ressalva de amostra:** 30 chamadas, uma sessão, um deployment, quatro
+perguntas de consulta e derivadas. Chega para rejeitar os 10s com
+confiança; não chega para afirmar um percentil 99.
+
+**Dado lateral, para a decomposição de latência da §7.2:** as perguntas de
+consulta custaram 6 chamadas ao modelo cada; a derivada custou **12** — o
+desperdício das análises repetidas, agora quantificado.
+
 **Não é só do harness:** com 10s, um utilizador real via turnos a falhar
 em chamadas de latência perfeitamente normal. O defeito estava em
 produção; a medição só o tornou visível.
