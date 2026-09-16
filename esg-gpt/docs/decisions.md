@@ -7725,12 +7725,20 @@ embeddings ficam nos 10s, que lhes sobram. 30s dá folga sem deixar o pior
 caso explodir — duas tentativas mais backoff dão ~61s por chamada, dentro
 de um ciclo já limitado por `MAX_TOOL_ITERATIONS`.
 
-**Provisório, e com o instrumento para deixar de o ser:** o valor não vem
+**Provisório, e o instrumento ainda não produziu dado:** o valor não vem
 de uma distribuição de latência, vem de saber que 10s falhava. As duas
 camadas passam a registar `llm_call_complete` com `duration_ms` por
 chamada bem-sucedida — sem isso, calibrar era adivinhar a partir das
 chamadas que falham, que são as menos informativas. É também a
 decomposição de latência por passo que a §7.2 exige para a Fase 7.
+
+**Correção (mesma data):** a corrida seguinte registou **zero** linhas
+`llm_call_complete`. A instrumentação está no código, mas é `logger.info`,
+e o harness de medição não configurava logging — sem handler, o mecanismo
+de último recurso do Python só emite a partir de WARNING. O instrumento
+existe; a distribuição de latência continua por observar, e os 30s
+continuam por calibrar contra dados. Corrigido no harness; a afirmar
+apenas depois de uma corrida o produzir.
 
 **Não é só do harness:** com 10s, um utilizador real via turnos a falhar
 em chamadas de latência perfeitamente normal. O defeito estava em
