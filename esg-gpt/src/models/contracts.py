@@ -273,15 +273,54 @@ class GeneratedAnalysisCode(BaseModel):
 
 
 class RetrievedChunk(BaseModel):
-    """Pre-rerank RAG chunk."""
+    """Pre-rerank RAG chunk (Fase 4.2). `score` is the retrieval score —
+    dense cosine, or the fused RRF score in hybrid mode; the top-1 of these
+    is what feeds estimated_recall_risk."""
 
-    # TODO: chunk_id, text, metadata, score
+    chunk_id: str
+    text: str
+    metadata: dict = Field(default_factory=dict)
+    score: float
 
 
 class RankedChunk(BaseModel):
-    """Post-rerank RAG chunk."""
+    """Post-rerank RAG chunk (Fase 4.2). Keeps `score` from before the
+    rerank so the two stages stay separable in the audit — the H3 ablation
+    reports Recall@10 on one and Recall@3/MRR on the other."""
 
-    # TODO: chunk_id, text, metadata, rerank_score
+    chunk_id: str
+    text: str
+    metadata: dict = Field(default_factory=dict)
+    score: float
+    rerank_score: float
+
+
+class SentenceGrounding(BaseModel):
+    """One qualitative sentence and the chunk that best supports it."""
+
+    sentence: str
+    score: float
+    best_chunk_id: str | None = None
+
+
+class GroundingReport(BaseModel):
+    """Does the answer's prose follow the retrieved sources? (Fase 4.5)
+
+    NOT a truth check: a true statement absent from the cited chunks scores
+    low, and that is the intended reading — the claim is unsupported BY THE
+    SOURCES, which is what the user is warned about.
+
+    `skipped` with reason `no_corpus_coverage` is the Knowledge Mode case:
+    there are no chunks to check against, so the answer carries its own
+    mandatory flag instead and stays OUT of the groundedness metric (§7.2).
+    """
+
+    enabled: bool
+    skipped: bool = False
+    reason: str | None = None
+    score: float | None = None
+    sentences: list[SentenceGrounding] = Field(default_factory=list)
+    unsupported: list[str] = Field(default_factory=list)
 
 
 class VerificationReport(BaseModel):

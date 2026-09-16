@@ -139,7 +139,16 @@ estruturado — o modelo não decide se avisa (mesmo princípio das ADRs
 sem flag.
 
 **4.5 Grounding e `analysis_queue`.**
-Citation matching (método RAGAS) entre cada afirmação e os chunks citados.
+Citation matching frase a frase entre a resposta e os chunks recuperados,
+por **similaridade de embeddings + sobreposição lexical, sem chamadas LLM**.
+Redação a usar na tese: *inspirado na decomposição por afirmações do RAGAS,
+implementado sem juiz LLM* — a métrica `faithfulness` do RAGAS É um
+LLM-judge, e chamar "método RAGAS" a um cálculo sem LLM é contraditório à
+letra (§5.2 diz "sem chamadas LLM adicionais"; a imprecisão é da redação da
+proposta, não do desenho). O juiz LLM existe só no caminho de baixa
+confiança — e aí decidir se é o RAGAS ou código nosso, e se pode ser o mesmo
+modelo que escreveu a resposta (julgar-se a si próprio correlaciona os
+erros).
 `< 0.75` → **entrega na mesma**, com aviso de baixa confiança + audit +
 inserção em `analysis_queue` (a tabela já existe desde a migração inicial,
 nunca escrita). Nunca bloqueia. LLM-judge só no caminho de baixa confiança.

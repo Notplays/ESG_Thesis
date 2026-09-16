@@ -1,0 +1,151 @@
+"""Grounding — does the answer's prose follow the retrieved sources?
+(Fase 4.5, proposta §5.2.)
+
+**Not a truth check.** A true statement that is absent from the retrieved
+chunks scores low, and that is the intended reading: the claim is
+unsupported BY THE SOURCES. That is exactly what the user is warned about,
+and the distinction is the one the proposal makes explicitly.
+
+**No LLM on this path.** The proposal's continuous signal is "embedding
+similarity + lexical overlap, cheap, no additional LLM calls" (§5.2), with
+an LLM judge reserved for the low-confidence path only. The wording there
+calls this "the RAGAS faithfulness method", which is loose: RAGAS's own
+`faithfulness` IS an LLM judge. What is borrowed is the IDEA — check
+support claim by claim — not the implementation. Worth stating precisely
+in the thesis; an examiner who knows RAGAS will notice.
+
+Runs in `verify`, BEFORE `report` appends its deterministic notes, so what
+is scored is the model's own prose and never our own added text.
+
+Every threshold here is PROVISIONAL. Calibrate against the development set
+of Fase 4.0 and record the numbers in an ADR, like every other threshold in
+this project.
+"""
+
+import logging
+import math
+import os
+import re
+
+from src.models.contracts import GroundingReport, RankedChunk, SentenceGrounding
+from src.tools import embeddings
+
+logger = logging.getLogger(__name__)
+
+# Below this, the answer is delivered WITH a low-confidence warning and
+# queued for later annotation — never blocked (proposta §5.2).
+GROUNDING_THRESHOLD = 0.75
+
+# Two weak signals, deliberately combined. Embeddings catch a paraphrase
+# that shares no words; lexical overlap catches a named entity or figure
+# the embedding smooths away. Either alone is easy to fool in one of those
+# two directions.
+_EMBEDDING_WEIGHT = 0.5
+
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
+# Language-agnostic on purpose: the corpus and the answers span 47 locales,
+# so there is no stopword list here. Common words do inflate the overlap,
+# which is why it is only half the score and why the threshold is
+# calibrated rather than assumed.
+_TOKEN = re.compile(r"\w{3,}", re.UNICODE)
+
+_grounding_enabled: bool | None = None
+
+
+def is_grounding_enabled() -> bool:
+    global _grounding_enabled
+    if _grounding_enabled is None:
+        _grounding_enabled = os.environ.get("GROUNDING_ENABLED", "true").strip().lower() in {
+            "1",
+            "true",
+            "yes",
+        }
+    return _grounding_enabled
+
+
+def _qualitative_sentences(answer: str) -> list[str]:
+    """Sentences worth scoring. A fragment with no letters (a bare figure,
+    a bullet of digits) is left out: numbers have their own verifier, which
+    checks them against the API rather than against prose."""
+    sentences = []
+    for raw in _SENTENCE_SPLIT.split(answer or ""):
+        sentence = raw.strip()
+        if sentence and _TOKEN.search(sentence):
+            sentences.append(sentence)
+    return sentences
+
+
+def _lexical_overlap(sentence: str, chunk_text: str) -> float:
+    """Containment, not Jaccard: what fraction of the SENTENCE's words
+    appear in the chunk. Jaccard would punish a long chunk for being long,
+    which is the normal case — one sentence against a whole passage."""
+    sentence_tokens = {t.lower() for t in _TOKEN.findall(sentence)}
+    if not sentence_tokens:
+        return 0.0
+    chunk_tokens = {t.lower() for t in _TOKEN.findall(chunk_text)}
+    return len(sentence_tokens & chunk_tokens) / len(sentence_tokens)
+
+
+def _cosine(a: list[float], b: list[float]) -> float:
+    norm_a = math.sqrt(sum(x * x for x in a))
+    norm_b = math.sqrt(sum(x * x for x in b))
+    if not norm_a or not norm_b:
+        return 0.0
+    # Clamped to [0, 1]: a negative cosine and no similarity at all mean the
+    # same thing here — unsupported — and a negative would otherwise drag a
+    # sentence's blended score below what no support alone would give.
+    return max(0.0, sum(x * y for x, y in zip(a, b, strict=True)) / (norm_a * norm_b))
+
+
+def _skipped(reason: str, *, enabled: bool = True) -> GroundingReport:
+    return GroundingReport(enabled=enabled, skipped=True, reason=reason)
+
+
+async def score_answer(answer: str, chunks: list[RankedChunk]) -> GroundingReport:
+    """One report per answer. Never raises: a grounding failure must not
+    cost the user an answer that is already written, the same discipline
+    the audit writes follow."""
+    if not is_grounding_enabled():
+        return _skipped("disabled", enabled=False)
+    if not chunks:
+        # Knowledge Mode: nothing to check against, so the answer carries
+        # its own mandatory flag and stays OUT of the groundedness metric
+        # (§7.2) rather than counting as a failure it cannot avoid.
+        return _skipped("no_corpus_coverage")
+
+    sentences = _qualitative_sentences(answer)
+    if not sentences:
+        return _skipped("no_qualitative_content")
+
+    try:
+        vectors = await embeddings.embed([*sentences, *(chunk.text for chunk in chunks)])
+    except Exception:  # noqa: BLE001 - degrade to unscored, never fail the turn
+        logger.exception("grounding_embeddings_unavailable")
+        return _skipped("embeddings_unavailable")
+
+    sentence_vectors = vectors[: len(sentences)]
+    chunk_vectors = vectors[len(sentences) :]
+
+    scored: list[SentenceGrounding] = []
+    for sentence, sentence_vector in zip(sentences, sentence_vectors, strict=True):
+        best_score, best_chunk_id = 0.0, None
+        for chunk, chunk_vector in zip(chunks, chunk_vectors, strict=True):
+            blended = _EMBEDDING_WEIGHT * _cosine(sentence_vector, chunk_vector) + (
+                1 - _EMBEDDING_WEIGHT
+            ) * _lexical_overlap(sentence, chunk.text)
+            if blended > best_score:
+                best_score, best_chunk_id = blended, chunk.chunk_id
+        scored.append(
+            SentenceGrounding(sentence=sentence, score=best_score, best_chunk_id=best_chunk_id)
+        )
+
+    # The mean, not the minimum: one weakly-supported aside should not mark
+    # a whole well-sourced answer, and the sentences below threshold are
+    # listed separately anyway — that list is what the warning names.
+    overall = sum(entry.score for entry in scored) / len(scored)
+    return GroundingReport(
+        enabled=True,
+        score=round(overall, 3),
+        sentences=scored,
+        unsupported=[e.sentence for e in scored if e.score < GROUNDING_THRESHOLD],
+    )
