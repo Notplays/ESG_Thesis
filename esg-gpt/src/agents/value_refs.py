@@ -87,6 +87,13 @@ def _from_survey(result: dict, cited: dict) -> float | None:
     return _as_number(entry.get("value"))
 
 
+def _is_analysis(result: object) -> bool:
+    """A run_analysis result: the full AnalysisResult shape, not merely
+    something with an `output` key. Requiring `code` too keeps other tools
+    — and hand-built test fixtures — out of this branch."""
+    return isinstance(result, dict) and "output" in result and "code" in result
+
+
 def resolve(result: dict, cited: dict) -> float | None:
     """The number `cited` points at inside `result`, or None.
 
@@ -104,9 +111,37 @@ def resolve(result: dict, cited: dict) -> float | None:
         if any(isinstance(v, dict) for v in values.values()):
             return _from_survey(result, cited)
         return _from_country_map(result, cited)
-    if "output" in result:
+    if _is_analysis(result):
+        # A derived value has no country and no year — the calculation IS
+        # the address, so the call identifies it on its own.
         return _as_number(result.get("output"))
     return None
+
+
+def addresses_analysis(tool_call_results: dict[str, dict], cited: dict) -> bool:
+    """Whether this citation addresses a computed value (ADR 103).
+
+    Derived numbers carry none of the address fields, so without this they
+    fell back to the old path — the model declaring a number and the server
+    hunting for it. That left the fabrication channel open for exactly the
+    values that exist nowhere in the source data.
+
+    Naming an analysis result is enough. When the id names nothing (the
+    model invents ids), the turn must hold exactly ONE analysis and the
+    declared value must match its output: here the declared number is used
+    only to DISAMBIGUATE which result was meant, never as the number
+    written — that still comes from the result."""
+    named = tool_call_results.get(cited.get("source_tool_call_id"))
+    if _is_analysis(named):
+        return True
+    if named is not None:
+        return False
+    analyses = [r for r in tool_call_results.values() if _is_analysis(r)]
+    if len(analyses) != 1:
+        return False
+    declared = _as_number(cited.get("value"))
+    output = _as_number(analyses[0].get("output"))
+    return declared is not None and output is not None and abs(declared - output) <= 1e-6
 
 
 def resolve_across(

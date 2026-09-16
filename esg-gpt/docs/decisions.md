@@ -7611,11 +7611,44 @@ a registar no `details` do `report_completed`: `verification_mode`,
 `gap_count` e os contadores de divergência e de referência. Duas colunas,
 não uma.
 
+**Decisão 5 — os valores derivados também passam a ser endereçados.** Um
+número da `run_analysis` não tem país nem ano, pelo que `_has_address` era
+falso e a citação caía no caminho antigo: o modelo declarava o número e o
+servidor procurava-o. O canal de fabricação ficava aberto precisamente
+para os valores que **não existem em lado nenhum na fonte** — os
+calculados. Agora a própria chamada é o endereço: o cálculo identifica-se
+a si mesmo.
+
+Quando o id nomeado não existe (o modelo inventa ids, medido acima), o
+turno tem de conter exactamente UMA análise e o valor declarado tem de
+coincidir com o seu `output` — aqui o número declarado serve só para
+DESAMBIGUAR qual resultado se queria, nunca como o número escrito, que
+continua a vir do resultado. Duas análises no turno não resolvem.
+
+Um resultado de análise é identificado pela forma completa
+(`output` **e** `code`), não por ter uma chave `output`: assim nenhuma
+outra ferramenta entra neste ramo por acidente.
+
+**Por medir, declaradamente:** este caminho não foi exercitado ao vivo — o
+caso `derivado` do varrimento degradou com `llm_timeout` nos dois braços.
+Os 12/12 da medição acima dizem respeito apenas a valores lidos
+directamente da API.
+
 **Ficheiros:** `src/agents/value_refs.py` (novo), `src/agents/verifier.py`,
 `src/agents/report.py`, `src/models/contracts.py`,
 `src/agents/tools_registry.py`, `src/agents/prompts/orchestrator_system_v1.17.0.md`
 (registado, não activo), `scripts/seed_prompts.py`,
 `tests/unit/test_value_refs.py` (novo), `tests/unit/test_report.py`.
 
-**Secções da proposta afetadas:** §7.4 — a escada de H1 ganha um degrau
-(3a detecção / 3b construção). Proposta congelada: fica aqui.
+**Secções da proposta afetadas: sim, duas.** §2 (hipóteses) — a H1 passa a
+ter duas partes, com a H1b a perguntar QUAL verificação em vez de tratar a
+verificação como variável binária; §7.4 — a condição (3) da escada
+desdobra-se em (3a) detecção e (3b) construção, com `VERIFICATION_MODE`
+como única variável. A proposta está congelada, mas o documento já admite
+emenda com atribuição explícita a uma ADR — precedente da H2 em ADR 82 —,
+e é essa a forma usada aqui: o texto novo diz de onde vem.
+
+Nota de método para a escrita da tese: as duas condições reportam SEMPRE o
+par (erro numérico, lacuna). Reportar só a taxa de erro sobrestimaria o
+ganho da construção, porque parte dos erros que ela elimina reaparecem
+como respostas incompletas.

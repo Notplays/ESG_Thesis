@@ -201,6 +201,14 @@ async def test_verification_enabled_corrects_forced_divergence(monkeypatch, llm_
     result = await verifier.run(verify_state)
 
     report = result["verification"]
-    assert report.corrected_count == 1
+    # Since ADR 103 this citation names a run_analysis result, and a computed
+    # value is addressed by its own call — so it takes the CONSTRUCTION path
+    # instead of being corrected after the fact. The guarantee under test is
+    # unchanged, and in fact stronger: the forced +999 is not repaired once
+    # written, it never reaches the answer at all. What changed is which
+    # counters record it.
+    assert report.reference_resolved_count == 1
+    assert report.reference_mismatch_count == 1
+    assert report.corrected_count == 0
     assert result["cited_values"][0]["value"] == real_value
     assert result["cited_values"][0]["verified"] is True

@@ -71,7 +71,8 @@ def test_a_survey_year_that_does_not_match_resolves_to_nothing():
 
 
 def test_an_analysis_result_is_addressed_by_its_call_alone():
-    assert value_refs.resolve({"output": 42.0, "error": None}, {}) == 42.0
+    analysis = {"code": "print(x)", "output": 42.0, "stdout": "", "error": None}
+    assert value_refs.resolve(analysis, {}) == 42.0
 
 
 def test_an_errored_result_resolves_to_nothing():
@@ -236,3 +237,58 @@ async def test_construction_mode_is_the_default():
 
     assert result["cited_values"][0]["value"] == 14.946
     assert result["verification"].reference_resolved_count == 1
+
+
+_ANALYSIS = {"code": "print(x)", "output": 12.4, "stdout": "", "error": None}
+
+
+@pytest.mark.asyncio
+async def test_a_computed_value_is_addressed_by_its_own_call():
+    """ADR 103: a derived number has no country and no year, so without
+    this it fell back to the old path — the model declaring a figure that
+    exists nowhere in the source data, which is the riskiest case."""
+    state = _state(
+        [{"placeholder": "v1", "value": 99.9, "source_tool_call_id": "c1"}], {"c1": _ANALYSIS}
+    )
+
+    result = await verifier.run(state)
+
+    assert result["cited_values"][0]["value"] == 12.4
+    assert result["verification"].reference_resolved_count == 1
+    assert result["verification"].reference_mismatch_count == 1
+
+
+@pytest.mark.asyncio
+async def test_an_invented_id_finds_the_only_analysis_of_the_turn():
+    """The declared value disambiguates WHICH result was meant; the number
+    written still comes from the result."""
+    state = _state(
+        [{"placeholder": "v1", "value": 12.4, "source_tool_call_id": "call_run_analysis"}],
+        {"c1": _ANALYSIS},
+    )
+
+    result = await verifier.run(state)
+
+    assert result["cited_values"][0]["value"] == 12.4
+    assert result["cited_values"][0]["source_tool_call_id"] == "c1"
+    assert result["verification"].reference_resolved_count == 1
+
+
+@pytest.mark.asyncio
+async def test_an_invented_id_with_two_analyses_does_not_guess():
+    other = {"code": "print(y)", "output": 55.5, "stdout": "", "error": None}
+    state = _state(
+        [{"placeholder": "v1", "value": 12.4, "source_tool_call_id": "call_run_analysis"}],
+        {"c1": _ANALYSIS, "c2": other},
+    )
+
+    result = await verifier.run(state)
+
+    assert result["verification"].reference_resolved_count == 0
+
+
+def test_a_bare_output_dict_is_not_an_analysis_result():
+    """Requiring `code` too keeps other tools, and the older hand-built
+    fixtures, on the legacy path."""
+    assert value_refs.resolve({"output": 4.2}, {}) is None
+    assert value_refs.resolve(_ANALYSIS, {}) == 12.4

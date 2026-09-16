@@ -87,13 +87,18 @@ def _matches(claimed: float, real_numbers: list[float]) -> bool:
 _ADDRESS_FIELDS = ("country_code", "indicator_code", "year")
 
 
-def _has_address(cited: dict) -> bool:
+def _has_address(cited: dict, tool_call_results: dict[str, dict] | None = None) -> bool:
     """Whether the model addressed a specific number. The call id alone is
     not an address — every citation has always carried one, and treating it
-    as such would turn every legacy citation into an unfilled gap."""
+    as such would turn every legacy citation into an unfilled gap.
+
+    The exception is a computed value: a run_analysis output has no country
+    and no year, so the call itself is the address (ADR 103)."""
     if not is_construction_mode():
         return False
-    return any(cited.get(field) for field in _ADDRESS_FIELDS)
+    if any(cited.get(field) for field in _ADDRESS_FIELDS):
+        return True
+    return tool_call_results is not None and value_refs.addresses_analysis(tool_call_results, cited)
 
 
 def is_construction_mode() -> bool:
@@ -199,7 +204,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         # every citation a gap.
         addressed_id, addressed = (
             value_refs.resolve_across(state["tool_call_results"], cited)
-            if _has_address(cited)
+            if _has_address(cited, state["tool_call_results"])
             else (None, None)
         )
         if addressed is not None:
@@ -235,7 +240,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             corrected_cited_values.append({**repaired, "value": addressed, "verified": True})
             continue
 
-        if _has_address(cited):
+        if _has_address(cited, state["tool_call_results"]):
             # An address was given and it pointed at nothing. Never fall
             # back to the declared value: the placeholder stays unfilled and
             # the gap is visible, which is the failure mode this mechanism

@@ -116,7 +116,13 @@ async def test_corrects_when_source_has_explicit_null_error_key():
     an "error" key, even on success (value None) — unlike fetch_*/resolve_*,
     which omit it entirely when they succeed. `"error" in source` classified
     this as an unusable source even on success; the VALUE (`.get("error")`)
-    must decide, never key presence."""
+    must decide, never key presence.
+
+    Since ADR 103 this citation takes the construction path — it names a
+    run_analysis result, and a computed value is addressed by its own call.
+    The bug guarded here is unchanged: `resolve()` also gives up only when
+    `error` holds a value, so an `error: None` must still not block it. What
+    changed is the mechanism, hence the counters."""
     verifier._verify_enabled = True
     state = _base_state(
         cited_values=[{"value": 999.0, "source_tool_call_id": "call_1"}],
@@ -136,7 +142,10 @@ async def test_corrects_when_source_has_explicit_null_error_key():
     result = await verifier.run(state)
 
     report = result["verification"]
-    assert report.corrected_count == 1
+    assert report.reference_resolved_count == 1
+    # The model typed 999.0; the reader sees the result's own number.
+    assert report.reference_mismatch_count == 1
+    assert report.corrected_count == 0
     assert result["cited_values"][0]["value"] == 4.2
 
 
