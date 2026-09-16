@@ -28,6 +28,7 @@ import asyncio
 import json
 import logging
 import os
+import time
 from typing import NamedTuple
 
 import openai
@@ -35,7 +36,15 @@ from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
-REQUEST_TIMEOUT_SECONDS = 10.0
+# Medido a 2026-09-16 (ADR 105): com 10s, `agent_step_timeout` disparava em
+# produção — as DUAS tentativas excediam o tecto numa chamada de latência
+# perfeitamente normal. A chamada de tool-calling leva o esquema das 13
+# ferramentas mais um histórico que cresce a cada iteração; não é uma
+# chamada pequena, e 10s era um tecto irrealista para ela. 30s dá folga sem
+# deixar o pior caso explodir (2 tentativas + backoff = ~61s por chamada).
+# PROVISÓRIO: calibrar contra a distribuição de latência que o
+# llm_call_duration_ms abaixo passa a registar.
+REQUEST_TIMEOUT_SECONDS = 30.0
 RETRY_ATTEMPTS = 2
 
 _client: openai.AsyncOpenAI | None = None
@@ -103,6 +112,7 @@ async def complete(
 
     last_exc: Exception | None = None
     response = None
+    inicio = time.monotonic()
     for attempt in range(1, RETRY_ATTEMPTS + 1):
         try:
             response = await client.chat.completions.create(
@@ -136,6 +146,17 @@ async def complete(
         )
         raise TimeoutError(f"LLM unreachable after {RETRY_ATTEMPTS} attempts") from last_exc
 
+    # Sem isto, calibrar o timeout acima é adivinhar: mede-se a latência
+    # real por chamada em vez de a inferir dos que falham (ADR 105). Também
+    # é a decomposição de latência por passo que a §7.2 pede.
+    logger.info(
+        "llm_call_complete",
+        extra={
+            "model": model,
+            "prompt_version": prompt_version,
+            "duration_ms": round((time.monotonic() - inicio) * 1000),
+        },
+    )
     content = response.choices[0].message.content
     parsed = response_model.model_validate_json(content)
 

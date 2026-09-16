@@ -7696,3 +7696,47 @@ construção contra detecção.
 
 **Secções da proposta afetadas:** nenhuma — §5.x já previa retry com
 backoff; o que faltava era ele ser o único a correr.
+
+## ADR 105 — O timeout do modelo estava abaixo da latência normal (implementado)
+**Data:** 2026-09-16
+**Contexto:** depois de desligar as tentativas do SDK (ADR 104), a medição
+continuou lenta: 5 turnos em 12m24s, 1 turno perdido em cada seis
+tentativas, e nos logs `agent_step_timeout` — que só dispara quando **as
+duas** tentativas excedem o tecto. Com as tentativas do SDK a zero
+(confirmado: zero ocorrências de `Retrying request`) e 35 tentativas
+nossas no mesmo intervalo, a explicação deixou de ser multiplicação de
+retries e passou a ser outra: o tecto em si.
+
+`REQUEST_TIMEOUT_SECONDS` estava a 10s nas três camadas. Para os
+embeddings é folgado — respondem em ~0,5s. Para a chamada de tool-calling
+não é: leva o esquema das 13 ferramentas mais um histórico que cresce a
+cada iteração do ciclo do agente. Dez segundos era um tecto irrealista
+para ela, e o resultado era falhar, esperar, falhar outra vez e perder o
+turno — 21 segundos gastos para não obter resposta nenhuma.
+
+**Isto fecha o ponto que a ADR 104 deixou declaradamente em aberto.** Lá
+escrevi que a multiplicação de tentativas explicava um turno lento mas não
+33 minutos de silêncio. A segunda causa é esta: o SDK a triplicar
+tentativas *sobre* um tecto abaixo da latência normal, composto ao longo
+de 42 turnos.
+
+**Decisão:** 30s nas duas camadas de chat (`llm.py`, `llm_agent.py`);
+embeddings ficam nos 10s, que lhes sobram. 30s dá folga sem deixar o pior
+caso explodir — duas tentativas mais backoff dão ~61s por chamada, dentro
+de um ciclo já limitado por `MAX_TOOL_ITERATIONS`.
+
+**Provisório, e com o instrumento para deixar de o ser:** o valor não vem
+de uma distribuição de latência, vem de saber que 10s falhava. As duas
+camadas passam a registar `llm_call_complete` com `duration_ms` por
+chamada bem-sucedida — sem isso, calibrar era adivinhar a partir das
+chamadas que falham, que são as menos informativas. É também a
+decomposição de latência por passo que a §7.2 exige para a Fase 7.
+
+**Não é só do harness:** com 10s, um utilizador real via turnos a falhar
+em chamadas de latência perfeitamente normal. O defeito estava em
+produção; a medição só o tornou visível.
+
+**Ficheiros:** `src/tools/llm.py`, `src/tools/llm_agent.py`.
+
+**Secções da proposta afetadas:** nenhuma — §7.2 já previa decomposição de
+latência por passo; passa a existir o dado.
