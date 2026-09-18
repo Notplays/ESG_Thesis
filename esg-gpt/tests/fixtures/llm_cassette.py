@@ -48,7 +48,10 @@ def _cassette_path(prompt_version: str, prompt: str) -> Path:
 async def cassette_context():
     real_complete = llm_module.complete
 
-    async def replay_or_record(prompt, *, response_model, prompt_version):
+    # `timeout` é aceite e reencaminhado, mas NÃO entra na chave da cassette
+    # (ADR 111): é uma propriedade do transporte, não do pedido. Incluí-lo
+    # invalidaria todas as gravações existentes sem nada mudar na resposta.
+    async def replay_or_record(prompt, *, response_model, prompt_version, timeout=None):
         path = _cassette_path(prompt_version, prompt)
         if path.exists():
             data = json.loads(path.read_text())
@@ -59,7 +62,10 @@ async def cassette_context():
             )
 
         result = await real_complete(
-            prompt, response_model=response_model, prompt_version=prompt_version
+            prompt,
+            response_model=response_model,
+            prompt_version=prompt_version,
+            timeout=timeout,
         )
 
         CASSETTES_DIR.mkdir(exist_ok=True)

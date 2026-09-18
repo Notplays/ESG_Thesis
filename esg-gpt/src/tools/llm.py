@@ -95,6 +95,7 @@ async def complete(
     *,
     response_model: type[BaseModel],
     prompt_version: str,
+    timeout: float | None = None,
 ) -> LLMCompletion:
     """Chamada LLM com output validado por response_model. Retry só em
     falhas transitórias (§5.14); falha de validação propaga imediatamente."""
@@ -119,7 +120,11 @@ async def complete(
                 model=model,
                 messages=messages,
                 response_format={"type": "json_object"},
-                timeout=REQUEST_TIMEOUT_SECONDS,
+                # Por local de chamada (ADR 111): escolher uma ferramenta e
+                # gerar código são trabalhos diferentes, e um tecto único
+                # não pode servir os dois — medido, a geração de código tem
+                # mediana de 46s contra 5.2s do resto.
+                timeout=timeout if timeout is not None else REQUEST_TIMEOUT_SECONDS,
             )
             break
         except (

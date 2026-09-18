@@ -660,6 +660,11 @@ async def explain_indicator(arguments: dict, state: ESGQueryState) -> ToolResult
 # to retype numbers it already retrieved.
 # --------------------------------------------------------------------------
 
+# Medido (ADR 111): a geração de código tem mediana de 46s e máximo de 57s,
+# contra 5.2s de mediana das chamadas de tool-calling. Com o tecto comum de
+# 30s, CINCO em seis morriam — e o agente repetia a ferramenta inteira, o
+# que parecia teimosia do modelo e era só uma chamada a estourar.
+ANALYSIS_TIMEOUT_SECONDS = 90.0
 ANALYSIS_PROMPT_NAME = "analysis_generate_code"
 
 _RAW_DATA_SHAPE = (
@@ -781,7 +786,10 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
 
     try:
         completion = await llm.complete(
-            prompt, response_model=GeneratedAnalysisCode, prompt_version=prompt_version
+            prompt,
+            response_model=GeneratedAnalysisCode,
+            prompt_version=prompt_version,
+            timeout=ANALYSIS_TIMEOUT_SECONDS,
         )
     except TimeoutError as exc:
         logger.error("run_analysis_llm_timeout", extra={"trace_id": state["trace_id"]})

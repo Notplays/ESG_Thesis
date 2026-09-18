@@ -197,3 +197,30 @@ async def test_a_transient_failure_backs_off_before_retrying(_groq_env):
 
     assert result.parsed.value == 7
     assert slept == [1]
+
+
+@pytest.mark.asyncio
+async def test_a_call_site_can_raise_its_own_timeout(_groq_env):
+    """ADR 111: gerar código com saída estruturada tem mediana de 46s; o
+    tecto comum de 30s matava cinco em seis chamadas, e o agente repetia a
+    ferramenta — o que parecia teimosia do modelo."""
+    client = MagicMock()
+    client.chat.completions.create = AsyncMock(return_value=_fake_response('{"value": 1}'))
+
+    with patch.object(llm, "get_client", return_value=(client, "m")):
+        await llm.complete("p", response_model=_FakeAnswer, prompt_version="v1", timeout=90.0)
+
+    assert client.chat.completions.create.await_args.kwargs["timeout"] == 90.0
+
+
+@pytest.mark.asyncio
+async def test_without_an_explicit_timeout_the_shared_ceiling_applies(_groq_env):
+    client = MagicMock()
+    client.chat.completions.create = AsyncMock(return_value=_fake_response('{"value": 1}'))
+
+    with patch.object(llm, "get_client", return_value=(client, "m")):
+        await llm.complete("p", response_model=_FakeAnswer, prompt_version="v1")
+
+    assert (
+        client.chat.completions.create.await_args.kwargs["timeout"] == llm.REQUEST_TIMEOUT_SECONDS
+    )

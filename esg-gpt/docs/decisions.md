@@ -7760,6 +7760,13 @@ confiança; não chega para afirmar um percentil 99.
 consulta custaram 6 chamadas ao modelo cada; a derivada custou **12** — o
 desperdício das análises repetidas, agora quantificado.
 
+**Correção (2026-09-18):** esta distribuição está **enviesada por
+sobrevivência**. O `llm_call_complete` só é registado quando a chamada
+TERMINA; as que estouram o tecto nunca aparecem. Mediana 5.2s e p90 13s
+descrevem as chamadas que sobreviveram, não o trabalho. A ADR 111 mede a
+cauda que faltava — e as 12 chamadas da pergunta derivada não eram
+desperdício, eram tentativas de uma chamada a falhar.
+
 **Não é só do harness:** com 10s, um utilizador real via turnos a falhar
 em chamadas de latência perfeitamente normal. O defeito estava em
 produção; a medição só o tornou visível.
@@ -8060,3 +8067,58 @@ nunca cria, outro que cria e nunca responde.
 
 **Secções da proposta afetadas:** nenhuma — §5.5 já prevê timeout de 30s no
 sandbox; o que faltava era ele cobrir tudo o que devia.
+
+
+## ADR 111 — Tecto de tempo por local de chamada: gerar código não é escolher uma ferramenta (implementado)
+**Data:** 2026-09-18
+**Contexto:** uma pergunta derivada custava 12 chamadas ao modelo contra 6
+das de consulta. A minha leitura foi que o modelo não confiava no resultado
+que já tinha e recalculava — e recomendei um teto de 3 `run_analysis` por
+turno, pelo molde do teto dos surveys. O utilizador pediu a medição antes
+de o implementar. Ainda bem.
+
+**Medição 1 (9 turnos, 3 tipos de pergunta × 3 repetições):** as
+repetições coincidem, uma a uma, com `llm_timeout` dentro da
+`run_analysis`. Quando a geração de código passa à primeira, o modelo faz
+**uma** análise, usa o resultado e segue — observado duas vezes, com
+outputs estruturados e corretos. Não há teimosia nenhuma.
+
+**Medição 2 (6 chamadas isoladas, tecto generoso de 120s só para medir):**
+a geração de código tem **mediana de 46s**, mínimo 23.6s, máximo 57.4s.
+**Cinco em seis teriam morrido no tecto de 30s** — e as seis produziram o
+valor correto quando tiveram tempo.
+
+**Decisão:** `llm.complete` passa a aceitar um tecto por local de chamada,
+e a geração de código leva 90s. Escolher uma ferramenta (mediana 5.2s) e
+gerar código com saída estruturada num modelo de raciocínio (mediana 46s)
+são trabalhos com uma ordem de grandeza de diferença; um tecto único não
+pode servir os dois. Os 90s dão folga sobre o máximo observado sem deixar o
+pior caso solto — o ciclo continua limitado por `MAX_TOOL_ITERATIONS`.
+
+**Retirado:** o teto de 3 análises por turno que eu tinha recomendado.
+Seria ativamente nocivo — cortaria as tentativas de recuperação de uma
+chamada que está a falhar, deixando a pergunta sem resposta e sem tocar na
+causa. É o exemplo mais claro desta sessão de por que se mede antes de
+corrigir.
+
+**Correção à ADR 105:** a distribuição lá registada (mediana 5.2s, p90 13s,
+máx 24.7s) é enviesada por sobrevivência — o `llm_call_complete` só regista
+chamadas que terminam. Descrevia as sobreviventes, não o trabalho.
+
+**Ressalva de atribuição:** as 6 chamadas foram cronometradas na
+`run_analysis` inteira, que inclui o sandbox. A atribuição do tempo à
+chamada ao modelo assenta em ser `llm_call_timeout` o que dispara nas
+falhas, não numa medição separada das duas partes.
+
+**Consequência que NÃO se resolve aqui:** no pior caso observado, sete
+análises falharam seguidas e a resposta saiu como `verified`, citando os
+dois valores brutos sem nunca calcular a percentagem. É o defeito de
+cobertura da ADR 108 — "chegou um valor para este indicador?" em vez de "a
+pergunta foi respondida?" — agora com uma segunda causa a alimentá-lo.
+
+**Ficheiros:** `src/tools/llm.py` (parâmetro `timeout`),
+`src/agents/tools_registry.py` (`ANALYSIS_TIMEOUT_SECONDS`),
+`tests/unit/test_llm.py`.
+
+**Secções da proposta afetadas:** nenhuma — §7.2 pede decomposição de
+latência por passo, e isto é um dado dessa decomposição.
