@@ -8216,3 +8216,47 @@ existir no sistema (ADR 109/110, passo do WDI revertido).
 
 **Secções da proposta afetadas:** nenhuma — §5.18 já diz que a janela de
 histórico chega ao Contextualizador; faltava chegar no formato certo.
+
+
+## ADR 114 — A recuperação do traço distingue colisão de chave estrangeira (implementado)
+**Data:** 2026-09-18
+**Contexto:** observado num diagnóstico de dois turnos que partilhavam
+`trace_id`: o insert falhou com `UniqueViolation`, a recuperação da ADR 102
+tentou outra vez — sem `user_id`, que é o que ela sabe fazer — e falhou de
+forma idêntica, porque a chave duplicada não tem nada que ver com
+atribuição. Resultado: dois tracebacks inteiros nos logs e a linha perdida
+em silêncio, engolida pelo `except Exception` que protege o turno.
+
+**É alcançável em produção, não é só artefacto de harness.** O `trace_id`
+vem do cabeçalho `X-Request-ID` quando o cliente o envia, e só na sua
+ausência de um uuid novo. Um cliente que repita o cabeçalho — por retentativa
+ou por um proxy que o reutilize — colide.
+
+**Decisão:** classificar pelo SQLSTATE do driver.
+- `23505` (chave duplicada) → registar `question_trace_duplicate` e **não**
+  repetir. Repetir falharia igual, e a linha que já lá está guarda uma
+  pergunta.
+- Qualquer outro caso → manter a recuperação da ADR 102 (repetir sem
+  `user_id`).
+
+**Incluindo quando não se consegue classificar.** Se o erro não trouxer
+SQLSTATE, cai-se na recuperação antiga em vez de desistir: perder um
+mecanismo conhecido por não saber classificar seria uma regressão, e a
+recuperação sem `user_id` é inofensiva quando não é a resposta certa.
+
+**Rejeitado: chave substituta.** Dar à tabela um `id` próprio e tornar o
+`trace_id` não-único resolveria a colisão, mas contradiz a ADR 70, que
+decidiu explicitamente que o `trace_id` é um por pergunta e que *"nenhum
+segundo identificador é introduzido"* — é ele que junta `question_trace` a
+`audit_log`. Uma colisão é um cliente a usar mal o cabeçalho, não um
+defeito do modelo de dados.
+
+**Limite declarado:** numa colisão, o traço da segunda pergunta **não** é
+guardado. Passa a ser registado alto em vez de desaparecer num traceback —
+o que degrada é a auditoria daquele turno, e é preferível dizê-lo a fingir
+que se escreveu.
+
+**Ficheiros:** `src/agents/report.py` (`_sqlstate`, `_UNIQUE_VIOLATION`,
+`_record_question_trace`), `tests/unit/test_report.py` (+2 testes).
+
+**Secções da proposta afetadas:** nenhuma.

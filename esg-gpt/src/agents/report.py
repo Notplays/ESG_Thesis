@@ -146,6 +146,18 @@ def tool_failures(state: ESGQueryState) -> list[str]:
     )
 
 
+# Códigos SQLSTATE do Postgres — psycopg.errors.UniqueViolation e
+# ForeignKeyViolation. Literais com o nome à vista em vez de importar
+# psycopg na camada de agentes, que só o conhece através do SQLAlchemy.
+_UNIQUE_VIOLATION = "23505"
+
+
+def _sqlstate(exc: IntegrityError) -> str | None:
+    """O código do erro do driver, quando existe. Sem ele não se classifica
+    — e nesse caso preserva-se a recuperação antiga, que é a conhecida."""
+    return getattr(getattr(exc, "orig", None), "sqlstate", None)
+
+
 async def _record_question_trace(state: ESGQueryState, **outcome) -> None:
     """One row per question: what was asked, and the structure derived
     from it (ADR 70 extension).
@@ -202,11 +214,18 @@ async def _record_question_trace(state: ESGQueryState, **outcome) -> None:
     )
     try:
         await _insert_question_trace(fields)
-    except IntegrityError:
-        # user_id is a foreign key, so a user_sub with no row in `users`
-        # (any harness, any future path where auth differs) takes the whole
-        # row down with it. Attribution must never cost the row: retry once
-        # without it, losing only who asked.
+    except IntegrityError as exc:
+        if _sqlstate(exc) == _UNIQUE_VIOLATION:
+            # trace_id É a chave primária, e é um por pedido HTTP (ADR 70).
+            # Uma colisão significa que um cliente reutilizou o
+            # X-Request-ID: repetir o insert falharia de forma idêntica, e
+            # a linha que já lá está guarda uma pergunta. Registado alto
+            # porque o que degrada é a auditoria, não este turno (ADR 114).
+            logger.warning("question_trace_duplicate", extra={"trace_id": state["trace_id"]})
+            return
+        # Qualquer outro caso (incluindo não conseguir classificar): user_id
+        # é chave estrangeira, e um user_sub sem linha em `users` levava a
+        # linha inteira com ele. A atribuição nunca pode custar a linha.
         logger.warning("question_trace_user_unknown", extra={"trace_id": state["trace_id"]})
         try:
             await _insert_question_trace({**fields, "user_id": None})

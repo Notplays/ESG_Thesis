@@ -1411,3 +1411,57 @@ def test_the_user_is_told_which_request_went_uncomputed():
 
     assert nota is not None
     assert "quanto variou em percentagem?" in nota
+
+
+def _integrity_error(sqlstate: str | None):
+    """Um IntegrityError com o código do driver, como o psycopg o entrega."""
+    from sqlalchemy.exc import IntegrityError
+
+    orig = Exception("boom")
+    orig.sqlstate = sqlstate
+    return IntegrityError("insert", {}, orig)
+
+
+@pytest.mark.asyncio
+async def test_a_duplicate_trace_id_is_not_retried():
+    """ADR 114: trace_id é a chave primária. Repetir o insert falharia de
+    forma idêntica — a recuperação antiga tentava na mesma, registava um
+    traceback inteiro e perdia a linha em silêncio."""
+    tentativas = []
+
+    async def insert(fields):
+        tentativas.append(fields)
+        raise _integrity_error("23505")
+
+    with patch.object(report, "_insert_question_trace", insert):
+        await report._record_question_trace(
+            _base_state(user_sub="u1", thread_id="t1"),
+            status="verified",
+            fallback_level="none",
+            uncovered_requests=[],
+        )
+
+    assert len(tentativas) == 1
+
+
+@pytest.mark.asyncio
+async def test_an_unclassifiable_error_keeps_the_old_recovery():
+    """Sem código do driver não se classifica — e a recuperação conhecida
+    (tentar sem user_id) vale mais do que desistir."""
+    tentativas = []
+
+    async def insert(fields):
+        tentativas.append(fields)
+        if len(tentativas) == 1:
+            raise _integrity_error(None)
+
+    with patch.object(report, "_insert_question_trace", insert):
+        await report._record_question_trace(
+            _base_state(user_sub="desconhecido", thread_id="t1"),
+            status="verified",
+            fallback_level="none",
+            uncovered_requests=[],
+        )
+
+    assert len(tentativas) == 2
+    assert tentativas[1]["user_id"] is None
