@@ -59,6 +59,7 @@ from pydantic import BaseModel, Field
 from src.agents.graph import RECURSION_LIMIT, build_graph
 from src.api.auth import get_current_user
 from src.api.rate_limit import DEFAULT_RATE_LIMIT, limiter
+from src.models.contracts import Turn
 from src.models.db import User
 from src.models.state import ESGQueryState
 from src.tools.checkpointer import get_checkpointer
@@ -75,7 +76,11 @@ class ChatRequest(BaseModel):
     # exclusive with `message`: a thread cannot start a new question and
     # answer a pending one in the same request.
     resume: str | None = Field(default=None, max_length=256)
-    history_window: list[dict] | None = None
+    # `Turn`, não `dict` (ADR 113): o estado declara list[Turn] e o
+    # Contextualizador faz `turn.content` — com dicionários crus rebentava
+    # com AttributeError dentro do grafo. Validar aqui devolve 422 na
+    # fronteira, que é o que um contrato de fronteira serve para fazer.
+    history_window: list[Turn] | None = None
     locale: str | None = Field(default=None, max_length=16)
 
 

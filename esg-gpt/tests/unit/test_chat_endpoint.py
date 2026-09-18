@@ -225,3 +225,40 @@ async def test_a_cancelled_request_does_not_cancel_the_turn():
         await watcher
 
     await asyncio.wait_for(finished.wait(), timeout=1)
+
+
+def test_a_history_window_reaches_the_graph_as_turns_not_dicts():
+    """ADR 113: o estado declara list[Turn] e o Contextualizador faz
+    `turn.content`. O endpoint enfiava os dicionários crus do pedido, pelo
+    que QUALQUER pedido com histórico real rebentava com AttributeError —
+    invisível porque nenhum teste do endpoint enviava histórico."""
+    from src.models.contracts import Turn
+
+    body = chat.ChatRequest(
+        thread_id="t1",
+        message="e por pessoa?",
+        history_window=[
+            {
+                "role": "user",
+                "content": "emissoes de CO2 do Brasil em 2022?",
+                "timestamp": "2026-09-18T10:00:00Z",
+            }
+        ],
+    )
+
+    turn = chat._new_turn_state(body, user_sub="u1", trace_id="tr1")["history_window"][0]
+
+    assert isinstance(turn, Turn)
+    assert turn.content == "emissoes de CO2 do Brasil em 2022?"
+
+
+def test_a_malformed_history_window_is_refused_at_the_boundary():
+    """Melhor 422 no limite do que AttributeError dentro do grafo."""
+    with pytest.raises(Exception) as erro:
+        chat.ChatRequest(
+            thread_id="t1",
+            message="e por pessoa?",
+            history_window=[{"role": "narrator", "content": "x"}],
+        )
+
+    assert "history_window" in str(erro.value)

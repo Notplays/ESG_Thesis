@@ -8168,3 +8168,51 @@ um pedido em particular. Com um pedido, que é o caso comum, é exata.
 **Secções da proposta afetadas:** nenhuma — §5.x já exige que uma resposta
 incompleta seja reportada como tal; o que faltava era reconhecer este caso
 como incompleto.
+
+
+## ADR 113 — O histórico nunca chegava ao Contextualizador pelo endpoint (implementado)
+**Data:** 2026-09-18
+**Contexto:** foi reportado que o Contextualizador perdia o sujeito num
+seguimento — "e por pessoa?" reescrito como "Mostrar o valor por pessoa?",
+sem CO2, sem Brasil, sem ano. A investigação deu duas conclusões opostas à
+expectativa.
+
+**A queixa era artefacto do diagnóstico.** Aquele teste não passava
+`history_window`, e o Contextualizador lê o histórico **apenas** desse
+campo. Sem histórico, "e por pessoa?" é irresolúvel, e a reescrita era
+fiel a uma elipse sem contexto. Medido agora com histórico real: **"Qual
+foi a emissão de CO2 per capita do Brasil em 2022?"** — sujeito, país e ano
+preservados, `used_history=True`, confiança 0.98. Não há defeito de
+reescrita.
+
+**Mas havia um defeito real, e mais grave.** `ESGQueryState.history_window`
+declara `list[Turn]`; o `ChatRequest` declarava `list[dict]` e o endpoint
+enfiava os dicionários crus no estado. O `_cap_history` faz `turn.content`
+e o `_format_history` faz `turn.role` — acesso a atributos. Reproduzido:
+`AttributeError: 'dict' object has no attribute 'content'`. **Qualquer
+pedido com histórico a sério rebentava dentro do grafo.**
+
+**Porque é que nada o apanhou** — três camadas a falhar no mesmo sítio: os
+testes do endpoint simulam o grafo, pelo que o estado nunca chega ao
+Contextualizador; os testes do Contextualizador constroem `Turn` à mão; e
+todas as corridas ao vivo desta sessão passaram sem histórico. É a fronteira
+que a ADR 84 existia para arrumar, no único campo que ela não cobriu.
+
+**Decisão:** o `ChatRequest` passa a declarar `list[Turn]`. O pydantic
+valida e converte, e um histórico malformado devolve **422 na fronteira**
+em vez de 500 lá dentro. Não é conversão à mão — é deixar o contrato de
+fronteira fazer o que existe para fazer.
+
+**Resíduo declarado, não corrigido:** com o histórico a funcionar, a
+pergunta per capita é compreendida e depois respondida com o TOTAL mais um
+aviso de que não é per capita — com estado `verified`. É a família de falha
+que a ADR 112 fechou, por outro caminho: ali o cálculo era tentado e
+falhava; aqui nem é tentado, pelo que `_failed_derivations` não dispara e
+nada marca o pedido como por servir. A causa de fundo é a população não
+existir no sistema (ADR 109/110, passo do WDI revertido).
+
+**Ficheiros:** `src/api/chat.py`, `tests/unit/test_chat_endpoint.py`
+(+2 testes).
+
+**Secções da proposta afetadas:** nenhuma — §5.18 já diz que a janela de
+histórico chega ao Contextualizador; faltava chegar no formato certo.
