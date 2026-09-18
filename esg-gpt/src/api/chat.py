@@ -237,7 +237,12 @@ async def chat(
 ) -> ChatResponse:
     _reject_ambiguous_request(body)
 
-    trace_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+    # O middleware (src/api/middleware.py) já calculou este id, ligou-o ao
+    # ContextVar do logging e devolve-o no cabeçalho da resposta. Voltar a
+    # calculá-lo aqui gerava um uuid DIFERENTE quando o cliente não envia
+    # cabeçalho: os logs levavam um id e a base de dados outro, tornando a
+    # auditoria incorrelacionável com os logs (ADR 115).
+    trace_id = getattr(request.state, "request_id", None) or str(uuid.uuid4())
     checkpointer = await get_checkpointer()
     graph = build_graph(checkpointer)
     config = {
@@ -330,7 +335,12 @@ async def chat_stream(
     """
     _reject_ambiguous_request(body)
 
-    trace_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+    # O middleware (src/api/middleware.py) já calculou este id, ligou-o ao
+    # ContextVar do logging e devolve-o no cabeçalho da resposta. Voltar a
+    # calculá-lo aqui gerava um uuid DIFERENTE quando o cliente não envia
+    # cabeçalho: os logs levavam um id e a base de dados outro, tornando a
+    # auditoria incorrelacionável com os logs (ADR 115).
+    trace_id = getattr(request.state, "request_id", None) or str(uuid.uuid4())
     checkpointer = await get_checkpointer()
     graph = build_graph(checkpointer)
     config = {

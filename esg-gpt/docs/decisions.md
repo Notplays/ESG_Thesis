@@ -8260,3 +8260,50 @@ que se escreveu.
 `_record_question_trace`), `tests/unit/test_report.py` (+2 testes).
 
 **Secções da proposta afetadas:** nenhuma.
+
+
+## ADR 115 — Uma só fonte de verdade para o trace_id do pedido (implementado)
+**Data:** 2026-09-18
+**Contexto:** a ADR 114 deixou aberta uma alavanca contra colisões de
+`trace_id`: ignorar o `X-Request-ID` do cliente e gerar sempre um uuid. A
+verificação pedida antes de a implementar deu três resultados, e nenhum
+recomendou a ideia como estava.
+
+**1. A ideia resolveria a colisão, mas criaria uma incoerência nova.** O
+middleware (Fase 1.5) devolve o `X-Request-ID` no cabeçalho da resposta. Se
+o corpo passasse a levar um uuid diferente, quem correlacionasse pelo
+cabeçalho veria um id e a nossa auditoria outro — trocava-se um problema
+raro por uma confusão permanente. Também contrariaria a §5.x da proposta,
+que promete o `X-Request-ID` *propagado ponta-a-ponta*.
+
+**2. O cliente que controlamos não colide.** O Pipe Function gera
+`uuid4()` por pedido. A exposição restante é de clientes terceiros,
+proxies com cabeçalho fixo ou retentativas — e a ADR 114 já as torna
+visíveis em vez de as perder em silêncio.
+
+**3. Encontrou-se um defeito real, que já existia.** O middleware calcula o
+id e liga-o ao ContextVar do logging; o `chat.py` **voltava a calculá-lo**.
+Quando o cliente não envia cabeçalho — o caso comum — cada um gerava o SEU
+uuid: os logs levavam um id e a base de dados outro. A auditoria ficava
+incorrelacionável com os logs precisamente nos pedidos mais frequentes.
+
+**Decisão:** o endpoint passa a usar o id que o middleware já ligou
+(`request.state.request_id`). Uma só fonte de verdade; o id do cliente
+continua a ser honrado quando existe, e o cabeçalho ecoado, os logs e a
+chave da auditoria passam a concordar sempre. Mantém-se um `or uuid4()`
+como rede para contextos sem middleware (testes, ASGI direto).
+
+**Rejeitado:** gerar sempre um uuid e ignorar o cabeçalho — ver pontos 1 e
+2. A colisão que isso resolveria é rara, já é registada, e o custo seria
+permanente.
+
+**Nota de método:** o defeito corrigido aqui não era o que se procurava. Foi
+encontrado por verificar uma ideia antes de a implementar, e é maior do que
+ela: afecta todos os pedidos sem cabeçalho, não os poucos com cabeçalho
+repetido.
+
+**Ficheiros:** `src/api/chat.py` (ambos os endpoints),
+`tests/unit/test_chat_endpoint.py` (+2 testes).
+
+**Secções da proposta afetadas:** nenhuma — §5.x continua satisfeita, e
+melhor: agora o id propagado é de facto o mesmo em todo o lado.

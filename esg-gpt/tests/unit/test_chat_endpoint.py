@@ -262,3 +262,32 @@ def test_a_malformed_history_window_is_refused_at_the_boundary():
         )
 
     assert "history_window" in str(erro.value)
+
+
+def test_the_endpoint_uses_the_id_the_middleware_already_bound():
+    """ADR 115: o middleware calcula o id, liga-o ao logging e devolve-o no
+    cabeçalho. O endpoint recalculava-o — sem cabeçalho do cliente, cada um
+    gerava o SEU uuid, e a auditoria deixava de bater certo com os logs."""
+    result = {"status": "verified", "final_answer": "x", "answer_lineage": []}
+    client, graph, cp_patch, graph_patch = _client(result)
+
+    with cp_patch, graph_patch:
+        resposta = client.post("/v1/chat", json={"thread_id": "t1", "message": "olá?"})
+
+    corpo = resposta.json()
+    # O middleware ecoa o id no cabeçalho; o corpo tem de trazer o mesmo.
+    assert corpo["trace_id"] == resposta.headers["X-Request-ID"]
+
+
+def test_a_client_supplied_request_id_is_still_honoured():
+    result = {"status": "verified", "final_answer": "x", "answer_lineage": []}
+    client, graph, cp_patch, graph_patch = _client(result)
+
+    with cp_patch, graph_patch:
+        resposta = client.post(
+            "/v1/chat",
+            json={"thread_id": "t1", "message": "olá?"},
+            headers={"X-Request-ID": "pedido-do-cliente"},
+        )
+
+    assert resposta.json()["trace_id"] == "pedido-do-cliente"
