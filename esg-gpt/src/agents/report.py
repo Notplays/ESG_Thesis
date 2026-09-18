@@ -454,6 +454,39 @@ def recoverable_uncovered(state: ESGQueryState) -> list[tuple[int, QuestionInten
     return [(i, intent) for i, intent in uncovered_intent_entries(state) if i not in unmatched]
 
 
+def _failed_derivations(state: ESGQueryState) -> list[str]:
+    """Pedidos cujo CÁLCULO nunca produziu valor.
+
+    Medido (ADR 111): sete `run_analysis` falharam seguidas e a resposta
+    saiu como `verified`, citando os dois valores brutos sem nunca calcular
+    a percentagem que fora pedida. A cobertura não apanha isto porque
+    pergunta "chegou um valor para este indicador?" — e num pedido derivado
+    os INPUTS chegaram. O pedido fica satisfeito pelos seus próprios
+    ingredientes.
+
+    Só dispara quando houve tentativa E nenhuma vingou: uma análise
+    bem-sucedida entre várias falhadas significa que o valor existe."""
+    ids = {
+        tool_call["id"]
+        for message in state.get("messages") or []
+        if message.get("role") == "assistant"
+        for tool_call in (message.get("tool_calls") or [])
+        if tool_call.get("function", {}).get("name") == "run_analysis"
+    }
+    if not ids:
+        return []
+    resultados = [
+        resultado
+        for call_id in ids
+        if isinstance(resultado := (state.get("tool_call_results") or {}).get(call_id), dict)
+    ]
+    if not resultados or any(not r.get("error") for r in resultados):
+        return []
+    rewritten = state.get("rewritten")
+    intents = getattr(rewritten, "intents", None) or []
+    return [intent.text for intent in intents] or [state.get("raw_message") or ""]
+
+
 def _uncovered_note(state: ESGQueryState) -> str | None:
     """Three wordings, because the absences are not the same thing.
 
@@ -464,7 +497,9 @@ def _uncovered_note(state: ESGQueryState) -> str | None:
     — they tell the user that rephrasing and trying again will not
     help."""
     unmatched = unmatched_requests(state)
-    missed = [intent.text for i, intent in uncovered_intent_entries(state) if i not in unmatched]
+    missed = [
+        intent.text for i, intent in uncovered_intent_entries(state) if i not in unmatched
+    ] + _failed_derivations(state)
     absent = [intent.text for i, intent in uncovered_intent_entries(state) if i in unmatched]
     # After a retry, "did not reach a value" is the wrong story to tell.
     key = "note_unserved" if state.get("coverage_retry_done") else "note_uncovered"
@@ -677,7 +712,9 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
     claim, whereas a cited value that does not match its source is an
     outright contradiction."""
     verification = state["verification"]
-    if uncovered:
+    if uncovered or _failed_derivations(state):
+        # Um cálculo que nunca produziu valor é um pedido por servir, ainda
+        # que os seus inputs tenham chegado e confiram (ADR 112).
         return "delivered_incomplete"
     if unresolved:
         # A placeholder the model never cited leaves a visible gap in the

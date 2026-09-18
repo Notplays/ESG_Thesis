@@ -1349,3 +1349,65 @@ async def test_the_audit_row_carries_the_two_rates_h1a_compares():
     assert details["verification_enabled"] is True
     assert details["gap_count"] == 1
     assert details["reference_unresolved_count"] == 0
+
+
+def _turno_com_analises(*erros: str | None, pergunta: str = "quanto variou em percentagem?"):
+    """Um turno com N chamadas a run_analysis, cada uma com o erro dado
+    (ou None para sucesso)."""
+    from src.models.contracts import QuestionIntent
+
+    rewritten = MagicMock()
+    rewritten.intents = [
+        QuestionIntent(text=pergunta, in_scope=True, indicator="poluicao do ar", countries=["BRA"])
+    ]
+    return _base_state(
+        rewritten=rewritten,
+        messages=[
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {"id": f"a{i}", "function": {"name": "run_analysis"}}
+                    for i, _ in enumerate(erros)
+                ],
+            }
+        ],
+        tool_call_results={
+            f"a{i}": ({"error": erro} if erro else {"output": 12.1, "code": "x"})
+            for i, erro in enumerate(erros)
+        },
+    )
+
+
+def test_an_answer_whose_calculation_never_ran_is_not_verified():
+    """ADR 112: sete análises falharam seguidas e a resposta saiu como
+    `verified`, citando os valores brutos sem nunca calcular o que foi
+    perguntado. A cobertura não a apanhava: os INPUTS tinham chegado."""
+    state = _turno_com_analises("llm_timeout", "llm_timeout", "llm_timeout")
+
+    assert report._failed_derivations(state) == ["quanto variou em percentagem?"]
+    assert report._status_for(state, [], []) == "delivered_incomplete"
+
+
+def test_one_successful_analysis_among_failures_is_not_a_failed_derivation():
+    """O valor existe — as tentativas falhadas antes dele são custo, não
+    ausência."""
+    state = _turno_com_analises("llm_timeout", "llm_timeout", None)
+
+    assert report._failed_derivations(state) == []
+
+
+def test_a_turn_with_no_calculation_at_all_is_untouched():
+    """Uma pergunta de consulta não tem derivação para falhar."""
+    state = _base_state(messages=[], tool_call_results={})
+
+    assert report._failed_derivations(state) == []
+    assert report._status_for(state, [], []) == "verified"
+
+
+def test_the_user_is_told_which_request_went_uncomputed():
+    state = _turno_com_analises("llm_timeout")
+
+    nota = report._uncovered_note(state)
+
+    assert nota is not None
+    assert "quanto variou em percentagem?" in nota

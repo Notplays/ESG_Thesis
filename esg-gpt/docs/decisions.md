@@ -8122,3 +8122,49 @@ pergunta foi respondida?" — agora com uma segunda causa a alimentá-lo.
 
 **Secções da proposta afetadas:** nenhuma — §7.2 pede decomposição de
 latência por passo, e isto é um dado dessa decomposição.
+
+
+## ADR 112 — Um cálculo que nunca correu é um pedido por servir (implementado)
+**Data:** 2026-09-18
+**Contexto:** medido na ADR 111 — sete `run_analysis` falharam seguidas e a
+resposta saiu como **`verified`**, citando os dois valores brutos (13.33 e
+14.95) sem nunca calcular a percentagem que fora perguntada. Para uma tese
+cujo contributo é a verificação, é o pior tipo de falha: o sistema declara
+sucesso numa resposta que não responde.
+
+**Porque é que a cobertura não apanhava:** `uncovered_intent_entries`
+pergunta *"este pedido nomeou um indicador e nunca recebeu valor?"*. Num
+pedido derivado, os **inputs** chegam — o pedido fica satisfeito pelos seus
+próprios ingredientes. A regra estava certa para o que foi escrita e cega
+para este caso.
+
+**Decisão:** um facto novo e determinístico, `_failed_derivations`: houve
+tentativa de `run_analysis` neste turno e **nenhuma** produziu valor. Só
+dispara quando todas falham — uma análise bem-sucedida entre várias
+falhadas significa que o valor existe, e as anteriores são custo, não
+ausência. Alimenta dois sítios: o `status`, que passa a
+`delivered_incomplete`, e a nota ao utilizador, que nomeia o pedido.
+
+**Três escolhas de desenho, e porquê:**
+
+1. **Não alargar o `uncovered_intent_entries`.** A sua estreiteza é
+   deliberada: pedidos sem indicador são servidos por ferramentas que não
+   obtêm nada, e exigir-lhes um valor reportaria ausências que não são
+   ausências. Misturar os dois factos estragaria a função que funciona.
+2. **Não tocar no `fallback_level`.** Esse eixo mede cobertura de DADOS
+   (ADR 49-bis), e os dados chegaram — o que falhou foi o cálculo. Ter dois
+   eixos só vale a pena se cada um continuar a medir a sua coisa.
+3. **Reutilizar a chave `note_unserved`** em vez de criar uma nova: a
+   redação — *"esta parte do seu pedido não pôde ser respondida"* — encaixa,
+   e evita uma passagem de tradução por 47 locales para dizer o mesmo.
+
+**Limite declarado:** com vários pedidos no mesmo turno, a atribuição é
+grosseira — nomeia-se todos os intents, porque a falha é do turno e não de
+um pedido em particular. Com um pedido, que é o caso comum, é exata.
+
+**Ficheiros:** `src/agents/report.py` (`_failed_derivations`,
+`_uncovered_note`, `_status_for`), `tests/unit/test_report.py` (+4 testes).
+
+**Secções da proposta afetadas:** nenhuma — §5.x já exige que uma resposta
+incompleta seja reportada como tal; o que faltava era reconhecer este caso
+como incompleto.
