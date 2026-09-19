@@ -8677,3 +8677,46 @@ preferiu-se não inventar um campo que não se consegue validar.
 
 **Secções da proposta afetadas:** nenhuma — §5.7 descreve small-to-big e
 isto é o que faltava para o cumprir.
+
+---
+
+## ADR 123 — Vocabulário controlado da ingestão (implementado)
+
+**Contexto.** `src/ingestion/vocab.py` tinha `THEMES = []` e `COUNTRIES = []`
+com um TODO. O `enrich` valida com `if vocab.COUNTRIES and ...`, portanto com
+listas vazias **aceitava qualquer metadado**. Pior do que não validar: parece
+que valida, e um metadado inventado torna a filtragem silenciosamente
+incompleta — o excerto fica indexado, recuperável por semelhança vetorial, e
+invisível a qualquer filtro por metadados.
+
+**Decisão 1 — os temas NÃO são o campo `topics` da API do Banco Mundial.**
+Medido contra os 80 indicadores do catálogo: 19 tópicos distintos, dos quais
+um vazio. Não existe nenhum tópico de Governação — os seis indicadores WGI
+vêm com `topics` vazio, tal como os indicadores de clima físico (Heat Index,
+SPEI, Land Surface Temperature) — e a taxonomia inclui categorias
+operacionais que não são ESG, como "Aid Effectiveness". Descreve a
+organização dos dados WDI, não os pilares E/S/G que o corpus indexa.
+
+Os 18 temas são derivados dos 80 indicadores que existem de facto, agrupados
+por pilar, cada um com dados por trás. Não se reclama correspondência com os
+temas publicados no portal ESG: reclamar uma equivalência não verificada
+seria pior do que assumir uma taxonomia própria e justificada.
+
+**Decisão 2 — `COUNTRIES` é a lista ISO3 completa (221), não um subconjunto
+curado.** Os dois campos validam por razões diferentes. O tema é o eixo de
+curadoria do corpus, e a cobertura é deliberadamente desigual — o Knowledge
+Mode (§5.2) só é mensurável se alguns temas não tiverem cobertura nenhuma —
+logo tem de ser um conjunto fechado e pequeno. O país não: o que esta
+validação previne é um código inventado ou mal escrito. Que países entram no
+corpus é decisão de curadoria, registada no `manifest.yaml`; codificá-la aqui
+significaria editar código-fonte para acrescentar um documento.
+
+A lista vem de `resolution.iso3_codes()`, acessor público novo sobre a cache
+que o `resolve_country` já usa — uma só fonte de verdade para códigos de país
+em todo o sistema.
+
+**Ficheiros:** `src/ingestion/vocab.py`, `src/tools/resolution.py`,
+`tests/unit/test_ingestion_pipeline.py`.
+
+**Secções da proposta afetadas:** nenhuma — §3.2 fixa 20–30 documentos
+curados e não prescreve a taxonomia.

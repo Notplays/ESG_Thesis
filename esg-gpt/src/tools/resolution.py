@@ -262,6 +262,14 @@ def country_names(codes: list[str]) -> dict[str, str]:
     return {code: variants_by_code[code][0] for code in codes if code in variants_by_code}
 
 
+def iso3_codes() -> list[str]:
+    """Every ISO3 code the World Bank publishes, from the same cache as
+    resolve_country. The ingestion vocabulary validates chunk metadata
+    against this — a mistyped code must not reach the index."""
+    _, variants_by_code = _load_countries()
+    return sorted(variants_by_code)
+
+
 def _code_substring_matches(query: str, codes: dict[str, str]) -> list[ScoredMatch]:
     query_upper = query.upper()
     return [

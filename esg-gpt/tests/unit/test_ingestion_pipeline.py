@@ -181,3 +181,27 @@ def test_section_ids_do_not_shift_when_the_window_changes(monkeypatch):
     por_id = {c.chunk_id: c.metadata for c in antes}
     for c in depois:
         assert c.metadata == por_id[c.chunk_id]
+
+
+def test_the_vocabulary_is_no_longer_a_no_op():
+    """Listas vazias faziam o `enrich` aceitar qualquer metadado — validar
+    contra nada é pior do que não validar, porque parece que valida."""
+    assert vocab.THEMES and vocab.COUNTRIES
+    assert len(vocab.THEMES) == len(set(vocab.THEMES)), "tema repetido entre pilares"
+    assert vocab.MULTI not in vocab.THEMES
+
+
+def test_every_theme_belongs_to_exactly_one_pillar():
+    for tema in vocab.THEMES:
+        assert vocab.pillar_of(tema) in {"environment", "social", "governance"}
+    assert vocab.pillar_of("nao_existe") is None
+
+
+def test_an_invented_country_code_is_rejected():
+    chunks, problemas = pipeline.enrich(
+        [pipeline.Chunk(chunk_id="x", text="t")],
+        {"file": "a.pdf", "country": "XXX", "theme": vocab.THEMES[0]},
+    )
+
+    assert chunks == []
+    assert problemas[0]["problemas"] == [{"campo": "country", "valor": "XXX"}]
