@@ -5,7 +5,6 @@ the number that is really in the result, or to nothing at all. It never
 falls back to what the model said the number was.
 """
 
-
 import pytest
 
 from src.agents import value_refs, verifier
@@ -271,3 +270,69 @@ def test_a_derived_value_that_matches_no_analysis_stays_a_gap():
 
     assert value_refs.addresses_analysis(pool, cited) is False
     assert value_refs.resolve_across(pool, cited) == (None, None)
+
+
+# --- as duas causas reais das moradas por resolver (ADR 116) ---------------
+
+_ENTRE_PAISES_2022 = {
+    "indicator_code": "EN.ATM.PM25.MC.M3",
+    "year": "2022",
+    "values": {"BRA": 14.946, "PRT": 9.244},
+}
+
+
+def test_a_cross_country_result_does_not_answer_another_years_address():
+    """Medido: um resultado entre países de 2022 respondia a uma morada de
+    2018. Como o bundle correto dava outro valor, a resolução via duas
+    respostas e desistia — três valores de um turno ficaram por resolver."""
+    assert value_refs.resolve(_ENTRE_PAISES_2022, {"country_code": "BRA", "year": "2018"}) is None
+    assert value_refs.resolve(_ENTRE_PAISES_2022, {"country_code": "BRA", "year": "2022"}) == 14.946
+
+
+def test_the_right_year_is_no_longer_ambiguous_against_a_cross_country_result():
+    pool = {
+        "c_mapa": _ENTRE_PAISES_2022,
+        "c_bundle": {
+            "bundles": [
+                {
+                    "indicator_code": "EN.ATM.PM25.MC.M3",
+                    "country_code": "BRA",
+                    "values": {"2018": 13.331, "2022": 14.946},
+                }
+            ]
+        },
+    }
+
+    assert value_refs.resolve_across(pool, {"country_code": "BRA", "year": "2018"}) == (
+        "c_bundle",
+        13.331,
+    )
+
+
+def test_a_composite_analysis_output_is_addressable():
+    """Medido: uma comparação entre países devolveu
+    {"changes": {"BRA": 1.61, "PRT": -0.44}}, e o matcher só lia escalares —
+    nenhuma das citações derivadas resolvia."""
+    analise = {
+        "code": "x",
+        "output": {"changes": {"BRA": 1.6143825491851995, "PRT": -0.4425738278263296}},
+        "stdout": "",
+        "error": None,
+    }
+    pool = {"a1": analise}
+
+    assert value_refs.resolve_across(pool, {"value": 1.6143825491851995}) == (
+        "a1",
+        1.6143825491851995,
+    )
+    assert value_refs.resolve_across(pool, {"value": -0.4425738278263296}) == (
+        "a1",
+        -0.4425738278263296,
+    )
+
+
+def test_a_number_in_no_analysis_output_still_resolves_to_nothing():
+    """O valor declarado escolhe QUAL número, nunca cria um."""
+    analise = {"code": "x", "output": {"changes": {"BRA": 1.61}}, "stdout": "", "error": None}
+
+    assert value_refs.resolve_across({"a1": analise}, {"value": 999.0}) == (None, None)

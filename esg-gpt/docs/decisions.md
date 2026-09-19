@@ -8307,3 +8307,56 @@ repetido.
 
 **Secções da proposta afetadas:** nenhuma — §5.x continua satisfeita, e
 melhor: agora o id propagado é de facto o mesmo em todo o lado.
+
+
+## ADR 116 — As moradas por resolver tinham três causas, não uma (implementado)
+**Data:** 2026-09-19
+**Contexto:** a medição da ADR 103 registou seis
+`value_refs_ambiguous_address`, e um diagnóstico focado não reproduziu
+nenhuma — ficou como o único problema da lista sem causa identificada. Foi
+resolvido a ler os **checkpoints reais** daquelas corridas (retenção de 7
+dias) em vez de reconstruir o caso: o `question_trace` guarda os
+`thread_id`, e o estado guardado tem as citações e os resultados que as
+produziram.
+
+**Os seis turnos tinham três causas distintas, e só uma era ambiguidade.**
+
+**1. O mapa entre países ignorava o ano da citação.** Um
+`fetch_indicator_across_countries` devolve UM ano com muitos países, e o
+`_from_country_map` respondia pelo país sem olhar ao ano pedido. Num turno
+com um resultado de 2022 e um bundle com 2017–2020, a morada `{BRA, 2018}`
+obtinha resposta dos dois — valores diferentes — e a resolução desistia por
+ambiguidade. Três dos quatro valores desse turno ficaram por resolver
+assim. **É a ambiguidade que se procurava, e o defeito era meu.**
+
+**2. Análises com output composto nunca correspondiam.** Uma comparação
+entre dois países devolve
+`{"changes": {"BRA": 1.61, "PRT": -0.44}, ...}` — um dicionário, não um
+escalar — e o `_matching_analysis` só lia escalares. As citações derivadas
+desses turnos ficavam por resolver. Três turnos.
+
+**3. Turnos em que TODAS as análises falharam.** Não havia nada para
+resolver, e ficar por resolver é o comportamento correto. Desde a ADR 112
+esses turnos deixam de sair como `verified`.
+
+**Decisões:** o resultado entre países só responde quando o seu ano bate
+com o da citação; e os números dentro do output de uma análise passam a ser
+percorridos a fundo, não só o escalar de topo.
+
+**Aceitar um número aninhado não é abençoar uma fabricação.** O output foi
+calculado pelo servidor a partir de dados do servidor, pelo que qualquer
+número lá dentro é um valor real. O valor declarado continua a servir só
+para escolher QUAL, nunca a ser o número escrito — um valor que não está em
+análise nenhuma continua a resolver para nada, com teste.
+
+**Nota de método:** a causa apareceu por ler dados reais depois de um
+diagnóstico ao vivo não a reproduzir. Uma falha intermitente que não se
+reproduz não é necessariamente rara — pode ser uma condição que o teste
+focado não recria, e neste caso era: precisava de um resultado entre países
+E um bundle no mesmo turno.
+
+**Ficheiros:** `src/agents/value_refs.py` (`_from_country_map`,
+`_numeros_em`, `_matching_analysis`), `tests/unit/test_value_refs.py`
+(+4 testes).
+
+**Secções da proposta afetadas:** nenhuma.

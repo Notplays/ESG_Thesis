@@ -61,8 +61,17 @@ def _from_bundles(result: dict, cited: dict) -> float | None:
 
 
 def _from_country_map(result: dict, cited: dict) -> float | None:
-    """fetch_indicator_across_countries: one year, values keyed by country."""
+    """fetch_indicator_across_countries: one year, values keyed by country.
+
+    O ano do RESULTADO tem de bater com o da citação (ADR 116). Sem isto,
+    um resultado entre países de 2022 respondia a uma morada de 2018 — e
+    como o bundle correto dava outro valor para a mesma morada, a resolução
+    via duas respostas diferentes e desistia por ambiguidade. Medido: três
+    dos quatro valores de um turno ficaram por resolver assim."""
     values = result.get("values") or {}
+    ano = cited.get("year")
+    if ano is not None and str(result.get("year")) != str(ano):
+        return None
     country = cited.get("country_code")
     if country is None:
         return _only_non_null(values)
@@ -118,6 +127,29 @@ def resolve(result: dict, cited: dict) -> float | None:
     return None
 
 
+def _numeros_em(saida: Any) -> list[float]:
+    """Todos os números dentro do output de uma análise, percorrido a fundo.
+
+    Uma análise não devolve só escalares: medido, uma comparação entre dois
+    países devolveu `{"changes": {"BRA": 1.61, "PRT": -0.44}, ...}`, e a
+    versão anterior — que só lia escalares — não reconhecia nenhum deles,
+    deixando as citações por resolver (ADR 116).
+
+    Aceitar um número aninhado NÃO é abençoar uma fabricação: o output foi
+    calculado pelo servidor a partir de dados do servidor, pelo que qualquer
+    número lá dentro é um valor real. O valor declarado continua a servir só
+    para escolher QUAL, nunca a ser o número escrito."""
+    if isinstance(saida, bool):
+        return []
+    if isinstance(saida, _NUMERIC):
+        return [float(saida)]
+    if isinstance(saida, dict):
+        return [n for v in saida.values() for n in _numeros_em(v)]
+    if isinstance(saida, list):
+        return [n for v in saida for n in _numeros_em(v)]
+    return []
+
+
 def _matching_analysis(tool_call_results: dict[str, dict], cited: dict) -> tuple[str, float] | None:
     """A ÚNICA análise do turno cujo output é o valor declarado, se houver.
 
@@ -133,11 +165,11 @@ def _matching_analysis(tool_call_results: dict[str, dict], cited: dict) -> tuple
     if declarado is None:
         return None
     encontrados = [
-        (rid, saida)
+        (rid, valor)
         for rid, resultado in tool_call_results.items()
         if _is_analysis(resultado)
-        and (saida := _as_number(resultado.get("output"))) is not None
-        and abs(saida - declarado) <= 1e-6
+        for valor in _numeros_em(resultado.get("output"))
+        if abs(valor - declarado) <= 1e-6
     ]
     if not encontrados:
         return None
