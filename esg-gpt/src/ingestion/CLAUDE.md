@@ -32,8 +32,15 @@ from here; the only shared artifact is the Qdrant collection + its schema.
    interleaving documents defeats the caching this stage relies on for cost.
    Pilot on 1 document and inspect `usage.prompt_tokens_details.cached_tokens`
    before running the full corpus.
-4. **Enrich** — metadata per chunk: `{country, theme, publication_date,
-   source_file, position, parent_id, section_position}`. `parent_id` +
+4. **Enrich** — metadata per chunk: `{countries, themes, pillars,
+   publication_date, title, source_url, source_file, position, parent_id,
+   section_position}`. `countries` and `themes` are LISTS annotated per
+   document, not per chunk (ADR 124) — a report covers several of each, and
+   Qdrant matches a list field on any element, which gives "documents about
+   Brazil" with no second table. `pillars` is derived from `themes`, never
+   declared. `["multi"]` is the explicit escape for a cross-cutting
+   publication, valid for both fields. Every manifest field is required: a
+   missing one rejects the document into the report instead of vanishing. `parent_id` +
    `section_position` locate the leaf inside its section and are what makes
    neighbour expansion safe (ADR 122) — `qdrant.fetch_section_neighbours`
    filters on `source_file` AND `parent_id` internally, so crossing a document

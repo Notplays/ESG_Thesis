@@ -218,42 +218,89 @@ async def contextualize(
     return saida
 
 
+# Campos que o manifest tem de trazer por documento. A ausência é um
+# problema reportado, não um campo que desaparece em silêncio: um excerto
+# sem data não é citável nem filtrável por ano, e descobri-lo ao consultar
+# é tarde demais (ADR 124).
+MANIFEST_REQUIRED = ("file", "title", "source_url", "publication_date")
+
+
+def _como_lista(valor: Any) -> list[str]:
+    """País e tema são plurais. Um escalar é aceite como lista de um, para o
+    caso comum de um documento sobre um só país — mas o payload guarda
+    sempre uma lista, para o filtro ter uma forma só a que responder."""
+    if valor is None:
+        return []
+    if isinstance(valor, str):
+        return [valor]
+    return [str(v) for v in valor]
+
+
 def enrich(chunks: Iterable[Chunk], entrada_manifest: dict) -> tuple[list[Chunk], list[dict]]:
     """Metadados do manifest, validados contra o vocabulário controlado.
 
+    Um documento fala tipicamente de vários países e vários temas, e a
+    anotação é por DOCUMENTO — ninguém etiqueta excerto a excerto. Por isso
+    `countries` e `themes` são listas, copiadas inteiras para cada folha: o
+    Qdrant faz correspondência por qualquer elemento de um campo em lista, o
+    que dá o filtro "documentos que falam do Brasil" sem uma segunda tabela.
+
     País e tema NUNCA são texto livre: um valor fora do vocabulário é
     rejeitado e reportado, porque um metadado inventado torna a filtragem
-    por metadados silenciosamente incompleta."""
+    por metadados silenciosamente incompleta. A rejeição é do documento
+    inteiro — um erro de curadoria afeta todas as folhas daquele PDF, e
+    indexar metade seria pior do que não indexar."""
     from src.ingestion import vocab
 
-    pais = entrada_manifest.get("country")
-    tema = entrada_manifest.get("theme")
-    problemas = []
-    if vocab.COUNTRIES and pais not in vocab.COUNTRIES and pais != "multi":
-        problemas.append({"campo": "country", "valor": pais})
-    if vocab.THEMES and tema not in vocab.THEMES:
-        problemas.append({"campo": "theme", "valor": tema})
+    paises = _como_lista(entrada_manifest.get("countries"))
+    temas = _como_lista(entrada_manifest.get("themes"))
+    problemas: list[dict] = []
+
+    for campo in MANIFEST_REQUIRED:
+        if not entrada_manifest.get(campo):
+            problemas.append({"campo": campo, "valor": None})
+    if not paises:
+        problemas.append({"campo": "countries", "valor": None})
+    if not temas:
+        problemas.append({"campo": "themes", "valor": None})
+
+    # vocab.MULTI é a saída explícita para o documento transversal (um
+    # capítulo do WDR, uma secção do SDG Atlas). Explícita de propósito:
+    # obriga a uma declaração em vez de deixar o campo vazio a significar
+    # duas coisas diferentes.
+    for valor in paises:
+        if vocab.COUNTRIES and valor not in vocab.COUNTRIES and valor != vocab.MULTI:
+            problemas.append({"campo": "countries", "valor": valor})
+    for valor in temas:
+        if vocab.THEMES and valor not in vocab.THEMES and valor != vocab.MULTI:
+            problemas.append({"campo": "themes", "valor": valor})
+
     if problemas:
         return [], [
             {
                 "source_file": entrada_manifest.get("file"),
-                "reason": "metadado fora do vocabulário",
+                "reason": "metadado em falta ou fora do vocabulário",
                 "problemas": problemas,
             }
         ]
 
     comuns = {
-        "country": pais,
-        "theme": tema,
-        "publication_date": entrada_manifest.get("publication_date"),
-        "title": entrada_manifest.get("title"),
-        "source_url": entrada_manifest.get("source_url"),
+        "countries": paises,
+        "themes": temas,
+        # Derivado, não declarado: dá o filtro ao nível do pilar E/S/G sem
+        # pedir a quem preenche o manifest que o repita.
+        "pillars": sorted({p for t in temas if (p := vocab.pillar_of(t))}),
+        # O yaml devolve `2023-05-01` como datetime.date, que não é JSON —
+        # o payload do Qdrant tem de ser serializável.
+        "publication_date": str(entrada_manifest["publication_date"]),
+        "title": entrada_manifest["title"],
+        "source_url": entrada_manifest["source_url"],
     }
     return [
         Chunk(
             chunk_id=c.chunk_id,
             text=c.text,
-            metadata={**c.metadata, **{k: v for k, v in comuns.items() if v is not None}},
+            metadata={**c.metadata, **comuns},
             context=c.context,
         )
         for c in chunks

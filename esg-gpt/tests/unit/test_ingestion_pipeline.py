@@ -18,6 +18,13 @@ _PARAGRAFO = (
     "período considerado neste relatório. "
 ) * 3
 
+_MANIFEST = {
+    "file": "a.pdf",
+    "title": "Relatório",
+    "source_url": "https://exemplo/a.pdf",
+    "publication_date": "2023-05-01",
+}
+
 
 def test_chunk_ids_are_deterministic():
     """É isto que torna a reingestão um upsert e não uma duplicação."""
@@ -97,11 +104,11 @@ def test_metadata_outside_the_vocabulary_is_rejected(monkeypatch):
 
     chunks, problemas = pipeline.enrich(
         [pipeline.Chunk(chunk_id="c1", text="x")],
-        {"file": "a.pdf", "country": "Atlantida", "theme": "Emissions"},
+        {**_MANIFEST, "countries": ["Atlantida"], "themes": ["Emissions"]},
     )
 
     assert chunks == []
-    assert problemas[0]["problemas"][0]["campo"] == "country"
+    assert problemas[0]["problemas"] == [{"campo": "countries", "valor": "Atlantida"}]
 
 
 def test_manifest_metadata_reaches_every_chunk(monkeypatch):
@@ -110,11 +117,11 @@ def test_manifest_metadata_reaches_every_chunk(monkeypatch):
 
     chunks, problemas = pipeline.enrich(
         [pipeline.Chunk(chunk_id="c1", text="x", metadata={"position": 0})],
-        {"file": "a.pdf", "country": "PRT", "theme": "Emissions", "title": "Relatório"},
+        {**_MANIFEST, "countries": ["PRT"], "themes": ["Emissions"]},
     )
 
     assert problemas == []
-    assert chunks[0].metadata["country"] == "PRT"
+    assert chunks[0].metadata["countries"] == ["PRT"]
     assert chunks[0].metadata["title"] == "Relatório"
     assert chunks[0].metadata["position"] == 0
 
@@ -200,8 +207,87 @@ def test_every_theme_belongs_to_exactly_one_pillar():
 def test_an_invented_country_code_is_rejected():
     chunks, problemas = pipeline.enrich(
         [pipeline.Chunk(chunk_id="x", text="t")],
-        {"file": "a.pdf", "country": "XXX", "theme": vocab.THEMES[0]},
+        {**_MANIFEST, "countries": ["XXX"], "themes": [vocab.THEMES[0]]},
     )
 
     assert chunks == []
-    assert problemas[0]["problemas"] == [{"campo": "country", "valor": "XXX"}]
+    assert problemas[0]["problemas"] == [{"campo": "countries", "valor": "XXX"}]
+
+
+def test_a_document_can_speak_of_several_countries_and_themes(monkeypatch):
+    """A anotação é por documento, não por excerto: um CCDR fala de vários
+    temas e o curador não etiqueta parágrafo a parágrafo (ADR 124)."""
+    monkeypatch.setattr(vocab, "COUNTRIES", ["BRA", "ARG"])
+    monkeypatch.setattr(vocab, "THEMES", ["emissions", "energy"])
+
+    chunks, problemas = pipeline.enrich(
+        [pipeline.Chunk(chunk_id="c1", text="x")],
+        {**_MANIFEST, "countries": ["BRA", "ARG"], "themes": ["emissions", "energy"]},
+    )
+
+    assert problemas == []
+    assert chunks[0].metadata["countries"] == ["BRA", "ARG"]
+    assert chunks[0].metadata["themes"] == ["emissions", "energy"]
+
+
+def test_a_single_value_is_accepted_as_a_list_of_one(monkeypatch):
+    monkeypatch.setattr(vocab, "COUNTRIES", ["BRA"])
+    monkeypatch.setattr(vocab, "THEMES", ["emissions"])
+
+    chunks, _ = pipeline.enrich(
+        [pipeline.Chunk(chunk_id="c1", text="x")],
+        {**_MANIFEST, "countries": "BRA", "themes": "emissions"},
+    )
+
+    assert chunks[0].metadata["countries"] == ["BRA"]
+
+
+def test_multi_is_accepted_for_the_theme_as_well_as_the_country():
+    """O documento transversal (capítulo do WDR) não tem um tema só — e antes
+    da ADR 124 essa saída existia para o país mas não para o tema."""
+    chunks, problemas = pipeline.enrich(
+        [pipeline.Chunk(chunk_id="c1", text="x")],
+        {**_MANIFEST, "countries": [vocab.MULTI], "themes": [vocab.MULTI]},
+    )
+
+    assert problemas == []
+    assert chunks[0].metadata["themes"] == [vocab.MULTI]
+
+
+def test_a_missing_required_field_is_reported_not_dropped():
+    """Antes, um documento sem data perdia o campo em silêncio: o filtro
+    `if v is not None` deixava-o cair sem uma palavra no relatório."""
+    chunks, problemas = pipeline.enrich(
+        [pipeline.Chunk(chunk_id="c1", text="x")],
+        {"file": "a.pdf", "countries": ["PRT"], "themes": [vocab.THEMES[0]]},
+    )
+
+    assert chunks == []
+    em_falta = {p["campo"] for p in problemas[0]["problemas"]}
+    assert {"title", "source_url", "publication_date"} <= em_falta
+
+
+def test_the_pillar_is_derived_not_declared(monkeypatch):
+    chunks, _ = pipeline.enrich(
+        [pipeline.Chunk(chunk_id="c1", text="x")],
+        {**_MANIFEST, "countries": ["PRT"], "themes": ["emissions", "education"]},
+    )
+
+    assert chunks[0].metadata["pillars"] == ["environment", "social"]
+
+
+def test_the_publication_date_reaches_the_payload_as_a_string():
+    """O yaml devolve `2023-05-01` como datetime.date, que não é JSON."""
+    import datetime
+
+    chunks, _ = pipeline.enrich(
+        [pipeline.Chunk(chunk_id="c1", text="x")],
+        {
+            **_MANIFEST,
+            "publication_date": datetime.date(2023, 5, 1),
+            "countries": ["PRT"],
+            "themes": [vocab.THEMES[0]],
+        },
+    )
+
+    assert chunks[0].metadata["publication_date"] == "2023-05-01"

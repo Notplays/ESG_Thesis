@@ -8720,3 +8720,57 @@ em todo o sistema.
 
 **Secções da proposta afetadas:** nenhuma — §3.2 fixa 20–30 documentos
 curados e não prescreve a taxonomia.
+
+---
+
+## ADR 124 — País e tema são plurais, e o manifest é obrigatório (implementado)
+
+**Contexto.** O `enrich` tratava `country` e `theme` como escalares. Isso
+assume que cada documento fala de um país e de um tema, o que é falso para o
+corpus escolhido: um CCDR cobre emissões, energia, uso do solo e proteção
+social no mesmo relatório, e um relatório temático cobre dezenas de países.
+Forçar um valor único obrigaria a escolher arbitrariamente — e a etiqueta
+arbitrária é precisamente o que o vocabulário controlado existe para evitar.
+
+Também se assumia que a anotação poderia descer ao excerto. Não pode: quem
+cura o corpus anota o **documento**, não os 80 parágrafos que ele produz.
+
+Dois defeitos concretos foram corrigidos ao mesmo tempo:
+
+1. `vocab.MULTI` (ADR 123) documentava `multi` como saída para documentos
+   transversais, mas o `enrich` só a aceitava no país — `theme: multi` era
+   rejeitado. A inconsistência entrou com a própria ADR 123, por não se ter
+   verificado a nova constante contra o código já existente. Além disso o
+   `"multi"` estava como literal, duplicando a constante.
+2. Um campo em falta desaparecia em silêncio: `if v is not None` deixava cair
+   `publication_date`, `title` ou `source_url` sem uma palavra no relatório.
+   O manifest descrevia-os como obrigatórios; o código tratava-os como
+   opcionais. Um excerto sem data não é citável nem filtrável por ano, e
+   descobri-lo ao consultar é tarde demais.
+
+**Decisão.**
+- `countries` e `themes` são listas, validadas elemento a elemento; um
+  escalar é aceite como lista de um. O payload guarda sempre lista, para o
+  filtro ter uma forma só a que responder. O Qdrant faz correspondência por
+  qualquer elemento de um campo em lista, o que dá "documentos sobre o
+  Brasil" sem uma segunda tabela nem um join que ele não faz.
+- `pillars` é **derivado** de `themes` via `vocab.pillar_of`, nunca
+  declarado: dá o filtro ao nível E/S/G sem pedir a quem preenche o manifest
+  que repita informação que já deu.
+- Todos os campos do manifest são obrigatórios; a ausência rejeita o
+  documento com o campo nomeado no relatório.
+- `publication_date` é serializado para string: o `yaml` devolve `datetime.date`,
+  que não é JSON, e o payload do Qdrant tem de o ser.
+- Índices de payload em `countries`, `themes` e `pillars`.
+
+**Alternativa rejeitada.** Um tema por excerto, inferido por modelo. Rejeitada
+pela mesma razão que a taxonomia é fechada: um classificador erra em silêncio
+e contamina os filtros com etiquetas plausíveis mas erradas, enquanto uma
+declaração humana validada contra lista fechada erra alto, antes de indexar.
+
+**Ficheiros:** `src/ingestion/pipeline.py`, `src/tools/qdrant.py`,
+`src/ingestion/CLAUDE.md`, `data/corpus/manifest.yaml`,
+`tests/unit/test_ingestion_pipeline.py`.
+
+**Secções da proposta afetadas:** nenhuma — §3.2 fixa 20–30 documentos
+curados e não prescreve o formato da anotação.

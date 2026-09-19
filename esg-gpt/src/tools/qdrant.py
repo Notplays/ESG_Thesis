@@ -58,6 +58,9 @@ SPARSE_VECTOR = "sparse"
 _MAX_SECTION_LEAVES = 64
 SOURCE_FIELD = "source_file"
 PARENT_FIELD = "parent_id"
+# Campos em lista: o Qdrant indexa-os como keyword e faz corresponder por
+# QUALQUER elemento, que é a semântica que um documento multi-país exige.
+FILTER_FIELDS = ("countries", "themes", "pillars")
 
 
 def corpus_collection(version: int) -> str:
@@ -90,7 +93,7 @@ async def ensure_corpus_collection(version: int) -> str:
     # Sem índice, filtrar a expansão de vizinhos seria uma varredura da
     # coleção. Com ele, é um lookup — e é o que torna a fronteira de secção
     # barata o suficiente para ser sempre aplicada (ADR 122).
-    for campo in (SOURCE_FIELD, PARENT_FIELD):
+    for campo in (SOURCE_FIELD, PARENT_FIELD, *FILTER_FIELDS):
         await client.create_payload_index(nome, campo, PayloadSchemaType.KEYWORD)
     return nome
 

@@ -1,15 +1,36 @@
-# Corpus manifest. Fase 4.3 (IMPLEMENTATION_PLAN.md), proposta §3.2.
+# Corpus manifest. Fase 4 (proposta §3.2), formato fixado pela ADR 124.
 #
 # 20-30 curated World Bank publications (PDFs) live in this directory
 # (gitignored — see root .gitignore) alongside this manifest, which IS
 # committed and tracks provenance for each document.
 #
-# Schema per entry (to fill in during Fase 4):
-# - file: corpus filename (data/corpus/*.pdf)
-# - title:
-# - source_url:
-# - publication_date:
-# - country: (ISO code, or "multi")
-# - theme: (one of src/ingestion/vocab.py THEMES)
+# The annotation is per DOCUMENT, never per chunk: `countries` and `themes`
+# are lists, copied whole onto every leaf of that PDF. A report typically
+# covers several countries and several themes, and nobody labels paragraph
+# by paragraph.
+#
+# Every field below is REQUIRED. A missing one rejects the whole document
+# into ingestion_report.json — it is never dropped silently.
+#
+# - file:             corpus filename (data/corpus/*.pdf)
+# - title:            as printed on the publication
+# - source_url:       stable link, for citation
+# - publication_date: YYYY-MM-DD
+# - countries:        list of ISO3 codes, or ["multi"] for a cross-cutting
+#                     publication with no country focus
+# - themes:           list from src/ingestion/vocab.py THEMES (18, grouped in
+#                     E/S/G pillars), or ["multi"] for a cross-cutting chapter.
+#                     The `pillars` payload field is DERIVED from these — do
+#                     not write it here.
+#
+# Example (delete when the first real document lands):
+#
+# documents:
+#   - file: ccdr_brazil_2023.pdf
+#     title: Brazil Country Climate and Development Report
+#     source_url: https://openknowledge.worldbank.org/...
+#     publication_date: 2023-05-01
+#     countries: [BRA]
+#     themes: [emissions, energy, land_and_biodiversity]
 
 documents: []
