@@ -33,32 +33,58 @@ def test_chunk_ids_are_deterministic():
     assert pipeline.chunk_id_for("a.pdf", 3) != pipeline.chunk_id_for("b.pdf", 3)
 
 
-def test_leaves_outside_the_window_are_reported_not_dropped():
-    """Um excerto fora da janela vai para o relatório com motivo — nunca
-    desaparece em silêncio (src/ingestion/CLAUDE.md)."""
-    chunks, rejeitados = pipeline.chunk_document("curto demais.", "a.pdf")
+def test_extraction_debris_is_reported_not_indexed():
+    """Uma página que a extração reduziu a números soltos não é conteúdo. O
+    que a distingue de uma frase curta real é a prosa, não o comprimento
+    (ADR 125)."""
+    chunks, rejeitados, _ = pipeline.chunk_document("Tabela 3\n\n12.4\n\n8.1\n\n2022", "a.pdf")
 
     assert chunks == []
     assert len(rejeitados) == 1
-    assert rejeitados[0]["reason"] == "abaixo do mínimo"
+    assert rejeitados[0]["reason"] == "sem prosa suficiente"
     assert rejeitados[0]["source_file"] == "a.pdf"
 
 
 def test_a_real_paragraph_produces_leaves_within_the_window():
-    chunks, _ = pipeline.chunk_document(_PARAGRAFO * 4, "a.pdf")
+    chunks, _, _ = pipeline.chunk_document(_PARAGRAFO * 4, "a.pdf")
 
     assert chunks
     for c in chunks:
-        assert (
-            pipeline.MIN_LEAF_TOKENS <= pipeline.estimate_tokens(c.text) <= pipeline.MAX_LEAF_TOKENS
-        )
+        assert pipeline.estimate_tokens(c.text) <= pipeline.MAX_LEAF_TOKENS
+
+
+def test_a_short_real_sentence_alone_in_its_section_is_kept():
+    """Medido no PDF real: quatro frases completas de 26 a 46 tokens eram a
+    única folha da sua secção. Fundi-las atravessaria a fronteira de secção;
+    descartá-las perdia conteúdo. Ficam curtas e indexadas (ADR 125)."""
+    frase = (
+        "O quadro de planeamento urbano existe, mas o processo continua "
+        "centralizado e não responde aos riscos climáticos das cidades."
+    )
+    chunks, rejeitados, _ = pipeline.chunk_document(frase, "a.pdf")
+
+    assert rejeitados == []
+    assert len(chunks) == 1
+    assert pipeline.estimate_tokens(chunks[0].text) < pipeline.MIN_LEAF_TOKENS
+
+
+def test_a_short_tail_is_merged_into_its_section_neighbour():
+    documento = _PARAGRAFO * 4 + "\n\nNota final breve sobre o tema tratado acima."
+    chunks, rejeitados, fundidos = pipeline.chunk_document(documento, "a.pdf")
+
+    assert rejeitados == []
+    assert all(pipeline.estimate_tokens(c.text) <= pipeline.MAX_LEAF_TOKENS for c in chunks)
+    texto_todo = " ".join(c.text for c in chunks)
+    assert "Nota final breve" in texto_todo, "o fragmento entrou no índice, fundido ou não"
+    for f in fundidos:
+        assert f["para"] in {"anterior", "seguinte"}
 
 
 def test_leaves_end_on_a_sentence_boundary():
     """A folha é a unidade embebida E a unidade citada: uma frase cortada a
     meio degrada o vetor e produz uma citação mutilada. Um divisor por
     tokens falhava isto em 4 de 5 folhas (ADR 121)."""
-    chunks, _ = pipeline.chunk_document(_PARAGRAFO * 40, "a.pdf")
+    chunks, _, _ = pipeline.chunk_document(_PARAGRAFO * 40, "a.pdf")
 
     assert len(chunks) > 1, "o documento tem de ser grande para forçar cortes"
     for c in chunks:
@@ -146,7 +172,7 @@ def test_every_leaf_carries_its_section():
     """Sem isto, a árvore era construída e deitada fora, e a folha chegava ao
     índice sem saber a que secção pertence (ADR 122)."""
     documento = "\n\n".join(_PARAGRAFO * 4 for _ in range(4))
-    chunks, _ = pipeline.chunk_document(documento, "a.pdf")
+    chunks, _, _ = pipeline.chunk_document(documento, "a.pdf")
 
     assert len({c.metadata["parent_id"] for c in chunks}) > 1, "documento com várias secções"
     for c in chunks:
@@ -159,8 +185,8 @@ def test_section_ids_survive_reingestion():
     ele a ir para o payload, reingerir o mesmo corpus dava secções novas."""
     documento = "\n\n".join(_PARAGRAFO * 4 for _ in range(4))
 
-    primeira, _ = pipeline.chunk_document(documento, "a.pdf")
-    segunda, _ = pipeline.chunk_document(documento, "a.pdf")
+    primeira, _, _ = pipeline.chunk_document(documento, "a.pdf")
+    segunda, _, _ = pipeline.chunk_document(documento, "a.pdf")
 
     assert [c.metadata for c in primeira] == [c.metadata for c in segunda]
 
@@ -170,8 +196,8 @@ def test_the_same_section_ordinal_differs_between_documents():
     expansão de vizinhos tem de filtrar por source_file E parent_id."""
     documento = "\n\n".join(_PARAGRAFO * 4 for _ in range(4))
 
-    a, _ = pipeline.chunk_document(documento, "a.pdf")
-    b, _ = pipeline.chunk_document(documento, "b.pdf")
+    a, _, _ = pipeline.chunk_document(documento, "a.pdf")
+    b, _, _ = pipeline.chunk_document(documento, "b.pdf")
 
     assert {c.metadata["parent_id"] for c in a}.isdisjoint({c.metadata["parent_id"] for c in b})
 
@@ -180,10 +206,10 @@ def test_section_ids_do_not_shift_when_the_window_changes(monkeypatch):
     """Mesma garantia que a `posicao`: apertar a janela de aceitação não pode
     renomear as secções das folhas que continuam a passar."""
     documento = "\n\n".join(_PARAGRAFO * 4 for _ in range(4))
-    antes, _ = pipeline.chunk_document(documento, "a.pdf")
+    antes, _, _ = pipeline.chunk_document(documento, "a.pdf")
 
     monkeypatch.setattr(pipeline, "MIN_LEAF_TOKENS", 120)
-    depois, _ = pipeline.chunk_document(documento, "a.pdf")
+    depois, _, _ = pipeline.chunk_document(documento, "a.pdf")
 
     por_id = {c.chunk_id: c.metadata for c in antes}
     for c in depois:

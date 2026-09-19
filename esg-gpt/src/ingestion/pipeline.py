@@ -28,7 +28,8 @@ import hashlib
 import json
 import logging
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -42,23 +43,26 @@ from llama_index.core.schema import NodeRelationship
 
 logger = logging.getLogger(__name__)
 
-# Folhas fora desta janela vão para o relatório de rejeitados — nunca
-# entram no índice em silêncio (src/ingestion/CLAUDE.md, estágio Chunk).
+# Três regras, medidas contra um relatório real do Banco Mundial (ADR 125),
+# e nenhuma delas descarta conteúdo em silêncio:
 #
-# Medido (ADR 120): na prática nenhum dos dois limites é um filtro.
-# O MÁXIMO é inalcançável por construção, porque o nível mais profundo de
-# HIERARCHY_CHUNK_SIZES corta a 384 tokens — um parágrafo longo é PARTIDO,
-# nunca rejeitado (2400 tokens -> 18 folhas, máximo medido 337). Vale como
-# invariante: se disparar, alguém mexeu nos tamanhos sem pensar.
-# O MÍNIMO quase não dispara porque o divisor agrega os pedaços
-# até encher o chunk_size, e fragmentos curtos de fim de secção são
-# absorvidos pelo vizinho em vez de virarem folhas minúsculas. O caso que
-# sobra é o documento degenerado — a página que a extração de PDF reduz a
-# meia dúzia de números soltos. Aí a rejeição é o comportamento certo, mas
-# a causa é a extração de tabelas (load_pdf), não esta janela.
+# - MAX_LEAF_TOKENS: guarda de regressão. Inalcançável enquanto o nível mais
+#   profundo de HIERARCHY_CHUNK_SIZES for menor — um parágrafo longo é
+#   PARTIDO, nunca rejeitado. Se disparar, alguém mexeu nos tamanhos.
+# - MIN_LEAF_TOKENS: gatilho de FUSÃO com um vizinho da mesma secção.
+# - MIN_LEAF_WORDS: único gatilho de REJEIÇÃO.
+#
+# Gatilho de FUSÃO, não de rejeição: abaixo disto a folha é absorvida por um
+# vizinho da mesma secção, se houver um (ADR 125).
 MIN_LEAF_TOKENS = 50
 MAX_LEAF_TOKENS = 512
-_CHARS_PER_TOKEN = 4
+
+# Gatilho de REJEIÇÃO. O comprimento não distingue uma frase real curta de
+# lixo de extração — medido: quatro frases completas de 26 a 46 tokens,
+# sozinhas na sua secção, contra uma página reduzida a "Tabela 3 / 12.4 /
+# 8.1 / 2022". O que as distingue é haver prosa, e prosa conta-se em
+# palavras. Uma frase real curta é indexada; o resíduo de tabela não.
+MIN_LEAF_WORDS = 10
 
 # documento -> secção -> parágrafo. Os tamanhos são em caracteres, e o
 # último nível cai dentro da janela das folhas acima.
@@ -82,8 +86,28 @@ class Chunk:
         return f"{self.context}\n\n{self.text}" if self.context else self.text
 
 
+@lru_cache(maxsize=1)
+def _tokenizer() -> Callable[[str], list]:
+    """O MESMO tokenizador que o divisor usa para decidir onde cortar.
+
+    Contá-los de outra maneira cria uma janela que não corresponde aos
+    cortes: uma heurística de caracteres/4 sobrestima texto de PDF em ~20%
+    (medido num relatório do Banco Mundial — quebras de linha e hifenização),
+    e descartava excertos de conteúdo real por excederem um limite que na
+    verdade não excediam (ADR 125)."""
+    from llama_index.core.utils import get_tokenizer
+
+    return get_tokenizer()
+
+
 def estimate_tokens(texto: str) -> int:
-    return max(1, len(texto) // _CHARS_PER_TOKEN)
+    return max(1, len(_tokenizer()(texto)))
+
+
+def count_words(texto: str) -> int:
+    """Palavras com letras. Números soltos e símbolos não contam — é
+    exatamente o que sobra de uma tabela mal extraída."""
+    return sum(1 for palavra in texto.split() if any(c.isalpha() for c in palavra))
 
 
 def chunk_id_for(source_file: str, posicao: int) -> str:
@@ -113,8 +137,71 @@ def load_pdf(caminho: Path) -> str:
     return "\n\n".join((pagina.extract_text() or "") for pagina in leitor.pages)
 
 
-def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict]]:
-    """Folhas da árvore hierárquica, mais os rejeitados com motivo.
+def _merge_short_leaves(folhas: list[Chunk], source_file: str) -> tuple[list[Chunk], list[dict]]:
+    """Absorve cada folha curta num vizinho da MESMA secção.
+
+    Uma cauda curta de secção é conteúdo real — medido num relatório do Banco
+    Mundial: frases completas sobre planeamento urbano, mercados de carbono,
+    prioridades de um CCDR. Descartá-la era perder informação em silêncio.
+
+    Tenta a folha anterior e depois a seguinte, porque um fragmento curto
+    tanto pode fechar uma secção como abri-la — dos cinco casos medidos,
+    quatro eram o PRIMEIRO excerto da sua secção e só a fusão para a frente
+    os salva. Nunca atravessa a fronteira de secção e nunca ultrapassa o
+    máximo; se nenhum vizinho servir, a folha segue curta e é o chamador que
+    decide (ADR 125)."""
+    saida: list[Chunk] = []
+    fundidos: list[dict] = []
+    for i, folha in enumerate(folhas):
+        tokens = estimate_tokens(folha.text)
+        if tokens >= MIN_LEAF_TOKENS:
+            saida.append(folha)
+            continue
+
+        anterior = saida[-1] if saida else None
+        if (
+            anterior is not None
+            and anterior.metadata["parent_id"] == folha.metadata["parent_id"]
+            and estimate_tokens(anterior.text) + tokens <= MAX_LEAF_TOKENS
+        ):
+            saida[-1] = replace(anterior, text=f"{anterior.text}\n\n{folha.text}")
+            fundidos.append(
+                {
+                    "source_file": source_file,
+                    "position": folha.metadata["position"],
+                    "para": "anterior",
+                }
+            )
+            continue
+
+        seguinte = folhas[i + 1] if i + 1 < len(folhas) else None
+        if (
+            seguinte is not None
+            and seguinte.metadata["parent_id"] == folha.metadata["parent_id"]
+            and estimate_tokens(seguinte.text) + tokens <= MAX_LEAF_TOKENS
+        ):
+            # O id e a posição ficam os da folha CURTA, que vem primeiro no
+            # documento — a ordem de leitura manda, não qual das duas é maior.
+            folhas[i + 1] = replace(folha, text=f"{folha.text}\n\n{seguinte.text}")
+            fundidos.append(
+                {
+                    "source_file": source_file,
+                    "position": folha.metadata["position"],
+                    "para": "seguinte",
+                }
+            )
+            continue
+
+        saida.append(folha)
+    return saida, fundidos
+
+
+def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict], list[dict]]:
+    """Folhas da árvore, os rejeitados com motivo, e os fragmentos fundidos.
+
+    Fundir NÃO é rejeitar: o conteúdo entra no índice, dentro da folha
+    anterior. Vai num relatório à parte para a contagem de perdas continuar
+    a ser uma contagem de perdas (ADR 125).
 
     A `posicao` é atribuída ANTES do filtro da janela, de propósito: assim
     os ids das folhas aceites não deslizam se MIN_LEAF_TOKENS mudar, e a
@@ -148,6 +235,7 @@ def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict
 
     aceites: list[Chunk] = []
     rejeitados: list[dict] = []
+    fundidos: list[dict] = []
     for posicao, no in enumerate(folhas):
         # Antes do filtro, pelo mesmo motivo que a `posicao`: mudar a janela
         # de aceitação não pode deslocar os ids das folhas que ficam.
@@ -162,19 +250,29 @@ def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict
         dentro_da_seccao[parent_id] = section_position + 1
 
         conteudo = no.get_content().strip()
-        tokens = estimate_tokens(conteudo)
         if not conteudo:
             continue
-        if tokens < MIN_LEAF_TOKENS or tokens > MAX_LEAF_TOKENS:
+        tokens = estimate_tokens(conteudo)
+
+        if tokens > MAX_LEAF_TOKENS:
+            # Inalcançável enquanto o nível mais profundo de
+            # HIERARCHY_CHUNK_SIZES for menor — é um guarda contra alguém
+            # mexer nos tamanhos, não um filtro (ADR 125).
             rejeitados.append(
                 {
                     "source_file": source_file,
                     "position": posicao,
                     "tokens": tokens,
-                    "reason": "abaixo do mínimo" if tokens < MIN_LEAF_TOKENS else "acima do máximo",
+                    "reason": "acima do máximo",
                 }
             )
             continue
+
+        # Uma cauda curta de secção é conteúdo real — medido num relatório do
+        # Banco Mundial: frases completas sobre planeamento urbano, mercados
+        # de carbono, prioridades de um CCDR. Funde-se com a folha anterior
+        # da MESMA secção em vez de se descartar; só fica sozinha se a fusão
+        # estourasse o máximo, e nesse caso indexa-se curta. Nada se perde.
         aceites.append(
             Chunk(
                 chunk_id=chunk_id_for(source_file, posicao),
@@ -187,7 +285,24 @@ def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict
                 },
             )
         )
-    return aceites, rejeitados
+
+    aceites, fundidos = _merge_short_leaves(aceites, source_file)
+    sobreviventes = []
+    for chunk in aceites:
+        if count_words(chunk.text) >= MIN_LEAF_WORDS:
+            sobreviventes.append(chunk)
+            continue
+        rejeitados.append(
+            {
+                "source_file": source_file,
+                "position": chunk.metadata["position"],
+                "tokens": estimate_tokens(chunk.text),
+                "words": count_words(chunk.text),
+                "reason": "sem prosa suficiente",
+            }
+        )
+    aceites = sobreviventes
+    return aceites, rejeitados, fundidos
 
 
 async def contextualize(
@@ -360,6 +475,7 @@ def build_report(
     documentos: int,
     chunks: list[Chunk],
     rejeitados: list[dict],
+    fundidos: list[dict] | None = None,
     modelo_denso: str,
     modelo_esparso: str,
     colecao: str,
@@ -370,6 +486,10 @@ def build_report(
         "chunks": len(chunks),
         "rejected": rejeitados,
         "rejected_count": len(rejeitados),
+        # Separado dos rejeitados de propósito: um fragmento fundido está no
+        # índice, um rejeitado não. Somá-los faria a contagem de perdas
+        # mentir para cima.
+        "merged_count": len(fundidos or []),
         "dense_model": modelo_denso,
         "sparse_model": modelo_esparso,
         "collection": colecao,

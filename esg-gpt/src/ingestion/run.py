@@ -56,12 +56,14 @@ async def ingest(corpus_dir: Path, version: int, *, contextualizar: bool) -> dic
     descrever = await _descritor() if contextualizar else None
     todos: list[pipeline.Chunk] = []
     rejeitados: list[dict] = []
+    fundidos: list[dict] = []
 
     for entrada in entradas:
         caminho = corpus_dir / entrada["file"]
         texto = pipeline.load_pdf(caminho)
-        chunks, rejeitados_doc = pipeline.chunk_document(texto, entrada["file"])
+        chunks, rejeitados_doc, fundidos_doc = pipeline.chunk_document(texto, entrada["file"])
         rejeitados.extend(rejeitados_doc)
+        fundidos.extend(fundidos_doc)
 
         if descrever is not None:
             # Agrupado por documento, de propósito — ver docstring do módulo.
@@ -80,6 +82,7 @@ async def ingest(corpus_dir: Path, version: int, *, contextualizar: bool) -> dic
         documentos=len(entradas),
         chunks=todos,
         rejeitados=rejeitados,
+        fundidos=fundidos,
         modelo_denso="text-embedding-3-small",
         modelo_esparso=pipeline.SPARSE_MODEL,
         colecao=colecao,

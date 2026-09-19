@@ -8774,3 +8774,78 @@ declaração humana validada contra lista fechada erra alto, antes de indexar.
 
 **Secções da proposta afetadas:** nenhuma — §3.2 fixa 20–30 documentos
 curados e não prescreve o formato da anotação.
+
+---
+
+## ADR 125 — O que é uma folha boa, medido contra um PDF real (implementado)
+
+**Contexto.** As ADRs 120–124 desenharam a janela das folhas contra texto
+sintético. O primeiro relatório real do Banco Mundial (*The Development,
+Climate, and Nature Crisis*, 158k caracteres, 39.5k tokens) falsificou três
+afirmações minhas de uma vez.
+
+**Falsificação 1 — a contagem de tokens estava errada em 20%.**
+`estimate_tokens` era `len(texto) // 4`. Em texto de PDF, cheio de quebras de
+linha e hifenização, isso **sobrestima**: razão média medida de 1.20 contra o
+tokenizador real. Consequência concreta: **seis excertos de conteúdo real
+foram descartados** por excederem 512 tokens quando nenhum deles excedia —
+o divisor corta a 384 tokens reais, logo é impossível excederem. Eu tinha
+declarado o limite superior "inalcançável por construção" (ADR 121) com base
+numa medição sintética, onde a razão caracteres/token é uniforme.
+
+Corrigido: `estimate_tokens` usa o **mesmo tokenizador que o divisor usa para
+decidir onde cortar**. Contá-los de outra maneira cria uma janela que não
+corresponde aos cortes — o defeito não era o valor 4, era haver duas
+contagens diferentes para a mesma grandeza.
+
+**Falsificação 2 — o limite inferior descartava conteúdo real.**
+Cinco folhas abaixo dos 50 tokens, e nenhuma era ruído: frases completas
+sobre planeamento urbano na Costa do Marfim, mercados de carbono, as
+prioridades do CCDR do Quénia. Descartá-las era perder informação em
+silêncio, que é exatamente o que este pipeline existe para não fazer.
+
+Corrigido: o mínimo passa a ser gatilho de **fusão**, não de rejeição. A
+folha curta é absorvida por um vizinho da MESMA secção — tenta-se o anterior
+e depois o seguinte, porque um fragmento curto tanto fecha uma secção como a
+abre. Nunca atravessa a fronteira de secção (ADR 122) e nunca ultrapassa o
+máximo.
+
+**Falsificação 3 — a fusão não chega, e o comprimento não é o critério.**
+Medido depois de implementar a fusão bidirecional: quatro das cinco folhas
+curtas eram a **única** folha da sua secção. Não há vizinho com quem fundir,
+e fundir com outra secção violaria a invariante. Ao mesmo tempo, uma página
+que a extração reduz a `Tabela 3 / 12.4 / 8.1 / 2022` também é curta — e essa
+não deve entrar.
+
+O comprimento não distingue os dois casos. **A prosa distingue.** Foi
+introduzido `MIN_LEAF_WORDS = 10`, contando só palavras com letras, como
+único gatilho de rejeição. Uma frase real curta é indexada curta; o resíduo
+de tabela é rejeitado e reportado. O `MIN_LEAF_TOKENS` deixa de rejeitar
+seja o que for.
+
+**Resultado medido no mesmo PDF**, antes e depois:
+
+| | folhas | rejeitadas | tokens perdidos |
+|---|---|---|---|
+| antes | 104 | 8 | ~1000 de conteúdo real |
+| depois | 111 | 0 | 0 |
+
+A página degenerada continua a ser rejeitada, com o motivo "sem prosa
+suficiente".
+
+**Também verificado neste PDF:** a camada de texto está intacta (5.3s de
+extração, sem OCR); 111 folhas em 43 secções; 1 folha em 111 não acaba em
+fronteira de frase (é um título de figura, não prosa cortada).
+
+**Ainda não verificado:** a extração de tabelas continua a não separar
+tabelas da prosa. Este documento tem poucas; um CCDR de país tem muitas.
+
+**Lição de método.** Medições sintéticas validam a composição, não os
+valores. Cada um dos três defeitos exigiu dados reais para aparecer, e dois
+deles foram introduzidos por mim a corrigir o anterior — a fusão só revelou o
+problema da prosa depois de a fusão existir.
+
+**Ficheiros:** `src/ingestion/pipeline.py`, `src/ingestion/run.py`,
+`src/ingestion/CLAUDE.md`, `tests/unit/test_ingestion_pipeline.py`.
+
+**Secções da proposta afetadas:** nenhuma.

@@ -14,14 +14,20 @@ from here; the only shared artifact is the Qdrant collection + its schema.
    reports, each with a different natural structure, so a single-level
    chunk size does not adapt well across all of them. `SentenceWindowNodeParser`
    was considered and rejected as the primary mechanism for the same reason
-   (see ADR 52 for the full comparison). Target 50–512 tokens per LEAF node.
-   Chunks outside that range go to a rejects report (`ingestion_report.json`),
-   not silently into the index. Measured (ADR 120): neither bound acts as a
-   filter in practice — the deepest hierarchy level caps leaves at 384 tokens,
-   so a long paragraph is SPLIT rather than rejected, and the splitter merges
-   short fragments into their neighbour. The upper bound is a regression guard
-   on the hierarchy sizes; the lower one only fires on degenerate pages, which
-   is a table-extraction problem, not a chunking one. Leaves must end on a sentence boundary (ADR 121): the leaf is both the embedded unit and the cited unit, so each hierarchy level uses `SentenceSplitter`. This needs `link-mode = "copy"` in `[tool.uv]` — uv's default hardlink install trips NLTK 3.10.3's CWE-59 guard on its own bundled corpora.
+   (see ADR 52 for the full comparison). Leaf sizing has three rules, all
+   measured against a real World Bank report (ADR 125), and none of them
+   loses content silently: `MAX_LEAF_TOKENS` is a regression guard (the
+   deepest hierarchy level caps leaves below it, so a long paragraph is
+   SPLIT, never rejected); `MIN_LEAF_TOKENS` triggers a MERGE with a
+   neighbour in the same section, backwards or forwards, never across the
+   section boundary and never past the maximum; `MIN_LEAF_WORDS` is the only
+   rejection rule, because length cannot tell a short real sentence from
+   table debris — prose can. A short sentence alone in its section is
+   indexed short. Token counts use the splitter's own tokenizer: a chars/4
+   heuristic overestimates PDF text by ~20% and discarded real content.
+   Rejects go to `ingestion_report.json` with a reason, merges are counted
+   separately so the loss count stays a loss count.
+
 3. **Contextualize** — ADR 52: before embedding, each chunk gets a short
    LLM-generated situating context (contextual retrieval) prepended to its
    text — one call per chunk, `gpt-5-mini` via Azure AI Foundry, whole
@@ -60,7 +66,7 @@ from here; the only shared artifact is the Qdrant collection + its schema.
   (deterministic chunk IDs = hash of source + position).
 - **Embedding model (v10.1 FINAL):** `text-embedding-3-small` (1536 dims)
   via Azure AI Foundry, from Phase 1 in ALL phases (same model dev→eval =
-  no re-indexing). Multilingual (H4 requirement) covered.
+  no re-indexing). Multilingual by construction (H4 was dropped from the proposal; this is no longer a stated requirement).
 - **Symmetric model — NO prefixes, NO task_type:** OpenAI-family embeddings
   are symmetric. A dedicated test confirms the ABSENCE of query/passage
   prefixes (the E5 prefix rule from earlier versions is obsolete — do not
