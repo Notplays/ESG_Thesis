@@ -38,6 +38,18 @@ logger = logging.getLogger(__name__)
 
 # Folhas fora desta janela vão para o relatório de rejeitados — nunca
 # entram no índice em silêncio (src/ingestion/CLAUDE.md, estágio Chunk).
+#
+# Medido (ADR 120): na prática nenhum dos dois limites é um filtro.
+# O MÁXIMO é inalcançável por construção, porque o nível mais profundo de
+# HIERARCHY_CHUNK_SIZES corta a 384 tokens — um parágrafo longo é PARTIDO,
+# nunca rejeitado (2400 tokens -> 18 folhas, máximo medido 337). Vale como
+# invariante: se disparar, alguém mexeu nos tamanhos sem pensar.
+# O MÍNIMO quase não dispara porque o TokenTextSplitter agrega os pedaços
+# até encher o chunk_size, e fragmentos curtos de fim de secção são
+# absorvidos pelo vizinho em vez de virarem folhas minúsculas. O caso que
+# sobra é o documento degenerado — a página que a extração de PDF reduz a
+# meia dúzia de números soltos. Aí a rejeição é o comportamento certo, mas
+# a causa é a extração de tabelas (load_pdf), não esta janela.
 MIN_LEAF_TOKENS = 50
 MAX_LEAF_TOKENS = 512
 _CHARS_PER_TOKEN = 4
@@ -86,7 +98,11 @@ def load_pdf(caminho: Path) -> str:
 
 
 def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict]]:
-    """Folhas da árvore hierárquica, mais os rejeitados com motivo."""
+    """Folhas da árvore hierárquica, mais os rejeitados com motivo.
+
+    A `posicao` é atribuída ANTES do filtro da janela, de propósito: assim
+    os ids das folhas aceites não deslizam se MIN_LEAF_TOKENS mudar, e a
+    reingestão continua a ser um upsert idempotente."""
     # TokenTextSplitter em cada nível, e não o divisor por omissão: esse
     # usa o tokenizador de frases do NLTK, cuja camada de segurança recusa
     # abrir os seus dados quando o ficheiro tem hardlink — acontece numa

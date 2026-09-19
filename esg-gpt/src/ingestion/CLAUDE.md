@@ -16,7 +16,12 @@ from here; the only shared artifact is the Qdrant collection + its schema.
    was considered and rejected as the primary mechanism for the same reason
    (see ADR 52 for the full comparison). Target 50–512 tokens per LEAF node.
    Chunks outside that range go to a rejects report (`ingestion_report.json`),
-   not silently into the index.
+   not silently into the index. Measured (ADR 120): neither bound acts as a
+   filter in practice — the deepest hierarchy level caps leaves at 384 tokens,
+   so a long paragraph is SPLIT rather than rejected, and the splitter merges
+   short fragments into their neighbour. The upper bound is a regression guard
+   on the hierarchy sizes; the lower one only fires on degenerate pages, which
+   is a table-extraction problem, not a chunking one.
 3. **Contextualize** — ADR 52: before embedding, each chunk gets a short
    LLM-generated situating context (contextual retrieval) prepended to its
    text — one call per chunk, `gpt-5-mini` via Azure AI Foundry, whole
