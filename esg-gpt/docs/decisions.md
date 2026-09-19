@@ -8446,3 +8446,55 @@ registado para quem escrever outras.
 **Secções da proposta afetadas:** nenhuma — §6.6 descreve a verificação
 numérica, que continua a correr; o que desapareceu foram os estados
 intermédios que a arquitetura por morada tornou impossíveis.
+
+
+## ADR 119 — H1 decomposta por mecanismo: H1a a H1d (implementado)
+**Data:** 2026-09-19
+**Contexto:** a ADR 107 já tinha reformulado a H1 em duas partes
+(arquitetura contra single-call; confiar no valor contra confiar na
+localização). O utilizador propôs decompor mais, por componente, para a
+hipótese explicar e não só comparar.
+
+**Avaliação da proposta, antes de a escrever:**
+- Duas das sub-hipóteses **já existiam** como degraus da escada da §7.4 —
+  faltava-lhes nome, não invenção. O (1)→(2) é o efeito dos dados; o
+  (2)→(3) é o efeito da verificação.
+- A versão inicial da H1a — "testar os valores da API" — quase não se
+  distinguia da H1, porque ter dados reais é precisamente o que separa o
+  LLM isolado do sistema. Afinada para o degrau (1)→(2), que isola os dados
+  **sem** a verificação.
+- A **H1b é a única genuinamente nova**, e a mais interessante: saber LER um
+  valor e saber OPERÁ-LO são capacidades diferentes, e não há indício
+  nenhum sobre a segunda. As medições desta sessão mostram que, com a
+  verificação desligada, o modelo não inventou um único valor lido (39/39);
+  calcular não foi medido.
+- A **H1d ficou sem segundo braço.** Compara pesos do modelo com uma
+  ferramenta externa, e o recurso ao WDI foi descartado por decisão do
+  autor. Depende inteiramente do acesso externo desenhado na ADR 109,
+  posterior à Fase 4.
+
+**Decisão:** H1 (a arquitetura compensa?) com H1a (é dos dados?), H1b (e
+dos cálculos?), H1c (e da verificação?) e H1d (e quando o dado não existe?
+— **condicional**, só reportada se o mecanismo for construído).
+
+**Porque é que a decomposição vale o custo:** um resultado positivo em H1
+diz que o sistema é melhor, não **porquê**. Com os degraus, cada diferença
+atribui um efeito a um componente — e se o degrau da verificação for
+pequeno, isso é um resultado honesto e publicável, não um fracasso.
+
+**Indício já em mão, e que torna a H1c a mais arriscada:** com a
+verificação desligada, o valor escrito pelo modelo coincidiu com o real em
+**39 de 39** casos resolvíveis. Se se confirmar, a conclusão é que a
+verificação torna o erro *impossível* sem que estivesse a acontecer —
+diferente de "evita erros frequentes", e tem de ser reportada assim.
+
+**Custo declarado:** quatro sub-hipóteses somam-se à H2 e à H3, cada uma
+com corridas emparelhadas e estatística própria. É um compromisso de
+calendário da Fase 7, assumido com os olhos abertos.
+
+**Ficheiros:** `docs/thesis/proposta_v10_1.md` (§2, §7.3, §7.4).
+
+**Secções da proposta afetadas: sim** — §2 (H1 e quatro sub-hipóteses
+substituem H1/H1a), §7.3 (McNemar passa a nomear os degraus) e §7.4 (os
+degraus da escada passam a ter nome). Emenda com atribuição, como a H2 em
+ADR 82 e a H1 em ADR 107.
