@@ -8498,3 +8498,73 @@ calendário da Fase 7, assumido com os olhos abertos.
 substituem H1/H1a), §7.3 (McNemar passa a nomear os degraus) e §7.4 (os
 degraus da escada passam a ter nome). Emenda com atribuição, como a H2 em
 ADR 82 e a H1 em ADR 107.
+
+
+## ADR 120 — Pipeline de ingestão: decisões tomadas ao implementar (implementado)
+**Data:** 2026-09-19
+**Contexto:** a ADR 52 fixou o desenho do *chunking* e da contextualização
+antes de existir código. Implementá-lo obrigou a decidir cinco coisas que o
+desenho não cobria.
+
+**1. Os estágios são funções compostas, e a contextualização é injetada.**
+`contextualize(chunks, documento, descrever)` recebe a função que fala com
+o modelo. É o único estágio que custa dinheiro, e injetá-lo dá três coisas:
+testes que o exercitam sem gastar modelo, um `--skip-context` para correr o
+pipeline de graça, e o piloto de custo da ADR 52 — medir
+`cached_tokens` — sem tocar no pipeline.
+
+**2. Um excerto sem contexto é indexado na mesma.** Se a chamada falhar, o
+excerto entra com contexto vazio em vez de se perder: pior indexado é
+melhor do que ausente, e a alternativa seria uma ingestão que falha inteira
+por causa de um parágrafo.
+
+**3. Metadados fora do vocabulário rejeitam o documento.** País e tema vêm
+de `vocab.py`, nunca de texto livre. Um valor inventado não é um erro
+cosmético: tornaria a filtragem por metadados silenciosamente incompleta,
+e uma busca filtrada por país deixaria de encontrar o que existe. O
+vocabulário está por preencher — enquanto estiver vazio a validação não
+dispara, e isso fica declarado aqui para não passar por descuido.
+
+**4. Modelo esparso: `Qdrant/bm25` via fastembed, local.** O esparso não é
+um acessório — é o que permite a fusão híbrida com RRF do lado do servidor,
+que É a condição C2 da ablação de H3. Sem ele essa condição não seria
+configurável: seria outro caminho de código, e a comparação deixaria de
+isolar uma variável.
+
+**5. Alias `esg_corpus` com troca blue/green.** O serviço lê pelo alias,
+nunca pela coleção versionada. Uma ingestão falhada deixa o alias onde
+estava, o que torna a reingestão reversível em vez de destrutiva.
+
+**6. Divisor por tokens em cada nível, não o divisor por omissão.**
+Descoberto ao correr: o divisor que o `HierarchicalNodeParser` usa por
+omissão assenta no tokenizador de frases do NLTK, cuja camada de segurança
+recusa abrir os seus próprios dados quando o ficheiro tem mais do que uma
+ligação física — o que acontece numa instalação normal do venv. Não era um
+problema do teste: **o pipeline não corria de todo**. Cada nível passa a
+usar um `TokenTextSplitter`, que não depende do NLTK.
+
+A hierarquia — documento → secção → parágrafo — é o que a ADR 52 exige, e
+mantém-se intacta; o tokenizador de frases é detalhe de implementação. A
+troca custa alguma sensibilidade a fronteiras de frase dentro de cada
+folha, e fica registada para ser revista quando houver corpus real onde a
+qualidade dos cortes possa ser observada em vez de suposta.
+
+**Por verificar, declaradamente:** não há PDFs no corpus, pelo que o
+carregamento e a extração de tabelas não foram exercitados. Os testes
+cobrem a composição — ids determinísticos, a janela das folhas, a ordem do
+contexto, a validação de metadados e o relatório. **Não gerei um PDF
+sintético para fingir cobertura**: não representaria a hierarquia de
+secções do corpus real, que é precisamente o que a árvore hierárquica
+existe para aproveitar.
+
+**Também por fazer:** o piloto de custo de um documento (ADR 52), que exige
+corpus; e o `vocab.py`, que exige saber que documentos entram.
+
+**Ficheiros:** `src/ingestion/pipeline.py` (novo),
+`src/ingestion/run.py`, `src/tools/qdrant.py` (coleção do corpus, alias,
+upsert de excertos), `src/models/contracts.py` (`ChunkContext`),
+`src/agents/prompts/ingestion_context_v1.0.0.md` (novo),
+`scripts/seed_prompts.py`, `tests/unit/test_ingestion_pipeline.py` (novo).
+
+**Secções da proposta afetadas:** nenhuma — §5.7 descreve este estágio e o
+que foi implementado segue-o.

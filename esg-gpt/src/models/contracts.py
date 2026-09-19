@@ -272,6 +272,16 @@ class GeneratedAnalysisCode(BaseModel):
     )
 
 
+class ChunkContext(BaseModel):
+    """Frase situacional de um excerto (ingestão, ADR 52).
+
+    Vai prefixada ao excerto ANTES de ser embebido, pelo que uma invenção
+    aqui não é um erro de texto — é uma razão falsa para o excerto ser
+    recuperado mais tarde. Vazia é resposta válida."""
+
+    context: str = ""
+
+
 class RetrievedChunk(BaseModel):
     """Pre-rerank RAG chunk (Fase 4.2). `score` is the retrieval score —
     dense cosine, or the fused RRF score in hybrid mode; the top-1 of these

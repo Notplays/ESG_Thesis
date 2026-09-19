@@ -17,7 +17,13 @@ import os
 import uuid
 
 from qdrant_client import AsyncQdrantClient
-from qdrant_client.models import Distance, PointStruct, VectorParams
+from qdrant_client.models import (
+    Distance,
+    PointStruct,
+    SparseVector,
+    SparseVectorParams,
+    VectorParams,
+)
 
 from src.tools.embeddings import EMBEDDING_DIM
 
@@ -36,6 +42,88 @@ def get_client() -> AsyncQdrantClient:
 
 def _point_id(indicator_code: str) -> str:
     return str(uuid.uuid5(_POINT_ID_NAMESPACE, indicator_code))
+
+
+CORPUS_COLLECTION_PREFIX = "esg_corpus_v"
+CORPUS_ALIAS = "esg_corpus"
+DENSE_VECTOR = "dense"
+SPARSE_VECTOR = "sparse"
+
+
+def corpus_collection(version: int) -> str:
+    return f"{CORPUS_COLLECTION_PREFIX}{version}"
+
+
+def chunk_point_id(chunk_id: str) -> str:
+    """UUID5 do id determinístico do excerto — mesma razão dos indicadores:
+    reingerir o mesmo corpus é um upsert idempotente, não uma duplicação."""
+    return str(uuid.uuid5(_POINT_ID_NAMESPACE, chunk_id))
+
+
+async def ensure_corpus_collection(version: int) -> str:
+    """Cria a coleção versionada com os DOIS vetores por ponto.
+
+    O esparso não é um extra: é o que permite a fusão híbrida com RRF do
+    lado do servidor, que é a condição C2 da ablação de H3. Sem ele, essa
+    condição não é configurável — teria de ser outro caminho de código.
+    """
+    client = get_client()
+    nome = corpus_collection(version)
+    if not await client.collection_exists(nome):
+        await client.create_collection(
+            nome,
+            vectors_config={
+                DENSE_VECTOR: VectorParams(size=EMBEDDING_DIM, distance=Distance.COSINE)
+            },
+            sparse_vectors_config={SPARSE_VECTOR: SparseVectorParams()},
+        )
+    return nome
+
+
+async def upsert_chunks(collection: str, pontos: list[dict]) -> None:
+    """pontos: [{chunk_id, dense, sparse: {indices, values}, payload}, ...]."""
+    client = get_client()
+    await client.upsert(
+        collection,
+        points=[
+            PointStruct(
+                id=chunk_point_id(p["chunk_id"]),
+                vector={
+                    DENSE_VECTOR: p["dense"],
+                    SPARSE_VECTOR: SparseVector(
+                        indices=p["sparse"]["indices"], values=p["sparse"]["values"]
+                    ),
+                },
+                payload=p["payload"],
+            )
+            for p in pontos
+        ],
+    )
+
+
+async def publish_corpus_alias(version: int) -> None:
+    """Aponta o alias para a versão nova — a troca blue/green.
+
+    É isto que torna a reingestão reversível: o serviço lê sempre pelo
+    alias, e uma ingestão falhada deixa o alias onde estava."""
+    client = get_client()
+    await client.update_collection_aliases(
+        change_aliases_operations=[
+            {"delete_alias": {"alias_name": CORPUS_ALIAS}},
+        ]
+        if CORPUS_ALIAS in {a.alias_name for a in (await client.get_aliases()).aliases}
+        else []
+    )
+    await client.update_collection_aliases(
+        change_aliases_operations=[
+            {
+                "create_alias": {
+                    "collection_name": corpus_collection(version),
+                    "alias_name": CORPUS_ALIAS,
+                }
+            }
+        ]
+    )
 
 
 async def ensure_indicator_collection() -> None:

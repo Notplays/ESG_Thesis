@@ -1,0 +1,275 @@
+"""Estágios do pipeline de ingestão, como funções compostas.
+
+Contrato em src/ingestion/CLAUDE.md. Nada em src/agents/ importa daqui: o
+único artefacto partilhado é a coleção Qdrant. O `run.py` é só a linha de
+comandos que encadeia estes estágios.
+
+As três decisões que não são óbvias, e porquê:
+
+1. **Árvore, não corte fixo** (ADR 52). Indexa-se pelas folhas — pequenas e
+   precisas — mas a árvore guarda o pai, para a recuperação poder devolver
+   contexto em vez de um parágrafo solto. Um corte de tamanho fixo serve
+   mal um livro e um artigo de duas páginas ao mesmo tempo, e o corpus é
+   deliberadamente heterogéneo.
+2. **Uma frase de contexto por excerto, gerada por LLM** (ADR 52). Um
+   parágrafo isolado não diz de que relatório veio; com fontes que se
+   sobrepõem no tema, é isso que separa o excerto certo do parecido. É o
+   único estágio que custa dinheiro, e por isso é injetável e desligável.
+3. **Dois vetores por excerto.** O esparso não é um extra: é o que permite
+   a fusão híbrida com RRF, que É a condição C2 da ablação de H3.
+"""
+
+import hashlib
+import json
+import logging
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from llama_index.core import Document
+from llama_index.core.node_parser import (
+    HierarchicalNodeParser,
+    TokenTextSplitter,
+    get_leaf_nodes,
+)
+
+logger = logging.getLogger(__name__)
+
+# Folhas fora desta janela vão para o relatório de rejeitados — nunca
+# entram no índice em silêncio (src/ingestion/CLAUDE.md, estágio Chunk).
+MIN_LEAF_TOKENS = 50
+MAX_LEAF_TOKENS = 512
+_CHARS_PER_TOKEN = 4
+
+# documento -> secção -> parágrafo. Os tamanhos são em caracteres, e o
+# último nível cai dentro da janela das folhas acima.
+HIERARCHY_CHUNK_SIZES = [2048, 1024, 384]
+
+
+@dataclass(frozen=True)
+class Chunk:
+    chunk_id: str
+    text: str
+    metadata: dict[str, Any] = field(default_factory=dict)
+    context: str = ""
+
+    @property
+    def embedding_text(self) -> str:
+        """O que é embebido: o contexto PRIMEIRO, depois o excerto.
+
+        A ordem não é estética — é a que permite à cache de prompt do
+        fornecedor reaproveitar o prefixo estável entre excertos do mesmo
+        documento (ADR 52)."""
+        return f"{self.context}\n\n{self.text}" if self.context else self.text
+
+
+def estimate_tokens(texto: str) -> int:
+    return max(1, len(texto) // _CHARS_PER_TOKEN)
+
+
+def chunk_id_for(source_file: str, posicao: int) -> str:
+    """Determinístico: mesma fonte e mesma posição dão sempre o mesmo id.
+
+    É o que torna a reingestão um upsert idempotente em vez de uma
+    duplicação silenciosa."""
+    return hashlib.sha256(f"{source_file}#{posicao}".encode()).hexdigest()[:32]
+
+
+def load_pdf(caminho: Path) -> str:
+    """Texto do PDF. As tabelas não são separadas aqui — fica declarado
+    como limitação até haver um PDF real para calibrar a extração."""
+    from pypdf import PdfReader
+
+    leitor = PdfReader(str(caminho))
+    return "\n\n".join((pagina.extract_text() or "") for pagina in leitor.pages)
+
+
+def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict]]:
+    """Folhas da árvore hierárquica, mais os rejeitados com motivo."""
+    # TokenTextSplitter em cada nível, e não o divisor por omissão: esse
+    # usa o tokenizador de frases do NLTK, cuja camada de segurança recusa
+    # abrir os seus dados quando o ficheiro tem hardlink — acontece numa
+    # instalação normal do venv e impedia o pipeline de correr de todo. A
+    # HIERARQUIA (documento -> secção -> parágrafo) é o que a ADR 52 exige;
+    # o tokenizador de frases é detalhe de implementação (ADR 120).
+    # Sem `chunk_sizes`: o construtor recusa os dois em simultâneo, e os
+    # tamanhos passam a viver nos próprios divisores.
+    parser = HierarchicalNodeParser.from_defaults(
+        node_parser_ids=[f"nivel_{i}" for i, _ in enumerate(HIERARCHY_CHUNK_SIZES)],
+        node_parser_map={
+            f"nivel_{i}": TokenTextSplitter(chunk_size=tamanho, chunk_overlap=32)
+            for i, tamanho in enumerate(HIERARCHY_CHUNK_SIZES)
+        },
+    )
+    nos = parser.get_nodes_from_documents([Document(text=texto)])
+    folhas = get_leaf_nodes(nos)
+
+    aceites: list[Chunk] = []
+    rejeitados: list[dict] = []
+    for posicao, no in enumerate(folhas):
+        conteudo = no.get_content().strip()
+        tokens = estimate_tokens(conteudo)
+        if not conteudo:
+            continue
+        if tokens < MIN_LEAF_TOKENS or tokens > MAX_LEAF_TOKENS:
+            rejeitados.append(
+                {
+                    "source_file": source_file,
+                    "position": posicao,
+                    "tokens": tokens,
+                    "reason": "abaixo do mínimo" if tokens < MIN_LEAF_TOKENS else "acima do máximo",
+                }
+            )
+            continue
+        aceites.append(
+            Chunk(
+                chunk_id=chunk_id_for(source_file, posicao),
+                text=conteudo,
+                metadata={"source_file": source_file, "position": posicao},
+            )
+        )
+    return aceites, rejeitados
+
+
+async def contextualize(
+    chunks: Iterable[Chunk],
+    documento: str,
+    descrever: Callable[[str, str], Any],
+) -> list[Chunk]:
+    """Uma frase situacional por excerto, gerada por `descrever`.
+
+    `descrever(documento, excerto)` é injetado: assim os testes exercitam a
+    composição sem gastar modelo, e o piloto de custo (ADR 52) troca-o por
+    uma versão instrumentada sem tocar no pipeline."""
+    saida = []
+    for chunk in chunks:
+        try:
+            contexto = (await descrever(documento, chunk.text)) or ""
+        except Exception:  # noqa: BLE001 - um excerto sem contexto é pior indexado, não perdido
+            logger.exception("ingestion_context_failed", extra={"chunk_id": chunk.chunk_id})
+            contexto = ""
+        saida.append(
+            Chunk(
+                chunk_id=chunk.chunk_id,
+                text=chunk.text,
+                metadata=chunk.metadata,
+                context=str(contexto).strip(),
+            )
+        )
+    return saida
+
+
+def enrich(chunks: Iterable[Chunk], entrada_manifest: dict) -> tuple[list[Chunk], list[dict]]:
+    """Metadados do manifest, validados contra o vocabulário controlado.
+
+    País e tema NUNCA são texto livre: um valor fora do vocabulário é
+    rejeitado e reportado, porque um metadado inventado torna a filtragem
+    por metadados silenciosamente incompleta."""
+    from src.ingestion import vocab
+
+    pais = entrada_manifest.get("country")
+    tema = entrada_manifest.get("theme")
+    problemas = []
+    if vocab.COUNTRIES and pais not in vocab.COUNTRIES and pais != "multi":
+        problemas.append({"campo": "country", "valor": pais})
+    if vocab.THEMES and tema not in vocab.THEMES:
+        problemas.append({"campo": "theme", "valor": tema})
+    if problemas:
+        return [], [
+            {
+                "source_file": entrada_manifest.get("file"),
+                "reason": "metadado fora do vocabulário",
+                "problemas": problemas,
+            }
+        ]
+
+    comuns = {
+        "country": pais,
+        "theme": tema,
+        "publication_date": entrada_manifest.get("publication_date"),
+        "title": entrada_manifest.get("title"),
+        "source_url": entrada_manifest.get("source_url"),
+    }
+    return [
+        Chunk(
+            chunk_id=c.chunk_id,
+            text=c.text,
+            metadata={**c.metadata, **{k: v for k, v in comuns.items() if v is not None}},
+            context=c.context,
+        )
+        for c in chunks
+    ], []
+
+
+SPARSE_MODEL = "Qdrant/bm25"
+_INDEX_BATCH = 64
+_sparse_model = None
+
+
+def sparse_vectors(textos: list[str]) -> list[dict]:
+    """Vetores esparsos locais (fastembed). Modelo carregado uma vez por
+    processo — é um trabalho one-shot, não o caminho de serviço."""
+    from fastembed import SparseTextEmbedding
+
+    global _sparse_model
+    if _sparse_model is None:
+        _sparse_model = SparseTextEmbedding(model_name=SPARSE_MODEL)
+    return [
+        {"indices": list(map(int, e.indices)), "values": list(map(float, e.values))}
+        for e in _sparse_model.embed(textos)
+    ]
+
+
+async def index_chunks(chunks: list[Chunk], version: int) -> str:
+    """Denso + esparso por excerto, em lotes, para a coleção versionada."""
+    from src.tools import embeddings, qdrant
+
+    colecao = await qdrant.ensure_corpus_collection(version)
+    for inicio in range(0, len(chunks), _INDEX_BATCH):
+        lote = chunks[inicio : inicio + _INDEX_BATCH]
+        textos = [c.embedding_text for c in lote]
+        densos = await embeddings.embed(textos)
+        esparsos = sparse_vectors(textos)
+        await qdrant.upsert_chunks(
+            colecao,
+            [
+                {
+                    "chunk_id": c.chunk_id,
+                    "dense": denso,
+                    "sparse": esparso,
+                    "payload": {**c.metadata, "text": c.text, "context": c.context},
+                }
+                for c, denso, esparso in zip(lote, densos, esparsos, strict=True)
+            ],
+        )
+        logger.info(
+            "ingestion_batch_indexed",
+            extra={"collection": colecao, "from": inicio, "size": len(lote)},
+        )
+    return colecao
+
+
+def build_report(
+    *,
+    documentos: int,
+    chunks: list[Chunk],
+    rejeitados: list[dict],
+    modelo_denso: str,
+    modelo_esparso: str,
+    colecao: str,
+) -> dict:
+    """Uma corrida sem relatório é uma corrida que ninguém pode auditar."""
+    return {
+        "documents": documentos,
+        "chunks": len(chunks),
+        "rejected": rejeitados,
+        "rejected_count": len(rejeitados),
+        "dense_model": modelo_denso,
+        "sparse_model": modelo_esparso,
+        "collection": colecao,
+    }
+
+
+def write_report(relatorio: dict, destino: Path) -> None:
+    destino.write_text(json.dumps(relatorio, indent=2, ensure_ascii=False) + "\n")

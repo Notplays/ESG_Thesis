@@ -235,3 +235,6 @@ global-claude/
 /esg-gpt/measure_h1*.py
 /esg-gpt/diag_*.py
 /esg-gpt/_*.py
+
+# Artefacto de cada corrida da ingestão (ADR 120).
+/esg-gpt/ingestion_report.json

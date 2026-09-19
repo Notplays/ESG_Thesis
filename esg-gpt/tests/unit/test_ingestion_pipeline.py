@@ -1,0 +1,124 @@
+"""Estágios do pipeline de ingestão (Fase 4).
+
+Sem PDFs no corpus, o que se pode testar honestamente é a composição: ids
+determinísticos, a janela das folhas, a ordem do contexto e a validação de
+metadados. O carregamento de PDF fica por verificar até existirem os
+ficheiros reais — declarado, não fingido com um PDF sintético, que não
+representaria a hierarquia de secções do corpus verdadeiro.
+"""
+
+import pytest
+
+from src.ingestion import pipeline, vocab
+
+_PARAGRAFO = (
+    "A exposição média anual da população a partículas finas manteve-se acima "
+    "do limiar recomendado pela Organização Mundial de Saúde na maioria dos "
+    "países analisados, com variações regionais assinaláveis ao longo do "
+    "período considerado neste relatório. "
+) * 3
+
+
+def test_chunk_ids_are_deterministic():
+    """É isto que torna a reingestão um upsert e não uma duplicação."""
+    assert pipeline.chunk_id_for("a.pdf", 3) == pipeline.chunk_id_for("a.pdf", 3)
+    assert pipeline.chunk_id_for("a.pdf", 3) != pipeline.chunk_id_for("a.pdf", 4)
+    assert pipeline.chunk_id_for("a.pdf", 3) != pipeline.chunk_id_for("b.pdf", 3)
+
+
+def test_leaves_outside_the_window_are_reported_not_dropped():
+    """Um excerto fora da janela vai para o relatório com motivo — nunca
+    desaparece em silêncio (src/ingestion/CLAUDE.md)."""
+    chunks, rejeitados = pipeline.chunk_document("curto demais.", "a.pdf")
+
+    assert chunks == []
+    assert len(rejeitados) == 1
+    assert rejeitados[0]["reason"] == "abaixo do mínimo"
+    assert rejeitados[0]["source_file"] == "a.pdf"
+
+
+def test_a_real_paragraph_produces_leaves_within_the_window():
+    chunks, _ = pipeline.chunk_document(_PARAGRAFO * 4, "a.pdf")
+
+    assert chunks
+    for c in chunks:
+        assert (
+            pipeline.MIN_LEAF_TOKENS <= pipeline.estimate_tokens(c.text) <= pipeline.MAX_LEAF_TOKENS
+        )
+
+
+@pytest.mark.asyncio
+async def test_the_context_is_prefixed_before_the_excerpt():
+    """A ordem não é estética: é o prefixo estável que a cache de prompt do
+    fornecedor reaproveita entre excertos do mesmo documento (ADR 52)."""
+
+    async def descrever(documento, excerto):
+        return "Relatório X, secção sobre qualidade do ar."
+
+    [chunk] = await pipeline.contextualize(
+        [pipeline.Chunk(chunk_id="c1", text="O valor subiu.")], "doc", descrever
+    )
+
+    assert chunk.embedding_text.startswith("Relatório X")
+    assert chunk.embedding_text.endswith("O valor subiu.")
+
+
+@pytest.mark.asyncio
+async def test_a_failed_context_leaves_the_chunk_indexable():
+    """Um excerto sem contexto é pior indexado, não perdido."""
+
+    async def descrever(documento, excerto):
+        raise RuntimeError("modelo indisponível")
+
+    [chunk] = await pipeline.contextualize(
+        [pipeline.Chunk(chunk_id="c1", text="O valor subiu.")], "doc", descrever
+    )
+
+    assert chunk.context == ""
+    assert chunk.embedding_text == "O valor subiu."
+
+
+def test_metadata_outside_the_vocabulary_is_rejected(monkeypatch):
+    """País e tema nunca são texto livre: um valor inventado tornaria a
+    filtragem por metadados silenciosamente incompleta."""
+    monkeypatch.setattr(vocab, "COUNTRIES", ["PRT", "BRA"])
+    monkeypatch.setattr(vocab, "THEMES", ["Emissions"])
+
+    chunks, problemas = pipeline.enrich(
+        [pipeline.Chunk(chunk_id="c1", text="x")],
+        {"file": "a.pdf", "country": "Atlantida", "theme": "Emissions"},
+    )
+
+    assert chunks == []
+    assert problemas[0]["problemas"][0]["campo"] == "country"
+
+
+def test_manifest_metadata_reaches_every_chunk(monkeypatch):
+    monkeypatch.setattr(vocab, "COUNTRIES", ["PRT"])
+    monkeypatch.setattr(vocab, "THEMES", ["Emissions"])
+
+    chunks, problemas = pipeline.enrich(
+        [pipeline.Chunk(chunk_id="c1", text="x", metadata={"position": 0})],
+        {"file": "a.pdf", "country": "PRT", "theme": "Emissions", "title": "Relatório"},
+    )
+
+    assert problemas == []
+    assert chunks[0].metadata["country"] == "PRT"
+    assert chunks[0].metadata["title"] == "Relatório"
+    assert chunks[0].metadata["position"] == 0
+
+
+def test_the_report_records_what_was_rejected_and_with_which_models():
+    relatorio = pipeline.build_report(
+        documentos=2,
+        chunks=[pipeline.Chunk(chunk_id="c1", text="x")],
+        rejeitados=[{"source_file": "a.pdf", "reason": "abaixo do mínimo"}],
+        modelo_denso="text-embedding-3-small",
+        modelo_esparso=pipeline.SPARSE_MODEL,
+        colecao="esg_corpus_v1",
+    )
+
+    assert relatorio["documents"] == 2
+    assert relatorio["chunks"] == 1
+    assert relatorio["rejected_count"] == 1
+    assert relatorio["dense_model"] == "text-embedding-3-small"
