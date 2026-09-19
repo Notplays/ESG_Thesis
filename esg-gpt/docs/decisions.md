@@ -8360,3 +8360,42 @@ E um bundle no mesmo turno.
 (+4 testes).
 
 **Secções da proposta afetadas:** nenhuma.
+
+
+## ADR 117 — O catálogo tem 80 indicadores, e o número mudou ao longo do projeto (documentação)
+**Data:** 2026-09-19
+**Contexto:** ao citar o âmbito do catálogo numa discussão, usei "~118
+códigos" — número que tirei de um ficheiro de notas e atribuí à §3.2 da
+proposta sem o confrontar com o sistema. Estava errado em ambas as pontas:
+a proposta não diz isso em lado nenhum, e a contagem real é **80**.
+
+**Não é uma contradição — é um número que cresceu.** A proposta dizia "~60
+indicadores em 17 temas" e estava correta quando foi escrita. Depois:
+- a ADR 26/34 acrescentou os 36 códigos `EN.GHG.*` em falta;
+- a ADR 30 fala em "82 indicadores reais do catálogo";
+- houve uma fase com 118 (ver a integração real referida na ADR 36);
+- hoje são **80**, e a base de dados concorda exatamente com
+  `scripts/esg_indicators.json`, a lista que a semeia.
+
+**Decisão:** fixar 80 como o número corrente e emendar os três sítios onde
+ficou desatualizado — duas menções a "~60" na proposta e uma a "~118" nas
+notas de trabalho — **com atribuição explícita**, sem apagar o que era
+verdade à data. Mesmo padrão da emenda da H2 (ADR 82) e da H1 (ADR 107): o
+texto novo diz de onde vem.
+
+**Porque é que isto importa para a tese:** a proposta é o documento citado.
+Um número de âmbito que não bate com o sistema medido é o tipo de
+inconsistência que um avaliador verifica primeiro, e a explicação — o
+catálogo cresceu durante a implementação, por decisões registadas — é boa;
+o que não é defensável é a divergência ficar por explicar.
+
+**Nota de método:** este erro foi meu e do tipo mais fácil de cometer —
+citar um número de memória, de um ficheiro de notas, atribuindo-o a um
+documento que não o contém. Custou uma verificação de trinta segundos
+descobri-lo.
+
+**Ficheiros:** `docs/thesis/proposta_v10_1.md` (§1 e §5.16),
+`docs/prioridades`.
+
+**Secções da proposta afetadas: sim** — §1 e §5.16, emendadas com
+atribuição a esta ADR.

@@ -34,7 +34,7 @@ esquema fixo que deixou de existir. Sem bloqueio de fase, por ordem:
 
 3. [FEITO 2026-08-03] Levantamento sistemático de casos não cobertos pelas
    ferramentas (pedido do utilizador) contra a skill worldbank-api real —
-   maioria era fronteira deliberada (catálogo curado ~118 códigos,
+   maioria era fronteira deliberada (catálogo curado — ~118 códigos à data desta nota, 80 hoje, ver ADR 117;
    resolução de país só exact/fuzzy) ou só eficiência (vários indicadores
    por chamada, anos não-contíguos), documentadas, não implementadas.
    Uma lacuna real encontrada e fechada: ver ADR 54 (docs/decisions.md) —
