@@ -56,10 +56,6 @@ def _empty_report(*, enabled: bool, checked_count: int = 0) -> VerificationRepor
         enabled=enabled,
         checked_count=checked_count,
         verified_count=0,
-        corrected_count=0,
-        divergent_count=0,
-        unverifiable_source_count=0,
-        corrections=[],
     )
 
 
@@ -128,14 +124,9 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         enabled=True,
         checked_count=len(cited_values),
         verified_count=verified_count,
-        # Sempre zero desde a ADR 107: não há caminho que os produza.
-        corrected_count=0,
-        divergent_count=0,
-        unverifiable_source_count=0,
         repaired_source_count=repaired_source_count,
         reference_resolved_count=reference_resolved_count,
         reference_mismatch_count=reference_mismatch_count,
         reference_unresolved_count=reference_unresolved_count,
-        corrections=[],
     )
     return {**state, "verification": report, "cited_values": corrected_cited_values}

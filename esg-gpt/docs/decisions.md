@@ -8399,3 +8399,50 @@ descobri-lo.
 
 **Secções da proposta afetadas: sim** — §1 e §5.16, emendadas com
 atribuição a esta ADR.
+
+
+## ADR 118 — Poda dos campos de verificação que deixaram de ter caminho (implementado)
+**Data:** 2026-09-19
+**Contexto:** a ADR 107 deixou uma regra só na verificação — a morada
+resolve, ou é lacuna — e com ela quatro campos do `VerificationReport`
+ficaram estruturalmente a zero: `corrected_count`, `divergent_count`,
+`unverifiable_source_count` e `corrections`. A poda foi adiada de propósito
+nessa altura, por arrastar o `_status_for` e as notas ao utilizador, e para
+não misturar duas mudanças no mesmo passo.
+
+**Porque é que campos mortos não são inofensivos:** quem lê o contrato
+conclui que o sistema deteta divergências e corrige números. Já não deteta
+— não porque falhe, mas porque um número que diverge da sua morada não
+chega a existir. Um contrato que descreve capacidades que o código perdeu é
+uma promessa por cumprir, e foi exatamente esse o argumento da ADR 101
+sobre uma coluna declarada e nunca escrita.
+
+**Removidos:** os quatro campos do contrato; as duas construções no
+`verifier.py`; o ramo de `_status_for` que dava
+`delivered_low_confidence` por divergência; três ramos do `_caveat_note`; e
+as três chaves de tradução correspondentes (`caveat_corrected`,
+`caveat_divergent`, `caveat_unverifiable`) nos 47 locales — traduções órfãs
+convidam a reutilizar redações que já não descrevem comportamento nenhum.
+
+**O que fica:** `delivered_low_confidence` continua alcançável, agora por
+uma via só — marcadores que ficaram por preencher. O `_caveat_note`
+reduz-se a esse caso, e passou de quarenta linhas a seis.
+
+**Cinco testes removidos**, todos a exercitar os ramos mortos. Não é perda
+de cobertura: era cobertura de código que já não pode correr.
+
+**Consequência a declarar:** o `question_trace.verification` guarda o
+`model_dump` do relatório. As linhas novas deixam de trazer estes quatro
+campos; as antigas mantêm-nos. Uma consulta que leia
+`verification->>'divergent_count'` passa a receber null nas recentes — as
+consultas de triagem usam os contadores `reference_*`, não estes, mas fica
+registado para quem escrever outras.
+
+**Ficheiros:** `src/models/contracts.py`, `src/agents/verifier.py`,
+`src/agents/report.py`, `src/i18n/catalog.py`, `tests/unit/test_report.py`,
+`tests/unit/test_verifier.py`,
+`tests/integration/test_orchestrator_cycle.py`.
+
+**Secções da proposta afetadas:** nenhuma — §6.6 descreve a verificação
+numérica, que continua a correr; o que desapareceu foram os estados
+intermédios que a arquitetura por morada tornou impossíveis.

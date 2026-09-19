@@ -209,6 +209,5 @@ async def test_verification_enabled_corrects_forced_divergence(monkeypatch, llm_
     # counters record it.
     assert report.reference_resolved_count == 1
     assert report.reference_mismatch_count == 1
-    assert report.corrected_count == 0
     assert result["cited_values"][0]["value"] == real_value
     assert result["cited_values"][0]["verified"] is True

@@ -33,10 +33,6 @@ def _empty_verification(**overrides) -> VerificationReport:
         "enabled": True,
         "checked_count": 0,
         "verified_count": 0,
-        "corrected_count": 0,
-        "divergent_count": 0,
-        "unverifiable_source_count": 0,
-        "corrections": [],
     }
     fields.update(overrides)
     return VerificationReport(**fields)
@@ -153,28 +149,6 @@ async def test_builds_lineage_with_tool_name_looked_up_from_messages():
 
 
 @pytest.mark.asyncio
-async def test_appends_caveat_note_on_corrections():
-    session = MagicMock()
-    verification = _empty_verification(
-        checked_count=1,
-        corrected_count=1,
-        corrections=[{"source_tool_call_id": "call_1", "claimed": 999.0, "actual": 4.2}],
-    )
-    state = _base_state(
-        cited_values=[{"value": 4.2, "source_tool_call_id": "call_1", "verified": True}],
-        verification=verification,
-    )
-
-    with _patched_session_factory(session):
-        result = await report.run(state)
-
-    assert "Verification note" in result["final_answer"]
-    assert "999.0" in result["final_answer"]
-    assert "4.2" in result["final_answer"]
-    assert result["status"] == "verified"
-
-
-@pytest.mark.asyncio
 async def test_no_caveat_when_verification_clean():
     session = MagicMock()
     state = _base_state()
@@ -196,22 +170,6 @@ async def test_status_completed_when_verification_disabled():
 
     assert result["status"] == "completed"
     assert "Verification note" not in result["final_answer"]
-
-
-@pytest.mark.asyncio
-async def test_status_delivered_low_confidence_on_divergence():
-    session = MagicMock()
-    verification = _empty_verification(checked_count=1, divergent_count=1)
-    state = _base_state(
-        cited_values=[{"value": 999.0, "source_tool_call_id": "call_1", "verified": False}],
-        verification=verification,
-    )
-
-    with _patched_session_factory(session):
-        result = await report.run(state)
-
-    assert result["status"] == "delivered_low_confidence"
-    assert "could not be confirmed" in result["final_answer"]
 
 
 # --- placeholder substitution ------------------------------------------
@@ -240,67 +198,6 @@ async def test_placeholders_are_filled_with_the_verified_value():
 
     assert result["final_answer"] == "Life expectancy in Portugal was 81.5 years in 2023."
     assert result["status"] == "verified"
-
-
-@pytest.mark.asyncio
-async def test_a_corrected_value_is_filled_silently_without_a_note():
-    """The correction happened BEFORE the number reached the prose, so the
-    reader never saw a wrong figure — flagging it would describe a
-    discrepancy that was never visible. Still recorded in the audit log."""
-    session = MagicMock()
-    state = _base_state(
-        final_answer="Growth was {v1}%.",
-        cited_values=[
-            {"placeholder": "v1", "value": 4.2, "source_tool_call_id": "call_1", "verified": True}
-        ],
-        verification=_empty_verification(
-            checked_count=1,
-            corrected_count=1,
-            corrections=[
-                {
-                    "source_tool_call_id": "call_1",
-                    "claimed": 4.5,
-                    "actual": 4.2,
-                    "placeholder": "v1",
-                }
-            ],
-        ),
-    )
-
-    with _patched_session_factory(session):
-        result = await report.run(state)
-
-    assert result["final_answer"] == "Growth was 4.2%."
-    assert "Verification note" not in result["final_answer"]
-
-
-@pytest.mark.asyncio
-async def test_a_correction_written_straight_into_the_prose_still_gets_a_note():
-    """Backward-compatible path: no placeholder, so the wrong figure IS in
-    the text and the note is the only way the reader learns of it."""
-    session = MagicMock()
-    state = _base_state(
-        final_answer="Growth was 4.5%.",
-        cited_values=[{"value": 4.2, "source_tool_call_id": "call_1", "verified": True}],
-        verification=_empty_verification(
-            checked_count=1,
-            corrected_count=1,
-            corrections=[
-                {
-                    "source_tool_call_id": "call_1",
-                    "claimed": 4.5,
-                    "actual": 4.2,
-                    "placeholder": None,
-                }
-            ],
-        ),
-    )
-
-    with _patched_session_factory(session):
-        result = await report.run(state)
-
-    assert result["final_answer"].startswith("Growth was 4.5%.")
-    assert "corrected to 4.2" in result["final_answer"]
 
 
 def test_render_number_rounds_for_display_without_losing_small_values():
@@ -567,24 +464,6 @@ async def test_an_answer_entirely_backed_by_tools_stays_verified():
         result = await report.run(state)
 
     assert result["status"] == "verified"
-
-
-@pytest.mark.asyncio
-async def test_a_diverging_number_outranks_unsourced_prose():
-    """Declared prose is a weaker claim than a cited value that
-    contradicts its own source."""
-    session = MagicMock()
-    state = _base_state(
-        final_answer="…",
-        cited_values=[{"value": 1.0, "source_tool_call_id": "call_1", "verified": False}],
-        verification=_empty_verification(checked_count=1, divergent_count=1),
-        unsupported_parts=["contexto"],
-    )
-
-    with _patched_session_factory(session):
-        result = await report.run(state)
-
-    assert result["status"] == "delivered_low_confidence"
 
 
 # --- coverage: was every in-scope request actually answered? -----------

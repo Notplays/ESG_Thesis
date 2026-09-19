@@ -103,7 +103,6 @@ async def test_corrects_when_source_has_explicit_null_error_key():
     assert report.reference_resolved_count == 1
     # The model typed 999.0; the reader sees the result's own number.
     assert report.reference_mismatch_count == 1
-    assert report.corrected_count == 0
     assert result["cited_values"][0]["value"] == 4.2
 
 

@@ -332,9 +332,6 @@ class VerificationReport(BaseModel):
     enabled: bool
     checked_count: int
     verified_count: int
-    corrected_count: int
-    divergent_count: int
-    unverifiable_source_count: int
     # Cited values whose source_tool_call_id did not exist but whose
     # number was found in another real result: the citation is
     # rewritten to that result so lineage stays resolvable.
@@ -350,7 +347,6 @@ class VerificationReport(BaseModel):
     # A reference that pointed at nothing: the placeholder is left unfilled
     # and the gap stays visible, never filled from the declared value.
     reference_unresolved_count: int = 0
-    corrections: list[dict] = Field(default_factory=list)
 
 
 class GuardrailsReport(BaseModel):

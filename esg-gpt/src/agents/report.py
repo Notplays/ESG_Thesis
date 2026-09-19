@@ -685,41 +685,18 @@ def _follow_up_note(state: ESGQueryState, *, unanswered: bool) -> str | None:
 
 
 def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
-    locale = _locale(state)
-    verification = state["verification"]
-    lines = []
-    if unresolved:
-        lines.append(catalog.get("caveat_unresolved", locale, n=str(len(unresolved))))
-    if verification is None or not verification.enabled:
-        return catalog.get("caveat_header", locale) + "\n".join(lines) if lines else None
+    """O único aviso possível: marcadores que ficaram por preencher.
 
-    for correction in verification.corrections:
-        # Only worth telling the user about when the wrong number actually
-        # reached the prose. A placeholder-filled value was corrected
-        # before it was ever rendered, so the text already shows the real
-        # figure — flagging it would describe a discrepancy the reader
-        # never saw. The correction is still in the audit log and lineage.
-        if correction.get("placeholder"):
-            continue
-        lines.append(
-            catalog.get(
-                "caveat_corrected",
-                locale,
-                claimed=str(correction["claimed"]),
-                actual=str(correction["actual"]),
-            )
-        )
-    if verification.divergent_count:
-        lines.append(catalog.get("caveat_divergent", locale, n=str(verification.divergent_count)))
-    if verification.unverifiable_source_count:
-        lines.append(
-            catalog.get(
-                "caveat_unverifiable", locale, n=str(verification.unverifiable_source_count)
-            )
-        )
-    if not lines:
+    Até à ADR 107 havia três — número corrigido, divergente e fonte não
+    verificável. Com uma regra só (a morada resolve, ou é lacuna) nenhum
+    deles tem caminho que o produza, e os ramos ficaram mortos a fingir que
+    o sistema detetava coisas que já não podia detetar (ADR 118)."""
+    if not unresolved:
         return None
-    return catalog.get("caveat_header", locale) + "\n".join(lines)
+    locale = _locale(state)
+    return catalog.get("caveat_header", locale) + catalog.get(
+        "caveat_unresolved", locale, n=str(len(unresolved))
+    )
 
 
 def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str]) -> str:
@@ -742,8 +719,6 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         return "delivered_low_confidence"
     if verification is None or not verification.enabled:
         return "completed"
-    if verification.divergent_count or verification.unverifiable_source_count:
-        return "delivered_low_confidence"
     if _unsupported_claims(state):
         # Every cited number checked out — but calling this "verified"
         # would extend a guarantee that only covers the numbers to prose
