@@ -8568,3 +8568,54 @@ upsert de excertos), `src/models/contracts.py` (`ChunkContext`),
 
 **Secções da proposta afetadas:** nenhuma — §5.7 descreve este estágio e o
 que foi implementado segue-o.
+
+---
+
+## ADR 121 — As folhas acabam em fronteira de frase; o NLTK volta (implementado)
+
+**Contexto.** A ADR 120 trocou o divisor por omissão do
+`HierarchicalNodeParser` (`SentenceSplitter`) por um `TokenTextSplitter`,
+porque o NLTK recusava abrir os seus próprios dados. A troca foi registada
+como "detalhe de implementação". Não era: ao medir, 4 em 5 folhas de prosa
+corrida acabavam a meio de uma frase. O `TokenTextSplitter` divide por
+espaços — garante que não parte uma palavra, mas não tem noção de frase.
+
+Isto não é cosmético. A folha é a unidade **embebida** e a unidade
+**citada**: o embedding de meia proposição não representa a proposição, e a
+citação chega mutilada ao utilizador. Acontece no eixo de grounding, que é
+precisamente o eixo onde não existe verificação determinística a apanhar o
+erro — ao contrário do eixo numérico.
+
+**Causa real da falha original.** Não faltava nenhum dado: o `llama-index`
+traz os corpora em `_static/nltk_cache`. O `uv` instala por **hardlink** a
+partir da sua cache global (link mode por omissão) e o NLTK 3.10.3
+introduziu uma defesa que recusa abrir qualquer ficheiro com `st_nlink > 1`
+(CWE-59, um hardlink pode apontar para um inode fora da raiz permitida).
+Eram 114 ficheiros nessa condição. A ADR 120 atribuiu a falha ao NLTK
+quando ela era da interação entre o modo de instalação e essa defesa.
+
+**Decisão.** `link-mode = "copy"` no `[tool.uv]` do `pyproject.toml`, e
+regresso ao `SentenceSplitter` em cada nível da hierarquia.
+
+**Alternativas rejeitadas.**
+1. `SentenceSplitter` com `chunking_tokenizer_fn` por regex — funciona e
+   dispensa o NLTK, mas é mais fraco em abreviaturas (`Fig. 3`, `p. ex.`).
+   Só se justificaria se o NLTK fosse mesmo inviável; não é.
+2. Copiar os dados para um `.nltk_data` do projeto com `NLTK_DATA` — resolve
+   mas é um artefacto de build que tem de ser regenerado a cada `uv sync`, e
+   esquecê-lo faz a regressão voltar em silêncio.
+3. Reinstalar só o `llama-index-core` em modo cópia — não sobrevive a um
+   `uv sync` posterior, pelo mesmo motivo.
+
+O custo é disco: o venv deixa de partilhar inodes com a cache do uv (~2 GB
+numa VPS com 45 GB livres). Declarativo e reprodutível vale o disco.
+
+**Como se verifica.** `test_leaves_end_on_a_sentence_boundary` afirma que
+nenhuma folha acaba fora de `.`/`!`/`?`. Sem o `link-mode`, o teste falha no
+arranque do divisor — a configuração fica presa ao comportamento por um
+teste, não por um comentário.
+
+**Ficheiros:** `pyproject.toml`, `src/ingestion/pipeline.py`,
+`src/ingestion/CLAUDE.md`, `tests/unit/test_ingestion_pipeline.py`.
+
+**Secções da proposta afetadas:** nenhuma — §5.7 não fixa o divisor.

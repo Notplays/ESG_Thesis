@@ -30,7 +30,7 @@ from typing import Any
 from llama_index.core import Document
 from llama_index.core.node_parser import (
     HierarchicalNodeParser,
-    TokenTextSplitter,
+    SentenceSplitter,
     get_leaf_nodes,
 )
 
@@ -44,7 +44,7 @@ logger = logging.getLogger(__name__)
 # HIERARCHY_CHUNK_SIZES corta a 384 tokens — um parágrafo longo é PARTIDO,
 # nunca rejeitado (2400 tokens -> 18 folhas, máximo medido 337). Vale como
 # invariante: se disparar, alguém mexeu nos tamanhos sem pensar.
-# O MÍNIMO quase não dispara porque o TokenTextSplitter agrega os pedaços
+# O MÍNIMO quase não dispara porque o divisor agrega os pedaços
 # até encher o chunk_size, e fragmentos curtos de fim de secção são
 # absorvidos pelo vizinho em vez de virarem folhas minúsculas. O caso que
 # sobra é o documento degenerado — a página que a extração de PDF reduz a
@@ -103,18 +103,20 @@ def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict
     A `posicao` é atribuída ANTES do filtro da janela, de propósito: assim
     os ids das folhas aceites não deslizam se MIN_LEAF_TOKENS mudar, e a
     reingestão continua a ser um upsert idempotente."""
-    # TokenTextSplitter em cada nível, e não o divisor por omissão: esse
-    # usa o tokenizador de frases do NLTK, cuja camada de segurança recusa
-    # abrir os seus dados quando o ficheiro tem hardlink — acontece numa
-    # instalação normal do venv e impedia o pipeline de correr de todo. A
-    # HIERARQUIA (documento -> secção -> parágrafo) é o que a ADR 52 exige;
-    # o tokenizador de frases é detalhe de implementação (ADR 120).
+    # SentenceSplitter em cada nível: a folha é a unidade embebida E a
+    # unidade citada, por isso tem de acabar numa fronteira de frase. Um
+    # divisor por tokens não parte palavras mas parte frases a meio (medido:
+    # 4 em 5 folhas), o que degrada o vetor denso e produz citações
+    # mutiladas no eixo de grounding — onde não há verificação
+    # determinística a apanhar o erro (ADR 121, corrige a ADR 120).
+    # O NLTK por trás deste divisor exige `link-mode = "copy"` no
+    # pyproject: ver a nota lá.
     # Sem `chunk_sizes`: o construtor recusa os dois em simultâneo, e os
     # tamanhos passam a viver nos próprios divisores.
     parser = HierarchicalNodeParser.from_defaults(
         node_parser_ids=[f"nivel_{i}" for i, _ in enumerate(HIERARCHY_CHUNK_SIZES)],
         node_parser_map={
-            f"nivel_{i}": TokenTextSplitter(chunk_size=tamanho, chunk_overlap=32)
+            f"nivel_{i}": SentenceSplitter(chunk_size=tamanho, chunk_overlap=32)
             for i, tamanho in enumerate(HIERARCHY_CHUNK_SIZES)
         },
     )

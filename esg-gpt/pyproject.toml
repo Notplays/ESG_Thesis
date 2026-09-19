@@ -85,6 +85,13 @@ markers = [
 # essas plataformas, caindo de volta ao PyPI normal (torch+CUDA).
 environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
 
+# Instalar por cópia, não por hardlink (o modo por omissão do uv). O NLTK
+# 3.10.3 recusa abrir qualquer ficheiro com st_nlink > 1 (defesa CWE-59), e
+# os dados que o llama-index traz em _static/nltk_cache chegam hardlinked da
+# cache do uv — o que parte o divisor de frases da ingestão. Custa ~2 GB de
+# disco e devolve-nos fronteiras de frase nas folhas (ADR 121).
+link-mode = "copy"
+
 [tool.uv.sources]
 # VPS não tem GPU (Hetzner CX32) — torch CUDA nunca seria usado, só desperdiça
 # ~2GB de download/disco. sentence-transformers (reranker local) só precisa CPU.

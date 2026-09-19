@@ -47,6 +47,17 @@ def test_a_real_paragraph_produces_leaves_within_the_window():
         )
 
 
+def test_leaves_end_on_a_sentence_boundary():
+    """A folha é a unidade embebida E a unidade citada: uma frase cortada a
+    meio degrada o vetor e produz uma citação mutilada. Um divisor por
+    tokens falhava isto em 4 de 5 folhas (ADR 121)."""
+    chunks, _ = pipeline.chunk_document(_PARAGRAFO * 40, "a.pdf")
+
+    assert len(chunks) > 1, "o documento tem de ser grande para forçar cortes"
+    for c in chunks:
+        assert c.text.rstrip().endswith((".", "!", "?")), c.text[-80:]
+
+
 @pytest.mark.asyncio
 async def test_the_context_is_prefixed_before_the_excerpt():
     """A ordem não é estética: é o prefixo estável que a cache de prompt do

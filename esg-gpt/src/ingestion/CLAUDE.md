@@ -21,7 +21,7 @@ from here; the only shared artifact is the Qdrant collection + its schema.
    so a long paragraph is SPLIT rather than rejected, and the splitter merges
    short fragments into their neighbour. The upper bound is a regression guard
    on the hierarchy sizes; the lower one only fires on degenerate pages, which
-   is a table-extraction problem, not a chunking one.
+   is a table-extraction problem, not a chunking one. Leaves must end on a sentence boundary (ADR 121): the leaf is both the embedded unit and the cited unit, so each hierarchy level uses `SentenceSplitter`. This needs `link-mode = "copy"` in `[tool.uv]` — uv's default hardlink install trips NLTK 3.10.3's CWE-59 guard on its own bundled corpora.
 3. **Contextualize** — ADR 52: before embedding, each chunk gets a short
    LLM-generated situating context (contextual retrieval) prepended to its
    text — one call per chunk, `gpt-5-mini` via Azure AI Foundry, whole
