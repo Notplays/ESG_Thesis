@@ -8619,3 +8619,61 @@ teste, não por um comentário.
 `src/ingestion/CLAUDE.md`, `tests/unit/test_ingestion_pipeline.py`.
 
 **Secções da proposta afetadas:** nenhuma — §5.7 não fixa o divisor.
+
+---
+
+## ADR 122 — A fronteira de secção pertence ao índice, não a quem consulta (implementado)
+
+**Contexto.** A ADR 52 decidiu small-to-big: indexar folhas pequenas e
+devolver o pai como contexto. O que foi implementado na ADR 120 constrói a
+árvore e **deita-a fora** — `get_leaf_nodes()` descarta tudo o que não é
+folha, e o payload que chega ao Qdrant é só `{source_file, position, ...}`.
+O docstring do módulo afirmava que "a árvore guarda o pai"; não guardava.
+
+Isso deixava duas portas abertas para o `hybrid_search` (Fase 4.2):
+
+1. A `position` só é única **com** o `source_file`. Uma expansão por
+   `position ± 1` sem filtro traria o parágrafo 7 de outro relatório — o
+   número existe em todos os documentos.
+2. Nada marcava onde uma secção acaba, por isso `position + 1` podia ser o
+   primeiro parágrafo da secção seguinte, sem sinal nenhum.
+
+Nos dois casos o resultado é um excerto errado com aparência de legítimo,
+citado ao utilizador. É o mesmo modo de falha que a construção de valores
+torna estruturalmente impossível no eixo numérico — só que o eixo de
+grounding não tem verificador determinístico a apanhá-lo.
+
+**Decisão.**
+- Cada folha leva `parent_id` e `section_position` no payload, extraídos da
+  árvore antes de ela ser descartada.
+- `qdrant.fetch_section_neighbours` filtra por `source_file` **e**
+  `parent_id` **por dentro**. Quem chama não escolhe: não há assinatura que
+  permita atravessar a fronteira.
+- Índices de payload em ambos os campos — sem eles o filtro seria uma
+  varredura, e um filtro caro é um filtro que alguém acaba por saltar.
+
+**O que não é óbvio.** O `parent_id` NÃO é o `node_id` do llama-index: esse
+é um uuid aleatório gerado a cada corrida, e usá-lo faria a reingestão do
+mesmo corpus inalterado produzir secções diferentes, partindo a idempotência
+que o `chunk_id` garante. É `sha256(source_file#sec{ordinal})`, com o ordinal
+a ser a ordem de aparecimento do pai no documento.
+
+Tanto o ordinal como a `section_position` são atribuídos **antes** do filtro
+da janela de tokens, pela mesma razão que a `posicao`: apertar
+`MIN_LEAF_TOKENS` não pode renomear as secções das folhas que continuam a
+passar. Há um teste só para isto.
+
+**Alternativa rejeitada.** Deixar o filtro a cargo do `hybrid_search`, que é
+quem sabe o que procura. Rejeitada porque transforma uma garantia numa
+convenção: funciona até alguém escrever a segunda função de recuperação.
+
+**Limite declarado.** `section_title` e `page` continuam por produzir. Ambos
+dependem da extração de PDF, que não tem corpus real para ser calibrada —
+preferiu-se não inventar um campo que não se consegue validar.
+
+**Ficheiros:** `src/ingestion/pipeline.py`, `src/tools/qdrant.py`,
+`src/ingestion/CLAUDE.md`, `tests/unit/test_ingestion_pipeline.py`,
+`tests/unit/test_qdrant_neighbours.py` (novo).
+
+**Secções da proposta afetadas:** nenhuma — §5.7 descreve small-to-big e
+isto é o que faltava para o cumprir.

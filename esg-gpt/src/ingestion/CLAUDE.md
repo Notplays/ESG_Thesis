@@ -33,7 +33,13 @@ from here; the only shared artifact is the Qdrant collection + its schema.
    Pilot on 1 document and inspect `usage.prompt_tokens_details.cached_tokens`
    before running the full corpus.
 4. **Enrich** — metadata per chunk: `{country, theme, publication_date,
-   section_title, source_file, page}`. Country/theme come from a controlled
+   source_file, position, parent_id, section_position}`. `parent_id` +
+   `section_position` locate the leaf inside its section and are what makes
+   neighbour expansion safe (ADR 122) — `qdrant.fetch_section_neighbours`
+   filters on `source_file` AND `parent_id` internally, so crossing a document
+   or section boundary is not something a caller can opt into. `section_title`
+   and `page` are NOT produced yet: both depend on PDF extraction that has no
+   real corpus to be calibrated against. Country/theme come from a controlled
    vocabulary in `src/ingestion/vocab.py` — never free-text metadata.
 5. **Index** — upsert to Qdrant collection `esg_corpus_v{N}` with BOTH vectors
    per chunk: dense (semantic embedding) and sparse (BM25-style via fastembed) —

@@ -19,6 +19,10 @@ import uuid
 from qdrant_client import AsyncQdrantClient
 from qdrant_client.models import (
     Distance,
+    FieldCondition,
+    Filter,
+    MatchValue,
+    PayloadSchemaType,
     PointStruct,
     SparseVector,
     SparseVectorParams,
@@ -48,6 +52,12 @@ CORPUS_COLLECTION_PREFIX = "esg_corpus_v"
 CORPUS_ALIAS = "esg_corpus"
 DENSE_VECTOR = "dense"
 SPARSE_VECTOR = "sparse"
+# Uma secção tem poucas folhas (o nível acima é 1024 tokens, a folha 384),
+# por isso trazemos a secção inteira e filtramos a janela em memória — mais
+# simples e mais correto do que adivinhar um `limit` à volta do centro.
+_MAX_SECTION_LEAVES = 64
+SOURCE_FIELD = "source_file"
+PARENT_FIELD = "parent_id"
 
 
 def corpus_collection(version: int) -> str:
@@ -77,6 +87,11 @@ async def ensure_corpus_collection(version: int) -> str:
             },
             sparse_vectors_config={SPARSE_VECTOR: SparseVectorParams()},
         )
+    # Sem índice, filtrar a expansão de vizinhos seria uma varredura da
+    # coleção. Com ele, é um lookup — e é o que torna a fronteira de secção
+    # barata o suficiente para ser sempre aplicada (ADR 122).
+    for campo in (SOURCE_FIELD, PARENT_FIELD):
+        await client.create_payload_index(nome, campo, PayloadSchemaType.KEYWORD)
     return nome
 
 
@@ -99,6 +114,41 @@ async def upsert_chunks(collection: str, pontos: list[dict]) -> None:
             for p in pontos
         ],
     )
+
+
+async def fetch_section_neighbours(collection: str, chunk: dict, *, janela: int = 1) -> list[dict]:
+    """Excertos vizinhos do `chunk`, DENTRO do mesmo documento e da mesma secção.
+
+    A fronteira não é opcional nem é escolha de quem chama: o filtro por
+    `source_file` E `parent_id` está aqui dentro. Sem ele, a expansão por
+    posição atravessaria documentos — a `section_position` só é única dentro
+    de uma secção, e duas fontes diferentes partilham o valor 7 — e devolveria
+    o parágrafo errado, de outro relatório, sem nada que o sinalizasse. É o
+    mesmo modo de falha que a construção de valores torna impossível no eixo
+    numérico; aqui fecha-se no índice (ADR 122).
+
+    Devolve os vizinhos por ordem de leitura, sem o próprio excerto.
+    """
+    centro = chunk["section_position"]
+    client = get_client()
+    pontos, _ = await client.scroll(
+        collection,
+        scroll_filter=Filter(
+            must=[
+                FieldCondition(key=SOURCE_FIELD, match=MatchValue(value=chunk[SOURCE_FIELD])),
+                FieldCondition(key=PARENT_FIELD, match=MatchValue(value=chunk[PARENT_FIELD])),
+            ]
+        ),
+        limit=_MAX_SECTION_LEAVES,
+        with_payload=True,
+    )
+    vizinhos = [
+        ponto.payload
+        for ponto in pontos
+        if ponto.payload["section_position"] != centro
+        and abs(ponto.payload["section_position"] - centro) <= janela
+    ]
+    return sorted(vizinhos, key=lambda p: p["section_position"])
 
 
 async def publish_corpus_alias(version: int) -> None:

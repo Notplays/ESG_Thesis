@@ -7,10 +7,15 @@ comandos que encadeia estes estágios.
 As três decisões que não são óbvias, e porquê:
 
 1. **Árvore, não corte fixo** (ADR 52). Indexa-se pelas folhas — pequenas e
-   precisas — mas a árvore guarda o pai, para a recuperação poder devolver
-   contexto em vez de um parágrafo solto. Um corte de tamanho fixo serve
-   mal um livro e um artigo de duas páginas ao mesmo tempo, e o corpus é
-   deliberadamente heterogéneo.
+   precisas — mas cada folha leva no payload o `parent_id` da sua secção e a
+   `section_position` dentro dela, para a recuperação poder devolver contexto
+   em vez de um parágrafo solto. Um corte de tamanho fixo serve mal um livro
+   e um artigo de duas páginas ao mesmo tempo, e o corpus é deliberadamente
+   heterogéneo.
+
+   O `parent_id` é derivado da ordem do pai no documento, NÃO do `node_id`
+   do llama-index, que é um uuid aleatório por corrida: usá-lo faria a
+   reingestão do mesmo corpus produzir secções novas (ADR 122).
 2. **Uma frase de contexto por excerto, gerada por LLM** (ADR 52). Um
    parágrafo isolado não diz de que relatório veio; com fontes que se
    sobrepõem no tema, é isso que separa o excerto certo do parecido. É o
@@ -33,6 +38,7 @@ from llama_index.core.node_parser import (
     SentenceSplitter,
     get_leaf_nodes,
 )
+from llama_index.core.schema import NodeRelationship
 
 logger = logging.getLogger(__name__)
 
@@ -88,6 +94,16 @@ def chunk_id_for(source_file: str, posicao: int) -> str:
     return hashlib.sha256(f"{source_file}#{posicao}".encode()).hexdigest()[:32]
 
 
+def section_id_for(source_file: str, ordinal: int) -> str:
+    """Id estável da secção (o nó-pai da folha).
+
+    NÃO se usa o `node_id` do llama-index: é um uuid aleatório por corrida,
+    o que faria a reingestão do mesmo corpus produzir secções diferentes e
+    partiria a idempotência que o `chunk_id` garante. O ordinal é a ordem de
+    aparecimento do pai no documento, que só muda se o documento mudar."""
+    return hashlib.sha256(f"{source_file}#sec{ordinal}".encode()).hexdigest()[:32]
+
+
 def load_pdf(caminho: Path) -> str:
     """Texto do PDF. As tabelas não são separadas aqui — fica declarado
     como limitação até haver um PDF real para calibrar a extração."""
@@ -123,9 +139,28 @@ def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict
     nos = parser.get_nodes_from_documents([Document(text=texto)])
     folhas = get_leaf_nodes(nos)
 
+    # A árvore existe só aqui dentro; sem isto seria construída e deitada
+    # fora, e a folha chegaria ao índice sem saber a que secção pertence.
+    # `ordinal_do_pai` numera os pais pela ordem em que aparecem no
+    # documento; `dentro_da_seccao` conta as folhas dentro de cada um.
+    ordinal_do_pai: dict[str, int] = {}
+    dentro_da_seccao: dict[str, int] = {}
+
     aceites: list[Chunk] = []
     rejeitados: list[dict] = []
     for posicao, no in enumerate(folhas):
+        # Antes do filtro, pelo mesmo motivo que a `posicao`: mudar a janela
+        # de aceitação não pode deslocar os ids das folhas que ficam.
+        # Uma folha sem pai é um documento que coube num nível só — a secção
+        # é o documento inteiro, e o ordinal 0 diz exatamente isso.
+        pai = no.relationships.get(NodeRelationship.PARENT)
+        ordinal = ordinal_do_pai.setdefault(
+            pai.node_id if pai is not None else "", len(ordinal_do_pai)
+        )
+        parent_id = section_id_for(source_file, ordinal)
+        section_position = dentro_da_seccao.get(parent_id, 0)
+        dentro_da_seccao[parent_id] = section_position + 1
+
         conteudo = no.get_content().strip()
         tokens = estimate_tokens(conteudo)
         if not conteudo:
@@ -144,7 +179,12 @@ def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict
             Chunk(
                 chunk_id=chunk_id_for(source_file, posicao),
                 text=conteudo,
-                metadata={"source_file": source_file, "position": posicao},
+                metadata={
+                    "source_file": source_file,
+                    "position": posicao,
+                    "parent_id": parent_id,
+                    "section_position": section_position,
+                },
             )
         )
     return aceites, rejeitados

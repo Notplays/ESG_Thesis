@@ -133,3 +133,51 @@ def test_the_report_records_what_was_rejected_and_with_which_models():
     assert relatorio["chunks"] == 1
     assert relatorio["rejected_count"] == 1
     assert relatorio["dense_model"] == "text-embedding-3-small"
+
+
+def test_every_leaf_carries_its_section():
+    """Sem isto, a árvore era construída e deitada fora, e a folha chegava ao
+    índice sem saber a que secção pertence (ADR 122)."""
+    documento = "\n\n".join(_PARAGRAFO * 4 for _ in range(4))
+    chunks, _ = pipeline.chunk_document(documento, "a.pdf")
+
+    assert len({c.metadata["parent_id"] for c in chunks}) > 1, "documento com várias secções"
+    for c in chunks:
+        assert c.metadata["parent_id"]
+        assert c.metadata["section_position"] >= 0
+
+
+def test_section_ids_survive_reingestion():
+    """O `node_id` do llama-index é um uuid aleatório por corrida; se fosse
+    ele a ir para o payload, reingerir o mesmo corpus dava secções novas."""
+    documento = "\n\n".join(_PARAGRAFO * 4 for _ in range(4))
+
+    primeira, _ = pipeline.chunk_document(documento, "a.pdf")
+    segunda, _ = pipeline.chunk_document(documento, "a.pdf")
+
+    assert [c.metadata for c in primeira] == [c.metadata for c in segunda]
+
+
+def test_the_same_section_ordinal_differs_between_documents():
+    """A `section_position` só é única DENTRO de uma secção — é por isso que a
+    expansão de vizinhos tem de filtrar por source_file E parent_id."""
+    documento = "\n\n".join(_PARAGRAFO * 4 for _ in range(4))
+
+    a, _ = pipeline.chunk_document(documento, "a.pdf")
+    b, _ = pipeline.chunk_document(documento, "b.pdf")
+
+    assert {c.metadata["parent_id"] for c in a}.isdisjoint({c.metadata["parent_id"] for c in b})
+
+
+def test_section_ids_do_not_shift_when_the_window_changes(monkeypatch):
+    """Mesma garantia que a `posicao`: apertar a janela de aceitação não pode
+    renomear as secções das folhas que continuam a passar."""
+    documento = "\n\n".join(_PARAGRAFO * 4 for _ in range(4))
+    antes, _ = pipeline.chunk_document(documento, "a.pdf")
+
+    monkeypatch.setattr(pipeline, "MIN_LEAF_TOKENS", 120)
+    depois, _ = pipeline.chunk_document(documento, "a.pdf")
+
+    por_id = {c.chunk_id: c.metadata for c in antes}
+    for c in depois:
+        assert c.metadata == por_id[c.chunk_id]
