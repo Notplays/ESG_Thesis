@@ -8849,3 +8849,43 @@ problema da prosa depois de a fusão existir.
 `src/ingestion/CLAUDE.md`, `tests/unit/test_ingestion_pipeline.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+---
+
+## ADR 126 — Cabeçalhos corridos são removidos antes de indexar (implementado)
+
+**Contexto.** O CCDR de Cabo Verde (janeiro de 2025) foi paginado a partir da
+maqueta de outro relatório e **cada página traz o cabeçalho "West Bank and
+Gaza Country Climate and Development Report"**. São 117 páginas; medido, 108
+das 258 folhas (42%) continham a frase.
+
+Um cabeçalho errado não é ruído: é uma **afirmação falsa dentro do excerto**.
+Cada uma dessas folhas seria embebida a dizer que fala da Palestina, e uma
+pergunta sobre Gaza recuperaria Cabo Verde com toda a aparência de
+legitimidade. Acontece no eixo de grounding, que não tem verificador
+determinístico — o mesmo modo de falha que a construção de valores torna
+impossível no eixo numérico.
+
+**Decisão.** O `load_pdf` extrai por página, deteta linhas curtas que se
+repetem em pelo menos 30% das páginas e remove-as, devolvendo a lista do que
+removeu para o relatório. Remover texto sem dizer qual seria o mesmo
+desaparecimento silencioso que a janela das folhas evita.
+
+**Porquê este critério.** Uma frase de corpo de texto não se repete em 30%
+das páginas de um relatório; um cabeçalho repete-se em quase todas. O limiar
+é conservador e há duas salvaguardas: só linhas até 120 caracteres, e
+documentos com menos de 5 páginas ficam intactos, porque aí não há como
+distinguir maqueta de conteúdo.
+
+**Medido nos oito documentos do corpus:** exatamente **uma** linha removida
+por documento (nenhuma no da Etiópia, que não tem cabeçalho corrido), e zero
+remoções indevidas. A contaminação de Cabo Verde desapareceu.
+
+**Alternativa rejeitada.** Descartar o documento de Cabo Verde. Resolvia o
+caso visível e deixava o problema geral de pé: todos estes relatórios têm
+cabeçalhos corridos, e o de Cabo Verde só o tornou impossível de ignorar.
+
+**Ficheiros:** `src/ingestion/pipeline.py`, `src/ingestion/run.py`,
+`tests/unit/test_ingestion_pipeline.py`.
+
+**Secções da proposta afetadas:** nenhuma.

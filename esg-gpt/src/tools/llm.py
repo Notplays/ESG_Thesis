@@ -169,6 +169,14 @@ async def complete(
         "prompt_tokens": response.usage.prompt_tokens,
         "completion_tokens": response.usage.completion_tokens,
         "total_tokens": response.usage.total_tokens,
+        # A ingestão depende da cache de prompt para ser pagável (ADR 52), e
+        # sem este campo medir se ela está a funcionar seria adivinhar pelo
+        # custo total. Nem todos os fornecedores o enviam — o Groq não —,
+        # daí o getattr em vez do acesso direto.
+        "cached_tokens": getattr(
+            getattr(response.usage, "prompt_tokens_details", None), "cached_tokens", 0
+        )
+        or 0,
     }
 
     logger.info(

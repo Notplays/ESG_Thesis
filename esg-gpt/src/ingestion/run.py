@@ -60,7 +60,12 @@ async def ingest(corpus_dir: Path, version: int, *, contextualizar: bool) -> dic
 
     for entrada in entradas:
         caminho = corpus_dir / entrada["file"]
-        texto = pipeline.load_pdf(caminho)
+        texto, boilerplate = pipeline.load_pdf(caminho)
+        if boilerplate:
+            logger.info(
+                "ingestion_boilerplate_stripped",
+                extra={"file": entrada["file"], "lines": boilerplate[:20]},
+            )
         chunks, rejeitados_doc, fundidos_doc = pipeline.chunk_document(texto, entrada["file"])
         rejeitados.extend(rejeitados_doc)
         fundidos.extend(fundidos_doc)

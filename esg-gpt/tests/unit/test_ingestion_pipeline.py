@@ -317,3 +317,38 @@ def test_the_publication_date_reaches_the_payload_as_a_string():
     )
 
     assert chunks[0].metadata["publication_date"] == "2023-05-01"
+
+
+def test_a_running_header_is_stripped_from_every_page():
+    """Medido no CCDR de Cabo Verde: a maqueta foi reutilizada e cada página
+    trazia "West Bank and Gaza...". 42% das folhas seriam embebidas a
+    afirmar que falam da Palestina (ADR 126)."""
+    paginas = [f"Cabeçalho Errado\nConteúdo distinto da página {i}." for i in range(10)]
+
+    limpas, removidas = pipeline._strip_running_lines(paginas)
+
+    assert removidas == ["Cabeçalho Errado"]
+    assert all("Cabeçalho Errado" not in p for p in limpas)
+    assert all(f"página {i}" in limpas[i] for i in range(10))
+
+
+def test_body_text_that_repeats_a_little_is_not_stripped():
+    """O limiar existe para não confundir uma frase recorrente com maqueta."""
+    paginas = [f"Texto único {i}." for i in range(10)]
+    paginas[0] += "\nFrase que aparece duas vezes."
+    paginas[1] += "\nFrase que aparece duas vezes."
+
+    _, removidas = pipeline._strip_running_lines(paginas)
+
+    assert removidas == []
+
+
+def test_a_short_document_keeps_everything():
+    """Com poucas páginas não há como distinguir maqueta de conteúdo, e na
+    dúvida não se remove."""
+    paginas = ["Mesma linha.", "Mesma linha."]
+
+    limpas, removidas = pipeline._strip_running_lines(paginas)
+
+    assert removidas == []
+    assert limpas == paginas

@@ -128,13 +128,58 @@ def section_id_for(source_file: str, ordinal: int) -> str:
     return hashlib.sha256(f"{source_file}#sec{ordinal}".encode()).hexdigest()[:32]
 
 
-def load_pdf(caminho: Path) -> str:
-    """Texto do PDF. As tabelas não são separadas aqui — fica declarado
-    como limitação até haver um PDF real para calibrar a extração."""
+# Uma linha curta que se repete em muitas páginas é cabeçalho ou rodapé,
+# não conteúdo. O limiar é conservador de propósito: uma frase de corpo de
+# texto não se repete em 30% das páginas de um relatório (ADR 126).
+_BOILERPLATE_PAGE_RATIO = 0.30
+_BOILERPLATE_MAX_CHARS = 120
+_BOILERPLATE_MIN_PAGES = 5
+
+
+def _strip_running_lines(paginas: list[str]) -> tuple[list[str], list[str]]:
+    """Remove cabeçalhos e rodapés corridos, devolvendo também quais foram.
+
+    Não é limpeza cosmética. Medido no CCDR de Cabo Verde: a maqueta foi
+    reutilizada e cada página traz "West Bank and Gaza Country Climate and
+    Development Report" — 42% das folhas seriam embebidas a afirmar que
+    falam da Palestina, e uma pergunta sobre Gaza recuperaria Cabo Verde.
+    Um cabeçalho errado é pior do que ruído: é uma afirmação falsa dentro
+    do excerto, no eixo onde não há verificação determinística."""
+    if len(paginas) < _BOILERPLATE_MIN_PAGES:
+        return paginas, []
+
+    contagem: dict[str, int] = {}
+    for pagina in paginas:
+        for linha in {x.strip() for x in pagina.splitlines() if x.strip()}:
+            if len(linha) <= _BOILERPLATE_MAX_CHARS:
+                contagem[linha] = contagem.get(linha, 0) + 1
+
+    minimo = max(_BOILERPLATE_MIN_PAGES, int(len(paginas) * _BOILERPLATE_PAGE_RATIO))
+    repetidas = {linha for linha, n in contagem.items() if n >= minimo}
+    if not repetidas:
+        return paginas, []
+
+    limpas = [
+        "\n".join(x for x in pagina.splitlines() if x.strip() not in repetidas)
+        for pagina in paginas
+    ]
+    return limpas, sorted(repetidas)
+
+
+def load_pdf(caminho: Path) -> tuple[str, list[str]]:
+    """Texto do PDF sem cabeçalhos corridos, mais a lista do que foi removido.
+
+    A lista volta para o relatório: remover texto sem dizer qual seria o
+    mesmo desaparecimento silencioso que a janela das folhas evita.
+
+    As tabelas continuam a não ser separadas da prosa — declarado como
+    limitação até haver um critério calibrado contra o corpus real."""
     from pypdf import PdfReader
 
     leitor = PdfReader(str(caminho))
-    return "\n\n".join((pagina.extract_text() or "") for pagina in leitor.pages)
+    paginas = [(pagina.extract_text() or "") for pagina in leitor.pages]
+    paginas, removidas = _strip_running_lines(paginas)
+    return "\n\n".join(paginas), removidas
 
 
 def _merge_short_leaves(folhas: list[Chunk], source_file: str) -> tuple[list[Chunk], list[dict]]:

@@ -17,11 +17,13 @@ class _FakeAnswer(BaseModel):
     value: int
 
 
-def _fake_response(content: str, model: str = "llama-3.3-70b-versatile"):
+def _fake_response(content: str, model: str = "llama-3.3-70b-versatile", cached: int | None = None):
     resp = MagicMock()
     resp.model = model
     resp.choices = [MagicMock(message=MagicMock(content=content))]
     resp.usage = MagicMock(prompt_tokens=10, completion_tokens=5, total_tokens=15)
+    # O Groq não envia prompt_tokens_details; o Azure envia.
+    resp.usage.prompt_tokens_details = None if cached is None else MagicMock(cached_tokens=cached)
     return resp
 
 
@@ -81,6 +83,7 @@ async def test_complete_returns_parsed_model_and_version(_groq_env):
         "prompt_tokens": 10,
         "completion_tokens": 5,
         "total_tokens": 15,
+        "cached_tokens": 0,
     }
     fake_client.chat.completions.create.assert_awaited_once()
     _, kwargs = fake_client.chat.completions.create.call_args
@@ -224,3 +227,17 @@ async def test_without_an_explicit_timeout_the_shared_ceiling_applies(_groq_env)
     assert (
         client.chat.completions.create.await_args.kwargs["timeout"] == llm.REQUEST_TIMEOUT_SECONDS
     )
+
+
+@pytest.mark.asyncio
+async def test_cached_tokens_are_reported_when_the_provider_sends_them(_groq_env):
+    """A ingestão só é pagável se a cache de prompt funcionar (ADR 52), e sem
+    este campo medir isso seria inferir do custo total."""
+    fake_client = MagicMock()
+    fake_client.chat.completions.create = AsyncMock(
+        return_value=_fake_response('{"value": 42}', cached=8)
+    )
+    with patch("src.tools.llm.openai.AsyncOpenAI", return_value=fake_client):
+        result = await llm.complete("q", response_model=_FakeAnswer, prompt_version="v1")
+
+    assert result.token_usage["cached_tokens"] == 8
