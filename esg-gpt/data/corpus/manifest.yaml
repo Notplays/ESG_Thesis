@@ -33,4 +33,39 @@
 #     countries: [BRA]
 #     themes: [emissions, energy, land_and_biodiversity]
 
-documents: []
+documents:
+  - file: ccdr_angola_2022.pdf
+    title: Angola Country Climate and Development Report
+    source_url: https://documents1.worldbank.org/curated/en/099150012022242096/pdf/P1769171f457c3010198d31b375aaddd937.pdf
+    publication_date: 2022-11-24
+    countries: [AGO]
+    themes: [water_resources, climate_exposure, energy, emissions, land_and_biodiversity]
+
+  - file: ccdr_brazil_2023.pdf
+    title: Brazil Country Climate and Development Report
+    source_url: https://documents1.worldbank.org/curated/en/099050123155521118/pdf/P17615808bb46b0270875c0a86b03126685.pdf
+    publication_date: 2023-05-02
+    countries: [BRA]
+    themes: [land_and_biodiversity, emissions, energy, climate_exposure]
+
+  - file: ccdr_south_africa_2022.pdf
+    title: "Country Climate and Development Report: South Africa"
+    source_url: https://documents1.worldbank.org/curated/en/099345010282228382/pdf/P1773210cbe4f205d0a9eb0edb3e47a5e56.pdf
+    publication_date: 2022-10-01
+    countries: [ZAF]
+    themes: [emissions, energy, climate_exposure, labour, water_resources]
+
+  - file: ccdr_vietnam_2022.pdf
+    title: Vietnam Country Climate and Development Report
+    source_url: https://documents1.worldbank.org/curated/en/099355507062229876/pdf/P17724103036ee07909701028a237b6d18b.pdf
+    publication_date: 2022-07-01
+    countries: [VNM]
+    themes: [emissions, energy, climate_exposure, land_and_biodiversity, labour]
+
+  # Síntese dos CCDR de 42 economias — sem foco de país, daí o "multi".
+  - file: ccdr_synthesis_2023.pdf
+    title: "The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet"
+    source_url: https://documents1.worldbank.org/curated/en/099112723171520490/pdf/P1774840d1fbe803a0bb74017192bf4a441.pdf
+    publication_date: 2023-11-30
+    countries: [multi]
+    themes: [emissions, land_and_biodiversity, climate_exposure, poverty_and_inequality]
