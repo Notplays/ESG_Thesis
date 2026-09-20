@@ -46,7 +46,7 @@ documents:
     source_url: https://documents1.worldbank.org/curated/en/099050123155521118/pdf/P17615808bb46b0270875c0a86b03126685.pdf
     publication_date: 2023-05-02
     countries: [BRA]
-    themes: [land_and_biodiversity, emissions, energy, climate_exposure]
+    themes: [land_and_biodiversity, emissions, energy, climate_exposure, labour]
 
   - file: ccdr_south_africa_2022.pdf
     title: "Country Climate and Development Report: South Africa"
