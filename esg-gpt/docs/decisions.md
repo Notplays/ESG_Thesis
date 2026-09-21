@@ -9192,3 +9192,49 @@ onde mais ele vive.
 
 **Secções da proposta afetadas:** nenhuma — §5.7 descreve a ingestão como
 trabalho one-shot reexecutável, e isto é o que torna isso verdade.
+
+---
+
+## ADR 131 — Uma ferramenta para ver o que o modelo recebeu (implementado)
+
+**Contexto.** Perguntado o que é que o modelo vê num turno, a resposta não é
+extraível das tabelas por inspeção direta. Uma linha de `checkpoints` é
+quase toda contabilidade do LangGraph — `versions_seen`, `channel_versions`,
+`updated_channels`, relógios lógicos — e o único canal cujo conteúdo chega ao
+modelo, `messages`, está serializado em msgpack na `checkpoint_blobs`, fora
+dessa linha.
+
+O resultado prático é que a pergunta mais básica de auditoria ("o que foi
+enviado?") exigia escrever código descartável de cada vez.
+
+**Decisão.** `scripts/show_thread.py <thread_id>` lê o checkpoint pela API do
+próprio checkpointer e imprime duas secções: o canal `messages` no formato
+em que a API de chat o recebeu, e os campos que ficaram só do lado do
+servidor (`tool_call_results`, `cited_values`, `verification`,
+`answer_lineage`, ...).
+
+A separação não é apresentação: é a arquitetura. Num turno real inspecionado
+assim, a mensagem de submissão do modelo é
+
+```
+"In 2020, renewable energy consumption was {v1}% … and {v2}% in Spain."
+```
+
+— sem um único dígito — enquanto o `cited_values` do servidor tem 31.3 e
+19.3 com `source_tool_call_id`, e o `answer_lineage` tem o
+`data_snapshot_id`, que é um dos campos que o `_without_server_only_keys`
+remove antes de o resultado da ferramenta chegar ao modelo.
+
+**Porquê uma ferramenta e não uma consulta SQL.** O valor está em msgpack com
+o serializador do LangGraph; reimplementar a desserialização em SQL seria
+duplicar código de terceiros que muda com a versão da biblioteca.
+
+**Também serve** o que já foi preciso duas vezes: reler threads reais de
+medição sem as repetir. Foi assim que se resolveram as seis
+`value_refs_ambiguous_address` (ADR 116) e assim que se pode correr uma
+avaliação offline sobre decisões já tomadas.
+
+**Ficheiros:** `scripts/show_thread.py` (novo).
+
+**Secções da proposta afetadas:** nenhuma — serve a auditabilidade que a
+§7.2 pressupõe.
