@@ -219,6 +219,8 @@ __marimo__/
 
 # ESG-GPT (esg-gpt/) project-specific
 esg-gpt/data/corpus/*.pdf
+# Frases de contexto já pagas — grandes e reproduzíveis, mas caras (ADR 130).
+esg-gpt/data/corpus/.context_cache.json
 !esg-gpt/data/corpus/manifest.yaml
 esg-gpt/evals/*_results/
 esg-gpt/*.egg-info/

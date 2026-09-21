@@ -9128,3 +9128,67 @@ versão publicada).
 
 **Secções da proposta afetadas:** §5.7 descreve *contextual retrieval* sem
 fixar o âmbito do contexto; a ADR 52 é emendada no âmbito, não no princípio.
+
+---
+
+## ADR 130 — Uma falha num estágio grátis não pode deitar fora o estágio pago (implementado)
+
+**Contexto.** A primeira ingestão real do corpus morreu ao indexar, depois de
+ter contextualizado os 1 800 excertos — ou seja, **depois de pagar tudo**.
+
+A causa imediata: o deployment de embeddings tem **425 000 tokens por
+minuto** (medido nos cabeçalhos) e cada lote de 64 excertos consome ~24 500.
+425000/24512 ≈ 17 lotes. A corrida morreu exatamente no 17.º, com
+`retry-after: 13`. O `embeddings.py` tinha, intacto, o mesmo defeito que
+tinha sido corrigido no `llm.py`: duas tentativas, pausa adivinhada de 1s,
+`retry-after` ignorado, timeout de 10s para um lote de 64, e a exceção a
+dizer *"Embeddings API unreachable"* para o que é um 429 — mandando quem lê
+os logs procurar um problema de rede inexistente.
+
+**O erro de desenho, que é o mais grave.** A contextualização é o único
+estágio que custa dinheiro; indexar é grátis e repetível. Mas os contextos só
+existiam em memória, pelo que a falha de um estágio gratuito destruiu o
+trabalho pago de todos. **A assimetria de custo entre estágios não estava no
+desenho.**
+
+**Decisões.**
+
+1. **Cache de contextos** (`data/corpus/.context_cache.json`), com o
+   `chunk_id` determinístico por chave, **gravada por documento** e não no
+   fim. Paga-se uma vez; reindexa-se as vezes que forem precisas. Como o
+   `chunk_id` é hash da fonte e da posição, reingerir um corpus inalterado
+   não repete uma única chamada.
+2. **`embeddings.py` alinhado com o `llm.py`**: 5 tentativas, `retry-after`
+   do servidor respeitado com tecto de 65s, timeout de 60s, e a exceção
+   nomeia a causa real.
+3. **`llm.py` também passa a respeitar o `retry-after`** — adivinhar 1s
+   contra uma quota por minuto é bater na mesma parede com passos extra.
+4. **O relatório conta `without_context_count`**: um excerto sem contexto é
+   indexado, mas entra sem dizer de que relatório veio.
+
+**Recuperação.** Os 1 024 excertos que chegaram ao Qdrant antes da falha já
+levavam o contexto no payload. Foram lidos de volta para a cache, e a segunda
+corrida só pagou os 776 em falta.
+
+**Resultado da ingestão:**
+
+| | |
+|---|---|
+| documentos | 8 |
+| excertos indexados | **1 800** |
+| sem contexto | **0** |
+| rejeitados | 6 (todos "sem prosa suficiente" — resíduo de extração) |
+| fundidos | 9 |
+| coleção / alias | `esg_corpus_v1` ← `esg_corpus` |
+
+**Lição de método.** Os dois defeitos de retry eram o MESMO defeito em dois
+módulos. Ao corrigir o do `llm.py` não fui ver se o padrão existia noutro
+lado, e a ingestão pagou por isso. Um defeito encontrado é uma pergunta sobre
+onde mais ele vive.
+
+**Ficheiros:** `src/tools/embeddings.py`, `src/tools/llm.py`,
+`src/ingestion/run.py`, `src/ingestion/pipeline.py`, `.gitignore`,
+`tests/unit/test_llm.py`.
+
+**Secções da proposta afetadas:** nenhuma — §5.7 descreve a ingestão como
+trabalho one-shot reexecutável, e isto é o que torna isso verdade.

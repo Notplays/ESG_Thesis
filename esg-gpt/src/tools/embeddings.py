@@ -22,8 +22,14 @@ import os
 import openai
 
 EMBEDDING_DIM = 1536
-REQUEST_TIMEOUT_SECONDS = 10.0
-RETRY_ATTEMPTS = 2
+# Um lote de 64 excertos não é uma chamada pequena; 10s era o tecto de uma
+# chamada de item único (ADR 130).
+REQUEST_TIMEOUT_SECONDS = 60.0
+# A quota é POR MINUTO (medida: 425 000 tokens/min neste deployment, ~17
+# lotes de 64). Duas tentativas com 1s de pausa esgotam-se dentro da mesma
+# janela e matam uma ingestão inteira — foi o que aconteceu ao lote 17.
+RETRY_ATTEMPTS = 5
+MAX_BACKOFF_SECONDS = 65.0
 
 _client: openai.AsyncOpenAI | None = None
 
@@ -39,6 +45,17 @@ def get_client() -> openai.AsyncOpenAI:
             max_retries=0,
         )
     return _client
+
+
+def _backoff_seconds(exc: Exception, attempt: int) -> float:
+    cabecalhos = getattr(getattr(exc, "response", None), "headers", None) or {}
+    bruto = cabecalhos.get("retry-after")
+    if bruto:
+        try:
+            return min(float(bruto), MAX_BACKOFF_SECONDS)
+        except (TypeError, ValueError):
+            pass
+    return float(2 ** (attempt - 1))
 
 
 async def embed(texts: list[str]) -> list[list[float]]:
@@ -60,15 +77,16 @@ async def embed(texts: list[str]) -> list[list[float]]:
             openai.InternalServerError,
         ) as exc:
             last_exc = exc
-            # Backoff is ours now that the SDK's is off: retrying a rate
-            # limit with no pause tends to hit the same wall (same pattern
-            # as src/tools/worldbank.py).
+            # O servidor diz QUANTO esperar num 429; adivinhar é bater na
+            # mesma parede com passos extra (ADR 130).
             if attempt < RETRY_ATTEMPTS:
-                await asyncio.sleep(2 ** (attempt - 1))
+                await asyncio.sleep(_backoff_seconds(exc, attempt))
 
     if response is None:
-        raise TimeoutError(
-            f"Embeddings API unreachable after {RETRY_ATTEMPTS} attempts"
+        # A mensagem nomeia a causa real: um 429 reportado como "unreachable"
+        # manda quem lê os logs procurar um problema de rede que não existe.
+        raise RuntimeError(
+            f"Embeddings API failed after {RETRY_ATTEMPTS} attempts: {type(last_exc).__name__}"
         ) from last_exc
 
     return [item.embedding for item in response.data]

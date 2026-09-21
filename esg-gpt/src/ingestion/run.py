@@ -15,6 +15,7 @@ inventou um título de relatório plausível num excerto em cinco.
 
 import argparse
 import asyncio
+import json
 import logging
 import os
 from pathlib import Path
@@ -34,6 +35,15 @@ CONTEXT_PROMPT_NAME = "ingestion_context"
 CONTEXT_REASONING_EFFORT = os.environ.get("INGESTION_REASONING_EFFORT", "minimal").strip()
 CORPUS_DIR = Path("data/corpus")
 REPORT_PATH = Path("ingestion_report.json")
+# Cache das frases de contexto, por chunk_id determinístico.
+#
+# A contextualização é o ÚNICO estágio que custa dinheiro; indexar é grátis e
+# repetível. Sem esta cache, uma falha ao indexar — que aconteceu, o
+# deployment de embeddings tem 425k tokens/minuto e o lote 17 levou 429 —
+# deita fora o trabalho pago de todos os excertos. A assimetria tem de
+# aparecer no desenho: paga-se uma vez, reindexa-se as vezes que forem
+# precisas (ADR 130).
+CONTEXT_CACHE_PATH = Path("data/corpus/.context_cache.json")
 
 
 async def _descritor():
@@ -58,6 +68,41 @@ async def _descritor():
     return descrever
 
 
+def _load_context_cache() -> dict[str, str]:
+    if not CONTEXT_CACHE_PATH.exists():
+        return {}
+    try:
+        return json.loads(CONTEXT_CACHE_PATH.read_text())
+    except (OSError, ValueError):
+        logger.warning(
+            "ingestion_context_cache_unreadable", extra={"path": str(CONTEXT_CACHE_PATH)}
+        )
+        return {}
+
+
+def _save_context_cache(cache: dict[str, str]) -> None:
+    CONTEXT_CACHE_PATH.write_text(json.dumps(cache, ensure_ascii=False, indent=1))
+
+
+def _cached_describer(descrever, cache: dict[str, str], chunks: list[pipeline.Chunk]):
+    """Envolve `descrever` para não repetir o que já foi pago.
+
+    A chave é o `chunk_id`, que é determinístico (hash da fonte e da
+    posição), logo reingerir o mesmo corpus reaproveita tudo."""
+    por_texto = {c.text: c.chunk_id for c in chunks}
+
+    async def envolvido(cabecalho: str, seccao: str, excerto: str) -> str:
+        chave = por_texto.get(excerto)
+        if chave and chave in cache:
+            return cache[chave]
+        contexto = await descrever(cabecalho, seccao, excerto)
+        if chave:
+            cache[chave] = contexto
+        return contexto
+
+    return envolvido
+
+
 async def ingest(corpus_dir: Path, version: int, *, contextualizar: bool) -> dict:
     manifest = yaml.safe_load((corpus_dir / "manifest.yaml").read_text()) or {}
     entradas = manifest.get("documents") or []
@@ -65,6 +110,9 @@ async def ingest(corpus_dir: Path, version: int, *, contextualizar: bool) -> dic
         logger.warning("ingestion_empty_manifest", extra={"corpus_dir": str(corpus_dir)})
 
     descrever = await _descritor() if contextualizar else None
+    cache = _load_context_cache()
+    if cache:
+        logger.info("ingestion_context_cache_loaded", extra={"entries": len(cache)})
     todos: list[pipeline.Chunk] = []
     rejeitados: list[dict] = []
     fundidos: list[dict] = []
@@ -82,7 +130,12 @@ async def ingest(corpus_dir: Path, version: int, *, contextualizar: bool) -> dic
         fundidos.extend(fundidos_doc)
 
         if descrever is not None:
-            chunks = await pipeline.contextualize(chunks, entrada, descrever)
+            chunks = await pipeline.contextualize(
+                chunks, entrada, _cached_describer(descrever, cache, chunks)
+            )
+            # Gravado por documento, não no fim: uma falha a meio não pode
+            # custar o que já foi pago.
+            _save_context_cache(cache)
 
         chunks, problemas = pipeline.enrich(chunks, entrada)
         rejeitados.extend(problemas)
