@@ -98,6 +98,7 @@ async def complete(
     response_model: type[BaseModel],
     prompt_version: str,
     timeout: float | None = None,
+    reasoning_effort: str | None = None,
 ) -> LLMCompletion:
     """Chamada LLM com output validado por response_model. Retry só em
     falhas transitórias (§5.14); falha de validação propaga imediatamente."""
@@ -127,6 +128,16 @@ async def complete(
                 # não pode servir os dois — medido, a geração de código tem
                 # mediana de 46s contra 5.2s do resto.
                 timeout=timeout if timeout is not None else REQUEST_TIMEOUT_SECONDS,
+                # Por local de chamada, como na escolha de ferramenta (ADR
+                # 128): a contextualização da ingestão gastava 384 tokens de
+                # raciocínio para escrever duas frases. Só se envia a
+                # providers que raciocinam — o Llama do Groq rejeita-o.
+                **(
+                    {"reasoning_effort": reasoning_effort}
+                    if reasoning_effort
+                    and os.environ.get("LLM_PROVIDER", "groq") == "azure_foundry"
+                    else {}
+                ),
             )
             break
         except (

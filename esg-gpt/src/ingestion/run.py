@@ -4,16 +4,19 @@ Corrido por `make ingest` como trabalho one-shot, NUNCA dentro do processo
 de serviço. Encadeia os estágios de `pipeline.py`; a lógica está lá, aqui
 fica só a linha de comandos e a ordem.
 
-A ordem de processamento importa e não é arbitrária: os excertos são
-contextualizados **agrupados por documento**, com o documento inteiro no
-início do prompt, porque é isso que permite à cache de prompt do fornecedor
-reaproveitar o prefixo estável. Intercalar documentos anula essa cache e
-transforma o estágio mais caro em muito mais caro (ADR 52).
+O excerto é contextualizado contra a SUA SECÇÃO, não contra o documento
+inteiro, com um cabeçalho de identidade vindo do manifest. Medido (ADR 129):
+o documento inteiro por excerto custava 47x mais tokens de entrada e, com a
+quota de 50k tokens/minuto do deployment, tornava os relatórios grandes
+impossíveis de ingerir — o da Polónia tem 126k tokens num só prompt. A
+identidade do documento vem do manifest porque, dada só a secção, o modelo
+inventou um título de relatório plausível num excerto em cinco.
 """
 
 import argparse
 import asyncio
 import logging
+import os
 from pathlib import Path
 
 import yaml
@@ -26,6 +29,9 @@ from src.tools import llm, prompts
 logger = logging.getLogger(__name__)
 
 CONTEXT_PROMPT_NAME = "ingestion_context"
+# Medido (ADR 128/129): 384 dos 485 tokens de saída eram raciocínio, para
+# escrever duas frases. Com "minimal", 84 tokens e a mesma frase.
+CONTEXT_REASONING_EFFORT = os.environ.get("INGESTION_REASONING_EFFORT", "minimal").strip()
 CORPUS_DIR = Path("data/corpus")
 REPORT_PATH = Path("ingestion_report.json")
 
@@ -36,11 +42,12 @@ async def _descritor():
     loaded = await prompts.get_active_prompt(CONTEXT_PROMPT_NAME)
     versao = f"{loaded.name}:{loaded.version}"
 
-    async def descrever(documento: str, excerto: str) -> str:
+    async def descrever(cabecalho: str, seccao: str, excerto: str) -> str:
         completion = await llm.complete(
-            loaded.template.format(documento=documento, excerto=excerto),
+            loaded.template.format(cabecalho=cabecalho, seccao=seccao, excerto=excerto),
             response_model=ChunkContext,
             prompt_version=versao,
+            reasoning_effort=CONTEXT_REASONING_EFFORT,
         )
         return completion.parsed.context
 
@@ -71,8 +78,7 @@ async def ingest(corpus_dir: Path, version: int, *, contextualizar: bool) -> dic
         fundidos.extend(fundidos_doc)
 
         if descrever is not None:
-            # Agrupado por documento, de propósito — ver docstring do módulo.
-            chunks = await pipeline.contextualize(chunks, texto, descrever)
+            chunks = await pipeline.contextualize(chunks, entrada, descrever)
 
         chunks, problemas = pipeline.enrich(chunks, entrada)
         rejeitados.extend(problemas)

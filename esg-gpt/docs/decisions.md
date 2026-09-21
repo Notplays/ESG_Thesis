@@ -9063,3 +9063,68 @@ externo**, sem dependência nova e sem tocar na H2.
 **Ficheiros:** `src/tools/llm_agent.py`, `tests/unit/test_llm.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+---
+
+## ADR 129 — Contextualizar contra a secção, com identidade vinda do manifest (implementado)
+
+**Contexto.** A ADR 52 decidiu contextualização por excerto com o **documento
+inteiro** no prompt, para explorar a cache de prompt do fornecedor. Medido
+contra o corpus real (8 documentos, 1 800 folhas), isso não é viável:
+
+- o documento é reenviado uma vez por excerto — 136,7M tokens de entrada
+  contra 2,8M pela secção, **fator 47×**;
+- a quota do deployment é de **50 000 tokens por minuto**, e os tokens em
+  cache contam na íntegra (medido: uma chamada 99% em cache fez o
+  `remaining-tokens` descer 32 000). A cache reduz o preço, não o tempo;
+- o CCDR da Polónia tem **126 319 tokens**: o prompt excede a quota de um
+  minuto inteiro. Não é lento — é **impossível**, e nenhuma espera resolve.
+
+**Piloto de qualidade, 5 excertos × 4 configurações.** A secção sozinha
+degrada de forma inaceitável: num excerto em cinco o modelo **inventou um
+título de relatório** ("How to Protect, Build, and Use Human Capital to
+Address Climate Change" — que não é o documento), e nos restantes perdeu a
+identidade ("From a World Bank document (page 15)"). Um título inventado é
+pior que ruído: seria embebido como proveniência falsa, no eixo onde não há
+verificação determinística.
+
+**Decisão.** O prompt leva três blocos, com divisão de trabalho explícita:
+
+1. **Cabeçalho do manifest** — título, data, países, temas. É dado curado, e
+   é *afirmado*, nunca perguntado ao modelo.
+2. **A secção** (o nó-pai, ~3 folhas, ~1 000 tokens).
+3. **O excerto.**
+
+Ao modelo pede-se só o que ele consegue saber e nós não: onde dentro do
+documento, e sobre o quê. Com o cabeçalho, 5 em 5 excertos do piloto saíram
+com o relatório e a data corretos — por construção, não por acerto.
+
+É o mesmo princípio da construção de valores: o que pode ser afirmado
+deterministicamente não se infere. A versão sem cabeçalho falhou porque lhe
+pedimos um facto que ele não tinha, e ele produziu um plausível.
+
+**Também:** `reasoning_effort="minimal"` neste estágio (ADR 128) — eram 384
+dos 485 tokens de saída gastos a raciocinar para escrever duas frases. Com
+`minimal`, 84 tokens e a mesma frase.
+
+**Custo do corpus completo:**
+
+| | entrada | saída | custo | tempo |
+|---|---|---|---|---|
+| documento inteiro | 136,7M | 1 413k | 6,61 € | 45,6 h (Polónia impossível) |
+| **secção + cabeçalho + minimal** | **2,82M** | **152k** | **0,93 €** | **0,9 h** |
+
+**O que se perde.** Uma referência a uma parte distante do documento deixa de
+estar visível. Observado no piloto, em sentido contrário ao esperado: para o
+excerto 30, a frase gerada pela secção é MAIS informativa que a do documento
+inteiro — com 31 mil tokens à frente, o modelo dilui-se.
+
+**Prompt:** `ingestion_context` v1.1.0 (a v1.0.0 fica, nunca se edita uma
+versão publicada).
+
+**Ficheiros:** `src/ingestion/pipeline.py`, `src/ingestion/run.py`,
+`src/tools/llm.py`, `src/agents/prompts/ingestion_context_v1.1.0.md` (novo),
+`scripts/seed_prompts.py`, `tests/unit/test_ingestion_pipeline.py`.
+
+**Secções da proposta afetadas:** §5.7 descreve *contextual retrieval* sem
+fixar o âmbito do contexto; a ADR 52 é emendada no âmbito, não no princípio.

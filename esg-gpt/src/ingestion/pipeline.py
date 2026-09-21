@@ -350,34 +350,6 @@ def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict
     return aceites, rejeitados, fundidos
 
 
-async def contextualize(
-    chunks: Iterable[Chunk],
-    documento: str,
-    descrever: Callable[[str, str], Any],
-) -> list[Chunk]:
-    """Uma frase situacional por excerto, gerada por `descrever`.
-
-    `descrever(documento, excerto)` é injetado: assim os testes exercitam a
-    composição sem gastar modelo, e o piloto de custo (ADR 52) troca-o por
-    uma versão instrumentada sem tocar no pipeline."""
-    saida = []
-    for chunk in chunks:
-        try:
-            contexto = (await descrever(documento, chunk.text)) or ""
-        except Exception:  # noqa: BLE001 - um excerto sem contexto é pior indexado, não perdido
-            logger.exception("ingestion_context_failed", extra={"chunk_id": chunk.chunk_id})
-            contexto = ""
-        saida.append(
-            Chunk(
-                chunk_id=chunk.chunk_id,
-                text=chunk.text,
-                metadata=chunk.metadata,
-                context=str(contexto).strip(),
-            )
-        )
-    return saida
-
-
 # Campos que o manifest tem de trazer por documento. A ausência é um
 # problema reportado, não um campo que desaparece em silêncio: um excerto
 # sem data não é citável nem filtrável por ano, e descobri-lo ao consultar
@@ -394,6 +366,75 @@ def _como_lista(valor: Any) -> list[str]:
     if isinstance(valor, str):
         return [valor]
     return [str(v) for v in valor]
+
+
+def manifest_header(entrada_manifest: dict) -> str:
+    """Identidade do documento, a partir do manifest e nunca do modelo.
+
+    Medido (ADR 129): dada só a secção, o modelo inventou um título de
+    relatório plausível num excerto em cinco — e esse título seria embebido
+    como se fosse proveniência. O que é curado afirma-se; ao modelo pede-se
+    apenas o que ele consegue saber e nós não: onde dentro do documento."""
+    linhas = [f"Document: {entrada_manifest.get('title', '')}"]
+    if entrada_manifest.get("publication_date"):
+        linhas.append(f"Published: {entrada_manifest['publication_date']}")
+    paises = entrada_manifest.get("countries") or []
+    temas = entrada_manifest.get("themes") or []
+    if paises:
+        linhas.append(f"Countries: {', '.join(_como_lista(paises))}")
+    if temas:
+        linhas.append(f"Themes: {', '.join(_como_lista(temas))}")
+    return "\n".join(linhas)
+
+
+def sections_of(chunks: Iterable[Chunk]) -> dict[str, str]:
+    """Texto de cada secção, reconstruído das suas folhas por ordem de leitura.
+
+    A secção substitui o documento inteiro no prompt de contextualização: com
+    a quota do deployment (50k tokens/minuto, medida), enviar o documento a
+    cada excerto custava 47x mais tokens e tornava os relatórios grandes
+    literalmente impossíveis de ingerir — o da Polónia tem 126k tokens num
+    só prompt (ADR 129)."""
+    por_seccao: dict[str, list[tuple[int, str]]] = {}
+    for c in chunks:
+        por_seccao.setdefault(c.metadata["parent_id"], []).append(
+            (c.metadata["section_position"], c.text)
+        )
+    return {
+        pid: "\n\n".join(texto for _, texto in sorted(folhas)) for pid, folhas in por_seccao.items()
+    }
+
+
+async def contextualize(
+    chunks: Iterable[Chunk],
+    entrada_manifest: dict,
+    descrever: Callable[[str, str, str], Any],
+) -> list[Chunk]:
+    """Uma frase situacional por excerto, gerada por `descrever`.
+
+    `descrever(cabecalho, seccao, excerto)` é injetado: assim os testes
+    exercitam a composição sem gastar modelo, e o piloto de custo (ADR 52)
+    troca-o por uma versão instrumentada sem tocar no pipeline."""
+    chunks = list(chunks)
+    cabecalho = manifest_header(entrada_manifest)
+    seccoes = sections_of(chunks)
+    saida = []
+    for chunk in chunks:
+        seccao = seccoes.get(chunk.metadata["parent_id"], chunk.text)
+        try:
+            contexto = (await descrever(cabecalho, seccao, chunk.text)) or ""
+        except Exception:  # noqa: BLE001 - um excerto sem contexto é pior indexado, não perdido
+            logger.exception("ingestion_context_failed", extra={"chunk_id": chunk.chunk_id})
+            contexto = ""
+        saida.append(
+            Chunk(
+                chunk_id=chunk.chunk_id,
+                text=chunk.text,
+                metadata=chunk.metadata,
+                context=str(contexto).strip(),
+            )
+        )
+    return saida
 
 
 def enrich(chunks: Iterable[Chunk], entrada_manifest: dict) -> tuple[list[Chunk], list[dict]]:

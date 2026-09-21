@@ -26,6 +26,14 @@ _MANIFEST = {
 }
 
 
+def _folha(chunk_id: str, texto: str, *, parent: str = "s1", pos: int = 0) -> pipeline.Chunk:
+    return pipeline.Chunk(
+        chunk_id=chunk_id,
+        text=texto,
+        metadata={"parent_id": parent, "section_position": pos},
+    )
+
+
 def test_chunk_ids_are_deterministic():
     """É isto que torna a reingestão um upsert e não uma duplicação."""
     assert pipeline.chunk_id_for("a.pdf", 3) == pipeline.chunk_id_for("a.pdf", 3)
@@ -93,15 +101,14 @@ def test_leaves_end_on_a_sentence_boundary():
 
 @pytest.mark.asyncio
 async def test_the_context_is_prefixed_before_the_excerpt():
-    """A ordem não é estética: é o prefixo estável que a cache de prompt do
-    fornecedor reaproveita entre excertos do mesmo documento (ADR 52)."""
+    """O contexto vem primeiro porque é ele que diz de onde o excerto veio —
+    um parágrafo solto não o diz, e com fontes que se sobrepõem no tema é
+    isso que separa o excerto certo do parecido (ADR 52)."""
 
-    async def descrever(documento, excerto):
+    async def descrever(cabecalho, seccao, excerto):
         return "Relatório X, secção sobre qualidade do ar."
 
-    [chunk] = await pipeline.contextualize(
-        [pipeline.Chunk(chunk_id="c1", text="O valor subiu.")], "doc", descrever
-    )
+    [chunk] = await pipeline.contextualize([_folha("c1", "O valor subiu.")], _MANIFEST, descrever)
 
     assert chunk.embedding_text.startswith("Relatório X")
     assert chunk.embedding_text.endswith("O valor subiu.")
@@ -111,15 +118,52 @@ async def test_the_context_is_prefixed_before_the_excerpt():
 async def test_a_failed_context_leaves_the_chunk_indexable():
     """Um excerto sem contexto é pior indexado, não perdido."""
 
-    async def descrever(documento, excerto):
+    async def descrever(cabecalho, seccao, excerto):
         raise RuntimeError("modelo indisponível")
 
-    [chunk] = await pipeline.contextualize(
-        [pipeline.Chunk(chunk_id="c1", text="O valor subiu.")], "doc", descrever
-    )
+    [chunk] = await pipeline.contextualize([_folha("c1", "O valor subiu.")], _MANIFEST, descrever)
 
     assert chunk.context == ""
     assert chunk.embedding_text == "O valor subiu."
+
+
+@pytest.mark.asyncio
+async def test_the_document_identity_is_asserted_from_the_manifest():
+    """Medido (ADR 129): dada só a secção, o modelo inventou um título de
+    relatório num excerto em cinco. O que é curado afirma-se."""
+    visto = {}
+
+    async def descrever(cabecalho, seccao, excerto):
+        visto["cabecalho"] = cabecalho
+        return "ok"
+
+    await pipeline.contextualize([_folha("c1", "texto")], _MANIFEST, descrever)
+
+    assert "Relatório" in visto["cabecalho"]
+    assert "2023-05-01" in visto["cabecalho"]
+
+
+@pytest.mark.asyncio
+async def test_the_excerpt_is_situated_against_its_own_section():
+    """A secção substitui o documento inteiro: com a quota do deployment, o
+    documento por excerto tornava os relatórios grandes impossíveis de
+    ingerir (ADR 129). As irmãs da MESMA secção entram; as de outra, não."""
+    vistas = []
+
+    async def descrever(cabecalho, seccao, excerto):
+        vistas.append(seccao)
+        return "ok"
+
+    folhas = [
+        _folha("c1", "Primeira folha.", parent="s1", pos=0),
+        _folha("c2", "Segunda folha.", parent="s1", pos=1),
+        _folha("c3", "Outra secção.", parent="s2", pos=0),
+    ]
+    await pipeline.contextualize(folhas, _MANIFEST, descrever)
+
+    assert "Primeira folha." in vistas[0] and "Segunda folha." in vistas[0]
+    assert "Outra secção." not in vistas[0]
+    assert vistas[2] == "Outra secção."
 
 
 def test_metadata_outside_the_vocabulary_is_rejected(monkeypatch):
