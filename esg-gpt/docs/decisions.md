@@ -8940,3 +8940,66 @@ têm de vir do ambiente e do protocolo da Fase 7.
 `tests/unit/test_token_meter.py` (novo).
 
 **Secções da proposta afetadas:** nenhuma — a §7.2 já pedia esta decomposição.
+
+---
+
+## ADR 128 — O custo da escolha de ferramenta é raciocínio, não verbosidade (medido)
+
+**Contexto.** A ADR 127 mostrou que o passo `tool_choice` domina o custo de
+um turno, e assumiu-se que a causa era o prefixo fixo reenviado a cada
+iteração. Ao investigar, a causa é outra.
+
+Numa decisão típica, a saída **visível** do modelo são 14 tokens:
+
+```
+tool_call: resolve_indicators_in_question
+args: {"mentions":["CO2 emissions per capita"]}
+```
+
+E o fornecedor cobra **799**, dos quais `reasoning_tokens: 768`. **96% da
+saída é raciocínio invisível.** O prefixo, esse, vem quase todo da cache a
+10% do preço — não é ele o problema. O gpt-5-mini está a gastar 768 tokens a
+pensar para decidir chamar a ferramenta mais mecânica do ciclo.
+
+**Correção de atribuição.** A ADR 127 dizia que as medições eram do Groq. Não
+eram: o `.env` da VPS tem `LLM_PROVIDER=azure_foundry`, pelo que todas as
+medições são do gpt-5-mini — o modelo de avaliação. Corrigido lá.
+
+**Medido, 10 perguntas, uma corrida por configuração:**
+
+| | estado igual | custo/pergunta | perguntas por 100 € |
+|---|---|---|---|
+| por omissão | — | $0,00718 | 15 138 |
+| `reasoning_effort: minimal` | **10/10** | $0,00361 | **30 119** |
+
+O estado final foi idêntico nos dez casos, incluindo as três que interrompem
+para clarificação e a que termina incompleta. As iterações foram iguais em
+nove; na décima, divergiram.
+
+**A divergência, que é o resultado que interessa.** A pergunta explicativa
+("What does the Gini index measure?") precisou de **6 iterações com `minimal`
+contra 4 por omissão**, e de 62% mais tokens de entrada. Chegou ao mesmo
+estado final, mas por um caminho mais longo. É o sinal esperado: menos
+raciocínio por decisão custa mais decisões. E é significativo *onde*
+aconteceu — na única pergunta interpretativa do conjunto, que é exatamente o
+tipo que a Fase 4 vai servir por RAG.
+
+**Decisão: implementar o parâmetro, NÃO o ativar.**
+`TOOL_CHOICE_REASONING_EFFORT` existe, é por local de chamada (como os
+timeouts da ADR 111) e está vazio por omissão — o que também é obrigatório
+para modelos sem raciocínio, como o Llama do Groq, que rejeitam o parâmetro.
+
+**Porque não se ativa já.** Uma corrida por caso, sem repetições. A escolha
+de ferramenta não é determinística, pelo que n=1 não distingue efeito de
+ruído — o mesmo argumento que a §7.1 usa para exigir n repetições por
+pergunta. Além disso, três dos dez casos param na primeira iteração, logo
+quase não exercitam a decisão.
+
+**Comparação com a alternativa externa.** O Jev (ADR em aberto) daria
+~48 500 perguntas por 100 €, contra 30 100 deste parâmetro e 15 100 hoje. Ou
+seja, **um parâmetro que já existe entrega 80% do ganho de adotar um modelo
+externo**, sem dependência nova e sem tocar na H2.
+
+**Ficheiros:** `src/tools/llm_agent.py`, `tests/unit/test_llm.py`.
+
+**Secções da proposta afetadas:** nenhuma.
