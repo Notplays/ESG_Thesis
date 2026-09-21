@@ -308,3 +308,27 @@ async def test_an_empty_effort_restores_the_model_default(monkeypatch):
         )
 
     assert "reasoning_effort" not in fake_client.chat.completions.create.call_args.kwargs
+
+
+def test_the_backoff_honours_the_server_retry_after():
+    """Num 429 o servidor diz QUANTO esperar. Adivinhar 1s contra uma quota
+    por minuto é bater na mesma parede com passos extra (ADR 130)."""
+    exc = MagicMock()
+    exc.response.headers = {"retry-after": "30"}
+
+    assert llm._backoff_seconds(exc, attempt=1) == 30.0
+
+
+def test_the_backoff_falls_back_to_exponential_without_the_header():
+    exc = MagicMock()
+    exc.response.headers = {}
+
+    assert llm._backoff_seconds(exc, attempt=1) == 1.0
+    assert llm._backoff_seconds(exc, attempt=2) == 2.0
+
+
+def test_an_absurd_retry_after_cannot_hang_a_turn():
+    exc = MagicMock()
+    exc.response.headers = {"retry-after": "86400"}
+
+    assert llm._backoff_seconds(exc, attempt=1) == llm.MAX_BACKOFF_SECONDS

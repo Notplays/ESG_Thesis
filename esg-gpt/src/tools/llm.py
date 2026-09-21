@@ -48,6 +48,8 @@ logger = logging.getLogger(__name__)
 # llm_call_duration_ms abaixo passa a registar.
 REQUEST_TIMEOUT_SECONDS = 30.0
 RETRY_ATTEMPTS = 2
+# Tecto do `retry-after`: um cabeçalho absurdo não pode pendurar um turno.
+MAX_BACKOFF_SECONDS = 65.0
 
 _client: openai.AsyncOpenAI | None = None
 _model: str | None = None
@@ -90,6 +92,20 @@ def get_client() -> tuple[openai.AsyncOpenAI, str]:
         _client = openai.AsyncOpenAI(base_url=base_url, api_key=api_key, max_retries=0)
         _model = model
     return _client, _model
+
+
+def _backoff_seconds(exc: Exception, attempt: int) -> float:
+    """Espera antes da tentativa seguinte: o `retry-after` do servidor quando
+    existe, senão exponencial. Limitado a MAX_BACKOFF_SECONDS para um
+    cabeçalho absurdo não pendurar um turno."""
+    cabecalhos = getattr(getattr(exc, "response", None), "headers", None) or {}
+    bruto = cabecalhos.get("retry-after")
+    if bruto:
+        try:
+            return min(float(bruto), MAX_BACKOFF_SECONDS)
+        except (TypeError, ValueError):
+            pass
+    return float(2 ** (attempt - 1))
 
 
 async def complete(
@@ -154,8 +170,13 @@ async def complete(
             # Backoff is ours now that the SDK's retries are off: without a
             # pause, a rate limit is retried straight into the same wall
             # (same pattern as src/tools/worldbank.py).
+            #
+            # On a 429 the server says HOW LONG to wait, and guessing 1s
+            # against a per-minute quota is retrying into the same wall with
+            # extra steps — measured on the ingestion, where one call is 64%
+            # of the minute's budget (ADR 130).
             if attempt < RETRY_ATTEMPTS:
-                await asyncio.sleep(2 ** (attempt - 1))
+                await asyncio.sleep(_backoff_seconds(exc, attempt))
 
     if response is None:
         logger.error(

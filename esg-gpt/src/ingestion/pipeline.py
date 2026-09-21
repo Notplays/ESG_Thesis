@@ -572,6 +572,9 @@ def build_report(
         "chunks": len(chunks),
         "rejected": rejeitados,
         "rejected_count": len(rejeitados),
+        # Um excerto sem contexto é indexado, mas pior: entra sem dizer de
+        # que relatório veio. Silencioso seria não o contar (ADR 130).
+        "without_context_count": sum(1 for c in chunks if not c.context),
         # Separado dos rejeitados de propósito: um fragmento fundido está no
         # índice, um rejeitado não. Somá-los faria a contagem de perdas
         # mentir para cima.

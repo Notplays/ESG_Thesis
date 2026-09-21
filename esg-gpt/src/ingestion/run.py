@@ -48,6 +48,10 @@ async def _descritor():
             response_model=ChunkContext,
             prompt_version=versao,
             reasoning_effort=CONTEXT_REASONING_EFFORT,
+            # A ingestão é um trabalho one-shot sem utilizador à espera: pode
+            # esperar o que for preciso pela quota. O tecto do caminho de
+            # serviço (30s) não faz sentido aqui.
+            timeout=180.0,
         )
         return completion.parsed.context
 
