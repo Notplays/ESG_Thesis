@@ -54,9 +54,24 @@ RETRY_ATTEMPTS = 2
 # que resolve nomes de indicadores — 96% do custo de saída deste passo, que
 # por sua vez é o passo mais caro de um turno.
 #
-# Vazio = não enviar o parâmetro (o comportamento por omissão do modelo, e o
-# único válido para modelos sem raciocínio, como o Llama do Groq).
-REASONING_EFFORT = os.environ.get("TOOL_CHOICE_REASONING_EFFORT", "").strip()
+# Medido com 4 repetições emparelhadas (ADR 128): os números saíram certos em
+# 8 de 8 corridas numéricas, iguais aos da configuração por omissão, a metade
+# do custo. Nas interpretativas o ciclo itera mais uma vez, chega à mesma
+# resposta, e continua mais barato depois de pagar essas iterações.
+#
+# Só se envia a modelos que raciocinam: o Llama do Groq rejeita o parâmetro,
+# e tê-lo por omissão criaria uma armadilha na troca de provider, que é
+# suposto ser só uma variável de ambiente.
+REASONING_EFFORT = os.environ.get("TOOL_CHOICE_REASONING_EFFORT", "minimal").strip()
+_REASONING_PROVIDERS = {"azure_foundry"}
+
+
+def _reasoning_kwargs() -> dict:
+    if not REASONING_EFFORT:
+        return {}
+    if os.environ.get("LLM_PROVIDER", "groq") not in _REASONING_PROVIDERS:
+        return {}
+    return {"reasoning_effort": REASONING_EFFORT}
 
 
 class ToolCallRequest(NamedTuple):
@@ -104,7 +119,7 @@ async def agent_step(
                 tool_choice="required",
                 parallel_tool_calls=False,
                 timeout=REQUEST_TIMEOUT_SECONDS,
-                **({"reasoning_effort": REASONING_EFFORT} if REASONING_EFFORT else {}),
+                **_reasoning_kwargs(),
             )
             break
         except (

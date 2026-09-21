@@ -254,10 +254,49 @@ async def test_cached_tokens_are_reported_when_the_provider_sends_them(_groq_env
 
 
 @pytest.mark.asyncio
-async def test_reasoning_effort_is_sent_only_when_configured(monkeypatch, _groq_env):
-    """Por omissão o parâmetro NÃO é enviado: modelos sem raciocínio (o Llama
-    do Groq) rejeitam-no, e o valor por omissão do modelo é o comportamento
-    que temos hoje (ADR 128)."""
+async def test_reasoning_effort_is_not_sent_to_a_provider_without_reasoning(monkeypatch, _groq_env):
+    """O Llama do Groq rejeita o parâmetro. Como ele passou a estar LIGADO por
+    omissão (ADR 128), trocar de provider — que é suposto ser só uma variável
+    de ambiente — não pode partir o ciclo de tool-calling."""
+    from src.tools import llm_agent
+
+    fake_client = MagicMock()
+    fake_client.chat.completions.create = AsyncMock(return_value=_fake_tool_response())
+    monkeypatch.setattr(llm_agent, "REASONING_EFFORT", "minimal")
+    with patch("src.tools.llm.openai.AsyncOpenAI", return_value=fake_client):
+        await llm_agent.agent_step(
+            [{"role": "user", "content": "q"}], tools=[], prompt_version="v1"
+        )
+
+    assert "reasoning_effort" not in fake_client.chat.completions.create.call_args.kwargs
+
+
+@pytest.mark.asyncio
+async def test_reasoning_effort_reaches_a_reasoning_provider(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "azure_foundry")
+    monkeypatch.setenv("AZURE_FOUNDRY_ENDPOINT", "https://foundry.example/openai/v1")
+    monkeypatch.setenv("AZURE_FOUNDRY_API_KEY", "k")
+    monkeypatch.setenv("AZURE_FOUNDRY_EVAL_DEPLOYMENT", "gpt-5-mini-2025-08-07")
+    from src.tools import llm_agent
+
+    fake_client = MagicMock()
+    fake_client.chat.completions.create = AsyncMock(return_value=_fake_tool_response())
+    monkeypatch.setattr(llm_agent, "REASONING_EFFORT", "minimal")
+    with patch("src.tools.llm.openai.AsyncOpenAI", return_value=fake_client):
+        await llm_agent.agent_step(
+            [{"role": "user", "content": "q"}], tools=[], prompt_version="v1"
+        )
+
+    assert fake_client.chat.completions.create.call_args.kwargs["reasoning_effort"] == "minimal"
+
+
+@pytest.mark.asyncio
+async def test_an_empty_effort_restores_the_model_default(monkeypatch):
+    """Saída de emergência sem mexer em código: TOOL_CHOICE_REASONING_EFFORT=""."""
+    monkeypatch.setenv("LLM_PROVIDER", "azure_foundry")
+    monkeypatch.setenv("AZURE_FOUNDRY_ENDPOINT", "https://foundry.example/openai/v1")
+    monkeypatch.setenv("AZURE_FOUNDRY_API_KEY", "k")
+    monkeypatch.setenv("AZURE_FOUNDRY_EVAL_DEPLOYMENT", "gpt-5-mini-2025-08-07")
     from src.tools import llm_agent
 
     fake_client = MagicMock()
@@ -269,13 +308,3 @@ async def test_reasoning_effort_is_sent_only_when_configured(monkeypatch, _groq_
         )
 
     assert "reasoning_effort" not in fake_client.chat.completions.create.call_args.kwargs
-
-    fake_client.chat.completions.create.reset_mock()
-    monkeypatch.setattr(llm_agent, "REASONING_EFFORT", "minimal")
-    llm._client = None
-    with patch("src.tools.llm.openai.AsyncOpenAI", return_value=fake_client):
-        await llm_agent.agent_step(
-            [{"role": "user", "content": "q"}], tools=[], prompt_version="v1"
-        )
-
-    assert fake_client.chat.completions.create.call_args.kwargs["reasoning_effort"] == "minimal"

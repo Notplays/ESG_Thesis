@@ -9016,7 +9016,40 @@ de `delivered_low_confidence` da configuração por omissão, porque também só
 temos três amostras dela. Caracterizar um evento de ~5% exigiria ~50 pares.
 O efeito nas iterações, esse, é consistente e provavelmente real.
 
-**Estado: o parâmetro fica desligado.** A tese é sobre fiabilidade numérica;
+**Medição final, 4 repetições com a RESPOSTA guardada.** As duas medições
+anteriores olhavam para indicadores indiretos — estado final e contagem de
+iterações. O que decide é se o número sai certo:
+
+| caso | por omissão | `minimal` |
+|---|---|---|
+| comparação (4 reps) | `verified`, 4 it., 2/2 números certos | `verified`, 4 it., **2/2 certos** |
+| derivada de média (4 reps) | `verified`, 5 it., 1/1 certo | `verified`, 5 it., **1/1 certo** |
+
+**8 de 8 corridas numéricas com os números certos, iguais nas duas
+configurações.** O `delivered_low_confidence` não se reproduziu: acumulando,
+1 evento em 7 corridas de `minimal` contra 0 em 7 da omissão — com n assim
+não é distinguível de ruído, e tratá-lo como sinal foi erro meu.
+
+Na explicativa, `minimal` iterou 6, 6, 4, 6 contra 4, 5, 4, 5, e as respostas
+são equivalentes em conteúdo (ambas derivam o índice da curva de Lorenz).
+Iterar mais não é defeito: é custo, e o custo já está pago dentro dos
+$0,0040 contra $0,0088.
+
+**Observado de passagem:** uma corrida de `minimal` produziu
+`reference_unresolved_count=2` — o modelo tentou citar dois valores que não
+conseguiu endereçar e o sistema devolveu LACUNAS, não números inventados. É
+o mecanismo da construção a aguentar-se sob uma configuração mais fraca.
+
+**Decisão: `minimal` fica LIGADO por omissão**, com duas salvaguardas. Só é
+enviado a providers que raciocinam — o Llama do Groq rejeita o parâmetro, e
+tê-lo por omissão criaria uma armadilha numa troca de provider que é suposta
+ser só uma variável de ambiente. E `TOOL_CHOICE_REASONING_EFFORT=""` repõe o
+comportamento do modelo sem mexer em código.
+
+**A repetir na Fase 4.4**, quando o caminho de RAG existir: é nas
+interpretativas que o ciclo itera mais, e essas ainda não têm corpus.
+
+**Estado anterior (revisto): o parâmetro ficava desligado.** A tese é sobre fiabilidade numérica;
 trocar 2,2× de custo por um risco não caracterizado no caminho numérico não é
 um negócio que se faça sem mais dados. O valor intermédio `low` (medido: 95 e
 350 tokens de saída, contra 415 e 542 da omissão) é o próximo candidato a
