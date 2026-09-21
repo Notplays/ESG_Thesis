@@ -8989,11 +8989,38 @@ tipo que a Fase 4 vai servir por RAG.
 timeouts da ADR 111) e está vazio por omissão — o que também é obrigatório
 para modelos sem raciocínio, como o Llama do Groq, que rejeitam o parâmetro.
 
-**Porque não se ativa já.** Uma corrida por caso, sem repetições. A escolha
-de ferramenta não é determinística, pelo que n=1 não distingue efeito de
-ruído — o mesmo argumento que a §7.1 usa para exigir n repetições por
-pergunta. Além disso, três dos dez casos param na primeira iteração, logo
-quase não exercitam a decisão.
+**Porque não se ativa: 3 repetições emparelhadas, 7 casos, 42 corridas.**
+Emparelhadas de propósito — omissão e `minimal` uma a seguir à outra em cada
+caso e repetição, para controlar a deriva das condições da API (§7.3).
+
+| | custo/pergunta | saída mediana | perguntas por 100 € |
+|---|---|---|---|
+| por omissão | $0,00882 | 3 387 | 12 319 |
+| `minimal` | $0,00401 | 896 | **27 128** |
+
+A poupança confirma-se (2,2×, já líquida das iterações extra). Mas aparecem
+**dois sinais de degradação**:
+
+1. **Mais iterações, de forma consistente.** Na pergunta explicativa, 3 de 3
+   repetições precisaram de mais uma iteração (média 4,7 → 5,7). Não é ruído:
+   é sistemático nas três. Na derivada de média, uma corrida foi a 7 contra
+   5 estáveis por omissão.
+2. **Uma degradação de estado em 21 pares (5%).** Numa das três repetições da
+   comparação entre países, `minimal` devolveu `delivered_low_confidence`
+   onde a omissão devolveu `verified` nas três. É no caminho NUMÉRICO — o
+   núcleo da H1 —, não no interpretativo.
+
+**O que estes números NÃO permitem concluir.** Com n=3 por configuração, um
+evento em 21 não se distingue da estocasticidade de base: não sabemos a taxa
+de `delivered_low_confidence` da configuração por omissão, porque também só
+temos três amostras dela. Caracterizar um evento de ~5% exigiria ~50 pares.
+O efeito nas iterações, esse, é consistente e provavelmente real.
+
+**Estado: o parâmetro fica desligado.** A tese é sobre fiabilidade numérica;
+trocar 2,2× de custo por um risco não caracterizado no caminho numérico não é
+um negócio que se faça sem mais dados. O valor intermédio `low` (medido: 95 e
+350 tokens de saída, contra 415 e 542 da omissão) é o próximo candidato a
+testar, por dar parte da poupança com mais margem de decisão.
 
 **Comparação com a alternativa externa.** O Jev (ADR em aberto) daria
 ~48 500 perguntas por 100 €, contra 30 100 deste parâmetro e 15 100 hoje. Ou
