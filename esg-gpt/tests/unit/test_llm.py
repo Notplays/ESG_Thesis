@@ -27,6 +27,16 @@ def _fake_response(content: str, model: str = "llama-3.3-70b-versatile", cached:
     return resp
 
 
+def _fake_tool_response():
+    resp = MagicMock()
+    resp.model = "gpt-5-mini-2025-08-07"
+    msg = MagicMock(tool_calls=None, content=None)
+    resp.choices = [MagicMock(message=msg)]
+    resp.usage = MagicMock(prompt_tokens=10, completion_tokens=5, total_tokens=15)
+    resp.usage.prompt_tokens_details = MagicMock(cached_tokens=0)
+    return resp
+
+
 @pytest.fixture(autouse=True)
 def _reset_client_cache():
     llm._client = None
@@ -241,3 +251,31 @@ async def test_cached_tokens_are_reported_when_the_provider_sends_them(_groq_env
         result = await llm.complete("q", response_model=_FakeAnswer, prompt_version="v1")
 
     assert result.token_usage["cached_tokens"] == 8
+
+
+@pytest.mark.asyncio
+async def test_reasoning_effort_is_sent_only_when_configured(monkeypatch, _groq_env):
+    """Por omissão o parâmetro NÃO é enviado: modelos sem raciocínio (o Llama
+    do Groq) rejeitam-no, e o valor por omissão do modelo é o comportamento
+    que temos hoje (ADR 128)."""
+    from src.tools import llm_agent
+
+    fake_client = MagicMock()
+    fake_client.chat.completions.create = AsyncMock(return_value=_fake_tool_response())
+    monkeypatch.setattr(llm_agent, "REASONING_EFFORT", "")
+    with patch("src.tools.llm.openai.AsyncOpenAI", return_value=fake_client):
+        await llm_agent.agent_step(
+            [{"role": "user", "content": "q"}], tools=[], prompt_version="v1"
+        )
+
+    assert "reasoning_effort" not in fake_client.chat.completions.create.call_args.kwargs
+
+    fake_client.chat.completions.create.reset_mock()
+    monkeypatch.setattr(llm_agent, "REASONING_EFFORT", "minimal")
+    llm._client = None
+    with patch("src.tools.llm.openai.AsyncOpenAI", return_value=fake_client):
+        await llm_agent.agent_step(
+            [{"role": "user", "content": "q"}], tools=[], prompt_version="v1"
+        )
+
+    assert fake_client.chat.completions.create.call_args.kwargs["reasoning_effort"] == "minimal"

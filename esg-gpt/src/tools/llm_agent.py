@@ -26,6 +26,7 @@ this design:
 import asyncio
 import json
 import logging
+import os
 import time
 from typing import NamedTuple
 
@@ -46,6 +47,16 @@ logger = logging.getLogger(__name__)
 # llm_call_duration_ms abaixo passa a registar.
 REQUEST_TIMEOUT_SECONDS = 30.0
 RETRY_ATTEMPTS = 2
+
+# Esforço de raciocínio da ESCOLHA DE FERRAMENTA, por local de chamada como
+# os timeouts da ADR 111. Medido (ADR 128): por omissão, o gpt-5-mini gasta
+# 768 dos 799 tokens de saída a raciocinar para decidir chamar a ferramenta
+# que resolve nomes de indicadores — 96% do custo de saída deste passo, que
+# por sua vez é o passo mais caro de um turno.
+#
+# Vazio = não enviar o parâmetro (o comportamento por omissão do modelo, e o
+# único válido para modelos sem raciocínio, como o Llama do Groq).
+REASONING_EFFORT = os.environ.get("TOOL_CHOICE_REASONING_EFFORT", "").strip()
 
 
 class ToolCallRequest(NamedTuple):
@@ -93,6 +104,7 @@ async def agent_step(
                 tool_choice="required",
                 parallel_tool_calls=False,
                 timeout=REQUEST_TIMEOUT_SECONDS,
+                **({"reasoning_effort": REASONING_EFFORT} if REASONING_EFFORT else {}),
             )
             break
         except (
