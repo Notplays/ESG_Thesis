@@ -8889,3 +8889,54 @@ cabeçalhos corridos, e o de Cabo Verde só o tornou impossível de ignorar.
 `tests/unit/test_ingestion_pipeline.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+---
+
+## ADR 127 — Contabilidade de tokens por passo (implementado)
+
+**Contexto.** A tabela `audit_log` tem uma coluna `token_usage` desde o
+início e **nenhum evento a preenchia** — medido, zero linhas. O estado do
+grafo acumula totais por passo, mas só `total_tokens`, sem separar entrada,
+saída e cache. Como esses três têm preços diferentes (no gpt-5-mini, $0.25,
+$2.00 e ~$0.025 por milhão), qualquer comparação de custo entre modelos ou
+desenhos era palpite. A §7.2 pede decomposição de custo por passo.
+
+**Decisão.** Um `ContextVar` por pedido (`src/tools/token_meter.py`),
+iniciado no mesmo sítio que o `trace_id` — o middleware. Quem chama o modelo
+(`llm.py`, `llm_agent.py`) tem o `usage` mas não tem o pedido; quem tem o
+pedido não vê o `usage`. O ContextVar liga os dois sem passar um parâmetro
+por sete camadas. O resumo vai para a **coluna dedicada** da `audit_log`, não
+para `details`, e inclui a decomposição por passo.
+
+Não substitui o `state["token_usage"]`, que continua a servir a lógica de
+orçamento dentro do turno. Os papéis são diferentes: um é controlo em
+execução, o outro é contabilidade para análise.
+
+**Medido (Groq llama-3.3-70b, ambiente de desenvolvimento):**
+
+| pergunta | chamadas | entrada | saída | `tool_choice` na entrada |
+|---|---|---|---|---|
+| lookup simples | 2 | 5 582 | 949 | 73% |
+| comparação entre países | 5 | 18 852 | 3 500 | 92% |
+| derivada (sandbox) | 7 | 25 750 | 5 301 | 87% |
+| off-topic | 2 | 5 623 | 1 379 | 74% |
+
+**O que os números mostram, e não era o esperado.** O `tool_choice` domina,
+confirmado — mas não pela razão que se assume. O prefixo fixo reenviado a
+cada iteração (2 404 tokens de esquemas + 2 378 do system prompt) é quase
+todo **servido da cache**. O que custa é a **saída**: a $2.00/M contra
+$0.25/M da entrada, os ~760 tokens de saída por chamada de escolha de
+ferramenta são 85% do custo de uma pergunta comparativa. Reduzir a verbosidade
+da saída do `tool_choice` é uma otimização mais barata do que trocar de
+modelo, e não foi ainda investigada.
+
+**Limite declarado.** Os volumes vêm do modelo de desenvolvimento; o modelo
+de avaliação tokeniza e verbaliza de outra maneira. Servem para comparar
+desenhos entre si, não como números finais da tese — esses têm de vir do
+ambiente da Fase 7.
+
+**Ficheiros:** `src/tools/token_meter.py` (novo), `src/tools/llm.py`,
+`src/tools/llm_agent.py`, `src/api/middleware.py`, `src/agents/report.py`,
+`tests/unit/test_token_meter.py` (novo).
+
+**Secções da proposta afetadas:** nenhuma — a §7.2 já pedia esta decomposição.

@@ -14,6 +14,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from src.api.logging_config import set_trace_id
+from src.tools import token_meter
 
 REQUEST_ID_HEADER = "X-Request-ID"
 
@@ -22,6 +23,9 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         request_id = request.headers.get(REQUEST_ID_HEADER) or str(uuid.uuid4())
         set_trace_id(request_id)
+        # Mesmo ponto de entrada do trace_id, pelo mesmo motivo: quem chama
+        # o modelo tem o `usage` mas não tem o pedido (ADR 127).
+        token_meter.start()
         request.state.request_id = request_id
         response = await call_next(request)
         response.headers[REQUEST_ID_HEADER] = request_id

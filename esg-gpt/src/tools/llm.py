@@ -34,6 +34,8 @@ from typing import NamedTuple
 import openai
 from pydantic import BaseModel
 
+from src.tools import token_meter
+
 logger = logging.getLogger(__name__)
 
 # Medido a 2026-09-16 (ADR 105): com 10s, `agent_step_timeout` disparava em
@@ -186,6 +188,13 @@ async def complete(
             "prompt_version": prompt_version,
             "token_usage": token_usage,
         },
+    )
+
+    token_meter.record(
+        step=prompt_version.split(":")[0],
+        model=response.model,
+        prompt_version=prompt_version,
+        usage=token_usage,
     )
 
     return LLMCompletion(parsed=parsed, model_version=response.model, token_usage=token_usage)

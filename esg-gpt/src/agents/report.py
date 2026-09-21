@@ -41,7 +41,7 @@ from src.i18n import catalog
 from src.models.contracts import LineageEntry, QuestionIntent
 from src.models.db import AuditLog, QuestionTrace
 from src.models.state import ESGQueryState
-from src.tools import regions
+from src.tools import regions, token_meter
 
 logger = logging.getLogger(__name__)
 
@@ -65,10 +65,19 @@ def _degraded_message(state: ESGQueryState) -> str:
     return catalog.get(key, _locale(state))
 
 
-async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:
+async def _record_audit_event(
+    trace_id: str, event_type: str, details: dict, token_usage: dict | None = None
+) -> None:
     session_factory = get_session_factory()
     async with session_factory() as session, session.begin():
-        session.add(AuditLog(trace_id=trace_id, event_type=event_type, details=details))
+        session.add(
+            AuditLog(
+                trace_id=trace_id,
+                event_type=event_type,
+                details=details,
+                token_usage=token_usage,
+            )
+        )
     logger.info(event_type, extra={"trace_id": trace_id})
 
 
@@ -876,6 +885,10 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     status = _status_for(state, unresolved, uncovered)
     fallback_level = _fallback_level_for(state, uncovered)
 
+    # A decomposição por passo é o que permite dizer QUAL passo custa — a
+    # §7.2 pede-a, e sem ela a comparação de preço entre modelos é palpite
+    # (ADR 127).
+    custo = token_meter.summary()
     await _record_audit_event(
         state["trace_id"],
         "report_completed",
@@ -911,6 +924,10 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             "token_usage": state["token_usage"],
             "lineage": [entry.model_dump() for entry in lineage],
         },
+        # Na COLUNA dedicada, não em `details`: o state só conta
+        # total_tokens por passo, e uma comparação de preço precisa de
+        # separar entrada, saída e cache, que têm preços diferentes.
+        token_usage=custo,
     )
 
     await _record_question_trace(

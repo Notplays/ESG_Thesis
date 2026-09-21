@@ -31,6 +31,7 @@ from typing import NamedTuple
 
 import openai
 
+from src.tools import token_meter
 from src.tools.llm import get_client
 
 logger = logging.getLogger(__name__)
@@ -150,7 +151,20 @@ async def agent_step(
         "prompt_tokens": response.usage.prompt_tokens,
         "completion_tokens": response.usage.completion_tokens,
         "total_tokens": response.usage.total_tokens,
+        "cached_tokens": getattr(
+            getattr(response.usage, "prompt_tokens_details", None), "cached_tokens", 0
+        )
+        or 0,
     }
+    # É ESTE passo que domina o custo de um turno: o prefixo fixo (esquemas
+    # das ferramentas + system prompt) é reenviado a cada iteração do ciclo,
+    # até MAX_TOOL_ITERATIONS vezes (ADR 127).
+    token_meter.record(
+        step="tool_choice",
+        model=response.model,
+        prompt_version=prompt_version,
+        usage=token_usage,
+    )
 
     logger.info(
         "agent_step_complete",
