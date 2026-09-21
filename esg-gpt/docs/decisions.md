@@ -8912,7 +8912,9 @@ Não substitui o `state["token_usage"]`, que continua a servir a lógica de
 orçamento dentro do turno. Os papéis são diferentes: um é controlo em
 execução, o outro é contabilidade para análise.
 
-**Medido (Groq llama-3.3-70b, ambiente de desenvolvimento):**
+**Medido (gpt-5-mini via Azure Foundry — o `.env` da VPS tem
+`LLM_PROVIDER=azure_foundry`, pelo que estes números são do modelo de
+avaliação e não do de desenvolvimento):**
 
 | pergunta | chamadas | entrada | saída | `tool_choice` na entrada |
 |---|---|---|---|---|
@@ -8926,14 +8928,12 @@ confirmado — mas não pela razão que se assume. O prefixo fixo reenviado a
 cada iteração (2 404 tokens de esquemas + 2 378 do system prompt) é quase
 todo **servido da cache**. O que custa é a **saída**: a $2.00/M contra
 $0.25/M da entrada, os ~760 tokens de saída por chamada de escolha de
-ferramenta são 85% do custo de uma pergunta comparativa. Reduzir a verbosidade
-da saída do `tool_choice` é uma otimização mais barata do que trocar de
-modelo, e não foi ainda investigada.
+ferramenta são 85% do custo de uma pergunta comparativa. A causa foi
+investigada e é outra (ADR 128): não é verbosidade, é raciocínio.
 
-**Limite declarado.** Os volumes vêm do modelo de desenvolvimento; o modelo
-de avaliação tokeniza e verbaliza de outra maneira. Servem para comparar
-desenhos entre si, não como números finais da tese — esses têm de vir do
-ambiente da Fase 7.
+**Limite declarado.** Uma corrida por caso, sem repetições, num ambiente de
+desenvolvimento. Servem para comparar desenhos entre si; os números da tese
+têm de vir do ambiente e do protocolo da Fase 7.
 
 **Ficheiros:** `src/tools/token_meter.py` (novo), `src/tools/llm.py`,
 `src/tools/llm_agent.py`, `src/api/middleware.py`, `src/agents/report.py`,
