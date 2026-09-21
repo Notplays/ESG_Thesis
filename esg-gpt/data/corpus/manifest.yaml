@@ -69,3 +69,26 @@ documents:
     publication_date: 2023-11-30
     countries: [multi]
     themes: [emissions, land_and_biodiversity, climate_exposure, poverty_and_inequality]
+
+  - file: ccdr_ethiopia_2024.pdf
+    title: Ethiopia Country Climate and Development Report
+    source_url: https://documents1.worldbank.org/curated/en/099022224202134449/pdf/P17952512670c208619205179e2783cefc5.pdf
+    publication_date: 2024-02-02
+    countries: [ETH]
+    themes: [climate_exposure, land_and_biodiversity, water_resources, emissions]
+
+  - file: ccdr_poland_2024.pdf
+    title: "Country Climate and Development Report: Poland"
+    source_url: https://documents1.worldbank.org/curated/en/099103124172034930/pdf/P5005511e19baf0541b05618a228149c006.pdf
+    publication_date: 2024-11-01
+    countries: [POL]
+    themes: [energy, emissions, climate_exposure, labour]
+
+  # A maqueta deste relatório traz o cabeçalho de outro (West Bank and Gaza)
+  # em todas as páginas — removido na ingestão pela ADR 126.
+  - file: ccdr_cabo_verde_2025.pdf
+    title: Cabo Verde Country Climate and Development Report
+    source_url: https://documents1.worldbank.org/curated/en/099011425053533766/pdf/P5004571ab149c0831bd201e73fbf70a940.pdf
+    publication_date: 2025-01-15
+    countries: [CPV]
+    themes: [climate_exposure, energy, water_resources, emissions]
