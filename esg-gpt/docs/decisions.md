@@ -9305,3 +9305,67 @@ linhagem; turno 2, "And Spain?", é reescrito pelo Contextualizador e devolve
 
 **Secções da proposta afetadas:** nenhuma — a §5.3 já descrevia este desenho;
 o que existia é que não o cumpria.
+
+---
+
+## ADR 133 — O modelo não vê o que não deve responder (implementado)
+
+**Contexto.** Em uso real, através da interface, uma pergunta por um snippet
+CSS/JavaScript recebeu o HTML, o CSS e o JavaScript completos. A resposta
+trazia o rodapé do sistema e a explicação anexada por baixo — ou seja, veio
+mesmo do grafo. E começava por *"I can't provide World Bank ESG data for this
+request"* antes de fazer exatamente isso.
+
+Isto viola o invariante da §5: o modelo não deve dizer NADA sobre as partes
+fora de âmbito, porque a explicação do servidor deixa de se ler como recusa
+quando a resposta já lá está.
+
+**Medição antes da correção**, 4 pedidos × 3 repetições × 2 configurações:
+**1 fuga em 24** (~4%). Duas notas de honestidade sobre esse número:
+
+- O `reasoning_effort: minimal` (ADR 128) foi suspeito e **ilibado**: 0/12
+  contra 1/12 não distingue nada. Não é regressão dessa alteração.
+- O primeiro detetor deu 6 falsos positivos: o regex apanhava `O(log N)` na
+  frase em que o **próprio servidor** ecoa a pergunta na sua explicação. Uma
+  medição que marca a recusa correta como falha é pior do que não medir.
+
+**Causa.** O `_intent_briefing` nomeava o pedido fora de âmbito e pedia ao
+modelo que não lhe respondesse. Isso é uma **regra**, e uma regra tem taxa de
+violação. Duas tentativas anteriores de a endurecer (a regra geral no prompt,
+depois o briefing a nomear o pedido) reduziram a taxa sem a anular.
+
+**Decisão — quatro mudanças, todas no mesmo princípio.** O que o modelo não
+sabe não é uma regra que ele possa violar:
+
+1. O briefing **não mostra** o texto dos pedidos fora de âmbito. Diz quantos
+   são e que o sistema os explica sozinho.
+2. Quando **nada** na mensagem é servível, o briefing pede um `answer_text`
+   VAZIO e o servidor **descarta** o texto do modelo.
+3. A pergunta que vai no system prompt é **recomposta** só com as intenções
+   servíveis. Esconder do briefing não bastava — a pergunta ia inteira, e o
+   modelo lia lá o que o briefing lhe escondia (medido: num pedido misto
+   escreveu o CSS na mesma). Quando tudo é servível, a formulação do
+   utilizador passa intacta, para não perder nuances ("média", "compara").
+4. O `out_of_scope` é preenchido **das intenções**, não do que o modelo
+   declara: ele já não conhece esses textos, e uma métrica não pode depender
+   de o modelo classificar corretamente o próprio output.
+
+**Depois da correção: 0 fugas em 24**, incluindo os casos mistos. Com este n,
+0/24 não prova eliminação estatisticamente — o argumento é estrutural: deixou
+de existir, no contexto do modelo, o texto a que ele poderia responder.
+
+**Não alterado.** Um `{vN}` órfão continua visível no texto, a baixar o estado
+para `delivered_low_confidence`. Considerou-se removê-lo e rejeitou-se:
+trocaria uma lacuna visível por uma supressão silenciosa, que é o oposto do
+princípio do sistema.
+
+**Limite declarado.** Se o Contextualizador classificar mal uma intenção como
+fora de âmbito, essa parte deixa de chegar ao modelo — antes, ele via-a e
+podia servi-la à mesma. O erro de classificação passa a ter consequência
+maior, em troca de a fuga passar a ser impossível. É o mesmo compromisso das
+etiquetas do corpus: erro alto e visível em vez de erro silencioso.
+
+**Ficheiros:** `src/agents/orchestrator.py`, `tests/unit/test_orchestrator.py`.
+
+**Secções da proposta afetadas:** nenhuma — a §5 já exigia este
+comportamento; o que existia é que não o garantia.

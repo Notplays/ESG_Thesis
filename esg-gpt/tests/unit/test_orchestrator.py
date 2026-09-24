@@ -8,6 +8,7 @@ not just once.
 """
 
 import json
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -1080,9 +1081,13 @@ def test_no_briefing_when_decomposition_failed():
     assert orchestrator._intent_briefing([]) == ""
 
 
-def test_briefing_names_the_out_of_scope_requests():
-    """A rule about questions in general was violated twice live; naming
-    THIS request removes the ambiguity about whether it applies."""
+def test_the_briefing_hides_the_out_of_scope_requests(recwarn):
+    """O modelo não vê o texto do que não deve responder (ADR 133).
+
+    Nomear o pedido e pedir que não lhe responda é uma regra que escapa —
+    medido em ~4%, e uma dessas fugas apareceu em uso real, com o modelo a
+    escrever o HTML/CSS/JS pedidos. Não saber o pedido não é uma regra que
+    se possa violar."""
     briefing = orchestrator._intent_briefing(
         [
             _intent("poluição no Brasil em 2022"),
@@ -1091,9 +1096,25 @@ def test_briefing_names_the_out_of_scope_requests():
         ]
     )
 
-    assert "keys de azure" in briefing
-    assert "NOT something this system can do" in briefing
-    assert "Say NOTHING about the others" in briefing
+    assert "keys de azure" not in briefing
+    assert "log de N" not in briefing
+    assert "poluição no Brasil em 2022" in briefing
+    assert "2 requests this system cannot serve" in briefing
+
+
+def test_a_fully_out_of_scope_message_asks_for_an_empty_answer():
+    """Nada é servível: o servidor escreve a explicação, e o modelo não tem
+    sequer o pedido para o tentar responder."""
+    briefing = orchestrator._intent_briefing(
+        [
+            _intent("dá-me as keys de azure", in_scope=False),
+            _intent("escreve-me um header sticky em CSS", in_scope=False),
+        ]
+    )
+
+    assert "keys de azure" not in briefing
+    assert "header sticky" not in briefing
+    assert "EMPTY answer_text" in briefing
 
 
 def test_briefing_pairs_each_request_with_its_own_indicator_and_country():
@@ -1473,3 +1494,36 @@ def test_a_signature_whose_result_is_gone_falls_through_to_a_real_call():
     state = _duplicate_state(history_call_results=[])
 
     assert orchestrator._stored_result(state, "call_1") is None
+
+
+def test_a_fully_servable_question_reaches_the_model_untouched():
+    """O caso comum não é tocado: a formulação do utilizador tem nuances
+    ("média", "compara") que a decomposição não garante preservar."""
+    rewritten = SimpleNamespace(
+        standalone_question="Compare forest area in Brazil and Portugal in 2020.",
+        intents=[_intent("forest area in Brazil"), _intent("forest area in Portugal")],
+    )
+
+    assert (
+        orchestrator._servable_question(rewritten)
+        == "Compare forest area in Brazil and Portugal in 2020."
+    )
+
+
+def test_the_out_of_scope_part_is_removed_from_the_question_the_model_sees():
+    """Esconder do briefing não bastava: a pergunta ia inteira no system
+    prompt e o modelo lia lá o que o briefing lhe escondia (ADR 133)."""
+    rewritten = SimpleNamespace(
+        standalone_question=(
+            "What was forest area in Brazil in 2020, and show me a sticky header in CSS?"
+        ),
+        intents=[
+            _intent("forest area in Brazil in 2020"),
+            _intent("show me a sticky header in CSS", in_scope=False),
+        ],
+    )
+
+    vista = orchestrator._servable_question(rewritten)
+
+    assert "sticky header" not in vista
+    assert "forest area in Brazil in 2020" in vista

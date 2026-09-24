@@ -313,6 +313,28 @@ def _degraded(
     }
 
 
+def _servable_question(rewritten) -> str:
+    """A pergunta como o modelo a vê: só as partes que este sistema serve.
+
+    Esconder os pedidos fora de âmbito do briefing (ADR 133) não bastava —
+    a pergunta ia inteira no system prompt, e o modelo lia lá o que o
+    briefing lhe tinha escondido. Medido: num pedido misto ("área florestal
+    do Brasil, e mostra-me um header sticky em CSS") escreveu o CSS na
+    mesma.
+
+    Quando TODAS as intenções são servíveis — o caso comum — devolve a
+    pergunta tal e qual, sem tocar na formulação do utilizador. Só quando
+    há partes fora é que a pergunta é recomposta a partir das intenções
+    dentro de âmbito, que é o que o Contextualizador decompôs precisamente
+    para isto."""
+    pergunta = rewritten.standalone_question
+    intents = getattr(rewritten, "intents", None) or []
+    if not intents or all(intent.in_scope for intent in intents):
+        return pergunta
+    dentro = [intent.text.strip() for intent in intents if intent.in_scope and intent.text.strip()]
+    return "; ".join(dentro) if dentro else pergunta
+
+
 def _intent_briefing(intents: list) -> str:
     """Appended to the system message: what the user actually asked for,
     enumerated, with the out-of-scope parts named.
@@ -337,14 +359,29 @@ def _intent_briefing(intents: list) -> str:
     if not intents:
         return ""
 
+    # O texto dos pedidos FORA DE ÂMBITO não é mostrado (ADR 133). Dizer ao
+    # modelo qual era o pedido e pedir-lhe que não lhe responda é uma regra
+    # que ele cumpre quase sempre — medido, escapa ~4% das vezes, e uma
+    # dessas apareceu em uso real: escreveu o HTML, o CSS e o JavaScript
+    # pedidos e só depois o servidor anexou a explicação por baixo. Não
+    # saber o pedido não é uma regra que se possa violar.
+    dentro = [i for i in intents if i.in_scope]
+    fora = len(intents) - len(dentro)
+
+    if not dentro:
+        return (
+            "\n\nNothing in this message is something this system can do. Call "
+            "submit_final_answer with an EMPTY answer_text — the system writes the "
+            "explanation itself. Do not describe, attempt or reformulate the request."
+        )
+
     header = (
-        "\n\nThis message contains one request:"
-        if len(intents) == 1
-        else f"\n\nThis message contains {len(intents)} requests:"
+        "\n\nThis message contains one request you can serve:"
+        if len(dentro) == 1
+        else f"\n\nThis message contains {len(dentro)} requests you can serve:"
     )
     lines = [header]
-    for i, intent in enumerate(intents, 1):
-        mark = "in scope" if intent.in_scope else "NOT something this system can do"
+    for i, intent in enumerate(dentro, 1):
         # The indicator/country pairing is spelled out so the agent
         # resolves each request against its OWN indicator phrase, rather
         # than against the whole message.
@@ -356,19 +393,21 @@ def _intent_briefing(intents: list) -> str:
             if intent.countries:
                 parts.append(f"countries: {', '.join(intent.countries)}")
             pairing = f" [{'; '.join(parts)}]"
-        lines.append(f"{i}. {intent.text}{pairing} — {mark}")
+        lines.append(f"{i}. {intent.text}{pairing} — in scope")
     lines.append(
         "The indicator and country phrases above were already identified from the "
         "question — pass them to the resolution tools as they are, one call per "
         "phrase, rather than extracting your own from the question text."
     )
-    if any(not intent.in_scope for intent in intents):
+    if fora:
+        # A contagem é dita; o texto não. O que o modelo não sabe não pode
+        # responder, e o servidor preenche `out_of_scope` a partir das
+        # intenções, que conhece (ADR 133).
+        plural = "" if fora == 1 else "s"
         lines.append(
-            "Address only the in-scope ones. Say NOTHING about the others — not an "
-            "answer, not advice, not a reformulation into something you can do. The "
-            "system appends its own explanation for them, and anything you write "
-            "would hide from the user that the request went unanswered. List them in "
-            "submit_final_answer's out_of_scope field instead."
+            f"The message also contained {fora} request{plural} this system cannot "
+            f"serve. They are NOT shown to you, on purpose, and the system explains "
+            f"them itself. Answer only what is listed above and do not mention the rest."
         )
     return "\n".join(lines)
 
@@ -379,7 +418,7 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         # First iteration — seed with ONLY the already-contextualized
         # question; conversation history never reaches this loop (invariant
         # #5), just rewritten.standalone_question.
-        question = state["rewritten"].standalone_question
+        question = _servable_question(state["rewritten"])
         loaded = await prompts.get_active_prompt(ORCHESTRATOR_PROMPT_NAME)
         prompt_version = f"{loaded.name}:{loaded.version}"
         messages = [
@@ -482,9 +521,21 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
 
     if tool_call.name == "submit_final_answer":
         state_out["pending_tool_call"] = None
-        state_out["final_answer"] = tool_call.arguments.get("answer_text")
-        state_out["cited_values"] = tool_call.arguments.get("cited_values", [])
-        state_out["out_of_scope"] = tool_call.arguments.get("out_of_scope", [])
+        intents = getattr(state.get("rewritten"), "intents", None) or []
+        fora = [intent.text for intent in intents if not intent.in_scope]
+
+        # O texto do modelo é DESCARTADO quando nada no pedido é servível
+        # (ADR 133). Ele não viu os pedidos fora de âmbito, portanto não
+        # tem o que dizer sobre eles; o servidor escreve a explicação. É a
+        # mesma regra dos números: o que pode ser afirmado do lado do
+        # servidor não se pede ao modelo.
+        tudo_fora = bool(intents) and not any(intent.in_scope for intent in intents)
+        state_out["final_answer"] = "" if tudo_fora else tool_call.arguments.get("answer_text")
+        state_out["cited_values"] = [] if tudo_fora else tool_call.arguments.get("cited_values", [])
+        # Preenchido das intenções, não do que o modelo declarou: ele já não
+        # conhece estes textos, e uma métrica não pode depender de o modelo
+        # classificar corretamente o seu próprio output.
+        state_out["out_of_scope"] = fora or tool_call.arguments.get("out_of_scope", [])
         state_out["unsupported_parts"] = tool_call.arguments.get("unsupported_parts", [])
         state_out["unservable_requests"] = tool_call.arguments.get("unservable_requests", [])
         state_out["suggested_follow_ups"] = tool_call.arguments.get("suggested_follow_ups", [])
