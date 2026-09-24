@@ -9485,3 +9485,42 @@ deixou de ser visível ao utilizador, mas não deixou de ser um defeito.
 
 **Secções da proposta afetadas:** nenhuma — a §5 exige linhagem por número,
 que continua a existir e a ser auditável.
+
+---
+
+## ADR 137 — A linhagem cobre só o que o leitor vê; a lacuna diz-se por palavras (implementado)
+
+Dois defeitos observados na mesma resposta real, ambos no mesmo ponto: o que
+acontece quando um valor endereçado pelo modelo **não resolve**.
+
+**1. A linhagem incluía números que não estão na resposta.**
+
+A entrada visível era `⚠️ 0.833 — None · snapshot None`. O `tool_name` e o
+`data_snapshot_id` vinham a `None` porque o modelo endereçara uma chamada de
+ferramenta que não existe: origem é precisamente o que falta a esse valor.
+
+O `_build_lineage` construía uma entrada para **todos** os valores citados,
+incluindo os rejeitados. Mas a linhagem é a proveniência dos números **que o
+leitor vê**, e um valor não resolvido nunca entra na resposta — o seu `{vN}`
+fica lá como lacuna. Afirmar origem para um número ausente é contraditório.
+
+Corrigido: valores com `unresolved` saem da linhagem. **Não saem do
+registo** — continuam contados em `verification.reference_unresolved_count`,
+continuam a baixar o estado, e continuam explicados na nota de verificação. O
+que muda é deixarem de ser apresentados como proveniência de algo.
+
+**2. O `{v2}` chegava ao utilizador tal e qual.**
+
+A lacuna é deliberada: o modelo endereçou, o servidor não encontrou na fonte,
+e preferiu-se o espaço em branco ao número plausível. Mas `{v2}` não comunica
+isso — parece um erro de software.
+
+O Pipe (v0.6.0) substitui-o por `[valor não disponível]`. A ADR 135 recusou
+**apagar** a lacuna, porque isso trocaria uma falha visível por uma supressão
+silenciosa; isto é o contrário — a lacuna continua exatamente onde estava, e
+passa a dizer o que é.
+
+**Ficheiros:** `src/agents/report.py`, `deploy/openwebui/pipe_esg_gpt.py`,
+`tests/unit/test_openwebui_pipe.py`.
+
+**Secções da proposta afetadas:** nenhuma.

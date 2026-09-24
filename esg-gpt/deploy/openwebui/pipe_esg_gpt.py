@@ -1,7 +1,7 @@
 """
 title: ESG-GPT
 author: David Miguel Gomes Duarte
-version: 0.5.0
+version: 0.6.0
 requirements: httpx
 """
 
@@ -38,6 +38,7 @@ requirements: httpx
 # Functions.get_user_valves_by_id_and_user_id), pelo que o pipe nunca
 # mantém um mapa utilizador→key.
 
+import re
 import uuid
 from datetime import UTC, datetime
 
@@ -110,6 +111,14 @@ _ETIQUETA = {
 # Banco Mundial" numa resposta sem valores é verdade vazia e mentira prática:
 # o utilizador lê ali uma garantia sobre algo que não existe. A linhagem é o
 # sinal certo, porque é dela que a garantia vem (ADR 135).
+# Um {vN} que sobra no texto é uma LACUNA deliberada: o modelo endereçou um
+# valor, o servidor não o encontrou na fonte, e preferiu-se o espaço em
+# branco ao número plausível. Mas "{v2}" não diz isso a ninguém — parece um
+# erro de software. Substitui-se pela palavra, sem apagar a lacuna, que é o
+# que a ADR 135 recusou fazer (ADR 137).
+_MARCADOR = re.compile(r"\{v\d+\}")
+_LACUNA = "[valor não disponível]"
+
 _SEM_NUMEROS = (
     "ℹ️ **Sem números** — esta resposta não contém valores do Banco Mundial, "
     "por isso não há nada confirmado contra a fonte."
@@ -132,7 +141,7 @@ def _render(data: dict, request_id: str) -> str:
         linhas.append("_Responde com uma das opções acima._")
         return "\n".join(linhas)
 
-    partes = [data.get("answer") or "_(sem resposta)_"]
+    partes = [_MARCADOR.sub(_LACUNA, data.get("answer") or "_(sem resposta)_")]
 
     # A linhagem NÃO é mostrada. O <details> que a escondia aparecia em bruto
     # (o OpenWebUI não renderiza HTML), e listá-la aberta enche a resposta de

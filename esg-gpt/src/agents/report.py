@@ -295,6 +295,15 @@ def _snapshot_id_for(result: dict | None, value: float) -> str | None:
 
 
 def _build_lineage(state: ESGQueryState) -> list[LineageEntry]:
+    """Proveniência dos números QUE O LEITOR VÊ.
+
+    Um valor cujo endereço não resolveu (ADR 103) nunca entra na resposta —
+    o seu {vN} fica visível como lacuna. Incluí-lo aqui afirmava origem para
+    um número que não está lá, e produzia entradas com `tool_name=None` e
+    `data_snapshot_id=None`, porque origem é precisamente o que lhe falta
+    (observado em uso real, ADR 137). A rejeição continua contada em
+    `verification.reference_unresolved_count` e explicada na nota: sai da
+    linhagem, não do registo."""
     results = state["tool_call_results"]
     return [
         LineageEntry(
@@ -307,6 +316,7 @@ def _build_lineage(state: ESGQueryState) -> list[LineageEntry]:
             verified=cited.get("verified", False),
         )
         for cited in (state["cited_values"] or [])
+        if not cited.get("unresolved")
     ]
 
 

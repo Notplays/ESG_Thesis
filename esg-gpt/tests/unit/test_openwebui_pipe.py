@@ -176,3 +176,17 @@ def test_an_answer_with_numbers_still_claims_confirmation():
     )
 
     assert "Números confirmados" in saida
+
+
+def test_an_unfilled_placeholder_is_shown_as_a_gap_in_words():
+    """A lacuna é deliberada — o servidor preferiu o espaço em branco ao
+    número plausível. Mas "{v2}" parece um erro de software a quem lê, e
+    apagá-la seria o oposto do princípio (ADR 137)."""
+    saida = pipe_mod._render(
+        {"status": "delivered_low_confidence", "answer": "Cobertura de {v2} dos anos."},
+        "t",
+    )
+
+    assert "{v2}" not in saida
+    assert "[valor não disponível]" in saida
+    assert "Falta um número" in saida
