@@ -21,6 +21,11 @@ non-alphabetic input (that case raises LangDetectException and is always
 caught). Acceptable here specifically because nothing is persisted: the
 worst case is one turn's clarification labels showing in an unexpected
 supported language, self-correcting on the next message.
+
+Esse risco foi observado em uso real, e era maior do que o texto acima
+assumia: não afeta só teclado aleatório, afeta SEGUIMENTOS CURTOS normais
+("faz os 3" -> húngaro, p=0.99999). Mitigado passando o histórico da
+conversa como `context` — ver a docstring de detect_locale (ADR 139).
 """
 
 import logging
@@ -39,11 +44,24 @@ logger = logging.getLogger(__name__)
 MIN_CONFIDENCE = 0.65
 
 
-def detect_locale(text: str) -> str | None:
-    """Returns the best-scoring SUPPORTED_LOCALES candidate for `text`, or
-    None if none clears MIN_CONFIDENCE (caller falls back to English)."""
+def detect_locale(text: str, *, context: list[str] | None = None) -> str | None:
+    """Returns the best-scoring SUPPORTED_LOCALES candidate, or None if
+    none clears MIN_CONFIDENCE (caller falls back to English).
+
+    `context` são mensagens anteriores da MESMA conversa, juntadas ao texto
+    antes de detetar. Não é um extra: numa mensagem curta o modelo de
+    n-gramas do langdetect acerta pouco mais de metade das vezes E declara
+    confiança quase total ao errar — medido em 15 seguimentos curtos em
+    português, 8 acertos, com "faz os 3" a dar húngaro com p=0.99999 e
+    "sim" a dar finlandês com p=0.99999 (ADR 139). O limiar de confiança
+    não protege contra isso, porque a confiança é espúria.
+
+    Com o histórico da conversa juntado, os mesmos 15 casos acertam todos.
+    Uma conversa não muda de língua a cada mensagem, e essa informação já
+    existia no estado — só não estava a ser usada."""
+    amostra = " ".join([*(context or []), text]).strip()
     try:
-        candidates = detect_langs(text)
+        candidates = detect_langs(amostra)
     except LangDetectException:
         return None
     supported = [c for c in candidates if c.lang in SUPPORTED_LOCALES]

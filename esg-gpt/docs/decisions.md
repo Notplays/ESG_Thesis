@@ -9572,3 +9572,55 @@ deste projeto exige A/B antes de ser ativada — como aconteceu à 1.16.0
 
 **Secções da proposta afetadas:** nenhuma — a §7.2 mede a distribuição de
 falhas, e isto corrige o que lá entra.
+
+---
+
+## ADR 139 — A língua deteta-se pela conversa, não pela mensagem (implementado)
+
+**Contexto.** Observado em uso real. A um pedido de clarificação em
+português, o utilizador respondeu **"faz os 3"** — e recebeu a clarificação
+seguinte em **húngaro**:
+
+> `AG.LND.PFLS.HA` — Elsődleges erdőveszés
+> `AG.LND.FRLS.HA` — Lombkorona-veszteség (hektár)
+> `none_of_these` — Egyik sem ezek közül
+
+**Medição.** `detect_locale("faz os 3")` devolve `hu` com **p = 0,99999**. E
+`"sim"` devolve `fi` com a mesma confiança. Em 15 seguimentos curtos típicos
+em português, a deteção isolada acertou **8** — 47% de erro:
+
+| mensagem | detetado |
+|---|---|
+| `sim` | fi |
+| `faz os 3` | hu |
+| `faz todos` | hu |
+| `mostra tudo` | lt |
+| `continua` | it |
+| `ok faz isso` | hu |
+| `qual deles` | (nenhum) |
+
+O `MIN_CONFIDENCE` não protege: a confiança é **espúria**, não baixa. Um
+limiar mais alto não teria apanhado nenhum destes.
+
+**O risco estava documentado e subestimado.** O `detect.py` já previa "as
+etiquetas de um turno numa língua inesperada, corrigindo-se na mensagem
+seguinte", mas atribuía-o a teclado aleatório. Afeta seguimentos normais —
+isto é, precisamente o multi-turno que o sistema suporta.
+
+**Decisão.** `detect_locale` aceita `context`: as mensagens anteriores da
+conversa, juntadas ao texto antes de detetar. Nos mesmos 15 casos, **15
+acertos**. Uma conversa não muda de língua a cada mensagem, e essa
+informação já estava no estado — só não estava a ser usada.
+
+**Não viola o invariante #5.** O histórico continua a não chegar ao ciclo de
+tool-calling; entra aqui só para decidir em que língua falar, que é uma
+propriedade da conversa e não do pedido.
+
+**O que não muda:** a deteção continua a correr de fresco em cada turno e a
+não ser persistida (ADR 57). Uma mensagem longa e inequívoca continua a
+decidir por si — o contexto é contexto, não decisão.
+
+**Ficheiros:** `src/i18n/detect.py`, `src/agents/contextualizer.py`,
+`tests/unit/test_i18n.py`.
+
+**Secções da proposta afetadas:** nenhuma.

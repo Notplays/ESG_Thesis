@@ -85,3 +85,36 @@ def test_detect_locale_rejects_low_confidence_guess(monkeypatch):
 
     monkeypatch.setattr("src.i18n.detect.detect_langs", lambda _text: [_Fake()])
     assert detect_locale("texto ambíguo") is None
+
+
+def test_a_short_follow_up_is_detected_from_the_conversation():
+    """Medido (ADR 139): sozinho, "faz os 3" dá húngaro com p=0.99999, e
+    "sim" dá finlandês com a mesma confiança. Em 15 seguimentos curtos em
+    português, a deteção isolada acertou 8; com o histórico, 15."""
+    anterior = "diz-me qual é o indicador de desflorestação com dados mais recentes de Portugal"
+
+    assert detect_locale("faz os 3") != "pt"
+    assert detect_locale("faz os 3", context=[anterior]) == "pt"
+    assert detect_locale("sim", context=[anterior]) == "pt"
+
+
+def test_the_conversation_language_wins_without_overriding_a_clear_message():
+    """O histórico é contexto, não decisão: uma mensagem longa e inequívoca
+    continua a decidir por si."""
+    ingles = "tell me which deforestation indicator has the most recent data for Portugal"
+
+    assert detect_locale("do all three", context=[ingles]) == "en"
+    assert (
+        detect_locale(
+            "qual foi a taxa de desemprego em Espanha no ano de 2020 segundo o Banco Mundial",
+            context=[ingles],
+        )
+        == "pt"
+    )
+
+
+def test_detection_without_history_still_works():
+    """Primeira mensagem de uma conversa: não há contexto e o comportamento
+    é o de sempre."""
+    assert detect_locale("Qual foi a taxa de desemprego em Portugal em 2020?") == "pt"
+    assert detect_locale("What was the unemployment rate in Portugal in 2020?") == "en"

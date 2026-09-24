@@ -68,7 +68,16 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     # Recomputed every turn, never carried over from a prior one — a wrong
     # guess only affects this turn's labels, not the whole thread (ADR 57,
     # src/i18n/detect.py).
-    locale = detect_locale(state["raw_message"])
+    #
+    # O histórico entra na DETEÇÃO, não na pergunta: um seguimento curto
+    # ("faz os 3") não tem texto suficiente para o langdetect, que responde
+    # húngaro com confiança quase total (ADR 139). Isto não viola o
+    # invariante #5 — o histórico continua a não chegar ao ciclo de
+    # tool-calling; serve aqui para saber em que língua falar.
+    locale = detect_locale(
+        state["raw_message"],
+        context=[turn.content for turn in (state.get("history_window") or [])],
+    )
 
     # No short-circuit for a history-less question any more (ADR 74): this
     # call now also decomposes the message into its distinct requests, and
