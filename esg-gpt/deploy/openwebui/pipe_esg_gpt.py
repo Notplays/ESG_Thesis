@@ -75,6 +75,22 @@ def _history_window(messages: list[dict], *, agora: datetime | None = None) -> l
     return list(reversed(janela))
 
 
+# O estado é a única coisa que o rodapé mostra. O `fallback_level` e o trace
+# saíram: o primeiro repete em jargão o que a resposta já diz em português, e
+# o segundo é para auditoria (está nos logs e no checkpoint), não para quem
+# lê a resposta (ADR 134).
+_ETIQUETA = {
+    "verified": "✅ **verificado** — os números foram confrontados com a fonte",
+    "completed": "ℹ️ **não verificado** — a verificação numérica não correu neste turno",
+    "delivered_low_confidence": "⚠️ **lacuna** — um valor citado não pôde ser resolvido",
+    "delivered_unverified_content": (
+        "⚠️ **parcialmente verificado** — os números conferem, parte do texto não tem fonte"
+    ),
+    "delivered_incomplete": "⚠️ **incompleto** — parte do pedido ficou por responder",
+    "pending": "❓ **à espera de resposta**",
+}
+
+
 def _render(data: dict, request_id: str) -> str:
     """A resposta já vem verificada e escrita pelo servidor — aqui só se
     acrescenta o que o utilizador precisa de ver: a clarificação pendente,
@@ -93,10 +109,6 @@ def _render(data: dict, request_id: str) -> str:
 
     partes = [data.get("answer") or "_(sem resposta)_"]
 
-    nivel = data.get("fallback_level")
-    if nivel and nivel != "none":
-        partes.append(f"\n> ⚠️ Modo degradado: `{nivel}`")
-
     linhagem = data.get("lineage") or []
     if linhagem:
         partes.append("\n<details><summary>Proveniência dos números</summary>\n")
@@ -108,7 +120,7 @@ def _render(data: dict, request_id: str) -> str:
             )
         partes.append("\n</details>")
 
-    partes.append(f"\n_status `{status}` · trace `{request_id}`_")
+    partes.append(f"\n{_ETIQUETA.get(status, f'`{status}`')}")
     return "\n".join(partes)
 
 

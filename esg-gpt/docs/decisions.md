@@ -9369,3 +9369,44 @@ etiquetas do corpus: erro alto e visível em vez de erro silencioso.
 
 **Secções da proposta afetadas:** nenhuma — a §5 já exigia este
 comportamento; o que existia é que não o garantia.
+
+---
+
+## ADR 134 — O rodapé da interface mostra o estado e mais nada (implementado)
+
+**Contexto.** O Pipe (ADR 132) terminava cada resposta com
+`status verified · trace <uuid>` e, quando degradada, uma linha
+`⚠️ Modo degradado: partial`. Três informações, duas delas para quem depura.
+
+**Decisão.** O rodapé mostra só o **estado**, em português e com o que ele
+significa:
+
+| estado | mostrado |
+|---|---|
+| `verified` | ✅ verificado — os números foram confrontados com a fonte |
+| `completed` | ℹ️ não verificado — a verificação não correu neste turno |
+| `delivered_low_confidence` | ⚠️ lacuna — um valor citado não pôde ser resolvido |
+| `delivered_unverified_content` | ⚠️ parcialmente verificado — os números conferem, parte do texto não tem fonte |
+| `delivered_incomplete` | ⚠️ incompleto — parte do pedido ficou por responder |
+
+O `fallback_level` sai: repetia em jargão (`partial`) o que a resposta já diz
+em português. O `trace_id` sai da resposta: é instrumento de auditoria, vive
+nos logs e no checkpoint, e recupera-se por `scripts/show_thread.py`.
+
+Um estado que o Pipe não conheça é mostrado **em bruto**, nunca omitido —
+esconder um estado novo esconderia do utilizador que algo mudou.
+
+**Fica por resolver, e é maior que isto:** `verified` é o valor de saída por
+omissão quando nada correu mal, incluindo quando **não havia um único número
+para verificar**. Observado em uso real: uma resposta a dizer que a série
+está vazia para aquele país e ano, etiquetada `verified`. Chamar verificada
+uma resposta que não verificou nada é uma etiqueta errada, e o arranjo óbvio
+— devolver `completed` quando `checked_count == 0` — colide com a escada da
+§7.4, onde `completed` distingue a condição (2), de verificador desligado.
+Precisa de um estado próprio e de uma decisão sobre a métrica; fica
+registado, não corrigido às escondidas.
+
+**Ficheiros:** `deploy/openwebui/pipe_esg_gpt.py`,
+`tests/unit/test_openwebui_pipe.py`.
+
+**Secções da proposta afetadas:** nenhuma.

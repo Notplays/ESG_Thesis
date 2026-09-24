@@ -93,12 +93,15 @@ def test_the_lineage_is_shown_per_number():
 
 
 def test_a_degraded_answer_says_so():
+    """O aviso passa pelo ESTADO, em português, e não pelo `fallback_level`
+    em jargão (ADR 134)."""
     saida = pipe_mod._render(
         {"status": "delivered_incomplete", "answer": "…", "fallback_level": "partial_coverage"},
         "trace-1",
     )
 
-    assert "partial_coverage" in saida
+    assert "incompleto" in saida
+    assert "partial_coverage" not in saida
 
 
 def test_every_history_turn_carries_a_timestamp():
@@ -107,3 +110,25 @@ def test_every_history_turn_carries_a_timestamp():
     janela = pipe_mod._history_window([_msg("user", "anterior"), _msg("user", "atual")])
 
     assert janela and all("timestamp" in t for t in janela)
+
+
+def test_the_footer_shows_only_the_status_in_plain_words():
+    """O rodapé é para quem lê a resposta, não para depurar: o trace vive nos
+    logs e no checkpoint, e o `fallback_level` repetia em jargão o que a
+    resposta já diz (ADR 134)."""
+    saida = pipe_mod._render(
+        {"status": "verified", "answer": "Portugal: 31.3%", "fallback_level": "partial"},
+        "trace-abc",
+    )
+
+    assert "trace-abc" not in saida
+    assert "partial" not in saida
+    assert "verificado" in saida
+
+
+def test_an_unknown_status_is_shown_raw_rather_than_hidden():
+    """Um estado novo que o Pipe não conheça tem de aparecer — omiti-lo
+    esconderia do utilizador que algo mudou."""
+    saida = pipe_mod._render({"status": "estado_novo", "answer": "x"}, "t")
+
+    assert "estado_novo" in saida
