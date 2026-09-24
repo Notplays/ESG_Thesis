@@ -9748,3 +9748,51 @@ estado não tinha número nenhum — afirmava uma coisa e montava outra.
 
 **Secções da proposta afetadas:** §7.2 — a distribuição de estados ganha uma
 categoria; nenhuma métrica de H1 muda de definição.
+
+---
+
+## ADR 141 — A regra inversa dos placeholders não se justificou (escrita, não ativada)
+
+**Hipótese.** Observado numa resposta real: `{v1}`, `{v2}`, `{v3}` num texto
+puramente explicativo, aparentemente sem valores citados — placeholders usados
+como marca de citação. O prompt ativo (1.15.0) diz a regra num sentido ("um
+número vindo de ferramenta leva placeholder") e nunca o inverso. Escreveu-se
+a 1.18.0 acrescentando 7 linhas: *"every {vN} you write must have its own
+entry in cited_values (...) if you have no number to point at, write no
+placeholder"*.
+
+**Medição, dois A/B emparelhados, 68 corridas no total.**
+
+| | corridas com marcador por preencher | ÓRFÃOS | numéricas verificadas |
+|---|---|---|---|
+| 1.15.0 | 9/11 | **0** | 16/17 |
+| 1.18.0 | 6/11 | **0** | 17/17 |
+
+9/11 contra 6/11 dá p ≈ 0,36 num teste exato de Fisher: não distingue. E,
+mais importante, **os órfãos são zero nas 68 corridas** — o defeito que a
+regra corrige nunca se reproduziu.
+
+**O diagnóstico estava errado.** O modelo cita sempre que escreve um
+placeholder. O que acontece é outro: os endereços apontam para resultados do
+`explain_indicator`, e o `value_refs` não sabe resolver essa forma — foi
+desenhado para os `fetch_*`. O marcador sobra no texto porque o endereço não
+resolve, não porque falte a citação.
+
+**Decisão: 1.18.0 fica registada e semeada, NÃO ativada** — como a 1.16.0 e a
+1.17.0. Uma regra de prompt que não se justifica empiricamente é informação
+tão útil como uma que se justifica, e o custo de a ativar não é nulo: mais
+uma instrução a competir com as outras por atenção do modelo.
+
+**O que falta decidir, e é o problema real:** ou o `explain_indicator` passa a
+ser endereçável pelo `value_refs`, ou o prompt diz explicitamente que dele não
+se cita. A primeira dá números verificados em respostas explicativas; a
+segunda evita a tentativa. Não está decidido.
+
+**Sem regressão:** as numéricas ficaram 17/17 verificadas com a 1.18.0 contra
+16/17 — a regra nova não assustou o modelo ao ponto de escrever menos
+placeholders onde deve, que era o risco a vigiar.
+
+**Ficheiros:** `src/agents/prompts/orchestrator_system_v1.18.0.md` (fica no
+repositório, não ativo), `scripts/seed_prompts.py`.
+
+**Secções da proposta afetadas:** nenhuma.
