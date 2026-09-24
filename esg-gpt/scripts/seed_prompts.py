@@ -67,6 +67,12 @@ PROMPT_REGISTRY = [
     ("orchestrator_system", "1.13.0", "orchestrator_system_v1.13.0.md"),
     ("orchestrator_system", "1.15.0", "orchestrator_system_v1.15.0.md"),
     ("orchestrator_system", "1.17.0", "orchestrator_system_v1.17.0.md"),
+    # 1.18.0 torna a regra dos placeholders simétrica: todo o {vN} obriga a
+    # uma entrada em cited_values. Observado em uso real, o modelo usava-os
+    # como marca de citação em respostas puramente explicativas, sem um
+    # único valor citado (ADR 141). NÃO É ATIVADA POR OMISSÃO — a ativação
+    # depende do A/B, como na 1.16.0 e na 1.17.0.
+    ("orchestrator_system", "1.18.0", "orchestrator_system_v1.18.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),

@@ -190,3 +190,13 @@ def test_an_unfilled_placeholder_is_shown_as_a_gap_in_words():
     assert "{v2}" not in saida
     assert "[valor não disponível]" in saida
     assert "Falta um número" in saida
+
+
+def test_the_server_status_for_a_numberless_answer_is_understood():
+    """Desde a ADR 142 é o servidor que o diz; o Pipe tem de o saber ler."""
+    saida = pipe_mod._render(
+        {"status": "answered_without_values", "answer": "Fora de âmbito.", "lineage": []}, "t"
+    )
+
+    assert "Sem números" in saida
+    assert "`answered_without_values`" not in saida

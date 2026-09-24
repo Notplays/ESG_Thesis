@@ -752,6 +752,13 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         # would extend a guarantee that only covers the numbers to prose
         # that has no source at all.
         return "delivered_unverified_content"
+    if not verification.checked_count:
+        # Nada foi verificado porque nada havia para verificar. "verified"
+        # aqui é verdade vazia — um "todos" sobre conjunto vazio — e
+        # mentira prática: observado em uso real, uma recusa de pedido fora
+        # de âmbito saiu etiquetada como tendo os números confirmados
+        # (ADR 142). Não é "completed": esse é o verificador desligado.
+        return "answered_without_values"
     return "verified"
 
 

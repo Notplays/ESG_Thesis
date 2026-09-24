@@ -1,7 +1,7 @@
 """
 title: ESG-GPT
 author: David Miguel Gomes Duarte
-version: 0.6.0
+version: 0.7.0
 requirements: httpx
 """
 
@@ -103,14 +103,19 @@ _ETIQUETA = {
     "delivered_incomplete": (
         "⚠️ **Resposta incompleta** — parte do que perguntaste ficou por responder."
     ),
+    "answered_without_values": (
+        "ℹ️ **Sem números** — esta resposta não contém valores do Banco Mundial, "
+        "por isso não há nada confirmado contra a fonte."
+    ),
     "pending": "❓ **À espera da tua escolha** — responde à pergunta acima para continuar.",
 }
 
-# `verified` é o estado por omissão quando nada correu mal — incluindo quando
-# não havia um único número para verificar. Dizer "todos os valores vieram do
-# Banco Mundial" numa resposta sem valores é verdade vazia e mentira prática:
-# o utilizador lê ali uma garantia sobre algo que não existe. A linhagem é o
-# sinal certo, porque é dela que a garantia vem (ADR 135).
+# Rede de segurança: desde a ADR 142 o SERVIDOR devolve
+# `answered_without_values` quando não há números, e este ramo deixa de ser
+# alcançado. Fica porque o Pipe é colado à mão na base de dados do OpenWebUI
+# e pode ficar uma versão atrás do servidor — e a afirmação que ele evita
+# ("todos os valores vieram do Banco Mundial", numa resposta sem valores) é
+# demasiado errada para depender de sincronização manual (ADR 135).
 # Um {vN} que sobra no texto é uma LACUNA deliberada: o modelo endereçou um
 # valor, o servidor não o encontrou na fonte, e preferiu-se o espaço em
 # branco ao número plausível. Mas "{v2}" não diz isso a ninguém — parece um

@@ -9697,3 +9697,54 @@ ela.
 
 **Secções da proposta afetadas:** nenhuma — §5 prevê o conjunto de
 ferramentas como extensível.
+
+---
+
+## ADR 142 — Um estado próprio para "não havia números para verificar" (implementado)
+
+**Contexto.** Observado em uso real e registado na ADR 134/135: uma recusa de
+pedido fora de âmbito — sem um único valor na resposta — saía etiquetada
+`verified`, e a interface anunciava *"todos os valores acima vieram dos dados
+do Banco Mundial e foram conferidos contra essa fonte"*.
+
+A frase é **verdade vazia** (um "todos" sobre conjunto vazio) e **mentira
+prática**. Numa tese cujo contributo é a fiabilidade numérica, é a pior
+etiqueta possível para estar errada.
+
+**Porque não se corrigiu antes.** O candidato óbvio era devolver `completed`,
+mas esse valor significa **verificador desligado** — a condição (2) da escada
+da §7.4. Colapsar os dois faria a H1c comparar duas ausências diferentes:
+"não verifiquei porque me desligaram" e "não verifiquei porque não havia
+nada". A correção ficou registada à espera de decisão, e a ADR 135 tratou
+entretanto o sintoma na apresentação.
+
+**Decisão.** Estado novo, `answered_without_values`, devolvido quando o
+verificador está **ligado** e `checked_count == 0`. As três situações passam
+a ser distintas:
+
+| estado | significado |
+|---|---|
+| `verified` | correram verificações e todas passaram |
+| `answered_without_values` | o verificador correu e não tinha o que verificar |
+| `completed` | o verificador estava desligado (condição (2) da escada) |
+
+**Ordem de severidade inalterada.** `delivered_unverified_content` continua a
+ser avaliado ANTES: prosa sem fonte é um defeito da resposta, ausência de
+números não é.
+
+**Efeito na medição.** A taxa de `verified` deixa de incluir respostas que
+não verificaram nada — inflacionava-a precisamente nas recusas e nas
+respostas explicativas, que são frequentes. A H1c não muda: compara exatidão
+numérica calculada sobre valores citados, não sobre o estado.
+
+**Dois testes que afirmavam `verified` com estado sem valores foram
+corrigidos, não enfraquecidos:** passaram a citar um valor a sério. Um deles
+dizia no docstring "os números que deu continuam verificados" enquanto o
+estado não tinha número nenhum — afirmava uma coisa e montava outra.
+
+**Ficheiros:** `src/models/state.py`, `src/agents/report.py`,
+`deploy/openwebui/pipe_esg_gpt.py` (v0.7.0), `tests/unit/test_report.py`,
+`tests/unit/test_openwebui_pipe.py`.
+
+**Secções da proposta afetadas:** §7.2 — a distribuição de estados ganha uma
+categoria; nenhuma métrica de H1 muda de definição.

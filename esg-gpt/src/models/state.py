@@ -156,6 +156,12 @@ class ESGQueryState(TypedDict):
         # Every cited number checked out, but part of the prose came from
         # the model's own knowledge rather than from a source.
         "delivered_unverified_content",
+        # O verificador correu e não tinha nada para verificar: a resposta
+        # não cita um único valor. Distinto de "verified", que afirma uma
+        # garantia sobre números, e distinto de "completed", que é o
+        # verificador DESLIGADO — a condição (2) da escada da §7.4. Colapsar
+        # os dois faria a H1c comparar duas ausências diferentes (ADR 142).
+        "answered_without_values",
         "completed",
         "degraded",
     ]

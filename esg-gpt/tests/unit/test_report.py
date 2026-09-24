@@ -38,6 +38,27 @@ def _empty_verification(**overrides) -> VerificationReport:
     return VerificationReport(**fields)
 
 
+def _com_valor_verificado(**overrides) -> dict:
+    """Estado de uma resposta que CITA um número e o verifica.
+
+    `_base_state` não cita valor nenhum, o que desde a ADR 142 dá
+    `answered_without_values` e não `verified` — um teste sobre respostas
+    verificadas tem de trazer um número para verificar."""
+    base = {
+        "cited_values": [
+            {
+                "placeholder": "v1",
+                "value": 14.9,
+                "verified": True,
+                "source_tool_call_id": "call_1",
+            }
+        ],
+        "verification": _empty_verification(checked_count=1, verified_count=1),
+    }
+    base.update(overrides)
+    return _base_state(**base)
+
+
 def _base_state(**overrides) -> dict:
     state = {
         "trace_id": "trace-1",
@@ -151,7 +172,7 @@ async def test_builds_lineage_with_tool_name_looked_up_from_messages():
 @pytest.mark.asyncio
 async def test_no_caveat_when_verification_clean():
     session = MagicMock()
-    state = _base_state()
+    state = _com_valor_verificado()
 
     with _patched_session_factory(session):
         result = await report.run(state)
@@ -852,7 +873,7 @@ async def test_an_unservable_request_is_recorded_without_changing_the_status():
     """A request the system has no tool for is a feature signal, not a
     fault of the answer: the numbers it did give are still verified."""
     session = MagicMock()
-    state = _base_state(final_answer="A poluição foi 14.9.")
+    state = _com_valor_verificado(final_answer="A poluição foi 14.9.")
     state["unservable_requests"] = ["faz-me um gráfico da evolução"]
 
     with _patched_session_factory(session):
@@ -1277,10 +1298,31 @@ def test_one_successful_analysis_among_failures_is_not_a_failed_derivation():
 
 def test_a_turn_with_no_calculation_at_all_is_untouched():
     """Uma pergunta de consulta não tem derivação para falhar."""
-    state = _base_state(messages=[], tool_call_results={})
+    state = _com_valor_verificado(messages=[], tool_call_results={})
 
     assert report._failed_derivations(state) == []
     assert report._status_for(state, [], []) == "verified"
+
+
+def test_an_answer_that_cites_nothing_is_not_called_verified():
+    """ "Verified" afirma uma garantia sobre números. Sem um único valor
+    citado é verdade vazia — um "todos" sobre conjunto vazio — e mentira
+    prática: observado em uso real, uma recusa de pedido fora de âmbito
+    saiu com "todos os valores vieram do Banco Mundial" (ADR 142)."""
+    state = _base_state(cited_values=[], verification=_empty_verification(checked_count=0))
+
+    assert report._status_for(state, [], []) == "answered_without_values"
+
+
+def test_the_verifier_being_off_stays_distinct_from_having_nothing_to_verify():
+    """São ausências diferentes: uma é a condição (2) da escada da §7.4, a
+    outra é uma resposta sem números. Colapsá-las faria a H1c comparar
+    coisas que não são comparáveis."""
+    desligado = _base_state(verification=_empty_verification(enabled=False))
+    sem_valores = _base_state(verification=_empty_verification(enabled=True, checked_count=0))
+
+    assert report._status_for(desligado, [], []) == "completed"
+    assert report._status_for(sem_valores, [], []) == "answered_without_values"
 
 
 def test_the_user_is_told_which_request_went_uncomputed():
