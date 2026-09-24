@@ -1422,3 +1422,40 @@ async def test_an_explained_indicator_counts_as_a_served_request():
 
     assert result["status"] != "delivered_incomplete"
     assert "was not answered" not in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_a_coverage_comparison_counts_as_a_served_request():
+    """Mesmo modo de falha da ADR 138, repetido: criei a ferramenta e não
+    atualizei quem decide o que é "servido", pelo que a resposta certa saía
+    marcada como por responder (ADR 143)."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer="O indicador com dados mais recentes é AG.LND.FRLS.HA.",
+        rewritten=_intents(("qual destes tem dados mais recentes", True, "desflorestação")),
+        tool_call_results={
+            "call_1": {"mentions": [{"request": 1, "candidates": [{"code": "AG.LND.FRLS.HA"}]}]}
+        },
+        messages=[
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "id": "call_2",
+                        "function": {
+                            "name": "compare_indicator_coverage",
+                            # PLURAL, como a ferramenta realmente recebe: a
+                            # primeira versão deste teste usava o singular e
+                            # passava contra uma correção que não funcionava.
+                            "arguments": '{"indicator_codes": ["AG.LND.FRLS.HA"]}',
+                        },
+                    }
+                ],
+            }
+        ],
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] != "delivered_incomplete"

@@ -461,12 +461,24 @@ def uncovered_intent_entries(state: ESGQueryState) -> list[tuple[int, QuestionIn
         "fetch_indicator_data",
         "fetch_indicator_across_countries",
         "explain_indicator",
+        # Acrescentada com a ferramenta (ADR 143): uma pergunta sobre QUAL
+        # indicador tem dados é servida por ela e não faz fetch nenhum —
+        # o mesmo modo de falha da ADR 138, repetido por eu ter criado uma
+        # ferramenta sem atualizar quem decide o que é "servido".
+        "compare_indicator_coverage",
     ):
         for tool_call in _tool_calls_named(state, nome):
             try:
-                servidos.add(json.loads(tool_call["function"]["arguments"])["indicator_code"])
-            except (KeyError, ValueError):
+                argumentos = json.loads(tool_call["function"]["arguments"])
+            except ValueError:
                 continue
+            # Singular nos fetch_*/explain_indicator, plural no
+            # compare_indicator_coverage. Ler só o singular fazia a
+            # ferramenta nova não contar para nada — e o teste que eu
+            # escrevi passava porque usava a chave errada (ADR 143).
+            if "indicator_code" in argumentos:
+                servidos.add(argumentos["indicator_code"])
+            servidos.update(argumentos.get("indicator_codes") or [])
 
     uncovered = []
     for index, intent in enumerate(intents, start=1):

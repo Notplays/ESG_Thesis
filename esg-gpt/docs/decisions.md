@@ -9796,3 +9796,70 @@ placeholders onde deve, que era o risco a vigiar.
 repositório, não ativo), `scripts/seed_prompts.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+---
+
+## ADR 143 — A ambiguidade que É a pergunta (implementado; prompt medido, ativação em aberto)
+
+**Contexto.** Continuação da ADR 140. A `compare_indicator_coverage` existia
+e era inalcançável: perante candidatos não confiantes, o orquestrador força
+`ask_user_to_clarify` sem consultar o modelo, e o menu resultante é circular
+— pede que se escolha aquilo que se estava a perguntar.
+
+**Decisão.** Campo novo no `QuestionIntent`, `asks_which_indicator`, e um
+portão no orquestrador: quando a intenção que originou a menção o traz, a
+clarificação **não é forçada** e o modelo decide (tendo a ferramenta nova
+para isso). Mais o prompt 2.3.0 do Contextualizador a descrever quando
+marcar.
+
+**Achado que contraria o que eu escrevi ao implementar.** Registei a
+alteração como "inerte até o prompt 2.3.0 ser ativado". **É falso.** O campo
+faz parte do esquema JSON enviado ao modelo, e ele preenche-o **só pelo
+nome**, sem a explicação do prompt. Medido: com a 2.2.0 ativa, 8/8 das
+perguntas "qual" vêm marcadas. O portão está a funcionar em produção desde o
+commit do código.
+
+**A/B, 2.2.0 vs 2.3.0, 32 corridas:**
+
+| | clarificou | usou a ferramenta | intenções marcadas |
+|---|---|---|---|
+| 2.2.0 perguntas "qual" | 6/8 | 2/8 | 8 |
+| 2.3.0 perguntas "qual" | 4/8 | 4/8 | 8 |
+| 2.2.0 perguntas vagas | **8/8** | 0/8 | **0** |
+| 2.3.0 perguntas vagas | **8/8** | 0/8 | **0** |
+
+**A salvaguarda passa**, e era a condição de não-regressão: uma pergunta vaga
+("qual foi a poluição do Brasil em 2022?") continua a clarificar 8/8 e nunca
+é marcada. A distinção entre "vago" e "está a perguntar qual" mantém-se.
+
+**A ativação fica em aberto, por coerência.** 2/8 contra 4/8 dá p≈0,6 — pelo
+mesmo critério que levou a rejeitar a 1.18.0 (p≈0,36), não há evidência
+suficiente. A diferença face à 1.18.0 é que aqui o comportamento-alvo
+acontece e a direção é a certa nas duas métricas; falta poder estatístico,
+não fenómeno.
+
+**Limite que a medição expõe:** o portão só impede a clarificação FORÇADA. O
+modelo continua a poder pedi-la por iniciativa própria, e fá-lo em cerca de
+metade das corridas. Fechar isso exigiria instruir o prompt do orquestrador,
+não do Contextualizador.
+
+**Dois defeitos meus, corrigidos aqui**, ambos por ter criado uma ferramenta
+sem atualizar quem a conhece:
+
+1. O `_uncovered` não a contava como servindo um pedido — a resposta certa
+   saía `delivered_incomplete`. É o mesmo modo de falha da ADR 138, repetido
+   por mim três dias depois de o corrigir.
+2. O `_uncovered` lia só `indicator_code` (singular) e a ferramenta recebe
+   `indicator_codes` (plural). **O teste que escrevi passava porque usava a
+   chave errada** — testava a correção contra uma forma que a produção nunca
+   envia.
+3. O modelo citava o ANO devolvido pela ferramenta como valor endereçável, e
+   o `{vN}` chegava por preencher. A descrição da ferramenta passa a dizer
+   que os anos são texto comum.
+
+**Ficheiros:** `src/models/contracts.py`, `src/agents/orchestrator.py`,
+`src/agents/report.py`, `src/agents/tools_registry.py`,
+`src/agents/prompts/contextualizer_rewrite_v2.3.0.md`, `scripts/seed_prompts.py`,
+`tests/unit/test_orchestrator.py`, `tests/unit/test_report.py`.
+
+**Secções da proposta afetadas:** nenhuma.
