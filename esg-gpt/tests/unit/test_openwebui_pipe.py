@@ -1,0 +1,109 @@
+"""O Pipe do OpenWebUI — a única porta por onde um utilizador fala com o
+sistema (ADR 132).
+
+Até à v0.2.0 fazia parsing por regex e falava com /v1/lookup, um endpoint da
+Fase 1 que recebia códigos já resolvidos: pela interface, o grafo era
+inalcançável. A lógica que sobra aqui é pequena mas carrega peso — a janela
+de histórico e a distinção message/resume decidem se há multi-turno.
+"""
+
+import importlib.util
+from pathlib import Path
+
+_CAMINHO = Path(__file__).resolve().parents[2] / "deploy" / "openwebui" / "pipe_esg_gpt.py"
+_spec = importlib.util.spec_from_file_location("pipe_esg_gpt", _CAMINHO)
+pipe_mod = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(pipe_mod)
+
+
+def _msg(papel: str, texto: str) -> dict:
+    return {"role": papel, "content": texto}
+
+
+def test_the_current_message_is_not_repeated_in_the_history():
+    """A pergunta vai em `message`; repeti-la na janela faria o
+    Contextualizador reescrever uma pergunta contra ela própria."""
+    mensagens = [_msg("user", "primeira"), _msg("assistant", "resposta"), _msg("user", "atual")]
+
+    janela = pipe_mod._history_window(mensagens)
+
+    assert [m["content"] for m in janela] == ["primeira", "resposta"]
+
+
+def test_the_history_keeps_reading_order():
+    mensagens = [_msg("user", f"t{i}") for i in range(4)] + [_msg("user", "atual")]
+
+    janela = pipe_mod._history_window(mensagens)
+
+    assert [m["content"] for m in janela] == ["t0", "t1", "t2", "t3"]
+
+
+def test_a_long_history_is_capped_from_the_most_recent():
+    """O corte é do fim para trás: o turno mais próximo é o que mais
+    interessa ao Contextualizador."""
+    mensagens = [
+        _msg("user", "x" * (pipe_mod.MAX_HISTORY_CHARS + 1)),
+        _msg("user", "recente"),
+        _msg("user", "atual"),
+    ]
+
+    janela = pipe_mod._history_window(mensagens)
+
+    assert [m["content"] for m in janela] == ["recente"]
+
+
+def test_a_clarification_is_rendered_with_its_options():
+    saida = pipe_mod._render(
+        {
+            "status": "pending",
+            "clarification": {
+                "question": "Qual indicador?",
+                "options": [{"value": "EN.GHG.ALL.PC.CE.AR5", "label": "GHG per capita"}],
+            },
+        },
+        "trace-1",
+    )
+
+    assert "Qual indicador?" in saida
+    assert "EN.GHG.ALL.PC.CE.AR5" in saida
+
+
+def test_the_lineage_is_shown_per_number():
+    """A proveniência por número é o que a §5 promete ao utilizador; se o
+    Pipe a deitar fora, ela existe e ninguém a vê."""
+    saida = pipe_mod._render(
+        {
+            "status": "verified",
+            "answer": "Portugal: 31.3%",
+            "lineage": [
+                {
+                    "value": 31.3,
+                    "tool_name": "fetch_indicator_data",
+                    "data_snapshot_id": "snap-1",
+                    "verified": True,
+                }
+            ],
+        },
+        "trace-1",
+    )
+
+    assert "31.3" in saida
+    assert "snap-1" in saida
+    assert "✅" in saida
+
+
+def test_a_degraded_answer_says_so():
+    saida = pipe_mod._render(
+        {"status": "delivered_incomplete", "answer": "…", "fallback_level": "partial_coverage"},
+        "trace-1",
+    )
+
+    assert "partial_coverage" in saida
+
+
+def test_every_history_turn_carries_a_timestamp():
+    """O contrato `Turn` (ADR 113) exige-o e a fronteira devolve 422 sem ele.
+    Apanhado a testar o Pipe contra a API a sério, não em unitário."""
+    janela = pipe_mod._history_window([_msg("user", "anterior"), _msg("user", "atual")])
+
+    assert janela and all("timestamp" in t for t in janela)

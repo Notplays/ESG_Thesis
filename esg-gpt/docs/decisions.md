@@ -9238,3 +9238,70 @@ avaliação offline sobre decisões já tomadas.
 
 **Secções da proposta afetadas:** nenhuma — serve a auditabilidade que a
 §7.2 pressupõe.
+
+---
+
+## ADR 132 — O Pipe passa a falar com o grafo (implementado)
+
+**Contexto.** O `deploy/openwebui/pipe_esg_gpt.py` continuava na v0.1.0 da
+Fase 1.4: fazia parsing por regex de um formato fixo
+(`INDICATOR_CODE COUNTRY_CODE [ANO]`) e reencaminhava para `/v1/lookup`, um
+endpoint que recebe códigos **já resolvidos**.
+
+Como o Pipe é a única porta por onde um utilizador fala com o sistema, a
+consequência era grande e passou despercebida: **pela interface, o grafo era
+inalcançável.** Nem Contextualizador, nem ciclo de tool-calling, nem
+verificação por construção, nem linhagem, nem corpus. Quem abrisse o
+OpenWebUI tinha de escrever `EN.ATM.PM25.MC.M3 BRA 2022`.
+
+Os dois ficheiros diziam-no de si próprios e ficaram na mesma:
+
+> `lookup.py`: *"Delete this file once the Fase 2 Supervisor exists"*
+> `pipe_esg_gpt.py`: *"once that exists this pipe should forward the raw
+> question to that graph's entrypoint"*
+
+Nada falhava por estarem lá — os testes passavam, o endpoint respondia. O
+andaime sobreviveu porque a sua remoção não era condição de nada.
+
+**Decisão.** O Pipe (v0.2.0) reencaminha a mensagem **em bruto** para
+`/v1/chat`, com:
+
+- `thread_id` = `chat_id` do OpenWebUI, que liga os turnos ao checkpoint e é
+  o que torna o multi-turno possível;
+- `history_window` com os últimos 6 turnos, limitados a 6 000 caracteres,
+  cortados do mais recente para trás. Alimenta SÓ o Contextualizador
+  (invariante #5);
+- `resume` em vez de `message` quando a thread espera clarificação — o
+  endpoint exige um ou outro, nunca ambos, e é o cliente que sabe qual.
+  O Pipe guarda esse estado em memória: perdê-lo num reinício faz a
+  mensagem seguinte começar um turno novo, que é degradação benigna.
+
+A resposta passa a mostrar a **linhagem por número** (valor, ferramenta,
+snapshot, verificado) e o aviso de modo degradado. Existiam e ninguém as via.
+
+**Removido:** `src/api/lookup.py`, a sua rota e os seus testes. Era superfície
+de API autenticada que ia buscar dados **sem passar por nenhum** dos
+mecanismos de verificação — o caminho que a arquitetura existe para eliminar.
+
+**Dois defeitos apanhados por testar contra a API a sério**, nenhum deles
+visível em teste unitário:
+
+1. `history_window` devolvia 422 — o contrato `Turn` (ADR 113) exige
+   `timestamp` e o Pipe não o punha. O OpenWebUI não expõe a hora por
+   mensagem, pelo que se usa a hora do pedido: serve para ordenar, que é
+   para o que o Contextualizador a usa.
+2. Um 500 do servidor de desenvolvimento, que se verificou ser estado
+   inconsistente do `--reload` depois de o `lookup.py` ser removido debaixo
+   dele — não um defeito do código. Confirmado levantando uma instância
+   limpa noutro porto.
+
+**Verificado ponta a ponta:** turno 1 devolve 31.3% para Portugal com
+linhagem; turno 2, "And Spain?", é reescrito pelo Contextualizador e devolve
+19.3%. É a primeira vez que o multi-turno funciona através da interface.
+
+**Ficheiros:** `deploy/openwebui/pipe_esg_gpt.py`, `src/api/main.py`,
+`src/api/lookup.py` (removido), `tests/unit/test_lookup.py` (removido),
+`tests/unit/test_openwebui_pipe.py` (novo).
+
+**Secções da proposta afetadas:** nenhuma — a §5.3 já descrevia este desenho;
+o que existia é que não o cumpria.
