@@ -9924,3 +9924,58 @@ mais comum; não resolve a família.
 
 **Secções da proposta afetadas:** nenhuma — §5 exige que o número venha da
 fonte, e continua a vir.
+
+---
+
+## ADR 145 — Dar vocabulário em vez de proibir: `field` na citação (implementado)
+
+**Contexto.** Duas tentativas de impedir o modelo de citar anos falharam: a
+regra está no prompt do orquestrador ("Years (...) are ordinary text, not
+placeholders") e foi reforçada na descrição da `compare_indicator_coverage`.
+Em 3 de 3 corridas ele continuou a citar o ano — umas vezes com morada
+completa (ADR 144: a resposta saía com 57136 no lugar do ano), outras sem
+morada nenhuma, deixando `{vN}` por preencher e a resposta em
+`delivered_low_confidence`.
+
+**Diagnóstico.** Não é indisciplina: **o contrato não tinha como exprimir "o
+ano deste ponto de dados"**. O modelo cita o ano porque o ano É um dado que
+veio de uma ferramenta — que é exatamente a regra do sistema. Faltava-lhe
+poder dizê-lo, e sem vocabulário inventava uma citação.
+
+**Decisão.** Campo `field` em cada valor citado, com `"value"` (omissão) e
+`"year"`. A morada continua a ser a mesma — país, indicador, ano identificam
+o ponto — e o `field` diz **o que ler dele**. O ano vem da morada, que já
+resolveu contra o resultado da ferramenta: é dado verificado, não uma
+exceção.
+
+A heurística da ADR 144 fica como rede para quem não use o campo, mas o
+`field` cobre um caso que ela não apanha: citar o ano quando o valor
+declarado não coincide com ele.
+
+**Medido, 4 corridas da pergunta que antes falhava:**
+
+| | antes | depois |
+|---|---|---|
+| estado | `delivered_low_confidence` | **`verified` 4/4** |
+| campos usados | — | `['value', 'year']` 4/4 |
+| resposta | "...e esse ano é `{v2}`" | "...corresponde ao ano de **2025**" |
+
+**Sem mudar prompt nenhum.** O modelo adotou o campo só por o ver no esquema
+JSON — o mesmo que se observou hoje com `asks_which_indicator` (ADR 143). É
+um padrão com duas observações independentes: **o esquema ensina tão bem
+como o prompt, e sem A/B nem ativação.** Vale a pena tentar sempre o caminho
+do esquema antes do caminho do prompt.
+
+**Porque é o mesmo princípio do resto do sistema.** Não se proíbe a
+fabricação pedindo ao modelo que não fabrique: dá-se-lhe um placeholder e
+uma morada, e a fabricação deixa de ter onde caber. Aqui, a citação errada
+do ano deixa de ter razão de existir.
+
+**Abre caminho** a `field: "unit"` e `"indicator_name"` — as outras
+propriedades do ponto de dados que o modelo tenderá a querer citar.
+
+**Ficheiros:** `src/agents/tools_registry.py`, `src/agents/verifier.py`,
+`tests/unit/test_verifier.py`.
+
+**Secções da proposta afetadas:** nenhuma — §5 exige que o número venha da
+fonte, e o ano passa a vir também.

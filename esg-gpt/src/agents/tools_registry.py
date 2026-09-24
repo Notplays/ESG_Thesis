@@ -1543,6 +1543,20 @@ TOOL_SCHEMAS: list[dict] = [
                                         "values; omit only when the series holds a single value."
                                     ),
                                 },
+                                "field": {
+                                    "type": "string",
+                                    "enum": ["value", "year"],
+                                    "description": (
+                                        "WHICH PART of the data point you are citing. "
+                                        '"value" (the default) is the number itself. "year" '
+                                        "is the year that number belongs to — use it when "
+                                        'your sentence says WHEN, as in "the latest data is '
+                                        'from {v1}". Address the same data point either way: '
+                                        "country_code, indicator_code and year identify it, "
+                                        "and this field says what to read from it. Never "
+                                        "invent a separate citation for a year."
+                                    ),
+                                },
                             },
                             "required": ["placeholder", "value", "source_tool_call_id"],
                         },

@@ -105,25 +105,33 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             corrected_cited_values.append({**cited, "verified": False, "unresolved": True})
             continue
 
-        # O modelo apontou para o ponto de dados e declarou o ANO dele: o
-        # que ele quer citar é o rótulo, não o valor. Observado em uso real
-        # (ADR 144): "o ano mais recente sendo {v1}" com value=2025 e morada
-        # (PRT, AG.LND.FRLS.HA, 2025) — o endereço resolvia para 57136
-        # hectares, e a frase saía a dizer que o ano é 57136.
+        # `field: "year"` — o modelo está a citar o RÓTULO do ponto de dados,
+        # não o seu valor (ADR 145). O ano vem da própria morada, e a morada
+        # já resolveu contra o resultado da ferramenta: é dado verificado,
+        # não uma exceção à regra.
         #
-        # A inferência é determinística e ancorada NESTE endereço, não em
-        # qualquer ano do turno: o valor declarado tem de ser exatamente o
-        # `year` da própria morada, e o ano está no resultado da ferramenta
-        # como chave da série — não é um número que o modelo tenha
-        # inventado. Se o valor do indicador por acaso coincidir com o ano,
-        # os dois caminhos escrevem o mesmo número.
+        # A alternativa — proibir citar anos — foi tentada duas vezes, no
+        # prompt e na descrição da ferramenta, e falhou nas duas. O modelo
+        # cita o ano porque o ano É um dado que veio de uma ferramenta; o que
+        # faltava era poder dizê-lo.
+        #
+        # Sem `field`, cai-se na assinatura da ADR 144: o valor declarado ser
+        # exatamente o ano da morada. Fica como rede para o modelo que não
+        # use o campo novo.
         ano_da_morada = _year_as_number(cited.get("year"))
-        if ano_da_morada is not None and _matches(cited["value"], ano_da_morada):
+        quer_o_ano = cited.get("field") == "year" or (
+            ano_da_morada is not None and _matches(cited["value"], ano_da_morada)
+        )
+        if quer_o_ano and ano_da_morada is not None:
             addressed = ano_da_morada
             cited_year_count += 1
             logger.info(
                 "verifier_cited_the_year_label",
-                extra={"trace_id": state["trace_id"], "year": cited.get("year")},
+                extra={
+                    "trace_id": state["trace_id"],
+                    "year": cited.get("year"),
+                    "declared_field": cited.get("field"),
+                },
             )
 
         reference_resolved_count += 1

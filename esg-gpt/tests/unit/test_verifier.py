@@ -295,3 +295,72 @@ async def test_an_arbitrary_number_is_still_corrected_from_source(_resultado_com
 
     assert out["cited_values"][0]["value"] == 57136
     assert out["verification"].reference_mismatch_count == 1
+
+
+@pytest.mark.asyncio
+async def test_field_year_writes_the_year_of_the_addressed_point(_resultado_com_valor):
+    """O modelo diz explicitamente que cita o rótulo (ADR 145). Não depende
+    de o valor declarado coincidir com o ano — a heurística da ADR 144 só
+    apanhava esse caso."""
+    state = _estado_verificacao(
+        [
+            {
+                "placeholder": "v1",
+                "value": 0,  # o modelo nem se dá ao trabalho de declarar o ano
+                "field": "year",
+                "source_tool_call_id": "call_1",
+                "country_code": "PRT",
+                "indicator_code": "AG.LND.FRLS.HA",
+                "year": "2025",
+            }
+        ]
+    )
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["value"] == 2025
+    assert out["cited_values"][0]["verified"] is True
+
+
+@pytest.mark.asyncio
+async def test_field_value_is_the_default_and_unchanged(_resultado_com_valor):
+    """Sem `field`, tudo se mantém: é o caminho de todas as citações que já
+    existem."""
+    state = _estado_verificacao(
+        [
+            {
+                "placeholder": "v1",
+                "value": 57136,
+                "source_tool_call_id": "call_1",
+                "country_code": "PRT",
+                "indicator_code": "AG.LND.FRLS.HA",
+                "year": "2025",
+            }
+        ]
+    )
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["value"] == 57136
+
+
+@pytest.mark.asyncio
+async def test_field_year_without_a_year_in_the_address_falls_back(_resultado_com_valor):
+    """Pedir o ano de uma morada que não nomeia ano não pode inventar um:
+    escreve-se o valor, como sempre."""
+    state = _estado_verificacao(
+        [
+            {
+                "placeholder": "v1",
+                "value": 57136,
+                "field": "year",
+                "source_tool_call_id": "call_1",
+                "country_code": "PRT",
+                "indicator_code": "AG.LND.FRLS.HA",
+            }
+        ]
+    )
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["value"] == 57136
