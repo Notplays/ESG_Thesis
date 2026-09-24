@@ -27,6 +27,7 @@ As três decisões que não são óbvias, e porquê:
 import hashlib
 import json
 import logging
+import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
@@ -241,6 +242,47 @@ def _merge_short_leaves(folhas: list[Chunk], source_file: str) -> tuple[list[Chu
     return saida, fundidos
 
 
+# Uma linha que nomeia autores no formato de citação E traz um ano é uma
+# referência, não conteúdo. Medido no corpus (ADR 147): 30 excertos em 1 800
+# são dominados por listas de referências, e um deles — o mais instrutivo —
+# é MISTO: dois parágrafos reais sobre gestão de catástrofes seguidos de
+# quatro notas de rodapé. Descartar o excerto perdia a prosa; deixá-lo
+# inteiro punha bibliografia em 1.º lugar numa pesquisa sobre a Amazónia.
+#
+# Remove-se por LINHA, depois da divisão em folhas: assim as posições — e
+# portanto os chunk_id — não mudam, e a cache de contextos já paga continua
+# a servir.
+_AUTOR_CITADO = re.compile(r"[A-Z][a-zA-Z'’-]+,\s+[A-Z]\.")
+_ANO = re.compile(r"\b(?:19|20)\d{2}[a-z]?\b")
+_DOI = re.compile(r"doi:\s*10\.|doi\.org", re.I)
+
+
+def _is_reference_line(linha: str) -> bool:
+    """Uma linha de bibliografia ou de nota de rodapé bibliográfica.
+
+    Um DOI basta por si: não aparece em prosa. Isto importa porque a
+    extração de PDF parte as referências a meio — "Global Change Biology 27"
+    numa linha e "(23): 6025-58. doi:10.1111/gcb.15873." na seguinte, sem
+    ano em nenhuma das duas (ADR 147).
+
+    Fora do DOI, exige-se o formato "Apelido, I." mais um ano: uma citação
+    em prosa como "(Kaliszewski e Jabłoński 2022)" não o tem, e por isso o
+    texto corrido sobrevive."""
+    if _DOI.search(linha):
+        return True
+    # O URL sozinho NÃO chega: "o relatório está em https://... desde 2010"
+    # é prosa, e a primeira versão desta regra apagava-a. Fora do DOI, exige-se
+    # o formato de autor citado mais um ano.
+    return bool(_ANO.search(linha)) and bool(_AUTOR_CITADO.search(linha))
+
+
+def strip_reference_lines(texto: str) -> tuple[str, int]:
+    """Texto sem as linhas de referência, mais quantas foram removidas."""
+    linhas = texto.splitlines()
+    ficam = [linha for linha in linhas if not _is_reference_line(linha)]
+    return "\n".join(ficam).strip(), len(linhas) - len(ficam)
+
+
 def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict], list[dict]]:
     """Folhas da árvore, os rejeitados com motivo, e os fragmentos fundidos.
 
@@ -280,6 +322,7 @@ def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict
 
     aceites: list[Chunk] = []
     rejeitados: list[dict] = []
+    referencias_removidas = 0
     fundidos: list[dict] = []
     for posicao, no in enumerate(folhas):
         # Antes do filtro, pelo mesmo motivo que a `posicao`: mudar a janela
@@ -294,7 +337,9 @@ def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict
         section_position = dentro_da_seccao.get(parent_id, 0)
         dentro_da_seccao[parent_id] = section_position + 1
 
-        conteudo = no.get_content().strip()
+        conteudo, linhas_removidas = strip_reference_lines(no.get_content())
+        if linhas_removidas:
+            referencias_removidas += linhas_removidas
         if not conteudo:
             continue
         tokens = estimate_tokens(conteudo)
@@ -331,6 +376,11 @@ def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict
             )
         )
 
+    if referencias_removidas:
+        logger.info(
+            "ingestion_reference_lines_stripped",
+            extra={"file": source_file, "lines": referencias_removidas},
+        )
     aceites, fundidos = _merge_short_leaves(aceites, source_file)
     sobreviventes = []
     for chunk in aceites:

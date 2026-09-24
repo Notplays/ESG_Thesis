@@ -396,3 +396,78 @@ def test_a_short_document_keeps_everything():
 
     assert removidas == []
     assert limpas == paginas
+
+
+def test_a_reference_line_is_stripped_and_the_prose_kept():
+    """Medido no corpus (ADR 147): o excerto mais instrutivo é MISTO — dois
+    parágrafos sobre gestão de catástrofes seguidos de notas de rodapé
+    bibliográficas. Descartá-lo perdia a prosa; mantê-lo inteiro punha
+    bibliografia em 1.º lugar numa pesquisa."""
+    misto = (
+        "Currently, the National Disaster Management Centre is responsible.\n"
+        "However, recent floods have shown its limited capacity.\n"
+        "60 For details see Ballon, P., Cuesta, J., and Bridgman, G. 2022. "
+        '"Multidimensional Exclusion."'
+    )
+
+    limpo, removidas = pipeline.strip_reference_lines(misto)
+
+    assert removidas == 1
+    assert "Ballon" not in limpo
+    assert "National Disaster Management Centre" in limpo
+    assert "recent floods" in limpo
+
+
+def test_prose_citing_a_source_inline_is_untouched():
+    """ "(Kaliszewski e Jabłoński 2022)" não tem o formato "Apelido, I." — é
+    por isso que o texto corrido sobrevive à regra."""
+    prosa = (
+        "Due to the ban on deforestation, re/afforestation is irreversible "
+        "(Kaliszewski and Jablonski 2022). The one-off rate is PLN 16,059/ha."
+    )
+
+    limpo, removidas = pipeline.strip_reference_lines(prosa)
+
+    assert removidas == 0
+    assert limpo == prosa
+
+
+def test_a_pure_bibliography_chunk_is_left_empty():
+    """Vazio, cai depois no filtro de prosa e é rejeitado com motivo — não
+    desaparece em silêncio."""
+    bibliografia = (
+        'Slowik, P., C. Araujo, and C. Facanha. 2019. "International Evaluation." ICCT.\n'
+        "Hallegatte, S., J. Rentschler. 2019. Lifelines: The Resilient Infrastructure Opportunity."
+    )
+
+    limpo, removidas = pipeline.strip_reference_lines(bibliografia)
+
+    assert removidas == 2
+    assert limpo == ""
+
+
+def test_a_line_with_a_year_but_no_citation_format_survives():
+    """Um ano sozinho não faz de uma frase uma referência."""
+    frase = "Emissions fell sharply between 2019 and 2022 across the region."
+
+    assert pipeline.strip_reference_lines(frase)[1] == 0
+
+
+def test_a_doi_split_across_lines_is_still_stripped():
+    """A extração de PDF parte as referências: "Global Change Biology 27"
+    numa linha e "(23): 6025-58. doi:10.1111/gcb.15873." na seguinte, sem
+    ano em nenhuma. Um DOI basta por si — não aparece em prosa."""
+    partida = "Global Change Biology 27\n(23): 6025-58. doi:10.1111/gcb.15873.\nPower"
+
+    limpo, removidas = pipeline.strip_reference_lines(partida)
+
+    assert removidas == 1
+    assert "doi:" not in limpo
+
+
+def test_prose_with_a_url_and_a_year_survives():
+    """A primeira versão desta regra apagava isto: URL mais ano bastavam. É
+    prosa, e apagá-la seria perder conteúdo para limpar ruído."""
+    prosa = "O relatório está em https://exemplo.org e descreve a evolução desde 2010."
+
+    assert pipeline.strip_reference_lines(prosa)[1] == 0

@@ -10034,3 +10034,51 @@ alias `esg_corpus` resolve.
 
 **Secções da proposta afetadas:** nenhuma — §5 estágio 1 e §7.1 descrevem
 isto; é a sua implementação.
+
+---
+
+## ADR 147 — Linhas de referência saem do excerto, o excerto fica (implementado)
+
+**Contexto.** Ao verificar a recuperação (ADR 146), um excerto de
+bibliografia apareceu em 1.º lugar numa pesquisa sobre a Amazónia.
+
+**Correção ao diagnóstico, antes da correção ao código.** Ao abrir o excerto
+inteiro, **não era bibliografia**: era misto — um fragmento de referência,
+os rótulos dos eixos de um gráfico, e prosa relevante sobre a redução de 80%
+da desflorestação entre 2004 e 2012. A recuperação encontrou-o pela razão
+certa; o que eu tinha visto eram os primeiros 70 caracteres. A queixa
+original estava mal fundamentada, e ficam separadas duas sujidades
+diferentes: referências (tratadas aqui) e rótulos de gráficos (a limitação
+de extração de tabelas, por resolver).
+
+**Decisão.** Remover as **linhas** de referência, nunca o excerto. Medido no
+corpus: o caso mais instrutivo tem dois parágrafos reais sobre gestão de
+catástrofes seguidos de quatro notas de rodapé bibliográficas — descartar o
+excerto perdia a prosa, mantê-lo inteiro mantinha o ruído.
+
+Aplicado **depois** da divisão em folhas, de propósito: as posições não
+mudam, portanto os `chunk_id` não mudam, e a cache de contextos já paga
+continua a servir. Reindexar custa quase nada.
+
+**A regra, e os dois erros que custou a acertar:**
+
+1. Primeira versão: autor citado **ou** DOI/URL, com ano obrigatório.
+   Falhava as referências que a extração de PDF parte a meio — "Global
+   Change Biology 27" numa linha, "(23): 6025-58. doi:..." na seguinte, sem
+   ano em nenhuma.
+2. Segunda versão: DOI sozinho basta, URL mais ano também. **Apagava prosa**
+   — "o relatório está em https://exemplo.org e descreve a evolução desde
+   2010" desaparecia.
+3. Versão final: **DOI sozinho basta** (não aparece em prosa); fora disso,
+   exige-se formato "Apelido, I." **e** um ano. Uma citação em prosa como
+   "(Kaliszewski e Jabłoński 2022)" não tem iniciais, e sobrevive.
+
+**Efeito:** 1 800 → 1 795 excertos; os 5 que caíram eram bibliografia pura,
+ficaram vazios e foram rejeitados com motivo, não em silêncio. Reindexado
+como `esg_corpus_v2` com troca de alias — a primeira utilização real do
+desenho blue/green.
+
+**Ficheiros:** `src/ingestion/pipeline.py`,
+`tests/unit/test_ingestion_pipeline.py`.
+
+**Secções da proposta afetadas:** nenhuma.
