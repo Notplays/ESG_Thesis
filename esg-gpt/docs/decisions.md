@@ -9640,3 +9640,60 @@ decidir por si — o contexto é contexto, não decisão.
 `tests/unit/test_i18n.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+---
+
+## ADR 140 — Uma ferramenta para perguntas sobre disponibilidade de dados (implementada, não alcançável)
+
+**Contexto.** Observado em uso real: *"diz-me qual é o indicador de
+desflorestação que tem informação mais recente de Portugal"*. O sistema
+resolveu três candidatos e **perguntou ao utilizador qual queria** — quando a
+pergunta era exatamente essa. O menu é circular: pede que se escolha aquilo
+que se estava a perguntar.
+
+Pior: entre as opções oferecidas estava `AG.LND.PFLS.HA`, que **não tem um
+único dado para Portugal**. Escolhê-la levaria a lado nenhum.
+
+**A lacuna.** Nenhuma das 13 ferramentas respondia a perguntas sobre a
+DISPONIBILIDADE dos dados. O `fetch_indicator_survey` varre os 80
+indicadores de um país e responde a outra coisa; o `explain_indicator` diz o
+que um indicador mede, não se há dados dele.
+
+**Decisão.** `compare_indicator_coverage(indicator_codes, country_code)`
+devolve, por indicador: primeiro e último ano COM dados, quantos anos têm
+dados, e se tem algum. Mais o código com dados mais recentes, calculado
+server-side.
+
+Três escolhas que não são óbvias:
+
+1. **Devolve anos, nunca valores.** Um valor devolvido aqui seria citável, e
+   o `value_refs` não sabe ler esta forma — a resposta mostraria um número
+   sem rede. Quem quiser o número chama `fetch_indicator_data` a seguir, que
+   é o caminho que a verificação cobre.
+2. **O máximo é calculado no servidor.** Comparar anos é aritmética, e
+   aritmética feita pelo modelo é precisamente o que este sistema evita.
+3. **Um indicador sem dados é NOMEADO, não ordenado em último.** Contá-lo
+   como ano zero faria a comparação incluir algo que não existe.
+
+**Verificado com dados reais** (Portugal): `AG.LND.FRLS.HA` 2001–2025,
+`AG.LND.FRST.ZS` 1990–2023, `NY.ADJ.DFOR.GN.ZS` 1970–2021,
+`AG.LND.PFLS.HA` sem dados nenhuns.
+
+**Limitação, e é séria: a ferramenta ainda não é alcançável.** Quando a
+resolução devolve uma menção não confiante, o orquestrador **força**
+`ask_user_to_clarify` (`_forced_clarification_call`) sem consultar o modelo —
+disciplina da ADR 59/65, que existe porque deixar a decisão ao modelo saía
+pior. O modelo nunca vê a descrição da ferramenta nova, portanto nunca a
+escolhe.
+
+Desbloqueá-la exige distinguir "ambiguidade a resolver" de "ambiguidade que
+É a pergunta", e esse juízo pertence ao Contextualizador — logo uma versão
+nova do prompt de decomposição, com A/B antes de ativar. Fica proposto: a
+ferramenta existe, está testada contra dados reais, e falta o caminho até
+ela.
+
+**Ficheiros:** `src/agents/tools_registry.py`,
+`tests/unit/test_tools_registry.py`.
+
+**Secções da proposta afetadas:** nenhuma — §5 prevê o conjunto de
+ferramentas como extensível.

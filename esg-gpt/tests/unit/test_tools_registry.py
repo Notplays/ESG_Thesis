@@ -13,6 +13,7 @@ already-tested src/tools/worldbank.py|regions.py|resolution.py behavior
 """
 
 import contextlib
+import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -1393,3 +1394,80 @@ async def test_the_refusal_lists_the_real_ids_instead_of_sending_it_to_refetch()
     assert result.content["error"] == "unknown_source_tool_call_id"
     assert result.content["available_source_tool_call_ids"] == ["call_a", "call_b"]
     assert "call_a" in result.content["message"]
+
+
+@pytest.mark.asyncio
+async def test_coverage_comparison_names_the_indicator_with_the_newest_data():
+    """A pergunta "qual destes tem dados mais recentes" não tinha ferramenta:
+    o sistema resolvia os candidatos e perguntava ao utilizador qual queria,
+    quando a pergunta era precisamente essa (ADR 140)."""
+    dados = {
+        "AG.LND.FRST.ZS": {"2020": 36.1, "2021": 36.2, "2022": None},
+        "AG.LND.PFLS.HA": {"2020": 1200.0, "2021": None, "2022": None},
+        "NY.ADJ.DFOR.GN.ZS": {"2018": 0.01, "2019": None},
+    }
+
+    async def _fake(code, country_code, **kwargs):
+        return {"indicator_code": code, "values": dados[code]}
+
+    state = {
+        "trace_id": "t",
+        "resolved_indicator_codes": list(dados),
+    }
+    with patch.object(tools_registry.worldbank, "get_cached_or_fetch", _fake):
+        result = await tools_registry.compare_indicator_coverage(
+            {"indicator_codes": list(dados), "country_code": "PRT"}, state
+        )
+
+    assert result.content["most_recent_indicator_code"] == "AG.LND.FRST.ZS"
+    assert result.content["coverage"]["AG.LND.FRST.ZS"]["latest_year_with_data"] == "2021"
+    assert result.content["coverage"]["AG.LND.PFLS.HA"]["years_with_data"] == 1
+
+
+@pytest.mark.asyncio
+async def test_an_indicator_with_no_data_is_named_not_ranked_last():
+    """Sem dados não é "o mais antigo": é uma ausência, e contá-la como ano
+    zero faria o máximo escolher por comparação com algo que não existe."""
+
+    async def _fake(code, country_code, **kwargs):
+        vazio = {"2020": None, "2021": None}
+        return {"indicator_code": code, "values": {"2021": 1.0} if code == "A" else vazio}
+
+    state = {"trace_id": "t", "resolved_indicator_codes": ["A", "B"]}
+    with patch.object(tools_registry.worldbank, "get_cached_or_fetch", _fake):
+        result = await tools_registry.compare_indicator_coverage(
+            {"indicator_codes": ["A", "B"], "country_code": "PRT"}, state
+        )
+
+    assert result.content["most_recent_indicator_code"] == "A"
+    assert result.content["indicators_without_data"] == ["B"]
+
+
+@pytest.mark.asyncio
+async def test_coverage_refuses_an_indicator_the_conversation_never_resolved():
+    """Mesmo portão do explain_indicator: um código que a resolução não
+    devolveu é um código que o modelo inventou."""
+    state = {"trace_id": "t", "resolved_indicator_codes": ["AG.LND.FRST.ZS"]}
+
+    result = await tools_registry.compare_indicator_coverage(
+        {"indicator_codes": ["AG.LND.FRST.ZS", "INVENTADO"], "country_code": "PRT"}, state
+    )
+
+    assert result.content["error"] == "unresolved_indicator_code"
+
+
+@pytest.mark.asyncio
+async def test_coverage_returns_years_never_values():
+    """Um valor devolvido aqui seria citável, e o verificador não sabe ler
+    esta forma — a resposta mostraria um número sem rede."""
+
+    async def _fake(code, country_code, **kwargs):
+        return {"indicator_code": code, "values": {"2021": 36.2}}
+
+    state = {"trace_id": "t", "resolved_indicator_codes": ["A"]}
+    with patch.object(tools_registry.worldbank, "get_cached_or_fetch", _fake):
+        result = await tools_registry.compare_indicator_coverage(
+            {"indicator_codes": ["A"], "country_code": "PRT"}, state
+        )
+
+    assert "36.2" not in json.dumps(result.content)

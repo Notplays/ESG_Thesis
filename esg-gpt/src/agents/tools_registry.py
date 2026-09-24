@@ -655,6 +655,90 @@ async def explain_indicator(arguments: dict, state: ESGQueryState) -> ToolResult
 
 
 # --------------------------------------------------------------------------
+# compare_indicator_coverage — que indicador tem dados mais recentes, ou mais
+# anos, para um país. Pergunta sobre a DISPONIBILIDADE dos dados, não sobre
+# os seus valores (ADR 140).
+# --------------------------------------------------------------------------
+
+COVERAGE_FETCH_CONCURRENCY = 5
+
+
+def _coverage_of(values: dict[str, float | None]) -> dict:
+    """Anos com dados para um indicador, sem os valores.
+
+    Devolver anos e contagens em vez de valores é deliberado: a pergunta é
+    sobre disponibilidade, e um valor devolvido aqui seria citável sem que
+    o verificador sabendo ler esta forma o pudesse resolver. Quem quiser o
+    número chama `fetch_indicator_data` a seguir, que é o caminho que a
+    verificação cobre."""
+    anos = sorted((year for year, value in values.items() if value is not None), key=int)
+    return {
+        "latest_year_with_data": anos[-1] if anos else None,
+        "earliest_year_with_data": anos[0] if anos else None,
+        "years_with_data": len(anos),
+        "has_data": bool(anos),
+    }
+
+
+async def compare_indicator_coverage(arguments: dict, state: ESGQueryState) -> ToolResult:
+    codes = arguments["indicator_codes"]
+    country_code = arguments["country_code"]
+
+    resolved = set(state.get("resolved_indicator_codes", []))
+    desconhecidos = [code for code in codes if code not in resolved]
+    if desconhecidos:
+        return ToolResult(
+            content={
+                "error": "unresolved_indicator_code",
+                "message": (
+                    f"{desconhecidos!r} were not returned by "
+                    "resolve_indicators_in_question in this conversation. Call that tool first."
+                ),
+            },
+            state_updates={},
+        )
+
+    semaphore = asyncio.Semaphore(COVERAGE_FETCH_CONCURRENCY)
+
+    async def _bounded(code: str):
+        async with semaphore:
+            # Mesmo jitter da survey: sem ele, todas as corrotinas que
+            # adquirem o semáforo disparam no mesmo instante.
+            await asyncio.sleep(random.uniform(0, 0.5))  # noqa: S311 — jitter, not crypto
+            return await worldbank.get_cached_or_fetch(code, country_code)
+
+    try:
+        cached_list = await asyncio.gather(*(_bounded(code) for code in codes))
+    except TimeoutError as exc:
+        logger.error(
+            "compare_indicator_coverage_api_timeout", extra={"trace_id": state["trace_id"]}
+        )
+        await _record_audit_event(state["trace_id"], "api_timeout", {"error": str(exc)})
+        return ToolResult(content={"error": "api_timeout", "message": str(exc)}, state_updates={})
+
+    cobertura = {cached["indicator_code"]: _coverage_of(cached["values"]) for cached in cached_list}
+    com_dados = {c: v for c, v in cobertura.items() if v["has_data"]}
+    mais_recente = (
+        max(com_dados, key=lambda c: int(com_dados[c]["latest_year_with_data"]))
+        if com_dados
+        else None
+    )
+    return ToolResult(
+        content={
+            "country_code": country_code,
+            "coverage": cobertura,
+            # Calculado aqui, não pelo modelo: comparar anos é aritmética, e
+            # aritmética feita pelo modelo é exatamente o que este sistema
+            # evita. Os indicadores sem dados nenhuns ficam de fora do
+            # máximo em vez de contarem como ano zero.
+            "most_recent_indicator_code": mais_recente,
+            "indicators_without_data": [c for c, v in cobertura.items() if not v["has_data"]],
+        },
+        state_updates={},
+    )
+
+
+# --------------------------------------------------------------------------
 # run_analysis — never receives `data` as an argument; reads the bundle
 # already stored server-side by tool_call_id, so the model is never asked
 # to retype numbers it already retrieved.
@@ -1275,6 +1359,31 @@ TOOL_SCHEMAS: list[dict] = [
     {
         "type": "function",
         "function": {
+            "name": "compare_indicator_coverage",
+            "description": (
+                "Compare DATA AVAILABILITY across several indicators for one country: which "
+                "has the most recent data, which goes back furthest, which has no data at all. "
+                "Use this when the question is about coverage or recency ('which deforestation "
+                "indicator has the most recent data for Portugal?', 'which of these has the "
+                "longest series?'), NOT about values — it returns years and counts, never "
+                "numbers to report. If the user then wants a value, call fetch_indicator_data. "
+                "Every indicator_code MUST have been returned by resolve_indicators_in_question "
+                "in this conversation. Prefer this over asking the user to choose between "
+                "candidate indicators when the question itself is about which one has data."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "indicator_codes": {"type": "array", "items": {"type": "string"}},
+                    "country_code": {"type": "string"},
+                },
+                "required": ["indicator_codes", "country_code"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "run_analysis",
             "description": (
                 "Run a derived calculation (growth rate, ranking, comparison, ...) over data "
@@ -1515,6 +1624,7 @@ TOOL_DISPATCH: dict[str, ToolFn] = {
     "fetch_indicator_survey": fetch_indicator_survey,
     "fetch_region_membership": fetch_region_membership,
     "explain_indicator": explain_indicator,
+    "compare_indicator_coverage": compare_indicator_coverage,
     "run_analysis": run_analysis,
     "answer_system_question": answer_system_question,
     "explain_previous_answer": explain_previous_answer,
