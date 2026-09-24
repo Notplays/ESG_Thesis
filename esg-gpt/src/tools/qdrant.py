@@ -21,9 +21,13 @@ from qdrant_client.models import (
     Distance,
     FieldCondition,
     Filter,
+    Fusion,
+    FusionQuery,
+    MatchAny,
     MatchValue,
     PayloadSchemaType,
     PointStruct,
+    Prefetch,
     SparseVector,
     SparseVectorParams,
     VectorParams,
@@ -240,7 +244,98 @@ async def search_indicators(
     return [(p.payload["code"], p.payload["name"], p.score) for p in response.points]
 
 
+# Quantos candidatos cada ramo traz ANTES da fusão. Maior que o top_k final
+# de propósito: o RRF funde por posição, e um excerto que só aparece no ramo
+# esparso precisa de lá estar para poder subir.
+_PREFETCH_MULTIPLIER = 4
+
+
+async def search_corpus(
+    query: str,
+    *,
+    top_k: int = 10,
+    hybrid: bool = True,
+    countries: list[str] | None = None,
+    collection: str = CORPUS_ALIAS,
+) -> list[dict]:
+    """Recuperação sobre o corpus. `hybrid` é a ÚNICA variável entre a
+    baseline e a condição C2 da ablação de H3 (proposta §7.1).
+
+    Com `hybrid=False` corre só o vetor denso (cosseno) — a baseline. Com
+    `hybrid=True`, denso e esparso são fundidos por RRF **do lado do
+    servidor**: é para isso que a ingestão guarda os dois vetores por ponto,
+    e é o que torna a condição configurável em vez de um fork de código.
+
+    O RRF funde POSIÇÕES, não pontuações, porque as duas não são
+    comparáveis: um cosseno vive entre -1 e 1 e uma pontuação BM25 não tem
+    limite superior e depende do corpus. Somá-las seria juntar unidades
+    diferentes.
+
+    `countries` filtra por país — seguro porque o código é resolvido
+    deterministicamente a montante. Não há filtro por tema: as etiquetas do
+    manifest são sub-declaradas face ao conteúdo (medido na ADR 123), e um
+    filtro esconderia excertos que existem.
+    """
+    from src.tools import embeddings
+
+    client = get_client()
+    denso = (await embeddings.embed([query]))[0]
+
+    filtro = (
+        Filter(must=[FieldCondition(key="countries", match=MatchAny(any=countries))])
+        if countries
+        else None
+    )
+
+    if not hybrid:
+        resposta = await client.query_points(
+            collection,
+            query=denso,
+            using=DENSE_VECTOR,
+            limit=top_k,
+            query_filter=filtro,
+            with_payload=True,
+        )
+        return _as_chunks(resposta.points)
+
+    from src.ingestion.pipeline import sparse_vectors
+
+    esparso = sparse_vectors([query])[0]
+    prefetch_limit = top_k * _PREFETCH_MULTIPLIER
+    resposta = await client.query_points(
+        collection,
+        prefetch=[
+            Prefetch(query=denso, using=DENSE_VECTOR, limit=prefetch_limit, filter=filtro),
+            Prefetch(
+                query=SparseVector(indices=esparso["indices"], values=esparso["values"]),
+                using=SPARSE_VECTOR,
+                limit=prefetch_limit,
+                filter=filtro,
+            ),
+        ],
+        query=FusionQuery(fusion=Fusion.RRF),
+        limit=top_k,
+        with_payload=True,
+    )
+    return _as_chunks(resposta.points)
+
+
+def _as_chunks(points) -> list[dict]:
+    """Payload mais a pontuação do estágio 1.
+
+    A pontuação é guardada separadamente do rerank porque a §7.1 reporta
+    Recall@10 sobre esta e Recall@3/MRR sobre a outra — juntá-las tornaria
+    as duas fases inseparáveis na auditoria."""
+    return [
+        {
+            **(ponto.payload or {}),
+            "chunk_id": (ponto.payload or {}).get("chunk_id") or str(ponto.id),
+            "score": ponto.score,
+        }
+        for ponto in points
+    ]
+
+
 async def hybrid_search(collection: str, query: str, top_k: int = 10) -> list[dict]:
-    """Server-side dense+sparse fusion (RRF) — not implemented yet; the
-    chunk/sparse-vector format is decided by the ingestion pipeline."""
-    raise NotImplementedError("Qdrant hybrid retrieval (esg_corpus)")
+    """Compatibilidade com a assinatura antiga do stub."""
+    return await search_corpus(query, top_k=top_k, hybrid=True, collection=collection)

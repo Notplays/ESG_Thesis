@@ -9979,3 +9979,58 @@ propriedades do ponto de dados que o modelo tenderá a querer citar.
 
 **Secções da proposta afetadas:** nenhuma — §5 exige que o número venha da
 fonte, e o ano passa a vir também.
+
+---
+
+## ADR 146 — Recuperação híbrida com RRF do lado do servidor (implementado, Fase 4.2)
+
+**Contexto.** O `qdrant.hybrid_search` era um stub a levantar
+`NotImplementedError`. Com o corpus indexado (ADR 130: 1 800 excertos, denso
+e esparso por ponto), passou a haver sobre o que correr.
+
+**Decisão — uma função, uma variável.** `search_corpus(query, *, hybrid=...)`:
+com `hybrid=False` corre só o vetor denso (a **baseline** da §7.1), com
+`hybrid=True` funde denso e esparso por **RRF do lado do servidor** (a
+condição **C2**). A proposta exige que as condições sejam "ativáveis por
+configuração, não por forks" — um fork tornaria a ablação uma comparação
+entre implementações em vez de entre técnicas.
+
+**Porquê RRF e não somar pontuações.** As duas não são comparáveis: um
+cosseno vive entre -1 e 1, uma pontuação BM25 não tem limite superior e
+depende do corpus. O RRF funde **posições**, que é a única grandeza que os
+dois ramos partilham.
+
+**Prefetch de 4× o top_k por ramo.** A fusão é por posição, logo um excerto
+que só apareça no ramo esparso tem de estar no prefetch desse ramo para
+poder subir. Um prefetch igual ao top_k final faria o ramo esparso só
+confirmar o denso.
+
+**Filtro por país, não por tema.** O país é resolvido deterministicamente a
+montante e o filtro é exato. O tema não: medido na ADR 123, as etiquetas do
+manifest são sub-declaradas face ao conteúdo — a qualidade institucional
+aparece 630 vezes no corpus e não está declarada em nenhuma entrada. Um
+filtro por tema esconderia excertos que existem.
+
+O filtro é aplicado **aos dois ramos**: filtrar só um deixaria o outro
+trazer países excluídos, e a fusão misturaria os dois.
+
+**Verificado contra o corpus real**, 3 perguntas × 2 modos. O filtro por país
+isola corretamente (6/6 excertos do Brasil com `countries=['BRA']`), e o
+alias `esg_corpus` resolve.
+
+**Duas observações da verificação, ambas por resolver:**
+
+1. Numa das três perguntas ("porque é que o carvão domina na África do Sul"),
+   o modo denso trouxe em 2.º um excerto diretamente sobre a frota de carvão
+   e o híbrido deixou-o cair. Com n=1 não se conclui nada — é precisamente o
+   que a ablação de H3 existe para medir, e é um lembrete de que o híbrido
+   não é gratuitamente melhor.
+2. Um excerto de **bibliografia** ("Global Change Biology 27 (23): 6025–58.
+   doi:...") ficou em 1.º na pergunta sobre a Amazónia. Listas de referências
+   não são conteúdo respondível e poluem a recuperação. O filtro de prosa da
+   ADR 125 (`MIN_LEAF_WORDS`) não as apanha porque têm palavras que chegam.
+
+**Ficheiros:** `src/tools/qdrant.py`, `tests/unit/test_qdrant_search.py` (novo).
+
+**Secções da proposta afetadas:** nenhuma — §5 estágio 1 e §7.1 descrevem
+isto; é a sua implementação.
