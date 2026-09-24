@@ -450,14 +450,23 @@ def uncovered_intent_entries(state: ESGQueryState) -> list[tuple[int, QuestionIn
                 codes = {c["code"] for c in mention.get("candidates") or []}
                 codes_by_request.setdefault(request, set()).update(codes)
 
-    fetched = set()
-    for tool_call in _tool_calls_named(state, "fetch_indicator_data") + _tool_calls_named(
-        state, "fetch_indicator_across_countries"
+    # "Servido" não é "tem valores": uma pergunta explicativa ("qual a
+    # diferença entre estes três indicadores") é servida pelo
+    # explain_indicator e nunca faz um fetch. Contar só os fetches marcava
+    # essas respostas como por responder DEPOIS de as responder bem —
+    # observado em uso real, com a resposta certa seguida de "nenhuma
+    # ferramenta conseguiu servir isto" (ADR 138).
+    servidos = set()
+    for nome in (
+        "fetch_indicator_data",
+        "fetch_indicator_across_countries",
+        "explain_indicator",
     ):
-        try:
-            fetched.add(json.loads(tool_call["function"]["arguments"])["indicator_code"])
-        except (KeyError, ValueError):
-            continue
+        for tool_call in _tool_calls_named(state, nome):
+            try:
+                servidos.add(json.loads(tool_call["function"]["arguments"])["indicator_code"])
+            except (KeyError, ValueError):
+                continue
 
     uncovered = []
     for index, intent in enumerate(intents, start=1):
@@ -466,7 +475,7 @@ def uncovered_intent_entries(state: ESGQueryState) -> list[tuple[int, QuestionIn
         candidates = codes_by_request.get(index)
         # No candidates at all means resolution never ran for this request
         # — also uncovered, and the more serious case.
-        if not candidates or not (candidates & fetched):
+        if not candidates or not (candidates & servidos):
             uncovered.append((index, intent))
     return uncovered
 

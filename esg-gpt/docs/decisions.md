@@ -9524,3 +9524,51 @@ passa a dizer o que é.
 `tests/unit/test_openwebui_pipe.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+---
+
+## ADR 138 — "Servido" não é "tem valores" (implementado)
+
+**Contexto.** Observado em uso real. À pergunta *"qual a diferença entre
+NY.ADJ.DFOR.GN.ZS, AG.LND.PFLS.HA e AG.LND.FRLS.HA?"*, o sistema chamou
+`explain_indicator` três vezes, escreveu uma comparação correta e detalhada
+dos três indicadores — e a seguir declarou:
+
+> *This part of your request could not be answered — no tool here was able to
+> serve it:* [as três perguntas]
+>
+> ⚠️ Resposta incompleta — parte do que perguntaste ficou por responder.
+
+Respondeu bem e disse que não conseguiu responder.
+
+**Causa.** `_uncovered` considerava uma intenção servida **apenas** se
+`fetch_indicator_data` ou `fetch_indicator_across_countries` tivessem sido
+chamados para um dos seus códigos candidatos. Uma pergunta explicativa não
+precisa de um único valor: é servida pelo `explain_indicator`, que lê o
+catálogo e nunca faz fetch. A definição de cobertura era "foram buscados
+dados", quando devia ser "uma ferramenta serviu o pedido".
+
+**Decisão.** O conjunto de códigos servidos passa a incluir os do
+`explain_indicator`. Uma linha, mas muda o que a palavra "coberto"
+significa.
+
+**Porque importa mais do que a etiqueta.** Este estado alimenta o
+`delivered_incomplete`, que a §7.2 usa como distribuição de falhas. Contar
+como falha uma resposta correta inflaciona a taxa de incompletude
+precisamente na classe de perguntas — as interpretativas — que a Fase 4
+existe para servir. Corrigi-lo antes do RAG evita medir o corpus com uma
+régua torta.
+
+**Adjacente, NÃO corrigido:** nas mesmas respostas, o modelo emitiu `{v1}`,
+`{v2}`, `{v3}` sem uma única entrada em `cited_values` — placeholders usados
+como marca de citação num texto puramente explicativo, onde não há número
+nenhum. O prompt ativo (1.15.0) diz a regra num sentido ("um número vindo de
+ferramenta leva placeholder") e nunca o inverso ("um placeholder obriga a um
+valor citado"). A correção é uma versão nova do prompt, que por disciplina
+deste projeto exige A/B antes de ser ativada — como aconteceu à 1.16.0
+(descartada) e à 1.17.0 (semeada, não ativada). Fica proposto, não feito.
+
+**Ficheiros:** `src/agents/report.py`, `tests/unit/test_report.py`.
+
+**Secções da proposta afetadas:** nenhuma — a §7.2 mede a distribuição de
+falhas, e isto corrige o que lá entra.

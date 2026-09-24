@@ -1344,3 +1344,39 @@ async def test_an_unclassifiable_error_keeps_the_old_recovery():
 
     assert len(tentativas) == 2
     assert tentativas[1]["user_id"] is None
+
+
+@pytest.mark.asyncio
+async def test_an_explained_indicator_counts_as_a_served_request():
+    """Uma pergunta explicativa ("qual a diferença entre estes indicadores")
+    é servida pelo explain_indicator e nunca faz um fetch. Contar só os
+    fetches marcava a resposta como por responder DEPOIS de a responder bem
+    — observado em uso real (ADR 138)."""
+    session = MagicMock()
+    state = _base_state(
+        final_answer="NY.ADJ.DFOR.GN.ZS mede a depleção líquida de florestas…",
+        rewritten=_intents(("qual a diferença entre estes indicadores", True, "florestas")),
+        tool_call_results={
+            "call_1": {"mentions": [{"request": 1, "candidates": [{"code": "NY.ADJ.DFOR.GN.ZS"}]}]}
+        },
+        messages=[
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "id": "call_2",
+                        "function": {
+                            "name": "explain_indicator",
+                            "arguments": '{"indicator_code": "NY.ADJ.DFOR.GN.ZS"}',
+                        },
+                    }
+                ],
+            }
+        ],
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] != "delivered_incomplete"
+    assert "was not answered" not in result["final_answer"]
