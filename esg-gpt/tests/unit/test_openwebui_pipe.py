@@ -68,9 +68,10 @@ def test_a_clarification_is_rendered_with_its_options():
     assert "EN.GHG.ALL.PC.CE.AR5" in saida
 
 
-def test_the_lineage_is_shown_per_number():
-    """A proveniência por número é o que a §5 promete ao utilizador; se o
-    Pipe a deitar fora, ela existe e ninguém a vê."""
+def test_the_lineage_stays_out_of_the_rendered_answer():
+    """O <details> que a escondia aparecia em bruto — o OpenWebUI não
+    renderiza HTML — e aberta enchia a resposta de uuids de snapshot. A
+    proveniência continua na resposta da API e no checkpoint (ADR 136)."""
     saida = pipe_mod._render(
         {
             "status": "verified",
@@ -87,9 +88,9 @@ def test_the_lineage_is_shown_per_number():
         "trace-1",
     )
 
-    assert "31.3" in saida
-    assert "snap-1" in saida
-    assert "✅" in saida
+    assert "snap-1" not in saida
+    assert "<details>" not in saida
+    assert "Números confirmados" in saida
 
 
 def test_a_degraded_answer_says_so():

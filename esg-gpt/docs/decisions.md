@@ -9453,3 +9453,35 @@ corrigido onde não afeta medição nenhuma.
 `tests/unit/test_openwebui_pipe.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+---
+
+## ADR 136 — A linhagem sai da resposta ao utilizador (implementado)
+
+**Contexto.** O Pipe (ADR 132) mostrava a proveniência por número dentro de
+um `<details>`. O OpenWebUI **não renderiza HTML**: as etiquetas apareciam em
+bruto, `<details><summary>Proveniência dos números</summary>` como texto, e a
+lista por baixo. E mesmo que renderizasse, a lista aberta enche a resposta de
+uuids de snapshot que não dizem nada a quem lê.
+
+**Decisão.** O Pipe (v0.5.0) deixa de a mostrar. A proveniência continua onde
+a auditoria a procura: no campo `lineage` da resposta da API, no
+`answer_lineage` do checkpoint, e legível por `scripts/show_thread.py`
+(ADR 131).
+
+A distinção é entre **provar** e **exibir**. A §5 promete que cada número tem
+linhagem — e tem. Não promete que ela apareça debaixo de cada resposta, e
+enchê-la de identificadores internos degrada o que o utilizador vê sem
+acrescentar garantia nenhuma: o rodapé já diz se os números foram conferidos.
+
+**Defeito observado na mesma captura, NÃO corrigido aqui:** uma entrada de
+linhagem com `tool_name: None` e `data_snapshot_id: None` para o valor 0.833.
+Um valor citado sem ferramenta de origem não deveria existir — ou tem
+endereço e resolve, ou é lacuna. Fica registado para investigação própria;
+deixou de ser visível ao utilizador, mas não deixou de ser um defeito.
+
+**Ficheiros:** `deploy/openwebui/pipe_esg_gpt.py`,
+`tests/unit/test_openwebui_pipe.py`.
+
+**Secções da proposta afetadas:** nenhuma — a §5 exige linhagem por número,
+que continua a existir e a ser auditável.

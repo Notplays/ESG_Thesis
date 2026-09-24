@@ -1,7 +1,7 @@
 """
 title: ESG-GPT
 author: David Miguel Gomes Duarte
-version: 0.4.0
+version: 0.5.0
 requirements: httpx
 """
 
@@ -134,16 +134,12 @@ def _render(data: dict, request_id: str) -> str:
 
     partes = [data.get("answer") or "_(sem resposta)_"]
 
+    # A linhagem NÃO é mostrada. O <details> que a escondia aparecia em bruto
+    # (o OpenWebUI não renderiza HTML), e listá-la aberta enche a resposta de
+    # uuids de snapshot que não dizem nada a quem lê. Continua no `lineage`
+    # da resposta da API, no `answer_lineage` do checkpoint e no
+    # `scripts/show_thread.py` — que é onde a auditoria a procura (ADR 136).
     linhagem = data.get("lineage") or []
-    if linhagem:
-        partes.append("\n<details><summary>Proveniência dos números</summary>\n")
-        for entrada in linhagem:
-            marca = "✅" if entrada.get("verified") else "⚠️"
-            partes.append(
-                f"- {marca} `{entrada.get('value')}` — {entrada.get('tool_name')}"
-                f" · snapshot `{entrada.get('data_snapshot_id')}`"
-            )
-        partes.append("\n</details>")
 
     if status == "verified" and not linhagem:
         partes.append(f"\n{_SEM_NUMEROS}")
