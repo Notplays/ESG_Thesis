@@ -59,6 +59,16 @@ def _empty_report(*, enabled: bool, checked_count: int = 0) -> VerificationRepor
     )
 
 
+def _year_as_number(year) -> float | None:
+    """O ano da morada como número, ou None se não houver ano utilizável."""
+    if year is None:
+        return None
+    try:
+        return float(str(year).strip())
+    except (TypeError, ValueError):
+        return None
+
+
 async def run(state: ESGQueryState) -> ESGQueryState:
     enabled = _is_verification_enabled()
     cited_values = state["cited_values"] or []
@@ -75,6 +85,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     reference_resolved_count = 0
     reference_mismatch_count = 0
     reference_unresolved_count = 0
+    cited_year_count = 0
     corrected_cited_values: list[dict] = []
 
     for cited in cited_values:
@@ -93,6 +104,27 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             )
             corrected_cited_values.append({**cited, "verified": False, "unresolved": True})
             continue
+
+        # O modelo apontou para o ponto de dados e declarou o ANO dele: o
+        # que ele quer citar é o rótulo, não o valor. Observado em uso real
+        # (ADR 144): "o ano mais recente sendo {v1}" com value=2025 e morada
+        # (PRT, AG.LND.FRLS.HA, 2025) — o endereço resolvia para 57136
+        # hectares, e a frase saía a dizer que o ano é 57136.
+        #
+        # A inferência é determinística e ancorada NESTE endereço, não em
+        # qualquer ano do turno: o valor declarado tem de ser exatamente o
+        # `year` da própria morada, e o ano está no resultado da ferramenta
+        # como chave da série — não é um número que o modelo tenha
+        # inventado. Se o valor do indicador por acaso coincidir com o ano,
+        # os dois caminhos escrevem o mesmo número.
+        ano_da_morada = _year_as_number(cited.get("year"))
+        if ano_da_morada is not None and _matches(cited["value"], ano_da_morada):
+            addressed = ano_da_morada
+            cited_year_count += 1
+            logger.info(
+                "verifier_cited_the_year_label",
+                extra={"trace_id": state["trace_id"], "year": cited.get("year")},
+            )
 
         reference_resolved_count += 1
         verified_count += 1

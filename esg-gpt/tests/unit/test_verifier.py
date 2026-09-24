@@ -12,6 +12,43 @@ import pytest
 from src.agents import verifier
 from src.models.state import ESGQueryState
 
+_RESULTADO_FRLS = {
+    "call_1": {
+        "indicator_code": "AG.LND.FRLS.HA",
+        "indicator_name": "Tree Cover Loss (hectares)",
+        "bundles": [
+            {
+                "indicator_code": "AG.LND.FRLS.HA",
+                "country_code": "PRT",
+                "values": {"2024": 43381, "2025": 57136},
+            }
+        ],
+    }
+}
+
+
+@pytest.fixture
+def _resultado_com_valor():
+    return _RESULTADO_FRLS
+
+
+def _estado_verificacao(cited_values: list[dict]) -> dict:
+    return {
+        "trace_id": "t",
+        "final_answer": "…",
+        "cited_values": cited_values,
+        "tool_call_results": _RESULTADO_FRLS,
+        "messages": [],
+        "unsupported_parts": [],
+        "out_of_scope": [],
+        "rewritten": None,
+        "history_call_results": [],
+        "iteration_count": 1,
+        "fallback_level": "none",
+        "prompt_versions": {},
+        "token_usage": {},
+    }
+
 
 @pytest.fixture(autouse=True)
 def _reset_verify_cache():
@@ -187,3 +224,74 @@ async def test_a_citation_without_a_resolvable_address_is_a_gap():
     assert report.reference_unresolved_count == 1
     assert report.verified_count == 0
     assert result["cited_values"][0]["unresolved"] is True
+
+
+@pytest.mark.asyncio
+async def test_a_model_citing_the_year_label_gets_the_year(_resultado_com_valor):
+    """Observado em uso real (ADR 144): "o ano mais recente sendo {v1}" com
+    value=2025 e morada (PRT, AG.LND.FRLS.HA, 2025). O endereço resolvia
+    para 57136 hectares e a frase saía a dizer que o ano é 57136 — número
+    verdadeiro, frase falsa, e etiquetada como verificada."""
+    state = _estado_verificacao(
+        [
+            {
+                "placeholder": "v1",
+                "value": 2025,
+                "source_tool_call_id": "call_1",
+                "country_code": "PRT",
+                "indicator_code": "AG.LND.FRLS.HA",
+                "year": "2025",
+            }
+        ]
+    )
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["value"] == 2025
+    assert out["verification"].reference_mismatch_count == 0
+
+
+@pytest.mark.asyncio
+async def test_citing_the_value_is_untouched(_resultado_com_valor):
+    """O caso normal não pode mudar: a inferência do ano só dispara quando o
+    valor declarado É o ano da própria morada."""
+    state = _estado_verificacao(
+        [
+            {
+                "placeholder": "v1",
+                "value": 57136,
+                "source_tool_call_id": "call_1",
+                "country_code": "PRT",
+                "indicator_code": "AG.LND.FRLS.HA",
+                "year": "2025",
+            }
+        ]
+    )
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["value"] == 57136
+    assert out["verification"].reference_mismatch_count == 0
+
+
+@pytest.mark.asyncio
+async def test_an_arbitrary_number_is_still_corrected_from_source(_resultado_com_valor):
+    """A correção não pode abrir um caminho para o valor declarado: quem
+    aponta certo e escreve um número qualquer continua a ser corrigido."""
+    state = _estado_verificacao(
+        [
+            {
+                "placeholder": "v1",
+                "value": 99999,
+                "source_tool_call_id": "call_1",
+                "country_code": "PRT",
+                "indicator_code": "AG.LND.FRLS.HA",
+                "year": "2025",
+            }
+        ]
+    )
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["value"] == 57136
+    assert out["verification"].reference_mismatch_count == 1

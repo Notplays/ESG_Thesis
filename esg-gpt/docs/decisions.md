@@ -9863,3 +9863,64 @@ sem atualizar quem a conhece:
 `tests/unit/test_orchestrator.py`, `tests/unit/test_report.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+---
+
+## ADR 144 — Quando o modelo cita o ANO do ponto de dados (implementado)
+
+**Contexto.** Observado em uso real, uma vez em dez corridas, e a pior
+ocorrência possível: uma resposta etiquetada **✅ verificada** a dizer
+
+> "o indicador com dados mais recentes é AG.LND.FRLS.HA, com o ano mais
+> recente sendo **57136**."
+
+**Reconstrução.** 57136 é o valor real de AG.LND.FRLS.HA para Portugal em
+2025 — hectares de perda de cobertura arbórea, confirmado contra a API. O
+que aconteceu:
+
+1. o modelo quis escrever o ANO, pôs `{v1}` e declarou `value: 2025`;
+2. deu como morada `(PRT, AG.LND.FRLS.HA, ano 2025)` — **morada válida**;
+3. o servidor foi lá e encontrou 57136, e escreveu o que encontrou, **por
+   desenho** (ADR 107: o valor declarado nunca chega ao leitor);
+4. `reference_mismatch_count` subiu para 1 e foi registado em log;
+5. **e mais nada aconteceu** — o contador não afeta o estado nem a nota.
+
+**Nada falhou no mecanismo.** O número é verdadeiro, vem da fonte, está
+corretamente verificado, e a morada estava certa. O que divergiu foi a
+INTENÇÃO: o modelo queria o rótulo do ponto de dados, e o sistema deu-lhe o
+valor. A garantia que o sistema dá ("este número corresponde à sua fonte") e
+o que o leitor entende ("esta frase é verdadeira") deixaram de coincidir.
+
+**Decisão.** O verificador passa a reconhecer a assinatura deste caso: o
+valor declarado é exatamente o `year` da PRÓPRIA morada. Quando isso
+acontece, escreve o ano.
+
+A inferência é determinística e não abre caminho à fabricação:
+
+- está ancorada **nesta** morada, não em qualquer ano do turno;
+- o ano está no resultado da ferramenta como chave da série, portanto é
+  dado, não invenção;
+- se o valor do indicador coincidir por acaso com o ano, os dois caminhos
+  escrevem o mesmo número;
+- quem aponta certo e declara um número arbitrário **continua** a ser
+  corrigido da fonte e contado como divergência — há teste para isso.
+
+**Medido nos três casos:** cita o ano → sai 2025; cita o valor → sai 57136;
+declara 99999 → sai 57136 com `mismatch=1`.
+
+**O que fica por resolver.** O modelo também cita o ano **sem morada
+nenhuma** (`{"value": 2025, "source_tool_call_id": "call_fetch_indicator_data_3"}`,
+sem país nem indicador). Aí não há o que verificar e a lacuna é o
+comportamento correto — mas a resposta fica degradada por um dado trivial. O
+prompt já diz que anos são texto comum e a descrição da ferramenta foi
+reforçada; nenhuma das duas impediu. Fica registado.
+
+**E fica em aberto a questão maior que este caso levantou:** um
+`reference_mismatch` material significa que a prosa foi escrita à volta de
+outro número. Hoje não toca no estado nem na nota. Este ADR resolve a causa
+mais comum; não resolve a família.
+
+**Ficheiros:** `src/agents/verifier.py`, `tests/unit/test_verifier.py`.
+
+**Secções da proposta afetadas:** nenhuma — §5 exige que o número venha da
+fonte, e continua a vir.
