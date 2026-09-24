@@ -1,7 +1,7 @@
 """
 title: ESG-GPT
 author: David Miguel Gomes Duarte
-version: 0.2.0
+version: 0.3.0
 requirements: httpx
 """
 
@@ -75,19 +75,34 @@ def _history_window(messages: list[dict], *, agora: datetime | None = None) -> l
     return list(reversed(janela))
 
 
-# O estado é a única coisa que o rodapé mostra. O `fallback_level` e o trace
-# saíram: o primeiro repete em jargão o que a resposta já diz em português, e
-# o segundo é para auditoria (está nos logs e no checkpoint), não para quem
-# lê a resposta (ADR 134).
+# O rodapé é lido por quem não conhece o sistema: o júri, um orientador, um
+# utilizador. Cada linha diz o que aconteceu aos NÚMEROS, que é a única coisa
+# que o sistema promete — não o nome interno do estado (ADR 135).
+#
+# `completed` só ocorre com VERIFY_NUMBERS_ENABLED=false, que é a condição
+# (2) da escada da §7.4. Em uso normal ninguém o vê; está aqui porque quem
+# corre essa condição tem de perceber que está a ver a versão sem rede.
 _ETIQUETA = {
-    "verified": "✅ **verificado** — os números foram confrontados com a fonte",
-    "completed": "ℹ️ **não verificado** — a verificação numérica não correu neste turno",
-    "delivered_low_confidence": "⚠️ **lacuna** — um valor citado não pôde ser resolvido",
-    "delivered_unverified_content": (
-        "⚠️ **parcialmente verificado** — os números conferem, parte do texto não tem fonte"
+    "verified": (
+        "✅ **Números confirmados** — todos os valores acima vieram dos dados do "
+        "Banco Mundial e foram conferidos contra essa fonte."
     ),
-    "delivered_incomplete": "⚠️ **incompleto** — parte do pedido ficou por responder",
-    "pending": "❓ **à espera de resposta**",
+    "completed": (
+        "ℹ️ **Confirmação desligada** — esta resposta foi produzida com a verificação "
+        "automática desativada (modo de teste). Os números não foram conferidos."
+    ),
+    "delivered_low_confidence": (
+        "⚠️ **Falta um número** — o sistema não conseguiu ir buscar um dos valores à "
+        "fonte e deixou o espaço por preencher, em vez de o inventar."
+    ),
+    "delivered_unverified_content": (
+        "⚠️ **Números confirmados, texto não** — os valores vieram do Banco Mundial, "
+        "mas parte da explicação à volta é do modelo e não tem fonte."
+    ),
+    "delivered_incomplete": (
+        "⚠️ **Resposta incompleta** — parte do que perguntaste ficou por responder."
+    ),
+    "pending": "❓ **À espera da tua escolha** — responde à pergunta acima para continuar.",
 }
 
 

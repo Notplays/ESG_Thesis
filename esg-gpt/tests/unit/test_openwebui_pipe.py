@@ -100,7 +100,7 @@ def test_a_degraded_answer_says_so():
         "trace-1",
     )
 
-    assert "incompleto" in saida
+    assert "incompleta" in saida
     assert "partial_coverage" not in saida
 
 
@@ -123,7 +123,7 @@ def test_the_footer_shows_only_the_status_in_plain_words():
 
     assert "trace-abc" not in saida
     assert "partial" not in saida
-    assert "verificado" in saida
+    assert "Números confirmados" in saida
 
 
 def test_an_unknown_status_is_shown_raw_rather_than_hidden():
@@ -132,3 +132,14 @@ def test_an_unknown_status_is_shown_raw_rather_than_hidden():
     saida = pipe_mod._render({"status": "estado_novo", "answer": "x"}, "t")
 
     assert "estado_novo" in saida
+
+
+def test_every_label_explains_what_happened_to_the_numbers():
+    """O rodapé é lido por quem não conhece o sistema. Um nome interno como
+    `delivered_low_confidence` não diz nada; o que importa é se os números
+    vieram da fonte (ADR 135)."""
+    for etiqueta in pipe_mod._ETIQUETA.values():
+        assert "**" in etiqueta, "o estado tem de estar destacado"
+        assert "—" in etiqueta, "o estado tem de trazer explicação, não só o nome"
+    assert "Banco Mundial" in pipe_mod._ETIQUETA["verified"]
+    assert "inventar" in pipe_mod._ETIQUETA["delivered_low_confidence"]
