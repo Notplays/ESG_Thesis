@@ -1,6 +1,7 @@
 """Unit tests for src/i18n/ — the static message catalog (ADR 57) and its
 locale-detection gate. No I/O, no mocks needed except where noted."""
 
+import src.i18n.detect as detect_locale_module
 from src.i18n import catalog
 from src.i18n.detect import MIN_CONFIDENCE, detect_locale
 
@@ -118,3 +119,24 @@ def test_detection_without_history_still_works():
     é o de sempre."""
     assert detect_locale("Qual foi a taxa de desemprego em Portugal em 2020?") == "pt"
     assert detect_locale("What was the unemployment rate in Portugal in 2020?") == "en"
+
+
+def test_a_long_message_is_never_overridden_by_the_conversation():
+    """Juntar sempre o histórico fazia a conversa afogar a mensagem: com
+    três turnos em português, uma pergunta inequívoca em inglês de 85
+    caracteres saía como português, e quem muda de língua deixava de ser
+    ouvido (ADR 139)."""
+    historico = [
+        "qual foi a taxa de desemprego em Espanha em 2020 segundo o Banco Mundial",
+        "e qual foi a taxa de emissões de CO2 per capita em Portugal no mesmo ano",
+        "mostra-me também a série completa desde 2010 até 2022 por favor",
+    ]
+
+    longa_en = "tell me which deforestation indicator has the most recent data for Portugal"
+    assert detect_locale(longa_en, context=historico) == "en"
+
+
+def test_the_threshold_is_the_one_the_measurement_supports():
+    """20 caracteres não é gosto: abaixo disso a deteção isolada acertou 16
+    em 28; de 20 para cima, 5 em 5."""
+    assert detect_locale_module.MIN_RELIABLE_CHARS == 20

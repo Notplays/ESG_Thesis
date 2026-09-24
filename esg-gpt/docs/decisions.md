@@ -9607,10 +9607,26 @@ etiquetas de um turno numa língua inesperada, corrigindo-se na mensagem
 seguinte", mas atribuía-o a teclado aleatório. Afeta seguimentos normais —
 isto é, precisamente o multi-turno que o sistema suporta.
 
-**Decisão.** `detect_locale` aceita `context`: as mensagens anteriores da
-conversa, juntadas ao texto antes de detetar. Nos mesmos 15 casos, **15
-acertos**. Uma conversa não muda de língua a cada mensagem, e essa
-informação já estava no estado — só não estava a ser usada.
+**Decisão.** `detect_locale` aceita `context` — as mensagens anteriores da
+conversa — e usa-o **só quando o texto é curto demais para decidir
+sozinho**. Nos mesmos 15 casos, 15 acertos.
+
+**A primeira versão juntava sempre o histórico, e estava errada.** Medido:
+com três turnos em português, uma pergunta inequívoca em inglês de 85
+caracteres continuava a sair como português — a conversa afogava a mensagem,
+e um utilizador que muda de língua deixava de ser ouvido. O limiar corrige
+isso sem perder o ganho.
+
+**O limiar vem da medição.** Acertos da deteção isolada por comprimento:
+
+| comprimento | acertos |
+|---|---|
+| 0–9 chars | 6/15 |
+| 10–19 chars | 10/13 |
+| **20+ chars** | **5/5** |
+
+Daí `MIN_RELIABLE_CHARS = 20`. Uma conversa não muda de língua a cada
+mensagem, e essa informação já estava no estado — só não estava a ser usada.
 
 **Não viola o invariante #5.** O histórico continua a não chegar ao ciclo de
 tool-calling; entra aqui só para decidir em que língua falar, que é uma

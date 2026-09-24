@@ -43,23 +43,35 @@ logger = logging.getLogger(__name__)
 # project — chosen by judgment, not a labeled validation set (ADR 56).
 MIN_CONFIDENCE = 0.65
 
+# Abaixo disto a deteção isolada não é fiável e o `context` entra. Medido
+# por faixa de comprimento (ADR 139): 0-9 chars 6/15, 10-19 chars 10/13,
+# 20+ chars 5/5.
+MIN_RELIABLE_CHARS = 20
+
 
 def detect_locale(text: str, *, context: list[str] | None = None) -> str | None:
     """Returns the best-scoring SUPPORTED_LOCALES candidate, or None if
     none clears MIN_CONFIDENCE (caller falls back to English).
 
-    `context` são mensagens anteriores da MESMA conversa, juntadas ao texto
-    antes de detetar. Não é um extra: numa mensagem curta o modelo de
-    n-gramas do langdetect acerta pouco mais de metade das vezes E declara
-    confiança quase total ao errar — medido em 15 seguimentos curtos em
-    português, 8 acertos, com "faz os 3" a dar húngaro com p=0.99999 e
-    "sim" a dar finlandês com p=0.99999 (ADR 139). O limiar de confiança
-    não protege contra isso, porque a confiança é espúria.
+    `context` são mensagens anteriores da MESMA conversa, e só é usado
+    quando o texto é CURTO DEMAIS para decidir sozinho.
 
-    Com o histórico da conversa juntado, os mesmos 15 casos acertam todos.
-    Uma conversa não muda de língua a cada mensagem, e essa informação já
-    existia no estado — só não estava a ser usada."""
-    amostra = " ".join([*(context or []), text]).strip()
+    Porquê usá-lo: numa mensagem curta o langdetect acerta pouco mais de
+    metade das vezes E declara confiança quase total ao errar — "faz os 3"
+    dá húngaro com p=0.99999 e "sim" dá finlandês com a mesma confiança
+    (ADR 139). O limiar de confiança não protege, porque a confiança é
+    espúria, não baixa.
+
+    Porquê só quando é curto: juntar sempre o histórico faz a conversa
+    afogar a mensagem. Medido — com três turnos em português, uma pergunta
+    inequívoca em inglês de 85 caracteres continuava a ser detetada como
+    português, e um utilizador que muda de língua deixava de ser ouvido.
+
+    O limiar vem da medição, não do gosto: abaixo de 20 caracteres a
+    deteção isolada acerta 16 em 28; de 20 para cima, 5 em 5."""
+    amostra = text
+    if len(text.strip()) < MIN_RELIABLE_CHARS and context:
+        amostra = " ".join([*context, text]).strip()
     try:
         candidates = detect_langs(amostra)
     except LangDetectException:
