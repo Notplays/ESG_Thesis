@@ -1527,3 +1527,36 @@ def test_the_out_of_scope_part_is_removed_from_the_question_the_model_sees():
 
     assert "sticky header" not in vista
     assert "forest area in Brazil in 2020" in vista
+
+
+def test_the_gate_reads_the_intent_that_produced_the_mention():
+    """A menção traz o índice do pedido (base 1); é esse que liga de volta à
+    decomposição. Sem o mapeamento certo, o portão abriria para a intenção
+    errada de uma mensagem com vários pedidos (ADR 143)."""
+    rewritten = SimpleNamespace(
+        intents=[
+            SimpleNamespace(asks_which_indicator=False),
+            SimpleNamespace(asks_which_indicator=True),
+        ]
+    )
+    state = {"rewritten": rewritten, "trace_id": "t"}
+
+    assert orchestrator._asks_which_indicator(state, {"request": 2}) is True
+    assert orchestrator._asks_which_indicator(state, {"request": 1}) is False
+
+
+def test_the_gate_is_closed_without_the_new_prompt():
+    """Com o prompt antigo o campo nem existe: o comportamento tem de ser
+    exatamente o de antes, senão a alteração deixa de ser inerte até ao
+    A/B."""
+    antigo = SimpleNamespace(intents=[SimpleNamespace(in_scope=True)])
+    state = {"rewritten": antigo, "trace_id": "t"}
+
+    assert orchestrator._asks_which_indicator(state, {"request": 1}) is False
+
+
+def test_a_mention_without_a_request_index_never_opens_the_gate():
+    state = {"rewritten": SimpleNamespace(intents=[]), "trace_id": "t"}
+
+    assert orchestrator._asks_which_indicator(state, {}) is False
+    assert orchestrator._asks_which_indicator(state, {"request": 99}) is False

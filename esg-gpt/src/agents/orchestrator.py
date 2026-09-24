@@ -230,6 +230,18 @@ async def _translate_indicator_options(
     return translated, completion.token_usage["total_tokens"], True
 
 
+def _asks_which_indicator(state: ESGQueryState, mention: dict) -> bool:
+    """A intenção a que esta menção pertence pergunta QUAL indicador?
+
+    A menção traz o índice do pedido (`request`, base 1) que a originou, e é
+    esse que liga de volta à decomposição do Contextualizador."""
+    intents = getattr(state.get("rewritten"), "intents", None) or []
+    indice = mention.get("request")
+    if not isinstance(indice, int) or not 1 <= indice <= len(intents):
+        return False
+    return bool(getattr(intents[indice - 1], "asks_which_indicator", False))
+
+
 async def _forced_clarification_call(
     tool_name: str, original_call_id: str, mention: dict, locale: str | None, trace_id: str
 ) -> tuple[ToolCallRequest, int]:
@@ -718,6 +730,19 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         }
     elif pending["name"] in _CLARIFICATION_TYPE_BY_TOOL:
         mention = _first_unconfident_mention(content)
+        if mention is not None and _asks_which_indicator(state, mention):
+            # A ambiguidade É a pergunta: o menu seria circular — pedia que
+            # se escolhesse aquilo que se estava a perguntar — e chegou a
+            # oferecer um indicador sem um único dado para o país. Aqui o
+            # modelo decide, e tem `compare_indicator_coverage` para isso
+            # (ADR 143). Só acontece quando o Contextualizador marcou a
+            # intenção; com o prompt antigo, o campo é sempre False e o
+            # comportamento é o de antes.
+            logger.info(
+                "clarification_skipped_question_is_the_ambiguity",
+                extra={"trace_id": state["trace_id"]},
+            )
+            mention = None
         if mention is not None:
             # Forced, not offered: the model never gets a turn to decide
             # whether to ask here — the assistant tool_call is synthesized

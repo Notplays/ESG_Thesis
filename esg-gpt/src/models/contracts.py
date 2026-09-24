@@ -55,6 +55,19 @@ class QuestionIntent(BaseModel):
     # plenty of requests name none ("what can you do?", "which countries
     # are in the EU?").
     countries: list[str] = Field(default_factory=list)
+    # True quando a pergunta é sobre QUAL indicador, não sobre um indicador
+    # em concreto ("qual dos indicadores de desflorestação tem dados mais
+    # recentes de Portugal?").
+    #
+    # Existe para distinguir duas ambiguidades que hoje são tratadas do
+    # mesmo modo: a que se resolve perguntando ao utilizador, e a que É a
+    # pergunta. Na segunda, o menu de clarificação é circular — pede que se
+    # escolha aquilo que se estava a perguntar — e chegou a oferecer um
+    # indicador sem um único dado para o país (ADR 143).
+    #
+    # Default False: enquanto a versão do prompt que o preenche não estiver
+    # ativa, o comportamento é exatamente o de antes.
+    asks_which_indicator: bool = False
 
 
 class RewrittenQuestion(BaseModel):

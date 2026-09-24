@@ -33,6 +33,11 @@ PROMPT_REGISTRY = [
     # cannot be merged into one request (ADR 74 extension).
     ("contextualizer_rewrite", "2.1.0", "contextualizer_rewrite_v2.1.0.md"),
     ("contextualizer_rewrite", "2.2.0", "contextualizer_rewrite_v2.2.0.md"),
+    # 2.3.0 marca a ambiguidade que É a pergunta ("qual destes indicadores
+    # tem dados mais recentes?"), para o orquestrador não forçar um menu de
+    # clarificação circular (ADR 143). NÃO É ATIVADA POR OMISSÃO — depende
+    # do A/B, como a 1.16.0 e a 1.17.0 do orquestrador.
+    ("contextualizer_rewrite", "2.3.0", "contextualizer_rewrite_v2.3.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),
