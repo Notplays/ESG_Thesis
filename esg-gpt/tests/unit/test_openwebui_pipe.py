@@ -117,7 +117,12 @@ def test_the_footer_shows_only_the_status_in_plain_words():
     logs e no checkpoint, e o `fallback_level` repetia em jargão o que a
     resposta já diz (ADR 134)."""
     saida = pipe_mod._render(
-        {"status": "verified", "answer": "Portugal: 31.3%", "fallback_level": "partial"},
+        {
+            "status": "verified",
+            "answer": "Portugal: 31.3%",
+            "fallback_level": "partial",
+            "lineage": [{"value": 31.3, "tool_name": "fetch_indicator_data", "verified": True}],
+        },
         "trace-abc",
     )
 
@@ -143,3 +148,30 @@ def test_every_label_explains_what_happened_to_the_numbers():
         assert "—" in etiqueta, "o estado tem de trazer explicação, não só o nome"
     assert "Banco Mundial" in pipe_mod._ETIQUETA["verified"]
     assert "inventar" in pipe_mod._ETIQUETA["delivered_low_confidence"]
+
+
+def test_an_answer_with_no_numbers_does_not_claim_they_were_confirmed():
+    """`verified` é o estado por omissão quando nada corre mal, mesmo sem um
+    único valor. Observado em uso real: um pedido fora de âmbito respondido
+    com "todos os valores acima vieram dos dados do Banco Mundial" — numa
+    resposta sem valores nenhuns (ADR 135)."""
+    saida = pipe_mod._render(
+        {"status": "verified", "answer": "Este pedido está fora de âmbito.", "lineage": []},
+        "t",
+    )
+
+    assert "Sem números" in saida
+    assert "vieram dos dados do Banco Mundial" not in saida
+
+
+def test_an_answer_with_numbers_still_claims_confirmation():
+    saida = pipe_mod._render(
+        {
+            "status": "verified",
+            "answer": "Portugal: 31.3%",
+            "lineage": [{"value": 31.3, "tool_name": "fetch_indicator_data", "verified": True}],
+        },
+        "t",
+    )
+
+    assert "Números confirmados" in saida

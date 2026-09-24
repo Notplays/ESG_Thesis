@@ -9410,3 +9410,46 @@ registado, não corrigido às escondidas.
 `tests/unit/test_openwebui_pipe.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+---
+
+## ADR 135 — Uma resposta sem números não diz que os números conferem (implementado)
+
+**Contexto.** Observado em uso real, num pedido fora de âmbito ("conta-me um
+facto sobre o Império Romano"): a resposta correta do servidor — "este
+sistema só responde sobre indicadores ESG do Banco Mundial" — apareceu
+rematada por
+
+> ✅ **Números confirmados** — todos os valores acima vieram dos dados do
+> Banco Mundial e foram conferidos contra essa fonte.
+
+Não havia valor nenhum. A frase é **verdade vazia** (um quantificador
+universal sobre um conjunto vazio) e **mentira prática**: quem lê vê uma
+garantia sobre algo que não existe. Numa tese cujo contributo é a
+fiabilidade numérica, esta é a pior etiqueta possível para estar errada.
+
+**Causa.** `_status_for` devolve `verified` como valor de saída quando nada
+correu mal, e com zero valores citados nada corre mal.
+
+**Decisão (no Pipe, v0.4.0).** A garantia passa a depender da **linhagem**, e
+não do estado: sem entradas de linhagem, não há números, e o rodapé diz
+
+> ℹ️ **Sem números** — esta resposta não contém valores do Banco Mundial, por
+> isso não há nada confirmado contra a fonte.
+
+A linhagem é o sinal certo porque é **dela** que a garantia vem: cada entrada
+é um valor com a ferramenta que o produziu e o snapshot de onde saiu. Se a
+lista está vazia, não há o que garantir.
+
+**Porque não se corrigiu o estado no servidor.** Seria o arranjo de fundo, e
+está identificado desde a ADR 134 — mas `completed`, o candidato óbvio,
+distingue hoje a condição (2) da escada da §7.4 (verificador desligado).
+Reutilizá-lo para "não havia o que verificar" faria colapsar duas situações
+diferentes numa métrica que a H1c usa. Precisa de um estado próprio e de uma
+decisão sobre como conta; até lá, o defeito visível ao utilizador fica
+corrigido onde não afeta medição nenhuma.
+
+**Ficheiros:** `deploy/openwebui/pipe_esg_gpt.py`,
+`tests/unit/test_openwebui_pipe.py`.
+
+**Secções da proposta afetadas:** nenhuma.

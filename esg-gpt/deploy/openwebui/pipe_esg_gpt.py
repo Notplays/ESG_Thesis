@@ -1,7 +1,7 @@
 """
 title: ESG-GPT
 author: David Miguel Gomes Duarte
-version: 0.3.0
+version: 0.4.0
 requirements: httpx
 """
 
@@ -105,6 +105,16 @@ _ETIQUETA = {
     "pending": "❓ **À espera da tua escolha** — responde à pergunta acima para continuar.",
 }
 
+# `verified` é o estado por omissão quando nada correu mal — incluindo quando
+# não havia um único número para verificar. Dizer "todos os valores vieram do
+# Banco Mundial" numa resposta sem valores é verdade vazia e mentira prática:
+# o utilizador lê ali uma garantia sobre algo que não existe. A linhagem é o
+# sinal certo, porque é dela que a garantia vem (ADR 135).
+_SEM_NUMEROS = (
+    "ℹ️ **Sem números** — esta resposta não contém valores do Banco Mundial, "
+    "por isso não há nada confirmado contra a fonte."
+)
+
 
 def _render(data: dict, request_id: str) -> str:
     """A resposta já vem verificada e escrita pelo servidor — aqui só se
@@ -135,7 +145,10 @@ def _render(data: dict, request_id: str) -> str:
             )
         partes.append("\n</details>")
 
-    partes.append(f"\n{_ETIQUETA.get(status, f'`{status}`')}")
+    if status == "verified" and not linhagem:
+        partes.append(f"\n{_SEM_NUMEROS}")
+    else:
+        partes.append(f"\n{_ETIQUETA.get(status, f'`{status}`')}")
     return "\n".join(partes)
 
 
