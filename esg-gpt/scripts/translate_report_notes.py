@@ -6,8 +6,10 @@ clarification labels were produced by ("drafted in a single LLM pass, not
 reviewed by native speakers", src/i18n/catalog.py), applied to the 21
 keys the report appends to answers.
 
-Rewrites `_REPORT_MESSAGES` in place, keeping the six hand-written
-languages untouched and filling the other 41 from the English source.
+Escreve `scripts/report_notes_translations.json`; a fusão no
+`_REPORT_MESSAGES` é feita a seguir, preservando as seis línguas escritas à
+mão. (O docstring dizia que reescrevia o catálogo e nunca o fez —
+`CATALOG_PATH` ficou por usar desde a ADR 98.)
 
 Two validations, because a mistranslation here is silent and permanent:
 placeholders ({n}, {claimed}, {actual}) must survive verbatim, or the
@@ -72,10 +74,30 @@ async def main() -> None:
     logger.info("translate_start", extra={"locales": len(targets), "keys": len(sources)})
 
     done: dict[str, dict[str, str]] = {}
-    for locale in targets:
-        completion = await llm.complete(
-            _prompt(locale, sources), response_model=Translations, prompt_version="adhoc:notes"
-        )
+    # O deployment tem 50k tokens/minuto e cada chamada leva o quadro de
+    # mensagens inteiro (ADR 130). Sem pausa, a partir da terceira língua o
+    # script levava 429 e morria a meio, deixando o catálogo incompleto — o
+    # que o teste do invariante apanha, mas só depois de gastar as chamadas.
+    PAUSA_ENTRE_LINGUAS = 20
+    llm.RETRY_ATTEMPTS = 6
+
+    falhadas: list[str] = []
+    for i, locale in enumerate(targets):
+        if i:
+            await asyncio.sleep(PAUSA_ENTRE_LINGUAS)
+        try:
+            completion = await llm.complete(
+                _prompt(locale, sources),
+                response_model=Translations,
+                prompt_version="adhoc:notes",
+                timeout=180.0,
+            )
+        except Exception as exc:  # noqa: BLE001
+            # Uma língua que falha não pode levar as anteriores com ela: o
+            # ficheiro é escrito no fim e uma exceção perdia tudo.
+            print(f"{locale}: FALHOU {type(exc).__name__}")
+            falhadas.append(locale)
+            continue
         got = completion.parsed.translations
         rejected = []
         clean = {}
@@ -96,8 +118,15 @@ async def main() -> None:
         )
 
     out = pathlib.Path("scripts/report_notes_translations.json")
-    out.write_text(json.dumps(done, ensure_ascii=False, indent=1))
+    # Funde com o que já existe: correr outra vez só para as que faltaram
+    # não pode deitar fora as que já estavam boas.
+    anterior = json.loads(out.read_text()) if out.exists() else {}
+    for locale, valores in done.items():
+        anterior.setdefault(locale, {}).update(valores)
+    out.write_text(json.dumps(anterior, ensure_ascii=False, indent=1))
     print(f"\nescrito em {out}")
+    if falhadas:
+        print(f"por traduzir ({len(falhadas)}): {' '.join(falhadas)} — corre outra vez")
 
 
 if __name__ == "__main__":

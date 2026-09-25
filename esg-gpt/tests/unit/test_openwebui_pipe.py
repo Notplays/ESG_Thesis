@@ -97,18 +97,6 @@ def test_the_lineage_stays_out_of_the_rendered_answer():
     assert "Numbers confirmed" in saida
 
 
-def test_a_degraded_answer_says_so():
-    """O aviso passa pelo ESTADO, em português, e não pelo `fallback_level`
-    em jargão (ADR 134)."""
-    saida = pipe_mod._render(
-        {"status": "delivered_incomplete", "answer": "…", "fallback_level": "partial_coverage"},
-        "trace-1",
-    )
-
-    assert "Incomplete answer" in saida
-    assert "partial_coverage" not in saida
-
-
 def test_every_history_turn_carries_a_timestamp():
     """O contrato `Turn` (ADR 113) exige-o e a fronteira devolve 422 sem ele.
     Apanhado a testar o Pipe contra a API a sério, não em unitário."""
@@ -117,93 +105,80 @@ def test_every_history_turn_carries_a_timestamp():
     assert janela and all("timestamp" in t for t in janela)
 
 
-def test_the_footer_shows_only_the_status_in_plain_words():
-    """O rodapé é para quem lê a resposta, não para depurar: o trace vive nos
-    logs e no checkpoint, e o `fallback_level` repetia em jargão o que a
-    resposta já diz (ADR 134)."""
+def test_the_footer_is_the_sentence_the_server_sent():
+    """O rodapé vem JÁ TRADUZIDO do servidor, nas 47 línguas do catálogo.
+    Esteve fixo em português e depois em quatro línguas escritas no Pipe —
+    um ficheiro colado à mão numa base de dados não é sítio para uma tabela
+    de traduções (ADR 153)."""
     saida = pipe_mod._render(
         {
             "status": "verified",
             "answer": "Portugal: 31.3%",
+            "status_note": "✅ **Chiffres confirmés** — toutes les valeurs…",
             "fallback_level": "partial",
-            "lineage": [{"value": 31.3, "tool_name": "fetch_indicator_data", "verified": True}],
         },
         "trace-abc",
     )
 
+    assert "Chiffres confirmés" in saida
     assert "trace-abc" not in saida
     assert "partial" not in saida
-    assert "Numbers confirmed" in saida
 
 
-def test_an_unknown_status_is_shown_raw_rather_than_hidden():
-    """Um estado novo que o Pipe não conheça tem de aparecer — omiti-lo
-    esconderia do utilizador que algo mudou."""
+def test_a_status_without_a_sentence_is_shown_raw():
+    """Um estado novo que o catálogo ainda não conhece tem de aparecer —
+    omiti-lo esconderia do utilizador que algo mudou (ADR 134)."""
     saida = pipe_mod._render({"status": "estado_novo", "answer": "x"}, "t")
 
     assert "estado_novo" in saida
 
 
-def test_every_label_explains_what_happened_to_the_numbers():
-    """O rodapé é lido por quem não conhece o sistema. Um nome interno como
-    `delivered_low_confidence` não diz nada; o que importa é se os números
-    vieram da fonte (ADR 135)."""
-    for etiqueta in pipe_mod._ETIQUETAS["pt"].values():
-        assert "**" in etiqueta, "o estado tem de estar destacado"
-        assert "—" in etiqueta, "o estado tem de trazer explicação, não só o nome"
-    assert "Banco Mundial" in pipe_mod._ETIQUETAS["pt"]["verified"]
-    assert "inventar" in pipe_mod._ETIQUETAS["pt"]["delivered_low_confidence"]
-
-
-def test_an_answer_with_no_numbers_does_not_claim_they_were_confirmed():
-    """`verified` é o estado por omissão quando nada corre mal, mesmo sem um
-    único valor. Observado em uso real: um pedido fora de âmbito respondido
-    com "todos os valores acima vieram dos dados do Banco Mundial" — numa
-    resposta sem valores nenhuns (ADR 135)."""
-    saida = pipe_mod._render(
-        {"status": "verified", "answer": "Este pedido está fora de âmbito.", "lineage": []},
-        "t",
-    )
-
-    assert "No numbers" in saida
-    assert "came from World Bank data" not in saida
-
-
-def test_an_answer_with_numbers_still_claims_confirmation():
+def test_the_gap_label_comes_from_the_server_too():
     saida = pipe_mod._render(
         {
-            "status": "verified",
-            "answer": "Portugal: 31.3%",
-            "lineage": [{"value": 31.3, "tool_name": "fetch_indicator_data", "verified": True}],
+            "status": "delivered_low_confidence",
+            "answer": "Coverage is {v2}.",
+            "gap_label": "[value not available]",
+            "status_note": "⚠️ …",
         },
-        "t",
-    )
-
-    assert "Numbers confirmed" in saida
-
-
-def test_an_unfilled_placeholder_is_shown_as_a_gap_in_words():
-    """A lacuna é deliberada — o servidor preferiu o espaço em branco ao
-    número plausível. Mas "{v2}" parece um erro de software a quem lê, e
-    apagá-la seria o oposto do princípio (ADR 137)."""
-    saida = pipe_mod._render(
-        {"status": "delivered_low_confidence", "answer": "Cobertura de {v2} dos anos."},
         "t",
     )
 
     assert "{v2}" not in saida
     assert "[value not available]" in saida
-    assert "A number is missing" in saida
 
 
-def test_the_server_status_for_a_numberless_answer_is_understood():
-    """Desde a ADR 142 é o servidor que o diz; o Pipe tem de o saber ler."""
+def test_the_lineage_stays_out_of_the_rendered_answer():
+    """O <details> que a escondia aparecia em bruto — o OpenWebUI não
+    renderiza HTML — e aberta enchia a resposta de uuids (ADR 136)."""
     saida = pipe_mod._render(
-        {"status": "answered_without_values", "answer": "Fora de âmbito.", "lineage": []}, "t"
+        {
+            "status": "verified",
+            "answer": "Portugal: 31.3%",
+            "status_note": "✅ ok",
+            "lineage": [{"value": 31.3, "data_snapshot_id": "snap-1"}],
+        },
+        "t",
     )
 
-    assert "No numbers" in saida
-    assert "`answered_without_values`" not in saida
+    assert "snap-1" not in saida
+    assert "<details>" not in saida
+
+
+def test_a_clarification_is_rendered_with_its_options():
+    saida = pipe_mod._render(
+        {
+            "status": "pending",
+            "clarification": {
+                "question": "Qual indicador?",
+                "options": [{"value": "EN.GHG.ALL.PC.CE.AR5", "label": "GHG per capita"}],
+            },
+        },
+        "trace-1",
+    )
+
+    assert "Qual indicador?" in saida
+    assert "EN.GHG.ALL.PC.CE.AR5" in saida
 
 
 @pytest.mark.asyncio
@@ -256,29 +231,3 @@ async def test_a_real_question_is_not_mistaken_for_a_task():
         )
 
     assert cliente.return_value.__aenter__.return_value.post.await_count == 1
-
-
-def test_the_footer_follows_the_answer_language():
-    """Estava fixo em português e aparecia por baixo de respostas inglesas e
-    francesas. A língua vem do servidor, detetada da pergunta (ADR 152)."""
-    resposta = {"status": "verified", "answer": "x", "lineage": [{"value": 1}]}
-
-    assert "Numbers confirmed" in pipe_mod._render({**resposta, "locale": "en"}, "t")
-    assert "Números confirmados" in pipe_mod._render({**resposta, "locale": "pt"}, "t")
-    assert "Chiffres confirmés" in pipe_mod._render({**resposta, "locale": "fr"}, "t")
-
-
-def test_an_unsupported_language_falls_back_to_english():
-    """Quatro línguas, não as 47 do servidor: encher isto de tradução
-    automática daria um rodapé mal escrito a falar de fiabilidade."""
-    resposta = {"status": "verified", "answer": "x", "lineage": [{"value": 1}], "locale": "ja"}
-
-    assert "Numbers confirmed" in pipe_mod._render(resposta, "t")
-
-
-def test_the_gap_marker_is_localized_too():
-    saida = pipe_mod._render(
-        {"status": "delivered_low_confidence", "answer": "Coverage is {v2}.", "locale": "en"}, "t"
-    )
-
-    assert "[value not available]" in saida

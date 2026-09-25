@@ -1,7 +1,7 @@
 """
 title: ESG-GPT
 author: David Miguel Gomes Duarte
-version: 0.9.0
+version: 1.0.0
 requirements: httpx
 """
 
@@ -95,158 +95,12 @@ def _history_window(messages: list[dict], *, agora: datetime | None = None) -> l
     return list(reversed(janela))
 
 
-# O rodapé é lido por quem não conhece o sistema: o júri, um orientador, um
-# utilizador. Cada linha diz o que aconteceu aos NÚMEROS, que é a única coisa
-# que o sistema promete — não o nome interno do estado (ADR 135).
-#
-# Segue a língua da RESPOSTA, que o servidor devolve em `locale` e que é
-# detetada da pergunta (ADR 139/152). Estava fixo em português e aparecia por
-# baixo de respostas inglesas e francesas.
-#
-# Quatro línguas, não as 47 que o servidor suporta: o catálogo do servidor é
-# revisto, e encher isto de tradução automática daria um rodapé mal escrito a
-# falar de fiabilidade. Fora destas, inglês.
-#
-# `completed` só ocorre com VERIFY_NUMBERS_ENABLED=false, que é a condição
-# (2) da escada da §7.4. Em uso normal ninguém o vê.
-_ETIQUETAS = {
-    "en": {
-        "verified": (
-            "✅ **Numbers confirmed** — every value above came from World Bank data and was "
-            "checked against that source."
-        ),
-        "answered_without_values": (
-            "ℹ️ **No numbers** — this answer contains no World Bank values, so there is "
-            "nothing confirmed against the source."
-        ),
-        "completed": (
-            "ℹ️ **Checking disabled** — this answer was produced with automatic verification "
-            "turned off (test mode). The numbers were not checked."
-        ),
-        "delivered_low_confidence": (
-            "⚠️ **A number is missing** — the system could not retrieve one of the values "
-            "from the source and left the gap rather than inventing it."
-        ),
-        "delivered_unverified_content": (
-            "⚠️ **Numbers confirmed, text not** — the values came from World Bank data, but "
-            "part of the surrounding explanation is the model's and has no source."
-        ),
-        "delivered_incomplete": (
-            "⚠️ **Incomplete answer** — part of what you asked went unanswered."
-        ),
-        "pending": "❓ **Waiting for your choice** — answer the question above to continue.",
-    },
-    "pt": {
-        "verified": (
-            "✅ **Números confirmados** — todos os valores acima vieram dos dados do "
-            "Banco Mundial e foram conferidos contra essa fonte."
-        ),
-        "answered_without_values": (
-            "ℹ️ **Sem números** — esta resposta não contém valores do Banco Mundial, "
-            "por isso não há nada confirmado contra a fonte."
-        ),
-        "completed": (
-            "ℹ️ **Confirmação desligada** — esta resposta foi produzida com a verificação "
-            "automática desativada (modo de teste). Os números não foram conferidos."
-        ),
-        "delivered_low_confidence": (
-            "⚠️ **Falta um número** — o sistema não conseguiu ir buscar um dos valores à "
-            "fonte e deixou o espaço por preencher, em vez de o inventar."
-        ),
-        "delivered_unverified_content": (
-            "⚠️ **Números confirmados, texto não** — os valores vieram do Banco Mundial, "
-            "mas parte da explicação à volta é do modelo e não tem fonte."
-        ),
-        "delivered_incomplete": (
-            "⚠️ **Resposta incompleta** — parte do que perguntaste ficou por responder."
-        ),
-        "pending": "❓ **À espera da tua escolha** — responde à pergunta acima para continuar.",
-    },
-    "es": {
-        "verified": (
-            "✅ **Cifras confirmadas** — todos los valores anteriores provienen de datos del "
-            "Banco Mundial y fueron cotejados con esa fuente."
-        ),
-        "answered_without_values": (
-            "ℹ️ **Sin cifras** — esta respuesta no contiene valores del Banco Mundial, por lo "
-            "que no hay nada cotejado con la fuente."
-        ),
-        "completed": (
-            "ℹ️ **Verificación desactivada** — esta respuesta se generó con la verificación "
-            "automática desactivada (modo de prueba). Las cifras no fueron cotejadas."
-        ),
-        "delivered_low_confidence": (
-            "⚠️ **Falta una cifra** — el sistema no pudo obtener uno de los valores de la "
-            "fuente y dejó el hueco en lugar de inventarlo."
-        ),
-        "delivered_unverified_content": (
-            "⚠️ **Cifras confirmadas, texto no** — los valores provienen del Banco Mundial, "
-            "pero parte de la explicación es del modelo y no tiene fuente."
-        ),
-        "delivered_incomplete": (
-            "⚠️ **Respuesta incompleta** — parte de lo que preguntaste quedó sin responder."
-        ),
-        "pending": "❓ **Esperando tu elección** — responde a la pregunta anterior para continuar.",
-    },
-    "fr": {
-        "verified": (
-            "✅ **Chiffres confirmés** — toutes les valeurs ci-dessus proviennent des données "
-            "de la Banque mondiale et ont été vérifiées auprès de cette source."
-        ),
-        "answered_without_values": (
-            "ℹ️ **Aucun chiffre** — cette réponse ne contient aucune valeur de la Banque "
-            "mondiale, il n'y a donc rien à vérifier auprès de la source."
-        ),
-        "completed": (
-            "ℹ️ **Vérification désactivée** — cette réponse a été produite avec la "
-            "vérification automatique désactivée (mode test). Les chiffres n'ont pas été "
-            "vérifiés."
-        ),
-        "delivered_low_confidence": (
-            "⚠️ **Un chiffre manque** — le système n'a pas pu récupérer une des valeurs "
-            "auprès de la source et a laissé le vide plutôt que de l'inventer."
-        ),
-        "delivered_unverified_content": (
-            "⚠️ **Chiffres confirmés, texte non** — les valeurs proviennent de la Banque "
-            "mondiale, mais une partie de l'explication vient du modèle et n'a pas de source."
-        ),
-        "delivered_incomplete": (
-            "⚠️ **Réponse incomplète** — une partie de votre question est restée sans réponse."
-        ),
-        "pending": (
-            "❓ **En attente de votre choix** — répondez à la question ci-dessus pour continuer."
-        ),
-    },
-}
-
-# Um {vN} que sobra no texto é uma LACUNA deliberada: o modelo endereçou um
-# valor, o servidor não o encontrou na fonte, e preferiu-se o espaço em
-# branco ao número plausível. Mas "{v2}" não diz isso a ninguém — parece um
-# erro de software. Substitui-se pela palavra, sem apagar a lacuna, que é o
-# que a ADR 135 recusou fazer (ADR 137), e na língua da resposta (ADR 152).
+# O rodapé e o rótulo de lacuna vêm JÁ TRADUZIDOS do servidor
+# (`status_note`, `gap_label`), na língua da pergunta. Estiveram fixos em
+# português e depois em quatro línguas escritas aqui; agora são as 47 do
+# catálogo, que é revisto e testado — este ficheiro é colado à mão numa base
+# de dados e não é sítio para uma tabela de traduções (ADR 153).
 _MARCADOR = re.compile(r"\{v\d+\}")
-_LACUNA = {
-    "en": "[value not available]",
-    "pt": "[valor não disponível]",
-    "es": "[valor no disponible]",
-    "fr": "[valeur non disponible]",
-}
-
-
-def _lacuna(locale: str | None) -> str:
-    return _LACUNA.get((locale or "en")[:2], _LACUNA["en"])
-
-
-_SEM_NUMEROS_CHAVE = "answered_without_values"
-
-
-def _etiqueta(status: str, locale: str | None) -> str:
-    """A etiqueta do estado na língua da resposta, com inglês como recurso.
-
-    Um estado desconhecido aparece em bruto, nunca omitido: esconder um
-    estado novo esconderia do utilizador que algo mudou (ADR 134)."""
-    tabela = _ETIQUETAS.get((locale or "en")[:2], _ETIQUETAS["en"])
-    return tabela.get(status) or _ETIQUETAS["en"].get(status) or f"`{status}`"
 
 
 def _render(data: dict, request_id: str) -> str:
@@ -265,23 +119,20 @@ def _render(data: dict, request_id: str) -> str:
         linhas.append("_Responde com uma das opções acima._")
         return "\n".join(linhas)
 
-    locale = data.get("locale")
-    partes = [_MARCADOR.sub(_lacuna(locale), data.get("answer") or "…")]
+    # Um {vN} que sobra é uma LACUNA deliberada: o servidor preferiu o espaço
+    # em branco ao número plausível. Mas "{v2}" parece um erro de software a
+    # quem lê, e apagá-lo seria o oposto do princípio (ADR 137).
+    partes = [_MARCADOR.sub(data.get("gap_label") or "[—]", data.get("answer") or "…")]
 
     # A linhagem NÃO é mostrada. O <details> que a escondia aparecia em bruto
     # (o OpenWebUI não renderiza HTML), e listá-la aberta enche a resposta de
     # uuids de snapshot que não dizem nada a quem lê. Continua no `lineage`
     # da resposta da API, no `answer_lineage` do checkpoint e no
     # `scripts/show_thread.py` — que é onde a auditoria a procura (ADR 136).
-    linhagem = data.get("lineage") or []
 
-    # Rede de segurança da ADR 135: o servidor já devolve
-    # `answered_without_values`, mas o Pipe é colado à mão e pode ficar uma
-    # versão atrás — e "todos os valores vieram do Banco Mundial" numa
-    # resposta sem valores é errado de mais para depender disso.
-    if status == "verified" and not linhagem:
-        status = _SEM_NUMEROS_CHAVE
-    partes.append(f"\n{_etiqueta(status, locale)}")
+    # Um estado sem frase no catálogo aparece em bruto, nunca omitido:
+    # esconder um estado novo esconderia do utilizador que algo mudou.
+    partes.append(f"\n{data.get('status_note') or f'`{status}`'}")
     return "\n".join(partes)
 
 

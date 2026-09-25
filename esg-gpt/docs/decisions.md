@@ -10316,3 +10316,58 @@ alternativa é pior.
 `tests/unit/test_openwebui_pipe.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+---
+
+## ADR 153 — O rodapé é do servidor, nas 47 línguas (implementado)
+
+**Contexto.** A ADR 152 pôs o rodapé em quatro línguas escritas dentro do
+Pipe, com o argumento de que encher 47 de tradução automática daria texto
+mal escrito onde se fala de fiabilidade. O argumento estava errado por
+omissão: **o projeto já tem a máquina para isto** — o gerador da ADR 98
+preenche as línguas não escritas à mão a partir do inglês, com validação de
+placeholders e de quebras de linha.
+
+**Decisão.** As oito frases (sete estados mais o rótulo de lacuna) passam
+para o `_REPORT_MESSAGES`, com as seis línguas escritas à mão e as outras 41
+geradas. O `ChatResponse` devolve `status_note` e `gap_label` **já
+traduzidos**, e o Pipe (v1.0.0) limita-se a imprimi-los.
+
+**O Pipe ficou sem uma única tradução e mais curto** — 235 linhas, menos do
+que na v0.4.0, apesar de fazer mais. Um ficheiro colado à mão numa base de
+dados não é sítio para uma tabela de strings.
+
+**Três coisas que isto arruma:**
+
+1. **A redação é nossa**, como nas notas do relatório — nem do modelo nem do
+   cliente. É o texto que o júri vai ler sobre fiabilidade.
+2. **O servidor decide o que a frase diz.** A regra "sem linhagem não se
+   afirma que os números foram confirmados" (ADR 135) passou para o
+   `_status_note`, onde o servidor sabe se houve linhagem, em vez de o
+   cliente a inferir.
+3. **Um estado desconhecido não derruba a API.** O `catalog.get` levanta
+   `KeyError` para chaves que não existem — o que daria 500. Agora é
+   apanhado, registado, e o cliente mostra o estado em bruto.
+
+**Três defeitos corrigidos no gerador, todos apanhados ao usá-lo:**
+
+- **Morria a meio.** Sem pausa entre línguas, levava 429 à terceira (50k
+  TPM, ADR 130) e a exceção perdia TUDO, porque o ficheiro só era escrito no
+  fim. Agora: pausa de 20s, 6 tentativas, e uma língua que falha é
+  registada e saltada.
+- **Sobrescrevia.** Correr outra vez só para as que faltaram apagava as
+  boas. Agora funde.
+- **O docstring mentia.** Dizia "rewrites `_REPORT_MESSAGES` in place" e
+  nunca o fez — `CATALOG_PATH` está definido e por usar desde a ADR 98. A
+  fusão é um passo à parte, e o docstring passa a dizê-lo.
+
+**Verificado:** 41/41 línguas com 26/26 chaves; nenhuma chave incompleta nas
+47; o teste do invariante `test_every_detected_locale_has_every_note` passa.
+Amostra em japonês, árabe, chinês e suaíli — "World Bank" preservado, como a
+instrução do gerador pede.
+
+**Ficheiros:** `src/i18n/catalog.py`, `src/api/chat.py`,
+`deploy/openwebui/pipe_esg_gpt.py`, `scripts/translate_report_notes.py`,
+`scripts/report_notes_translations.json`, `tests/unit/test_openwebui_pipe.py`.
+
+**Secções da proposta afetadas:** nenhuma.

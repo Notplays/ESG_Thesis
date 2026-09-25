@@ -59,6 +59,7 @@ from pydantic import BaseModel, Field
 from src.agents.graph import RECURSION_LIMIT, build_graph
 from src.api.auth import get_current_user
 from src.api.rate_limit import DEFAULT_RATE_LIMIT, limiter
+from src.i18n import catalog
 from src.models.contracts import Turn
 from src.models.db import User
 from src.models.state import ESGQueryState
@@ -93,10 +94,14 @@ class ChatResponse(BaseModel):
     fallback_level: str | None = None
     lineage: list[dict] = Field(default_factory=list)
     # A língua em que a resposta foi escrita, detetada da pergunta (ADR 139).
-    # Vai para o cliente porque o rodapé que ele acrescenta — "os números
-    # foram confirmados contra a fonte" — estava fixo em português e aparecia
-    # por baixo de respostas inglesas (ADR 152).
     locale: str | None = None
+    # O rodapé, já traduzido. Escrito aqui e não pelo cliente: é o texto que
+    # fala de fiabilidade, e o catálogo do servidor tem 47 línguas revistas
+    # contra as quatro que caberiam num ficheiro de deploy (ADR 153). Mesmo
+    # princípio das notas do relatório — a redação é nossa, nunca do modelo.
+    status_note: str | None = None
+    # Como escrever um {vN} que não foi preenchido, na língua da resposta.
+    gap_label: str | None = None
 
 
 # Carried across turns by the checkpoint — never sent by a request.
@@ -210,6 +215,26 @@ def _sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
+def _status_note(result: dict) -> str | None:
+    """A frase do rodapé para este estado, na língua da resposta.
+
+    `verified` sem um único valor citado não pode dizer que os números foram
+    confirmados — é verdade vazia e mentira prática (ADR 135). O servidor
+    decide-o aqui, onde sabe se houve linhagem, em vez de o cliente o
+    inferir."""
+    status = result.get("status")
+    if status == "verified" and not (result.get("answer_lineage") or []):
+        status = "answered_without_values"
+    try:
+        return catalog.get(f"status_{status}", result.get("locale"))
+    except KeyError:
+        # Um estado novo sem frase no catálogo não pode derrubar a resposta:
+        # o cliente mostra-o em bruto, que é melhor do que escondê-lo — e
+        # melhor ainda do que um 500 (ADR 153).
+        logger.warning("chat_status_without_note", extra={"status": status})
+        return None
+
+
 def _response_payload(result: dict, *, thread_id: str, trace_id: str) -> ChatResponse:
     interrupts = result.get("__interrupt__")
     if interrupts:
@@ -223,6 +248,7 @@ def _response_payload(result: dict, *, thread_id: str, trace_id: str) -> ChatRes
             status="awaiting_clarification",
             clarification=interrupts[0].value,
             locale=result.get("locale"),
+            status_note=catalog.get("status_pending", result.get("locale")),
         )
     return ChatResponse(
         thread_id=thread_id,
@@ -232,6 +258,8 @@ def _response_payload(result: dict, *, thread_id: str, trace_id: str) -> ChatRes
         fallback_level=result.get("fallback_level"),
         lineage=[entry.model_dump() for entry in (result.get("answer_lineage") or [])],
         locale=result.get("locale"),
+        status_note=_status_note(result),
+        gap_label=catalog.get("gap_value_not_available", result.get("locale")),
     )
 
 
