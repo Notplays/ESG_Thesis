@@ -59,6 +59,56 @@ def _empty_report(*, enabled: bool, checked_count: int = 0) -> VerificationRepor
     )
 
 
+# Campos que o modelo pode citar e que NÃO são números. O valor sai do
+# resultado da ferramenta, tal como um número sai — a regra é a mesma, só
+# muda o que se lê do ponto de dados (ADR 149).
+_TEXT_FIELDS = {"indicator_code": "indicator_code", "indicator_name": "indicator_name"}
+
+
+def _text_attribute(results: dict, cited: dict, atributo: str) -> tuple[str | None, str | None]:
+    """(id do resultado, atributo) para a citação, ou (None, None).
+
+    Procura primeiro pelo `source_tool_call_id`. Se esse id não existir — o
+    modelo inventa ids descritivos com frequência conhecida (ADR 116) —
+    procura um resultado do MESMO indicador, que é a morada semântica. É o
+    mesmo princípio do `resolve_across`: a morada é a chave, o id é uma
+    pista."""
+
+    def _ler(resultado) -> str | None:
+        if not isinstance(resultado, dict):
+            return None
+        valor = resultado.get(atributo)
+        return valor if isinstance(valor, str) and valor else None
+
+    source_id = cited.get("source_tool_call_id")
+    texto = _ler(results.get(source_id)) if source_id else None
+    if texto is not None:
+        return source_id, texto
+
+    codigo = cited.get("indicator_code")
+    if codigo:
+        for tool_call_id, resultado in results.items():
+            if isinstance(resultado, dict) and resultado.get("indicator_code") == codigo:
+                texto = _ler(resultado)
+                if texto is not None:
+                    return tool_call_id, texto
+        return None, None
+
+    # Sem indicador na morada: só se aceita quando o turno inteiro não deixa
+    # dúvida — um valor distinto para este atributo entre todos os
+    # resultados. Com dois indicadores em jogo é ambíguo, e ambíguo é
+    # lacuna, nunca um palpite (ADR 149).
+    candidatos = {}
+    for tool_call_id, resultado in results.items():
+        texto = _ler(resultado)
+        if texto is not None:
+            candidatos.setdefault(texto, tool_call_id)
+    if len(candidatos) == 1:
+        texto, tool_call_id = next(iter(candidatos.items()))
+        return tool_call_id, texto
+    return None, None
+
+
 def _year_as_number(year) -> float | None:
     """O ano da morada como número, ou None se não houver ano utilizável."""
     if year is None:
@@ -89,6 +139,32 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     corrected_cited_values: list[dict] = []
 
     for cited in cited_values:
+        # Atributos de TEXTO primeiro (ADR 149): o código ou o nome do
+        # indicador não são números, e exigir que a morada resolva um NÚMERO
+        # antes de os ler deixava-os por preencher — medido, com o modelo já
+        # a declarar field="indicator_code" corretamente.
+        #
+        # A regra continua a ser a mesma: o valor vem do resultado da
+        # ferramenta, nunca do que o modelo escreveu. O que muda é o que se
+        # lê do ponto de dados.
+        atributo = _TEXT_FIELDS.get(cited.get("field") or "")
+        if atributo is not None:
+            origem, texto = _text_attribute(state["tool_call_results"], cited, atributo)
+            if texto is not None:
+                reference_resolved_count += 1
+                verified_count += 1
+                corrected_cited_values.append(
+                    {**cited, "value": texto, "verified": True, "source_tool_call_id": origem}
+                )
+                continue
+            reference_unresolved_count += 1
+            logger.warning(
+                "verifier_text_attribute_unresolved",
+                extra={"trace_id": state["trace_id"], "field": cited.get("field")},
+            )
+            corrected_cited_values.append({**cited, "verified": False, "unresolved": True})
+            continue
+
         # Uma regra só (ADR 107): a morada resolve, ou é lacuna. Não há
         # recurso ao valor que o modelo declarou — procurá-lo nos
         # resultados abençoava uma fabricação que por acaso coincidisse com

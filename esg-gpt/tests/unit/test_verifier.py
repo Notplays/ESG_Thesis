@@ -364,3 +364,125 @@ async def test_field_year_without_a_year_in_the_address_falls_back(_resultado_co
     out = await verifier.run(state)
 
     assert out["cited_values"][0]["value"] == 57136
+
+
+@pytest.mark.asyncio
+async def test_the_indicator_code_can_be_cited_as_text(_resultado_com_valor):
+    """Observado em uso real (ADR 149): o modelo escreveu "(código {v3})" e
+    o código não é número — o marcador ficava por preencher e a resposta
+    descia a delivered_low_confidence por um dado que a ferramenta tinha."""
+    state = _estado_verificacao(
+        [
+            {
+                "placeholder": "v1",
+                "value": 0,
+                "field": "indicator_code",
+                "source_tool_call_id": "call_1",
+                "country_code": "PRT",
+                "indicator_code": "AG.LND.FRLS.HA",
+                "year": "2025",
+            }
+        ]
+    )
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["value"] == "AG.LND.FRLS.HA"
+    assert out["cited_values"][0]["verified"] is True
+
+
+@pytest.mark.asyncio
+async def test_the_indicator_name_comes_from_the_tool_result(_resultado_com_valor):
+    """Vem do RESULTADO, não do que o modelo escreveu — é a mesma regra dos
+    números."""
+    state = _estado_verificacao(
+        [
+            {
+                "placeholder": "v1",
+                "value": 0,
+                "field": "indicator_name",
+                "source_tool_call_id": "call_1",
+                "country_code": "PRT",
+                "indicator_code": "AG.LND.FRLS.HA",
+                "year": "2025",
+            }
+        ]
+    )
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["value"] == "Tree Cover Loss (hectares)"
+
+
+@pytest.mark.asyncio
+async def test_a_text_attribute_resolves_even_with_an_invented_tool_call_id(_resultado_com_valor):
+    """O modelo inventa ids descritivos com frequência conhecida (ADR 116).
+    Para um atributo de texto, a morada semântica — o indicador — chega."""
+    state = _estado_verificacao(
+        [
+            {
+                "placeholder": "v1",
+                "value": 0,
+                "field": "indicator_code",
+                "source_tool_call_id": "call_fetch_indicator_data_1",
+                "indicator_code": "AG.LND.FRLS.HA",
+            }
+        ]
+    )
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["value"] == "AG.LND.FRLS.HA"
+    assert out["cited_values"][0]["source_tool_call_id"] == "call_1"
+
+
+@pytest.mark.asyncio
+async def test_a_text_attribute_with_no_matching_result_is_a_gap(_resultado_com_valor):
+    """Sem resultado que o suporte, é lacuna — nunca o que o modelo escreveu."""
+    state = _estado_verificacao(
+        [
+            {
+                "placeholder": "v1",
+                "value": 0,
+                "field": "indicator_name",
+                "source_tool_call_id": "inventado",
+                "indicator_code": "NAO.EXISTE",
+            }
+        ]
+    )
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["unresolved"] is True
+    assert out["verification"].reference_unresolved_count == 1
+
+
+@pytest.mark.asyncio
+async def test_a_text_attribute_without_an_indicator_resolves_when_unambiguous(
+    _resultado_com_valor,
+):
+    """O modelo nem sempre põe o indicador na morada. Com um só indicador no
+    turno não há dúvida; com dois haveria, e aí é lacuna (ADR 149)."""
+    state = _estado_verificacao(
+        [{"placeholder": "v1", "value": 0, "field": "indicator_name", "source_tool_call_id": "x"}]
+    )
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["value"] == "Tree Cover Loss (hectares)"
+
+
+@pytest.mark.asyncio
+async def test_two_indicators_make_a_bare_text_citation_a_gap():
+    """Ambíguo é lacuna, nunca um palpite — a mesma regra dos números."""
+    state = _estado_verificacao(
+        [{"placeholder": "v1", "value": 0, "field": "indicator_name", "source_tool_call_id": "x"}]
+    )
+    state["tool_call_results"] = {
+        "call_1": {"indicator_code": "A", "indicator_name": "Indicador A", "bundles": []},
+        "call_2": {"indicator_code": "B", "indicator_name": "Indicador B", "bundles": []},
+    }
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["unresolved"] is True

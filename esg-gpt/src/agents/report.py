@@ -316,7 +316,10 @@ def _build_lineage(state: ESGQueryState) -> list[LineageEntry]:
             verified=cited.get("verified", False),
         )
         for cited in (state["cited_values"] or [])
-        if not cited.get("unresolved")
+        # Um atributo de texto não é um número com proveniência numérica: a
+        # linhagem é por NÚMERO (§5), e incluir o código do indicador aí
+        # misturaria duas coisas diferentes (ADR 149).
+        if not cited.get("unresolved") and not isinstance(cited.get("value"), str)
     ]
 
 
@@ -373,7 +376,12 @@ def _fill_placeholders(answer_text: str, cited_values: list[dict]) -> tuple[str,
             # keep out; the placeholder stays visible instead and is
             # reported below like any other unresolved one.
             continue
-        filled = filled.replace(f"{{{name}}}", _render_number(cited["value"]))
+        valor = cited["value"]
+        # Um atributo de texto (código ou nome do indicador, ADR 149) entra
+        # tal e qual: arredondá-lo não faria sentido, e formatá-lo seria
+        # reescrevê-lo.
+        escrito = valor if isinstance(valor, str) else _render_number(valor)
+        filled = filled.replace(f"{{{name}}}", escrito)
     unresolved = sorted(set(re.findall(r"\{(v\d+)\}", filled)))
     return filled, unresolved
 

@@ -10130,3 +10130,55 @@ robusto e não gasta uma chamada de rede para o descobrir.
 
 **Secções da proposta afetadas:** §7.2 — a medição deixa de contar pedidos
 que nenhum utilizador fez.
+
+---
+
+## ADR 149 — Citar o código e o nome do indicador (implementado)
+
+**Contexto.** Observado em uso real: a resposta dava os dois números certos e
+terminava em
+
+> Usei o indicador "Forest area (% of land area)" (código **{v3}**).
+
+O modelo quis citar o **código do indicador** e usou um placeholder. O código
+não é número, não resolvia, e a resposta descia a
+`delivered_low_confidence` por um dado que a ferramenta tinha à mão.
+
+Estava previsto: a ADR 145 terminava a dizer que o `field` "abre caminho a
+`unit` e `indicator_name`". Chegou mais cedo do que se esperava.
+
+**Decisão.** `field` aceita `indicator_code` e `indicator_name`, lidos do
+resultado da ferramenta. A regra é a mesma dos números — **o valor vem da
+fonte, nunca do que o modelo escreveu**; muda apenas o que se lê do ponto de
+dados. `unit` fica de fora: não existe no resultado do fetch, e o nome do
+indicador já a carrega ("(% of land area)").
+
+**Três erros meus, por ordem de descoberta:**
+
+1. **Ordem.** Pus os atributos de texto DEPOIS da resolução numérica. Um
+   código não resolve como número, logo saía pela lacuna antes de chegar
+   lá — mesmo com o modelo a declarar `field: "indicator_code"`
+   corretamente. Estava a exigir que um número resolvesse para poder ler um
+   texto.
+2. **Id inventado.** O `source_tool_call_id` é inventado com frequência
+   conhecida (ADR 116). Para um atributo de texto, a morada semântica — o
+   indicador — chega, e é o mesmo princípio do `resolve_across`: a morada é
+   a chave, o id é uma pista.
+3. **Morada sem indicador.** O modelo nem sempre o põe. Aceita-se quando o
+   turno inteiro é inequívoco — um único valor distinto para o atributo
+   entre todos os resultados. Com dois indicadores em jogo é ambíguo, e
+   ambíguo é lacuna, nunca um palpite.
+
+**Também:** atributos de texto NÃO entram na linhagem. A §5 promete linhagem
+por **número**; incluir o código do indicador misturaria duas coisas
+diferentes. E o `_fill_placeholders` insere-os tal e qual — arredondar um
+código não faria sentido, formatá-lo seria reescrevê-lo.
+
+**Medido ao vivo, 4 corridas da pergunta original:** 3 verificadas contra 1
+antes. As duas formas funcionam — "Usei o indicador AG.LND.FRST.ZS" e "O
+indicador usado foi Forest area (% of land area)".
+
+**Ficheiros:** `src/agents/verifier.py`, `src/agents/report.py`,
+`src/agents/tools_registry.py`, `tests/unit/test_verifier.py`.
+
+**Secções da proposta afetadas:** nenhuma.
