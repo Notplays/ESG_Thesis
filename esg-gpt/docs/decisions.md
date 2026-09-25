@@ -10236,3 +10236,47 @@ preenchimento — none, n/a, nenhum, nada, "-" — não são afirmações.
 **Secções da proposta afetadas:** §7.2 — a taxa de
 `delivered_unverified_content` deixa de contar leituras dos dados e listas
 vazias.
+
+---
+
+## ADR 151 — As declarações seguem a língua da resposta (implementado)
+
+**Contexto.** Duas observações de uso real, ambas nos campos que o modelo
+declara e que o sistema imprime por baixo da resposta.
+
+**1. Língua errada.** Uma resposta em português terminava com
+
+> O seguinte veio do conhecimento próprio do modelo:
+> - Both show reduction since the 1990s, with recent values close to each other.
+
+O modelo declara na língua em que pensou, não na do utilizador. Lê-se como
+erro de sistema.
+
+Corrigido nos dois campos (`unsupported_parts` e `unservable_requests`) com a
+razão dita ao modelo, não só a regra — a descrição explica que a mistura de
+línguas parece um defeito a quem perguntou.
+
+**Medido, 4 corridas de uma pergunta causal em português: 4/4 em
+português.** Antes: inglês.
+
+**2. "Nunca listes o que acabaste de responder."** Acrescentado ao
+`unservable_requests`, na formulação direta do problema: se o `answer_text`
+serve essa parte do pedido, ela foi servida, e listá-la diz ao leitor que a
+pergunta ficou sem resposta logo por cima da resposta a ela.
+
+**Retratação de um diagnóstico meu.** Eu tinha dito que a nota "nenhuma
+ferramenta aqui a conseguiu servir" vinha do `unservable_requests` declarado
+pelo modelo, e que isso era a fragilidade a corrigir. **É falso**: vem do
+`_uncovered`, que é determinístico e server-side.
+
+Ao tentar reproduzir o caso observado — "diz-me qual indicador usaste"
+listado como não servido — a decomposição fez o correto nas duas corridas:
+`indicador=None` para a pergunta meta, `uncovered` vazio, estado `verified`.
+A causa provável é o Contextualizador atribuir por vezes um indicador a uma
+pergunta meta, o que a torna coberta por um indicador que ninguém foi
+buscar. É estocástico e não foi reproduzido, pelo que fica registado em vez
+de corrigido às cegas.
+
+**Ficheiros:** `src/agents/tools_registry.py`.
+
+**Secções da proposta afetadas:** nenhuma.

@@ -1592,7 +1592,11 @@ TOOL_SCHEMAS: list[dict] = [
                             "bullets, ordering, or the prose that presents tool results. An "
                             "answer whose every factual statement traces back to a tool "
                             "result leaves this empty, however much prose it took to "
-                            "present it."
+                            "present it.\n"
+                            "Write each entry in the SAME LANGUAGE as answer_text: the "
+                            "system prints them under the answer, and a Portuguese answer "
+                            "followed by an English bullet reads as a system error to the "
+                            "person who asked."
                         ),
                     },
                     "out_of_scope": {
@@ -1640,7 +1644,13 @@ TOOL_SCHEMAS: list[dict] = [
                             "from out_of_scope, which is about requests outside the domain "
                             "entirely. Quote each. A human reviews these to decide whether the "
                             "system should gain a tool for them, so err towards listing: a "
-                            "wrongly listed request costs a glance, a missing one is never seen."
+                            "wrongly listed request costs a glance, a missing one is never "
+                            "seen.\n"
+                            "NEVER list something you just answered. If your answer_text "
+                            "serves that part of the request, it was served — by you, using "
+                            "what the tools gave you — and listing it tells the reader their "
+                            "question went unanswered right above the answer to it.\n"
+                            "Write each entry in the SAME LANGUAGE as answer_text."
                         ),
                     },
                 },
