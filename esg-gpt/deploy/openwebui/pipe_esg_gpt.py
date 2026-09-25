@@ -1,7 +1,7 @@
 """
 title: ESG-GPT
 author: David Miguel Gomes Duarte
-version: 0.7.0
+version: 0.8.0
 requirements: httpx
 """
 
@@ -48,6 +48,25 @@ from pydantic import BaseModel, Field
 # O /v1/chat aceita 4000 caracteres por mensagem e valida a janela na
 # fronteira; cortar aqui evita um 422 por algo que o utilizador não
 # controla (o tamanho do seu próprio histórico).
+# O OpenWebUI usa o modelo escolhido para tarefas SUAS — gerar o título do
+# chat, etiquetas e sugestões de seguimento — e marca-as em
+# metadata.task (verificado na 0.6.30: routers/tasks.py). Medido: por cada
+# mensagem do utilizador chegavam QUATRO pedidos ao grafo, três deles
+# internos, cada um a atravessar o ciclo completo em ~20s (ADR 148).
+#
+# Tratadas aqui, sem tocar no backend. Não é só poupança: os prompts
+# internos ("### Task: Generate a concise, 3-5 word title...") entravam no
+# question_trace e no audit_log como se fossem perguntas de utilizador, e a
+# distribuição de estados da §7.2 ficava com três quartos de ruído.
+_TAREFAS_LOCAIS = {
+    "title_generation": '{"title": "Indicadores ESG"}',
+    "tags_generation": '{"tags": ["ESG", "World Bank"]}',
+    # Vazio de propósito: sugerir seguimentos exigiria saber o que o sistema
+    # pode responder a seguir, e isso é decisão do grafo — que já devolve
+    # `suggested_follow_ups` na sua própria resposta.
+    "follow_up_generation": '{"follow_ups": []}',
+}
+
 MAX_MESSAGE_CHARS = 4000
 MAX_HISTORY_TURNS = 6
 MAX_HISTORY_CHARS = 6000
@@ -198,6 +217,12 @@ class Pipe:
                 "Functions → ESG-GPT → e cola a key que te foi dada (ADR 3, "
                 "não há login federado — cada papel tem a sua key própria)."
             )
+
+        tarefa = (body.get("metadata") or {}).get("task")
+        if tarefa:
+            # Uma tarefa interna do OpenWebUI, não uma pergunta. Responder
+            # localmente evita três turnos do grafo por mensagem.
+            return _TAREFAS_LOCAIS.get(str(tarefa), "")
 
         mensagens = body.get("messages") or []
         if not mensagens:

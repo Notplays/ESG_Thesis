@@ -9,6 +9,10 @@ de histórico e a distinção message/resume decidem se há multi-turno.
 
 import importlib.util
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+import pytest
 
 _CAMINHO = Path(__file__).resolve().parents[2] / "deploy" / "openwebui" / "pipe_esg_gpt.py"
 _spec = importlib.util.spec_from_file_location("pipe_esg_gpt", _CAMINHO)
@@ -200,3 +204,55 @@ def test_the_server_status_for_a_numberless_answer_is_understood():
 
     assert "Sem números" in saida
     assert "`answered_without_values`" not in saida
+
+
+@pytest.mark.asyncio
+async def test_an_openwebui_task_never_reaches_the_graph():
+    """Medido (ADR 148): por cada mensagem do utilizador chegavam QUATRO
+    pedidos ao grafo — a pergunta e três tarefas internas do OpenWebUI
+    (título, etiquetas, seguimentos), cada uma a atravessar o ciclo completo
+    em ~20s e a entrar no question_trace como se fosse do utilizador."""
+    pipe = pipe_mod.Pipe()
+    chamou = False
+
+    class _Valves:
+        api_key = "k"
+
+    async def _nunca(*a, **k):  # pragma: no cover - falha se for chamado
+        nonlocal chamou
+        chamou = True
+
+    with patch.object(pipe_mod.httpx, "AsyncClient", _nunca):
+        saida = await pipe.pipe(
+            {
+                "metadata": {"task": "title_generation"},
+                "messages": [{"role": "user", "content": "### Task: Generate a title"}],
+            },
+            {"valves": _Valves()},
+        )
+
+    assert not chamou
+    assert "title" in saida
+
+
+@pytest.mark.asyncio
+async def test_a_real_question_is_not_mistaken_for_a_task():
+    """Sem `metadata.task` é uma pergunta, e tem de seguir para o grafo."""
+    pipe = pipe_mod.Pipe()
+
+    class _Valves:
+        api_key = "k"
+
+    with patch.object(pipe_mod.httpx, "AsyncClient") as cliente:
+        cliente.return_value.__aenter__.return_value.post = AsyncMock(
+            return_value=SimpleNamespace(
+                status_code=200,
+                json=lambda: {"status": "verified", "answer": "x", "lineage": [{"value": 1}]},
+            )
+        )
+        await pipe.pipe(
+            {"messages": [{"role": "user", "content": "Qual a taxa de desemprego?"}]},
+            {"valves": _Valves()},
+        )
+
+    assert cliente.return_value.__aenter__.return_value.post.await_count == 1

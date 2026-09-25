@@ -10082,3 +10082,51 @@ desenho blue/green.
 `tests/unit/test_ingestion_pipeline.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+---
+
+## ADR 148 — As tarefas internas do OpenWebUI não atravessam o grafo (implementado)
+
+**Contexto.** Ao testar na interface, uma pergunta demorava ~3 minutos a
+assentar, apesar de a API responder em 7,5 segundos. Os logs explicaram:
+
+| hora | mensagem que chegou ao grafo |
+|---|---|
+| 10:15:31 | "Explain options trading..." — **a pergunta** |
+| 10:15:46 | "### Task: Suggest 3-5 relevant follow-up questions..." |
+| 10:16:07 | "### Task: Generate a concise, 3-5 word title with an emoji..." |
+| 10:16:25 | "### Task: Generate 1-3 broad tags categorizing..." |
+
+O OpenWebUI usa o modelo escolhido para tarefas **suas** — título do chat,
+etiquetas, sugestões de seguimento. Cada uma atravessava o ciclo completo
+(Contextualizador, tool-calling, verificação, relatório) para voltar como
+"fora de âmbito".
+
+**Três problemas, por ordem de gravidade.**
+
+1. **Contaminação da medição.** Os prompts internos entravam no
+   `question_trace` e no `audit_log` como perguntas de utilizador. A
+   distribuição de estados que a §7.2 reporta ficaria com **três quartos de
+   ruído**, e a taxa de `answered_without_values` seria dominada por
+   pedidos que nenhum utilizador fez.
+2. **Custo.** Quatro turnos do grafo por mensagem, três inúteis — em
+   chamadas ao modelo, em quota de 50k TPM e em latência.
+3. **A espera.** A resposta estava pronta aos 10 segundos; a interface
+   continuava ocupada mais um minuto.
+
+**Decisão.** O Pipe (v0.8.0) lê `body["metadata"]["task"]` — o marcador que
+o OpenWebUI 0.6.30 põe em `routers/tasks.py` — e responde localmente, sem
+tocar no backend. Título e etiquetas fixos; seguimentos vazios, porque
+sugerir o que o sistema pode fazer a seguir é decisão do grafo, que já
+devolve `suggested_follow_ups` na sua própria resposta.
+
+**Porque não filtrar no servidor.** Seria detetar prompts pelo texto ("###
+Task:"), o que é frágil e muda com a versão do OpenWebUI. O marcador é
+explícito e vem do próprio cliente; filtrá-lo onde ele é gerado é mais
+robusto e não gasta uma chamada de rede para o descobrir.
+
+**Ficheiros:** `deploy/openwebui/pipe_esg_gpt.py`,
+`tests/unit/test_openwebui_pipe.py`.
+
+**Secções da proposta afetadas:** §7.2 — a medição deixa de contar pedidos
+que nenhum utilizador fez.
