@@ -10182,3 +10182,57 @@ indicador usado foi Forest area (% of land area)".
 `src/agents/tools_registry.py`, `tests/unit/test_verifier.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+---
+
+## ADR 150 — Ler os dados não é falar de memória (implementado)
+
+**Contexto.** Duas observações de uso real, no mesmo campo.
+
+**1. Marcava de mais.** A resposta comparava a exposição a PM2.5 em França e
+na Alemanha, dava os dois valores verificados, e declarava como "conhecimento
+próprio do modelo" a frase *"Both show reduction since the 1990s, with recent
+values close to each other"*.
+
+Essa frase **lê a série que o sistema foi buscar** — 1990 a 2023, para os
+dois países. É verificável contra o resultado da ferramenta. Declará-la
+unsourced diz ao utilizador que a resposta não tem fonte quando a fonte está
+ali, e baixa o estado a `delivered_unverified_content` sem motivo.
+
+A linha certa é **o que os dados mostram** contra **porque o mostram**: "as
+emissões caíram 30% entre 2010 e 2020" lê a série; "caíram por causa da taxa
+de carbono" precisa de conhecimento que nenhuma ferramenta deu. A descrição
+do campo passa a dizê-lo, com exemplos das duas formas.
+
+**Medido, 2 perguntas de leitura e 2 causais, 3 repetições:**
+
+| | com partes declaradas |
+|---|---|
+| leitura | **0/6** |
+| causal | **3/6** |
+
+Zero falsos positivos nas de leitura, e o mecanismo mantém-se: as causais
+declaram "possíveis explicações geralmente citadas na literatura...", que é
+precisamente o que o campo existe para apanhar.
+
+**2. A palavra "None" como conteúdo.** Noutra resposta, o campo vinha com
+`["None"]` — uma lista vazia dita por extenso — e o servidor renderizou-a:
+
+> O seguinte veio do conhecimento próprio do modelo, não de uma fonte
+> consultada:
+> - None
+
+Dois parágrafos de aviso para dizer que não havia nada a avisar, mais o
+estado a descer a `delivered_unverified_content`.
+
+Filtrado no servidor, não no prompt, pela mesma razão que a filtragem das
+recusas (ADR anterior neste campo): **uma métrica não pode depender de o
+modelo classificar corretamente o seu próprio output**. Palavras de
+preenchimento — none, n/a, nenhum, nada, "-" — não são afirmações.
+
+**Ficheiros:** `src/agents/tools_registry.py`, `src/agents/report.py`,
+`tests/unit/test_report.py`.
+
+**Secções da proposta afetadas:** §7.2 — a taxa de
+`delivered_unverified_content` deixa de contar leituras dos dados e listas
+vazias.

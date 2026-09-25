@@ -1459,3 +1459,29 @@ async def test_a_coverage_comparison_counts_as_a_served_request():
         result = await report.run(state)
 
     assert result["status"] != "delivered_incomplete"
+
+
+@pytest.mark.asyncio
+async def test_the_word_none_is_an_empty_list_said_out_loud():
+    """Observado em uso real (ADR 150): a resposta trazia "O seguinte veio do
+    conhecimento próprio do modelo: - None", e o estado descia a
+    delivered_unverified_content — dois parágrafos de aviso para dizer que
+    não havia nada a avisar."""
+    session = MagicMock()
+    state = _com_valor_verificado(unsupported_parts=["None"])
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "verified"
+    assert "None" not in result["final_answer"]
+
+
+def test_placeholder_words_are_not_claims():
+    for palavra in ("None", "none", "N/A", "nenhum", "Nada.", "-", ""):
+        assert not report._is_a_claim(palavra), palavra
+
+
+def test_a_real_claim_survives_the_filter():
+    """O filtro não pode engolir o que o campo existe para apanhar."""
+    assert report._is_a_claim("As emissões caíram por causa da taxa de carbono.")

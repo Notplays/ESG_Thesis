@@ -1575,13 +1575,24 @@ TOOL_SCHEMAS: list[dict] = [
                         "items": {"type": "string"},
                         "description": (
                             "CLAIMS you wrote from your own knowledge instead of a tool "
-                            "result — definitions, causes, comparisons or judgments the "
-                            "data does not itself state, advice. Quote or summarize each. "
-                            "This is about claims, never about wording: never list the "
-                            "language, labels, units, headings, bullets, ordering, or the "
-                            "prose that presents tool results. An answer whose every "
-                            "factual statement traces back to a tool result leaves this "
-                            "empty, however much prose it took to present it."
+                            "result — causes, mechanisms, policy judgments, advice, "
+                            "definitions the catalog did not give you. Quote or summarize "
+                            "each.\n"
+                            "READING the numbers you fetched is NOT one of these. That a "
+                            "series fell since 1990, that two countries are close, that one "
+                            "is higher than the other, that a value is the most recent "
+                            "available — these are in the tool result, and the reader can "
+                            "check them against it. Listing them here tells the user their "
+                            "answer is unsourced when its source is right there.\n"
+                            "The line is WHAT the data shows versus WHY it shows it: "
+                            '"emissions fell 30% between 2010 and 2020" reads the series; '
+                            '"they fell because of the carbon tax" needs knowledge no tool '
+                            "here gave you, and belongs in this field.\n"
+                            "Never list wording: not the language, labels, units, headings, "
+                            "bullets, ordering, or the prose that presents tool results. An "
+                            "answer whose every factual statement traces back to a tool "
+                            "result leaves this empty, however much prose it took to "
+                            "present it."
                         ),
                     },
                     "out_of_scope": {

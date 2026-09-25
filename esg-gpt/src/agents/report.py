@@ -603,6 +603,31 @@ def _unsupported_note(state: ESGQueryState) -> str | None:
     )
 
 
+# Um campo de lista preenchido com a PALAVRA "none" é uma lista vazia dita
+# por extenso. Observado em uso real (ADR 150): a resposta trazia "O seguinte
+# veio do conhecimento próprio do modelo: - None", e o estado descia a
+# delivered_unverified_content por causa disso — dois parágrafos de aviso
+# para dizer que não havia nada a avisar.
+_NAO_E_AFIRMACAO = {
+    "none",
+    "n/a",
+    "na",
+    "null",
+    "nenhum",
+    "nenhuma",
+    "nada",
+    "-",
+    "—",
+    "",
+}
+
+
+def _is_a_claim(part) -> bool:
+    if not isinstance(part, str):
+        return False
+    return _normalized_text(part).strip(" .") not in _NAO_E_AFIRMACAO
+
+
 def _unsupported_claims(state: ESGQueryState) -> list[str]:
     """What the model declared as its own, minus its scope refusals.
 
@@ -615,7 +640,7 @@ def _unsupported_claims(state: ESGQueryState) -> list[str]:
     the prompt: the out-of-scope texts are already known server-side, so
     the overlap is decidable, and a metric must not depend on the model
     classifying its own output correctly."""
-    declared = state.get("unsupported_parts") or []
+    declared = [part for part in (state.get("unsupported_parts") or []) if _is_a_claim(part)]
     refusals = [_normalized_text(part) for part in (state.get("out_of_scope") or [])]
     rewritten = state.get("rewritten")
     refusals += [
