@@ -10280,3 +10280,39 @@ de corrigido às cegas.
 **Ficheiros:** `src/agents/tools_registry.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+---
+
+## ADR 152 — O rodapé segue a língua da pergunta (implementado)
+
+**Contexto.** A ADR 151 corrigiu a língua dos campos declarados pelo modelo,
+e verificou-se que já seguiam a pergunta: inglês para inglês, francês para
+francês. Mas o **rodapé que o Pipe acrescenta estava fixo em português** —
+"✅ Números confirmados — todos os valores acima vieram dos dados do Banco
+Mundial" aparecia por baixo de respostas inglesas e francesas. O mesmo para
+o marcador de lacuna, "[valor não disponível]".
+
+É o texto que fala de fiabilidade, lido pelo júri, na língua errada.
+
+**Decisão.** O `ChatResponse` passa a devolver `locale` — a língua detetada
+da pergunta (ADR 139) — e o Pipe (v0.9.0) escolhe a tabela de etiquetas por
+ela, com inglês como recurso.
+
+**Quatro línguas, não 47.** O catálogo do servidor tem 47 para as suas
+próprias notas, mas são revistas. Encher o rodapé de tradução automática
+daria texto mal escrito precisamente onde se fala de fiabilidade — pior do
+que inglês claro. As quatro cobrem o júri e a orientação; fora delas, inglês.
+
+**Verificado:** pt, en e fr saem nas suas línguas; ja e ausente caem em
+inglês.
+
+**Fica por decidir**, se alguma vez importar: as 47 do servidor e as 4 do
+Pipe são conjuntos diferentes, portanto um utilizador japonês recebe a
+resposta e as notas do servidor em japonês e o rodapé em inglês. É a mesma
+mistura que o `catalog.py` já aceita e documenta, pela mesma razão — a
+alternativa é pior.
+
+**Ficheiros:** `src/api/chat.py`, `deploy/openwebui/pipe_esg_gpt.py`,
+`tests/unit/test_openwebui_pipe.py`.
+
+**Secções da proposta afetadas:** nenhuma.

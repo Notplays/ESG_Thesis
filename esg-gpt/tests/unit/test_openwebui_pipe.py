@@ -94,7 +94,7 @@ def test_the_lineage_stays_out_of_the_rendered_answer():
 
     assert "snap-1" not in saida
     assert "<details>" not in saida
-    assert "Números confirmados" in saida
+    assert "Numbers confirmed" in saida
 
 
 def test_a_degraded_answer_says_so():
@@ -105,7 +105,7 @@ def test_a_degraded_answer_says_so():
         "trace-1",
     )
 
-    assert "incompleta" in saida
+    assert "Incomplete answer" in saida
     assert "partial_coverage" not in saida
 
 
@@ -133,7 +133,7 @@ def test_the_footer_shows_only_the_status_in_plain_words():
 
     assert "trace-abc" not in saida
     assert "partial" not in saida
-    assert "Números confirmados" in saida
+    assert "Numbers confirmed" in saida
 
 
 def test_an_unknown_status_is_shown_raw_rather_than_hidden():
@@ -148,11 +148,11 @@ def test_every_label_explains_what_happened_to_the_numbers():
     """O rodapé é lido por quem não conhece o sistema. Um nome interno como
     `delivered_low_confidence` não diz nada; o que importa é se os números
     vieram da fonte (ADR 135)."""
-    for etiqueta in pipe_mod._ETIQUETA.values():
+    for etiqueta in pipe_mod._ETIQUETAS["pt"].values():
         assert "**" in etiqueta, "o estado tem de estar destacado"
         assert "—" in etiqueta, "o estado tem de trazer explicação, não só o nome"
-    assert "Banco Mundial" in pipe_mod._ETIQUETA["verified"]
-    assert "inventar" in pipe_mod._ETIQUETA["delivered_low_confidence"]
+    assert "Banco Mundial" in pipe_mod._ETIQUETAS["pt"]["verified"]
+    assert "inventar" in pipe_mod._ETIQUETAS["pt"]["delivered_low_confidence"]
 
 
 def test_an_answer_with_no_numbers_does_not_claim_they_were_confirmed():
@@ -165,8 +165,8 @@ def test_an_answer_with_no_numbers_does_not_claim_they_were_confirmed():
         "t",
     )
 
-    assert "Sem números" in saida
-    assert "vieram dos dados do Banco Mundial" not in saida
+    assert "No numbers" in saida
+    assert "came from World Bank data" not in saida
 
 
 def test_an_answer_with_numbers_still_claims_confirmation():
@@ -179,7 +179,7 @@ def test_an_answer_with_numbers_still_claims_confirmation():
         "t",
     )
 
-    assert "Números confirmados" in saida
+    assert "Numbers confirmed" in saida
 
 
 def test_an_unfilled_placeholder_is_shown_as_a_gap_in_words():
@@ -192,8 +192,8 @@ def test_an_unfilled_placeholder_is_shown_as_a_gap_in_words():
     )
 
     assert "{v2}" not in saida
-    assert "[valor não disponível]" in saida
-    assert "Falta um número" in saida
+    assert "[value not available]" in saida
+    assert "A number is missing" in saida
 
 
 def test_the_server_status_for_a_numberless_answer_is_understood():
@@ -202,7 +202,7 @@ def test_the_server_status_for_a_numberless_answer_is_understood():
         {"status": "answered_without_values", "answer": "Fora de âmbito.", "lineage": []}, "t"
     )
 
-    assert "Sem números" in saida
+    assert "No numbers" in saida
     assert "`answered_without_values`" not in saida
 
 
@@ -256,3 +256,29 @@ async def test_a_real_question_is_not_mistaken_for_a_task():
         )
 
     assert cliente.return_value.__aenter__.return_value.post.await_count == 1
+
+
+def test_the_footer_follows_the_answer_language():
+    """Estava fixo em português e aparecia por baixo de respostas inglesas e
+    francesas. A língua vem do servidor, detetada da pergunta (ADR 152)."""
+    resposta = {"status": "verified", "answer": "x", "lineage": [{"value": 1}]}
+
+    assert "Numbers confirmed" in pipe_mod._render({**resposta, "locale": "en"}, "t")
+    assert "Números confirmados" in pipe_mod._render({**resposta, "locale": "pt"}, "t")
+    assert "Chiffres confirmés" in pipe_mod._render({**resposta, "locale": "fr"}, "t")
+
+
+def test_an_unsupported_language_falls_back_to_english():
+    """Quatro línguas, não as 47 do servidor: encher isto de tradução
+    automática daria um rodapé mal escrito a falar de fiabilidade."""
+    resposta = {"status": "verified", "answer": "x", "lineage": [{"value": 1}], "locale": "ja"}
+
+    assert "Numbers confirmed" in pipe_mod._render(resposta, "t")
+
+
+def test_the_gap_marker_is_localized_too():
+    saida = pipe_mod._render(
+        {"status": "delivered_low_confidence", "answer": "Coverage is {v2}.", "locale": "en"}, "t"
+    )
+
+    assert "[value not available]" in saida

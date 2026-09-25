@@ -92,6 +92,11 @@ class ChatResponse(BaseModel):
     clarification: dict | None = None
     fallback_level: str | None = None
     lineage: list[dict] = Field(default_factory=list)
+    # A língua em que a resposta foi escrita, detetada da pergunta (ADR 139).
+    # Vai para o cliente porque o rodapé que ele acrescenta — "os números
+    # foram confirmados contra a fonte" — estava fixo em português e aparecia
+    # por baixo de respostas inglesas (ADR 152).
+    locale: str | None = None
 
 
 # Carried across turns by the checkpoint — never sent by a request.
@@ -217,6 +222,7 @@ def _response_payload(result: dict, *, thread_id: str, trace_id: str) -> ChatRes
             trace_id=trace_id,
             status="awaiting_clarification",
             clarification=interrupts[0].value,
+            locale=result.get("locale"),
         )
     return ChatResponse(
         thread_id=thread_id,
@@ -225,6 +231,7 @@ def _response_payload(result: dict, *, thread_id: str, trace_id: str) -> ChatRes
         answer=result.get("final_answer"),
         fallback_level=result.get("fallback_level"),
         lineage=[entry.model_dump() for entry in (result.get("answer_lineage") or [])],
+        locale=result.get("locale"),
     )
 
 
