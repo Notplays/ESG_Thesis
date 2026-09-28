@@ -786,3 +786,107 @@ def test_only_the_sentence_is_read_not_the_whole_answer():
 
     assert "Portugal" in frase
     assert "Brasil" not in frase
+
+
+# --- suspeita de troca numa comparação (ADR 171) -------------------------
+
+
+def _comparacao(resposta: str, pares: list[tuple[str, float, str]]) -> dict:
+    return _base_state(
+        locale="pt",
+        final_answer=resposta,
+        cited_values=[
+            {
+                "placeholder": p,
+                "value": v,
+                "source_tool_call_id": "call_1",
+                "year": 2023,
+                "country_code": c,
+            }
+            for p, v, c in pares
+        ],
+        tool_call_results=_dois_paises(),
+    )
+
+
+def _trocas(report) -> list[dict]:
+    return [d for d in report.reference_mismatches if d.get("reason") == "suspected_swap"]
+
+
+@pytest.mark.asyncio
+async def test_a_swapped_comparison_in_one_sentence_is_flagged():
+    """A construção protege os VALORES mas não o EMPARELHAMENTO: dois números
+    reais nos lugares trocados passavam como `verified`, porque a frase nomeia
+    dois países e a verificação de país recusa adivinhar."""
+    verifier._verify_enabled = True
+    state = _comparacao(
+        "Portugal tinha {v1}% de floresta e o Brasil tinha {v2}%.",
+        [("v1", 58.98, "BRA"), ("v2", 36.16, "PRT")],
+    )
+
+    result = await verifier.run(state)
+
+    assert len(_trocas(result["verification"])) == 2
+    assert result["verification"].material_mismatch_count == 2
+
+
+@pytest.mark.asyncio
+async def test_a_correct_comparison_is_not_flagged():
+    verifier._verify_enabled = True
+    state = _comparacao(
+        "Portugal tinha {v1}% de floresta e o Brasil tinha {v2}%.",
+        [("v1", 36.16, "PRT"), ("v2", 58.98, "BRA")],
+    )
+
+    result = await verifier.run(state)
+
+    assert _trocas(result["verification"]) == []
+    assert result["verification"].material_mismatch_count == 0
+
+
+@pytest.mark.asyncio
+async def test_a_swap_across_clauses_is_repaired_not_just_flagged():
+    """Com cada marcador na sua oração, a verificação de país já decide — e
+    corrige. A suspeita por ordem é só para o que sobra."""
+    verifier._verify_enabled = True
+    state = _comparacao(
+        "A área florestal em 2023: Portugal {v1}%; Brasil {v2}%.",
+        [("v1", 58.98, "BRA"), ("v2", 36.16, "PRT")],
+    )
+
+    result = await verifier.run(state)
+
+    assert result["verification"].country_repaired_count == 2
+    assert [c["value"] for c in result["cited_values"]] == [36.16, 58.98]
+    # E sem avisar sobre o que acabou de consertar: o valor declarado era o do
+    # outro país, que é a evidência da reparação e não prova de frase errada.
+    assert result["verification"].material_mismatch_count == 0
+
+
+@pytest.mark.asyncio
+async def test_a_single_placeholder_is_never_judged_by_order():
+    """Com um marcador só, a verificação de país já decidiu; aplicar a ordem
+    ali só acrescentaria falsos positivos."""
+    verifier._verify_enabled = True
+    state = _comparacao("No Brasil a área florestal era {v1}%.", [("v1", 58.98, "BRA")])
+
+    result = await verifier.run(state)
+
+    assert _trocas(result["verification"]) == []
+
+
+@pytest.mark.asyncio
+async def test_the_suspicion_never_rewrites_the_value():
+    """A regra do país mais próximo tem contra-exemplos reais ("Entre Portugal e
+    o Brasil, o primeiro tinha {v1}%"), por isso avisa e nunca reescreve: uma
+    correção errada é um erro silencioso."""
+    verifier._verify_enabled = True
+    state = _comparacao(
+        "Portugal tinha {v1}% de floresta e o Brasil tinha {v2}%.",
+        [("v1", 58.98, "BRA"), ("v2", 36.16, "PRT")],
+    )
+
+    result = await verifier.run(state)
+
+    assert [c["value"] for c in result["cited_values"]] == [58.98, 36.16]
+    assert [c["country_code"] for c in result["cited_values"]] == ["BRA", "PRT"]

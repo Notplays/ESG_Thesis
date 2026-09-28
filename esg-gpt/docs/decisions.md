@@ -11546,3 +11546,49 @@ acrescenta o seu aviso. O número falso continua na prosa, e isso fica dito.
 **Secções da proposta afetadas:** §6.6 (a verificação passa a corrigir uma
 classe que antes só contava), §7.2 (`country_repaired_count` é uma correção
 automática a mais para reportar).
+
+---
+
+## ADR 171 — Valores trocados numa comparação (implementado)
+
+**Contexto.** Pergunta do utilizador depois da ADR 170: *existe probabilidade de
+ele dar valores trocados numa comparação?* Sim, e a lacuna não estava onde
+parecia. A construção protege os **valores** — todos vêm da fonte — mas não
+protege o **emparelhamento**: se o modelo escreve `Portugal {v1}, Brasil {v2}` e
+endereça `v1→BRA, v2→PRT`, saem dois números reais nos lugares trocados.
+
+**Medido, forma a forma:**
+
+| como a comparação está escrita | antes desta ADR |
+|---|---|
+| `Portugal {v1}%; Brasil {v2}%` | **corrigido** — cada marcador tem a sua oração, e a ADR 170 decide |
+| `Portugal tinha {v1}% e o Brasil tinha {v2}%` | **passava trocado, `verified`** |
+
+A segunda forma escapava precisamente porque a verificação de país da ADR 170
+recusa adivinhar quando a frase nomeia dois países.
+
+**Decisão: adivinhar, mas só para AVISAR.** A regra é o país nomeado mais próximo
+antes do marcador. Quando contradiz a morada, conta como desvio material
+(`reason: "suspected_swap"`) e o estado desce a `delivered_low_confidence`.
+
+**Nunca reescreve**, e a razão é um contra-exemplo real: *"Entre Portugal e o
+Brasil, o primeiro tinha {v1}%"* empareja mal sob esta regra. Uma correção errada
+é um erro silencioso; um aviso a mais é só um aviso a mais. É a mesma assimetria
+que governa o resto do projeto — a lacuna visível é preferível ao número
+plausível.
+
+**Só em frases com vários marcadores.** Com um marcador, a verificação de país já
+decidiu, e aplicar a ordem ali só acrescentaria falsos positivos.
+
+**Defeito apanhado ao construir o exemplo:** uma comparação trocada com ponto e
+vírgula saía reparada **e** com dois avisos — a avisar sobre o que acabara de ser
+consertado. Depois de uma reparação de país, o valor declarado refere-se ao ponto
+de dados do outro país: é a evidência que motivou a reparação, não prova de que a
+frase esteja errada. O aviso deixa de ser contado nesse caso. O teste unitário da
+ADR 170 não o apanhara porque o valor que escolhi para o exemplo era, por acaso,
+um arredondamento do valor correto.
+
+**Ficheiros:** `src/agents/verifier.py`, `tests/unit/test_verifier.py`.
+
+**Secções da proposta afetadas:** §6.6 (uma classe de erro que a construção não
+cobria passa a ser detetada), §7.2.

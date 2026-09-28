@@ -228,6 +228,66 @@ def _country_named_in_sentence(
     return next(iter(nomeados)) if len(nomeados) == 1 else None
 
 
+def _suspected_swaps(
+    answer: str, cited_values: list[dict], candidatos: set[str], locale: str | None
+) -> list[dict]:
+    """Marcadores cujo país, pela ORDEM da frase, não é o que a morada aponta.
+
+    A construção protege os VALORES — todos vêm da fonte — mas não protege o
+    EMPARELHAMENTO: "Portugal tinha {v1}% e o Brasil {v2}%" com as moradas ao
+    contrário dá dois números reais nos lugares trocados, e a verificação de
+    país por frase não o apanha, porque a frase nomeia dois países e recusa
+    adivinhar (ADR 170).
+
+    Aqui adivinha-se, mas só para AVISAR, nunca para reescrever. A regra é o
+    país nomeado mais próximo antes do marcador, e ela tem contra-exemplos
+    reais — "Entre Portugal e o Brasil, o primeiro tinha {v1}%" empareja mal.
+    Uma correção errada é um erro silencioso; um aviso a mais é só um aviso a
+    mais (ADR 171)."""
+    from src.tools import resolution
+
+    posicoes: dict[str, list[int]] = {}
+    for codigo in candidatos:
+        nomes = {resolution.localized_country_name(codigo, locale)}
+        if locale != "en":
+            nomes.add(resolution.localized_country_name(codigo, "en"))
+        for nome in nomes:
+            inicio = 0
+            while nome and (encontrado := answer.find(nome, inicio)) >= 0:
+                posicoes.setdefault(codigo, []).append(encontrado)
+                inicio = encontrado + 1
+
+    suspeitas = []
+    for cited in cited_values:
+        placeholder = cited.get("placeholder")
+        endereçado = cited.get("country_code")
+        if not placeholder or not endereçado:
+            continue
+        marcador = f"{{{placeholder}}}"
+        local = answer.find(marcador)
+        if local < 0:
+            continue
+        frase_inicio = local - len(_sentence_with(answer, placeholder).split(marcador)[0])
+        anteriores = [
+            (pos, codigo)
+            for codigo, locais in posicoes.items()
+            for pos in locais
+            if frase_inicio <= pos < local
+        ]
+        if not anteriores:
+            continue
+        _, mais_proximo = max(anteriores)
+        if mais_proximo != endereçado:
+            suspeitas.append(
+                {
+                    "placeholder": placeholder,
+                    "addressed_country": endereçado,
+                    "country_before_placeholder": mais_proximo,
+                }
+            )
+    return suspeitas
+
+
 async def run(state: ESGQueryState) -> ESGQueryState:
     """Verificação numérica e, a seguir, fundamentação (4.5).
 
@@ -352,6 +412,7 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
         # isto, uma citação sem `country_code` contra um resultado com um só
         # bundle resolvia para o país desse bundle — e a frase podia nomear
         # outro. O número saía real e a afirmação falsa (ADR 170).
+        pais_reparado = False
         pais_da_frase = _country_named_in_sentence(
             state["final_answer"] or "",
             cited.get("placeholder") or "",
@@ -366,6 +427,7 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
                 # estar. Reparado, não avisado — a morada estava incompleta e
                 # o servidor sabe completá-la.
                 country_repaired_count += 1
+                pais_reparado = True
                 logger.warning(
                     "verifier_repaired_country_from_sentence",
                     extra={
@@ -389,7 +451,12 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
 
         reference_resolved_count += 1
         verified_count += 1
-        if not _matches(cited["value"], addressed):
+        # Depois de uma reparação de país, o valor declarado refere-se ao ponto
+        # de dados do OUTRO país: é a evidência que motivou a reparação, não
+        # prova de que a frase está errada — a frase passou a estar certa.
+        # Medido ao construir o exemplo: uma comparação trocada saía reparada E
+        # com dois avisos, a avisar sobre o que acabara de ser consertado.
+        if not pais_reparado and not _matches(cited["value"], addressed):
             # Apontou para um sítio e escreveu outro número. O leitor nunca
             # vê o que ele escreveu; isto conta-o — e agora também mede quanto.
             reference_mismatch_count += 1
@@ -425,6 +492,24 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
                 extra={"trace_id": state["trace_id"], "cited": source_id, "actual": addressed_id},
             )
         corrected_cited_values.append({**repaired, "value": addressed, "verified": True})
+
+    # Só as frases com VÁRIOS marcadores e vários países: com um marcador só, a
+    # verificação de país já decidiu, e aplicar a ordem ali só acrescentaria
+    # falsos positivos.
+    multiplos = len([c for c in corrected_cited_values if c.get("placeholder")]) > 1
+    trocas = (
+        _suspected_swaps(
+            state["final_answer"] or "",
+            corrected_cited_values,
+            _countries_in_turn(state["tool_call_results"]),
+            state.get("locale"),
+        )
+        if multiplos
+        else []
+    )
+    for troca in trocas:
+        desvios.append({**troca, "rounding": False, "reason": "suspected_swap"})
+        logger.warning("verifier_suspected_swap", extra={"trace_id": state["trace_id"], **troca})
 
     report = VerificationReport(
         enabled=True,
