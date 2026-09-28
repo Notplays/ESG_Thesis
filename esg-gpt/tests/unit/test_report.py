@@ -10,7 +10,7 @@ import pytest
 
 from src.agents import report
 from src.i18n import catalog
-from src.models.contracts import VerificationReport
+from src.models.contracts import GroundingReport, VerificationReport
 
 
 class _FakeSessionCM:
@@ -1485,3 +1485,320 @@ def test_placeholder_words_are_not_claims():
 def test_a_real_claim_survives_the_filter():
     """O filtro não pode engolir o que o campo existe para apanhar."""
     assert report._is_a_claim("As emissões caíram por causa da taxa de carbono.")
+
+
+# --- Knowledge Mode (§5.2, Fase 4.4) ------------------------------------
+
+
+def _searched_the_corpus(*, excerpt_count: int = 0, error: str | None = None) -> dict:
+    """As duas metades de uma chamada real: o tool_call na mensagem do
+    assistente e o resultado guardado. `_corpus_outcome` lê as duas, como o
+    `_fetch_outcome` — um regime derivado de chamadas reais, não de um campo
+    que alguém escreve pelo caminho."""
+    content: dict = {"error": error} if error else {"excerpt_count": excerpt_count, "excerpts": []}
+    return {
+        "messages": [
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "id": "call_s1",
+                        "type": "function",
+                        "function": {"name": "search_esg_documents", "arguments": "{}"},
+                    }
+                ],
+            }
+        ],
+        "tool_call_results": {"call_s1": content},
+    }
+
+
+@pytest.mark.asyncio
+async def test_knowledge_mode_when_the_corpus_was_searched_and_had_nothing():
+    """O terceiro regime da §5.2: procurou-se, não havia fontes, e escalar
+    para um humano que também não as tem seria inútil. O flag é obrigatório
+    e a garantia sobre os números mantém-se."""
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="As emissões caíram por causa do mix energético.",
+        unsupported_parts=["a explicação causal da queda"],
+        **_searched_the_corpus(excerpt_count=0),
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "answered_from_model_knowledge"
+    assert catalog.get("note_knowledge_mode", None) in result["final_answer"]
+    # O flag substitui a lista de partes: duas notas a dizer o mesmo foi o
+    # defeito reportado em uso real.
+    assert catalog.get("note_unsupported", None) not in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_unsourced_prose_without_a_search_is_not_knowledge_mode():
+    """ "Não existem chunks relevantes" não é "ninguém procurou". Dizer ao
+    utilizador que não há documentação sem ter procurado seria falso, e
+    inflacionaria a taxa de ativação da §7.2 com turnos em que o agente
+    decidiu não recuperar — que é o que a H2 quer ver em separado."""
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="As emissões caíram por causa do mix energético.",
+        unsupported_parts=["a explicação causal da queda"],
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "delivered_unverified_content"
+    assert catalog.get("note_knowledge_mode", None) not in result["final_answer"]
+    assert catalog.get("note_unsupported", None) in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_an_unreachable_index_is_not_absence_of_coverage():
+    """Prometer que não há documentação quando não se conseguiu ler o índice
+    inventaria um facto sobre o corpus."""
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="As emissões caíram por causa do mix energético.",
+        unsupported_parts=["a explicação causal da queda"],
+        **_searched_the_corpus(error="corpus_unavailable"),
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "delivered_unverified_content"
+    assert report._corpus_outcome(state) == "unavailable"
+
+
+@pytest.mark.asyncio
+async def test_a_lookup_with_no_corpus_coverage_is_not_knowledge_mode():
+    """Sem prosa própria não há nada para sinalizar: um lookup numérico cujo
+    corpus não tinha nada continua a ser só um lookup verificado."""
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="A área florestal foi 36.2%.", **_searched_the_corpus(excerpt_count=0)
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "verified"
+
+
+@pytest.mark.asyncio
+async def test_excerpts_found_means_the_prose_is_unsourced_not_uncovered():
+    """O corpus respondeu e a prosa mesmo assim não cita nada: é o caso de
+    fundamentação baixa (4.5), não o Knowledge Mode."""
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="As emissões caíram por causa do mix energético.",
+        unsupported_parts=["a explicação causal da queda"],
+        **_searched_the_corpus(excerpt_count=3),
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "delivered_unverified_content"
+    assert report._corpus_outcome(state) == "covered"
+
+
+@pytest.mark.asyncio
+async def test_knowledge_mode_is_queued_for_offline_annotation():
+    """A §7.2 mede a taxa de ativação E a correção do flag — a segunda é
+    revisão manual, e por isso precisa da pergunta e da prosa guardadas para
+    além dos 90 dias do question_trace."""
+    from src.models.db import AnalysisQueueEntry
+
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="As emissões caíram por causa do mix energético.",
+        unsupported_parts=["a explicação causal da queda"],
+        **_searched_the_corpus(excerpt_count=0),
+    )
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    fila = [c[0][0] for c in session.add.call_args_list if isinstance(c[0][0], AnalysisQueueEntry)]
+    assert len(fila) == 1
+    assert fila[0].reason == "knowledge_mode"
+    assert fila[0].payload["corpus_outcome"] == "no_coverage"
+    assert fila[0].payload["unsupported_parts"] == ["a explicação causal da queda"]
+
+
+@pytest.mark.asyncio
+async def test_a_failed_queue_write_never_costs_the_user_the_answer():
+    """Mesma disciplina das escritas de auditoria: perder uma linha de fila é
+    perder uma amostra, não a resposta."""
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="As emissões caíram por causa do mix energético.",
+        unsupported_parts=["a explicação causal da queda"],
+        **_searched_the_corpus(excerpt_count=0),
+    )
+
+    with (
+        _patched_session_factory(session),
+        patch.object(report, "AnalysisQueueEntry", side_effect=RuntimeError("no table")),
+    ):
+        result = await report.run(state)
+
+    assert result["status"] == "answered_from_model_knowledge"
+    assert result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_the_corpus_outcome_reaches_the_audit_log():
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="As emissões caíram por causa do mix energético.",
+        unsupported_parts=["a explicação causal da queda"],
+        **_searched_the_corpus(excerpt_count=0),
+    )
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    concluido = next(r for r in _audit_rows(session) if r.event_type == "report_completed")
+    assert concluido.details["corpus_outcome"] == "no_coverage"
+    assert concluido.details["knowledge_mode"] is True
+
+
+# --- fundamentação baixa (§6.8, Fase 4.5) -------------------------------
+
+
+def _grounding(score: float, *, unsupported: int = 1, **overrides) -> GroundingReport:
+    fields = {
+        "enabled": True,
+        "score": score,
+        "unsupported": [f"frase {i}" for i in range(unsupported)],
+    }
+    fields.update(overrides)
+    return GroundingReport(**fields)
+
+
+@pytest.mark.asyncio
+async def test_low_grounding_is_delivered_with_a_warning_never_blocked():
+    """§6.8: entrega com aviso e fila de análise posterior, sem bloqueio — a
+    resposta já está escrita e quem perguntou decide o que faz com ela."""
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="A queda deveu-se ao mix energético.",
+        grounding=_grounding(0.41, unsupported=2),
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "delivered_low_confidence"
+    assert catalog.get("caveat_low_grounding", None, n="2") in result["final_answer"]
+    assert "A queda deveu-se ao mix energético." in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_grounding_above_the_threshold_changes_nothing():
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="A queda deveu-se ao mix energético.", grounding=_grounding(0.88)
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "verified"
+    assert catalog.get("caveat_low_grounding", None, n="1") not in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_a_skipped_grounding_report_is_not_a_low_score():
+    """Sem corpus (Knowledge Mode) ou sem prosa qualitativa (um lookup) não há
+    pontuação — e ausência de medição não é uma medição má."""
+    session = MagicMock()
+    state = _com_valor_verificado(
+        grounding=_grounding(None, skipped=True, reason="no_corpus_coverage", unsupported=0)
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "verified"
+
+
+@pytest.mark.asyncio
+async def test_low_grounding_is_queued_as_low_confidence_grounding():
+    from src.models.db import AnalysisQueueEntry
+
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="A queda deveu-se ao mix energético.", grounding=_grounding(0.4)
+    )
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    fila = [c[0][0] for c in session.add.call_args_list if isinstance(c[0][0], AnalysisQueueEntry)]
+    assert [f.reason for f in fila] == ["low_confidence_grounding"]
+    assert fila[0].payload["grounding"]["score"] == 0.4
+
+
+@pytest.mark.asyncio
+async def test_knowledge_mode_is_queued_once_not_twice():
+    """Os dois motivos são exclusivos: sem corpus o grounding é `skipped`, por
+    isso nunca há pontuação baixa a acrescentar uma segunda linha."""
+    from src.models.db import AnalysisQueueEntry
+
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="As emissões caíram por causa do mix energético.",
+        unsupported_parts=["a explicação causal da queda"],
+        grounding=_grounding(None, skipped=True, reason="no_corpus_coverage", unsupported=0),
+        **_searched_the_corpus(excerpt_count=0),
+    )
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    fila = [c[0][0] for c in session.add.call_args_list if isinstance(c[0][0], AnalysisQueueEntry)]
+    assert [f.reason for f in fila] == ["knowledge_mode"]
+
+
+@pytest.mark.asyncio
+async def test_the_grounding_report_reaches_the_trace_and_the_audit_log():
+    """A groundedness da §7.2 reporta-se por condição da H3, e uma média não se
+    recompõe a partir de um booleano — por isso vai o relatório inteiro."""
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="A queda deveu-se ao mix energético.", grounding=_grounding(0.62)
+    )
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    from src.models.db import QuestionTrace
+
+    traces = [c[0][0] for c in session.add.call_args_list if isinstance(c[0][0], QuestionTrace)]
+    assert traces[0].grounding["score"] == 0.62
+    concluido = next(r for r in _audit_rows(session) if r.event_type == "report_completed")
+    assert concluido.details["grounding"]["score"] == 0.62
+
+
+@pytest.mark.asyncio
+async def test_both_warnings_fit_in_one_caveat_block():
+    """Um marcador por preencher e prosa sem suporte são avisos diferentes; o
+    cabeçalho é um só, para a resposta não levar dois blocos de aviso."""
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="A cobertura é {v9} e a queda deveu-se ao mix energético.",
+        grounding=_grounding(0.3),
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["final_answer"].count(catalog.get("caveat_header", None)) == 1
+    assert catalog.get("caveat_unresolved", None, n="1") in result["final_answer"]
+    assert catalog.get("caveat_low_grounding", None, n="1") in result["final_answer"]

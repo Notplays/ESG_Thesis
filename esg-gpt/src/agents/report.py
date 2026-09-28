@@ -36,10 +36,11 @@ from typing import Any
 
 from sqlalchemy.exc import IntegrityError
 
+from src.agents import grounding
 from src.api.db import get_session_factory
 from src.i18n import catalog
-from src.models.contracts import LineageEntry, QuestionIntent
-from src.models.db import AuditLog, QuestionTrace
+from src.models.contracts import GroundingReport, LineageEntry, QuestionIntent
+from src.models.db import AnalysisQueueEntry, AuditLog, QuestionTrace
 from src.models.state import ESGQueryState
 from src.tools import regions, token_meter
 
@@ -79,6 +80,48 @@ async def _record_audit_event(
             )
         )
     logger.info(event_type, extra={"trace_id": trace_id})
+
+
+async def _queue_for_analysis(state: ESGQueryState, *, reason: str) -> None:
+    """Põe o turno na fila de anotação offline. NUNCA falha o turno.
+
+    Mesma disciplina das escritas de auditoria: a resposta já está escrita e
+    verificada, e perder uma linha de fila é perder uma amostra para a §7.2,
+    não a resposta do utilizador. É o primeiro escritor desta tabela — existia
+    desde a Fase 0 com os dois motivos previstos no comentário do modelo
+    (`low_confidence_grounding | knowledge_mode`) e nenhum deles escrito.
+
+    O payload guarda a pergunta e a resposta juntas porque é isso que a
+    revisão manual da §7.2 precisa de ler para decidir se o flag estava
+    correto — e o `question_trace` expira aos 90 dias."""
+    try:
+        session_factory = get_session_factory()
+        async with session_factory() as session, session.begin():
+            session.add(
+                AnalysisQueueEntry(
+                    trace_id=state["trace_id"],
+                    reason=reason,
+                    payload={
+                        "question": getattr(state.get("rewritten"), "standalone_question", None)
+                        or state.get("raw_message"),
+                        # A prosa do MODELO, antes das notas que este nó
+                        # acrescenta: é ela que a revisão julga, e o flag é
+                        # determinístico a partir de `reason`.
+                        "answer_prose": state.get("final_answer"),
+                        "unsupported_parts": _unsupported_claims(state),
+                        "corpus_outcome": _corpus_outcome(state),
+                        **(
+                            {"grounding": state["grounding"].model_dump()}
+                            if state.get("grounding") is not None
+                            else {}
+                        ),
+                        "locale": _locale(state),
+                    },
+                )
+            )
+        logger.info("analysis_queued", extra={"trace_id": state["trace_id"], "reason": reason})
+    except Exception:  # noqa: BLE001 - a fila é para análise posterior, não para este turno
+        logger.exception("analysis_queue_write_failed", extra={"trace_id": state["trace_id"]})
 
 
 def _region_code_of(tool_call: dict) -> str | None:
@@ -217,6 +260,7 @@ async def _record_question_trace(state: ESGQueryState, **outcome) -> None:
         regions_requested=regions_requested,
         coverage_retry_done=bool(state.get("coverage_retry_done")),
         verification=verification.model_dump() if verification else None,
+        grounding=(g.model_dump() if (g := state.get("grounding")) is not None else None),
         terminal_reason=state.get("terminal_reason"),
         iteration_count=state.get("iteration_count"),
         **outcome,
@@ -758,18 +802,118 @@ def _follow_up_note(state: ESGQueryState, *, unanswered: bool) -> str | None:
 
 
 def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
-    """O único aviso possível: marcadores que ficaram por preencher.
+    """Dois avisos possíveis: marcadores que ficaram por preencher, e prosa
+    que não segue os excertos recuperados (4.5).
 
-    Até à ADR 107 havia três — número corrigido, divergente e fonte não
-    verificável. Com uma regra só (a morada resolve, ou é lacuna) nenhum
-    deles tem caminho que o produza, e os ramos ficaram mortos a fingir que
-    o sistema detetava coisas que já não podia detetar (ADR 118)."""
-    if not unresolved:
+    Até à ADR 107 havia três sobre números — corrigido, divergente e fonte não
+    verificável. Com uma regra só (a morada resolve, ou é lacuna) nenhum deles
+    tem caminho que o produza, e os ramos ficaram mortos a fingir que o sistema
+    detetava coisas que já não podia detetar (ADR 118). O de fundamentação é de
+    outra natureza: contínuo, sobre texto, e por isso um aviso e não uma
+    correção (ADR 156)."""
+    fundamentacao = _low_grounding(state)
+    if not unresolved and fundamentacao is None:
         return None
     locale = _locale(state)
-    return catalog.get("caveat_header", locale) + catalog.get(
-        "caveat_unresolved", locale, n=str(len(unresolved))
-    )
+    linhas = catalog.get("caveat_header", locale)
+    if unresolved:
+        linhas += catalog.get("caveat_unresolved", locale, n=str(len(unresolved)))
+    if fundamentacao is not None:
+        # Entrega COM aviso, nunca bloqueio (§6.8): a resposta já está
+        # escrita e o utilizador é quem decide o que fazer com ela. O número
+        # de frases, não as frases: repeti-las aqui duplicaria metade da
+        # resposta, e elas estão no relatório, que vai para a fila.
+        linhas += ("\n" if unresolved else "") + catalog.get(
+            "caveat_low_grounding", locale, n=str(len(fundamentacao.unsupported))
+        )
+    return linhas
+
+
+# --------------------------------------------------------------------------
+# Fundamentação (§5.2, §6.6, Fase 4.5)
+# --------------------------------------------------------------------------
+
+
+def _low_grounding(state: ESGQueryState) -> GroundingReport | None:
+    """O relatório de fundamentação quando ele acusa prosa sem suporte.
+
+    Três razões para não acusar nada, e nenhuma é uma falha: desligado,
+    saltado (sem corpus → Knowledge Mode; sem prosa qualitativa → um lookup),
+    ou acima do limiar. `score` a None com `skipped` False não acontece, mas é
+    tratado como ausência: um relatório meio preenchido não pode virar aviso."""
+    report = state.get("grounding")
+    if report is None or not report.enabled or report.skipped or report.score is None:
+        return None
+    return report if report.score < grounding.GROUNDING_THRESHOLD else None
+
+
+# --------------------------------------------------------------------------
+# Knowledge Mode (§5.2, Fase 4.4)
+# --------------------------------------------------------------------------
+
+_CORPUS_TOOL = "search_esg_documents"
+
+
+def _corpus_outcome(state: ESGQueryState) -> str:
+    """O que a pesquisa documental deu NESTE turno, do lado do servidor.
+
+    Quatro saídas, e a distinção entre as duas primeiras é o que a proposta
+    exige: "não existem chunks relevantes" (§5.2) não é o mesmo que "ninguém
+    procurou". Se o agente nunca chamou a ferramenta, o corpus pode muito bem
+    cobrir a pergunta — o que falta é a recuperação, e dizer ao utilizador
+    "não encontrei documentação suficiente" seria falso, porque não se
+    procurou. Sem esta separação a taxa de ativação do Knowledge Mode da
+    §7.2 mediria também os turnos em que o agente decidiu não procurar, que
+    é precisamente o que a H2 quer observar em separado.
+
+    Derivado das chamadas reais, como `_fetch_outcome`, e não de um campo que
+    alguém escreve pelo caminho: um regime declarado é um regime que depende
+    do modelo classificar bem o seu próprio output."""
+    results = state.get("tool_call_results") or {}
+    procurou = False
+    indisponivel = False
+    for message in state.get("messages") or []:
+        if message.get("role") != "assistant":
+            continue
+        for tool_call in message.get("tool_calls") or []:
+            # Formato OpenAI: o nome vive em `function`, não à cabeça. Lido
+            # à cabeça, a comparação nunca dava e o Knowledge Mode nunca
+            # ativava — o `_fetch_outcome` não o revelava porque só usa o id.
+            if (tool_call.get("function") or {}).get("name") != _CORPUS_TOOL:
+                continue
+            procurou = True
+            result = results.get(tool_call["id"])
+            if not isinstance(result, dict):
+                continue
+            if result.get("error"):
+                indisponivel = True
+            elif result.get("excerpt_count"):
+                return "covered"
+    if not procurou:
+        return "not_searched"
+    # O índice em baixo NÃO é ausência de cobertura: prometer que não há
+    # documentação quando não se conseguiu ler o índice inventa um facto
+    # sobre o corpus. Cai no caminho normal de prosa sem fonte.
+    return "unavailable" if indisponivel else "no_coverage"
+
+
+def _knowledge_mode(state: ESGQueryState) -> bool:
+    """O terceiro regime: qualitativo, sem corpus que o fundamente.
+
+    Exige as duas metades. Sem prosa própria não há nada para sinalizar — um
+    lookup numérico cujo corpus não tinha nada é só um lookup. E sem uma
+    pesquisa que voltou vazia não se pode afirmar ausência de cobertura."""
+    return bool(_unsupported_claims(state)) and _corpus_outcome(state) == "no_coverage"
+
+
+def _knowledge_mode_note(state: ESGQueryState) -> str:
+    """O flag OBRIGATÓRIO da §5.2. Uma frase, não a lista das partes.
+
+    A lista do `note_unsupported` responde "o quê"; aqui o que importa é o
+    "porquê", e é isso que muda o que o utilizador deve fazer com a resposta.
+    Acumular as duas notas é o defeito que já foi reportado em uso real —
+    parágrafos de aviso a seguir a uma resposta correta só confundem."""
+    return catalog.get("note_knowledge_mode", _locale(state))
 
 
 def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str]) -> str:
@@ -785,10 +929,16 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         # Um cálculo que nunca produziu valor é um pedido por servir, ainda
         # que os seus inputs tenham chegado e confiram (ADR 112).
         return "delivered_incomplete"
-    if unresolved:
+    if unresolved or _low_grounding(state) is not None:
         # A placeholder the model never cited leaves a visible gap in the
         # answer — never "verified", whatever the verifier says about the
         # values that DID get filled.
+        #
+        # Prosa abaixo do limiar de fundamentação entra no MESMO estado, e não
+        # num novo: para quem lê, as duas dizem a mesma coisa — entregue, com
+        # menos confiança do que o habitual. Quem precisa de as separar é a
+        # §7.2, e essa lê o `grounding` da auditoria, onde está a pontuação, a
+        # razão e as frases (ADR 156).
         return "delivered_low_confidence"
     if verification is None or not verification.enabled:
         return "completed"
@@ -796,7 +946,17 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         # Every cited number checked out — but calling this "verified"
         # would extend a guarantee that only covers the numbers to prose
         # that has no source at all.
-        return "delivered_unverified_content"
+        #
+        # Knowledge Mode é o caso em que essa prosa é a resposta CERTA a dar:
+        # procurou-se no corpus e não havia fontes, e escalar para um humano
+        # que também não as tem seria inútil (§5.2). Continua a não ser
+        # "verified" — só os números o são —, mas é um regime, não um defeito,
+        # e a §7.2 segmenta-o fora da métrica de fundamentação.
+        return (
+            "answered_from_model_knowledge"
+            if _knowledge_mode(state)
+            else "delivered_unverified_content"
+        )
     if not verification.checked_count:
         # Nada foi verificado porque nada havia para verificar. "verified"
         # aqui é verdade vazia — um "todos" sobre conjunto vazio — e
@@ -937,10 +1097,11 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         )
     caveat = _caveat_note(state, unresolved)
     uncovered = uncovered_intent_entries(state)
+    knowledge_mode = _knowledge_mode(state)
     final_answer = (
         filled_answer
         + (_uncovered_note(state) or "")
-        + (_unsupported_note(state) or "")
+        + (_knowledge_mode_note(state) if knowledge_mode else (_unsupported_note(state) or ""))
         + (_out_of_scope_note(state) or "")
         + (
             _follow_up_note(
@@ -966,6 +1127,21 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         {
             "status": status,
             "fallback_level": fallback_level,
+            # A taxa de ativação do Knowledge Mode é uma métrica da §7.2, e o
+            # resultado da pesquisa documental é o que a torna interpretável:
+            # "sem cobertura" e "não se procurou" produzem prosa igual e
+            # significam coisas opostas.
+            "corpus_outcome": _corpus_outcome(state),
+            "knowledge_mode": knowledge_mode,
+            # A métrica de fundamentação da §7.2 sai daqui, por resposta. Vai
+            # inteira — pontuação, razão do salto e frases — porque a
+            # groundedness reporta-se por condição da H3 e uma média não se
+            # recompõe a partir de um booleano.
+            **(
+                {"grounding": state["grounding"].model_dump()}
+                if state.get("grounding") is not None
+                else {}
+            ),
             # Count only: the texts live in question_trace (90 days), but a
             # trend needs the longer-lived table (ADR 91).
             "unservable_request_count": len(state.get("unservable_requests") or []),
@@ -1007,6 +1183,14 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         fallback_level=fallback_level,
         uncovered_requests=[{"request": index, "text": intent.text} for index, intent in uncovered],
     )
+
+    if knowledge_mode:
+        await _queue_for_analysis(state, reason="knowledge_mode")
+    elif _low_grounding(state) is not None:
+        # A fila de análise posterior da §6.8. "Escalar para um humano" é
+        # isto e só isto: uma amostra para revisão offline, nunca um bloqueio
+        # nem uma espera para quem perguntou.
+        await _queue_for_analysis(state, reason="low_confidence_grounding")
 
     return {
         **state,

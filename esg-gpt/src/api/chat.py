@@ -151,6 +151,7 @@ def _new_turn_state(request: ChatRequest, *, user_sub: str, trace_id: str) -> di
         "coverage_retry_done": False,
         "retrieved_chunks": [],
         "verification": None,
+        "grounding": None,
         "answer_lineage": None,
         "fallback_level": "none",
         "status": "pending",

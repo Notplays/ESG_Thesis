@@ -103,3 +103,20 @@ async def test_grounding_can_be_switched_off():
 
     assert not report.enabled
     assert report.reason == "disabled"
+
+
+def test_a_sentence_carrying_a_value_placeholder_is_not_scored():
+    """O número vem da API e o verificador numérico já o conferiu contra o
+    snapshot. Pontuá-lo aqui seria castigá-lo por não aparecer num documento
+    — o corpus não contém as séries do Banco Mundial — e uma resposta mista
+    (um valor verificado mais uma explicação) sairia de baixa confiança
+    justamente pela metade mais fiável que tem."""
+    frases = grounding._qualitative_sentences(
+        "A área florestal era {v1}% em 2023. A queda seguiu-se à reforma do uso do solo."
+    )
+
+    assert frases == ["A queda seguiu-se à reforma do uso do solo."]
+
+
+def test_an_answer_that_is_only_values_has_no_qualitative_content():
+    assert grounding._qualitative_sentences("Portugal: {v1}%. Brasil: {v2}%.") == []

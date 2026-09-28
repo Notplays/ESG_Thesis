@@ -23,6 +23,7 @@ import json
 import logging
 import pathlib
 import re
+import sys
 
 from pydantic import BaseModel
 
@@ -69,7 +70,18 @@ async def main() -> None:
     configure_logging()
     logger = logging.getLogger(__name__)
 
-    sources = {key: value["en"] for key, value in catalog._REPORT_MESSAGES.items()}
+    # Só as chaves pedidas, quando se pedem: acrescentar duas chaves não
+    # justifica retraduzir 26 × 41 (uma corrida de ~14 minutos a 20s por
+    # língua), e as antigas já estão revistas — retraduzi-las só as poria a
+    # mudar de redação sem motivo.
+    pedidas = sys.argv[1:]
+    sources = {
+        key: value["en"]
+        for key, value in catalog._REPORT_MESSAGES.items()
+        if not pedidas or key in pedidas
+    }
+    if pedidas and (desconhecidas := set(pedidas) - set(sources)):
+        raise SystemExit(f"chaves que não existem no catálogo: {sorted(desconhecidas)}")
     targets = sorted(set(catalog.SUPPORTED_LOCALES) - set(HAND_WRITTEN))
     logger.info("translate_start", extra={"locales": len(targets), "keys": len(sources)})
 

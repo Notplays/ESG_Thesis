@@ -24,8 +24,8 @@ Grounding (RAG citation matching) is out of scope — not implemented yet.
 import logging
 import os
 
-from src.agents import value_refs
-from src.models.contracts import VerificationReport
+from src.agents import grounding, value_refs
+from src.models.contracts import GroundingReport, RankedChunk, VerificationReport
 from src.models.state import ESGQueryState
 
 logger = logging.getLogger(__name__)
@@ -120,6 +120,33 @@ def _year_as_number(year) -> float | None:
 
 
 async def run(state: ESGQueryState) -> ESGQueryState:
+    """Verificação numérica e, a seguir, fundamentação (4.5).
+
+    Nesta ordem e neste nó porque a fundamentação pontua a prosa DO MODELO:
+    o `report` ainda não acrescentou as suas notas determinísticas nem
+    preencheu os marcadores, e pontuar texto nosso contra os documentos
+    mediria a nossa redação, não a resposta."""
+    verificado = await _verify_numbers(state)
+    return {**verificado, "grounding": await _score_grounding(verificado)}
+
+
+async def _score_grounding(state: ESGQueryState) -> GroundingReport | None:
+    """Um relatório por resposta, ou None quando não há resposta.
+
+    Corre mesmo quando nada foi citado: uma resposta interpretativa pode não
+    ter um único número, e é exactamente essa que esta métrica existe para
+    julgar. `score_answer` nunca levanta — sem excertos devolve
+    `skipped(no_corpus_coverage)`, que é o ramo do Knowledge Mode (ADR 155)."""
+    if state.get("final_answer") is None:
+        return None
+    chunks = [
+        RankedChunk(**{"rerank_score": 0.0, **chunk})
+        for chunk in state.get("retrieved_chunks") or []
+    ]
+    return await grounding.score_answer(state["final_answer"], chunks)
+
+
+async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
     enabled = _is_verification_enabled()
     cited_values = state["cited_values"] or []
 

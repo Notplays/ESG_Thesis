@@ -8,6 +8,7 @@ Never import agents from here; only the reverse.
 from typing import Literal, TypedDict
 
 from src.models.contracts import (
+    GroundingReport,
     LineageEntry,
     RewrittenQuestion,
     Turn,
@@ -134,6 +135,12 @@ class ESGQueryState(TypedDict):
     # o modelo viu, que omite os chunk_id de propósito.
     retrieved_chunks: list[dict]
     verification: VerificationReport | None
+    # A fundamentação da prosa contra os excertos recuperados (§5.2, 4.5).
+    # Separado de `verification` de propósito: um é determinístico sobre
+    # números, o outro é contínuo sobre texto, e a §7.2 reporta-os em métricas
+    # diferentes. `skipped` diz por que não foi pontuada — sem corpus é
+    # Knowledge Mode, não uma falha (ADR 156).
+    grounding: GroundingReport | None
     answer_lineage: list[LineageEntry] | None
 
     # Mentions the user was offered candidates for and rejected ALL of
@@ -167,6 +174,13 @@ class ESGQueryState(TypedDict):
         # garantia sobre números, e distinto de "completed", que é o
         # verificador DESLIGADO — a condição (2) da escada da §7.4. Colapsar
         # os dois faria a H1c comparar duas ausências diferentes (ADR 142).
+        # Knowledge Mode (§5.2): prosa do conhecimento paramétrico DEPOIS de
+        # o corpus ter sido pesquisado e não ter devolvido nada. Distinto de
+        # delivered_unverified_content, que é a mesma prosa sem sequer se ter
+        # procurado — ali há uma recuperação em falta, aqui não há fontes. A
+        # §7.2 segmenta estas respostas FORA da métrica de fundamentação, e
+        # isso exige poder distingui-las numa query (ADR 155).
+        "answered_from_model_knowledge",
         "answered_without_values",
         "completed",
         "degraded",

@@ -10442,3 +10442,173 @@ pytest só corre a última definição, por isso a sombra escondia-o. Removidas.
 
 **Secções da proposta afetadas:** §5.7 (a recuperação passa a ser uma
 decisão do agente), §7.1 (o corte de 5 é a entrada do reranker).
+
+---
+
+## ADR 155 — Knowledge Mode: sem fontes, com flag obrigatório (implementado)
+
+**Contexto.** A §5.2 pede três regimes, não dois: números sempre
+determinísticos; qualitativo *com* corpus → fundamentação probabilística com
+escalonamento humano; qualitativo *sem* corpus → **Knowledge Mode**, resposta
+do conhecimento paramétrico com flag explícito. A distinção que justifica o
+terceiro: *há chunks e a resposta não os segue* pede revisão humana; *não há
+chunks* não — escalar para um humano que também não tem fontes seria inútil.
+
+Até agora o sistema tinha um só caminho para prosa sem fonte
+(`delivered_unverified_content`, ADR 74/150), que colapsava os dois casos.
+
+**Decisão.** O regime é **derivado do lado do servidor**, das chamadas reais
+do turno, e nunca declarado — a mesma razão da ADR 142 e da ADR 150: uma
+métrica não pode depender de o modelo classificar bem o seu próprio output.
+
+`_corpus_outcome(state)` dá quatro saídas e a separação entre as duas
+primeiras é o que a proposta exige:
+
+| saída | significado | regime |
+|---|---|---|
+| `not_searched` | o agente nunca chamou a ferramenta | prosa sem fonte |
+| `no_coverage` | procurou-se, zero excertos | **Knowledge Mode** |
+| `covered` | o corpus respondeu | fundamentação baixa (4.5) |
+| `unavailable` | o índice falhou | prosa sem fonte |
+
+**`not_searched` NÃO é Knowledge Mode**, e é a decisão que mais importa
+aqui. Se ninguém procurou, o corpus pode muito bem cobrir a pergunta: dizer
+ao utilizador *"não encontrei documentação suficiente"* seria falso, e a taxa
+de ativação da §7.2 passaria a incluir os turnos em que o agente decidiu não
+recuperar — precisamente o que a H2 quer observar em separado. **`unavailable`
+também não**: prometer que não há documentação quando não se conseguiu ler o
+índice inventa um facto sobre o corpus.
+
+**São necessárias as duas metades.** Sem prosa própria não há nada para
+sinalizar — um lookup numérico cujo corpus não tinha nada continua a ser só
+um lookup verificado.
+
+**Estado novo `answered_from_model_knowledge`**, em vez de reutilizar
+`delivered_unverified_content`. A §7.2 segmenta as respostas em Knowledge
+Mode **fora** da métrica de fundamentação, e isso exige poder distingui-las
+numa query; e o rodapé tem de dizer coisas diferentes, porque uma é um
+regime legítimo e a outra uma recuperação em falta. Continua a não ser
+`verified`: essa garantia é só sobre os números, que **continuam a ser
+verificados contra a API** em Knowledge Mode, como a §5.2 manda.
+
+**Uma nota, não duas.** O flag substitui o `note_unsupported` em vez de se
+somar a ele: aquele lista *o quê*, este diz *porquê*, e é o porquê que muda o
+que o utilizador faz com a resposta. Acumular avisos a seguir a uma resposta
+correta é um defeito já reportado em uso real.
+
+**Primeiro escritor da `analysis_queue`.** A tabela existia desde a Fase 0
+com os dois motivos previstos no comentário do modelo
+(`low_confidence_grounding | knowledge_mode`) e nenhum escrito. A §7.2 mede a
+taxa de ativação *e* a correção do flag, e a segunda é revisão manual: o
+payload guarda a pergunta e a prosa do modelo (antes das notas deste nó, que
+são determinísticas), porque o `question_trace` expira aos 90 dias. A escrita
+nunca falha o turno, como as de auditoria.
+
+**Apanhado pelos testes, antes de correr ao vivo:** li o nome da ferramenta
+em `tool_call["name"]` e as `tool_calls` seguem o formato OpenAI — o nome vive
+em `function`. A comparação nunca daria e o Knowledge Mode **nunca teria
+ativado**. O `_fetch_outcome`, que segue o mesmo padrão de varrimento, não o
+revelava porque só usa o `id`.
+
+**O gatilho é "zero excertos", não "excertos fracos" — por agora.** A §6.8
+define `low_context` como *reranker < 0.4 E recall_risk alto*, e o reranker é
+a condição C1 da ablação, que ainda não existe. Enquanto não existir, não há
+pontuação de relevância em que confiar para chamar fraco a um excerto que o
+RRF devolveu, e inventar um limiar sobre a pontuação de fusão seria calibrar
+contra nada. Os excertos fracos mas presentes caem no caminho da fundamentação
+(4.5), que é onde uma resposta que não os segue já é apanhada. Quando o
+reranker entrar, `low_context` acrescenta-se a `_corpus_outcome` como segunda
+via para `no_coverage` — o resto desta ADR não muda.
+
+**Gerador de traduções com filtro de chaves:** acrescentar duas chaves não
+justifica retraduzir 26 × 41 (~14 minutos) e poria as antigas, já revistas, a
+mudar de redação sem motivo.
+
+**Ficheiros:** `src/agents/report.py`, `src/models/state.py`,
+`src/i18n/catalog.py`, `scripts/translate_report_notes.py`,
+`tests/unit/test_report.py`.
+
+**Secções da proposta afetadas:** §5.2 (o terceiro regime passa a existir em
+código), §6.6, §6.8 (o ramo `low_context` da hierarquia), §7.2 (taxa de
+ativação e segmentação).
+
+---
+
+## ADR 156 — A fundamentação passa a correr (implementado)
+
+**Contexto.** `src/agents/grounding.py` estava escrito desde a Fase 0 — 151
+linhas, thresholds, dois sinais combinados — e tinha **zero chamadores**. A
+§5.2 e a §6.6 pedem-no como o regime do meio: o corpus respondeu e a prosa não
+o segue → entrega com aviso e revisão offline. Sem o ligar, a §7.2 não tinha
+groundedness nenhuma para reportar, e o Knowledge Mode da ADR 155 ficava a ser
+o único regime qualitativo implementado — o que é a escolha oposta à honesta,
+porque *sem fontes* é o caso raro e *com fontes mal seguidas* o comum.
+
+**Decisão.** Corre no nó `verify`, depois da verificação numérica, e escreve
+`state["grounding"]`.
+
+**Neste nó e nesta ordem**, porque o que se pontua é a prosa **do modelo**: o
+`report` ainda não acrescentou as suas notas determinísticas nem preencheu os
+marcadores. Pontuar texto nosso contra os documentos mediria a nossa redação.
+
+**Corre mesmo quando nada foi citado.** O `verifier.run` tinha três saídas
+antecipadas (sem resposta, sem valores citados, verificação desligada), e a
+resposta interpretativa — a que esta métrica existe para julgar — é
+exactamente a que não cita números. O corpo antigo passou a `_verify_numbers`
+e o `run` é agora as duas fases, para nenhuma saída antecipada poder saltar a
+segunda.
+
+**Frases com `{vN}` não são pontuadas.** A mudança mais importante, e dentro
+do `grounding.py`: o número vem da API e o verificador numérico já o conferiu
+contra o snapshot. Medi-lo contra os documentos seria castigá-lo por não
+aparecer num relatório — **o corpus não contém as séries do Banco Mundial** —
+e qualquer resposta mista (um valor verificado mais uma explicação) sairia de
+baixa confiança justamente pela metade mais fiável que tem. A exclusão só é
+possível nesta ordem: depois de os marcadores estarem preenchidos, uma frase
+vinda da API é indistinguível de uma que o modelo escreveu livremente.
+
+**Abaixo do limiar reutiliza `delivered_low_confidence`**, em vez de um estado
+novo. Para quem lê, uma lacuna de marcador e prosa sem suporte dizem a mesma
+coisa — entregue, com menos confiança do que o habitual. Quem precisa de as
+separar é a §7.2, e essa lê a coluna `grounding`, onde está a pontuação, a
+razão do salto e as frases. Evitou também uma terceira ronda de 47 traduções
+para uma distinção que o utilizador não usa.
+
+**`skipped` não é pontuação baixa.** Três razões para não haver pontuação, e
+nenhuma é uma falha: desligado, sem corpus (Knowledge Mode), sem prosa
+qualitativa (um lookup). Um `score` a None com `skipped` False não tem caminho
+que o produza, mas é tratado como ausência: um relatório meio preenchido não
+pode virar aviso.
+
+**Um cabeçalho de aviso, duas linhas.** Marcador por preencher e prosa sem
+suporte são avisos de naturezas diferentes, mas dois blocos de aviso a seguir
+a uma resposta correta é o defeito já reportado em uso real. O aviso conta as
+frases em vez de as repetir — repeti-las duplicaria metade da resposta, e elas
+vão inteiras para a fila.
+
+**Os dois motivos da fila são exclusivos**, e por construção: sem corpus o
+relatório é `skipped`, logo nunca há pontuação baixa a acrescentar uma segunda
+linha ao mesmo turno. `knowledge_mode` e `low_confidence_grounding` — os dois
+que o comentário do modelo previa na Fase 0 — passam a existir os dois.
+
+**Coluna `grounding` no `question_trace`** (migração `b3d5f81ac207`), à parte
+de `verification`: um é determinístico sobre números, o outro contínuo sobre
+texto, e a §7.2 reporta-os em métricas separadas. Guarda o relatório inteiro,
+porque a groundedness por condição da H3 não se recompõe a partir de uma média.
+
+**Limiar ainda não calibrado.** `GROUNDING_THRESHOLD = 0.75` é o valor da
+proposta, e o `_EMBEDDING_WEIGHT = 0.5` é uma escolha de desenho, não uma
+medição. Ambos precisam do golden dataset (`evals/golden_dataset.yaml` está
+`cases: []`) — até lá o mecanismo existe e a sua calibração é declaradamente
+provisória, como todos os outros limiares deste projeto.
+
+**Ficheiros:** `src/agents/verifier.py`, `src/agents/grounding.py`,
+`src/agents/report.py`, `src/models/state.py`, `src/models/db.py`,
+`src/api/chat.py`, `src/i18n/catalog.py`,
+`migrations/versions/b3d5f81ac207_add_grounding_to_question_trace.py`,
+`tests/unit/test_verifier.py`, `tests/unit/test_grounding.py`,
+`tests/unit/test_report.py`.
+
+**Secções da proposta afetadas:** §5.2, §6.6 (o `check_grounding` condicional
+passa a existir), §6.8 (o ramo de entrega com aviso), §7.2 (groundedness por
+resposta).

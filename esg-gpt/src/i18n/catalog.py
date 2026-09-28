@@ -251,6 +251,68 @@ _REPORT_MESSAGES: dict[str, dict[str, str]] = {
         "vi": "✅ **Số liệu đã xác minh** — mọi giá trị ở trên đều lấy từ dữ liệu World Bank và đã được đối chiếu với nguồn đó.",
         "zh": "✅ **数字已确认** — 以上每个数值均来自 World Bank 数据并已对照该来源核实。",
     },
+    "status_answered_from_model_knowledge": {
+        "en": "\u2139\ufe0f **Model knowledge** \u2014 no document in the corpus covered this, "
+        "so the explanation is the model's own. Any numbers were still checked against the "
+        "World Bank.",
+        "pt": "\u2139\ufe0f **Conhecimento do modelo** \u2014 nenhum documento do corpus "
+        "cobria isto, por isso a explica\u00e7\u00e3o \u00e9 do pr\u00f3prio modelo. Os "
+        "n\u00fameros, se houver, foram mesmo assim confirmados contra o Banco Mundial.",
+        "es": "\u2139\ufe0f **Conocimiento del modelo** \u2014 ning\u00fan documento del "
+        "corpus cubr\u00eda esto, as\u00ed que la explicaci\u00f3n es del propio modelo. Las "
+        "cifras, si las hay, s\u00ed se cotejaron con el Banco Mundial.",
+        "fr": "\u2139\ufe0f **Connaissances du mod\u00e8le** \u2014 aucun document du corpus "
+        "ne couvrait ce point, l'explication vient donc du mod\u00e8le lui-m\u00eame. Les "
+        "chiffres, s'il y en a, ont tout de m\u00eame \u00e9t\u00e9 v\u00e9rifi\u00e9s "
+        "aupr\u00e8s de la Banque mondiale.",
+        "it": "\u2139\ufe0f **Conoscenza del modello** \u2014 nessun documento del corpus "
+        "copriva questo punto, quindi la spiegazione \u00e8 del modello stesso. Le cifre, se "
+        "presenti, sono state comunque verificate con la Banca Mondiale.",
+        "de": "\u2139\ufe0f **Modellwissen** \u2014 kein Dokument im Korpus deckte dies ab, "
+        "die Erkl\u00e4rung stammt also vom Modell selbst. Zahlen wurden dennoch gegen die "
+        "Weltbank gepr\u00fcft.",
+        "ar": "ℹ️ **معرفة النموذج** — لم يُغطَّ هذا الموضوع بأي مستند في المجموعة، لذا الشرح من النموذج نفسه. تم التحقق من أي أرقام مقابل World Bank.",
+        "be": "ℹ️ **Веданне мадэлі** — у карпусе няма дакумента, які гэта ахоплівае, таму тлумачэнне — уласнае мадэлі. Лічбы ўсё ж правераныя праз World Bank.",
+        "bg": "ℹ️ **Model knowledge** — няма документ в корпуса, който да покрива това, така че обяснението е собствено на модела. Числата все пак бяха проверени спрямо World Bank.",
+        "bn": "ℹ️ **মডেল জ্ঞান** — কর্পাসে কোনো নথি এটি কভার করেনি, সুতরাং ব্যাখ্যাটি মডেলের নিজস্ব। সংখ্যাগুলো এখনও World Bank-এর বিরুদ্ধে যাচাই করা হয়েছে।",
+        "bs": "ℹ️ **Znanje modela** — nijedan dokument u korpusu nije pokrivao ovo, pa je objašnjenje modelovo. Bilo koji brojevi su i dalje provjereni prema podacima World Bank.",
+        "cs": "ℹ️ **Znalosti modelu** — žádný dokument v korpusu to nepokrýval, takže vysvětlení je dílem modelu. Jakákoli čísla byla přesto ověřena vůči World Bank.",
+        "da": "ℹ️ **Modellens viden** — intet dokument i korpuset dækkede dette, så forklaringen er modellens egen. Eventuelle tal blev stadig kontrolleret mod World Bank.",
+        "el": "ℹ️ **Γνώση μοντέλου** — κανένα έγγραφο στο corpus δεν κάλυπτε αυτό, οπότε η εξήγηση προέρχεται από το μοντέλο. Οι αριθμοί ελέγχθηκαν πάντως έναντι του World Bank.",
+        "et": "ℹ️ **Mudeli teadmised** — ükski dokument korpuses ei hõlmanud seda, seega on selgitus mudeli oma. Kõiki numbreid kontrolliti siiski World Bank andmetega.",
+        "fi": "ℹ️ **Mallin tieto** — korpuksessa ei ollut dokumenttia tästä, joten selitys on mallin oma. Numerot tarkistettiin silti World Bankista.",
+        "ga": "ℹ️ **Eolas an mhúnla** — níor chlúdaigh aon doiciméad sa chorpas é seo, mar sin is ón múnla féin an míniú. Rinneadh seiceáil fós ar na huimhreacha in aghaidh an World Bank.",
+        "hi": "ℹ️ **मॉडल ज्ञान** — संग्रह में कोई दस्तावेज़ इस विषय को कवर नहीं करता, इसलिए यह व्याख्या मॉडल की अपनी है। किसी भी संख्याओं की जाँच अभी भी World Bank से की गई।",
+        "hr": "ℹ️ **Znanje modela** — nijedan dokument u korpusu to nije pokrivao, pa je objašnjenje modela. Brojevi su ipak provjereni prema World Bank.",
+        "hu": "ℹ️ **A modell tudása** — a korpuszban nem volt olyan dokumentum, amely ezt lefedte, így a magyarázat a modell sajátja. A számokat továbbra is ellenőriztük a World Bank adataival.",
+        "id": "ℹ️ **Pengetahuan model** — tidak ada dokumen dalam korpus yang membahas ini, jadi penjelasan berasal dari model. Angka-angkanya tetap diperiksa terhadap World Bank.",
+        "is": "ℹ️ **Þekking líkansins** — ekkert skjal í gagnasafninu fjallaði um þetta, svo útskýringin er frá sjálfu líkaninu. Öll tölur voru samt staðfestar hjá World Bank.",
+        "ja": "ℹ️ **モデル知識** — コーパス内にこの件を扱う文書はありませんでした。したがって説明はモデル自身のものです。数値は引き続き World Bank で確認しました。",
+        "ko": "ℹ️ **모델 지식** — 코퍼스의 어떤 문서도 이를 다루지 않았으므로 설명은 모델 자체의 것입니다. 수치는 여전히 World Bank를 기준으로 확인되었습니다.",
+        "lt": "ℹ️ **Modelio žinios** — korpuse nebuvo dokumento, kuris tai apimtų, todėl paaiškinimas yra modelio. Skaičiai vis tiek buvo patikrinti pagal World Bank.",
+        "lv": "ℹ️ **Modeļa zināšanas** — korpusā nebija neviena dokumenta, kas to aptvertu, tāpēc skaidrojums ir modeļa paša. Jebkuri skaitļi tomēr tika pārbaudīti pret World Bank.",
+        "mk": "ℹ️ **Знаење на моделот** — ниту еден документ во корпусот не го опфати ова, така што објаснувањето е од моделот. Сепак, бројките беа проверени според World Bank.",
+        "mr": "ℹ️ **मॉडेल ज्ञान** — या संग्रहातील कोणतेही दस्तऐवज यावर कव्हर करत नव्हते, त्यामुळे स्पष्टीकरण मॉडेलचे स्वतःचे आहे. सर्व संख्या अद्याप World Bank कडून तपासल्या गेल्या.",
+        "mt": "ℹ️ **Għarfien tal-mudell** — l-ebda dokument fil-korpus ma kkopri dan, għalhekk l-ispjegazzjoni hija tal-mudell innifsu. In-numri ġew ivverifikati kontra l-World Bank.",
+        "nl": "ℹ️ **Modelkennis** — geen document in het corpus behandelde dit, dus de uitleg is van het model zelf. Eventuele cijfers werden nog gecontroleerd aan de hand van de World Bank.",
+        "no": "ℹ️ **Modellkunnskap** — intet dokument i korpuset dekket dette, så forklaringen er modellens egen. Tallene ble likevel kontrollert mot World Bank.",
+        "pl": "ℹ️ **Wiedza modelu** — żaden dokument w korpusie nie obejmował tego, więc wyjaśnienie pochodzi od modelu. Wszelkie liczby mimo to zostały sprawdzone w World Bank.",
+        "ro": "ℹ️ **Cunoștințele modelului** — niciun document din corpus nu a acoperit acest lucru, așa că explicația este proprie modelului. Orice cifre au fost totuși verificate în World Bank.",
+        "ru": "ℹ️ **Знания модели** — в корпусе не найден документ, который это покрывал, поэтому объяснение является собственным выводом модели. Любые числовые данные всё же проверялись по World Bank.",
+        "sk": "ℹ️ **Znalosti modelu** — v korpuse nebol žiadny dokument, ktorý by toto pokrýval, takže vysvetlenie je dielom modelu. Akékoľvek čísla boli stále overené prostredníctvom World Bank.",
+        "sl": "ℹ️ **Model knowledge** — noben dokument v korpusu tega ni pokrival, zato je razlaga modelova. Vsa števila so bila še vedno preverjena pri World Bank.",
+        "sq": "ℹ️ **Njohuritë e modelit** — asnjë dokument në korpus nuk mbuloi këtë, kështu që shpjegimi është i modelit. Çdo numër u kontrollua ende kundrejt World Bank.",
+        "sr": "ℹ️ **Znanje modela** — nijedan dokument u korpusu nije obuhvatao ovo, pa je objašnjenje delo modela. Brojke su ipak proverene u World Bank.",
+        "sv": "ℹ️ **Modellkunskap** — inget dokument i korpusen täckte detta, så förklaringen är modellens egen. Alla siffror kontrollerades fortfarande mot World Bank.",
+        "sw": "ℹ️ **Ujuzi wa modeli** — hakuna hati katika korpasi iliyofunika hili, hivyo maelezo ni ya modeli mwenyewe. Nambari zozote zilihakikiwa dhidi ya World Bank.",
+        "ta": "ℹ️ **மாதிரி அறிவு** — காப்பகத்தில் எந்த ஆவணமும் இதை உள்ளடக்கவில்லை, ஆகவே விளக்கம் மாதிரியின் சொந்தமாகும். எண்கள் இன்னும் World Bank மூலம் சரிபார்க்கப்பட்டன.",
+        "te": "ℹ️ **మోడల్ జ్ఞానం** — కార్పస్‌లో ఏ డాక్యుమెంట్ ఇది కవర్ చేయలేదు, కాబట్టి వివరణ మోడల్ స్వంతం. ఏ సంఖ్యలు ఉన్నా కూడా World Bank తో తనిఖీ చేయబడ్డాయి.",
+        "tr": "ℹ️ **Model bilgisi** — korpusta bu konuyu kapsayan hiçbir belge yoktu, bu yüzden açıklama modelin kendisine ait. Sayılar yine de World Bank verilerine göre kontrol edildi.",
+        "uk": "ℹ️ **Знання моделі** — жоден документ у корпусі не охоплював це, тож пояснення — власне моделі. Будь-які числа все одно були перевірені через World Bank.",
+        "ur": "ℹ️ **ماڈل کا علم** — کارپس میں کوئی دستاویز اس کا احاطہ نہیں کرتی، اس لیے یہ وضاحت ماڈل کی اپنی ہے۔ اعداد و شمار پھر بھی World Bank کے خلاف چیک کیے گئے۔",
+        "vi": "ℹ️ **Kiến thức của mô hình** — không có tài liệu nào trong kho tài liệu đề cập đến điều này, nên phần giải thích là của chính mô hình. Mọi con số vẫn được kiểm tra với World Bank.",
+        "zh": "ℹ️ **模型知识** — 语料库中没有文档涵盖此内容，因此解释为模型自身的说明。任何数值仍已通过 World Bank 核实。",
+    },
     "status_answered_without_values": {
         "en": "ℹ️ **No numbers** — this answer contains no World Bank values, so there is "
         "nothing confirmed against the source.",
@@ -838,6 +900,77 @@ _REPORT_MESSAGES: dict[str, dict[str, str]] = {
         "ur": "\n\nWorld Bank ESG indicator catalog میں سوال کے ان حصّوں سے کچھ بھی میل نہیں کھاتا:",
         "vi": "\n\nKhông có gì trong danh mục World Bank ESG indicators khớp với những phần này của câu hỏi:",
         "zh": "\n\n世界银行 ESG 指标目录中没有任何内容与问题的这些部分匹配：",
+    },
+    # O flag OBRIGATÓRIO do Knowledge Mode (§5.2): procurou-se no corpus e
+    # não havia fontes. Diz o PORQUÊ, ao contrário do note_unsupported, que
+    # lista o quê — e é o porquê que muda o que o utilizador faz com a
+    # resposta (ADR 155).
+    "note_knowledge_mode": {
+        "en": "\n\n\u2139\ufe0f This answer draws on the model's general knowledge: I searched "
+        "the ESG document corpus and found no documentation to ground it in specific "
+        "sources. The numbers in it were still checked against the World Bank API.",
+        "pt": "\n\n\u2139\ufe0f Esta resposta baseia-se no conhecimento geral do modelo: "
+        "procurei no corpus de documentos ESG e n\u00e3o encontrei documenta\u00e7\u00e3o "
+        "para a fundamentar com fontes espec\u00edficas. Os n\u00fameros que cont\u00e9m "
+        "foram mesmo assim verificados contra a API do World Bank.",
+        "es": "\n\n\u2139\ufe0f Esta respuesta se basa en el conocimiento general del modelo: "
+        "busqu\u00e9 en el corpus de documentos ESG y no encontr\u00e9 documentaci\u00f3n "
+        "para fundamentarla con fuentes espec\u00edficas. Las cifras que contiene s\u00ed se "
+        "verificaron contra la API del World Bank.",
+        "fr": "\n\n\u2139\ufe0f Cette r\u00e9ponse s'appuie sur les connaissances "
+        "g\u00e9n\u00e9rales du mod\u00e8le : j'ai cherch\u00e9 dans le corpus de documents "
+        "ESG et n'ai trouv\u00e9 aucune documentation permettant de l'\u00e9tayer par des "
+        "sources pr\u00e9cises. Les chiffres qu'elle contient ont tout de m\u00eame "
+        "\u00e9t\u00e9 v\u00e9rifi\u00e9s aupr\u00e8s de l'API du World Bank.",
+        "it": "\n\n\u2139\ufe0f Questa risposta si basa sulla conoscenza generale del "
+        "modello: ho cercato nel corpus di documenti ESG e non ho trovato documentazione per "
+        "fondarla su fonti specifiche. I numeri che contiene sono stati comunque verificati "
+        "con l'API del World Bank.",
+        "de": "\n\n\u2139\ufe0f Diese Antwort beruht auf dem allgemeinen Wissen des Modells: "
+        "Ich habe im ESG-Dokumentenkorpus gesucht und keine Dokumentation gefunden, um sie mit "
+        "konkreten Quellen zu belegen. Die enthaltenen Zahlen wurden dennoch gegen die "
+        "World Bank API gepr\u00fcft.",
+        "ar": "\n\nℹ️ تستند هذه الإجابة إلى المعرفة العامة للنموذج: بحثت في مجموعة مستندات ESG ولم أجد توثيقًا يؤسسه بمصادر محددة. تم التحقق من الأرقام فيها عبر World Bank API.",
+        "be": "\n\nℹ️ Гэты адказ абапіраецца на агульныя веды мадэлі: я прашукаў корпус дакументаў ESG і не знайшоў дакументацыі, якая б падмацавала яго канкрэтнымі крыніцамі. Лічбы ў ім усё ж правераныя праз World Bank API.",
+        "bg": "\n\nℹ️ Този отговор се основава на общите знания на модела: Прегледах корпуса с ESG документи и не намерих документация, която да го обоснове в конкретни източници. Числата в него бяха проверени спрямо World Bank API.",
+        "bn": "\n\nℹ️ এই উত্তরটি মডেলের সাধারণ জ্ঞানের ওপর নির্ভর করে: আমি ESG ডকুমেন্ট কর্পাসটি অনুসন্ধান করেছি এবং কোনো নির্দিষ্ট সূত্রে এটিকে ভিত্তি করে রাখার মতো কোনো নথি পাইনি। এর সংখ্যাগুলো এখনও World Bank API-এর বিরুদ্ধে যাচাই করা হয়েছে।",
+        "bs": "\n\nℹ️ Ovaj odgovor se oslanja na opće znanje modela: pretražio sam korpus ESG dokumenata i nisam našao dokumentaciju koja bi ga utemeljila u konkretnim izvorima. Brojevi u njemu su i dalje provjereni putem World Bank API.",
+        "cs": "\n\nℹ️ Tato odpověď vychází z obecných znalostí modelu: prohledal jsem korpus dokumentů ESG a nenašel žádnou dokumentaci, která by ji podložila konkrétními zdroji. Čísla v ní byla přesto ověřena vůči World Bank API.",
+        "da": "\n\nℹ️ Dette svar trækker på modellens generelle viden: Jeg søgte i ESG-dokumentkorpus og fandt ingen dokumentation, der kunne forankre det i specifikke kilder. Tallene i det blev stadig kontrolleret mod World Bank API'en.",
+        "el": "\n\nℹ️ Αυτή η απάντηση βασίζεται στη γενική γνώση του μοντέλου: έψαξα το ESG document corpus και δεν βρήκα τεκμηρίωση που να τη στηρίζει σε συγκεκριμένες πηγές. Οι αριθμοί σε αυτήν ελέγχθηκαν πάντως έναντι του World Bank API.",
+        "et": "\n\nℹ️ See vastus tugineb mudeli üldteadmistele: ma otsisin ESG dokumentikorpust ja ei leidnud dokumentatsiooni, mis kinnitaks seda konkreetsete allikate põhjal. Selles olevad numbrid kontrolliti siiski World Bank API vastu.",
+        "fi": "\n\nℹ️ Tämä vastaus perustuu mallin yleiseen tietoon: etsin ESG-dokumenttikorpusta enkä löytänyt dokumentaatiota, joka loisi sen tueksi yksittäisistä lähteistä. Numerot tarkistettiin silti World Bank API:sta.",
+        "ga": "\n\nℹ️ Braithíonn an freagra seo ar eolas ginearálta an mhúnla: rinne mé cuardach ar an ESG document corpus agus níor aimsíodh doiciméadúchán chun é a bhunú i bhfoinsí shonracha. Rinneadh seiceáil fós ar na huimhreacha in aghaidh an World Bank API.",
+        "hi": "\n\nℹ️ यह उत्तर मॉडल के सामान्य ज्ञान पर आधारित है: मैंने ESG दस्तावेज़ कॉर्पस को खोजा और विशिष्ट स्रोतों में इसे आधार देने के लिए कोई दस्तावेज़ नहीं मिला। इसमें मौजूद संख्याओं की जाँच फिर भी World Bank API के साथ की गई।",
+        "hr": "\n\nℹ️ Ovaj odgovor se oslanja na opće znanje modela: pretražio sam ESG korpus dokumenata i nisam našao dokumentaciju koja bi ga utemeljila u konkretnim izvorima. Brojevi su ipak provjereni prema World Bank API.",
+        "hu": "\n\nℹ️ Ez a válasz a modell általános ismereteire támaszkodik: átkutattam az ESG dokumentumkorpuszát és nem találtam olyan dokumentációt, ami konkrét forrásokra támasztaná. A benne szereplő számokat továbbra is a World Bank API-jával ellenőriztük.",
+        "id": "\n\nℹ️ Jawaban ini didasarkan pada pengetahuan umum model: saya mencari di korpus dokumen ESG dan tidak menemukan dokumentasi yang dapat menjadi dasar pada sumber tertentu. Angka-angka di dalamnya tetap diperiksa terhadap World Bank API.",
+        "is": "\n\nℹ️ Þetta svar byggir á almennri þekkingu líkansins: Ég leitaði í gagnasafni ESG-skjala og fann engin skjöl sem grunduðu það við tilteknar heimildir. Tölurnar í því voru þó enn staðfestar gegn World Bank API.",
+        "ja": "\n\nℹ️ この回答はモデルの一般的な知識に基づいています: ESG 文書コーパスを検索しましたが、特定の情報源に裏付けられる文書は見つかりませんでした。数値は引き続き World Bank API で確認しました。",
+        "ko": "\n\nℹ️ 이 답변은 모델의 일반 지식에 기반합니다: 저는 ESG 문서 코퍼스를 검색했으나 이를 특정 출처로 근거할 문서를 찾지 못했습니다. 다만 포함된 수치들은 여전히 World Bank API로 확인되었습니다.",
+        "lt": "\n\nℹ️ Šis atsakymas remiasi modelio bendrosiomis žiniomis: aš ieškojau ESG dokumentų korpuse ir neradau dokumentacijos, kuri tai pagrįstų konkrečiais šaltiniais. Skaičiai vis tiek buvo patikrinti per World Bank API.",
+        "lv": "\n\nℹ️ Šī atbilde balstās uz modeļa vispārējām zināšanām: es meklēju ESG dokumentu korpusā un neatradu dokumentāciju, kas to pamato. Tajā iekļautos skaitļus tomēr pārbaudīja pret World Bank API.",
+        "mk": "\n\nℹ️ Овој одговор се заснова на општото знаење на моделот: Ја пребарав ESG документскиот корпус и не најдов документација која би го поткрепила со конкретни извори. Бројките во него сепак беа проверени преку World Bank API.",
+        "mr": "\n\nℹ️ हा उत्तर मॉडेलच्या सामान्य ज्ञानावर आधारित आहे: मी ESG दस्तऐवज संग्रह शोधला आणि त्यात कोणतेही विशिष्ट स्रोतांमधील आधार देणारे दस्तऐवज आढळले नाहीत. त्यातील संख्या अद्याप World Bank API कडून तपासल्या गेल्या.",
+        "mt": "\n\nℹ️ Din it-tweġiba hija bbażata fuq il-għarfien ġenerali tal-mudell: fittexjt fil-korpus tad-dokumenti ESG u ma sibt l-ebda dokumentazzjoni biex nistabbilixxiha f'sorsi speċifiċi. In-numri ġew ivverifikati kontra l-World Bank API.",
+        "nl": "\n\nℹ️ Dit antwoord is gebaseerd op de algemene kennis van het model: ik doorzocht het ESG-documentencorpus en vond geen documentatie om het op specifieke bronnen te baseren. De cijfers zijn nog gecontroleerd via de World Bank API.",
+        "no": "\n\nℹ️ Dette svaret bygger på modellens generelle kunnskap: Jeg søkte i ESG-dokumentkorpuset og fant ingen dokumentasjon som kunne forankre det i spesifikke kilder. Tallene ble likevel sjekket mot World Bank API.",
+        "pl": "\n\nℹ️ Ta odpowiedź opiera się na ogólnej wiedzy modelu: przeszukałem korpus dokumentów ESG i nie znalazłem dokumentacji, która mogłaby to potwierdzić w konkretnych źródłach. Liczby w niej mimo to sprawdzono w World Bank API.",
+        "ro": "\n\nℹ️ Acest răspuns se bazează pe cunoștințele generale ale modelului: am căutat în corpusul de documente ESG și nu am găsit documentație care să-l ancoreze în surse specifice. Numerele din el au fost totuși verificate în World Bank API.",
+        "ru": "\n\nℹ️ Этот ответ опирается на общие знания модели: в корпусе документов ESG не найдено документации, подтверждающей это в конкретных источниках. Числовые данные всё же были проверены через World Bank API.",
+        "sk": "\n\nℹ️ Táto odpoveď čerpá z všeobecných znalostí modelu: prehľadal som korpus dokumentov ESG a nenašiel som žiadnu dokumentáciu, ktorá by ju podložila konkrétnymi zdrojmi. Čísla v nej boli stále overené pomocou World Bank API.",
+        "sl": "\n\nℹ️ Ta odgovor temelji na splošnem znanju modela: pregledal sem korpus dokumentov ESG in nisem našel dokumentacije, ki bi ga podprla s specifičnimi viri. Številke v njem so bile še vedno preverjene preko World Bank API.",
+        "sq": "\n\nℹ️ Ky përgjigje mbështetet në njohuritë e përgjithshme të modelit: unë kërkova në korpusin e dokumenteve ESG dhe nuk gjeta dokumentacion që ta themelonte në burime specifike. Numrat në të u kontrolluan ende kundrejt World Bank API.",
+        "sr": "\n\nℹ️ Ovaj odgovor se zasniva na opštem znanju modela: pretraga korpusa ESG dokumenata nije dala dokumentaciju koja bi ga utemeljila u konkretnim izvorima. Brojke su ipak proverene putem World Bank API.",
+        "sv": "\n\nℹ️ Detta svar bygger på modellens allmänna kunskap: Jag sökte i ESG-dokumentkorpusen och fann ingen dokumentation som grundade det i specifika källor. Siffrorna kontrollerades fortfarande mot World Bank API.",
+        "sw": "\n\nℹ️ Jibu hili linategemea ujuzi wa jumla wa modeli: nilitafuta katika korpasi ya nyaraka za ESG na sikupata nyaraka zinazomtia msingi kwa vyanzo maalum. Nambari zilihakikiwa dhidi ya World Bank API.",
+        "ta": "\n\nℹ️ இந்த பதில் மாதிரியின் பொது அறிவின் அடிப்படையில் உள்ளது: நான் ESG ஆவணக் காப்பகத்தைத் தேடினேன் மற்றும் இதை குறிப்பிட்ட ஆதாரங்களில் நிலைநிறுத்தக்கூடிய எந்த ஆவணமும் காணப்படவில்லை. அதிலுள்ள எண்கள் இன்னும் World Bank API மூலம் சரிபார்க்கப்பட்டன.",
+        "te": "\n\nℹ️ ఈ సమాధానం మోడల్ సాధారణ జ్ఞానంపై ఆధారపడింది: నేను ESG డాక్యుమెంట్ కార్పస్‌ను శోధించి దీనిని నిర్దిష్ట మూలాలతో స్థాపించడానికి ఎలాంటి డాక్యుమెంటేషన్ లేదని కనుగొనాను. అందులోని సంఖ్యలు ఇప్పటికీ World Bank API ద్వారా తనిఖీ చేయబడ్డాయి.",
+        "tr": "\n\nℹ️ Bu cevap modelin genel bilgisinden yararlanıyor: ESG belge korpusunu taradım ve bunu belirli kaynaklarla dayandıracak bir belge bulamadım. İçindeki sayılar yine de World Bank API'ye karşı kontrol edildi.",
+        "uk": "\n\nℹ️ Ця відповідь спирається на загальні знання моделі: я переглянув корпус документів ESG і не знайшов документації, яка б підкріплювала її конкретними джерелами. Числа в ній все одно були перевірені через World Bank API.",
+        "ur": "\n\nℹ️ یہ جواب ماڈل کے عمومی علم پر مبنی ہے: میں نے ESG دستاویزات کے کارپس میں تلاش کیا اور اسے مخصوص ذرائع سے ثابت کرنے والی کوئی دستاویز نہیں ملی۔ اس میں موجود اعداد و شمار پھر بھی World Bank API کے ذریعے جانچے گئے۔",
+        "vi": "\n\nℹ️ Câu trả lời này dựa trên kiến thức chung của mô hình: tôi đã tìm trong kho tài liệu ESG và không tìm thấy tài liệu cụ thể để làm nguồn. Các con số trong đó vẫn được kiểm tra qua World Bank API.",
+        "zh": "\n\nℹ️ 本答案基于模型的一般知识：我检索了 ESG 文档语料库，未找到可将其归于具体来源的文档。其数值仍已通过 World Bank API 进行核对。",
     },
     "note_unsupported": {
         "en": "\n\nThe following came from the model's own knowledge, not from a retrieved source:",
@@ -1501,6 +1634,62 @@ _REPORT_MESSAGES: dict[str, dict[str, str]] = {
         "ur": "\n\nتصدیق نوٹ:\n",
         "vi": "\n\nGhi chú xác minh:\n",
         "zh": "\n\n验证说明：\n",
+    },
+    # O aviso de fundamentação baixa (§6.8): entrega COM aviso, nunca
+    # bloqueio. Conta as frases em vez de as repetir — repeti-las duplicaria
+    # metade da resposta (ADR 156).
+    "caveat_low_grounding": {
+        "en": "- {n} statement(s) in the answer are not supported by the documents retrieved.",
+        "pt": "- {n} afirma\u00e7\u00f5es na resposta n\u00e3o t\u00eam suporte nos documentos "
+        "consultados.",
+        "es": "- {n} afirmaci\u00f3n(es) de la respuesta no tienen respaldo en los documentos "
+        "consultados.",
+        "fr": "- {n} affirmation(s) de la r\u00e9ponse ne sont pas \u00e9tay\u00e9es par les "
+        "documents consult\u00e9s.",
+        "it": "- {n} affermazione(i) nella risposta non trovano supporto nei documenti consultati.",
+        "de": "- {n} Aussage(n) in der Antwort werden von den abgerufenen Dokumenten nicht "
+        "gest\u00fctzt.",
+        "ar": "- {n} بيان(ات) في الإجابة غير مدعومة بالوثائق المسترجعة.",
+        "be": "- {n} заява(ы) у адказе не пацверджваюцца атрыманымі дакументамі.",
+        "bg": "- {n} твърдение(я) в отговора не са подкрепени от извлечените документи.",
+        "bn": "- উত্তরে প্রাপ্ত নথি দ্বারা সমর্থিত নয় এমন {n} বিবৃতি.",
+        "bs": "- {n} izjave u odgovoru nisu podržane dohvaćenim dokumentima.",
+        "cs": "- {n} tvrzení(í) v odpovědi nejsou podpořena získanými dokumenty.",
+        "da": "- {n} udsagn(er) i svaret er ikke understøttet af de hentede dokumenter.",
+        "el": "- {n} δήλωση(εις) στην απάντηση δεν υποστηρίζονται από τα ανακτηθέντα έγγραφα.",
+        "et": "- {n} väide(d) vastuses ei ole leitud dokumentide poolt toetatud.",
+        "fi": "- {n} väite(t) vastauksessa eivät ole haettujen asiakirjojen tukemia.",
+        "ga": "- {n} ráiteas(anna) sa fhreagra nach bhfuil tacaithe ag na doiciméid a fuarthas.",
+        "hi": "- उत्तर में {n} कथन(एं) प्राप्त दस्तावेज़ों द्वारा समर्थित नहीं हैं।",
+        "hr": "- {n} izjava(s) u odgovoru nisu podržane dokumentima koji su dohvaćeni.",
+        "hu": "- A válaszban szereplő {n} állítás(ok) nincsenek alátámasztva a lekért dokumentumok által.",
+        "id": "- {n} pernyataan dalam jawaban tidak didukung oleh dokumen yang diambil.",
+        "is": "- {n} yfirlýsingar í svarinu eru ekki studdar af skjölunum sem sótt voru.",
+        "ja": "- {n} 件の記述は取得した文書で裏付けられていません。",
+        "ko": "- {n}개의 진술이 응답에서 검색된 문서로 뒷받침되지 않습니다.",
+        "lt": "- {n} teiginys(iai) atsakyme nėra paremtas gautais dokumentais.",
+        "lv": "- {n} apgalvojums(i) atbildē nav pamatoti ar iegūtajiem dokumentiem.",
+        "mk": "- {n} тврдење(а) во одговорот не се поддржани од добиените документи.",
+        "mr": "- उत्तरातील {n} विधान(े) प्राप्त केलेल्या दस्तऐवजांनी समर्थित नाहीत.",
+        "mt": "- {n} dikjarazzjoni(jiet) fit-tweġiba mhux appoġġati mid-dokumenti miksuba.",
+        "nl": "- {n} verklaring(en) in het antwoord worden niet ondersteund door de opgehaalde documenten.",
+        "no": "- {n} påstand(er) i svaret støttes ikke av de hentede dokumentene.",
+        "pl": "- {n} stwierdzenie(s) w odpowiedzi nie są poparte pobranymi dokumentami.",
+        "ro": "- {n} afirmație(i) din răspuns nu sunt susținute de documentele preluate.",
+        "ru": "- {n} утверждений в ответе не подтверждены извлечёнными документами.",
+        "sk": "- {n} tvrdenie(á) v odpovedi nie je podporované načítanými dokumentmi.",
+        "sl": "- {n} trditev(e) v odgovoru niso podprte z dokumenti, ki so bili pridobljeni.",
+        "sq": "- {n} deklaratë(ra) në përgjigje nuk mbështeten nga dokumentet e marrë.",
+        "sr": "- {n} изјава(е) у одговору нису подржане документима који су преузети.",
+        "sv": "- {n} påstående(n) i svaret stöds inte av de hämtade dokumenten.",
+        "sw": "- {n} taarifa katika jibu hazithibitishwi na nyaraka zilizopatikana.",
+        "ta": "- பதிலில் உள்ள {n} கூற்றுகள் பெறப்பட்ட ஆவணங்கள் மூலம் ஆதரிக்கப்படவில்லை.",
+        "te": "- సమాధానంలోని {n} ప్రకటన(లు) సేకరించిన పత్రాల ద్వారా మద్దతు పొందలేదు.",
+        "tr": "- Cevaptaki {n} ifade(ler) alınan belgelerle desteklenmiyor.",
+        "uk": "- {n} тверджень у відповіді не підтверджено отриманими документами.",
+        "ur": "- جواب میں {n} بیان(ات) بازیافت شدہ دستاویزات کی طرف سے حمایت یافتہ نہیں ہیں.",
+        "vi": "- {n} khẳng định(s) trong câu trả lời không được hỗ trợ bởi các tài liệu đã truy xuất.",
+        "zh": "- 答案中有 {n} 条陈述未被检索到的文档支持。",
     },
     "caveat_unresolved": {
         "en": "- {n} placeholder(s) in the answer had no cited value and could not be filled.",

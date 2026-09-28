@@ -7,6 +7,8 @@ directly instead of going through env vars + import order, same rationale
 as any other lazy-singleton cache in this codebase.
 """
 
+from unittest.mock import AsyncMock, patch
+
 import pytest
 
 from src.agents import verifier
@@ -486,3 +488,54 @@ async def test_two_indicators_make_a_bare_text_citation_a_gap():
     out = await verifier.run(state)
 
     assert out["cited_values"][0]["unresolved"] is True
+
+
+# --- fundamentação ligada ao nó de verificação (Fase 4.5) ----------------
+
+
+@pytest.mark.asyncio
+async def test_grounding_runs_even_when_no_value_was_cited():
+    """A resposta interpretativa é exactamente a que não cita números — e é
+    a que esta métrica existe para julgar. Antes da 4.5 o nó saía a meio e o
+    grounding.py ficava sem um único chamador."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        final_answer="A queda seguiu-se à reforma do uso do solo.",
+        cited_values=[],
+        retrieved_chunks=[
+            {
+                "chunk_id": "c1",
+                "text": "A reforma do uso do solo reduziu a desflorestação.",
+                "score": 0.7,
+            }
+        ],
+    )
+
+    with patch("src.tools.embeddings.embed", AsyncMock(return_value=[[1.0, 0.0], [1.0, 0.0]])):
+        result = await verifier.run(state)
+
+    assert result["grounding"].enabled
+    assert result["grounding"].skipped is False
+    assert result["grounding"].score is not None
+
+
+@pytest.mark.asyncio
+async def test_no_retrieved_chunk_is_the_knowledge_mode_skip_not_a_failure():
+    verifier._verify_enabled = True
+    state = _base_state(final_answer="A queda deveu-se ao mix energético.", cited_values=[])
+
+    result = await verifier.run(state)
+
+    assert result["grounding"].skipped is True
+    assert result["grounding"].reason == "no_corpus_coverage"
+
+
+@pytest.mark.asyncio
+async def test_a_degraded_turn_has_no_grounding_report():
+    """Sem resposta não há prosa para pontuar, e um relatório vazio diria que
+    a fundamentação foi medida e falhou."""
+    verifier._verify_enabled = True
+
+    result = await verifier.run(_base_state(final_answer=None))
+
+    assert result["grounding"] is None

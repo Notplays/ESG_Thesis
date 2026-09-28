@@ -126,6 +126,12 @@ class QuestionTrace(Base):
     coverage_retry_done: Mapped[bool | None] = mapped_column(Boolean)
 
     verification: Mapped[dict | None] = mapped_column(JSONB)
+    # Fundamentação da prosa (§5.2, 4.5). Coluna à parte de `verification`
+    # porque as duas naturezas são diferentes — determinística sobre números,
+    # contínua sobre texto — e a §7.2 reporta-as em métricas separadas. Guarda
+    # o relatório inteiro: a groundedness por condição da H3 não se recompõe a
+    # partir de uma média (ADR 156).
+    grounding: Mapped[dict | None] = mapped_column(JSONB)
     status: Mapped[str | None] = mapped_column(String(48), index=True)
     fallback_level: Mapped[str | None] = mapped_column(String(16), index=True)
     terminal_reason: Mapped[str | None] = mapped_column(String(48))

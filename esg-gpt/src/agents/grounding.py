@@ -43,6 +43,13 @@ GROUNDING_THRESHOLD = 0.75
 _EMBEDDING_WEIGHT = 0.5
 
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
+# A sentence carrying a {vN} placeholder is sourced in the OTHER channel:
+# its figure comes from the API and the numeric verifier already checked it
+# against the snapshot. Scoring it here would punish it for not appearing in
+# a document — the corpus does not contain the World Bank's series — and a
+# mixed answer (a verified figure plus an explanation) would come out
+# low-confidence for the half that is the most reliable part of it.
+_VALUE_PLACEHOLDER = re.compile(r"\{v\d+\}")
 # Language-agnostic on purpose: the corpus and the answers span 47 locales,
 # so there is no stopword list here. Common words do inflate the overlap,
 # which is why it is only half the score and why the threshold is
@@ -64,14 +71,23 @@ def is_grounding_enabled() -> bool:
 
 
 def _qualitative_sentences(answer: str) -> list[str]:
-    """Sentences worth scoring. A fragment with no letters (a bare figure,
-    a bullet of digits) is left out: numbers have their own verifier, which
-    checks them against the API rather than against prose."""
+    """Sentences worth scoring. Two exclusions, both because the numbers
+    have their own verifier, which checks them against the API rather than
+    against prose: a fragment with no letters (a bare figure, a bullet of
+    digits), and any sentence carrying a {vN} placeholder.
+
+    Scored on the MODEL's prose, with the placeholders still in it — report.py
+    fills them later. That ordering is what makes the second exclusion
+    possible at all: once filled, a sentence sourced from the API is
+    indistinguishable from one the model wrote freely."""
     sentences = []
     for raw in _SENTENCE_SPLIT.split(answer or ""):
         sentence = raw.strip()
-        if sentence and _TOKEN.search(sentence):
-            sentences.append(sentence)
+        if not sentence or not _TOKEN.search(sentence):
+            continue
+        if _VALUE_PLACEHOLDER.search(sentence):
+            continue
+        sentences.append(sentence)
     return sentences
 
 
