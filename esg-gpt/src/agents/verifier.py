@@ -161,6 +161,73 @@ def _year_as_number(year) -> float | None:
         return None
 
 
+# --------------------------------------------------------------------------
+# O país que a FRASE nomeia (ADR 170)
+# --------------------------------------------------------------------------
+
+
+def _countries_in_turn(tool_call_results: dict) -> set[str]:
+    """Os países que aparecem nos resultados deste turno.
+
+    Poucos, sempre: é o conjunto que se procura na frase, e procurar só estes
+    evita ter de extrair entidades de texto livre. O que não está nos
+    resultados não pode ser endereçado, logo não interessa aqui."""
+    codigos: set[str] = set()
+    for resultado in tool_call_results.values():
+        if not isinstance(resultado, dict):
+            continue
+        for bundle in resultado.get("bundles") or []:
+            if codigo := bundle.get("country_code"):
+                codigos.add(codigo)
+        valores = resultado.get("values")
+        if isinstance(valores, dict):
+            codigos.update(k for k, v in valores.items() if not isinstance(v, dict) and len(k) == 3)
+    return codigos
+
+
+def _sentence_with(answer: str, placeholder: str) -> str:
+    """A frase que contém o marcador, ou o texto todo se não houver pontuação.
+
+    A frase e não o parágrafo: num parágrafo com dois países, ambos apareceriam
+    e a verificação não decidiria nada."""
+    marcador = f"{{{placeholder}}}"
+    posicao = (answer or "").find(marcador)
+    if posicao < 0:
+        return ""
+    inicio = max(answer.rfind(fim, 0, posicao) for fim in (".", "!", "?", "\n", ";"))
+    fim_frase = min(
+        (p for p in (answer.find(c, posicao) for c in (".", "!", "?", "\n", ";")) if p >= 0),
+        default=len(answer),
+    )
+    return answer[inicio + 1 : fim_frase]
+
+
+def _country_named_in_sentence(
+    answer: str, placeholder: str, candidatos: set[str], locale: str | None
+) -> str | None:
+    """O país que a frase do marcador nomeia, se nomear exactamente um.
+
+    Comparado contra os nomes localizados dos países PRESENTES no turno, o que
+    torna a verificação exacta em vez de heurística. Exactamente um: uma frase
+    que compare dois países não diz qual pertence a este marcador, e adivinhar
+    seria pior do que não verificar."""
+    if not placeholder or not candidatos:
+        return None
+    frase = _sentence_with(answer, placeholder).lower()
+    if not frase:
+        return None
+    from src.tools import resolution
+
+    nomeados = set()
+    for codigo in candidatos:
+        nomes = {resolution.localized_country_name(codigo, locale).lower()}
+        if locale != "en":
+            nomes.add(resolution.localized_country_name(codigo, "en").lower())
+        if any(nome and nome in frase for nome in nomes):
+            nomeados.add(codigo)
+    return next(iter(nomeados)) if len(nomeados) == 1 else None
+
+
 async def run(state: ESGQueryState) -> ESGQueryState:
     """Verificação numérica e, a seguir, fundamentação (4.5).
 
@@ -205,6 +272,7 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
     reference_mismatch_count = 0
     desvios: list[dict] = []
     reference_unresolved_count = 0
+    country_repaired_count = 0
     cited_year_count = 0
     corrected_cited_values: list[dict] = []
 
@@ -280,6 +348,45 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
                 },
             )
 
+        # O país que a FRASE nomeia manda sobre o que a morada omitiu. Sem
+        # isto, uma citação sem `country_code` contra um resultado com um só
+        # bundle resolvia para o país desse bundle — e a frase podia nomear
+        # outro. O número saía real e a afirmação falsa (ADR 170).
+        pais_da_frase = _country_named_in_sentence(
+            state["final_answer"] or "",
+            cited.get("placeholder") or "",
+            _countries_in_turn(state["tool_call_results"]),
+            state.get("locale"),
+        )
+        if pais_da_frase is not None and pais_da_frase != cited.get("country_code"):
+            corrigida = {**cited, "country_code": pais_da_frase}
+            outro_id, outro_valor = value_refs.resolve_across(state["tool_call_results"], corrigida)
+            if outro_valor is not None and not _matches(outro_valor, addressed):
+                # A frase nomeia um país cujo valor existe: é esse que lá deve
+                # estar. Reparado, não avisado — a morada estava incompleta e
+                # o servidor sabe completá-la.
+                country_repaired_count += 1
+                logger.warning(
+                    "verifier_repaired_country_from_sentence",
+                    extra={
+                        "trace_id": state["trace_id"],
+                        "addressed_country": cited.get("country_code"),
+                        "sentence_country": pais_da_frase,
+                    },
+                )
+                addressed, addressed_id, cited = outro_valor, outro_id, corrigida
+            elif outro_valor is None:
+                # A frase nomeia um país que o turno não tem. Lacuna, não um
+                # número de outro país: aqui o servidor não sabe completar a
+                # morada, e um valor real no sítio errado é a pior saída.
+                reference_unresolved_count += 1
+                logger.warning(
+                    "verifier_sentence_country_without_data",
+                    extra={"trace_id": state["trace_id"], "country": pais_da_frase},
+                )
+                corrected_cited_values.append({**cited, "verified": False, "unresolved": True})
+                continue
+
         reference_resolved_count += 1
         verified_count += 1
         if not _matches(cited["value"], addressed):
@@ -328,5 +435,6 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
         reference_mismatch_count=reference_mismatch_count,
         reference_unresolved_count=reference_unresolved_count,
         reference_mismatches=desvios,
+        country_repaired_count=country_repaired_count,
     )
     return {**state, "verification": report, "cited_values": corrected_cited_values}

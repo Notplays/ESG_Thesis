@@ -11487,3 +11487,62 @@ apagar o número não a corrige — só esconde a única parte que está certa.
 **Secções da proposta afetadas:** §6.6, §7.2 (a distribuição de magnitudes passa
 a existir; H1b ganha o par que faltava — "número certo, frase errada" era
 invisível).
+
+---
+
+## ADR 170 — O país que a frase nomeia completa a morada (implementado)
+
+**Contexto.** A ADR 169 passou a avisar sobre desvios materiais. O utilizador
+perguntou o óbvio: *não podemos corrigir em vez de avisar?* Examinados os três
+tipos de caso, um é corrigível de forma determinística, um é quase artificial e
+um não é corrigível.
+
+**Corrigível — o país.** O `country_code` JÁ faz parte da morada
+(`value_refs._from_bundles`), mas é opcional: com um só bundle no resultado, uma
+citação sem país resolve para o país desse bundle, qualquer que seja o país que
+a frase nomeie. Saía *"Em Portugal a área florestal era 58.98%"* — o valor do
+Brasil, real, numa afirmação falsa, com estado `verified`. **É o pior dos três
+casos precisamente porque nada na frase estranha.**
+
+A correção não é um detetor novo: é o servidor a completar a morada a partir do
+texto. Procura na FRASE do marcador os nomes dos países presentes nos resultados
+do turno (poucos, e comparados exactamente — nada de extração de entidades de
+texto livre), no locale da resposta e em inglês. Se a frase nomear exactamente
+um, e for outro:
+
+- **o valor desse país existe no turno** → a morada é corrigida e o valor certo
+  é inserido. `country_repaired_count`, não aviso: a morada estava incompleta e o
+  servidor sabe completá-la. A resposta sai **correta**, `verified`.
+- **não existe** → lacuna visível. Aqui o servidor não sabe completar, e um
+  valor real no sítio errado é a pior saída.
+
+Exactamente um país por frase: uma frase comparativa não diz qual pertence
+àquele marcador, e adivinhar seria pior do que não verificar. A frase e não o
+parágrafo, pela mesma razão.
+
+**Quase artificial — a unidade.** "Mt" escrito na prosa com a fonte em kt. Ao
+construir o exemplo tive de inventar o valor em kt: a API devolve a série na
+unidade do próprio indicador, e o nome do indicador diz "Mt CO2e", pelo que o
+modelo escrever Mt está certo. Não construí um verificador de unidades sobre um
+caso que eu próprio fabriquei — fica como hipótese, para quando aparecer em uso.
+
+**Não corrigível — a comparação.** *"subiu para {v1}%, quase o dobro do ano
+anterior"* com 32.39 inserido e 33.1 no ano anterior: não subiu, desceu. Verificar
+isto é validar uma afirmação em linguagem natural sobre uma relação entre dois
+números, e não há forma determinística de o fazer. Fica o aviso da ADR 169.
+
+**Limite declarado.** Só se procuram os países PRESENTES nos resultados. Uma
+frase que nomeie um país ausente (o exemplo E2: "Em Portugal…" com só o Brasil
+no turno) não é detetada aqui — detetá-la exigiria varrer os 221 nomes, e nomes
+que são palavras comuns (Chade, Jordânia, Turquia, Chile) gerariam lacunas em
+respostas válidas. Verificado que esse caso tem duas outras defesas no caminho
+real: a intenção do Contextualizador marca-o como pedido **não respondido**
+(`delivered_incomplete`, com o texto do pedido listado) e o desvio material
+acrescenta o seu aviso. O número falso continua na prosa, e isso fica dito.
+
+**Ficheiros:** `src/agents/verifier.py`, `src/models/contracts.py`,
+`tests/unit/test_verifier.py`.
+
+**Secções da proposta afetadas:** §6.6 (a verificação passa a corrigir uma
+classe que antes só contava), §7.2 (`country_repaired_count` é uma correção
+automática a mais para reportar).

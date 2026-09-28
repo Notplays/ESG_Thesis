@@ -618,3 +618,171 @@ async def test_a_rounding_mismatch_is_counted_but_not_material():
 
     assert result["verification"].reference_mismatch_count == 1
     assert result["verification"].material_mismatch_count == 0
+
+
+# --- o país que a FRASE nomeia (ADR 170) ---------------------------------
+
+
+def _dois_paises(prt_year: str = "2023") -> dict:
+    return {
+        "call_1": {
+            "bundles": [
+                {
+                    "indicator_code": "AG.LND.FRST.ZS",
+                    "country_code": "BRA",
+                    "values": {"2023": 58.98},
+                },
+                {
+                    "indicator_code": "AG.LND.FRST.ZS",
+                    "country_code": "PRT",
+                    "values": {prt_year: 36.16},
+                },
+            ]
+        }
+    }
+
+
+@pytest.mark.asyncio
+async def test_the_country_named_in_the_sentence_wins_over_the_address():
+    """Reparado, não avisado: a morada estava incompleta e o servidor sabe
+    completá-la a partir do texto. Antes, o número certo do país errado saía
+    como `verified` — a pior saída possível, porque nada na frase estranha."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        locale="pt",
+        final_answer="Em Portugal a área florestal era {v1}% do território em 2023.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 36.2,
+                "source_tool_call_id": "call_1",
+                "year": 2023,
+                "country_code": "BRA",
+            }
+        ],
+        tool_call_results=_dois_paises(),
+    )
+
+    result = await verifier.run(state)
+
+    assert result["cited_values"][0]["value"] == 36.16
+    assert result["cited_values"][0]["country_code"] == "PRT"
+    assert result["verification"].country_repaired_count == 1
+    # Reparado é reparado: não fica também a contar como desvio material.
+    assert result["verification"].material_mismatch_count == 0
+
+
+@pytest.mark.asyncio
+async def test_a_sentence_country_without_a_value_becomes_a_gap():
+    """A frase nomeia um país que o turno tem, mas não naquele ano. O servidor
+    não sabe completar a morada, e um valor real no sítio errado é pior do que
+    um espaço em branco visível."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        locale="pt",
+        final_answer="Em Portugal a área florestal era {v1}% do território em 2023.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 36.2,
+                "source_tool_call_id": "call_1",
+                "year": 2023,
+                "country_code": "BRA",
+            }
+        ],
+        tool_call_results=_dois_paises(prt_year="2015"),
+    )
+
+    result = await verifier.run(state)
+
+    assert result["cited_values"][0].get("unresolved") is True
+    assert result["verification"].reference_unresolved_count == 1
+
+
+@pytest.mark.asyncio
+async def test_a_sentence_that_agrees_with_the_address_changes_nothing():
+    verifier._verify_enabled = True
+    state = _base_state(
+        locale="pt",
+        final_answer="No Brasil a área florestal era {v1}% do território em 2023.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 58.98,
+                "source_tool_call_id": "call_1",
+                "year": 2023,
+                "country_code": "BRA",
+            }
+        ],
+        tool_call_results=_dois_paises(),
+    )
+
+    result = await verifier.run(state)
+
+    assert result["cited_values"][0]["value"] == 58.98
+    assert result["verification"].country_repaired_count == 0
+
+
+@pytest.mark.asyncio
+async def test_a_sentence_naming_two_countries_is_not_repaired():
+    """Uma frase comparativa não diz qual dos países pertence a este marcador, e
+    adivinhar seria pior do que não verificar."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        locale="pt",
+        final_answer="O Brasil tinha {v1}% de floresta, contra Portugal no mesmo ano.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 58.98,
+                "source_tool_call_id": "call_1",
+                "year": 2023,
+                "country_code": "BRA",
+            }
+        ],
+        tool_call_results=_dois_paises(),
+    )
+
+    result = await verifier.run(state)
+
+    assert result["verification"].country_repaired_count == 0
+    assert result["cited_values"][0]["value"] == 58.98
+
+
+@pytest.mark.asyncio
+async def test_the_check_works_with_english_names_too():
+    """Os nomes são procurados no locale da resposta E em inglês: o corpus e os
+    catálogos são ingleses, e o modelo mistura."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        locale="en",
+        final_answer="In Portugal, forest area was {v1}% of land in 2023.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 36.2,
+                "source_tool_call_id": "call_1",
+                "year": 2023,
+                "country_code": "BRA",
+            }
+        ],
+        tool_call_results=_dois_paises(),
+    )
+
+    result = await verifier.run(state)
+
+    assert result["cited_values"][0]["value"] == 36.16
+    assert result["verification"].country_repaired_count == 1
+
+
+def test_only_the_sentence_is_read_not_the_whole_answer():
+    """Num parágrafo com dois países ambos apareceriam, e a verificação não
+    decidiria nada — a frase é a unidade certa."""
+    resposta = (
+        "O Brasil tinha 58.98% de floresta em 2023. Em Portugal o valor era {v1}%. "
+        "Ambos publicam dados anuais."
+    )
+    frase = verifier._sentence_with(resposta, "v1")
+
+    assert "Portugal" in frase
+    assert "Brasil" not in frase

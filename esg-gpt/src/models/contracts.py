@@ -392,6 +392,11 @@ class VerificationReport(BaseModel):
     # around the number was written for a different quantity.
     reference_mismatches: list[dict] = Field(default_factory=list)
 
+    # Citações cujo país veio da FRASE e não da morada: o modelo escreveu o
+    # nome de um país e endereçou o valor de outro, e o servidor completou a
+    # morada a partir do texto (ADR 170). Reparação, não aviso.
+    country_repaired_count: int = 0
+
     @property
     def material_mismatch_count(self) -> int:
         """Desvios que NÃO são arredondamento. É este o número que muda o
