@@ -561,7 +561,11 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
 # over indicators that change roughly once a year. It stays in
 # tool_call_results, the audit log and question_trace — server-side, where
 # it is an operational metric rather than something the reader must weigh.
-_SERVER_ONLY_KEYS = ("data_snapshot_id", "data_snapshot_ids", "cache_hit")
+# chunk_ids: mesma razão dos snapshot ids — a identidade de um excerto
+# serve o grounding e a auditoria, e o modelo não cita um chunk, cita a
+# ferramenta. Observado antes de os snapshot ids serem retirados: o modelo
+# recitava identificadores internos como se fossem a resposta (ADR 154).
+_SERVER_ONLY_KEYS = ("data_snapshot_id", "data_snapshot_ids", "cache_hit", "chunk_ids")
 
 
 def _without_server_only_keys(content: dict) -> dict:

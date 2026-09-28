@@ -10371,3 +10371,74 @@ instrução do gerador pede.
 `scripts/report_notes_translations.json`, `tests/unit/test_openwebui_pipe.py`.
 
 **Secções da proposta afetadas:** nenhuma.
+
+---
+
+## ADR 154 — `search_esg_documents`: o corpus fica invocável (implementado)
+
+**Contexto.** O corpus está ingerido e o índice híbrido funciona (ADR 52,
+123, 125, 127), mas nenhuma ferramenta o expunha: uma pergunta
+interpretativa — *porque é que as emissões caíram?* — não tinha ferramenta
+que servisse, e o agente admitia-o honestamente. Medido na corrida de
+estados: três dos quatro pedidos daquela pergunta saíam
+`delivered_unverified_content` com uma parte declarada como conhecimento
+próprio. A recuperação existia e era inalcançável por decisão do agente,
+que é exactamente o objecto da H2.
+
+**Decisão.** Uma 13ª ferramenta despachável, `search_esg_documents(query,
+countries?)`, sobre `qdrant.search_corpus` (RRF do lado do servidor).
+
+**Cinco excertos, não dez.** O `top_k=10` da §7.1 é o que se *mede*
+(Recall@10) sobre o índice; o que entra no contexto do modelo é menor por
+duas razões medidas: uma folha vai até 512 tokens, e dez folhas mais o resto
+do ciclo aproximam o tecto de 50.000 TPM da implantação (ADR 127). O
+reranker (condição C1) entra entre a recuperação e este corte, quando
+existir.
+
+**O filtro por país não tem o portão dos `resolved_*`.** Tentei copiar o
+gate do `fetch_indicator_data` e não havia o que copiar: `resolved_country_codes`
+não existe no estado — os códigos de país nunca foram validados. E não
+deviam ser aqui da mesma maneira, porque o modo de falhar é diferente: um
+ISO3 inventado numa chamada à API devolve série vazia, que se vê; num filtro
+do índice devolve *menos excertos*, calado. Duas defesas em vez de um
+portão: validação contra o vocabulário controlado da ingestão
+(`vocab.COUNTRIES`, o mesmo dos payloads), e **relaxamento do filtro** — se
+o filtro não devolveu nada, repete-se sem ele e o resultado diz
+`filter_relaxed`, porque o corpus é curado e por isso esparso: um país sem
+documento indexado é o caso normal, não um erro. O modelo vê sempre que
+filtro foi aplicado.
+
+**Números de dentro de um excerto não são citáveis.** Dito no schema *e* no
+resultado, porque o modelo vê o resultado imediatamente antes de escrever: o
+verificador confere contra a API, não contra prosa, e um número copiado de
+um relatório para um `{vN}` ficaria `unresolved` — uma lacuna onde havia um
+número real. A prosa atribui-se ao documento nomeado; o placeholder fica
+para o valor do Banco Mundial.
+
+**`chunk_ids` é server-only.** Mesma razão dos snapshot ids: a identidade de
+um excerto serve o grounding e a auditoria, e o modelo não cita um excerto,
+cita a ferramenta. Já foi observado ao vivo a recitar identificadores
+internos como se fossem a resposta.
+
+**`retrieved_chunks` acumula no turno.** O orquestrador funde
+`state_updates` por substituição (`**updates`), e uma pergunta com duas
+facetas faz duas pesquisas — sem acumular, o grounding (4.5) pontuaria a
+resposta inteira contra metade das fontes e marcaria como não suportado o
+que veio da primeira. Deduplicado por `chunk_id`: a mesma folha volta
+facilmente em duas consultas próximas e contá-la duas vezes não acrescenta
+suporte.
+
+**O prompt não mudou.** A orientação vai toda na descrição da ferramenta e
+no resultado — a disciplina de A/B (ADR 145) e a observação de que *o schema
+ensina* (ADR 149) tornam a activação desnecessária para uma ferramenta nova.
+
+**Apanhado ao arrumar:** dois testes de `test_openwebui_pipe.py` estavam
+duplicados desde a ADR 153, e a primeira cópia de um deles já falharia — o
+pytest só corre a última definição, por isso a sombra escondia-o. Removidas.
+
+**Ficheiros:** `src/agents/tools_registry.py`, `src/models/state.py`,
+`src/api/chat.py`, `src/agents/orchestrator.py`,
+`tests/unit/test_tools_registry.py`, `tests/unit/test_openwebui_pipe.py`.
+
+**Secções da proposta afetadas:** §5.7 (a recuperação passa a ser uma
+decisão do agente), §7.1 (o corte de 5 é a entrada do reranker).

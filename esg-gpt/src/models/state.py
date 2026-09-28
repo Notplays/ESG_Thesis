@@ -127,6 +127,12 @@ class ESGQueryState(TypedDict):
     # numbers; a wrong offer becomes impossible by not letting it write
     # offers.
     suggested_follow_ups: list[str]
+    # Excertos do corpus que search_esg_documents realmente devolveu, na
+    # forma que o RankedChunk espera. Escrito pela ferramenta e lido pelo
+    # grounding (4.5): pontuar a prosa contra o que foi recuperado exige
+    # saber o que foi recuperado, e `tool_call_results` guarda a cópia que
+    # o modelo viu, que omite os chunk_id de propósito.
+    retrieved_chunks: list[dict]
     verification: VerificationReport | None
     answer_lineage: list[LineageEntry] | None
 

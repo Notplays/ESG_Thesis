@@ -655,6 +655,143 @@ async def explain_indicator(arguments: dict, state: ESGQueryState) -> ToolResult
 
 
 # --------------------------------------------------------------------------
+# search_esg_documents — recuperação sobre o corpus de relatórios (Fase 4.3).
+# A única ferramenta que devolve PROSA de terceiros em vez de números da API.
+# --------------------------------------------------------------------------
+
+# Cinco, não dez. O top_k de dez da §7.1 é o que se MEDE (Recall@10) sobre o
+# índice; o que entra no contexto do modelo é menor por duas razões medidas:
+# uma folha vai até 512 tokens, e dez folhas mais o resto do ciclo aproximam
+# o limite de 50.000 TPM da implantação (ADR 127); e a fusão RRF já põe em
+# primeiro o que os dois ramos concordam ser relevante. O reranker (condição
+# C1) entra aqui quando existir, entre a recuperação e este corte.
+MAX_EXCERPTS = 5
+
+
+def _accumulated_chunks(state: ESGQueryState, excertos: list[dict]) -> list[dict]:
+    """Todos os excertos recuperados no turno, não só os da última pesquisa.
+
+    O orquestrador funde `state_updates` por substituição (`**updates`), e
+    uma pergunta interpretativa com duas facetas leva a duas pesquisas — sem
+    acumular aqui, o grounding pontuaria a resposta inteira contra metade das
+    fontes e marcaria como não suportado o que veio da primeira. A
+    deduplicação é por chunk_id: a mesma folha volta facilmente em duas
+    consultas próximas, e contá-la duas vezes não acrescenta suporte."""
+    acumulado = list(state.get("retrieved_chunks") or [])
+    vistos = {c.get("chunk_id") for c in acumulado}
+    for e in excertos:
+        if (chunk_id := e.get("chunk_id")) in vistos:
+            continue
+        vistos.add(chunk_id)
+        acumulado.append(
+            {
+                "chunk_id": chunk_id,
+                "text": e.get("text", ""),
+                "score": e.get("score") or 0.0,
+                "metadata": {k: v for k, v in e.items() if k not in ("text", "score", "chunk_id")},
+            }
+        )
+    return acumulado
+
+
+async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolResult:
+    """Excertos do corpus para uma pergunta interpretativa.
+
+    O filtro por país é validado contra o vocabulário controlado da ingestão
+    (`vocab.COUNTRIES`), o mesmo que os payloads, e um código fora dele é
+    IGNORADO em vez de rejeitar a chamada — a pesquisa sem filtro continua a
+    servir a pergunta. Não há aqui o portão de `resolved_*` que o
+    `fetch_indicator_data` tem para indicadores, porque o modo de falhar é
+    diferente: um código errado numa chamada à API devolve série vazia, que
+    se vê; num filtro do índice devolve MENOS excertos, calado. É isso que o
+    relaxamento do filtro e o `countries_filter` no resultado tornam visível.
+
+    Não há filtro por tema, por decisão da ingestão: as etiquetas do
+    manifest são sub-declaradas face ao conteúdo (ADR 123).
+    """
+    query = (arguments.get("query") or "").strip()
+    if not query:
+        return ToolResult(
+            content={"error": "empty_query", "message": "query must not be empty."},
+            state_updates={},
+        )
+
+    from src.ingestion import vocab
+
+    pedidos = [str(c).upper() for c in (arguments.get("countries") or [])]
+    paises = [c for c in pedidos if not vocab.COUNTRIES or c in vocab.COUNTRIES]
+    ignorados = [c for c in pedidos if c not in paises]
+    filtro_relaxado = False
+
+    try:
+        excertos = await qdrant.search_corpus(query, top_k=MAX_EXCERPTS, countries=paises or None)
+        if paises and not excertos:
+            # O corpus é curado e por isso esparso: um país sem documento
+            # indexado é o caso normal, não um erro. Repetir sem filtro
+            # mantém a pergunta servida — um relatório regional pode
+            # responder — e `filter_relaxed` diz ao modelo que o que ele vê
+            # não está restrito ao país que pediu, para o não afirmar.
+            excertos = await qdrant.search_corpus(query, top_k=MAX_EXCERPTS)
+            filtro_relaxado = bool(excertos)
+    except Exception as exc:  # noqa: BLE001 - uma falha do índice não é uma falha do turno
+        logger.exception("search_esg_documents_failed")
+        return ToolResult(
+            content={
+                "error": "corpus_unavailable",
+                "message": f"The document index could not be searched: {exc}",
+            },
+            state_updates={},
+        )
+
+    documentos = [
+        {
+            "text": e.get("text", ""),
+            # Onde dentro do documento — escrito pelo contextualizador na
+            # ingestão a partir da secção, não pelo modelo (ADR 129).
+            "where": e.get("context", ""),
+            "document_title": e.get("title"),
+            "published": e.get("publication_date"),
+            "source_url": e.get("source_url"),
+        }
+        for e in excertos
+    ]
+
+    return ToolResult(
+        content={
+            "query": query,
+            "excerpt_count": len(documentos),
+            "excerpts": documentos,
+            "countries_filter": [] if filtro_relaxado else paises,
+            # Dito no resultado e não só no schema: o modelo vê o resultado
+            # imediatamente antes de escrever, e um número que ele copie
+            # daqui para um {vN} não tem como ser verificado — o verificador
+            # confere contra a API, não contra prosa.
+            "note": (
+                "These are verbatim excerpts from third-party reports, not World Bank data. "
+                "Attribute them to the named document in prose. Any figure appearing inside an "
+                "excerpt is NOT verifiable: never place it in a {vN} placeholder."
+            ),
+            **({"ignored_countries": ignorados} if ignorados else {}),
+            **(
+                {
+                    "filter_relaxed": True,
+                    "filter_relaxed_note": (
+                        f"No indexed document matched {paises}. These excerpts are from the "
+                        "whole corpus — do not present them as being about those countries."
+                    ),
+                }
+                if filtro_relaxado
+                else {}
+            ),
+            # Server-only: identidade dos excertos, para o grounding (4.5)
+            # pontuar a resposta contra o que foi realmente recuperado.
+            "chunk_ids": [e.get("chunk_id") for e in excertos],
+        },
+        state_updates={"retrieved_chunks": _accumulated_chunks(state, excertos)},
+    )
+
+
+# --------------------------------------------------------------------------
 # compare_indicator_coverage — que indicador tem dados mais recentes, ou mais
 # anos, para um país. Pergunta sobre a DISPONIBILIDADE dos dados, não sobre
 # os seus valores (ADR 140).
@@ -1359,6 +1496,43 @@ TOOL_SCHEMAS: list[dict] = [
     {
         "type": "function",
         "function": {
+            "name": "search_esg_documents",
+            "description": (
+                "Search the curated corpus of ESG reports (World Bank CCDRs, national "
+                "strategies, sustainability reports) and return verbatim excerpts. Use this for "
+                "interpretative questions that numbers cannot answer: WHY something changed, "
+                "WHAT policies or commitments exist, HOW an institution explains a trend, or "
+                "what a specific report says. Not for numeric values — use fetch_indicator_data. "
+                "The excerpts are third-party prose: attribute them to the named document, and "
+                "never put a figure taken from an excerpt in a {vN} placeholder, because only "
+                "World Bank tool values can be verified. countries is optional and must contain "
+                "ISO3 codes previously returned by resolve_countries_in_question; unresolved "
+                "codes are ignored."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": (
+                            "The information need, in the language of the documents when known. "
+                            "A full question works better than keywords: retrieval is dense plus "
+                            "lexical, not a keyword index."
+                        ),
+                    },
+                    "countries": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Optional ISO3 filter, already-resolved codes only.",
+                    },
+                },
+                "required": ["query"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "compare_indicator_coverage",
             "description": (
                 "Compare DATA AVAILABILITY across several indicators for one country: which "
@@ -1672,6 +1846,7 @@ TOOL_DISPATCH: dict[str, ToolFn] = {
     "fetch_region_membership": fetch_region_membership,
     "explain_indicator": explain_indicator,
     "compare_indicator_coverage": compare_indicator_coverage,
+    "search_esg_documents": search_esg_documents,
     "run_analysis": run_analysis,
     "answer_system_question": answer_system_question,
     "explain_previous_answer": explain_previous_answer,

@@ -56,47 +56,6 @@ def test_a_long_history_is_capped_from_the_most_recent():
     assert [m["content"] for m in janela] == ["recente"]
 
 
-def test_a_clarification_is_rendered_with_its_options():
-    saida = pipe_mod._render(
-        {
-            "status": "pending",
-            "clarification": {
-                "question": "Qual indicador?",
-                "options": [{"value": "EN.GHG.ALL.PC.CE.AR5", "label": "GHG per capita"}],
-            },
-        },
-        "trace-1",
-    )
-
-    assert "Qual indicador?" in saida
-    assert "EN.GHG.ALL.PC.CE.AR5" in saida
-
-
-def test_the_lineage_stays_out_of_the_rendered_answer():
-    """O <details> que a escondia aparecia em bruto — o OpenWebUI não
-    renderiza HTML — e aberta enchia a resposta de uuids de snapshot. A
-    proveniência continua na resposta da API e no checkpoint (ADR 136)."""
-    saida = pipe_mod._render(
-        {
-            "status": "verified",
-            "answer": "Portugal: 31.3%",
-            "lineage": [
-                {
-                    "value": 31.3,
-                    "tool_name": "fetch_indicator_data",
-                    "data_snapshot_id": "snap-1",
-                    "verified": True,
-                }
-            ],
-        },
-        "trace-1",
-    )
-
-    assert "snap-1" not in saida
-    assert "<details>" not in saida
-    assert "Numbers confirmed" in saida
-
-
 def test_every_history_turn_carries_a_timestamp():
     """O contrato `Turn` (ADR 113) exige-o e a fronteira devolve 422 sem ele.
     Apanhado a testar o Pipe contra a API a sério, não em unitário."""

@@ -149,6 +149,7 @@ def _new_turn_state(request: ChatRequest, *, user_sub: str, trace_id: str) -> di
         "suggested_follow_ups": [],
         "unmatched_mentions": [],
         "coverage_retry_done": False,
+        "retrieved_chunks": [],
         "verification": None,
         "answer_lineage": None,
         "fallback_level": "none",

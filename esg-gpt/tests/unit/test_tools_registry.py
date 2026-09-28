@@ -1471,3 +1471,152 @@ async def test_coverage_returns_years_never_values():
         )
 
     assert "36.2" not in json.dumps(result.content)
+
+
+# --- search_esg_documents (Fase 4.3) ------------------------------------
+
+
+def _excerpt(chunk_id: str = "c1", **overrides) -> dict:
+    excerpt = {
+        "chunk_id": chunk_id,
+        "text": "Deforestation fell after the 2019 land-use reform.",
+        "context": "Chapter 3 — Land use",
+        "title": "Country Climate and Development Report: Brazil",
+        "publication_date": "2023-05-01",
+        "source_url": "https://example.org/ccdr-br.pdf",
+        "countries": ["BRA"],
+        "score": 0.71,
+    }
+    excerpt.update(overrides)
+    return excerpt
+
+
+@pytest.mark.asyncio
+async def test_search_esg_documents_keeps_chunk_ids_out_of_the_model_copy():
+    """The excerpt identity is for grounding and the audit, not for the model
+    to recite — the same rule as the snapshot ids (ADR 154)."""
+    from src.agents import orchestrator
+
+    with patch("src.tools.qdrant.search_corpus", AsyncMock(return_value=[_excerpt()])):
+        result = await tools_registry.search_esg_documents(
+            {"query": "why did it fall?"}, _base_state()
+        )
+
+    assert result.content["chunk_ids"] == ["c1"]
+    model_copy = orchestrator._without_server_only_keys(result.content)
+    assert "chunk_ids" not in model_copy
+    assert model_copy["excerpts"][0]["document_title"].startswith("Country Climate")
+    # The excerpt text itself is never omitted or altered: the answer is
+    # written from it, and grounding scores the answer against it.
+    assert model_copy["excerpts"][0]["text"] == _excerpt()["text"]
+
+
+@pytest.mark.asyncio
+async def test_search_esg_documents_records_chunks_for_grounding():
+    with patch("src.tools.qdrant.search_corpus", AsyncMock(return_value=[_excerpt()])):
+        result = await tools_registry.search_esg_documents({"query": "q"}, _base_state())
+
+    chunks = result.state_updates["retrieved_chunks"]
+    assert [c["chunk_id"] for c in chunks] == ["c1"]
+    assert chunks[0]["score"] == 0.71
+    assert chunks[0]["metadata"]["title"].startswith("Country Climate")
+
+
+@pytest.mark.asyncio
+async def test_search_esg_documents_accumulates_across_searches():
+    """A two-faceted question searches twice; grounding must see both sets,
+    because the orchestrator merges state_updates by replacement."""
+    state = _base_state(retrieved_chunks=[{"chunk_id": "c1", "text": "old", "score": 0.5}])
+
+    with patch(
+        "src.tools.qdrant.search_corpus",
+        AsyncMock(return_value=[_excerpt("c1"), _excerpt("c2")]),
+    ):
+        result = await tools_registry.search_esg_documents({"query": "q"}, state)
+
+    chunks = result.state_updates["retrieved_chunks"]
+    assert [c["chunk_id"] for c in chunks] == ["c1", "c2"]
+    assert chunks[0]["text"] == "old"  # deduplicated, not re-added
+
+
+@pytest.mark.asyncio
+async def test_search_esg_documents_ignores_country_codes_outside_the_vocabulary():
+    with (
+        patch("src.tools.qdrant.search_corpus", AsyncMock(return_value=[_excerpt()])) as search,
+        patch("src.ingestion.vocab.COUNTRIES", {"BRA", "PRT"}),
+    ):
+        result = await tools_registry.search_esg_documents(
+            {"query": "q", "countries": ["bra", "XXX"]}, _base_state()
+        )
+
+    assert search.await_args.kwargs["countries"] == ["BRA"]
+    assert result.content["ignored_countries"] == ["XXX"]
+
+
+@pytest.mark.asyncio
+async def test_search_esg_documents_relaxes_an_empty_country_filter_and_says_so():
+    """The corpus is curated and therefore sparse: a country with no indexed
+    document is the normal case. Retrying unfiltered keeps the question
+    served, and the flag stops the model presenting the excerpts as being
+    about that country."""
+    search = AsyncMock(side_effect=[[], [_excerpt("c9", countries=["MULTI"])]])
+
+    with (
+        patch("src.tools.qdrant.search_corpus", search),
+        patch("src.ingestion.vocab.COUNTRIES", {"BRA"}),
+    ):
+        result = await tools_registry.search_esg_documents(
+            {"query": "q", "countries": ["BRA"]}, _base_state()
+        )
+
+    assert search.await_count == 2
+    assert search.await_args.kwargs.get("countries") is None
+    assert result.content["filter_relaxed"] is True
+    assert result.content["countries_filter"] == []
+    assert result.content["excerpt_count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_search_esg_documents_empty_filter_stays_empty_when_nothing_matches():
+    search = AsyncMock(side_effect=[[], []])
+
+    with (
+        patch("src.tools.qdrant.search_corpus", search),
+        patch("src.ingestion.vocab.COUNTRIES", {"BRA"}),
+    ):
+        result = await tools_registry.search_esg_documents(
+            {"query": "q", "countries": ["BRA"]}, _base_state()
+        )
+
+    assert "filter_relaxed" not in result.content
+    assert result.content["excerpt_count"] == 0
+    assert result.state_updates["retrieved_chunks"] == []
+
+
+@pytest.mark.asyncio
+async def test_search_esg_documents_survives_an_unavailable_index():
+    """An index failure is not a failed turn: the model still gets to answer,
+    and it gets told the corpus was unreachable rather than an empty result
+    it would read as 'no documents exist'."""
+    with patch("src.tools.qdrant.search_corpus", AsyncMock(side_effect=RuntimeError("down"))):
+        result = await tools_registry.search_esg_documents({"query": "q"}, _base_state())
+
+    assert result.content["error"] == "corpus_unavailable"
+    assert result.state_updates == {}
+
+
+@pytest.mark.asyncio
+async def test_search_esg_documents_rejects_an_empty_query():
+    with patch("src.tools.qdrant.search_corpus", AsyncMock()) as search:
+        result = await tools_registry.search_esg_documents({"query": "   "}, _base_state())
+
+    assert result.content["error"] == "empty_query"
+    search.assert_not_awaited()
+
+
+def test_search_esg_documents_is_registered_and_dispatchable():
+    schema = next(
+        s for s in tools_registry.TOOL_SCHEMAS if s["function"]["name"] == "search_esg_documents"
+    )
+    assert schema["function"]["parameters"]["required"] == ["query"]
+    assert "search_esg_documents" in tools_registry.TOOL_DISPATCH
