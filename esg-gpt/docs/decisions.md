@@ -11804,3 +11804,50 @@ as duas metades.
 
 **Secções da proposta afetadas:** §7.2 (a fila de triagem deixa de depender da
 declaração do modelo).
+
+---
+
+## ADR 176 — O prompt 2.3.0 é rejeitado: o esquema já ensina (medido)
+
+**Contexto.** O `contextualizer_rewrite:2.3.0` estava semeado e não ativado desde
+a ADR 143, com a nota "ativação em aberto: 2/8 contra 4/8 dá p≈0,6". Faltava
+poder estatístico para decidir.
+
+**A medição anterior media o eixo errado.** Comparava o efeito a JUSANTE — o
+modelo usar a `compare_indicator_coverage` em vez de clarificar — e esse efeito é
+decidido pelo prompt do ORQUESTRADOR. O 2.3.0 só descreve **quando marcar
+`asks_which_indicator`**, e nunca tinha sido medido nesse eixo.
+
+Medir onde o prompt age custa uma chamada por corrida em vez do ciclo completo,
+o que tornou n grande trivial: **80 chamadas** contra as 32 da ADR 143.
+
+| | perguntas "qual" | perguntas vagas (não-regressão) |
+|---|---|---|
+| 2.2.0 (ativo) | **20/20** marcadas | **0/20** marcadas |
+| 2.3.0 | **20/20** marcadas | **0/20** marcadas |
+
+Zero falhas de chamada nos dois braços.
+
+**Decisão: 2.3.0 REJEITADO**, e o argumento é melhor do que o de falta de poder.
+Os dois eixos estão **saturados sem o prompt**: 20/20 é o teto e 0/20 o chão, e
+nada pode melhorar. O campo preenche-se **só pelo nome no esquema JSON** — a
+terceira observação independente do mesmo fenómeno neste projeto (ADR 143, ADR
+149, e agora esta), e a que tem mais n.
+
+**O que isto diz sobre o que já está no sistema:** o portão da ADR 143 —
+não forçar a clarificação quando a intenção está marcada — funciona em produção
+desde o commit do código e não depende deste prompt. A diferença de 2/8 contra
+4/8 que a ADR 143 mediu era ruído sobre um comportamento do orquestrador, não
+efeito do Contextualizador.
+
+**Consequência para a tese.** Três prompts registados e rejeitados por medição
+(1.16.0, 1.17.0, 1.18.0), este quarto rejeitado por **saturação** em vez de por
+ausência de efeito, e uma lição transferível: quando um campo novo do contrato
+tem um nome que se explica, descrevê-lo no prompt não acrescenta nada — e vale a
+pena medir no eixo do prompt antes de medir o comportamento a jusante, que é mais
+caro e é influenciado por mais coisas.
+
+**Ficheiros:** `scripts/ab_contextualizer_marking.py` (novo),
+`evals/ab_contextualizer_2_3_0.json` (novo).
+
+**Secções da proposta afetadas:** §7.2 (uma rejeição com n=80 em vez de n=8).
