@@ -46,8 +46,11 @@ PERGUNTAS: list[tuple[str, str, str, list[str] | None]] = [
     (
         "I-10",
         "pt",
-        "Porque é que a Etiópia e Angola enfrentam riscos de seca diferentes?",
-        ["Que riscos de seca enfrenta a Etiópia?", "Que riscos de seca enfrenta Angola?"],
+        "Que medidas têm o Brasil e o Vietname para travar a perda de floresta?",
+        [
+            "Que medidas o Brasil tem para travar a perda de floresta?",
+            "Que medidas o Vietname tem para travar a perda de floresta?",
+        ],
     ),
 ]
 

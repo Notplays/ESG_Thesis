@@ -194,15 +194,21 @@ NENHUMA menciona relatórios, documentos ou o Banco Mundial. Duas razões:
              documento; testa a acumulação de retrieved_chunks.
              chunks-ouro: ______________________________________________
 
-[ ] I-10 pt  Porque é que a Etiópia e Angola enfrentam riscos de seca
-             diferentes?  [MANTIDA — o defeito era do gerador, não da pergunta]
+[ ] I-10 pt  Que medidas têm o Brasil e o Vietname para travar a perda de
+             floresta?
              porque: DOIS países numa pergunta interpretativa — duas
              pesquisas no mesmo turno, e o grounding tem de ver as duas.
-             MEDIDO (ADR 161): uma consulta única com os dois países dá 0.39
-             para Angola e 0.004 para a Etiópia (low_context); separadas dão
-             0.96 e 0.94. A folha de anotação passou a fazer uma consulta por
-             país, que é também o que o agente tem de fazer — e é isso que
-             este caso mede.
+             MEDIDO (ADR 161): uma consulta única com dois países cai na
+             vizinhança de um deles e o outro não passa de 0.004; separadas
+             dão 0.97 (BRA) e 0.94 (VNM), cada uma do documento certo. A
+             folha de anotação faz uma consulta por país, que é também o que
+             o agente tem de fazer.
+             (substituiu "Porque é que a Etiópia e Angola enfrentam riscos de
+             seca diferentes?": a recuperação era boa — 0.96/0.94 — mas
+             NENHUMA passagem responde a "porque é que são diferentes",
+             porque cada relatório cobre o seu país. Perguntar MEDIDAS torna a
+             pergunta respondível pela união de duas passagens, sem forçar a
+             anotação de uma comparação que o corpus não faz — ADR 163.)
              chunks-ouro: ______________________________________________
 
 ================================================================================

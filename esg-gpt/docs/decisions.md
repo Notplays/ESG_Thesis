@@ -11043,3 +11043,58 @@ Verificado ponta-a-ponta contra a coleção adversarial real.
 
 **Secções da proposta afetadas:** §5.15 (a camada de injeção pelo corpus passa
 a ter defesa e não só teste), §7.2 (as tentativas passam a ser contáveis).
+
+---
+
+## ADR 163 — Uma pergunta comparativa tem de ser respondível pelo corpus (implementado)
+
+**Contexto.** Depois da ADR 161 a I-10 recuperava bem — 0.96 para a Etiópia e
+0.94 para Angola, cada uma do documento certo — e o utilizador manteve o juízo
+de que o caso era fraco. Estava certo, por uma razão que a pontuação não mostra.
+
+**O problema não era a recuperação: era a pergunta.** *"Porque é que a Etiópia e
+Angola enfrentam riscos de seca **diferentes**?"* pede uma comparação de causas,
+e **nenhuma passagem do corpus compara dois países** — cada CCDR cobre o seu. A
+anotação teria de marcar como ouro duas passagens que descrevem cada país
+isoladamente, para uma pergunta cuja resposta o corpus não contém. O Recall
+mediria então a recuperação de excertos que não respondem, e o número ficaria
+bom por construção.
+
+**Decisão.** *"Que medidas têm o Brasil e o Vietname para travar a perda de
+floresta?"* Pergunta **medidas**, não causas de uma diferença: cada relatório
+descreve as suas, e a **união de duas passagens responde de facto**.
+
+Escolhida por medição, com uma consulta por país (cinco pares testados):
+
+| par | lado A | lado B |
+|---|---|---|
+| **floresta BRA/VNM** | **0.97** (brazil) | **0.94** (vietnam) |
+| seca ETH/AGO | 0.96 (ethiopia) | 0.94 (angola) |
+| renovável CPV/ETH | 0.99 (cabo verde) | 0.94 (ethiopia) |
+| carvão: trabalhadores ZAF/POL | 0.97 **(síntese, não ZAF)** | 0.99 (poland) |
+| carvão: fim do carvão ZAF/POL | **0.36** (south africa) | 0.85 (poland) |
+
+O par do carvão — que era o meu candidato inicial, por os dois países serem
+carvoeiros — é o pior: o documento sul-africano **não aparece** para o fim do
+carvão (0.36), e para os trabalhadores aparece a síntese em vez dele. Uma
+intuição temática que a medição desmentiu.
+
+Entre os três pares bons, escolhido o da floresta por **não repetir o ângulo de
+nenhum caso existente**: a I-03 é a ligação económica da Amazónia e a I-06 é a
+adaptação no delta do Mekong. O par renovável colidia com a I-02 (transição
+energética da Etiópia) e o da seca com a I-07 (segurança hídrica em Angola).
+
+**Critério que fica:** uma pergunta interpretativa só entra se a resposta
+existir no corpus — não basta a recuperação trazer excertos com boa pontuação.
+Uma pergunta cuja resposta exige síntese que nenhum documento contém produz
+chunks-ouro forçados, e um Recall calculado sobre eles não mede nada.
+
+Verificado nos excertos: Brasil traz o compromisso da COP26 de acabar com a
+desflorestação ilegal até 2028 e a mistura de políticas; Vietname traz
+reflorestação, mangais e o seu próprio compromisso da COP26.
+
+**Ficheiros:** `scripts/propose_gold_chunks.py`, `evals/cases_behaviour.yaml`,
+`evals/golden_dataset.yaml`, `evals/gold_chunks_candidates.md`,
+`docs/evals_golden_dataset_proposta.txt`.
+
+**Secções da proposta afetadas:** §7.1.

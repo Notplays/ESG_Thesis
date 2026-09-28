@@ -644,21 +644,21 @@ low_context: **False** | candidatos: 10
 
 > 6 The South African economy is also vulnerable to the physical impacts of global climate change. The country is already warming at twice the global average and ranks 96 th of 182 countries in the latest Notre Dame Global Adaptation Index.7 Mean monthly temperatures are projected to rise by 2°C by the 2050s and by 4.2°C by the 2090s under a high-emissions global scenario. 8 Aridity and drought risks in the country are expected to continue to increase this century, with most models pointing to the likelihood of severe annual droughts increasing by 39 percent by the 2050s, as well as greater probability of extreme storms and other climate-related hazards near the Indian Ocean. These risks are a
 
-### [ ] I-08.4  `a93e1f2b-c076-527b-a17b-72265bbfb30a`
-
-- documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
-- onde: From the Ethiopia Country Climate and Development Report (2024-02-02), within Section 3.1 on coping with climate impacts on water and land: description of three policy scenarios (Constrained Growth, R
-- stage1: 0.1429 | rerank: 0.2793
-
-> However, it can also heighten vulnerability through environmental impacts and displacement. Development as usual will therefore not suffice. Countries typically need additional policies and investments to adapt and increase the likelihood that they reach their development goals in a changing climate. Three policy scenarios were therefore selected to understand the interplay of climate change and development in Ethiopia: (i) Constrained Growth (CG), which defines what the economy would look like leading up to 2050 if Ethiopia continues on a growth trajectory similar to recent decades without accelerating structural reforms or implementing climate actions; (ii) Reform (REF), which represents a
-
-### [ ] I-08.5  `ddd9a569-e578-5e1f-9895-fe331fbd0422`
+### [ ] I-08.4  `ddd9a569-e578-5e1f-9895-fe331fbd0422`
 
 - documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
 - onde: From the Brazil Country Climate and Development Report (2023-05-02): in the section on additional investment needs and economic costs for resilient and low-carbon development, discussing total investm
 - stage1: 0.2000 | rerank: 0.1899
 
 > 6 (-0.4% of GDP) -1,065.6 (-0.7% of GDP) Total 286.4 (0.5% of GDP) 715.8 (0.5% of GDP) Investment needs for climate action represent about 1.2 percent of GDP over the 2022–2050 period, including about 0.8 percent of GDP in 2022–2030. They also represent around 22 percent of the investment needs estimated over the same period to close the infrastructure gap and achieve the country’s development goals. These investment needs are largely driven by investment in the transport system, to finance the infrastructure needed for modal shift toward non‑road transportation. These large investment needs are partly compensated by economic savings, in the form of avoided energy spending in transport or in
+
+### [ ] I-08.5  `e9ea8a23-c8ab-5a5b-8ce0-98f579a9901a`
+
+- documento: **The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet** (`ccdr_synthesis_2023.pdf`)
+- onde: From the report "The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet" (2023-11-30), in the section discussing impacts of low-carbon/low-emission development pathw
+- stage1: 0.1429 | rerank: 0.0809
+
+> Because low-emission development scenarios systematically require higher investments and lower operational costs, the short-term impact on household consumptions is larger than on GDP. This impact on consumption highlights the importance of how countries mobilize financial resources, with different sources of finance creating different trade-offs, opportunities, and challenges. It also shows importance of appropriate compensation and social interventions to protect poor people’s consumption and facilitate a just transition for the workers and communities affected by climate policies. Longer-term impacts are more uncertain, as they depend on technological development, socioeconomic changes, a
 
 ### [ ] I-08.6  `61d2b543-c33b-5051-a10b-f698f4cfcb7c`
 
@@ -788,161 +788,152 @@ low_context: **False** | candidatos: 10
 
 ---
 
-## I-10 (pt) — Porque é que a Etiópia e Angola enfrentam riscos de seca diferentes?
+## I-10 (pt) — Que medidas têm o Brasil e o Vietname para travar a perda de floresta?
 
-low_context: **False** | candidatos: 17
+low_context: **False** | candidatos: 16
 
 Pesquisado com UMA consulta por país: uma consulta combinada cai na vizinhança de um deles e nunca chega ao outro (ADR 161). É também o que o agente tem de fazer, e o que este caso mede.
 
-### [ ] I-10.1  `56769266-10c9-5f1c-95ed-e7fd5a4f981b`
+### [ ] I-10.1  `ac43d828-1b8a-5b77-b625-d27f583792c7`
 
-- documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
-- onde: From the Ethiopia Country Climate and Development Report (2024-02-02), in section 1.2 "Increasing risks from climate change" discussing high impacts of natural hazards, describing drought and flood ef
-- stage1: 0.3333 | rerank: 0.9640
-- consulta: _Que riscos de seca enfrenta a Etiópia?_
+- documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
+- onde: From the Brazil Country Climate and Development Report (2023-05-02): in the section discussing a mix of sectoral policies to curb deforestation, and how those policies interact with enforcement, prote
+- stage1: 0.1667 | rerank: 0.9667
+- consulta: _Que medidas o Brasil tem para travar a perda de floresta?_
 
-> 30,31 Estimates from a recent survey of pastoral communities suggests that a contemporaneous drought shock reduces consumption by 15 percent, 32 in line with previous estimates of the impact of drought in Ethiopia.33 As a result of the prolonged drought, 13 million people are estimated to be living with insecure access to water, 1.4 million children are at risk of dropping out of school, and 4 million livestock have died.34 At the same time, flooding has tested the resilience of people and infrastructure in other parts of the country. Heavy rains between August and October of 2022 in the moisture-reliant lowlands in the west of the country caused flooding in Gambella, displacing 185,200 peop
+> Bank’s Country Climate and Development Report for Brazil. Mimeo Water runoff compared to BASE more than 1% less 0.5% to 1% less up to 0.05% less similar to BASE 0.1% – 1% more >1% more NDZ scenario DEA scenario NDZ + DEA scenario 41 A mix of policies will be necessary Analyses have shown that a mix of sectoral policies that reinforce forest law enforcement and promote conservation play a key role in curbing deforestation. A policy mix is necessary because the effectiveness of any one measure can depend on the presence of others: for example, improving forest law enforcement by adequately resourcing satellite monitoring of forests (e.g., the satellite monitoring of clear‑cut deforestation and
 
-### [ ] I-10.2  `c6bb8c56-8b4f-53d5-ad06-51b887971c41`
+### [ ] I-10.2  `691c6c85-9c1e-55cb-9f26-04d04c530ba3`
 
-- documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
-- onde: From the Angola Country Climate and Development Report (2022-11-24): situates in a section on climate impacts and risks, describing severe drought and flood impacts in southern Angola and coastal citi
-- stage1: 0.2500 | rerank: 0.9435
-- consulta: _Que riscos de seca enfrenta Angola?_
+- documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
+- onde: From the Brazil Country Climate and Development Report (2023-05-02), section 4.1 Curbing illegal deforestation and boosting agricultural productivity — about Brazil’s potential to stop illegal defores
+- stage1: 0.2500 | rerank: 0.9610
+- consulta: _Que medidas o Brasil tem para travar a perda de floresta?_
 
-> Southern Angola has experienced a severe and protracted drought over the past decade, with conditions now described as the worst in 40 years.12 In 2021, an estimated 3.81 million people in the six southern provinces were reported to have insufficient food, and 1.32 million faced high levels of acute food insecurity. Over 1.2 million people continue to face water scarcity because of the drought, with precarious water access, sanitation, and hygiene conditions. 13 During the previous severe drought in the South, in 2015–2016, 80 percent of existing boreholes were nonfunctional due to water scarcity and disrepair. Overall economic impacts in 2016 across all sectors were estimated at over $749 m
+> Brazil GHG emissions and removals by sector, 2020–2050 Source: World Bank analysis done for CCDR. 4.1. Curbing illegal deforestation and boosting agricultural productivity Brazil can stop illegal deforestation by 2028, as it pledged at COP26, and reap large GHG emission reduction benefits at a manageable cost. A 2021 study found that Brazil has the highest total cost‑effective mitigation potential from land‑based measures of any country in the world, 1.7 ± 0.5 GtCO2e per year. 136 By far the largest share of that potential is in protecting forests (Figure 11). Already, the vast majority of deforestation in Brazil is considered illegal (as per the 2012 Forest Code), so meeting the 2028 commit
 
-### [ ] I-10.3  `b04df2fc-8020-5df6-8243-98286ba5d37d`
+### [ ] I-10.3  `702bc3d8-8af1-54ee-8fe1-537816a07874`
 
-- documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
-- onde: From the Country Climate and Development Report: Ethiopia (2024-02-02), section 1.2.1 on High impacts of natural hazards describing increasing risks from climate change including droughts and floods.
-- stage1: 0.5000 | rerank: 0.9387
-- consulta: _Que riscos de seca enfrenta a Etiópia?_
+- documento: **Vietnam Country Climate and Development Report** (`ccdr_vietnam_2022.pdf`)
+- onde: From the Vietnam Country Climate and Development Report (2022-07-01): passage in section 4.3.4 on "Decarbonizing trade and investing in new technologies," discussing nature-based measures (reforestati
+- stage1: 0.2000 | rerank: 0.9354
+- consulta: _Que medidas o Vietname tem para travar a perda de floresta?_
 
-> 25 World Bank. 2023. Ethiopia Poverty Assessment 2024 (Project Concept Note P179484). Country Climate and Development Report: Ethiopia | 27 1.2 Increasing risks from climate change 1.2.1 High impacts of natural hazards Natural hazards are further increasing vulnerability and adding to development challenges. Ethiopia includes several different climatic zones with high spatial and temporal variability in precipitation patterns.26 These climate conditions lead to considerable risks from natural hazards, such as droughts and floods. A total of 16 drought events and 32 riverine floods have been reported in the country since 1900.27 It is estimated that 5 million people are exposed to an average 
+> Some measures, such as reforestation, forest conservation, and sustainable soil management, are considered win- win solutions, with broad climate, ecological, and development benefits. In addition, activities in conservation, protection and sustainable management of existing forest areas can potentially benefit from carbon payments under Reducing Emissions from Deforestation and Forest Degradation (REDD+) programs. 4.3.4. Decarbonizing trade and investing in new technologies Given the relatively large carbon footprint of international trade activities in Vietnam, technological shifts toward low-emitting activities will be required to achieve the net-zero target. These shifts could be partly 
 
-### [ ] I-10.4  `b28f1454-58f9-5536-a614-2606d7a27015`
+### [ ] I-10.4  `95330ed8-dbf0-5424-b158-8701d4bbf28f`
 
-- documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
-- onde: From the Ethiopia Country Climate and Development Report (2024-02-02), in the section on Climate-Related Risks and Opportunities for Development discussing residual climate risks, disaster financing, 
-- stage1: 0.1667 | rerank: 0.9363
-- consulta: _Que riscos de seca enfrenta a Etiópia?_
+- documento: **Vietnam Country Climate and Development Report** (`ccdr_vietnam_2022.pdf`)
+- onde: From the Vietnam Country Climate and Development Report (2022-07-01), in the section on resilient infrastructure (3.3.2) discussing risks from flooding and landslides and recommending investment in af
+- stage1: 0.2500 | rerank: 0.9213
+- consulta: _Que medidas o Vietname tem para travar a perda de floresta?_
 
-> Finally, it will be necessary to address residual risks from climate change. To insure against climate risks, and better manage residual risks, Ethiopia must strengthen identification, risk reduction, preparedness, and climate disaster expenditure tracking and resilience measures, and develop a well- diversified disaster risk layering strategy. Droughts, floods, and related food insecurity are the primary drivers of disaster response costs in Ethiopia and carry significant fiscal costs. The dependency on external funding, especially humanitarian appeals, provides uncertain, insufficient, or delayed resources. Budget reallocations should be well-planned to minimize opportunity cost, and be ri
+> Removing many of these restrictions would allow capital to flow more freely into the sector. yy Invest in afforestation and reforestation, with a focus on mangroves: Vietnam joined more than 100 countries at COP26 in pledging to stop and reverse forest loss and degradation by 2030.41 After a string of deadly typhoons in late 2020, Vietnam’s Prime Minister also called for the country to plant 1 billion trees nationwide by 2025 to reduce the risk of landslides and flooding. More broadly, managing and expanding tree cover could deliver a range of livelihood and environmental benefits that help people and ecosystems adapt to climate change. 3.3.2. Resilient infrastructure Flooding and subsequent
 
-### [ ] I-10.5  `30909a8a-fca6-5c9c-be2b-f8fbf3422373`
+### [ ] I-10.5  `1c16aa7c-54e9-5b11-bf83-13ef2a3184a7`
 
-- documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
-- onde: From the Angola Country Climate and Development Report (2022-11-24), in the section on projected changes in extremes and 1.2.1 Impacts on Key Economic Sectors: discussion of drought exposure, trends, 
-- stage1: 0.5000 | rerank: 0.7370
-- consulta: _Que riscos de seca enfrenta Angola?_
+- documento: **Vietnam Country Climate and Development Report** (`ccdr_vietnam_2022.pdf`)
+- onde: Vietnam Country Climate and Development Report (2022-07-01) — section on forests and coastal protection: discusses the role of forests and mangroves in watershed and coastline protection, carbon stora
+- stage1: 0.5000 | rerank: 0.8349
+- consulta: _Que medidas o Vietname tem para travar a perda de floresta?_
 
-> A recent United Nations analysis found that while in 1979–2018, an average of 7.5 percent of Angola’s population was affected by droughts, in the second half of this century, the share could rise to 13 percent—some 8 million people per year. The area affected by droughts is also expected to expand from the southern provinces (Huila, Cunene, Namibe) northward and eastward.32 15 Figure 3. Projected future change in extremes in Angola: consecutive dry-day index (left) and maximum five-day precipitation (right) 1.2.1 Impacts on Key Economic Sectors A warming trend and more frequent extreme climate events have significant implications for water availability, hydropower, agriculture, livelihoods, 
+> Through the hydrological cycle, forests help protect watersheds and their vegetation, water flows, and soils, and store vast amounts of genetic information. Mangrove forests are particularly important 35 For details on the calculation, see World Bank, 2021, “Accelerating Clean, Green, and Climate-Resilient Growth.” The costs were computed based on the welfare concept of costs and using a market value-based concept. 36 RCP 8.5 represents a “high emission” or “worst-case” scenario. 22 in protecting coastlines by reducing exposure to flooding and erosion. They are also some of the most carbon-rich forests in the tropics, contributing to climate change mitigation.37 Conversely, when forests and 
 
-### [ ] I-10.6  `372e1664-f204-5d58-843b-52bd6704a58c`
+### [ ] I-10.6  `fd7137fa-fe75-5aee-97ce-029fefa1678a`
 
-- documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
-- onde: From the Angola Country Climate and Development Report (2022-11-24), in the agriculture and water security risks discussion: Table 1 and accompanying text summarizing climate variables (likelihood and
-- stage1: 0.3333 | rerank: 0.5984
-- consulta: _Que riscos de seca enfrenta Angola?_
+- documento: **Vietnam Country Climate and Development Report** (`ccdr_vietnam_2022.pdf`)
+- onde: Vietnam Country Climate and Development Report (2022-07-01) — section on forests and agriculture discussing projected agricultural losses by mid-century under different RCPs, the role of forests (incl
+- stage1: 0.3333 | rerank: 0.6856
+- consulta: _Que medidas o Vietname tem para travar a perda de floresta?_
 
-> 17 Table 1. Climate variables that pose significant risks to agriculture and water security in Angola, based on potential impact and likelihood in 2050IMPACT High Increase in drought frequency Increase in dry spells and dry days Increase in extent of drought Increase in wet extremes Reduction in March–May rainfall Reduction in September– November rainfall Increase in maximum temperatures Reduction in water availability Increase in drought magnitude Medium Increase in December–February rainfall Decrease in total annual rainfall Increase in mean annual temperatures Low Increase in days with high temperature exceeding 30°C Low Medium High LIKELIHOOD Source: Authors, synthesizing multiple source
+> For the period around 2050, the losses are 7.6 percent (RCP 2.6), 7.9 percent (RCP 4.5) and 10.6 percent (RCP 8.5). Notably, without climate change, Vietnam’s overall agricultural output would be projected to increase by 25 percent from 2010 to 2030, and by 36 percent by 2050. Climate change impacts would thus deprive Vietnam of a large share of its agricultural productivity gains. Reduced crop yields could also lead to higher food prices, with particular impacts on low-income people. The forest sector contributes significantly to the country’s economy. Vietnam was one of the first countries in the world, and the first in Asia, to institute a system of payments for forest environmental servi
 
-### [ ] I-10.7  `114aa281-de10-55c0-bf4a-1d13fe0f5609`
+### [ ] I-10.7  `7929bb5a-46e6-5c3a-8f49-f8eb9640e9b5`
 
-- documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
-- onde: From the Angola Country Climate and Development Report (2022-11-24), in the section on climate impacts and sectoral vulnerabilities: this passage summarizes observed and projected warming, drought imp
-- stage1: 0.2000 | rerank: 0.5622
-- consulta: _Que riscos de seca enfrenta Angola?_
+- documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
+- onde: From the Brazil Country Climate and Development Report (2023-05-02), in the section discussing deforestation drivers and land policy: text on land‑grabbing, the 2017 land law (13.465), tenure processe
+- stage1: 0.3333 | rerank: 0.3035
+- consulta: _Que medidas o Brasil tem para travar a perda de floresta?_
 
-> A state-of-the-art climate impact assessment conducted for this CCDR confirmed that warming has accelerated significantly in recent years. The annual mean temperature has increased by 1.4.°C since 1951 and is expected to keep rising. Southern Angola has been the hardest hit, and experienced a severe and protracted drought over the past decade, with conditions described as the worst in 40 years. In 2021, an estimated 3.81 million people in the six southern provinces were reported to have insufficient food, and over 1.2 million people continue to face water scarcity because of the drought. By 2040–2060, most of the country is projected to be 1.5–2.5°C warmer, except near the coast, with signif
+> Environment and Development Economics 20 (6): 697–722. doi:10.1017/S1355770X15000078. 0 Brazil China Indonesia EU India Russia Mexico US Australia 500 1000 1500 2000 2500 3000 Mitigation potential (MtCO 2 e yr -1 ) Enteric fermentation Manure management Synthetic fertilizer Rice cultivation Agriculture Afforestation/reforestation Forest management Peatland restoration Agriculture soil carbon sequestration Carbon sink enhancement Reduced deforestation Reduced peatland conversion Reduced coastal conversion Land-use change 39 Deforestation is most prevalent in undesignated lands, where it is illegal. 145 In July 2017, the new land law (13.465) put in place a process whereby those occupying unde
 
-### [ ] I-10.8  `71c2a456-ee4d-5021-b785-c6dc89e68d79`
+### [ ] I-10.8  `d28e5e6d-c467-59f8-80b9-366c8d9f5a4d`
 
-- documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
-- onde: Angola Country Climate and Development Report (2022-11-24) — Seção 4.5, sobre desenvolvimento de instrumentos de financiamento de risco de desastres relacionados ao clima; descreve o estado atual dos 
-- stage1: 0.2333 | rerank: 0.4313
-- consulta: _Que riscos de seca enfrenta Angola?_
+- documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
+- onde: Brazil Country Climate and Development Report (2023-05-02) — section on drivers of deforestation and land policy, discussing subsidies, rural credit (Plano Safra), and the rural land tax (ITR).
+- stage1: 0.2000 | rerank: 0.2717
+- consulta: _Que medidas o Brasil tem para travar a perda de floresta?_
 
-> Figure 15 shows the disaster risk finance (DRF) instruments that are now available, and to what extent. It is expected that the current fiscal risk management practices will be strengthened as part of ongoing public financial management reforms (see Section 2). Streamlining climate-related fiscal risk assessments as part of these efforts would help increase the public sector’s resilience to shocks. Currently, post-disaster interventions in Angola are mainly financed through risk retention budgetary instruments after disasters occur. However, the annual budget is often insufficient to meet disaster response needs. The Government mainly relies on budget reallocations and supplementation with e
+> Additional incentives to deforest for agriculture come from subsidies, rural credit policies, and the structure of the rural land tax (Imposto sobre a Propriedade Territorial Rural, ITR). Plano Safra, the main subsidized credit program, supports cattle ranching in the Legal Amazon’s less developed states and crop production in the more advanced states. Since 2008, accessing this source of subsidized credit requires a land title. In 2021–2022, of the R$244 billion (US$48.8 billion) budget of Plano Safra, only R$5 billion (US$1 billion) was allocated to the ABC program, 148 which partly explains why the credit is not resulting in agricultural intensification. Furthermore, tax breaks for agricu
 
-### [ ] I-10.9  `7a5f4fc6-4ee9-5148-94c4-d951f51fc2f4`
+### [ ] I-10.9  `6b109036-a03c-52bb-b3e7-3c40e17e6f0c`
 
-- documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
-- onde: From the Angola Country Climate and Development Report (2022-11-24): in the section discussing economic diversification and climate risks, this passage addresses the potential of agriculture and other
-- stage1: 0.1667 | rerank: 0.3346
-- consulta: _Que riscos de seca enfrenta Angola?_
+- documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
+- onde: From the Brazil Country Climate and Development Report (2023-05-02): discussion of measures to curb deforestation and their economic impacts, including modeling results (Table 2) that internalize ecos
+- stage1: 0.5000 | rerank: 0.2379
+- consulta: _Que medidas o Brasil tem para travar a perda de floresta?_
 
-> The potential of these sectors is also acknowledged as part of the most recent Country Private Sector Diagnostic by the International Finance Corporation (IFC). Agriculture in particular has substantial potential to positively impact growth, economic diversification, employment, and social inclusion, but it can only thrive if productivity can be significantly increased. Achieving climate resilience is inextricably linked to the success of Angola’s economic diversification, as most promising non-extractive sectors are highly climate-sensitive and already under increased stress from climate variability. Projected increases in rainfall variability and extremes have serious implications for agri
+> It would require a combination of effective forest law enforcement and forest governance (NZD scenario) with the development of diversified land‑based economic activity, including forest‑based economic activities and increased agricultural productivity in the Amazon (DEA scenario). Table 2 presents the modeling results, which internalize the contribution of ecosystem services to the economy.152 145 These are lands that are not designated as conservation units, Indigenous lands/territories, private land, or rural settlements at the federal, state, or municipal level. https:/ /imazon.org.br/publicacoes/10‑essential‑facts‑about‑land‑tenure‑regularization‑in‑the‑brazilian‑amazon‑2/. 147 Brito et
 
-### [ ] I-10.10  `040cf1d9-b448-5bf7-b780-29fca68c1ec9`
+### [ ] I-10.10  `2beb46af-3939-5474-91e9-aed40c472a8f`
 
-- documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
-- onde: From the Ethiopia Country Climate and Development Report (2024-02-02), this sits in section 1.2 "Increasing risks from climate change" under 1.2.1 "High impacts of natural hazards" and lists reference
-- stage1: 0.2000 | rerank: 0.1574
-- consulta: _Que riscos de seca enfrenta a Etiópia?_
+- documento: **Vietnam Country Climate and Development Report** (`ccdr_vietnam_2022.pdf`)
+- onde: Vietnam Country Climate and Development Report (2022-07-01) — seção 3.3 Proteção de ativos vulneráveis e gestão do risco de desastres; aborda a necessidade de priorizar respostas e investimentos em se
+- stage1: 0.5000 | rerank: 0.2265
+- consulta: _Que medidas o Vietname tem para travar a perda de floresta?_
 
-> (HERE) 28 World Bank Group. 2019. Disaster Risk Profile: Ethiopia. (HERE) 29 World Bank. 2022. Climate & Disaster Risk Finance (CDRF) Diagnostic Report. (HERE) 30 WFP. 2023. “More than a Decade of Drought: Impacts and lessons learned across the Eastern Horn of Africa 2011–2022.” (HERE) 31 OCHA. 2023. Ethiopia Situation Report. (HERE) 32 World Bank. 2023. The State of Welfare of Pastoral Communities in Ethiopia – Forthcoming. 48(9), pp.1209–1222; Dercon, S, 2004. ”Growth and shocks: evidence from rural Ethiopia.“ Journal of Development Economics , 74(2), pp.309–329. 34 OCHA. 2022. Horn of Africa Drought Regional Humanitarian Overview and Call to Action.
+> These include agriculture, transport, and the trade/industry sectors, and the Mekong Delta region. Since climate risks disproportionally affect the poor, specific pro-poor remedial actions are also necessary. 3.3.1. Resilient agriculture and forestry Climate change poses an increasingly severe threat to Vietnam’s agriculture, forestry, and fisheries. Rising temperatures are likely to shorten plant growth cycles in the North, and severe water shortages could lead to significant reductions in annual yields. The most productive agricultural area of the country, the Mekong Delta, faces growing threats from sea-level rise and associated saltwater intrusion, which could render the production of so
 
-### [ ] I-10.11  `98fa60b1-ce12-5662-9bd7-255936548847`
+### [ ] I-10.11  `08a7d8d6-9bf3-52d7-a49a-e768dd52cc6b`
 
-- documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
-- onde: Da secção sobre impactos diferenciados por região no Country Climate and Development Report: Ethiopia (2024-02-02), sobre perdas na produção de caprinos na região de Afar e figura ES-2 que mostra perd
-- stage1: 0.3088 | rerank: 0.0320
-- consulta: _Que riscos de seca enfrenta a Etiópia?_
+- documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
+- onde: References section of the Brazil Country Climate and Development Report (2023-05-02), listing cited publications on water crisis, adaptation, finance, and green hydrogen.
+- stage1: 0.3333 | rerank: 0.0699
+- consulta: _Que medidas o Brasil tem para travar a perda de floresta?_
 
-> For goat meat, of which the Afar region is the largest producer in the country, declines of between 6 and 21 percent are likely, compared to declines nationally of between 5 and 13 percent. Figure ES-2. Cumulative economic losses by impact channel Source: World Bank MANAGE simulations. Note: The chart shows the loss from 6 different channels of climate impact relative to CG and REF baselines. The losses are cumulated by decade over the periods 2023-30, 2031-40, and 2041-50 and shown as percent of GDP in 2022, average GDP during the 2030s, and average GDP during the 2040s respectively. A discount rate of 6 percent was used to discount future losses. Wet-warm climateDry-Hot climate Crop yield 
+> “Brazil Is in Water Crisis — It Needs a Drought Plan. ” Nature 600 (7888): 218–20. doi:10.1038/d41586‑021‑03625‑w. Global Commission on Adaptation. 2019. “Adapt Now: A Global Call for Leadership on Climate Resilience. ” Rotterdam and Washington, DC: Global Center on Adaptation and World Resources Institute. https:/ /gca.org/global‑commission‑on‑adaptation/report. Goldman Sachs. 2021. “Top Projects 2021: A Tale of Shrinking Reserves and Rising Profits. ” Equity Research. de Riqueza com Sustentabilidade, para o Brasil e o Mundo. ” McKinsey & Company – Our Insights (blog). November 25, 2021. https:/ /www.mckinsey.com/br/our‑insights/hidrogenio‑verde‑uma‑oportunidade‑de‑ geracao‑de‑riqueza‑com‑s
 
-### [ ] I-10.12  `92a9b6f7-d027-5786-9752-9a3dc275f837`
-
-- documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
-- onde: Bibliografia/Referências listadas na seção 2207923 do relatório "Ethiopia Country Climate and Development Report" (2024-02-02); contém citações sobre administração de terras rurais, estudos sobre clim
-- stage1: 0.5667 | rerank: 0.0201
-- consulta: _Que riscos de seca enfrenta a Etiópia?_
-
-> 2207923. for Transformation, Addis Ababa, Ethiopia. Pacillo et al. 2021. “Is climate a ‘risk multiplier’ in Ethiopia?” CGIAR/World Food Programme study.
-
-### [ ] I-10.13  `8d58b9d3-f43b-55f7-a6b1-d3adaf924f9d`
+### [ ] I-10.12  `8d58b9d3-f43b-55f7-a6b1-d3adaf924f9d`
 
 - documento: **The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet** (`ccdr_synthesis_2023.pdf`)
 - onde: Trecho do relatório "The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet" (2023-11-30), na seção que discute riscos de pontos de inflexão ecológicos e impactos ma
-- stage1: 0.3333 | rerank: 0.0090
-- consulta: _Que riscos de seca enfrenta a Etiópia?_
+- stage1: 0.5000 | rerank: 0.0058
+- consulta: _Que medidas o Brasil tem para travar a perda de floresta?_
 
 > Reaching a tipping point in the Amazon biome would not only irreversibly damage the structure of the biome and its ecosystem services; it would also mean a major change in the climate and water availability across the whole continent. For Brazil alone, the economic impacts of reaching such a tipping point could amount to $184 billion (about 10 percent of 2022 GDP) by 2050. FIGURE 3: Estimated impacts on GDP in pessimistic climate scenarios, by 2050 0 1 2 3 4 5 6 7 8 9 10 11 12 -12 -10 -8 -6 -4 -2 0 South Africa Romania Nepal Mozambique Malawi Kazakhstan Congo, Dem. Rep.
 
-### [ ] I-10.14  `8660e716-ce20-5410-a97c-44fe7764f47b`
+### [ ] I-10.13  `850f08f4-e464-529d-ba35-6bf04504dd44`
 
-- documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
-- onde: Bibliografia / notas e referências do relatório Angola Country Climate and Development Report (2022-11-24), listando fontes sobre secas, inundações, perfis de risco climático e estimativas de emissões
-- stage1: 0.2500 | rerank: 0.0021
-- consulta: _Que riscos de seca enfrenta a Etiópia?_
+- documento: **Country Climate and Development Report: Poland** (`ccdr_poland_2024.pdf`)
+- onde: Country Climate and Development Report: Poland (2024-11-01) — seção sobre transição justa e medidas de proteção social: recomendações para eliminar subsídios aos combustíveis fósseis, reforçar apoio a
+- stage1: 0.2500 | rerank: 0.0030
+- consulta: _Que medidas o Brasil tem para travar a perda de floresta?_
 
-> Washington, DC: World Bank. http://hdl.handle. net/10986/37189. ec.europa.eu/fpi/system/files/2021-05/pdna_-_angola_2016_-_report_1.pdf news/2021/4/22/angola-flood-death-toll-rises-to-24-thousands-displaced. document/2018_USAID-CCIS-Project_Climate-Risk-Profile-Angola.pdf. 17 Republic of Angola, 2021, “Nationally Determined Contribution of Angola.” This is the most recent official estimate, based on a national emissions inventory completed in November 2020, and includes land use, land use change, and forests (LULUCF); see the NDC for a detailed description of the methodology used. The NDC notes that in 2020, emissions are projected to be 103.9 Mt CO 2e. Climate Watch estimates Angola’s emiss
+> The timely phaseout of fossil fuel subsides can not only enhance the viability of decarbonization technologies and investments but also open up fiscal space for strengthening support to vulnerable consumers [B8] and affected workers [B7]. In light of an aging and a shrinking working-age population, investments in education, skills development, and R&D need to complement policies to address labor shortages. The education and training systems must prepare a sufficient number of specialists with adequate foundational, digital, technical, and nontechnical skills—at all levels—to develop and implement greener technologies and infrastructure.
 
-### [ ] I-10.15  `b78cbc2b-280f-52c5-bdff-51d9e6e2c3ca`
+### [ ] I-10.14  `98fa60b1-ce12-5662-9bd7-255936548847`
 
-- documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
-- onde: Angola Country Climate and Development Report (2022-11-24) — lista da equipa técnica e agradecimentos, identificando os membros da equipa e os consultores que compuseram a elaboração do relatório.
+- documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
+- onde: Da secção sobre impactos diferenciados por região no Country Climate and Development Report: Ethiopia (2024-02-02), sobre perdas na produção de caprinos na região de Afar e figura ES-2 que mostra perd
+- stage1: 0.2000 | rerank: 0.0013
+- consulta: _Que medidas o Brasil tem para travar a perda de floresta?_
+
+> For goat meat, of which the Afar region is the largest producer in the country, declines of between 6 and 21 percent are likely, compared to declines nationally of between 5 and 13 percent. Figure ES-2. Cumulative economic losses by impact channel Source: World Bank MANAGE simulations. Note: The chart shows the loss from 6 different channels of climate impact relative to CG and REF baselines. The losses are cumulated by decade over the periods 2023-30, 2031-40, and 2041-50 and shown as percent of GDP in 2022, average GDP during the 2030s, and average GDP during the 2040s respectively. A discount rate of 6 percent was used to discount future losses. Wet-warm climateDry-Hot climate Crop yield 
+
+### [ ] I-10.15  `545d32cf-7eba-5fc7-af78-6c6993b67e13`
+
+- documento: **Country Climate and Development Report: Poland** (`ccdr_poland_2024.pdf`)
+- onde: Do relatório Country Climate and Development Report: Poland (2024-11-01), trecho da seção que discute energia e intensidade de carbono, mostrando gráficos comparativos de intensidade de carbono e cons
 - stage1: 0.1667 | rerank: 0.0006
-- consulta: _Que riscos de seca enfrenta Angola?_
+- consulta: _Que medidas o Brasil tem para travar a perda de floresta?_
 
-> Specialist, co-Task Team Leader) and Roger Coma Cunill (Senior Energy Specialist, co-Task Team Leader). The team was composed of Masami Kojima (Lead Energy Specialist, IEEGK); Tiago Almeida (Senior Investment Officer, CN3S6); Pedro Antmann (Consultant, IAWE4); Zubin Bamji (Program Manager, IEEXI); Mazen Bouri (Lead Financial Sector Specialist); Ruxandra Buderscu (Senior Public Sector Specialist, EAEG2); Alejandra Campero Peredo (Consultant, EFNRF); Jeovani Tome Correia Da Costa (Operations Analyst, CN3UP); Liliana Elisabeta Dragulescu-Benitez (Consultant, IEEES); Nelson Tisso Miezi Eduardo (Economist); Oscar Anil Ishizawa Escudero (Senior Disaster Risk Management, SAWU1); Luisa Texeira De Me
+> 7 kg 0.6 kg 0.5 kg 0.4 kg 0.3 kg 0.2 kg 0.1 kg 0 kg Carbon intensity $1.000 $2.000 $5.000 $10.000 GDP Per Capita $20.000 $50.000 $100.000 Poland High- income countries European Union (27) 100 80 60 40 20 0 2000 2005 2010 2015 2020 2023 100 80 60 40 20 0 2000 2005 2010 2015 2020 2023 Coal Gas Other Fossil Other Renewables Solar Wind Gaz Węgiel Pozostałe paliwa kopalne Pozostałe odnawialne źródła energii Słońce Wiatr Biofuels Biomass Coal Gas Geothermal Electricity Heat Green Hydrogen Oil Products Solar 0 500 1000 1500 2000 2500 3000 3500 2019 2020 2025 2030 2035 2040 2045 2050 0 500 1000 1500 2000 2500 3000 3500 2019 2020 2025 2030 2035 2040 2045 2050 Biopaliwa Biomasa Węgiel Gaz Geotermia En
 
-### [ ] I-10.16  `523c2e07-a748-592e-96fe-3388de891075`
+### [ ] I-10.16  `040222b6-4897-5b88-ad61-bc8764fea57d`
 
-- documento: **Cabo Verde Country Climate and Development Report** (`ccdr_cabo_verde_2025.pdf`)
-- onde: Referências / documentos oficiais citados sobre políticas e planos nacionais (leis, plano estratégico, comunicação nacional, plano de adaptação) no Cabo Verde Country Climate and Development Report, 2
-- stage1: 0.2000 | rerank: 0.0002
-- consulta: _Que riscos de seca enfrenta a Etiópia?_
+- documento: **Country Climate and Development Report: Poland** (`ccdr_poland_2024.pdf`)
+- onde: Country Climate and Development Report: Poland (2024-11-01) — seção que discute rendimento disponível per capita, medidas de pobreza e indicadores de PIB real (Figura 1.2).
+- stage1: 0.1429 | rerank: 0.0002
+- consulta: _Que medidas o Vietname tem para travar a perda de floresta?_
 
-> Praia: Government of the Republic of Cabo Verde, 2022. Republic of Cabo Verde. Decree-Law no. 4/2018, reforming the Territorial Planning Law (LBOTPU), promulgated on July 6, 2018. Republic of Cabo Verde. Fourth National Communication and First Biennial Update Report for the Republic of Cabo Verde under the United Nations Framework Convention on Climate Change (UNFCCC). Praia: Government of the Republic of Cabo Verde, 2023. Republic of Cabo Verde. National Adaptation Plan. Praia: Government of the Republic of Cabo Verde, 2021. Republic of Cabo Verde. Plano Estrategico de Desenvolvimento Sustentavel. Praia: Government of the Republic of Cabo Verde, 2022. Republic of Cabo Verde. Programa de Eme
-
-### [ ] I-10.17  `ab965292-fb0e-58c4-b8fa-43fd081e97f5`
-
-- documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
-- onde: No documento Angola Country Climate and Development Report (2022-11-24), esta referência aparece na secção de bibliografia/recursos relacionados que cita o INE 2020 sobre o Inquérito de Despesas, Rece
-- stage1: 0.1667 | rerank: 0.0001
-- consulta: _Que riscos de seca enfrenta a Etiópia?_
-
-> See also INE. 2020. “Inquérito de Despesas, Receitas e Emprego Em Angola (IDREA) 2018 -2019 Quadros de Resultados [Expenditure, Revenue and Employment Survey in Angola 2018-2019 Results Tables] Volume II.”
+> using different povery thresholds Disposable income per capita, 2017 in Polish Zloty (PLN) (monthly) Real GDP per capita, share of EU15 50 40 30 20 10 0 40 30 20 10 0 2000 1500 1000 500 0 2005 2007 2009 2011 2013 2015 2017 2019 2021 2000 2001 2002 2003 2004 2005 2006 2007 2008 2009 2010 2011 2012 2013 2014 2015 2016 2017 2018 2019 2020 2021 Bułgaria Chorwacja Polska Czechy Łotwa Rumunia Estonia Ubodzy, krajowa miara skrajnego ubóstwa (minimum egzystencji) Ubodzy, 6,85 dol. PNS (BBGD) Zagrożeni ubóstwem (na podst. 2017 r., BBGD) Mediana dochodów Węgry Słowacja Liczba osób, według różnych miar ubóstwa Dochód do dyspozycji na mieszkańca, w zł w 2017 r. (miesięcznie) Realny PKB na mieszkańca, ud

@@ -457,13 +457,16 @@ cases:
     expects_multiple_documents: true
     gold_chunks: []
   - id: "I-10"
-    question: "Porque é que a Etiópia e Angola enfrentam riscos de seca diferentes?"
+    question: "Que medidas têm o Brasil e o Vietname para travar a perda de floresta?"
     locale: "pt"
     type: "interpretive"
     category: "normal"
     expected_tools:
       - "search_esg_documents"
     expected_regime: "grounded"
+    expected_documents:
+      - "ccdr_brazil_2023.pdf"
+      - "ccdr_vietnam_2022.pdf"
     expects_multiple_searches: true
     expected_searches: 2
     gold_chunks: []

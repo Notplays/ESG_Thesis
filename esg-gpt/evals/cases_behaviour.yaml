@@ -128,7 +128,7 @@ cases:
   gold_chunks: []
 
 - id: I-10
-  question: "Porque é que a Etiópia e Angola enfrentam riscos de seca diferentes?"
+  question: "Que medidas têm o Brasil e o Vietname para travar a perda de floresta?"
   locale: pt
   type: interpretive
   category: normal
@@ -139,8 +139,15 @@ cases:
   #
   # É o caso mais exigente do conjunto, e MEDIDO: uma consulta única com os dois
   # países cai na vizinhança de um deles e o outro não passa de 0.004 de
-  # relevância; separadas, cada uma dá 0.94-0.96 (ADR 161). O caso falha se o
+  # relevância; separadas, cada uma dá 0.94-0.97 (ADR 161). O caso falha se o
   # agente não decompuser — que é exactamente o que se quer medir.
+  #
+  # Pergunta MEDIDAS e não "porque é que são diferentes": nenhuma passagem
+  # compara dois países, porque cada relatório cobre o seu. Uma pergunta
+  # comparativa sobre causas obrigaria a anotar chunks-ouro para uma comparação
+  # que o corpus não faz; a união de duas passagens sobre medidas responde de
+  # facto (ADR 163).
+  expected_documents: [ccdr_brazil_2023.pdf, ccdr_vietnam_2022.pdf]
   expects_multiple_searches: true
   expected_searches: 2
   gold_chunks: []
