@@ -129,8 +129,10 @@ async def test_hyde_steers_the_retrieval_but_never_the_scoring():
 
     completion = type("C", (), {"parsed": HydeRewrite(hypothetical_answer="prosa inventada")})()
 
+    # A tradução da pontuação está desligada aqui para isolar a variável: o que
+    # este teste fixa é que o HyDE dirige a RECUPERAÇÃO e nunca a pontuação.
     with (
-        _condicao(HYDE_ENABLED="true"),
+        _condicao(HYDE_ENABLED="true", RERANK_TRANSLATE="false"),
         _corpus("c1") as busca,
         patch("src.tools.llm.complete", AsyncMock(return_value=completion)),
         patch("src.tools.reranker.score", AsyncMock(return_value=[0.9])) as pontuar,
@@ -173,6 +175,7 @@ def test_the_condition_is_recorded_so_a_recall_number_stays_interpretable():
             "retrieval_mode": "dense",
             "rerank": True,
             "hyde": False,
+            "rerank_translate": True,
             "stage1_top_k": context_rag.STAGE1_TOP_K_WITH_RERANK,
         }
 
@@ -193,3 +196,103 @@ def test_the_hyde_rewrite_type_stays_out_of_the_answer_path():
     )
     for ficheiro in caminho_da_resposta:
         assert "HydeRewrite" not in pathlib.Path(ficheiro).read_text(), ficheiro
+
+
+# --- a pergunta é pontuada em inglês (ADR 168) ---------------------------
+
+
+def _traducao(texto: str):
+    """A resposta do LLM à tradução, na forma que `llm.complete` devolve."""
+    from src.agents.context_rag import _Translation
+
+    return type("C", (), {"parsed": _Translation(english=texto)})()
+
+
+@pytest.mark.asyncio
+async def test_a_question_already_in_english_is_not_translated():
+    """Uma chamada ao LLM por pesquisa não se paga para não fazer nada."""
+    with (
+        _condicao(),
+        _corpus("c1"),
+        patch("src.tools.reranker.score", AsyncMock(return_value=[0.9])),
+        patch("src.tools.llm.complete", AsyncMock()) as traduzir,
+    ):
+        await context_rag.retrieve("What is holding back Ethiopia's energy transition?")
+
+    traduzir.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_a_portuguese_question_is_scored_in_english():
+    """Medido: a tradução não melhora a ordem — derruba os falsos positivos, e é
+    isso que torna o limiar de low_context defensável (ADR 168)."""
+    with (
+        _condicao(),
+        _corpus("c1"),
+        patch("src.tools.reranker.score", AsyncMock(return_value=[0.9])) as pontuar,
+        patch(
+            "src.tools.llm.complete",
+            AsyncMock(return_value=_traducao("How is deforestation linked to the Amazon economy?")),
+        ),
+    ):
+        await context_rag.retrieve(
+            "Como é que a desflorestação está ligada à economia da Amazónia?"
+        )
+
+    assert pontuar.await_args.args[0] == "How is deforestation linked to the Amazon economy?"
+
+
+@pytest.mark.asyncio
+async def test_the_retrieval_still_uses_the_original_question():
+    """Só o estágio 2 muda de língua: traduzir também a consulta mediria duas
+    variáveis ao mesmo tempo, e o índice é multilingue por construção."""
+    with (
+        _condicao(),
+        _corpus("c1") as busca,
+        patch("src.tools.reranker.score", AsyncMock(return_value=[0.9])),
+        patch("src.tools.llm.complete", AsyncMock(return_value=_traducao("in english"))),
+    ):
+        await context_rag.retrieve("Que riscos climáticos tem Cabo Verde?")
+
+    assert busca.await_args.args[0] == "Que riscos climáticos tem Cabo Verde?"
+
+
+@pytest.mark.asyncio
+async def test_a_failed_translation_scores_with_the_original_question():
+    """Uma falha de tradução custa um limiar menos fiável naquele turno, nunca a
+    resposta."""
+    with (
+        _condicao(),
+        _corpus("c1"),
+        patch("src.tools.reranker.score", AsyncMock(return_value=[0.9])) as pontuar,
+        patch("src.tools.llm.complete", AsyncMock(side_effect=RuntimeError("429"))),
+    ):
+        await context_rag.retrieve("Que riscos climáticos tem Cabo Verde?")
+
+    assert pontuar.await_args.args[0] == "Que riscos climáticos tem Cabo Verde?"
+
+
+@pytest.mark.asyncio
+async def test_the_translation_can_be_switched_off_for_the_ablation():
+    with (
+        _condicao(RERANK_TRANSLATE="false"),
+        _corpus("c1"),
+        patch("src.tools.reranker.score", AsyncMock(return_value=[0.9])),
+        patch("src.tools.llm.complete", AsyncMock()) as traduzir,
+    ):
+        await context_rag.retrieve("Que riscos climáticos tem Cabo Verde?")
+
+    traduzir.assert_not_awaited()
+
+
+def test_the_threshold_sits_between_the_measured_extremes():
+    """0.624 é a pior pergunta COM resposta e 0.508 a melhor SEM, pontuadas em
+    inglês (ADR 168). Um limiar fora deste intervalo não separa nada."""
+    assert 0.508 < context_rag.LOW_CONTEXT_THRESHOLD < 0.624
+
+
+def test_the_condition_records_whether_the_scoring_was_translated():
+    with _condicao(RERANK_TRANSLATE="false"):
+        assert context_rag.condition()["rerank_translate"] is False
+    with _condicao(RERANK_TRANSLATE="true"):
+        assert context_rag.condition()["rerank_translate"] is True

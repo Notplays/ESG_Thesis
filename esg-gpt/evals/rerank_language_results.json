@@ -1,0 +1,289 @@
+{
+  "I-01": {
+    "question": "Quais são os riscos climáticos mais graves para Cabo Verde?",
+    "translated": {
+      "gold_positions": [
+        1,
+        2,
+        4
+      ],
+      "top1": 0.9999,
+      "top3_mean": 0.9842,
+      "median": 0.7549,
+      "margin": 0.245
+    },
+    "original": {
+      "gold_positions": [
+        1,
+        2,
+        3
+      ],
+      "top1": 0.9997,
+      "top3_mean": 0.9775,
+      "median": 0.8252,
+      "margin": 0.1744
+    }
+  },
+  "I-02": {
+    "question": "What is holding back Ethiopia's energy transition?",
+    "translated": {
+      "gold_positions": [
+        2,
+        8
+      ],
+      "top1": 0.6244,
+      "top3_mean": 0.5094,
+      "median": 0.0895,
+      "margin": 0.5349
+    },
+    "original": {
+      "gold_positions": [
+        2,
+        8
+      ],
+      "top1": 0.6244,
+      "top3_mean": 0.5094,
+      "median": 0.0895,
+      "margin": 0.5349
+    }
+  },
+  "I-03": {
+    "question": "Como é que a desflorestação está ligada à economia da Amazónia?",
+    "translated": {
+      "gold_positions": [
+        2,
+        3
+      ],
+      "top1": 0.7585,
+      "top3_mean": 0.5511,
+      "median": 0.038,
+      "margin": 0.7206
+    },
+    "original": {
+      "gold_positions": [
+        2,
+        3
+      ],
+      "top1": 0.6547,
+      "top3_mean": 0.3587,
+      "median": 0.0316,
+      "margin": 0.6231
+    }
+  },
+  "I-04": {
+    "question": "O que torna difícil à Polónia abandonar o carvão?",
+    "translated": {
+      "gold_positions": [
+        1
+      ],
+      "top1": 0.8898,
+      "top3_mean": 0.4251,
+      "median": 0.02,
+      "margin": 0.8697
+    },
+    "original": {
+      "gold_positions": [
+        1
+      ],
+      "top1": 0.8914,
+      "top3_mean": 0.5524,
+      "median": 0.0485,
+      "margin": 0.8429
+    }
+  },
+  "I-05": {
+    "question": "What are the employment effects of a just transition in South Africa?",
+    "translated": {
+      "gold_positions": [
+        1,
+        3,
+        5
+      ],
+      "top1": 0.9964,
+      "top3_mean": 0.8531,
+      "median": 0.3048,
+      "margin": 0.6916
+    },
+    "original": {
+      "gold_positions": [
+        1,
+        3,
+        5
+      ],
+      "top1": 0.9964,
+      "top3_mean": 0.8531,
+      "median": 0.3048,
+      "margin": 0.6916
+    }
+  },
+  "I-06": {
+    "question": "Que medidas de adaptação fazem sentido para o delta do Mekong?",
+    "translated": {
+      "gold_positions": [
+        1,
+        3
+      ],
+      "top1": 0.9979,
+      "top3_mean": 0.9776,
+      "median": 0.3963,
+      "margin": 0.6016
+    },
+    "original": {
+      "gold_positions": [
+        1,
+        4
+      ],
+      "top1": 0.9963,
+      "top3_mean": 0.9773,
+      "median": 0.4765,
+      "margin": 0.5198
+    }
+  },
+  "I-07": {
+    "question": "Como é que a seca afeta a segurança hídrica em Angola?",
+    "translated": {
+      "gold_positions": [
+        1,
+        2
+      ],
+      "top1": 0.9995,
+      "top3_mean": 0.9949,
+      "median": 0.4761,
+      "margin": 0.5235
+    },
+    "original": {
+      "gold_positions": [
+        1,
+        2
+      ],
+      "top1": 0.878,
+      "top3_mean": 0.8495,
+      "median": 0.2274,
+      "margin": 0.6506
+    }
+  },
+  "I-08": {
+    "question": "What does inaction on climate cost developing economies?",
+    "translated": {
+      "gold_positions": [
+        1,
+        7
+      ],
+      "top1": 0.9642,
+      "top3_mean": 0.6753,
+      "median": 0.0596,
+      "margin": 0.9046
+    },
+    "original": {
+      "gold_positions": [
+        1,
+        7
+      ],
+      "top1": 0.9642,
+      "top3_mean": 0.6753,
+      "median": 0.0596,
+      "margin": 0.9046
+    }
+  },
+  "I-09": {
+    "question": "Que papel tem o setor privado no financiamento climático dos países em desenvolvimento?",
+    "translated": {
+      "gold_positions": [
+        2,
+        3
+      ],
+      "top1": 0.9999,
+      "top3_mean": 0.9781,
+      "median": 0.3432,
+      "margin": 0.6567
+    },
+    "original": {
+      "gold_positions": [
+        2,
+        3
+      ],
+      "top1": 1.0,
+      "top3_mean": 0.9911,
+      "median": 0.6445,
+      "margin": 0.3554
+    }
+  },
+  "I-10": {
+    "question": "Que medidas têm o Brasil e o Vietname para travar a perda de floresta?",
+    "translated": {
+      "gold_positions": [
+        1,
+        2,
+        3,
+        5
+      ],
+      "top1": 0.9905,
+      "top3_mean": 0.9553,
+      "median": 0.1954,
+      "margin": 0.7951
+    },
+    "original": {
+      "gold_positions": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "top1": 0.9667,
+      "top3_mean": 0.9544,
+      "median": 0.2876,
+      "margin": 0.6791
+    }
+  },
+  "K-01": {
+    "question": "Porque é que Portugal tem reduzido a desflorestação na última década?",
+    "translated": {
+      "gold_positions": [],
+      "top1": 0.0165,
+      "top3_mean": 0.0093,
+      "median": 0.0006,
+      "margin": 0.0159
+    },
+    "original": {
+      "gold_positions": [],
+      "top1": 0.2206,
+      "top3_mean": 0.0888,
+      "median": 0.0022,
+      "margin": 0.2184
+    }
+  },
+  "K-02": {
+    "question": "Que papel tiveram os regimes políticos na política ambiental de Angola?",
+    "translated": {
+      "gold_positions": [],
+      "top1": 0.3779,
+      "top3_mean": 0.1645,
+      "median": 0.0026,
+      "margin": 0.3753
+    },
+    "original": {
+      "gold_positions": [],
+      "top1": 0.821,
+      "top3_mean": 0.5125,
+      "median": 0.0065,
+      "margin": 0.8145
+    }
+  },
+  "K-03": {
+    "question": "How do cultural attitudes towards water use affect conservation in Cabo Verde?",
+    "translated": {
+      "gold_positions": [],
+      "top1": 0.5083,
+      "top3_mean": 0.3287,
+      "median": 0.1146,
+      "margin": 0.3937
+    },
+    "original": {
+      "gold_positions": [],
+      "top1": 0.5083,
+      "top3_mean": 0.3287,
+      "median": 0.1146,
+      "margin": 0.3937
+    }
+  }
+}

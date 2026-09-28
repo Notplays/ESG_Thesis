@@ -29,6 +29,8 @@ caminho da resposta o importa.
 import logging
 import os
 
+from pydantic import BaseModel
+
 from src.models.contracts import HydeRewrite, RankedChunk
 from src.tools import llm, qdrant, reranker
 
@@ -44,12 +46,67 @@ STAGE1_TOP_K_WITHOUT_RERANK = 5
 # O corte final. Três é o que a §7.1 mede (Recall@3, MRR) depois do rerank.
 FINAL_TOP_K = 3
 
-# §6.8: abaixo disto o contexto é fraco. Escala verificada contra o modelo
-# (ADR 158): uma passagem que RESPONDE à pergunta pontua ~0.99, uma que é do
-# mesmo tema mas não responde ~0.26, uma irrelevante <0.01 — o corte cai na
-# fronteira certa. Cinco casos à mão não são uma calibração: continua
-# provisório até ao golden dataset, como todos os outros limiares.
-LOW_CONTEXT_THRESHOLD = 0.4
+# §6.8: abaixo disto o contexto é fraco. CALIBRADO contra o conjunto-ouro e as
+# três perguntas de Knowledge Mode (ADR 168), e não contra os cinco casos à mão
+# da ADR 158: com a pontuação feita sobre a pergunta em inglês, a pior pergunta
+# COM resposta dá 0.624 e a melhor SEM resposta dá 0.508. 0.55 fica no meio.
+#
+# A margem é estreita (0.116) e a amostra pequena (13 perguntas) — declarado
+# como tal. Sem tradução, NENHUM limiar separa: a melhor pergunta sem resposta
+# pontua 0.821, acima de duas que têm resposta (ADR 167).
+LOW_CONTEXT_THRESHOLD = 0.55
+
+
+# A pontuação do reranker é feita sobre a pergunta em INGLÊS. Medido (ADR 168):
+# a tradução não melhora a ordem (Recall@3 0.792 -> 0.808, MRR igual) — melhora
+# a ESCALA, ao derrubar os falsos positivos. Uma pergunta que o corpus não
+# responde passava de 0.821 para 0.378, porque a penalização cross-lingual
+# estava a inflacionar uma passagem do mesmo tema que não responde.
+#
+# Configurável porque é a variável que torna o limiar defensável: desligá-la
+# exige voltar ao "zero excertos" como único gatilho.
+def translate_for_scoring() -> bool:
+    return os.environ.get("RERANK_TRANSLATE", "true").strip().lower() in {"1", "true", "yes"}
+
+
+class _Translation(BaseModel):
+    english: str
+
+
+_TRADUCAO_PROMPT = (
+    "Translate this question into English. Translate literally: keep the same specificity "
+    "and the same words, add no technical terms the original does not have, and do not "
+    "rephrase it into a better question.\n\nQuestion: {question}"
+)
+
+
+async def _english(query: str) -> str:
+    """A pergunta em inglês, ou ela mesma se já o for ou se a tradução falhar.
+
+    Literal de propósito: medido que acrescentar termos técnicos ("drivers",
+    "barriers") vale mais 0.3 de pontuação (ADR 166) — uma tradução que
+    "melhore" a pergunta mede outra pergunta, e o limiar calibrado deixa de se
+    aplicar.
+
+    Degrada para a original: uma falha de tradução não pode custar a
+    recuperação. O custo de a pontuação ficar na língua original é um limiar
+    menos fiável naquele turno, não uma resposta perdida."""
+    if not translate_for_scoring():
+        return query
+    from src.i18n.detect import detect_locale
+
+    if (detect_locale(query) or "en") == "en":
+        return query
+    try:
+        completion = await llm.complete(
+            _TRADUCAO_PROMPT.format(question=query),
+            response_model=_Translation,
+            prompt_version="rerank_translation:1.0.0",
+        )
+    except Exception:  # noqa: BLE001 - a recuperação continua com a pergunta original
+        logger.exception("rerank_translation_failed")
+        return query
+    return completion.parsed.english.strip() or query
 
 
 def retrieval_mode() -> str:
@@ -71,6 +128,7 @@ def condition() -> dict:
         "retrieval_mode": retrieval_mode(),
         "rerank": rerank,
         "hyde": hyde_enabled(),
+        "rerank_translate": translate_for_scoring(),
         "stage1_top_k": STAGE1_TOP_K_WITH_RERANK if rerank else STAGE1_TOP_K_WITHOUT_RERANK,
     }
 
@@ -149,11 +207,15 @@ async def retrieve(
     if not rerank:
         return [_as_ranked(bruto, rerank_score=0.0) for bruto in brutos], False
 
-    # A pontuação usa a pergunta ORIGINAL, não a reescrita do HyDE: o HyDE
-    # serve para encontrar candidatos, e julgá-los contra um texto inventado
-    # premiaria o excerto que se parece com a invenção.
+    # A pontuação NÃO usa a reescrita do HyDE: o HyDE serve para encontrar
+    # candidatos, e julgá-los contra um texto inventado premiaria o excerto que
+    # se parece com a invenção. Usa a pergunta do utilizador, traduzida para
+    # inglês quando não o é — o que é uma reescrita do que ele escreveu, não
+    # conteúdo novo (ADR 168).
     try:
-        pontuacoes = await reranker.score(query, [bruto.get("text", "") for bruto in brutos])
+        pontuacoes = await reranker.score(
+            await _english(query), [bruto.get("text", "") for bruto in brutos]
+        )
     except Exception:  # noqa: BLE001 - sem rerank a ordem do estágio 1 ainda serve
         logger.exception("rerank_failed")
         return [_as_ranked(bruto, rerank_score=0.0) for bruto in brutos[:corte]], False

@@ -11346,3 +11346,78 @@ perguntas K-01..K-03.
 **Secções da proposta afetadas:** §6.8 (o ramo `low_context` é abandonado com
 evidência), §7.1 (primeira leitura de C0 vs C1), §5.2 (o Knowledge Mode fica a
 depender só da resposta).
+
+---
+
+## ADR 168 — Pontuar em inglês torna o limiar defensável (implementado)
+
+**Contexto.** A ADR 167 mostrou que nenhum critério de pontuação separa
+cobertura de ausência dela, e a minha recomendação foi retirar o portão
+`low_context`. O utilizador recusou decidir sem medir, com um critério
+explícito: *"só se os scores se tornarem suficientemente consistentes será
+justificável manter um threshold; caso contrário, o mais seguro é usar apenas a
+ausência total de excertos"*. Tinha razão, e a minha recomendação era prematura.
+
+**Medição emparelhada** (`scripts/measure_rerank_language.py`): as mesmas 13
+perguntas, os mesmos candidatos, os mesmos chunks-ouro — só a língua da pergunta
+usada para PONTUAR muda. A recuperação usa sempre a original, para não mexer em
+duas variáveis. A tradução é feita pelo LLM e não por mim: reescrevê-las eu
+melhorá-las-ia sem querer.
+
+**Eixo ORDEM — a tradução não ajuda.** Recall@3 0.792 → 0.808, MRR 0.850 nos
+dois. Confirma que a penalização cross-lingual da ADR 166 é de ESCALA e não de
+ordenação; o reranker ordena bem em cross-lingual.
+
+**Eixo ESCALA — a tradução conserta, por uma via que eu não previa.** Não sobe as
+perguntas boas: **derruba os falsos positivos.**
+
+| | original | traduzida |
+|---|---|---|
+| K-01 (sem resposta no corpus) | 0.221 | **0.017** |
+| K-02 (sem resposta) | **0.821** | **0.378** |
+| K-03 (sem resposta, já em inglês) | 0.508 | 0.508 |
+| pior pergunta COM resposta | 0.624 | 0.624 |
+| **separa?** | **não** | **sim** |
+
+A penalização cross-lingual estava a **inflacionar** uma passagem do mesmo tema
+que não responde: o K-02 pergunta pelo papel dos regimes políticos na política
+ambiental de Angola, o corpus tem muito sobre política ambiental angolana e nada
+sobre regimes políticos, e em português isso dava 0.821 — acima de duas perguntas
+que o corpus responde.
+
+**Decisões.**
+
+1. **A pontuação é feita sobre a pergunta em inglês**, traduzida quando o locale
+   detetado não é `en`. Uma tradução é o texto do utilizador reescrito, não
+   conteúdo inventado — a objeção da ADR 158 ao HyDE não se aplica. Literal de
+   propósito: acrescentar termos técnicos vale mais 0.3 de pontuação (ADR 166), e
+   uma tradução que "melhore" a pergunta mede outra pergunta.
+2. **`LOW_CONTEXT_THRESHOLD` 0.4 → 0.55**, calibrado entre os dois extremos
+   medidos (0.508 e 0.624) em vez dos cinco casos à mão da ADR 158.
+3. **O portão fica.** Verificado ao vivo: **8 de 8** — as cinco perguntas com
+   resposta não acionam, as três de Knowledge Mode acionam. Antes: 1 de 3.
+4. `RERANK_TRANSLATE` é configurável e entra na `condition()` reportada: é a
+   variável que torna o limiar defensável, e desligá-la obriga a voltar ao "zero
+   excertos".
+
+**Limites, declarados.** A margem é **0.116** e a amostra **13 perguntas** —
+estreita e pequena. Pior: a fronteira efetiva é entre dois casos que já estavam
+em inglês (K-03 a 0.508 e I-02 a 0.624), pelo que a tradução afasta os outros
+falsos positivos mas não alarga a margem crítica. Custa uma chamada ao LLM por
+pesquisa em língua não inglesa (~20 tokens de entrada). E continua a não resolver
+o problema de fundo que o utilizador identificou: **relevância tópica não é
+capacidade de resposta** — a tradução reduz o ruído, não muda a natureza do
+sinal.
+
+**Nota metodológica.** Duas vezes seguidas o utilizador recusou uma decisão minha
+e pediu medição; nas duas a medição deu-lhe razão. A primeira refutou a proposta
+dele (trocar o reranker) e a segunda refutou a minha (retirar o portão).
+
+**Ficheiros:** `src/agents/context_rag.py`, `.env.example`,
+`scripts/measure_rerank_language.py` (novo),
+`evals/rerank_language_results.json` (novo),
+`tests/unit/test_context_rag.py`.
+
+**Secções da proposta afetadas:** §6.8 (o ramo `low_context` deixa de ser
+abandonado e passa a ter um limiar medido), §7.1 (uma variável nova na condição
+reportada), §5.2.
