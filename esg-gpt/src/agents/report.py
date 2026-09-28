@@ -210,7 +210,9 @@ def _sqlstate(exc: IntegrityError) -> str | None:
     return getattr(getattr(exc, "orig", None), "sqlstate", None)
 
 
-async def _record_question_trace(state: ESGQueryState, **outcome) -> None:
+async def _record_question_trace(
+    state: ESGQueryState, *, answer_regime: str | None = None, **outcome
+) -> None:
     """One row per question: what was asked, and the structure derived
     from it (ADR 70 extension).
 
@@ -261,6 +263,10 @@ async def _record_question_trace(state: ESGQueryState, **outcome) -> None:
         coverage_retry_done=bool(state.get("coverage_retry_done")),
         verification=verification.model_dump() if verification else None,
         grounding=(g.model_dump() if (g := state.get("grounding")) is not None else None),
+        tools_invoked=_tools_invoked(state),
+        # None num turno degradado: sem resposta não houve regime, e "none"
+        # aqui confundir-se-ia com a resposta que existe e não cita nada.
+        answer_regime=answer_regime,
         terminal_reason=state.get("terminal_reason"),
         iteration_count=state.get("iteration_count"),
         **outcome,
@@ -830,6 +836,63 @@ def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
 
 
 # --------------------------------------------------------------------------
+# O que o agente fez, e sob que regime respondeu (§7.2, Fase 4.6)
+# --------------------------------------------------------------------------
+
+
+def _tools_invoked(state: ESGQueryState) -> list[str]:
+    """Os nomes das ferramentas chamadas neste turno, por ordem e com
+    repetições.
+
+    É a evidência da H2 e não havia coluna que a guardasse: o `audit_log`
+    tinha os totais de tokens por passo e o `question_trace` o resultado, mas
+    nada dizia QUE ferramentas o agente escolheu — que é o objeto da
+    hipótese. Com repetições de propósito: duas chamadas ao mesmo `fetch` são
+    um comportamento diferente de uma, e um conjunto perderia isso.
+
+    Ordenado pela sequência real das mensagens, que é o que permite ler a
+    cadeia de decisão — resolver, depois buscar, depois analisar — em vez de
+    apenas saber que as três aconteceram."""
+    nomes = []
+    for message in state.get("messages") or []:
+        if message.get("role") != "assistant":
+            continue
+        for tool_call in message.get("tool_calls") or []:
+            nome = (tool_call.get("function") or {}).get("name")
+            if nome:
+                nomes.append(nome)
+    return nomes
+
+
+def _answer_regime(state: ESGQueryState, *, knowledge_mode: bool) -> str:
+    """Qual dos três regimes da §5.2 produziu esta resposta.
+
+    Nomeia o canal QUALITATIVO quando existe um, e não o mais forte: os
+    números são sempre verificados contra a API, nos três regimes, por isso
+    dizer "numeric" a uma resposta que também tem duas páginas de explicação
+    esconderia precisamente a parte cuja garantia é mais fraca. `numeric` fica
+    reservado à resposta que só tem números.
+
+    Derivado, nunca declarado, e derivado do que JÁ foi calculado neste nó —
+    o modo Knowledge e o relatório de fundamentação. A §7.2 segmenta a
+    groundedness por este campo, e é por isso que ele não pode ser uma
+    combinação livre de vários: uma query de média precisa de partições
+    disjuntas."""
+    if knowledge_mode:
+        return "knowledge_mode"
+    report = state.get("grounding")
+    if report is not None and report.enabled and not report.skipped:
+        return "grounded"
+    verification = state.get("verification")
+    if verification is not None and verification.checked_count:
+        return "numeric"
+    # Nem números nem prosa pontuável: uma recusa fora de âmbito, um pedido
+    # sem ferramenta que sirva, uma clarificação. Não é um regime de resposta
+    # e não deve entrar nas médias de nenhum dos três.
+    return "none"
+
+
+# --------------------------------------------------------------------------
 # Fundamentação (§5.2, §6.6, Fase 4.5)
 # --------------------------------------------------------------------------
 
@@ -1098,6 +1161,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     caveat = _caveat_note(state, unresolved)
     uncovered = uncovered_intent_entries(state)
     knowledge_mode = _knowledge_mode(state)
+    regime = _answer_regime(state, knowledge_mode=knowledge_mode)
     final_answer = (
         filled_answer
         + (_uncovered_note(state) or "")
@@ -1133,6 +1197,11 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             # significam coisas opostas.
             "corpus_outcome": _corpus_outcome(state),
             "knowledge_mode": knowledge_mode,
+            "answer_regime": regime,
+            # No audit_log (180 dias) além do question_trace (90): a pergunta
+            # "o agente escolheu recuperar?" é uma tendência, e uma tendência
+            # precisa da tabela que vive mais tempo (mesmo argumento da ADR 91).
+            "tools_invoked": _tools_invoked(state),
             # A métrica de fundamentação da §7.2 sai daqui, por resposta. Vai
             # inteira — pontuação, razão do salto e frases — porque a
             # groundedness reporta-se por condição da H3 e uma média não se
@@ -1181,6 +1250,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         state,
         status=status,
         fallback_level=fallback_level,
+        answer_regime=regime,
         uncovered_requests=[{"request": index, "text": intent.text} for index, intent in uncovered],
     )
 

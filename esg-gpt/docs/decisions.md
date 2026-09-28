@@ -10612,3 +10612,57 @@ provisória, como todos os outros limiares deste projeto.
 **Secções da proposta afetadas:** §5.2, §6.6 (o `check_grounding` condicional
 passa a existir), §6.8 (o ramo de entrega com aviso), §7.2 (groundedness por
 resposta).
+
+---
+
+## ADR 157 — O caminho e o regime, por pergunta (implementado)
+
+**Contexto.** A H2 é sobre o agente **escolher** as ferramentas, e nada
+guardava essa escolha. O `audit_log` tinha os tokens por passo, o
+`question_trace` tinha o resultado — e entre os dois faltava o caminho. Depois
+da ADR 154 a pergunta ficou concreta e não respondível: *o agente decidiu
+procurar nos documentos?* A única forma de saber era ler o checkpoint, que
+retenção apaga aos 7 dias.
+
+**Decisão.** Duas colunas derivadas no `report`, nunca declaradas.
+
+**`tools_invoked`** — os nomes por ordem e **com repetições**. Duas chamadas ao
+mesmo `fetch` são um comportamento diferente de uma, e um conjunto perderia
+isso; a ordem é o que permite ler a cadeia de decisão (resolver → buscar →
+analisar) em vez de apenas saber que as três aconteceram. Escrito também no
+`audit_log`, que vive 180 dias contra os 90 desta tabela: "o agente escolheu
+recuperar?" é uma tendência, e uma tendência precisa da tabela que dura mais
+(mesmo argumento da ADR 91).
+
+**`answer_regime`** — `numeric | grounded | knowledge_mode | none`, indexado.
+
+**Nomeia o canal qualitativo, não o mais forte.** Uma resposta com um valor
+verificado *e* duas páginas de explicação é `grounded`, não `numeric`: os
+números são sempre verificados contra a API nos três regimes, por isso
+chamar-lhe `numeric` esconderia precisamente a parte cuja garantia é mais
+fraca. `numeric` fica para a resposta que só tem números.
+
+**Partições disjuntas, não etiquetas combináveis.** A §7.2 segmenta a
+groundedness por este campo e calcula médias por ele; um campo que pudesse
+valer "numeric+grounded" tornaria essas médias indefinidas. É a razão de haver
+uma precedência fixa (`knowledge_mode` > `grounded` > `numeric` > `none`) em
+vez de uma lista.
+
+**`none` e `None` são coisas diferentes.** `none` é a resposta que existe e não
+tem nem números citados nem prosa pontuável — uma recusa fora de âmbito, um
+pedido sem ferramenta que sirva. `None` (coluna vazia) é o turno degradado, que
+não produziu resposta nenhuma. Colapsá-los poria turnos sem resposta a contar
+como respostas sem conteúdo citável, e a §7.2 conta as duas coisas em sítios
+diferentes.
+
+Derivado do que **já** foi calculado no nó — o Knowledge Mode da ADR 155 e o
+relatório de fundamentação da ADR 156 — e não de um varrimento próprio: um
+segundo derivador da mesma coisa é um segundo sítio onde as duas podem
+divergir.
+
+**Ficheiros:** `src/agents/report.py`, `src/models/db.py`,
+`migrations/versions/e7c04a92f18b_add_tools_invoked_and_answer_regime.py`,
+`tests/unit/test_report.py`.
+
+**Secções da proposta afetadas:** §7.2 (a segmentação por regime passa a ser
+uma query), e a H2 passa a ter a sua evidência registada por pergunta.

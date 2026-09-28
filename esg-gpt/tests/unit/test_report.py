@@ -1802,3 +1802,129 @@ async def test_both_warnings_fit_in_one_caveat_block():
     assert result["final_answer"].count(catalog.get("caveat_header", None)) == 1
     assert catalog.get("caveat_unresolved", None, n="1") in result["final_answer"]
     assert catalog.get("caveat_low_grounding", None, n="1") in result["final_answer"]
+
+
+# --- o caminho e o regime (§7.2, Fase 4.6) ------------------------------
+
+
+def _called(*names: str) -> dict:
+    """Uma mensagem de assistente por chamada, na ordem em que aconteceram."""
+    return {
+        "messages": [
+            {
+                "role": "assistant",
+                "tool_calls": [{"id": f"call_{i}", "type": "function", "function": {"name": name}}],
+            }
+            for i, name in enumerate(names)
+        ]
+    }
+
+
+def _trace(session):
+    from src.models.db import QuestionTrace
+
+    return [c[0][0] for c in session.add.call_args_list if isinstance(c[0][0], QuestionTrace)][0]
+
+
+@pytest.mark.asyncio
+async def test_the_tools_the_agent_chose_are_recorded_in_order_with_repeats():
+    """Duas chamadas ao mesmo fetch são um comportamento diferente de uma, e
+    a ordem é o que permite ler a cadeia de decisão."""
+    session = MagicMock()
+    state = _com_valor_verificado(
+        **_called("resolve_indicators_in_question", "fetch_indicator_data", "fetch_indicator_data")
+    )
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    assert _trace(session).tools_invoked == [
+        "resolve_indicators_in_question",
+        "fetch_indicator_data",
+        "fetch_indicator_data",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_numeric_answer_is_the_numeric_regime():
+    session = MagicMock()
+    state = _com_valor_verificado(**_called("fetch_indicator_data"))
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    assert _trace(session).answer_regime == "numeric"
+
+
+@pytest.mark.asyncio
+async def test_a_scored_answer_is_the_grounded_regime_even_with_numbers_in_it():
+    """O regime nomeia o canal QUALITATIVO quando há um, e não o mais forte:
+    os números são sempre verificados, por isso chamar "numeric" a uma resposta
+    com duas páginas de explicação esconderia a parte de garantia mais fraca."""
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="A área era {v1}%. A queda seguiu-se à reforma.",
+        grounding=_grounding(0.91),
+        **_called("fetch_indicator_data", "search_esg_documents"),
+    )
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    assert _trace(session).answer_regime == "grounded"
+
+
+@pytest.mark.asyncio
+async def test_knowledge_mode_wins_the_regime():
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="As emissões caíram por causa do mix energético.",
+        unsupported_parts=["a explicação causal da queda"],
+        grounding=_grounding(None, skipped=True, reason="no_corpus_coverage", unsupported=0),
+        **_searched_the_corpus(excerpt_count=0),
+    )
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    assert _trace(session).answer_regime == "knowledge_mode"
+
+
+@pytest.mark.asyncio
+async def test_an_answer_with_neither_numbers_nor_scorable_prose_has_no_regime():
+    """Uma recusa fora de âmbito não é um regime de resposta e não deve entrar
+    nas médias de nenhum dos três."""
+    session = MagicMock()
+    state = _base_state(final_answer="Isso está fora do que este sistema cobre.")
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    assert _trace(session).answer_regime == "none"
+
+
+@pytest.mark.asyncio
+async def test_a_degraded_turn_has_no_regime_at_all():
+    """None, não "none": sem resposta não houve regime, e confundir os dois
+    poria turnos sem resposta a contar como respostas sem conteúdo citável."""
+    session = MagicMock()
+
+    with _patched_session_factory(session):
+        await report.run(_base_state(final_answer=None, fallback_level="no_answer"))
+
+    assert _trace(session).answer_regime is None
+
+
+@pytest.mark.asyncio
+async def test_the_path_also_reaches_the_audit_log_which_outlives_the_trace():
+    """ "O agente escolheu recuperar?" é uma tendência, e uma tendência precisa
+    da tabela de 180 dias, não da de 90 (mesmo argumento da ADR 91)."""
+    session = MagicMock()
+    state = _com_valor_verificado(**_called("search_esg_documents"))
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    concluido = next(r for r in _audit_rows(session) if r.event_type == "report_completed")
+    assert concluido.details["tools_invoked"] == ["search_esg_documents"]
+    assert concluido.details["answer_regime"] == "numeric"

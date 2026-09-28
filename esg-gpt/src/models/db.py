@@ -132,6 +132,14 @@ class QuestionTrace(Base):
     # o relatório inteiro: a groundedness por condição da H3 não se recompõe a
     # partir de uma média (ADR 156).
     grounding: Mapped[dict | None] = mapped_column(JSONB)
+    # As ferramentas que o agente escolheu chamar, por ordem e com repetições
+    # (§7.2, ADR 157). É a evidência da H2 e nada a guardava: o audit_log tinha
+    # os tokens por passo e esta tabela o resultado, mas não o caminho.
+    tools_invoked: Mapped[list | None] = mapped_column(JSONB)
+    # Qual dos três regimes da §5.2 produziu a resposta: numeric | grounded |
+    # knowledge_mode | none. Indexado porque a §7.2 segmenta a groundedness
+    # por ele — partições disjuntas, para uma média poder ser calculada.
+    answer_regime: Mapped[str | None] = mapped_column(String(32), index=True)
     status: Mapped[str | None] = mapped_column(String(48), index=True)
     fallback_level: Mapped[str | None] = mapped_column(String(16), index=True)
     terminal_reason: Mapped[str | None] = mapped_column(String(48))
