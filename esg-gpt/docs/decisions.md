@@ -11202,3 +11202,76 @@ Recall fica **sobrestimado**. Declarado aqui e na tese.
 **Secções da proposta afetadas:** §7.1 (o conjunto-ouro existe), §7.2 (Recall e
 MRR passam a ser calculáveis), §6.8 (o limiar de `low_context` ganha dados para
 ser calibrado).
+
+---
+
+## ADR 166 — Porque é que o reranker falha nos casos-ouro (diagnóstico)
+
+**Contexto.** Cinco dos 23 excertos-ouro (ADR 165) pontuam abaixo do limiar de
+0.4 que decide o Knowledge Mode. O utilizador pediu para os examinar e para eu
+dizer se discordava da anotação. Três hipóteses testadas; duas minhas, erradas.
+
+**Hipótese 1 — lixo de tabela dentro de excertos bons. REFUTADA.** Os três
+piores têm legendas de figura à cabeça ou resíduo de notas de rodapé no fim, e a
+ADR 159 mediu 4.5% de detritos no índice. Removidos, a pontuação **não melhora**:
+I-08.7 vai de 0.027 para 0.022, I-03.2 de 0.266 para 0.264. O ruído dentro de um
+excerto substancial não é o que o afunda.
+
+**Hipótese 2 — diluição por comprimento.** O `max_length` do cross-encoder é 512
+tokens e os excertos vão até 1900 caracteres. **REFUTADA:** pontuadas janelas
+sobrepostas de três frases, todas dão igual ou pior. A janela que contém
+literalmente *"climate change will impose large costs on the economy"* dá
+**0.013**.
+
+**Hipótese 3 — a pergunta. CONFIRMADA, em dois eixos.**
+
+| a mesma passagem, a pergunta reformulada | rerank |
+|---|---|
+| "Como é que a desflorestação está ligada à economia da Amazónia?" (pt) | 0.266 |
+| a mesma pergunta em inglês | **0.693** |
+| "What are the economic drivers of deforestation in the Amazon?" | **0.998** |
+| "What does inaction on climate cost developing economies?" | 0.027 |
+| "What does inaction on climate cost Ethiopia's economy?" | **0.838** |
+| "How much GDP will Ethiopia lose to climate change?" | **0.985** |
+
+**(a) Penalização cross-lingual: 2.6× na mesma pergunta traduzida.** O corpus é
+quase todo em inglês e o sistema aceita 47 línguas — o par cross-lingual é o
+caso NORMAL, não a excepção. O `mmarco-mMiniLMv2` é multilingue no sentido de
+cobrir 14 línguas, o que não é o mesmo que pontuar bem um par pergunta-pt /
+passagem-en.
+
+**(b) O reranker exige alinhamento de entidades.** Uma pergunta genérica
+("developing economies") não reconhece a prova específica de um país, mesmo
+sendo a única que existe. É o mesmo mecanismo da ADR 161/163 — onde uma consulta
+com dois países não chega a nenhum — generalizado: **uma pergunta transversal
+precisa de sub-consultas com entidades**.
+
+**Consequência imediata, e é séria:** com o limiar de 0.4 a decidir o Knowledge
+Mode (ADR 158), uma pergunta transversal em português tem boa probabilidade de
+ser declarada "sem cobertura no corpus" **tendo o corpus a resposta**. O limiar
+não pode ser calibrado sem tratar isto primeiro: estaria a compensar um defeito
+da consulta com um número no sítio errado.
+
+**A anotação está certa; o reranker está errado.** Quatro dos cinco casos
+respondem à pergunta de forma direta e defensável. Discordo de um — **I-05.5**,
+que é o CUSTO das medidas de apoio a trabalhadores deslocados e não os efeitos
+no emprego. Fica marcado como o mais fraco dos 23, por decidir com o utilizador.
+
+**Duas correções candidatas, nenhuma implementada** (a escolha é do utilizador):
+
+1. **Pontuar com uma versão inglesa da pergunta.** O Contextualizador já produz
+   a pergunta autónoma; produzi-la também em inglês custa tokens mas ataca o
+   eixo (a) de frente. Alternativa sem custo: pontuar com o texto do HyDE, que
+   já existe (C3) — contraria a ADR 158, que manda pontuar com a pergunta
+   original de propósito, e essa decisão teria de ser revista com estes números.
+2. **Decompor a pergunta transversal em sub-consultas com entidades**, como a
+   folha de anotação já faz para dois países. Ataca o eixo (b), não custa
+   chamadas ao LLM se as entidades vierem do Contextualizador, e é também o
+   comportamento que a H2 quer observar.
+
+**Ficheiros:** nenhum — é diagnóstico. Os números são reproduzíveis a partir dos
+`chunk_id` do conjunto-ouro.
+
+**Secções da proposta afetadas:** §6.8 (o limiar de `low_context` não é
+calibrável antes disto), §7.1 (C1 e C3 ganham uma predição: o ganho do reranker
+deve ser MENOR nas perguntas cuja língua difere do documento), §5.7.
