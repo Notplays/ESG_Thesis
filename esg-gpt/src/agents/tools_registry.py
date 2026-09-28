@@ -34,6 +34,7 @@ from typing import Any, NamedTuple
 
 from sqlalchemy import select
 
+from src.agents import context_rag
 from src.agents.clarification import with_decline_option
 from src.api.db import get_session_factory
 from src.models.contracts import (
@@ -41,6 +42,7 @@ from src.models.contracts import (
     ClarificationRequest,
     ExplainPreviousAnswer,
     GeneratedAnalysisCode,
+    RankedChunk,
     RawDataBundle,
     SystemAnswer,
 )
@@ -659,16 +661,14 @@ async def explain_indicator(arguments: dict, state: ESGQueryState) -> ToolResult
 # A única ferramenta que devolve PROSA de terceiros em vez de números da API.
 # --------------------------------------------------------------------------
 
-# Cinco, não dez. O top_k de dez da §7.1 é o que se MEDE (Recall@10) sobre o
-# índice; o que entra no contexto do modelo é menor por duas razões medidas:
-# uma folha vai até 512 tokens, e dez folhas mais o resto do ciclo aproximam
-# o limite de 50.000 TPM da implantação (ADR 127); e a fusão RRF já põe em
-# primeiro o que os dois ramos concordam ser relevante. O reranker (condição
-# C1) entra aqui quando existir, entre a recuperação e este corte.
-MAX_EXCERPTS = 5
+# Quantos excertos chegam ao modelo já não se decide aqui: é o corte final do
+# pipeline de recuperação (context_rag), que depende da condição da ablação —
+# três depois do rerank, cinco sem ele (ADR 158). Antes desta ligação o corte
+# vivia neste módulo, o que punha uma variável da H3 fora do sítio onde as
+# outras três estão.
 
 
-def _accumulated_chunks(state: ESGQueryState, excertos: list[dict]) -> list[dict]:
+def _accumulated_chunks(state: ESGQueryState, excertos: list[RankedChunk]) -> list[dict]:
     """Todos os excertos recuperados no turno, não só os da última pesquisa.
 
     O orquestrador funde `state_updates` por substituição (`**updates`), e
@@ -680,17 +680,10 @@ def _accumulated_chunks(state: ESGQueryState, excertos: list[dict]) -> list[dict
     acumulado = list(state.get("retrieved_chunks") or [])
     vistos = {c.get("chunk_id") for c in acumulado}
     for e in excertos:
-        if (chunk_id := e.get("chunk_id")) in vistos:
+        if e.chunk_id in vistos:
             continue
-        vistos.add(chunk_id)
-        acumulado.append(
-            {
-                "chunk_id": chunk_id,
-                "text": e.get("text", ""),
-                "score": e.get("score") or 0.0,
-                "metadata": {k: v for k, v in e.items() if k not in ("text", "score", "chunk_id")},
-            }
-        )
+        vistos.add(e.chunk_id)
+        acumulado.append(e.model_dump())
     return acumulado
 
 
@@ -724,14 +717,14 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
     filtro_relaxado = False
 
     try:
-        excertos = await qdrant.search_corpus(query, top_k=MAX_EXCERPTS, countries=paises or None)
+        excertos, low_context = await context_rag.retrieve(query, countries=paises or None)
         if paises and not excertos:
             # O corpus é curado e por isso esparso: um país sem documento
             # indexado é o caso normal, não um erro. Repetir sem filtro
             # mantém a pergunta servida — um relatório regional pode
             # responder — e `filter_relaxed` diz ao modelo que o que ele vê
             # não está restrito ao país que pediu, para o não afirmar.
-            excertos = await qdrant.search_corpus(query, top_k=MAX_EXCERPTS)
+            excertos, low_context = await context_rag.retrieve(query)
             filtro_relaxado = bool(excertos)
     except Exception as exc:  # noqa: BLE001 - uma falha do índice não é uma falha do turno
         logger.exception("search_esg_documents_failed")
@@ -745,21 +738,35 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
 
     documentos = [
         {
-            "text": e.get("text", ""),
+            "text": e.text,
             # Onde dentro do documento — escrito pelo contextualizador na
             # ingestão a partir da secção, não pelo modelo (ADR 129).
-            "where": e.get("context", ""),
-            "document_title": e.get("title"),
-            "published": e.get("publication_date"),
-            "source_url": e.get("source_url"),
+            "where": e.metadata.get("context", ""),
+            "document_title": e.metadata.get("title"),
+            "published": e.metadata.get("publication_date"),
+            "source_url": e.metadata.get("source_url"),
         }
         for e in excertos
     ]
+
+    if low_context:
+        # §6.8: nenhum candidato passou o limiar de relevância. Entregar
+        # excertos irrelevantes com um aviso de que são fracos foi o desenho
+        # alternativo e é pior: dá ao modelo texto para citar e ao mesmo tempo
+        # diz-lhe para não confiar nele. Zero excertos leva ao Knowledge Mode,
+        # que é uma declaração clara — e os excertos ficam no estado, onde a
+        # §7.1 os mede (ADR 158).
+        logger.info(
+            "search_esg_documents_low_context",
+            extra={"trace_id": state["trace_id"], "candidates": len(documentos)},
+        )
+        documentos = []
 
     return ToolResult(
         content={
             "query": query,
             "excerpt_count": len(documentos),
+            **({"low_context": True} if low_context else {}),
             "excerpts": documentos,
             "countries_filter": [] if filtro_relaxado else paises,
             # Dito no resultado e não só no schema: o modelo vê o resultado
@@ -783,9 +790,12 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
                 if filtro_relaxado
                 else {}
             ),
+            # A condição da ablação em que esta recuperação correu. Um
+            # Recall@3 sem ela ao lado não é interpretável (§7.1).
+            "retrieval_condition": context_rag.condition(),
             # Server-only: identidade dos excertos, para o grounding (4.5)
             # pontuar a resposta contra o que foi realmente recuperado.
-            "chunk_ids": [e.get("chunk_id") for e in excertos],
+            "chunk_ids": [e.chunk_id for e in excertos],
         },
         state_updates={"retrieved_chunks": _accumulated_chunks(state, excertos)},
     )

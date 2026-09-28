@@ -306,6 +306,20 @@ class RetrievedChunk(BaseModel):
     score: float
 
 
+class HydeRewrite(BaseModel):
+    """A hypothetical answer, used ONLY to steer retrieval (Fase 4.2, §7.1 C3).
+
+    A separate type from every other rewrite in the system because of what it
+    contains: text an LLM invented, with no source behind it. Its one
+    legitimate use is to move the query vector closer to the document vectors.
+    If it ever reached the answer path, the system would be citing a
+    hallucination that looks like a source — so nothing on that path accepts
+    this type, and a test checks that no answer-path module imports it.
+    """
+
+    hypothetical_answer: str
+
+
 class RankedChunk(BaseModel):
     """Post-rerank RAG chunk (Fase 4.2). Keeps `score` from before the
     rerank so the two stages stay separable in the audit — the H3 ablation

@@ -10666,3 +10666,89 @@ divergir.
 
 **Secções da proposta afetadas:** §7.2 (a segmentação por regime passa a ser
 uma query), e a H2 passa a ter a sua evidência registada por pergunta.
+
+---
+
+## ADR 158 — Recuperação em dois estágios e as quatro condições da H3 (implementado)
+
+**Contexto.** `src/agents/context_rag.py` era um `run(state)` que levantava
+`NotImplementedError` e um docstring que descrevia três estágios — de uma
+arquitetura que deixou de existir no ADR 53, onde havia um nó de grafo para
+recuperar. Depois da ADR 154 a recuperação é uma decisão do agente, dentro de
+`search_esg_documents`. Faltavam os estágios e faltava a ablação: sem reranker
+não há Recall@3 nem MRR, e três das quatro condições da §7.1 incluem-no.
+
+**Decisão.** O ficheiro passa a ser o pipeline configurável, chamado pela
+ferramenta:
+
+    HyDE (opcional) -> recuperação (densa | híbrida RRF) -> rerank (opcional)
+
+**As condições são variáveis de ambiente, não ramos de código.** `C0..C3`
+diferem por um interruptor cada — é o que torna a ablação reproduzível a partir
+do mesmo binário, e o que impede que uma condição divirja da outra por uma
+alteração que só um dos ramos recebeu. A condição vai no resultado da
+ferramenta (`retrieval_condition`) e daí para a auditoria: um Recall@3 sem a
+condição ao lado não é interpretável, e reconstruí-la a partir da data de uma
+corrida é como se perdem resultados.
+
+**Cross-encoder local e multilingue.** `mmarco-mMiniLMv2-L12-H384`. Local
+porque cobrar tokens por excerto seria pagar por cada *candidato* em vez de por
+cada resposta. Multilingue porque o corpus e as perguntas atravessam 47
+línguas, e o `ms-marco-MiniLM` inglês — o escolhido por omissão em quase todos
+os tutoriais — reordenaria pior precisamente quando a pergunta e o documento
+não estão na mesma língua, que aqui é o caso normal.
+
+Porque é que reordena melhor do que o estágio 1: o bi-encoder embebe pergunta
+e excerto SEPARADAMENTE, o que obriga cada excerto a ter uma representação que
+sirva para qualquer pergunta; o cross-encoder lê os dois JUNTOS. É também por
+isso que não substitui o estágio 1 — pontuar o corpus inteiro custaria uma
+passagem do modelo por excerto.
+
+**Medido nesta VPS, em CPU:** ~150–240ms para 10 pares, ~10s para carregar o
+modelo à primeira. Abaixo da linha dos 500ms que a proposta pré-definiu como
+gatilho para quantização ou para reduzir o top-K (§7.1). Carregado em lazy, num
+thread: é trabalho de CPU e no event loop custaria a latência inteira a
+qualquer pedido concorrente.
+
+**Sigmoide sobre o logit, e foi uma medição que a exigiu.** O modelo devolve
+logits, não [0,1]. Sem conversão, o corte de `< 0.4` da §6.8 não significa nada
+— o logit bruto de um par relevante varia com o comprimento e a língua do
+excerto. Caracterizada a escala em cinco casos: uma passagem que RESPONDE à
+pergunta dá ~0.99, uma do mesmo tema que não responde ~0.26, uma irrelevante
+<0.01. O 0.4 da proposta cai na fronteira certa, o que é uma confirmação
+agradável e **não uma calibração**: cinco casos à mão continuam a ser cinco
+casos à mão, e o limiar fica provisório até ao golden dataset.
+
+**`low_context` entrega ZERO excertos, não o top-1 com um aviso.** A §6.8
+previa as duas coisas. Escolhi uma: dar ao modelo texto irrelevante *e*
+dizer-lhe para não confiar nele é a ambiguidade que o flag do Knowledge Mode
+existe para remover, e não há floor calibrado que separe "fraco mas útil" de
+"irrelevante". Zero excertos cai no caminho que a ADR 155 já construiu — o
+`excerpt_count` a zero — e os candidatos ficam no estado, onde a §7.1 os mede
+para o Recall@10. Quando houver dataset, o ramo top-1 pode voltar com um
+número por trás.
+
+**Sem reranker, `low_context` é sempre falso**, declaradamente: a pontuação do
+estágio 1 não serve para afirmar irrelevância, porque o RRF funde POSIÇÕES e a
+posição 1 de um conjunto irrelevante continua a ser a posição 1.
+
+**O HyDE dirige a recuperação e nunca a pontuação.** Serve para encontrar
+candidatos; julgá-los contra o texto inventado premiaria o excerto que se
+parece com a invenção. E o tipo `HydeRewrite` é confinado ao caminho da
+pergunta **com um teste que o verifica** (nenhum módulo do caminho da resposta
+o importa), porque aquilo é texto que um LLM inventou: no caminho da resposta,
+o sistema estaria a citar uma alucinação com aparência de fonte.
+
+**O corte final saiu de `tools_registry`.** Era `MAX_EXCERPTS = 5` ali, o que
+punha uma variável da H3 fora do sítio onde as outras três vivem. Agora são 3
+com rerank (o que a §7.1 mede) e 5 sem ele (o argumento de TPM da ADR 127);
+o estágio 1 traz 10 quando há rerank, para o Recall@10 existir.
+
+**Ficheiros:** `src/tools/reranker.py` (novo), `src/agents/context_rag.py`,
+`src/agents/tools_registry.py`, `src/models/contracts.py`, `.env.example`,
+`tests/unit/test_reranker.py` (novo), `tests/unit/test_context_rag.py` (novo),
+`tests/unit/test_tools_registry.py`.
+
+**Secções da proposta afetadas:** §5.7, §6.8 (o ramo `low_context` passa a
+existir), §7.1 (as quatro condições tornam-se configuráveis e a latência do
+reranker fica medida).

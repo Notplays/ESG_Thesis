@@ -1476,6 +1476,19 @@ async def test_coverage_returns_years_never_values():
 # --- search_esg_documents (Fase 4.3) ------------------------------------
 
 
+@pytest.fixture(autouse=True)
+def _sem_reranker():
+    """Os testes da ferramenta são sobre o filtro de países, o relaxamento e o
+    que chega ao modelo — não sobre o reranker, que tem os seus próprios.
+
+    Desligado explicitamente e não por acaso: com ele ligado estes testes
+    carregavam um cross-encoder de ~470MB do HuggingFace e pontuavam os
+    excertos inventados aqui abaixo do limiar, o que os fazia sair como
+    `low_context` — a passar pelas razões erradas ou a falhar pelas erradas."""
+    with patch("src.tools.reranker.is_enabled", return_value=False):
+        yield
+
+
 def _excerpt(chunk_id: str = "c1", **overrides) -> dict:
     excerpt = {
         "chunk_id": chunk_id,
