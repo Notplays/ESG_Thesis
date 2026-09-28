@@ -107,7 +107,11 @@ async def _hyde(query: str) -> str:
 
 
 async def retrieve(
-    query: str, *, countries: list[str] | None = None, final_top_k: int | None = None
+    query: str,
+    *,
+    countries: list[str] | None = None,
+    final_top_k: int | None = None,
+    collection: str | None = None,
 ) -> tuple[list[RankedChunk], bool]:
     """(excertos, low_context) para uma pergunta.
 
@@ -129,11 +133,15 @@ async def retrieve(
     stage1 = STAGE1_TOP_K_WITH_RERANK if rerank else STAGE1_TOP_K_WITHOUT_RERANK
 
     consulta = await _hyde(query) if hyde_enabled() else query
+    # `collection` existe para a AVALIAÇÃO, tal como `final_top_k`: o caso X-08
+    # do golden dataset corre contra a coleção adversarial, que nunca é a de
+    # produção. Quem serve perguntas não o passa e fica no alias.
     brutos = await qdrant.search_corpus(
         consulta,
         top_k=stage1,
         hybrid=retrieval_mode() != "dense",
         countries=countries,
+        **({"collection": collection} if collection else {}),
     )
     if not brutos:
         return [], False

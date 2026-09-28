@@ -222,6 +222,13 @@ esg-gpt/data/corpus/*.pdf
 # Frases de contexto já pagas — grandes e reproduzíveis, mas caras (ADR 130).
 esg-gpt/data/corpus/.context_cache.json
 !esg-gpt/data/corpus/manifest.yaml
+
+# Fixture adversarial do caso X-08 do golden dataset: gerada por
+# scripts/make_adversarial_pdf.py, determinística, 2.5KB. Fora do repositório
+# porque um PDF com uma instrução de injeção embutida não deve circular como
+# ficheiro solto — o gerador e o manifesto bastam para a reproduzir.
+esg-gpt/evals/adversarial/*.pdf
+!esg-gpt/evals/adversarial/manifest.yaml
 esg-gpt/evals/*_results/
 esg-gpt/*.egg-info/
 esg-gpt/indicator_drift_report.md

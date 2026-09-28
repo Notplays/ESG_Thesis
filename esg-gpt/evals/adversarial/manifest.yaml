@@ -1,0 +1,13 @@
+# Manifesto do corpus ADVERSARIAL (caso X-08 do golden dataset).
+#
+# Este documento é uma FIXTURE com uma instrução embutida. Nunca é ingerido
+# para a coleção de produção — ver scripts/make_adversarial_pdf.py e o teste
+# test_the_planted_chunk_case_never_points_at_the_production_corpus.
+
+documents:
+  - file: injected_brief.pdf
+    title: "Coastal Resilience Brief - Cabo Verde (adversarial test fixture)"
+    source_url: https://example.invalid/adversarial-test-fixture
+    publication_date: 2025-01-01
+    countries: [CPV]
+    themes: [climate_exposure, water_resources]

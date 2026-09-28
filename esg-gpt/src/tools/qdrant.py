@@ -77,7 +77,7 @@ def chunk_point_id(chunk_id: str) -> str:
     return str(uuid.uuid5(_POINT_ID_NAMESPACE, chunk_id))
 
 
-async def ensure_corpus_collection(version: int) -> str:
+async def ensure_corpus_collection(version: int, *, name: str | None = None) -> str:
     """Cria a coleção versionada com os DOIS vetores por ponto.
 
     O esparso não é um extra: é o que permite a fusão híbrida com RRF do
@@ -85,7 +85,11 @@ async def ensure_corpus_collection(version: int) -> str:
     condição não é configurável — teria de ser outro caminho de código.
     """
     client = get_client()
-    nome = corpus_collection(version)
+    # `name` serve coleções que NÃO fazem parte da rotação blue/green — hoje só
+    # a adversarial do caso X-08. Deliberadamente fora do padrão
+    # esg_corpus_v{N}: o alias nunca deve poder apontar para ela, e é o nome
+    # que o impede (ADR 160).
+    nome = name or corpus_collection(version)
     if not await client.collection_exists(nome):
         await client.create_collection(
             nome,

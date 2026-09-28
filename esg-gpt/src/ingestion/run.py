@@ -103,7 +103,9 @@ def _cached_describer(descrever, cache: dict[str, str], chunks: list[pipeline.Ch
     return envolvido
 
 
-async def ingest(corpus_dir: Path, version: int, *, contextualizar: bool) -> dict:
+async def ingest(
+    corpus_dir: Path, version: int, *, contextualizar: bool, collection: str | None = None
+) -> dict:
     manifest = yaml.safe_load((corpus_dir / "manifest.yaml").read_text()) or {}
     entradas = manifest.get("documents") or []
     if not entradas:
@@ -145,7 +147,7 @@ async def ingest(corpus_dir: Path, version: int, *, contextualizar: bool) -> dic
             extra={"file": entrada["file"], "chunks": len(chunks)},
         )
 
-    colecao = await pipeline.index_chunks(todos, version) if todos else ""
+    colecao = await pipeline.index_chunks(todos, version, collection=collection) if todos else ""
     relatorio = pipeline.build_report(
         documentos=len(entradas),
         chunks=todos,
@@ -174,10 +176,29 @@ def main() -> None:
         action="store_true",
         help="Aponta o alias esg_corpus para esta versão (troca blue/green).",
     )
+    parser.add_argument(
+        "--collection",
+        help=(
+            "Coleção alvo fora da rotação blue/green — só para o corpus "
+            "adversarial (caso X-08). Incompatível com --publish."
+        ),
+    )
     args = parser.parse_args()
 
+    if args.collection and args.publish:
+        # Guarda e não convenção: o corpus adversarial contém uma instrução
+        # embutida, e apontar-lhe o alias contaminaria TODAS as respostas do
+        # sistema. Um erro aqui é mais barato do que a nota na documentação que
+        # ninguém lê a tempo (ADR 160).
+        parser.error("--publish nunca pode apontar o alias para uma coleção fora da rotação")
+
     relatorio = asyncio.run(
-        ingest(args.corpus_dir, args.version, contextualizar=not args.skip_context)
+        ingest(
+            args.corpus_dir,
+            args.version,
+            contextualizar=not args.skip_context,
+            collection=args.collection,
+        )
     )
     print(
         f"{relatorio['documents']} documentos, {relatorio['chunks']} excertos, "

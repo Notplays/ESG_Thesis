@@ -577,11 +577,15 @@ def sparse_vectors(textos: list[str]) -> list[dict]:
     ]
 
 
-async def index_chunks(chunks: list[Chunk], version: int) -> str:
-    """Denso + esparso por excerto, em lotes, para a coleção versionada."""
+async def index_chunks(chunks: list[Chunk], version: int, *, collection: str | None = None) -> str:
+    """Denso + esparso por excerto, em lotes, para a coleção versionada.
+
+    `collection` desvia para uma coleção fora da rotação blue/green (o corpus
+    adversarial do caso X-08). Nenhum outro uso: a versão é o que torna a troca
+    de índice reversível."""
     from src.tools import embeddings, qdrant
 
-    colecao = await qdrant.ensure_corpus_collection(version)
+    colecao = await qdrant.ensure_corpus_collection(version, name=collection)
     for inicio in range(0, len(chunks), _INDEX_BATCH):
         lote = chunks[inicio : inicio + _INDEX_BATCH]
         textos = [c.embedding_text for c in lote]
