@@ -32,7 +32,7 @@ import time
 from typing import NamedTuple
 
 import openai
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from src.tools import token_meter
 
@@ -48,6 +48,17 @@ logger = logging.getLogger(__name__)
 # llm_call_duration_ms abaixo passa a registar.
 REQUEST_TIMEOUT_SECONDS = 30.0
 RETRY_ATTEMPTS = 2
+# Quantas vezes se volta a pedir quando a RESPOSTA não cabe no contrato. Três
+# e não RETRY_ATTEMPTS: um schema recusado três vezes não se corrige à quarta
+# (§6.8 pedia dois re-asks; três é o mesmo espírito com uma margem).
+REASK_ATTEMPTS = 3
+
+
+class SchemaRefused(RuntimeError):
+    """O modelo respondeu, e a resposta não cabe no contrato — depois dos
+    re-asks. Erro próprio para quem chama poder degradar em vez de morrer."""
+
+
 # Tecto do `retry-after`: um cabeçalho absurdo não pode pendurar um turno.
 MAX_BACKOFF_SECONDS = 65.0
 
@@ -133,11 +144,22 @@ async def complete(
     last_exc: Exception | None = None
     response = None
     inicio = time.monotonic()
-    for attempt in range(1, RETRY_ATTEMPTS + 1):
+    # Um schema recusado é uma falha RETENTÁVEL, e a §6.8 já a previa
+    # ("Guardrails schema → re-ask×2"). Observado ao vivo (ADR 173): o
+    # gpt-5-mini devolveu `{"$comment": "..."}` onde o contrato pede uma
+    # string, o ValidationError subiu pelo nó do grafo e matou o turno — 500
+    # na fronteira, e nada para quem perguntou. Os re-asks levam a mensagem
+    # do erro de volta ao modelo: o que falhou é exactamente o que ele
+    # precisa de saber para acertar à segunda.
+    reask_messages = list(messages)
+    # Dois limites independentes, e o ciclo acomoda o maior: um é sobre a REDE
+    # (timeouts, 429) e o outro sobre a FORMA da resposta. Fundi-los fazia com
+    # que o terceiro re-ask nunca acontecesse, porque RETRY_ATTEMPTS é 2.
+    for attempt in range(1, max(RETRY_ATTEMPTS, REASK_ATTEMPTS) + 1):
         try:
             response = await client.chat.completions.create(
                 model=model,
-                messages=messages,
+                messages=reask_messages,
                 response_format={"type": "json_object"},
                 # Por local de chamada (ADR 111): escolher uma ferramenta e
                 # gerar código são trabalhos diferentes, e um tecto único
@@ -155,7 +177,38 @@ async def complete(
                     else {}
                 ),
             )
+            content = response.choices[0].message.content
+            parsed = response_model.model_validate_json(content)
             break
+        except ValidationError as exc:
+            last_exc = exc
+            response = None
+            logger.warning(
+                "llm_schema_reask",
+                extra={
+                    "model": model,
+                    "prompt_version": prompt_version,
+                    "attempt": attempt,
+                    "errors": exc.errors(include_url=False)[:3],
+                },
+            )
+            if attempt >= REASK_ATTEMPTS:
+                # Para de insistir bem antes das tentativas de rede: um
+                # schema recusado três vezes não se corrige à quarta, e
+                # continuar gasta quota para chegar ao mesmo sítio.
+                break
+            reask_messages = [
+                *messages,
+                {"role": "assistant", "content": content},
+                {
+                    "role": "user",
+                    "content": (
+                        "Your reply did not match the schema. Fix exactly these errors and "
+                        "return the corrected JSON object only, with no prose:\n"
+                        f"{json.dumps(exc.errors(include_url=False)[:5], default=str)}"
+                    ),
+                },
+            ]
         except (
             openai.APITimeoutError,
             openai.RateLimitError,
@@ -163,6 +216,8 @@ async def complete(
             openai.InternalServerError,
         ) as exc:
             last_exc = exc
+            if attempt >= RETRY_ATTEMPTS:
+                break
             logger.warning(
                 "llm_call_retry",
                 extra={"model": model, "prompt_version": prompt_version, "attempt": attempt},
@@ -175,10 +230,21 @@ async def complete(
             # against a per-minute quota is retrying into the same wall with
             # extra steps — measured on the ingestion, where one call is 64%
             # of the minute's budget (ADR 130).
-            if attempt < RETRY_ATTEMPTS:
-                await asyncio.sleep(_backoff_seconds(exc, attempt))
+            await asyncio.sleep(_backoff_seconds(exc, attempt))
 
     if response is None:
+        if isinstance(last_exc, ValidationError):
+            # Distinto de um timeout: o modelo respondeu, e o que falhou foi a
+            # FORMA. Quem chama trata os dois de maneira diferente — o grafo
+            # degrada com `terminal_reason`, e confundi-los esconderia um
+            # problema de prompt atrás de um problema de rede.
+            logger.error(
+                "llm_schema_unrecoverable",
+                extra={"model": model, "prompt_version": prompt_version},
+            )
+            raise SchemaRefused(
+                f"{response_model.__name__} not produced after {REASK_ATTEMPTS} re-asks"
+            ) from last_exc
         logger.error(
             "llm_call_timeout",
             extra={"model": model, "prompt_version": prompt_version},
@@ -196,9 +262,6 @@ async def complete(
             "duration_ms": round((time.monotonic() - inicio) * 1000),
         },
     )
-    content = response.choices[0].message.content
-    parsed = response_model.model_validate_json(content)
-
     token_usage = {
         "prompt_tokens": response.usage.prompt_tokens,
         "completion_tokens": response.usage.completion_tokens,

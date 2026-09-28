@@ -201,3 +201,31 @@ def test_format_history_renders_role_content_lines():
     formatted = _format_history(turns)
 
     assert formatted == "user: olá\nassistant: oi"
+
+
+@pytest.mark.asyncio
+async def test_a_refused_schema_degrades_instead_of_killing_the_turn():
+    """Observado ao vivo (ADR 173): o gpt-5-mini pôs um objeto onde
+    `intents[].indicator` pede uma string, e o ValidationError subia pelo nó do
+    grafo — 500 na fronteira e nada para quem perguntou.
+
+    Degrada como o timeout (segue com a pergunta em bruto) porque o caminho é o
+    mesmo, mas a auditoria distingue: ali o modelo não respondeu, aqui respondeu
+    numa forma que o contrato recusa."""
+    from src.tools import llm as llm_mod
+
+    state = _base_state(raw_message="Qual é a área florestal do Brasil?")
+    with (
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_loaded_prompt())),
+        patch(
+            "src.tools.llm.complete",
+            AsyncMock(side_effect=llm_mod.SchemaRefused("RewrittenQuestion not produced")),
+        ),
+        patch.object(contextualizer, "_record_audit_event", AsyncMock()) as auditoria,
+    ):
+        result = await contextualizer.run(state)
+
+    assert result["rewritten"].standalone_question == "Qual é a área florestal do Brasil?"
+    assert result["rewritten"].used_history is False
+    assert result["rewritten"].intents == []
+    assert auditoria.await_args.args[1] == "schema_refused"

@@ -139,7 +139,7 @@ async def _semantic_fallback(
     try:
         query_vectors = await embeddings.embed([question])
         semantic_results = await qdrant.search_indicators(query_vectors[0], top_k=TOP_K)
-    except TimeoutError as exc:
+    except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error("resolve_indicators_semantic_timeout", extra={"trace_id": trace_id})
         await _record_audit_event(trace_id, "llm_timeout", {"error": str(exc)})
         return fuzzy_matches
@@ -411,7 +411,7 @@ async def fetch_indicator_data(arguments: dict, state: ESGQueryState) -> ToolRes
             )
             for cached in cached_list
         ]
-    except TimeoutError as exc:
+    except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error("fetch_indicator_data_api_timeout", extra={"trace_id": state["trace_id"]})
         await _record_audit_event(state["trace_id"], "api_timeout", {"error": str(exc)})
         return ToolResult(content={"error": "api_timeout", "message": str(exc)}, state_updates={})
@@ -482,7 +482,7 @@ async def fetch_indicator_across_countries(arguments: dict, state: ESGQueryState
         ) = await worldbank.get_cached_or_fetch_bulk(
             indicator_code, country_codes, requested_year=year
         )
-    except TimeoutError as exc:
+    except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error(
             "fetch_indicator_across_countries_api_timeout", extra={"trace_id": state["trace_id"]}
         )
@@ -541,7 +541,7 @@ async def fetch_indicator_survey(arguments: dict, state: ESGQueryState) -> ToolR
 
     try:
         cached_list = await asyncio.gather(*(_bounded_fetch(code) for code in codes))
-    except TimeoutError as exc:
+    except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error("fetch_indicator_survey_api_timeout", extra={"trace_id": state["trace_id"]})
         await _record_audit_event(state["trace_id"], "api_timeout", {"error": str(exc)})
         return ToolResult(content={"error": "api_timeout", "message": str(exc)}, state_updates={})
@@ -923,7 +923,7 @@ async def compare_indicator_coverage(arguments: dict, state: ESGQueryState) -> T
 
     try:
         cached_list = await asyncio.gather(*(_bounded(code) for code in codes))
-    except TimeoutError as exc:
+    except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error(
             "compare_indicator_coverage_api_timeout", extra={"trace_id": state["trace_id"]}
         )
@@ -1089,7 +1089,7 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
             prompt_version=prompt_version,
             timeout=ANALYSIS_TIMEOUT_SECONDS,
         )
-    except TimeoutError as exc:
+    except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error("run_analysis_llm_timeout", extra={"trace_id": state["trace_id"]})
         await _record_audit_event(state["trace_id"], "llm_timeout", {"error": str(exc)})
         return ToolResult(
@@ -1202,7 +1202,7 @@ async def answer_system_question(arguments: dict, state: ESGQueryState) -> ToolR
         completion = await llm.complete(
             prompt, response_model=SystemAnswer, prompt_version=prompt_version
         )
-    except TimeoutError as exc:
+    except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error("answer_system_question_llm_timeout", extra={"trace_id": state["trace_id"]})
         await _record_audit_event(state["trace_id"], "llm_timeout", {"error": str(exc)})
         return ToolResult(content={"error": "llm_timeout", "message": str(exc)}, state_updates={})
@@ -1354,7 +1354,7 @@ async def explain_previous_answer(arguments: dict, state: ESGQueryState) -> Tool
         completion = await llm.complete(
             prompt, response_model=ExplainPreviousAnswer, prompt_version=prompt_version
         )
-    except TimeoutError as exc:
+    except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error("explain_previous_answer_llm_timeout", extra={"trace_id": state["trace_id"]})
         await _record_audit_event(state["trace_id"], "llm_timeout", {"error": str(exc)})
         return ToolResult(content={"error": "llm_timeout", "message": str(exc)}, state_updates={})

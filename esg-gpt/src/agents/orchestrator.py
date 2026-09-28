@@ -207,7 +207,7 @@ async def _translate_indicator_options(
         completion = await llm.complete(
             prompt, response_model=TranslatedIndicatorOptions, prompt_version=prompt_version
         )
-    except TimeoutError as exc:
+    except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error("translate_indicator_options_llm_timeout", extra={"trace_id": trace_id})
         await _record_audit_event(trace_id, "llm_timeout", {"error": str(exc)})
         return candidates, 0, False
@@ -462,7 +462,7 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         turn = await llm_agent.agent_step(
             messages, tools=TOOL_SCHEMAS, prompt_version=prompt_versions["orchestrator_system"]
         )
-    except TimeoutError as exc:
+    except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error("agent_step_llm_timeout", extra={"trace_id": state["trace_id"]})
         await _record_audit_event(state["trace_id"], "llm_timeout", {"error": str(exc)})
         return _degraded(

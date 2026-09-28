@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import openai
 import pytest
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from src.tools import llm
 
@@ -144,18 +144,48 @@ async def test_complete_raises_timeout_error_after_exhausting_retries(_groq_env)
 
 
 @pytest.mark.asyncio
-async def test_complete_does_not_retry_on_validation_failure(_groq_env):
+async def test_a_refused_schema_is_re_asked_with_the_errors(_groq_env):
+    """Substituiu o teste que fixava o oposto (não repetir num ValidationError).
+
+    A razão da inversão é evidência ao vivo (ADR 173): o gpt-5-mini devolveu
+    `{"$comment": "..."}` onde o contrato pede uma string, o erro subiu pelo nó
+    do grafo e matou o turno — 500 na fronteira. A §6.8 já previa re-asks; é
+    isso que passa a acontecer, com a mensagem do erro de volta ao modelo."""
+    fake_client = MagicMock()
+    fake_client.chat.completions.create = AsyncMock(
+        side_effect=[
+            _fake_response('{"value": "not-an-int"}'),
+            _fake_response('{"value": 7}'),
+        ]
+    )
+    with patch("src.tools.llm.openai.AsyncOpenAI", return_value=fake_client):
+        completion = await llm.complete("q", response_model=_FakeAnswer, prompt_version="v1")
+
+    assert completion.parsed.value == 7
+    assert fake_client.chat.completions.create.await_count == 2
+    # O re-ask leva o que falhou: é exactamente o que o modelo precisa de saber.
+    segunda = fake_client.chat.completions.create.await_args_list[1].kwargs["messages"]
+    assert "did not match the schema" in segunda[-1]["content"]
+    assert "not-an-int" in segunda[-2]["content"]
+
+
+@pytest.mark.asyncio
+async def test_a_schema_refused_to_the_end_raises_its_own_error(_groq_env):
+    """Distinto de um timeout: o modelo respondeu, e o que falhou foi a FORMA.
+    Confundi-los esconderia um problema de prompt atrás de um de rede."""
     fake_client = MagicMock()
     fake_client.chat.completions.create = AsyncMock(
         return_value=_fake_response('{"value": "not-an-int"}')
     )
     with (
         patch("src.tools.llm.openai.AsyncOpenAI", return_value=fake_client),
-        pytest.raises(ValidationError),
+        pytest.raises(llm.SchemaRefused),
     ):
         await llm.complete("q", response_model=_FakeAnswer, prompt_version="v1")
 
-    fake_client.chat.completions.create.assert_awaited_once()
+    # Para nos re-asks, não nas tentativas de rede: um schema recusado três
+    # vezes não se corrige à quarta.
+    assert fake_client.chat.completions.create.await_count == llm.REASK_ATTEMPTS
 
 
 @pytest.mark.asyncio

@@ -96,21 +96,31 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         completion = await llm.complete(
             prompt, response_model=RewrittenQuestion, prompt_version=prompt_version
         )
-    except TimeoutError as exc:
+    except (TimeoutError, llm.SchemaRefused) as exc:
+        # `SchemaRefused` junta-se ao timeout porque o caminho de degradação é o
+        # mesmo — seguir com a pergunta em bruto — mas a causa é oposta e fica
+        # distinguida na auditoria: ali o modelo não respondeu, aqui respondeu
+        # numa forma que o contrato recusa. Observado ao vivo (ADR 173): o
+        # gpt-5-mini pôs `{"$comment": ...}` onde `intents[].indicator` pede uma
+        # string, e o erro matava o turno inteiro.
+        #
         # Degrades to the same shape as the no-history path: use the raw
         # message, never pretend contextualization happened. confidence=1.0
         # on purpose (not <0.75) — confirm_low_confidence would ask to
         # confirm the raw message against itself, which is redundant.
-        logger.error("contextualizer_llm_timeout", extra={"trace_id": state["trace_id"]})
-        await _record_audit_event(state["trace_id"], "llm_timeout", {"error": str(exc)})
+        motivo = "schema_refused" if isinstance(exc, llm.SchemaRefused) else "llm_timeout"
+        logger.error(f"contextualizer_{motivo}", extra={"trace_id": state["trace_id"]})
+        await _record_audit_event(state["trace_id"], motivo, {"error": str(exc)})
         rewritten = RewrittenQuestion(
             standalone_question=state["raw_message"],
             used_history=False,
             confidence=1.0,
             # intents stays empty: no decomposition was obtained, and an
             # empty list means "unknown", never "one in-scope request".
+            # Sem afirmar a causa: "falha ao contactar" seria falso quando o
+            # modelo respondeu e foi a FORMA que não serviu.
             interpretation_note=(
-                "Falha ao contactar o LLM; a pergunta não foi contextualizada com o histórico."
+                "A pergunta não foi contextualizada com o histórico (falha do modelo)."
             ),
         )
         return {

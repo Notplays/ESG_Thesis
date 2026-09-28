@@ -11648,3 +11648,65 @@ essa continua marcada como tal.
 **Secções da proposta afetadas:** §6.6 (a verificação numérica passa a cobrir
 relações entre valores, e não só valores), §7.2 (duas classes novas de erro
 contáveis: `false_direction_claim` e `false_ratio_claim`).
+
+---
+
+## ADR 173 — Um schema recusado matava o turno (implementado)
+
+**Contexto.** O utilizador achou a verificação de afirmações (ADR 172)
+desnecessária — "os números são verificados, a prosa que deriva deles
+assume-se certa" — e pediu, em vez disso, atenção a prosa causal sem fonte. Em
+vez de discutir, fui medir a taxa base com perguntas reais. A medição deu-lhe
+razão em parte E encontrou um defeito muito mais grave.
+
+**Taxa base medida (2 respostas reais, ao vivo com gpt-5-mini):** uma afirmação
+de direção, **verdadeira**, e a verificação **absteve-se corretamente** — a frase
+dizia "diminuiu desde 1990", logo o ponto de comparação não era o ano anterior.
+**Zero afirmações falsas.** Não existe nenhum caso observado de afirmação de
+direção falsa: a ADR 172 foi construída sobre um exemplo que eu inventei, e isso
+fica dito. As verificações ficam (são baratas, sem limiar no caso da direção, e
+abstêm-se em vez de adivinhar), mas o seu VALOR é por demonstrar; o golden
+dataset dá-lhes 18 casos numéricos para exercitar.
+
+**O defeito que a corrida encontrou.** Na terceira pergunta o gpt-5-mini
+devolveu, dentro de `intents[0].indicator`, um objeto
+`{"$comment": "indicator ... in 'indicator' field"}` onde o contrato pede uma
+string. O `ValidationError` subiu pelo nó `contextualize` do grafo e **matou o
+turno** — pela fronteira da API, 500, e nada para quem perguntou.
+
+E a §6.8 já previa o tratamento: *"Guardrails schema → re-ask×2 → não sei"*.
+Nunca implementado. O `llm.complete` repetia em falhas de REDE e tratava uma
+falha de FORMA como fatal.
+
+**Decisão.**
+
+1. **Re-ask com os erros de volta.** O parse passou para dentro do ciclo de
+   tentativas; num `ValidationError` a mensagem seguinte leva a resposta
+   rejeitada e a lista de erros do Pydantic. O que falhou é exactamente o que o
+   modelo precisa de saber para acertar à segunda.
+2. **`REASK_ATTEMPTS = 3`, independente de `RETRY_ATTEMPTS`.** Um schema
+   recusado três vezes não se corrige à quarta. **Defeito apanhado pelos
+   testes:** ao princípio o ciclo era limitado por `RETRY_ATTEMPTS` (2) e o
+   terceiro re-ask nunca acontecia — os dois orçamentos são de naturezas
+   diferentes (rede contra forma) e o ciclo passou a acomodar o maior, com cada
+   ramo a verificar o seu.
+3. **`SchemaRefused`, erro próprio.** Confundi-lo com `TimeoutError` esconderia
+   um problema de prompt atrás de um problema de rede — e são decisões
+   diferentes para quem chama.
+4. **Degrada onde já se degradava.** Os onze sítios que já tratavam
+   `TimeoutError` passaram a tratar os dois. No Contextualizador, a nota ao
+   utilizador deixou de dizer "falha ao contactar o LLM": seria falso quando o
+   modelo respondeu e foi a FORMA que não serviu. A auditoria distingue
+   (`schema_refused` contra `llm_timeout`).
+
+**Um teste foi INVERTIDO**, e é o tipo de coisa que merece registo:
+`test_complete_does_not_retry_on_validation_failure` fixava deliberadamente o
+comportamento antigo. A inversão não é um capricho — é evidência ao vivo contra
+uma decisão tomada sem ela, e a proposta já estava do lado novo.
+
+**Ficheiros:** `src/tools/llm.py`, `src/agents/contextualizer.py`,
+`src/agents/orchestrator.py`, `src/agents/tools_registry.py`,
+`tests/unit/test_llm.py`, `tests/unit/test_contextualizer.py`.
+
+**Secções da proposta afetadas:** §6.8 (o ramo de re-ask passa a existir), §7.2
+(`schema_refused` é uma falha contável e distinta do timeout).
