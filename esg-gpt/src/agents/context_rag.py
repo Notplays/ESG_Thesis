@@ -107,7 +107,7 @@ async def _hyde(query: str) -> str:
 
 
 async def retrieve(
-    query: str, *, countries: list[str] | None = None
+    query: str, *, countries: list[str] | None = None, final_top_k: int | None = None
 ) -> tuple[list[RankedChunk], bool]:
     """(excertos, low_context) para uma pergunta.
 
@@ -120,6 +120,11 @@ async def retrieve(
     Os excertos são devolvidos mesmo quando `low_context` é verdadeiro: quem
     decide o que fazer com eles é quem chama, e o registo da corrida precisa de
     saber o que foi recuperado para a §7.1 poder medir o Recall@10."""
+    # `final_top_k` existe para a AVALIAÇÃO, não para o serviço: a folha de
+    # anotação dos chunks-ouro precisa da janela inteira sobre a qual a §7.1
+    # reporta Recall@10, e não dos três que chegam ao modelo. Quem serve
+    # perguntas nunca o passa.
+    corte = final_top_k or FINAL_TOP_K
     rerank = reranker.is_enabled()
     stage1 = STAGE1_TOP_K_WITH_RERANK if rerank else STAGE1_TOP_K_WITHOUT_RERANK
 
@@ -143,7 +148,7 @@ async def retrieve(
         pontuacoes = await reranker.score(query, [bruto.get("text", "") for bruto in brutos])
     except Exception:  # noqa: BLE001 - sem rerank a ordem do estágio 1 ainda serve
         logger.exception("rerank_failed")
-        return [_as_ranked(bruto, rerank_score=0.0) for bruto in brutos[:FINAL_TOP_K]], False
+        return [_as_ranked(bruto, rerank_score=0.0) for bruto in brutos[:corte]], False
 
     ordenados = sorted(
         (
@@ -154,7 +159,7 @@ async def retrieve(
         reverse=True,
     )
     melhor = ordenados[0].rerank_score
-    return ordenados[:FINAL_TOP_K], melhor < LOW_CONTEXT_THRESHOLD
+    return ordenados[:corte], melhor < LOW_CONTEXT_THRESHOLD
 
 
 def _as_ranked(bruto: dict, *, rerank_score: float) -> RankedChunk:

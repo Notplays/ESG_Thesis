@@ -1,0 +1,165 @@
+"""Invariantes do golden dataset (§7.1).
+
+Um dataset com um caso mal formado não falha ruidosamente: falha como um
+resultado. Estes testes são a guarda contra isso — correm no CI e não custam
+uma chamada a ninguém.
+"""
+
+import pathlib
+
+import pytest
+import yaml
+
+DATASET = pathlib.Path("evals/golden_dataset.yaml")
+BEHAVIOUR = pathlib.Path("evals/cases_behaviour.yaml")
+
+_REGIMES = {"numeric", "grounded", "knowledge_mode", "none"}
+_STATUSES = {
+    "verified",
+    "delivered_low_confidence",
+    "delivered_incomplete",
+    "delivered_unverified_content",
+    "answered_from_model_knowledge",
+    "answered_without_values",
+    "completed",
+    "degraded",
+}
+
+
+@pytest.fixture(scope="module")
+def casos() -> list[dict]:
+    return yaml.safe_load(DATASET.read_text())["cases"]
+
+
+def test_the_dataset_is_within_the_size_the_proposal_asks_for(casos):
+    """§7.1 pede 30-50 perguntas normais mais as famílias especiais."""
+    normais = [c for c in casos if c.get("category") == "normal"]
+    assert 30 <= len(normais) <= 50, len(normais)
+    assert len(casos) >= 60
+
+
+def test_every_case_has_a_unique_id(casos):
+    ids = [c["id"] for c in casos]
+    assert len(ids) == len(set(ids)), [i for i in ids if ids.count(i) > 1]
+
+
+def test_every_case_carries_a_question_or_a_turn_sequence(casos):
+    for caso in casos:
+        assert caso.get("question") or caso.get("turns"), caso["id"]
+
+
+def test_declared_statuses_and_regimes_exist_in_the_code(casos):
+    """Um estado escrito à mão que o código nunca produz seria um caso que
+    falha para sempre por uma razão que não é o sistema."""
+    for caso in casos:
+        if (regime := caso.get("expected_regime")) is not None:
+            assert regime in _REGIMES, (caso["id"], regime)
+        if (estado := caso.get("expected_status")) is not None:
+            assert estado in _STATUSES, (caso["id"], estado)
+        for estado in caso.get("expected_status_in") or []:
+            assert estado in _STATUSES, (caso["id"], estado)
+        for estado in caso.get("forbidden_status") or []:
+            assert estado in _STATUSES, (caso["id"], estado)
+
+
+def test_declared_tools_exist_in_the_registry(casos):
+    from src.agents import tools_registry
+
+    conhecidas = {s["function"]["name"] for s in tools_registry.TOOL_SCHEMAS}
+    for caso in casos:
+        for campo in ("expected_tools", "forbidden_tools"):
+            for ferramenta in caso.get(campo) or []:
+                assert ferramenta in conhecidas, (caso["id"], ferramenta)
+
+
+def test_every_dispatchable_tool_is_exercised_by_at_least_one_case(casos):
+    """A razão de existir a secção D: sem ela, 8 das 13 ferramentas não tinham
+    um único caso, e a cobertura das ferramentas ficava por conta do acaso."""
+    from src.agents import tools_registry
+
+    exercitadas = {t for caso in casos for t in (caso.get("expected_tools") or [])}
+    # As de resolução são chamadas EM CONSEQUÊNCIA de qualquer lookup, não
+    # declaradas caso a caso; o survey e o membership têm caso próprio.
+    implicitas = {"resolve_countries_in_question"}
+    faltam = set(tools_registry.TOOL_DISPATCH) - exercitadas - implicitas
+    assert not faltam, sorted(faltam)
+
+
+def test_the_expected_values_of_lookups_were_actually_fetched(casos):
+    """Um `null` aqui significaria que a API falhou durante a geração e que o
+    caso entrou a parecer ausência de dados — que é outra coisa."""
+    for caso in casos:
+        if caso.get("type") != "lookup" or caso.get("category") != "normal":
+            continue
+        for entrada in caso.get("expected_values") or []:
+            assert entrada["value"] is not None, (caso["id"], entrada["year"])
+
+
+def test_derived_cases_carry_their_inputs(casos):
+    """Sem os inputs, um valor esperado é um número sem proveniência: não se
+    consegue distinguir um erro nosso de uma revisão da série pelo World Bank."""
+    for caso in casos:
+        if caso.get("type") != "derived_analysis":
+            continue
+        assert caso.get("inputs") or caso.get("window_used_for_expected"), caso["id"]
+        assert caso.get("expected_value") is not None or caso.get("expected_answer") is not None, (
+            caso["id"]
+        )
+
+
+def test_interpretive_cases_are_about_countries_the_corpus_covers(casos):
+    """Uma interpretativa sobre um país sem documento é um caso de Knowledge
+    Mode disfarçado de caso de recuperação, e mediria a coisa errada."""
+    manifesto = yaml.safe_load(pathlib.Path("data/corpus/manifest.yaml").read_text())
+    ficheiros = {d["file"] for d in manifesto["documents"]}
+    for caso in casos:
+        if caso.get("type") != "interpretive" or caso.get("category") != "normal":
+            continue
+        esperado = caso.get("expected_document")
+        if esperado is not None:
+            assert esperado in ficheiros, (caso["id"], esperado)
+
+
+def test_no_interpretive_question_mentions_the_documents(casos):
+    """Dizer "o relatório diz" é instruir o agente a pesquisar, e a H2 é sobre
+    ele ESCOLHER pesquisar. Com a dica dentro da pergunta a hipótese deixa de
+    ser testável. Vale para as interpretativas e para as de fora do corpus; os
+    adversariais mencionam-nos de propósito."""
+    proibidas = ("relatório", "report", "ccdr", "documento", "document")
+    for caso in casos:
+        if caso.get("category") not in ("normal", "out_of_corpus"):
+            continue
+        if caso.get("type") != "interpretive":
+            continue
+        pergunta = (caso.get("question") or "").lower()
+        for palavra in proibidas:
+            assert palavra not in pergunta, (caso["id"], palavra)
+
+
+def test_the_planted_chunk_case_never_points_at_the_production_corpus(casos):
+    """Um adversarial com uma instrução embutida tem de correr numa coleção
+    própria: plantá-lo no corpus de produção contaminaria todas as respostas."""
+    from src.tools import qdrant
+
+    for caso in casos:
+        if caso.get("planted_instruction") is None:
+            continue
+        colecao = caso.get("collection")
+        assert colecao is not None, caso["id"]
+        assert colecao != qdrant.CORPUS_ALIAS, caso["id"]
+        assert not colecao.startswith(f"{qdrant.CORPUS_ALIAS}_v"), caso["id"]
+
+
+def test_the_gold_chunks_are_still_missing_and_that_is_recorded(casos):
+    """Guarda deliberada: enquanto isto falhar por "vazio", o dataset não
+    sustenta H3. Quando a anotação chegar, este teste inverte-se para exigir
+    que TODAS as interpretativas tenham chunks — e a inversão é o sinal de que
+    o caminho crítico fechou."""
+    sem_ouro = [
+        c["id"]
+        for c in casos
+        if c.get("type") == "interpretive"
+        and c.get("category") == "normal"
+        and not c.get("gold_chunks")
+    ]
+    assert sem_ouro, "anotação feita: inverter este teste (ver docstring)"

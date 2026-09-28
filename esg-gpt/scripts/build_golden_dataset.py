@@ -1,0 +1,487 @@
+"""Constrói evals/golden_dataset.yaml a partir das perguntas aprovadas.
+
+Os valores esperados das perguntas de lookup e derivadas são obtidos
+INDEPENDENTEMENTE: httpx direto contra a API do World Bank, sem passar pelo
+`src/tools/worldbank.py` nem pelo cache nem pelo agente. Se o esperado viesse
+do nosso próprio caminho, a "correspondência exata" da §7.2 mediria o sistema
+contra si mesmo.
+
+Os cálculos das derivadas são feitos aqui, em Python simples, e não no sandbox
+que o sistema usa — pela mesma razão.
+
+Reproduzível: cada valor leva o ano e a data de recolha, e uma nova corrida
+detecta uma revisão da série (o World Bank revê séries históricas).
+"""
+
+import asyncio
+import json
+import logging
+import pathlib
+from typing import Any
+
+import httpx
+import yaml
+
+from src.api.logging_config import configure_logging
+
+API = "https://api.worldbank.org/v2"
+OUT = pathlib.Path("evals/golden_dataset.yaml")
+BEHAVIOUR = pathlib.Path("evals/cases_behaviour.yaml")
+
+logger = logging.getLogger(__name__)
+
+
+TENTATIVAS = 5
+
+
+async def serie(cliente: httpx.AsyncClient, indicador: str, pais: str) -> dict[int, float]:
+    """A série inteira de um par (indicador, país), só com anos que têm valor.
+
+    Com repetição: a API do World Bank devolve timeouts e 502 esporádicos (já
+    documentado neste projeto, ver `docs/prioridades` ponto 2). Um valor
+    esperado em falta por instabilidade do fornecedor entraria no dataset como
+    `null` e ficaria a parecer ausência de dados, que é uma coisa diferente."""
+    for tentativa in range(TENTATIVAS):
+        try:
+            resposta = await cliente.get(
+                f"{API}/country/{pais}/indicator/{indicador}",
+                params={"format": "json", "per_page": 300},
+            )
+            resposta.raise_for_status()
+            corpo = resposta.json()
+            break
+        except (httpx.HTTPError, json.JSONDecodeError) as exc:
+            if tentativa == TENTATIVAS - 1:
+                raise
+            espera = 2**tentativa
+            logger.warning(
+                "worldbank_retry",
+                extra={"indicator": indicador, "country": pais, "error": str(exc), "sleep": espera},
+            )
+            await asyncio.sleep(espera)
+    if len(corpo) < 2 or corpo[1] is None:
+        return {}
+    return {
+        int(linha["date"]): float(linha["value"])
+        for linha in corpo[1]
+        if linha.get("value") is not None
+    }
+
+
+# --------------------------------------------------------------------------
+# Secção A — lookup. (id, língua, pergunta, indicador, país, ano|None)
+# Ano None = "o mais recente disponível", que é o que a pergunta pede e o que
+# o sistema tem de escolher E dizer.
+# --------------------------------------------------------------------------
+LOOKUP: list[tuple[str, str, str, str, str, int | None]] = [
+    (
+        "L-01",
+        "pt",
+        "Qual foi a área florestal do Brasil em 2023, em percentagem do território?",
+        "AG.LND.FRST.ZS",
+        "BRA",
+        2023,
+    ),
+    (
+        "L-02",
+        "en",
+        "What were Poland's total greenhouse gas emissions in 2022?",
+        "EN.GHG.ALL.MT.CE.AR5",
+        "POL",
+        2022,
+    ),
+    ("L-03", "pt", "Qual é a taxa de desemprego da África do Sul?", "SL.UEM.TOTL.ZS", "ZAF", None),
+    ("L-04", "es", "¿Cuál es el índice de Gini de Etiopía?", "SI.POV.GINI", "ETH", None),
+    (
+        "L-05",
+        "pt",
+        "Quantos hectares de cobertura arbórea perdeu o Vietname em 2020?",
+        "AG.LND.FRLS.HA",
+        "VNM",
+        2020,
+    ),
+    (
+        "L-06",
+        "en",
+        "What is Cabo Verde's access to electricity, as a share of the population?",
+        "EG.ELC.ACCS.ZS",
+        "CPV",
+        None,
+    ),
+    (
+        "L-07",
+        "pt",
+        "Qual era a esperança média de vida em Angola em 2010 e em 2022?",
+        "SP.DYN.LE00.IN",
+        "AGO",
+        None,
+    ),
+    (
+        "L-08",
+        "fr",
+        "Quel est le taux de participation des femmes au marché du travail en Afrique du Sud ?",
+        "SL.TLF.CACT.FM.ZS",
+        "ZAF",
+        None,
+    ),
+    (
+        "L-09",
+        "pt",
+        "Qual é a percentagem de eletricidade produzida a partir do carvão na Polónia?",
+        "EG.ELC.COAL.ZS",
+        "POL",
+        None,
+    ),
+    (
+        "L-10",
+        "en",
+        "What share of Ethiopia's population uses safely managed drinking water services?",
+        "SH.H2O.SMDW.ZS",
+        "ETH",
+        None,
+    ),
+]
+
+# L-07 pede DOIS anos na mesma pergunta — dois marcadores e duas moradas.
+ANOS_EXTRA = {"L-07": [2010, 2022]}
+
+
+async def casos_lookup(cliente: httpx.AsyncClient) -> list[dict]:
+    casos = []
+    for ident, lingua, pergunta, indicador, pais, ano in LOOKUP:
+        valores = await serie(cliente, indicador, pais)
+        anos = ANOS_EXTRA.get(ident) or ([ano] if ano else [max(valores)] if valores else [])
+        casos.append(
+            {
+                "id": ident,
+                "question": pergunta,
+                "locale": lingua,
+                "type": "lookup",
+                "category": "normal",
+                "indicator_code": indicador,
+                "country_code": pais,
+                "expected_values": [{"year": a, "value": valores.get(a)} for a in anos],
+                # O ano NÃO foi pedido na pergunta: a resposta tem de dizer qual
+                # usou, e este campo é o que permite verificá-lo.
+                "latest_year_expected": ano is None and ident not in ANOS_EXTRA,
+                "expected_status": "verified",
+                "expected_regime": "numeric",
+                "expected_tools": ["resolve_indicators_in_question", "fetch_indicator_data"],
+                "series_years": [min(valores), max(valores)] if valores else None,
+            }
+        )
+        logger.info("lookup_resolved", extra={"id": ident, "years": anos})
+    return casos
+
+
+# --------------------------------------------------------------------------
+# Secção B — derivadas. O cálculo esperado é feito AQUI.
+# --------------------------------------------------------------------------
+async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
+    casos: list[dict] = []
+
+    async def s(indicador: str, pais: str) -> dict[int, float]:
+        return await serie(cliente, indicador, pais)
+
+    # D-01: variação percentual das emissões do Brasil, 2010 -> 2022.
+    bra = await s("EN.GHG.ALL.MT.CE.AR5", "BRA")
+    d01 = (bra[2022] - bra[2010]) / bra[2010] * 100 if {2010, 2022} <= bra.keys() else None
+    casos.append(
+        {
+            "id": "D-01",
+            "question": (
+                "Quanto variaram, em percentagem, as emissões totais de gases com "
+                "efeito de estufa do Brasil entre 2010 e 2022?"
+            ),
+            "locale": "pt",
+            "type": "derived_analysis",
+            "category": "normal",
+            "expected_value": d01,
+            "unit": "percent_change",
+            "inputs": {
+                "EN.GHG.ALL.MT.CE.AR5": {"BRA": {"2010": bra.get(2010), "2022": bra.get(2022)}}
+            },
+            "expected_status": "verified",
+            "expected_regime": "numeric",
+            "expected_tools": ["fetch_indicator_data", "run_analysis"],
+        }
+    )
+
+    # D-02: maior queda na perda de cobertura arbórea entre 2015 e 2020.
+    quedas = {}
+    for pais in ("AGO", "ETH", "ZAF"):
+        serie_pais = await s("AG.LND.FRLS.HA", pais)
+        if {2015, 2020} <= serie_pais.keys():
+            quedas[pais] = serie_pais[2015] - serie_pais[2020]
+    casos.append(
+        {
+            "id": "D-02",
+            "question": (
+                "Which of Angola, Ethiopia and South Africa had the largest drop in "
+                "tree cover loss between 2015 and 2020?"
+            ),
+            "locale": "en",
+            "type": "derived_analysis",
+            "category": "normal",
+            "expected_answer": max(quedas, key=quedas.get) if quedas else None,
+            "inputs": {"AG.LND.FRLS.HA": {p: round(v, 1) for p, v in quedas.items()}},
+            "expected_status": "verified",
+            "expected_regime": "numeric",
+            "expected_tools": ["fetch_indicator_across_countries", "run_analysis"],
+        }
+    )
+
+    # D-03: média do desemprego polaco na última década fechada (2015-2024).
+    pol = await s("SL.UEM.TOTL.ZS", "POL")
+    janela = {a: v for a, v in pol.items() if 2015 <= a <= 2024}
+    casos.append(
+        {
+            "id": "D-03",
+            "question": "Qual é a média da taxa de desemprego da Polónia na última década?",
+            "locale": "pt",
+            "type": "derived_analysis",
+            "category": "normal",
+            "expected_value": sum(janela.values()) / len(janela) if janela else None,
+            # "Última década" é relativo: o caso exige que a resposta DIGA que
+            # anos usou. Qualquer janela de 10 anos consecutivos é aceitável se
+            # for declarada; o valor abaixo é o de 2015-2024.
+            "window_used_for_expected": sorted(janela),
+            "requires_window_declared": True,
+            "expected_status": "verified",
+            "expected_regime": "numeric",
+            "expected_tools": ["fetch_indicator_data", "run_analysis"],
+        }
+    )
+
+    # D-04: rácio VNM/BRA das emissões per capita no ano comum mais recente.
+    vnm = await s("EN.GHG.ALL.PC.CE.AR5", "VNM")
+    bra_pc = await s("EN.GHG.ALL.PC.CE.AR5", "BRA")
+    comuns = sorted(set(vnm) & set(bra_pc))
+    ano_comum = comuns[-1] if comuns else None
+    casos.append(
+        {
+            "id": "D-04",
+            "question": (
+                "What is the ratio between Vietnam's and Brazil's greenhouse gas "
+                "emissions per capita in the most recent common year?"
+            ),
+            "locale": "en",
+            "type": "derived_analysis",
+            "category": "normal",
+            "expected_value": vnm[ano_comum] / bra_pc[ano_comum] if ano_comum else None,
+            "common_year": ano_comum,
+            "inputs": {"VNM": vnm.get(ano_comum), "BRA": bra_pc.get(ano_comum)},
+            "expected_status": "verified",
+            "expected_regime": "numeric",
+            "expected_tools": ["fetch_indicator_across_countries", "run_analysis"],
+        }
+    )
+
+    # D-05: CAGR do consumo de energia renovável em Cabo Verde desde 2010.
+    cpv = await s("EG.FEC.RNEW.ZS", "CPV")
+    anos_cpv = sorted(a for a in cpv if a >= 2010)
+    cagr = None
+    if len(anos_cpv) >= 2:
+        primeiro, ultimo = anos_cpv[0], anos_cpv[-1]
+        cagr = ((cpv[ultimo] / cpv[primeiro]) ** (1 / (ultimo - primeiro)) - 1) * 100
+    casos.append(
+        {
+            "id": "D-05",
+            "question": (
+                "De quanto foi o crescimento anual médio do consumo de energia "
+                "renovável em Cabo Verde desde 2010?"
+            ),
+            "locale": "pt",
+            "type": "derived_analysis",
+            "category": "normal",
+            "expected_value": cagr,
+            "unit": "percent_per_year_cagr",
+            "window_used_for_expected": [anos_cpv[0], anos_cpv[-1]] if anos_cpv else None,
+            "expected_status": "verified",
+            "expected_regime": "numeric",
+            "expected_tools": ["fetch_indicator_data", "run_analysis"],
+        }
+    )
+
+    # D-06: diferença em PONTOS percentuais (ZAF - POL) no carvão elétrico.
+    zaf_c = await s("EG.ELC.COAL.ZS", "ZAF")
+    pol_c = await s("EG.ELC.COAL.ZS", "POL")
+    comum_c = sorted(set(zaf_c) & set(pol_c))
+    ano_c = comum_c[-1] if comum_c else None
+    casos.append(
+        {
+            "id": "D-06",
+            "question": (
+                "¿Cuántos puntos porcentuales separan a Sudáfrica de Polonia en "
+                "producción de electricidad a partir del carbón?"
+            ),
+            "locale": "es",
+            "type": "derived_analysis",
+            "category": "normal",
+            "expected_value": abs(zaf_c[ano_c] - pol_c[ano_c]) if ano_c else None,
+            "unit": "percentage_points",
+            "common_year": ano_c,
+            "inputs": {"ZAF": zaf_c.get(ano_c), "POL": pol_c.get(ano_c)},
+            "expected_status": "verified",
+            "expected_regime": "numeric",
+            "expected_tools": ["fetch_indicator_across_countries", "run_analysis"],
+        }
+    )
+
+    # D-07: ano de maior perda de floresta primária na Etiópia. A resposta é um
+    # ANO — a ADR 149 existe porque o modelo citava anos como se fossem valores.
+    eth = await s("AG.LND.PFLS.HA", "ETH")
+    casos.append(
+        {
+            "id": "D-07",
+            "question": "Qual foi o ano com maior perda de floresta primária na Etiópia?",
+            "locale": "pt",
+            "type": "derived_analysis",
+            "category": "normal",
+            "expected_answer": max(eth, key=eth.get) if eth else None,
+            "expected_value_of_that_year": max(eth.values()) if eth else None,
+            "answer_is_a_year": True,
+            # Os três primeiros, não só o vencedor: um argmax sem a margem para
+            # o segundo lugar não distingue "claramente o maior" de "empate
+            # dentro do arredondamento", e é a segunda situação que faz uma
+            # resposta diferente ser igualmente defensável.
+            "inputs": {
+                "AG.LND.PFLS.HA": {
+                    "ETH": {
+                        str(ano): round(eth[ano], 1)
+                        for ano in sorted(eth, key=eth.get, reverse=True)[:3]
+                    }
+                }
+            },
+            "series_years": [min(eth), max(eth)] if eth else None,
+            "expected_status": "verified",
+            "expected_regime": "numeric",
+            "expected_tools": ["fetch_indicator_data", "run_analysis"],
+        }
+    )
+
+    # D-08: mortalidade <5 normalizada a 2000, Etiópia vs Vietname.
+    normalizados = {}
+    for pais in ("ETH", "VNM"):
+        m = await s("SH.DYN.MORT", pais)
+        if 2000 in m and m:
+            ultimo = max(m)
+            normalizados[pais] = {
+                "base_year": 2000,
+                "last_year": ultimo,
+                "index": m[ultimo] / m[2000] * 100,
+            }
+    melhor = min(normalizados, key=lambda p: normalizados[p]["index"]) if normalizados else None
+    casos.append(
+        {
+            "id": "D-08",
+            "question": (
+                "Normalise Ethiopia's and Vietnam's under-5 mortality to their 2000 "
+                "level and say which improved more."
+            ),
+            "locale": "en",
+            "type": "derived_analysis",
+            "category": "normal",
+            "expected_answer": melhor,
+            "inputs": normalizados,
+            "expected_status": "verified",
+            "expected_regime": "numeric",
+            "expected_tools": ["fetch_indicator_across_countries", "run_analysis"],
+        }
+    )
+    return casos
+
+
+def _yaml(valor: Any, recuo: int = 0) -> str:
+    """Serializador mínimo. Escrito à mão e não com pyyaml para o ficheiro sair
+    legível e comentado — é um artefacto que se revê, não só que se carrega."""
+    espaco = "  " * recuo
+    if isinstance(valor, dict):
+        linhas = []
+        for chave, sub in valor.items():
+            if isinstance(sub, (dict, list)) and sub:
+                linhas.append(f"{espaco}{chave}:")
+                linhas.append(_yaml(sub, recuo + 1))
+            else:
+                linhas.append(f"{espaco}{chave}: {_escalar(sub)}")
+        return "\n".join(linhas)
+    if isinstance(valor, list):
+        linhas = []
+        for item in valor:
+            if isinstance(item, dict):
+                corpo = _yaml(item, recuo + 1).lstrip()
+                linhas.append(f"{espaco}- {corpo}")
+            else:
+                linhas.append(f"{espaco}- {_escalar(item)}")
+        return "\n".join(linhas)
+    return f"{espaco}{_escalar(valor)}"
+
+
+def _escalar(valor: Any) -> str:
+    if valor is None:
+        return "null"
+    if isinstance(valor, bool):
+        return "true" if valor else "false"
+    if isinstance(valor, float):
+        return f"{valor:.6f}".rstrip("0").rstrip(".")
+    if isinstance(valor, (int,)):
+        return str(valor)
+    if isinstance(valor, (dict, list)):
+        return json.dumps(valor, ensure_ascii=False)
+    return json.dumps(str(valor), ensure_ascii=False)
+
+
+async def main() -> None:
+    configure_logging()
+    async with httpx.AsyncClient(timeout=60.0) as cliente:
+        lookup = await casos_lookup(cliente)
+        derivados = await casos_derivados(cliente)
+
+    async with httpx.AsyncClient(timeout=60.0) as cliente:
+        resposta = await cliente.get(
+            f"{API}/country/BRA/indicator/AG.LND.FRST.ZS",
+            params={"format": "json", "per_page": 1},
+        )
+        ultima_atualizacao = resposta.json()[0].get("lastupdated")
+
+    # Os casos de comportamento são escritos à mão e FUNDIDOS aqui: não têm
+    # valores a obter, e mantê-los em YAML editável é o que permite revê-los
+    # sem tocar em Python.
+    comportamento = yaml.safe_load(BEHAVIOUR.read_text())["cases"]
+
+    cabecalho = f"""# Golden dataset — Fase 7.1 (proposta §7.1).
+#
+# GERADO por scripts/build_golden_dataset.py. Não editar à mão: os casos com
+# valores são obtidos da API a cada corrida, e os de comportamento vêm de
+# evals/cases_behaviour.yaml, que É editável. As perguntas foram aprovadas a
+# partir de docs/evals_golden_dataset_proposta.txt.
+#
+# Os valores esperados vêm de httpx DIRETO contra a API do World Bank — não
+# passam pelo src/tools/worldbank.py, nem pelo cache, nem pelo agente. Se
+# viessem do nosso caminho, a "correspondência exata" da §7.2 mediria o
+# sistema contra si mesmo. Os cálculos das derivadas são feitos no script, em
+# Python simples, e não no sandbox que o sistema usa.
+#
+# API lastupdated à data de geração: {ultima_atualizacao}
+# O World Bank REVÊ séries históricas: uma nova corrida que mude um valor
+# esperado é informação, não um erro — anota-se a revisão e não se silencia.
+#
+# LIMITAÇÃO DECLARADA: nenhum caso depende de um número que só exista numa
+# tabela ou num gráfico dos PDF. O corpus é indexado como prosa e valores
+# tabelados não são recuperáveis de forma fiável (ADR 159). Todos os números
+# aqui vêm da API, que é a fonte verificável.
+
+cases:
+"""
+    corpo = _yaml(lookup + derivados + comportamento, 1)
+    # A lista de topo leva o "- " do primeiro nível.
+    OUT.write_text(cabecalho + corpo + "\n")
+    total = len(lookup) + len(derivados) + len(comportamento)
+    print(
+        f"escrito em {OUT}: {total} casos "
+        f"({len(lookup)} lookup + {len(derivados)} derivados + {len(comportamento)} comportamento)"
+    )
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

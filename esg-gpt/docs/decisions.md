@@ -10752,3 +10752,79 @@ o estágio 1 traz 10 quando há rerank, para o Recall@10 existir.
 **Secções da proposta afetadas:** §5.7, §6.8 (o ramo `low_context` passa a
 existir), §7.1 (as quatro condições tornam-se configuráveis e a latência do
 reranker fica medida).
+
+---
+
+## ADR 159 — Golden dataset: 71 casos, valores independentes (implementado)
+
+**Contexto.** `evals/golden_dataset.yaml` estava `cases: []` e bloqueava tudo o
+que é mensurável: H3 inteira (sem chunks-ouro não há Recall nem MRR), a
+calibração de todos os limiares provisórios e a validação do reranker.
+
+**Decisão.** 71 casos, em duas naturezas separadas por ficheiro.
+
+**Valores vêm de `httpx` DIRETO contra a API**, sem passar pelo
+`src/tools/worldbank.py`, sem cache e sem o agente. Se o esperado viesse do
+nosso caminho, a "correspondência exata" da §7.2 mediria o sistema contra si
+mesmo. Os cálculos das derivadas são feitos no script, em Python simples, e não
+no sandbox que o sistema usa — pela mesma razão. O `lastupdated` da API fica no
+cabeçalho: o World Bank **revê séries históricas**, e uma corrida futura que
+mude um valor esperado é informação, não um erro.
+
+**Dois ficheiros, porque são duas naturezas:** `cases_behaviour.yaml` é escrito
+à mão e editável (o que o sistema tem de FAZER — ferramentas, estado, regime,
+asserções sobre o texto); os casos com valores são gerados. O
+`golden_dataset.yaml` é a fusão dos dois e **não se edita à mão**. Um só
+ficheiro obrigaria a escolher entre perder as anotações a cada geração ou
+deixar os valores a envelhecer.
+
+**Nenhuma pergunta interpretativa menciona relatórios ou documentos.** Correção
+do utilizador, e a razão é mais forte do que a naturalidade: dizer "o relatório
+diz" é instruir o agente a pesquisar, e a H2 é sobre ele **escolher** pesquisar
+— com a dica dentro da pergunta, a hipótese deixa de ser testável. Há um teste
+que o verifica sobre o dataset inteiro; os adversariais mencionam-nos de
+propósito e ficam de fora da regra.
+
+**Chunks-ouro: propostos pela recuperação, validados pelo humano.** Decisão do
+utilizador entre três opções, com o viés declarado: um excerto que responde e
+que a nossa recuperação nunca traz fica fora do conjunto-ouro, e o Recall
+calculado sobre ele fica **sobrestimado**. É o preço de anotar em ~1h em vez de
+1–2 dias, e vai escrito na tese. `scripts/propose_gold_chunks.py` gera a folha
+com a janela dos dez (a do Recall@10), não com os três que chegam ao modelo.
+
+**Já mediu algo antes de existir gold:** na corrida de candidatos, **o reranker
+mudou o 1.º lugar em 6 das 10 perguntas** — na I-02 o melhor candidato do índice
+(RRF 0.833) caiu para 7.º com 0.06 de relevância. É o efeito que a condição C1
+existe para medir, observado antes de haver anotação.
+
+**LIMITAÇÃO DECLARADA: tabelas e gráficos.** Nenhum caso depende de um número
+que só exista numa tabela ou numa figura dos PDF. O corpus é indexado como
+prosa; a extração de tabelas nunca foi verificada e rótulos de eixos aparecem
+em excertos. A alternativa era implementar extração de tabelas — uma frente
+nova, com risco real de piorar o índice antes de o melhorar, e da qual nenhuma
+hipótese depende. Todos os números do dataset vêm da API, que é a fonte
+verificável; o corpus serve a prosa.
+
+**Invariantes em testes, não em confiança.** Um dataset mal formado não falha
+ruidosamente: falha como um resultado. 12 testes, dos quais três valem por si:
+cada ferramenta despachável tem de ser exercitada por algum caso (foi o que
+justificou a secção de metadados — 8 das 13 não tinham nenhum); o caso do chunk
+plantado nunca pode apontar para o corpus de produção; e um teste **falha
+enquanto os chunks-ouro estiverem vazios**, com instrução para se inverter
+quando a anotação chegar. A inversão é o sinal de que o caminho crítico fechou.
+
+**Apanhado pelos testes:** o D-07 (argmax de um ano) não guardava proveniência
+nenhuma. Passou a guardar os três primeiros anos — um argmax sem a margem para
+o segundo lugar não distingue "claramente o maior" de "empate dentro do
+arredondamento", e na segunda situação uma resposta diferente é igualmente
+defensável. Medido: 12 460 ha em 2023 contra 7 631 em 2017, sem risco de empate.
+
+**Ficheiros:** `evals/golden_dataset.yaml`, `evals/cases_behaviour.yaml`
+(novo), `evals/gold_chunks_candidates.md` (novo, para anotar),
+`scripts/build_golden_dataset.py` (novo), `scripts/propose_gold_chunks.py`
+(novo), `src/agents/context_rag.py`, `tests/unit/test_golden_dataset.py`
+(novo), `docs/evals_golden_dataset_proposta.txt` (novo).
+
+**Secções da proposta afetadas:** §7.1 (o dataset passa a existir), §7.2 (as
+métricas passam a ter sobre o que correr), e uma limitação nova a declarar no
+capítulo de limitações (tabelas e figuras).
