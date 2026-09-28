@@ -11710,3 +11710,97 @@ uma decisão tomada sem ela, e a proposta já estava do lado novo.
 
 **Secções da proposta afetadas:** §6.8 (o ramo de re-ask passa a existir), §7.2
 (`schema_refused` é uma falha contável e distinta do timeout).
+
+---
+
+## ADR 174 — As verificações de prosa saem (decisão do utilizador)
+
+**Contexto.** As ADR 171 e 172 acrescentaram três verificações sobre a PROSA:
+suspeita de troca de emparelhamento numa comparação, afirmações de direção
+("subiu"/"desceu") e de rácio ("o dobro"). O utilizador decidiu retirá-las:
+*"deixa como estava — números verificados e justificações fundamentadas"*.
+
+**Concordo, e a razão está medida na ADR 173:** em duas respostas reais houve
+uma afirmação de direção, verdadeira, e a verificação absteve-se corretamente.
+**Zero afirmações falsas observadas.** As três verificações foram construídas
+sobre exemplos que eu inventei, e a de rácio trazia uma banda (0.6–1.6) escolhida
+sem dados. Manter máquinas sem taxa base custa complexidade, superfície de falsos
+positivos e testes a manter.
+
+**O que sai:** `_false_direction_claims`, `_false_ratio_claims`,
+`_suspected_swaps`, os seus vocabulários (seis línguas × dois sentidos × três
+rácios), o campo `direction_checks_skipped` e 12 testes.
+
+**O que fica, e porquê a fronteira é aqui:**
+
+- **Verificação numérica** (ADR 66/103): o modelo aponta, o servidor lê. Nenhum
+  número inventado pode existir.
+- **Desvio material** (ADR 169): o desvio entre o valor declarado e o
+  endereçado, com a magnitude guardada. Não julga prosa — mede o mecanismo da
+  construção, e é o único instrumento que diz quantas vezes o modelo quis um
+  número diferente daquele que endereçou.
+- **Reparação do país** (ADR 170): lê o nome do país na frase para **completar a
+  morada**, não para julgar a frase. É uma correção do lado dos números, e
+  transformou uma resposta errada ("Em Portugal… 58.98%", o valor do Brasil) numa
+  correta.
+- **Fundamentação** (ADR 156): é ela que trata a prosa, e é o sítio certo — mede
+  suporte pelas fontes em vez de tentar validar afirmações uma a uma.
+
+**O que o projeto perde, dito claramente:** uma frase como *"subiu para 32.39%,
+quase o dobro do ano anterior"* quando desceu volta a passar sem sinal. O risco
+existe e é aceite por falta de evidência de que aconteça — se aparecer em uso, a
+implementação está no histórico e o caminho de volta é curto.
+
+**Ficheiros:** `src/agents/verifier.py`, `src/models/contracts.py`,
+`tests/unit/test_verifier.py`.
+
+**Secções da proposta afetadas:** §6.6 (a verificação volta ao seu perímetro:
+números, não afirmações).
+
+---
+
+## ADR 175 — `unservable_requests` derivado do servidor (implementado)
+
+**Contexto.** Era o último campo a vir inteiro da declaração do modelo. A ADR 133
+fez esta correção para o `out_of_scope` e a ADR 150 para o `unsupported_parts`,
+com o mesmo argumento: **uma métrica não pode depender de o modelo classificar
+corretamente o seu próprio output** — e esta decide o que construir a seguir
+(ADR 91).
+
+**Encontrado ao ler o que já existia:** o `scripts/triage_unservable.py` já não
+depende só da declaração — une-a com os pedidos que o sistema PROVOU não servir
+(por cobrir depois do retry de cobertura). A minha nota na lista de pontas soltas
+estava incompleta. O que faltava é o filtro e a derivação.
+
+**Duas metades.**
+
+**Filtrar o que ele declara.** Três coisas não pertencem aqui e o servidor sabe
+decidi-las: uma palavra de preenchimento ("None"); uma recusa que é FORA DE
+ÂMBITO (outro eixo — o tempo em Lisboa não é um pedido ESG sem ferramenta, é um
+pedido que não é ESG); e um pedido que o turno SERVIU.
+
+**Derivar o que ele não declara.** Uma intenção em âmbito que pede um gráfico, um
+ficheiro ou uma atualização forçada é reconhecível pelo texto. Sem isto escapa aos
+DOIS sinais: o modelo pode não a declarar, e ela não aparece nos pedidos por
+cobrir, porque esses exigem que a intenção nomeie um indicador — *"faz-me um
+gráfico disso"* não nomeia nenhum.
+
+O vocabulário é estreito de propósito (saídas que nenhuma ferramenta produz), em
+seis línguas. Um padrão largo roubaria pedidos ao eixo dos não cobertos, que
+significa outra coisa: o sistema conseguia e não chegou lá.
+
+**A auditoria separa declarado de derivado** (`unservable_declared_count`): a
+§7.2 precisa de saber se a demanda por uma ferramenta nova veio do modelo a
+reconhecê-la ou do servidor a reconhecê-la por ele.
+
+**Defeito no meu próprio teste, e é instrutivo.** O teste de "pedido servido"
+falhou e eu ia mexer no filtro; o erro era do teste. Sem a `mentions` a ligar a
+intenção ao código resolvido e sem uma chamada de fetch com esse código, o
+servidor **não consegue provar** que serviu — e aí aceitar a declaração do modelo
+é o comportamento correto. A fixture passou a ser um turno realmente servido, com
+as duas metades.
+
+**Ficheiros:** `src/agents/report.py`, `tests/unit/test_report.py`.
+
+**Secções da proposta afetadas:** §7.2 (a fila de triagem deixa de depender da
+declaração do modelo).

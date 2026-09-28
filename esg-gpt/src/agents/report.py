@@ -252,7 +252,7 @@ async def _record_question_trace(
         intents=[intent.model_dump() for intent in intents],
         unmatched_mentions=state.get("unmatched_mentions") or [],
         unsupported_parts=_unsupported_claims(state),
-        unservable_requests=state.get("unservable_requests") or [],
+        unservable_requests=_unservable_requests(state),
         # What was actually offered, after the applicability check — not
         # what the model picked (ADR 94).
         suggested_follow_ups=_applicable_follow_ups(state),
@@ -704,6 +704,121 @@ def _unsupported_claims(state: ESGQueryState) -> list[str]:
         for part in declared
         if not any(refusal in _normalized_text(part) for refusal in refusals)
     ]
+
+
+# Pedidos que o sistema NÃO tem ferramenta para servir, reconhecíveis pelo que
+# pedem. Estreito de propósito: só verbos e substantivos de saídas que nenhuma
+# ferramenta produz — gráficos, ficheiros, atualização forçada de dados. Um
+# padrão largo roubaria pedidos ao eixo dos não cobertos, que significa outra
+# coisa (o sistema conseguia e não chegou lá).
+#
+# Seis línguas, as escritas à mão do catálogo. Nas outras a derivação não corre e
+# fica a declaração do modelo — dito, e contado na auditoria (ADR 175).
+_PEDIDOS_SEM_FERRAMENTA = (
+    # gráficos e visualizações
+    "gráfico",
+    "grafico",
+    "chart",
+    "plot",
+    "graph",
+    "gráfica",
+    "diagrama",
+    "diagram",
+    "visualiza",
+    "visualise",
+    "visualize",
+    "grafiek",
+    "graphique",
+    "grafico a barre",
+    "diagramm",
+    "gráfica de",
+    "mapa",
+    "map of",
+    # ficheiros e exportação
+    "csv",
+    "excel",
+    "xlsx",
+    ".pdf",
+    "exporta",
+    "export",
+    "download",
+    "descarrega",
+    "ficheiro",
+    "archivo",
+    "fichier",
+    "datei",
+    "file with",
+    # atualização forçada
+    "atualiza os dados",
+    "actualiza",
+    "refresh",
+    "aktualisier",
+    "rafraîchi",
+)
+
+
+def _looks_unservable(texto: str) -> bool:
+    baixo = (texto or "").lower()
+    return any(termo in baixo for termo in _PEDIDOS_SEM_FERRAMENTA)
+
+
+def _unservable_requests(state: ESGQueryState) -> list[str]:
+    """Pedidos sem ferramenta que os sirva, do servidor e não da declaração.
+
+    Era o último campo ainda a vir inteiro do modelo (ADR 133 fez isto para o
+    `out_of_scope` e a ADR 150 para o `unsupported_parts`). Duas metades:
+
+    **Filtrar o que ele declara.** Três coisas não pertencem aqui e o servidor
+    sabe decidi-las: uma palavra de preenchimento ("none"), uma recusa que é
+    FORA DE ÂMBITO (esse é outro eixo — o tempo em Lisboa não é um pedido ESG
+    sem ferramenta, é um pedido que não é ESG), e um pedido que o turno
+    SERVIU — contar como demanda por uma ferramenta algo que já foi respondido
+    inflaciona exactamente a métrica que decide o que construir (ADR 91).
+
+    **Derivar o que ele não declara.** Uma intenção em âmbito que pede um
+    gráfico ou um ficheiro é reconhecível pelo texto, e sem isto escapa aos
+    dois sinais: o modelo pode não a declarar, e ela pode não aparecer nos
+    pedidos por cobrir, porque esses exigem que a intenção nomeie um indicador
+    — "faz-me um gráfico disso" não nomeia nenhum."""
+    rewritten = state.get("rewritten")
+    intents = getattr(rewritten, "intents", None) or []
+
+    fora_de_ambito = [_normalized_text(t) for t in (state.get("out_of_scope") or [])]
+    fora_de_ambito += [_normalized_text(i.text) for i in intents if not i.in_scope]
+    fora_de_ambito = [t for t in fora_de_ambito if t]
+
+    por_servir = {_normalized_text(intent.text) for _, intent in uncovered_intent_entries(state)}
+
+    def _foi_servido(pedido: str) -> bool:
+        """O pedido corresponde a uma intenção em âmbito que o turno SERVIU.
+
+        Contar como demanda por uma ferramenta nova algo que já foi respondido
+        inflaciona exactamente a métrica que decide o que construir (ADR 91)."""
+        alvo = _normalized_text(pedido)
+        for intent in intents:
+            if not intent.in_scope:
+                continue
+            texto = _normalized_text(intent.text)
+            if alvo and texto and (alvo in texto or texto in alvo):
+                return texto not in por_servir
+        return False
+
+    declarados = [
+        pedido
+        for pedido in (state.get("unservable_requests") or [])
+        if _is_a_claim(pedido)
+        and not any(fora in _normalized_text(pedido) for fora in fora_de_ambito)
+        and not _foi_servido(pedido)
+    ]
+
+    derivados = [
+        intent.text
+        for intent in intents
+        if intent.in_scope
+        and _looks_unservable(intent.text)
+        and not any(_normalized_text(intent.text) == _normalized_text(d) for d in declarados)
+    ]
+    return [*declarados, *derivados]
 
 
 def _normalized_text(text: str) -> str:
@@ -1198,7 +1313,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             _follow_up_note(
                 state,
                 unanswered=bool(
-                    uncovered or state.get("out_of_scope") or state.get("unservable_requests")
+                    uncovered or state.get("out_of_scope") or _unservable_requests(state)
                 ),
             )
             or ""
@@ -1240,7 +1355,11 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             ),
             # Count only: the texts live in question_trace (90 days), but a
             # trend needs the longer-lived table (ADR 91).
-            "unservable_request_count": len(state.get("unservable_requests") or []),
+            "unservable_request_count": len(_unservable_requests(state)),
+            # Declarados contra derivados: a §7.2 precisa de saber se a demanda
+            # por uma ferramenta nova veio do modelo a reconhecê-la ou do
+            # servidor a reconhecê-la por ele (ADR 175).
+            "unservable_declared_count": len(state.get("unservable_requests") or []),
             # H1b (ADR 103): the two conditions of the verification ladder
             # fail DIFFERENTLY, so one rate cannot report both. Construction
             # turns a bad citation into a visible gap; detection turns it

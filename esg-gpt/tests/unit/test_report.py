@@ -2024,3 +2024,167 @@ async def test_two_caveats_share_one_header():
     assert result["final_answer"].count(catalog.get("caveat_header", None)) == 1
     assert catalog.get("caveat_unresolved", None, n="1") in result["final_answer"]
     assert catalog.get("caveat_reference_mismatch", None, n="1") in result["final_answer"]
+
+
+# --- unservable_requests derivado do servidor (ADR 175) ------------------
+
+
+def _com_intents(*intents, **overrides) -> dict:
+    from src.models.contracts import QuestionIntent, RewrittenQuestion
+
+    return _com_valor_verificado(
+        rewritten=RewrittenQuestion(
+            standalone_question="…",
+            used_history=False,
+            confidence=1.0,
+            intents=[QuestionIntent(**i) for i in intents],
+        ),
+        **overrides,
+    )
+
+
+def _trace_de(session):
+    from src.models.db import QuestionTrace
+
+    return [c[0][0] for c in session.add.call_args_list if isinstance(c[0][0], QuestionTrace)][0]
+
+
+@pytest.mark.asyncio
+async def test_an_out_of_scope_refusal_is_not_an_unservable_request():
+    """Dois eixos diferentes: o tempo em Lisboa não é um pedido ESG sem
+    ferramenta, é um pedido que não é ESG. Contá-lo aqui inflaciona a métrica
+    que decide o que construir."""
+    session = MagicMock()
+    state = _com_intents(
+        {"text": "o tempo amanhã para Lisboa", "in_scope": False},
+        out_of_scope=["o tempo amanhã para Lisboa"],
+        unservable_requests=["o tempo amanhã para Lisboa"],
+    )
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    assert _trace_de(session).unservable_requests == []
+
+
+@pytest.mark.asyncio
+async def test_a_request_the_turn_served_is_not_unservable():
+    """O modelo declarou como impossível algo que ele próprio respondeu."""
+    session = MagicMock()
+    # Um turno REALMENTE servido: a resolução ligou o pedido 1 ao código, e uma
+    # chamada de fetch usou esse código. Sem as duas metades o servidor não
+    # consegue provar que serviu, e aí aceitar a declaração do modelo é o
+    # comportamento certo — foi o que a primeira versão deste teste ignorou.
+    state = _com_intents(
+        {
+            "text": "área florestal do Brasil",
+            "in_scope": True,
+            "indicator": "área florestal",
+            "countries": ["brasil"],
+        },
+        unservable_requests=["área florestal do Brasil"],
+        messages=[
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {
+                            "name": "fetch_indicator_data",
+                            "arguments": json.dumps({"indicator_code": "AG.LND.FRST.ZS"}),
+                        },
+                    }
+                ],
+            }
+        ],
+        tool_call_results={
+            "call_0": {
+                "mentions": [
+                    {
+                        "phrase": "área florestal",
+                        "request": 1,
+                        "candidates": [{"code": "AG.LND.FRST.ZS", "name": "Forest area"}],
+                    }
+                ]
+            },
+            "call_1": {
+                "bundles": [
+                    {
+                        "indicator_code": "AG.LND.FRST.ZS",
+                        "country_code": "BRA",
+                        "values": {"2023": 58.98},
+                    }
+                ]
+            },
+        },
+    )
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    assert _trace_de(session).unservable_requests == []
+
+
+@pytest.mark.asyncio
+async def test_a_chart_request_is_derived_even_when_the_model_stays_silent():
+    """Sem isto escapa aos DOIS sinais: o modelo pode não a declarar, e não
+    aparece nos pedidos por cobrir, porque esses exigem que a intenção nomeie
+    um indicador — "faz-me um gráfico disso" não nomeia nenhum."""
+    session = MagicMock()
+    state = _com_intents(
+        {"text": "faz-me um gráfico disso", "in_scope": True},
+        unservable_requests=[],
+    )
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    assert _trace_de(session).unservable_requests == ["faz-me um gráfico disso"]
+
+
+@pytest.mark.asyncio
+async def test_a_placeholder_word_is_not_a_request():
+    session = MagicMock()
+    state = _com_intents(
+        {"text": "área florestal do Brasil", "in_scope": True},
+        unservable_requests=["None"],
+    )
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    assert _trace_de(session).unservable_requests == []
+
+
+@pytest.mark.asyncio
+async def test_a_genuine_declaration_survives_and_is_not_duplicated():
+    """Uma exportação para CSV é reconhecida pelos dois caminhos; a união não
+    pode contá-la duas vezes."""
+    session = MagicMock()
+    state = _com_intents(
+        {"text": "exporta isto para csv", "in_scope": True},
+        unservable_requests=["exporta isto para csv"],
+    )
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    assert _trace_de(session).unservable_requests == ["exporta isto para csv"]
+
+
+@pytest.mark.asyncio
+async def test_the_audit_separates_declared_from_derived():
+    """A §7.2 precisa de saber se a demanda veio do modelo a reconhecê-la ou do
+    servidor a reconhecê-la por ele."""
+    session = MagicMock()
+    state = _com_intents(
+        {"text": "faz-me um gráfico disso", "in_scope": True}, unservable_requests=[]
+    )
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    concluido = next(r for r in _audit_rows(session) if r.event_type == "report_completed")
+    assert concluido.details["unservable_request_count"] == 1
+    assert concluido.details["unservable_declared_count"] == 0
