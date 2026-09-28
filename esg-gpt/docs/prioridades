@@ -1,107 +1,136 @@
-Reescrito depois do ADR 53 (substituição do Supervisor/grafo fixo por agente
-LLM-first com tool-calling nativo) — a lista anterior estava toda ancorada no
-esquema fixo que deixou de existir. Sem bloqueio de fase, por ordem:
+Reescrito em 2026-09-28, depois de fechada a Fase 4 (RAG, três regimes,
+reranker) e o golden dataset. A versão anterior estava ancorada na Fase 2/3 e
+já não descrevia o estado do sistema.
 
-1. [FEITO 2026-08-03] Validação ao vivo ponta-a-ponta do ciclo completo
-   contra Groq e Azure Foundry — ver ADR 53 (docs/decisions.md) para os 3
-   problemas reais encontrados e corrigidos (Groq tool_use_failed não
-   capturado, verificação só olhava para o source_tool_call_id citado em
-   vez do conjunto inteiro, faltavam guardas genéricas de exceção/
-   deduplicação em execute_tool). As 3 perguntas de teste terminaram
-   coerentes em ambos os fornecedores depois das correções.
+Estado por fase, verificado no código e não de memória:
 
-2. [FEITO 2026-08-03] Testes de integração com llm_agent_cassette
-   (tests/integration/test_orchestrator_cycle.py) para os 4 cenários do
-   plano — pergunta simples (fetch_region_membership -> submit_final_answer,
-   trocado de fetch_indicator_data: confirmado ao vivo que até "population"
-   dispara ambiguidade genuína no catálogo denso, ADR 9/34), ambígua
-   (CO2 per capita -> ask_user_to_clarify -> retoma -> submit_final_answer),
-   sem ferramenta que sirva (off_topic -> submit_final_answer direto,
-   cited_values vazio), verificação ligada a corrigir uma divergência
-   forçada (run_analysis real + citação forçada errada). Gravar as
-   cassettes ao vivo encontrou mais 2 bugs reais: (a) a API real do World
-   Bank devolve 502 reproduzível para SP.POP.TOTL com per_page=1000 neste
-   momento (instabilidade deles, indicador trocado no teste) e (b)
-   src/agents/verifier.py usava `"error" in source` em vez do VALOR —
-   AnalysisResult (run_analysis) tem sempre a chave `error` mesmo no
-   sucesso (None), por isso todo resultado de run_analysis era
-   descartado como "não usável"; nunca corrigido/verificado. Corrigido
-   (`_is_error_result`, checa `.get("error")`) + teste de regressão em
-   tests/unit/test_verifier.py. Suite completa: 183 testes unitários +
-   4 de integração, todos a passar; cassettes gravadas em
-   tests/fixtures/cassettes/agent__*.json, replay confirmado sem gastar
-   quota (~4s a 2ª corrida vs. ~70s a 1ª).
+  Fase 0-3   feitas
+  Fase 4     FEITA (4.2 a 4.6; ADR 154-158, 165-168)
+  Fase 5     verificador + linhagem feitos; falta Guardrails/PII
+  Fase 6     NADA feito (observabilidade, compose de produção, backups)
+  Fase 7     golden dataset FEITO; falta correr a avaliação
+  Fase 8     escrita
 
-3. [FEITO 2026-08-03] Levantamento sistemático de casos não cobertos pelas
-   ferramentas (pedido do utilizador) contra a skill worldbank-api real —
-   maioria era fronteira deliberada (catálogo curado — ~118 códigos à data desta nota, 80 hoje, ver ADR 117;
-   resolução de país só exact/fuzzy) ou só eficiência (vários indicadores
-   por chamada, anos não-contíguos), documentadas, não implementadas.
-   Uma lacuna real encontrada e fechada: ver ADR 54 (docs/decisions.md) —
-   `explain_indicator`, nova ferramenta (13ª) que expõe os metadados ricos
-   já ingeridos em `indicator_catalog` (long_definition/periodicity/
-   aggregation_method/limitations_and_exceptions/statistical_methodology,
-   ADR 27/30) que nenhuma ferramenta expunha até agora. Validado ao vivo
-   (Azure Foundry) e com 3 testes unitários novos. `orchestrator_system`
-   avançou para v1.1.0.
+================================================================================
+P1 — O QUE CONVERTE O SISTEMA EM RESULTADOS
+================================================================================
+Sem isto a tese não tem números, e tudo o que está construído fica por
+demonstrar. É a única frente que produz o capítulo 7.
 
-4. [FEITO 2026-08-03] Calibrar limiares provisórios. MAX_TOOL_ITERATIONS
-   8 -> 12 (src/agents/orchestrator.py) — calibrado a partir de contagens
-   reais das validações ao vivo (pior caso genuinamente observado:
-   iteration_count=6, indicador ambíguo + país + fetch + run_analysis +
-   uma repetição por timeout real da API); 12 dá margem para o próximo
-   caso pior plausível (indicador E país ambíguos ao mesmo tempo + uma
-   repetição) sem deixar de ser um teto rígido. Thresholds de confiança/
-   cobertura da cascata de resolução (SCORE_THRESHOLD/MARGIN_THRESHOLD em
-   src/tools/resolution.py; SEMANTIC_SCORE_THRESHOLD/SEMANTIC_FLOOR_
-   THRESHOLD/LOW_COVERAGE_THRESHOLD em src/agents/tools_registry.py)
-   revistos, não alterados — já calibrados ao vivo nas ADRs 9/43/35
-   antes do ADR 53, confirmados a continuar corretos nesta ronda (Groq +
-   Azure Foundry dispararam ask_user_to_clarify corretamente para
-   ambiguidade genuína, sem falso negativo). Recalibração real (contra
-   dataset anotado) fica para a Fase 7 (golden dataset), não é possível
-   com a evidência disponível agora. 186 testes unitários a passar.
+1.1  evals/run_full.py (hoje NotImplementedError)
+     baselines × ablação H3 × H4. Dá para fazer agora: o dataset existe (71
+     casos), as quatro condições são variáveis de ambiente, e o question_trace
+     tem answer_regime e tools_invoked para segmentar.
+     Sai daqui: Recall@10/@3, MRR por condição, correspondência exata,
+     alucinação numérica, taxa de ativação do Knowledge Mode, groundedness.
 
-5. [FEITO 2026-08-03] ADR 51 (catálogo de mensagens mínimas ao utilizador)
-   — implementado, tabela muito mais curta do que o desenho original: no
-   agente de tool-calling, a LLM já vê e explica em prosa a maioria das
-   falhas de ferramenta (API em baixo, sem dados) no seu próprio
-   submit_final_answer — só sobram 3 casos onde o CICLO desiste antes da
-   LLM escrever alguma coisa (cost_budget_exceeded/llm_timeout/
-   no_tool_call, novo campo terminal_reason em ESGQueryState, mapeado
-   para mensagem fixa em src/agents/report.py). Cassettes de integração
-   re-gravadas (orchestrator_system tinha avançado para v1.1.0 com o
-   ADR 54, invalidando as antigas corretamente). 190 testes unitários +
-   4 de integração, lint limpo.
+1.2  Subconjunto de CI (evals/ci só tem um README)
+     10-15 casos que correm em `make evals`. Barato, e protege tudo o que vem
+     depois: uma mudança de prompt que degrade a resolução passa a falhar o
+     build.
 
-Bloqueado por fase:
+1.3  Trocar para gpt-5-mini + smoke-run  [Fase 7.0]
+     Os prompts foram calibrados no Llama. A proposta exige o smoke-run ANTES
+     da avaliação completa, e a quota TPM verificada. CACHE_ENABLED=false.
 
-6. Fase 4 (Contexto RAG, src/agents/context_rag.py, ainda NotImplementedError)
-   — inclui o ADR 52 (chunking hierárquico small-to-big + contextual
-   retrieval), já desenhado. Quando implementado, precisa de um novo tool
-   (ex. search_esg_documents) registado em tools_registry.py — hoje uma
-   pergunta interpretativa não tem ferramenta nenhuma que sirva, e o agente
-   admite isso honestamente via submit_final_answer (o mesmo caminho de
-   "sem cobertura" que qualquer outro tema fora do domínio).
+1.4  McNemar + bootstrap IC95%
+     Depende do 1.1. É o que torna os números defensáveis em vez de
+     indicativos.
 
-Superseded/sem objeto depois do ADR 53, não fazer:
-- ADR 42 (orquestração multi-categoria para pedidos mistos) — o agente
-  LLM-first já lida com pedidos mistos nativamente, chamando várias
-  ferramentas em sequência; não há mais uma classificação de categoria
-  única a orquestrar.
-- ADR 44 (fragmentos sem correspondência) — o agente simplesmente não chama
-  ferramenta nenhuma para um tema sem cobertura e admite isso na resposta
-  final; sem mecanismo dedicado a construir.
-- ADR 46a (agente de fallback autónomo) — "nenhuma ferramenta serve" deixou
-  de ser um estado especial a detetar; é só o caminho normal quando o LLM
-  não tem motivo para chamar nada.
-- ADR 46b (verificação de cobertura "ferramenta certa, resposta errada") —
-  parcialmente reaberto: pode voltar a fazer sentido como um cross-check
-  entre a pergunta original e o conjunto de ferramentas chamadas antes de
-  submit_final_answer, mas isso é agora um desenho novo sobre a arquitetura
-  atual, não a implementação do ADR 46b como estava escrita.
+1.5  Load test (Locust/k6)  [deploy/loadtest só tem README]
+     p50/p95 para os SLOs. Depende do 1.3 (mesmo modelo) e da Fase 6 estar
+     minimamente de pé.
 
-Já feito: ADR 53 (rearquitetura completa — ver docs/decisions.md), ADR 54
-(explain_indicator), ADR 51 (catálogo de mensagens mínimas), ADR 43,
-ADR 48, ADR 50, fix das guardas ADR 28/36 (os anteriores ao ADR 53, a
-lógica sobrevive portada em tools_registry.py onde aplicável).
+================================================================================
+P2 — O QUE PROTEGE O QUE JÁ EXISTE
+================================================================================
+Não produz resultados, mas a perda é irreversível se falhar.
+
+2.1  Backups + RESTORE TESTADO  (qdrant snapshots + pg_dump, retenção 7d)
+     O corpus indexado custou dinheiro em contextualização e embeddings. Hoje
+     não há cópia. O "testado" é a parte que conta.
+
+2.2  compose.prod.yml a sério (hoje 14 linhas de comentários)
+     mem limits por serviço, healthchecks, restart policies, e a verificação
+     de que os serviços de dados NÃO publicam portas.
+
+2.3  Colar o Pipe v1.0.0 no OpenWebUI
+     A cópia na base de dados é anterior à ADR 153. Um minuto de trabalho, e
+     sem isto o rodapé nas 47 línguas não chega a ninguém.
+
+================================================================================
+P3 — FASE 6, O RESTO
+================================================================================
+3.1  nginx + ACME (TLS)                      [deploy/nginx só tem README]
+3.2  Prometheus/Grafana + painéis SQL sobre o audit_log
+     Os dados já existem e são bons: status, answer_regime, tools_invoked,
+     corpus_outcome, magnitudes de desvio. Falta o endpoint /metrics e os
+     painéis.
+3.3  LangSmith wiring                        (a chave está no .env.example)
+3.4  Decisão do Loki pela RAM medida
+3.5  Calibração de componentes na VPS
+
+================================================================================
+ADRs EM ABERTO, POR PRIORIDADE
+================================================================================
+A ordem aqui não é a ordem de valor: é a ordem em que fazem sentido, e a
+maioria NÃO deve ser feita já.
+
+[1] ADR 109 — dados externos quando falta um denominador (desenho, não
+    implementado). O caso real: uma pergunta per capita morre porque o
+    catálogo curado não tem população. O pré-requisito mudou de estado hoje —
+    a Fase 4 está feita e o citation matching que a ADR dizia reutilizar
+    existe. Duas metades, e a primeira está VETADA pelo utilizador:
+      (a) recurso ao WDI mais amplo (população, PIB, área, força de trabalho)
+          — "o WDI não quero implementar", lista de denominadores revertida;
+      (b) ir à web para o resíduo, com proveniência e fora das métricas de
+          exatidão da H1.
+    NÃO FAZER ainda: nenhum dos 18 casos numéricos do golden dataset precisa
+    de um denominador fora do catálogo, e a decisão (a) é do utilizador.
+
+[2] ADR 141 — a regra inversa dos placeholders (escrita, não ativada). Fica
+    como está até haver um caso que a justifique.
+
+[3] Guardrails AI / PII (Fase 5.1). A dependência está no pyproject sem um
+    único import. Metade do propósito foi cumprida por outra via — o re-ask
+    de schema da ADR 173 — e o que resta é PII. Antes de implementar, medir:
+    o corpus e as perguntas têm PII? Se não tiverem, é uma dependência a
+    remover e não uma frente a abrir.
+
+[4] Extração de tabelas dos PDF. Declarada como limitação com o número
+    medido (4.5% dos excertos, ADR 159), e a medição seguinte mostrou que o
+    reranker filtra esse ruído abaixo do limiar (nenhum dos 4 detritos
+    recuperados passou 0.03). NÃO FAZER: risco de piorar o índice, e nenhuma
+    hipótese depende disso.
+
+[5] ADR 44 / 46a — desenhos SUPERADOS pela arquitetura LLM-first. Não fazer,
+    já estão marcados como tal.
+
+================================================================================
+LIMITES DECLARADOS, A ESCREVER NA TESE (não são trabalho, são honestidade)
+================================================================================
+- Conjunto-ouro anotado a partir dos candidatos da NOSSA recuperação: um
+  excerto que responde e que ela nunca traz fica fora, e o Recall fica
+  sobrestimado (ADR 159/165).
+- LOW_CONTEXT_THRESHOLD = 0.55 com margem de 0.116 e n=13, e a fronteira
+  crítica está entre dois casos já em inglês (ADR 168).
+- O reranker mede relevância tópica, não capacidade de resposta: nenhum
+  critério de pontuação separa cobertura de ausência dela sem a tradução
+  (ADR 167).
+- Penalização cross-lingual de 2.6x na escala das pontuações (ADR 166).
+- Verificações de prosa retiradas por decisão do utilizador: uma frase como
+  "subiu, quase o dobro" quando desceu passa sem sinal (ADR 174).
+- Tabelas e figuras não são recuperáveis: o corpus é indexado como prosa
+  (ADR 159).
+- 47 línguas nas NOTAS (texto que o leitor lê), 6 na lógica que decide
+  estados — a assimetria é deliberada (ADR 172/174).
+
+================================================================================
+O QUE PRECISO DO UTILIZADOR
+================================================================================
+- Decidir a ADR 109(a): o recurso ao WDI continua vetado? Se sim, uma pergunta
+  per capita continua a não ter resposta, e isso é uma limitação a escrever.
+- Colar o Pipe v1.0.0 (P2.3).
+- Rever os 53 casos de comportamento de evals/cases_behaviour.yaml — as
+  perguntas foram aprovadas, os campos esperados (estado, regime, ferramentas)
+  fui eu que escrevi.
