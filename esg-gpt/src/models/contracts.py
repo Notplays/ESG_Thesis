@@ -397,6 +397,11 @@ class VerificationReport(BaseModel):
     # morada a partir do texto (ADR 170). Reparação, não aviso.
     country_repaired_count: int = 0
 
+    # Verificações de direção saltadas: língua sem vocabulário revisto, ponto de
+    # comparação ambíguo ou série sem ano anterior (ADR 172). Contado porque uma
+    # verificação que não corre não é uma verificação que passou.
+    direction_checks_skipped: int = 0
+
     @property
     def material_mismatch_count(self) -> int:
         """Desvios que NÃO são arredondamento. É este o número que muda o

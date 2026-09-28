@@ -890,3 +890,138 @@ async def test_the_suspicion_never_rewrites_the_value():
 
     assert [c["value"] for c in result["cited_values"]] == [58.98, 36.16]
     assert [c["country_code"] for c in result["cited_values"]] == ["BRA", "PRT"]
+
+
+# --- afirmações que os NÚMEROS decidem (ADR 172) -------------------------
+
+
+def _serie(valores: dict[str, float], indicador: str = "SL.UEM.TOTL.ZS") -> dict:
+    return {
+        "call_1": {
+            "bundles": [{"indicator_code": indicador, "country_code": "ZAF", "values": valores}]
+        }
+    }
+
+
+def _afirmacao(resposta: str, valores: dict, valor: float = 32.39, locale: str = "pt") -> dict:
+    return _base_state(
+        locale=locale,
+        final_answer=resposta,
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": valor,
+                "source_tool_call_id": "call_1",
+                "year": 2025,
+                "country_code": "ZAF",
+                "indicator_code": "SL.UEM.TOTL.ZS",
+            }
+        ],
+        tool_call_results=_serie(valores),
+    )
+
+
+def _por_razao(report, razao: str) -> list[dict]:
+    return [d for d in report.reference_mismatches if d.get("reason") == razao]
+
+
+@pytest.mark.asyncio
+async def test_a_direction_claim_the_data_contradicts_is_caught():
+    """Não é uma adivinha: é o SINAL de uma diferença entre dois pontos de dados
+    que o servidor tem. Se é conclusível a partir dos números, é verificável a
+    partir dos números — a correção do utilizador à minha classificação."""
+    verifier._verify_enabled = True
+    state = _afirmacao("O desemprego subiu para {v1}%.", {"2024": 33.1, "2025": 32.39})
+
+    result = await verifier.run(state)
+
+    falsas = _por_razao(result["verification"], "false_direction_claim")
+    assert len(falsas) == 1
+    assert falsas[0]["claim"] == "increase"
+    assert (falsas[0]["previous_year"], falsas[0]["previous_value"]) == (2024, 33.1)
+    assert result["verification"].material_mismatch_count == 1
+
+
+@pytest.mark.asyncio
+async def test_a_true_direction_claim_is_left_alone():
+    verifier._verify_enabled = True
+    state = _afirmacao("O desemprego desceu para {v1}%.", {"2024": 33.1, "2025": 32.39})
+
+    result = await verifier.run(state)
+
+    assert _por_razao(result["verification"], "false_direction_claim") == []
+
+
+@pytest.mark.asyncio
+async def test_a_sentence_naming_another_year_is_skipped_not_judged():
+    """ "subiu desde 2015" não é uma afirmação sobre o ano anterior: o ponto de
+    comparação passa a ser ambíguo, e uma verificação ambígua não decide."""
+    verifier._verify_enabled = True
+    state = _afirmacao("O desemprego subiu para {v1}% desde 2015.", {"2024": 33.1, "2025": 32.39})
+
+    result = await verifier.run(state)
+
+    assert _por_razao(result["verification"], "false_direction_claim") == []
+    assert result["verification"].direction_checks_skipped == 1
+
+
+@pytest.mark.asyncio
+async def test_a_language_without_reviewed_vocabulary_skips_the_check():
+    """Uma lista de verbos gerada por tradução automática decidiria estados a
+    partir de vocabulário que ninguém reviu. Saltar é contado."""
+    verifier._verify_enabled = True
+    state = _afirmacao(
+        "A munkanélküliség {v1}%-ra emelkedett.", {"2024": 33.1, "2025": 32.39}, locale="hu"
+    )
+
+    result = await verifier.run(state)
+
+    assert _por_razao(result["verification"], "false_direction_claim") == []
+    assert result["verification"].direction_checks_skipped == 1
+
+
+@pytest.mark.asyncio
+async def test_a_ratio_claim_the_data_contradicts_is_caught():
+    """ "quase o dobro do ano anterior" é aritmética sobre dois pontos que o
+    servidor tem."""
+    verifier._verify_enabled = True
+    state = _afirmacao(
+        "O desemprego foi {v1}%, quase o dobro do ano anterior.",
+        {"2024": 33.1, "2025": 32.39},
+    )
+
+    result = await verifier.run(state)
+
+    falsas = _por_razao(result["verification"], "false_ratio_claim")
+    assert len(falsas) == 1
+    assert falsas[0]["claimed_ratio"] == 2.0
+    assert falsas[0]["actual_ratio"] == pytest.approx(0.979, abs=0.001)
+
+
+@pytest.mark.asyncio
+async def test_rhetorical_imprecision_is_accepted_when_the_claim_holds():
+    """1.91 não é 2.0, e "quase o dobro" com 1.91 é honesto. A banda é larga de
+    propósito: castigar a imprecisão de quem tem razão gastaria a atenção do
+    leitor no caso bom."""
+    verifier._verify_enabled = True
+    state = _afirmacao(
+        "O desemprego foi {v1}%, quase o dobro do ano anterior.",
+        {"2024": 17.0, "2025": 32.39},
+    )
+
+    result = await verifier.run(state)
+
+    assert _por_razao(result["verification"], "false_ratio_claim") == []
+
+
+@pytest.mark.asyncio
+async def test_a_half_claim_is_checked_the_same_way():
+    verifier._verify_enabled = True
+    state = _afirmacao(
+        "O desemprego foi {v1}%, cerca de metade do ano anterior.",
+        {"2024": 33.1, "2025": 32.39},
+    )
+
+    result = await verifier.run(state)
+
+    assert len(_por_razao(result["verification"], "false_ratio_claim")) == 1

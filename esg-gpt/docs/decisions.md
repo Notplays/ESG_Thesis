@@ -11592,3 +11592,59 @@ um arredondamento do valor correto.
 
 **Secções da proposta afetadas:** §6.6 (uma classe de erro que a construção não
 cobria passa a ser detetada), §7.2.
+
+---
+
+## ADR 172 — Afirmações que os números decidem (implementado)
+
+**Contexto.** Na ADR 169 e 171 classifiquei *"subiu para 32.39%, quase o dobro do
+ano anterior"* como **não verificável**, por ser uma afirmação em linguagem
+natural. O utilizador corrigiu-me com a sua própria regra, dada muito antes:
+*"info que é conclusivo dos números pode ser"*. E o que é conclusível a partir
+dos números é, por definição, **verificável a partir dos números** — "subiu" é o
+sinal de uma diferença e "quase o dobro" é um rácio, e o servidor tem os dois
+pontos de dados.
+
+**Decisão. Duas classes de afirmação, ambas decididas por aritmética:**
+
+**Direção** (`subiu` / `desceu` e as suas variantes). Compara o valor citado com
+o **ponto anterior disponível da mesma série** — mesmo país, mesmo indicador. Sem
+limiar nenhum: é uma comparação de sinal. O exemplo que motivou tudo isto passa
+a ser apanhado: 2024 = 33.1, 2025 = 32.39, a frase dizia "subiu".
+
+**Rácio** (`o dobro` / `metade` / `o triplo`). Compara o rácio real com o
+afirmado, com uma banda **larga de propósito** (0.6× a 1.6× do rácio declarado):
+"quase o dobro" com 1.91 é honesto e é aceite; com 0.98 é falso e é apanhado.
+Castigar a imprecisão retórica de quem tem razão gastaria a atenção do leitor no
+caso bom.
+
+**Três razões para SALTAR, todas contadas** (`direction_checks_skipped`) — uma
+verificação que não corre não é uma verificação que passou:
+
+1. **A frase nomeia outro ano.** "subiu desde 2015" não é uma afirmação sobre o
+   ano anterior; o ponto de comparação fica ambíguo e uma verificação ambígua não
+   deve decidir.
+2. **A língua não tem vocabulário revisto.** Só as seis línguas escritas à mão do
+   catálogo (pt/en/es/fr/it/de). Gerar listas de verbos por tradução automática
+   poria estados a serem decididos por vocabulário que ninguém reviu — e as 47
+   traduções das NOTAS são texto que o leitor lê, enquanto isto é lógica que
+   decide.
+3. **A série não tem ponto anterior.**
+
+**Nunca reescreve.** Ao contrário do país (ADR 170), aqui não há nada a corrigir:
+o número está certo e o que está errado é a prosa. Reescrever prosa do modelo é
+uma fronteira que este projeto não atravessa — o servidor escreve as suas notas,
+nunca as frases dele.
+
+**O que isto muda na conta das três saídas.** A ADR 169 dizia "corrige, avisa ou
+cala-se", com a comparação no saco do "avisa por não conseguir verificar". Agora
+a comparação é **verificada**: o aviso passa a ser uma conclusão e não uma
+suspeita. A única suspeita que resta é a troca de emparelhamento da ADR 171, e
+essa continua marcada como tal.
+
+**Ficheiros:** `src/agents/verifier.py`, `src/models/contracts.py`,
+`tests/unit/test_verifier.py`.
+
+**Secções da proposta afetadas:** §6.6 (a verificação numérica passa a cobrir
+relações entre valores, e não só valores), §7.2 (duas classes novas de erro
+contáveis: `false_direction_claim` e `false_ratio_claim`).
