@@ -539,3 +539,82 @@ async def test_a_degraded_turn_has_no_grounding_report():
     result = await verifier.run(_base_state(final_answer=None))
 
     assert result["grounding"] is None
+
+
+# --- desvio material vs arredondamento (ADR 169) -------------------------
+
+
+@pytest.mark.parametrize(
+    ("declarado", "morada", "arredondamento"),
+    [
+        (36.2, 36.155, True),  # a mesma quantidade, menos precisão
+        (59.0, 58.9818, True),
+        (100, 99.6, True),
+        (57136, 2023, False),  # o caso observado ao vivo: hectares onde era um ano
+        (384.9, 384935.7, False),  # erro de ESCALA: a unidade na prosa era a do modelo
+        (1.0, 0.5, False),
+        (2023, 2500.4, False),
+    ],
+)
+def test_a_mismatch_is_material_unless_it_is_a_rounding(declarado, morada, arredondamento):
+    """A distinção que decide o estado, e sem limiar calibrado: se a frase que o
+    modelo escreveu aguenta o número que o servidor inseriu, o desvio é
+    benigno."""
+    assert verifier._is_rounding(declarado, morada) is arredondamento
+
+
+def test_the_integer_precision_rule_is_permissive_and_that_is_recorded():
+    """LIMITE conhecido: o valor chega como float e `12` e `12.0` são
+    indistinguíveis, pelo que 11.6 conta como arredondamento de 12. A diferença
+    relativa fica guardada para o limite poder ser revisto com dados."""
+    assert verifier._is_rounding(12.0, 11.6) is True
+    assert verifier._relative_difference(12.0, 11.6) == pytest.approx(0.034, abs=0.001)
+
+
+@pytest.mark.asyncio
+async def test_the_magnitude_of_every_mismatch_is_recorded():
+    """A contagem sozinha não era acionável: 820 turnos deram sete desvios e
+    nenhuma quantidade guardada, o que impediu calibrar qualquer limiar."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        final_answer="A área foi {v1}.",
+        cited_values=[
+            {"placeholder": "v1", "value": 57136, "source_tool_call_id": "call_1", "year": 2023}
+        ],
+        tool_call_results={
+            "call_1": {
+                "bundles": [{"indicator_code": "AG.LND.FRST.ZS", "values": {"2023": 36.155}}]
+            }
+        },
+    )
+
+    result = await verifier.run(state)
+
+    desvios = result["verification"].reference_mismatches
+    assert len(desvios) == 1
+    assert desvios[0]["claimed"] == 57136
+    assert desvios[0]["addressed"] == 36.155
+    assert desvios[0]["rounding"] is False
+    assert desvios[0]["relative_difference"] > 100
+    assert result["verification"].material_mismatch_count == 1
+
+
+@pytest.mark.asyncio
+async def test_a_rounding_mismatch_is_counted_but_not_material():
+    verifier._verify_enabled = True
+    state = _base_state(
+        final_answer="A área foi {v1}.",
+        cited_values=[
+            {"placeholder": "v1", "value": 36.2, "source_tool_call_id": "call_1", "year": 2023}
+        ],
+        tool_call_results={
+            "call_1": {
+                "bundles": [{"indicator_code": "AG.LND.FRST.ZS", "values": {"2023": 36.155}}]
+            }
+        },
+    )
+
+    result = await verifier.run(state)
+
+    assert result["verification"].reference_mismatch_count == 1
+    assert result["verification"].material_mismatch_count == 0

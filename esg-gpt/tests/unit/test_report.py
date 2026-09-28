@@ -1928,3 +1928,99 @@ async def test_the_path_also_reaches_the_audit_log_which_outlives_the_trace():
     concluido = next(r for r in _audit_rows(session) if r.event_type == "report_completed")
     assert concluido.details["tools_invoked"] == ["search_esg_documents"]
     assert concluido.details["answer_regime"] == "numeric"
+
+
+# --- desvio material (ADR 169) -------------------------------------------
+
+
+def _com_desvio(*, rounding: bool, n: int = 1, **overrides) -> dict:
+    """Estado com desvio(s) entre o valor declarado e o endereçado."""
+    verification = _empty_verification(
+        checked_count=1,
+        verified_count=1,
+        reference_resolved_count=1,
+        reference_mismatch_count=n,
+        reference_mismatches=[
+            {
+                "placeholder": f"v{i}",
+                "claimed": 57136 if not rounding else 36.2,
+                "addressed": 36.155,
+                "relative_difference": 1580.0 if not rounding else 0.001,
+                "rounding": rounding,
+            }
+            for i in range(1, n + 1)
+        ],
+    )
+    return _com_valor_verificado(verification=verification, **overrides)
+
+
+@pytest.mark.asyncio
+async def test_a_material_mismatch_no_longer_passes_as_verified():
+    """Era o único dos três sinais sem consequência: contava-se e o turno saía
+    `verified`. O número está certo — a frase à volta dele pode não estar."""
+    session = MagicMock()
+    state = _com_desvio(rounding=False, final_answer="O ano mais recente sendo 36.155.")
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "delivered_low_confidence"
+    assert catalog.get("caveat_reference_mismatch", None, n="1") in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_a_rounding_mismatch_changes_nothing():
+    """Se o modelo escreveu 36.2 e o servidor inseriu 36.155, a frase aguenta:
+    avisar aqui gastaria a atenção do leitor no caso benigno."""
+    session = MagicMock()
+    state = _com_desvio(rounding=True, final_answer="A área florestal foi 36.155%.")
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] == "verified"
+    assert catalog.get("caveat_reference_mismatch", None, n="1") not in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_a_material_mismatch_is_queued_with_its_magnitude():
+    from src.models.db import AnalysisQueueEntry
+
+    session = MagicMock()
+    state = _com_desvio(rounding=False, final_answer="O ano mais recente sendo 36.155.")
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    fila = [c[0][0] for c in session.add.call_args_list if isinstance(c[0][0], AnalysisQueueEntry)]
+    assert [f.reason for f in fila] == ["reference_mismatch"]
+
+
+@pytest.mark.asyncio
+async def test_the_magnitudes_reach_the_audit_log():
+    """Sete desvios em 820 turnos: sem a magnitude guardada, nenhum limiar pode
+    ser escolhido a partir de dados reais."""
+    session = MagicMock()
+    state = _com_desvio(rounding=False, final_answer="O ano mais recente sendo 36.155.")
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    concluido = next(r for r in _audit_rows(session) if r.event_type == "report_completed")
+    assert concluido.details["material_mismatch_count"] == 1
+    assert concluido.details["reference_mismatches"][0]["claimed"] == 57136
+
+
+@pytest.mark.asyncio
+async def test_two_caveats_share_one_header():
+    """Um marcador por preencher e um desvio material são avisos diferentes; o
+    cabeçalho é um só."""
+    session = MagicMock()
+    state = _com_desvio(rounding=False, final_answer="A cobertura é {v9} e o valor foi 36.155.")
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["final_answer"].count(catalog.get("caveat_header", None)) == 1
+    assert catalog.get("caveat_unresolved", None, n="1") in result["final_answer"]
+    assert catalog.get("caveat_reference_mismatch", None, n="1") in result["final_answer"]

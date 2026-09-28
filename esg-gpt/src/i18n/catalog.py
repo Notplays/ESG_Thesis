@@ -1638,6 +1638,67 @@ _REPORT_MESSAGES: dict[str, dict[str, str]] = {
     # O aviso de fundamentação baixa (§6.8): entrega COM aviso, nunca
     # bloqueio. Conta as frases em vez de as repetir — repeti-las duplicaria
     # metade da resposta (ADR 156).
+    # O aviso de desvio material (ADR 169): o número está certo — foi o servidor
+    # que o inseriu da fonte — e o que pode não estar é a frase à volta dele,
+    # escrita pelo modelo à espera de outra quantidade. Dizer isto sem assustar
+    # quanto aos números é o ponto difícil da redação.
+    "caveat_reference_mismatch": {
+        "en": "- {n} figure(s) came from the source as shown, but the wording around them may "
+        "have been written for a different number \u2014 read those sentences with care.",
+        "pt": "- {n} valor(es) vieram da fonte como est\u00e3o, mas o texto \u00e0 volta pode "
+        "ter sido escrito para outro n\u00famero \u2014 l\u00ea essas frases com aten\u00e7\u00e3o.",
+        "es": "- {n} cifra(s) provienen de la fuente tal como aparecen, pero el texto que las "
+        "rodea pudo redactarse para otro n\u00famero: lee esas frases con atenci\u00f3n.",
+        "fr": "- {n} chiffre(s) proviennent bien de la source, mais le texte qui les entoure a "
+        "peut-\u00eatre \u00e9t\u00e9 r\u00e9dig\u00e9 pour un autre nombre \u2014 lisez ces "
+        "phrases avec attention.",
+        "it": "- {n} cifra(e) provengono dalla fonte cos\u00ec come sono, ma il testo attorno "
+        "potrebbe essere stato scritto per un altro numero: leggi quelle frasi con attenzione.",
+        "de": "- {n} Zahl(en) stammen unver\u00e4ndert aus der Quelle, aber der Text darum "
+        "herum wurde m\u00f6glicherweise f\u00fcr eine andere Zahl geschrieben \u2014 lesen Sie "
+        "diese S\u00e4tze aufmerksam.",
+        "ar": "- {n} قيمة/قيم وردت من المصدر كما هو موضح، لكن الصياغة المحيطة بها قد كُتبت لعدد مختلف — اقرأ تلك الجمل بعناية.",
+        "be": "- {n} лічба(ы) паходзяць з крыніцы як паказана, але фармулёўкі вакол іх маглі быць напісаныя для іншага ліку — уважліва прачытайце гэтыя сказы.",
+        "bg": "- {n} стойност(и) произхождат от източника, както е показано, но формулировката около тях може да е написана за различен брой — прочетете тези изречения внимателно.",
+        "bn": "- {n} ফিগার(গুলি) দেখানো অনুযায়ী উৎস থেকে এসেছে, কিন্তু তাদের চারপাশের বর্ণনাটি সম্ভবত অন্য সংখ্যার জন্য লেখা ছিল — সেই বাক্যগুলো সতর্কতার সাথে পড়ুন।",
+        "bs": "- {n} vrijednost(i) su preuzete iz izvora kako je prikazano, ali formulacija oko njih mogla je biti napisana za drugačiji broj — pažljivo pročitajte te rečenice.",
+        "cs": "- {n} údaj(ů) pochází ze zdroje, jak je uvedeno, ale text kolem nich mohl být napsán pro jiné množství — čtěte ty věty opatrně.",
+        "da": "- {n} tal(er) kom fra kilden som vist, men formuleringen omkring dem kan være skrevet til et andet antal — læs disse sætninger med omtanke.",
+        "el": "- {n} στοιχεία προέρχονται από την πηγή όπως εμφανίζονται, αλλά οι διατυπώσεις γύρω τους ενδέχεται να έχουν γραφτεί για διαφορετικό αριθμό — διαβάστε αυτές τις προτάσεις με προσοχή.",
+        "et": "- {n} arv(ud) pärinevad allikast nagu näidatud, kuid neid ümbritsev sõnastus võis olla kirjutatud teise arvu jaoks — loe neid lauseid tähelepanelikult.",
+        "fi": "- {n} lukema(t) on peräisin lähteestä sellaisenaan, mutta niitä koskeva sanamuoto on saattanut olla kirjoitettu eri lukua varten — lue nuo lauseet huolellisesti.",
+        "ga": "- {n} figiúr(í) tháinig ón fhoinse mar atá léirithe, ach d'fhéadfadh go mbeadh an téacs thart orthu scríofa do líon difriúil — léigh na habairtí sin go cúramach.",
+        "hi": "- {n} आंकड़ा(एं) स्रोत में जैसा दिखाया गया है वैसे ही आए हैं, लेकिन उनके आसपास लिखी भाषा संभवतः किसी अलग संख्या के लिए है — उन वाक्यों को सावधानी से पढ़ें।",
+        "hr": "- {n} broj(ova) potječu iz izvora kako je prikazano, ali formulacije oko njih možda su napisane za drugačiji broj — pažljivo pročitajte te rečenice.",
+        "hu": "- {n} szám(érték) a forrásból az eredeti formában származik, de a körülötte lévő megfogalmazás lehet, hogy egy másik számra vonatkozik — olvassa ezeket a mondatokat figyelmesen.",
+        "id": "- {n} angka berasal dari sumber seperti yang ditunjukkan, tetapi kata-kata di sekitarnya mungkin ditulis untuk jumlah yang berbeda — baca kalimat-kalimat itu dengan cermat.",
+        "is": "- {n} tala(ur) komu úr heimildinni eins og sýnt er, en orðalagið í kringum þær gæti hafa verið skrifað fyrir annan fjölda — lestu þær setningar vandlega.",
+        "ja": "- {n} 件の数値が出典に示されているとおりですが、それらを説明する文言は別の個数向けに書かれている可能性があります — その文を注意してお読みください。",
+        "ko": "- 출처에 표시된 대로 {n}개 수치가 제공되었으나, 이들을 둘러싼 문구는 다른 수량을 염두에 두고 작성되었을 수 있으니 — 해당 문장을 주의해서 읽으세요.",
+        "lt": "- {n} skaičius(-iai) buvo paimtas(-i) iš šaltinio, kaip parodyta, tačiau aplink juos esantis tekstas galėjo būti parašytas kitam skaičiui — skaitykite tuos sakinius atidžiai.",
+        "lv": "- {n} skaitlis(-i) tika ņemti no avota, kā parādīts, bet to aprakstošie teikumi var būt uzrakstīti citam skaitam — lasiet šos teikumus uzmanīgi.",
+        "mk": "- {n} вредност(и) дојдоа од изворот како што е прикажано, но формулирањето околу нив можеби е напишано за поинаков број — прочитајте ги тие реченици внимателно.",
+        "mr": "- {n} आकडा(आकडे) दर्शविल्याप्रमाणे स्त्रोताकडून आले, परंतु त्यांच्याभोवती असलेली वाक्यरचना कदाचित वेगळ्या संख्येसाठी लिहिलेली असू शकते — त्या वाक्यांना काळजीपूर्वक वाचा.",
+        "mt": "- {n} figuri ġew mis-sors kif muri, imma t-test madwarhom jista' jkun miktub għal numru differenti — aqra dawk is-sentenzi b'attenzjoni.",
+        "nl": "- {n} cijfer(en) zijn afkomstig uit de bron zoals weergegeven, maar de formulering eromheen kan geschreven zijn voor een ander aantal — lees die zinnen met zorg.",
+        "no": "- {n} figur(er) kom fra kilden som vist, men formuleringen rundt dem kan ha blitt skrevet for et annet antall — les de setningene nøye.",
+        "pl": "- {n} liczba(-y) pochodziła(-y) ze źródła w pokazanej formie, ale sformułowania wokół nich mogły zostać napisane dla innej liczby — czytaj te zdania uważnie.",
+        "ro": "- {n} cifră/cifre au fost preluate din sursă așa cum sunt afișate, dar formularea din jurul lor poate fi scrisă pentru un număr diferit — citiți acele propoziții cu atenție.",
+        "ru": "- В источнике указано {n} значение(й) как показано, но формулировки вокруг них могли быть написаны для другого количества — внимательно прочитайте эти предложения.",
+        "sk": "- {n} číslo(á) pochádza zo zdroja, ako je uvedené, ale znenie okolo nich mohlo byť napísané pre iný počet — tieto vety čítajte opatrne.",
+        "sl": "- {n} vrednost(i) izvirajo iz vira, kot je prikazano, vendar je besedilo okoli njih morda napisano za drugo število — te stavke preberite previdno.",
+        "sq": "- {n} shifër(a) erdhën nga burimi siç tregohet, por formulimi rreth tyre mund të jetë shkruar për një numër tjetër — lexoni ato fjali me kujdes.",
+        "sr": "- {n} вредност(и) потичу из извора како је приказано, али формулације око њих могу бити написане за другачији број — пажљиво прочитајте те реченице.",
+        "sv": "- {n} siffra(n) kom från källan som visas, men formuleringarna kring dem kan ha skrivits för ett annat antal — läs dessa meningar noggrant.",
+        "sw": "- {n} takwimu zilitoka chanzo kama ilivyoonyeshwa, lakini maneno yanayozizunguka huenda yaliandikwa kwa idadi tofauti — soma sentensi hizo kwa umakini.",
+        "ta": "- {n} எண்(கள்) மூலத்திலிருந்து காட்டப்பட்டபடி வந்துள்ளன, ஆனால் அவற்றைச் சுற்றியுள்ள வார்த்தைகள் வேறு எண்ணிற்காக எழுதப்பட்டிருக்கலாம் — அந்த வாக்கியங்களை கவனமாகப் படிக்கவும்.",
+        "te": "- {n} సంఖ్య(లు) మూలంలో చూపినట్లుగా వచ్చాయి, కానీ వాటి చుట్టూ ఉన్న వాక్య నిర్మాణం వేరే సంఖ్య కోసం రాయబడినదిగాను ఉండవచ్చు — ఆ వాక్యాలను జాగ్రత్తగా చదవండి.",
+        "tr": "- {n} sayı(lar) kaynakta gösterildiği gibi alındı, ancak etraflarındaki ifadeler farklı bir sayı için yazılmış olabilir — bu cümleleri dikkatle okuyun.",
+        "uk": "- {n} показник(и) надійшли від джерела як показано, але формулювання навколо них могло бути написане для іншої кількості — прочитайте ці речення уважно.",
+        "ur": "- {n} عدد(ات) ماخذ کے مطابق دکھائے گئے ہیں، لیکن ان کے گرد لکھا متن ممکن ہے کسی مختلف تعداد کے لیے ہو — ان جملوں کو احتیاط سے پڑھیں۔",
+        "vi": "- {n} số liệu từ nguồn như hiển thị, nhưng phần văn bản xung quanh có thể đã được viết cho một số khác — đọc những câu đó cẩn thận.",
+        "zh": "- {n} 个数值来自来源所示，但围绕它们的措辞可能是为不同数量写的 — 请仔细阅读这些句子。",
+    },
     "caveat_low_grounding": {
         "en": "- {n} statement(s) in the answer are not supported by the documents retrieved.",
         "pt": "- {n} afirma\u00e7\u00f5es na resposta n\u00e3o t\u00eam suporte nos documentos "

@@ -818,19 +818,27 @@ def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
     outra natureza: contínuo, sobre texto, e por isso um aviso e não uma
     correção (ADR 156)."""
     fundamentacao = _low_grounding(state)
-    if not unresolved and fundamentacao is None:
+    desvios = _material_mismatches(state)
+    if not unresolved and fundamentacao is None and not desvios:
         return None
     locale = _locale(state)
     linhas = catalog.get("caveat_header", locale)
+    primeira = True
     if unresolved:
         linhas += catalog.get("caveat_unresolved", locale, n=str(len(unresolved)))
+        primeira = False
     if fundamentacao is not None:
         # Entrega COM aviso, nunca bloqueio (§6.8): a resposta já está
         # escrita e o utilizador é quem decide o que fazer com ela. O número
         # de frases, não as frases: repeti-las aqui duplicaria metade da
         # resposta, e elas estão no relatório, que vai para a fila.
-        linhas += ("\n" if unresolved else "") + catalog.get(
+        linhas += ("" if primeira else "\n") + catalog.get(
             "caveat_low_grounding", locale, n=str(len(fundamentacao.unsupported))
+        )
+        primeira = False
+    if desvios:
+        linhas += ("" if primeira else "\n") + catalog.get(
+            "caveat_reference_mismatch", locale, n=str(desvios)
         )
     return linhas
 
@@ -895,6 +903,20 @@ def _answer_regime(state: ESGQueryState, *, knowledge_mode: bool) -> str:
 # --------------------------------------------------------------------------
 # Fundamentação (§5.2, §6.6, Fase 4.5)
 # --------------------------------------------------------------------------
+
+
+def _material_mismatches(state: ESGQueryState) -> int:
+    """Desvios em que a frase à volta do número foi escrita para OUTRA
+    quantidade (ADR 169).
+
+    O número na resposta está sempre certo — é o servidor que o insere da
+    morada. O que isto apanha é a frase: "o ano mais recente sendo 57136",
+    observado ao vivo, com a morada a apontar corretamente para um valor em
+    hectares. Um arredondamento não conta, porque aí a frase aguenta."""
+    verification = state.get("verification")
+    if verification is None or not verification.enabled:
+        return 0
+    return verification.material_mismatch_count
 
 
 def _low_grounding(state: ESGQueryState) -> GroundingReport | None:
@@ -992,7 +1014,7 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         # Um cálculo que nunca produziu valor é um pedido por servir, ainda
         # que os seus inputs tenham chegado e confiram (ADR 112).
         return "delivered_incomplete"
-    if unresolved or _low_grounding(state) is not None:
+    if unresolved or _low_grounding(state) is not None or _material_mismatches(state):
         # A placeholder the model never cited leaves a visible gap in the
         # answer — never "verified", whatever the verifier says about the
         # values that DID get filled.
@@ -1002,6 +1024,11 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         # menos confiança do que o habitual. Quem precisa de as separar é a
         # §7.2, e essa lê o `grounding` da auditoria, onde está a pontuação, a
         # razão e as frases (ADR 156).
+        #
+        # Um desvio MATERIAL entra aqui pelo mesmo argumento: o número está
+        # certo e a frase à volta dele pode não estar. Era o único dos três
+        # sinais que não tinha consequência nenhuma — contava-se e seguia
+        # `verified` (ADR 169).
         return "delivered_low_confidence"
     if verification is None or not verification.enabled:
         return "completed"
@@ -1231,6 +1258,11 @@ async def run(state: ESGQueryState) -> ESGQueryState:
                     "verification_enabled": verification.enabled,
                     "reference_resolved_count": verification.reference_resolved_count,
                     "reference_mismatch_count": verification.reference_mismatch_count,
+                    # A magnitude e não só a contagem: 820 turnos deram sete
+                    # desvios e nenhuma quantidade registada, o que impediu
+                    # escolher qualquer limiar a partir de dados reais (ADR 169).
+                    "reference_mismatches": verification.reference_mismatches,
+                    "material_mismatch_count": verification.material_mismatch_count,
                     "reference_unresolved_count": verification.reference_unresolved_count,
                 }
                 if (verification := state.get("verification")) is not None
@@ -1256,6 +1288,11 @@ async def run(state: ESGQueryState) -> ESGQueryState:
 
     if knowledge_mode:
         await _queue_for_analysis(state, reason="knowledge_mode")
+    elif _material_mismatches(state):
+        # O terceiro motivo da fila. Um desvio material é raro — sete em 820
+        # turnos (ADR 169) — e é por isso que precisa de ser guardado: a
+        # magnitude e a frase só se estudam se sobreviverem ao turno.
+        await _queue_for_analysis(state, reason="reference_mismatch")
     elif _low_grounding(state) is not None:
         # A fila de análise posterior da §6.8. "Escalar para um humano" é
         # isto e só isto: uma amostra para revisão offline, nunca um bloqueio

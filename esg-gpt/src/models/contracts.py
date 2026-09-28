@@ -384,6 +384,19 @@ class VerificationReport(BaseModel):
     # A reference that pointed at nothing: the placeholder is left unfilled
     # and the gap stays visible, never filled from the declared value.
     reference_unresolved_count: int = 0
+    # One entry per mismatch, with the MAGNITUDE and whether the declared value
+    # is merely a rounding of the addressed one. The count alone was not
+    # actionable: 820 answered turns produced seven mismatches and not one
+    # recorded quantity, so no threshold could be chosen from real data
+    # (ADR 169). `rounding=False` is what makes a mismatch material — the prose
+    # around the number was written for a different quantity.
+    reference_mismatches: list[dict] = Field(default_factory=list)
+
+    @property
+    def material_mismatch_count(self) -> int:
+        """Desvios que NÃO são arredondamento. É este o número que muda o
+        estado — o outro conta também os casos em que a frase aguenta."""
+        return sum(1 for entry in self.reference_mismatches if not entry.get("rounding"))
 
 
 class GuardrailsReport(BaseModel):

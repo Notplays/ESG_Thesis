@@ -11421,3 +11421,69 @@ dele (trocar o reranker) e a segunda refutou a minha (retirar o portão).
 **Secções da proposta afetadas:** §6.8 (o ramo `low_context` deixa de ser
 abandonado e passa a ter um limiar medido), §7.1 (uma variável nova na condição
 reportada), §5.2.
+
+---
+
+## ADR 169 — Um desvio material passa a ter consequência (implementado)
+
+**Contexto.** `reference_mismatch` conta as vezes em que o modelo aponta para
+uma morada e escreve outro número. O número que o leitor vê está SEMPRE certo —
+é o servidor que o insere da sua cópia (ADR 66/103) — e por isso o sinal nunca
+teve consequência: contava-se, e o turno saía `verified`.
+
+O que ele revela, porém, não é um número errado: é que **a frase à volta do
+marcador foi redigida para outra quantidade**. Observado ao vivo: *"…o ano mais
+recente sendo 57136"*, com a morada a apontar corretamente para um valor em
+hectares. Número genuíno, frase absurda, estado `verified`.
+
+**Dois defeitos, e o segundo é mais grave.** Além de não ter consequência, o
+instrumento media a coisa errada: guardava a CONTAGEM e não a QUANTIDADE.
+Medido na base de dados: **820 turnos respondidos, 5 com desvio, 7 desvios, três
+etiquetados `verified` — e zero magnitudes registadas.** Os logs com os valores
+já não existem. Uma métrica desenhada sem os dados necessários para agir sobre
+ela.
+
+**Decisão: classificar sem limiar calibrado.** Em vez de "a diferença é grande?",
+que exige um número escolhido a olho, pergunta-se **"o valor declarado é um
+arredondamento do endereçado?"** — isto é, a frase que o modelo escreveu
+sobrevive ao número que o servidor inseriu?
+
+| declarado | na morada | veredicto |
+|---|---|---|
+| 36.2 | 36.155 | arredondamento — *"foi 36.155"* aguenta |
+| 59.0 | 58.9818 | arredondamento |
+| 57136 | 2023 | **material** — quantidades diferentes |
+| 384.9 | 384935.7 | **material** — erro de ESCALA, e a unidade na prosa era a do modelo |
+
+Um erro de escala conta como material de propósito: "Mt" foi escrito para 384.9.
+
+**Consequências do material**, todas já construídas para outros sinais:
+`delivered_low_confidence` (o mesmo estado da lacuna e da fundamentação baixa —
+para quem lê, dizem o mesmo), uma linha de aviso nas 47 línguas, e a fila de
+análise com o motivo `reference_mismatch` — o terceiro e último dos previstos na
+Fase 0. O arredondamento continua silencioso: avisar no caso benigno gasta a
+atenção do leitor.
+
+**A magnitude é guardada em TODOS os casos** (`reference_mismatches`, com
+`claimed`, `addressed`, `relative_difference` e `rounding`), em
+`question_trace.verification` e no `audit_log`. É a correção do segundo defeito:
+a próxima decisão sobre isto terá dados.
+
+**Limite declarado.** O valor chega como float, onde `12` e `12.0` são
+indistinguíveis, pelo que 11.6 conta como arredondamento de 12 — 3.4% de
+diferença. Aceitável porque o critério é "a frase aguenta", e *"foi 11.6"*
+continua verdadeiro. Com a diferença relativa agora guardada, o limite é
+revisível com dados em vez de com um palpite.
+
+**Por que não uma lacuna.** A alternativa era substituir o valor por um espaço
+em branco, como se faz com uma morada que não resolve. Errado aqui: a morada
+resolveu e o número é dado real da fonte. O problema é a redação à volta dele, e
+apagar o número não a corrige — só esconde a única parte que está certa.
+
+**Ficheiros:** `src/agents/verifier.py`, `src/agents/report.py`,
+`src/models/contracts.py`, `src/i18n/catalog.py`,
+`tests/unit/test_verifier.py`, `tests/unit/test_report.py`.
+
+**Secções da proposta afetadas:** §6.6, §7.2 (a distribuição de magnitudes passa
+a existir; H1b ganha o par que faltava — "número certo, frase errada" era
+invisível).

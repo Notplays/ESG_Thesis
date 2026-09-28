@@ -51,6 +51,48 @@ def _matches(claimed: float, addressed: float) -> bool:
     return abs(claimed - addressed) <= _FLOAT_TOLERANCE
 
 
+def _is_rounding(claimed: float, addressed: float) -> bool:
+    """O valor declarado é um ARREDONDAMENTO do endereçado?
+
+    É a distinção que separa um desvio benigno de um material, e não precisa de
+    limiar nenhum calibrado. O modelo escreve `{vN}` e o servidor insere o valor
+    endereçado, por isso o número na resposta está sempre certo — o que o desvio
+    diz é que o modelo *queria* outro número, e a pergunta é se a frase que ele
+    escreveu continua verdadeira com o número que o servidor inseriu.
+
+    Se escreveu 36.2 e a morada dá 36.155, a frase aguenta: o que ele quis dizer
+    e o que lá está são a mesma quantidade com precisão diferente. Se escreveu
+    57136 e a morada dá 2023, não são a mesma quantidade — e a frase à volta foi
+    redigida para a outra (foi este o caso observado ao vivo, ADR 169).
+
+    Um erro de ESCALA (384.9 contra 384935.7, Mt contra kt) não é
+    arredondamento, e deliberadamente: a unidade que o modelo escreveu na prosa
+    foi escolhida para o número dele.
+
+    LIMITE conhecido: em precisão inteira a regra é permissiva. O valor chega
+    como float, onde `12` e `12.0` são indistinguíveis, pelo que 11.6 conta como
+    arredondamento de 12 — 3.4% de diferença. Aceitável porque o critério é "a
+    frase aguenta?", e "foi 11.6" continua verdadeiro; e a diferença relativa
+    fica registada em todos os casos, para o limite poder ser revisto com dados
+    em vez de com um limiar escolhido agora.
+    """
+    if addressed == 0:
+        return abs(claimed) <= _FLOAT_TOLERANCE
+    # A precisão do próprio valor declarado: quantas casas decimais tem.
+    texto = f"{claimed:.10f}".rstrip("0")
+    casas = len(texto.split(".")[1]) if "." in texto else 0
+    return round(addressed, casas) == round(claimed, casas)
+
+
+def _relative_difference(claimed: float, addressed: float) -> float:
+    """Guardada mesmo quando o desvio é benigno: a contagem sem a magnitude foi
+    o que impediu, uma vez, escolher um limiar a partir de dados reais — 820
+    turnos, sete desvios, e nenhuma quantidade registada (ADR 169)."""
+    if addressed == 0:
+        return abs(claimed)
+    return abs(claimed - addressed) / abs(addressed)
+
+
 def _empty_report(*, enabled: bool, checked_count: int = 0) -> VerificationReport:
     return VerificationReport(
         enabled=enabled,
@@ -161,6 +203,7 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
     repaired_source_count = 0
     reference_resolved_count = 0
     reference_mismatch_count = 0
+    desvios: list[dict] = []
     reference_unresolved_count = 0
     cited_year_count = 0
     corrected_cited_values: list[dict] = []
@@ -241,14 +284,27 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
         verified_count += 1
         if not _matches(cited["value"], addressed):
             # Apontou para um sítio e escreveu outro número. O leitor nunca
-            # vê o que ele escreveu; isto conta-o.
+            # vê o que ele escreveu; isto conta-o — e agora também mede quanto.
             reference_mismatch_count += 1
+            arredondamento = _is_rounding(cited["value"], addressed)
+            desvios.append(
+                {
+                    "placeholder": cited.get("placeholder"),
+                    "claimed": cited["value"],
+                    "addressed": addressed,
+                    "relative_difference": round(
+                        _relative_difference(cited["value"], addressed), 6
+                    ),
+                    "rounding": arredondamento,
+                }
+            )
             logger.warning(
                 "verifier_reference_mismatch",
                 extra={
                     "trace_id": state["trace_id"],
                     "claimed": cited["value"],
                     "addressed": addressed,
+                    "rounding": arredondamento,
                 },
             )
         repaired = dict(cited)
@@ -271,5 +327,6 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
         reference_resolved_count=reference_resolved_count,
         reference_mismatch_count=reference_mismatch_count,
         reference_unresolved_count=reference_unresolved_count,
+        reference_mismatches=desvios,
     )
     return {**state, "verification": report, "cited_values": corrected_cited_values}
