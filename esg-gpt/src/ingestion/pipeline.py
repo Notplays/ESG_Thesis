@@ -610,6 +610,24 @@ async def index_chunks(chunks: list[Chunk], version: int, *, collection: str | N
     return colecao
 
 
+def _embedded_instructions(chunks: list[Chunk]) -> list[dict]:
+    """Excertos que contêm texto parecido com uma instrução, por documento."""
+    from src.tools import injection
+
+    achados: list[dict] = []
+    for chunk in chunks:
+        _, frases = injection.redact(chunk.text)
+        if frases:
+            achados.append(
+                {
+                    "source_file": chunk.metadata.get("source_file"),
+                    "chunk_id": chunk.chunk_id,
+                    "spans": frases,
+                }
+            )
+    return achados
+
+
 def build_report(
     *,
     documentos: int,
@@ -633,6 +651,12 @@ def build_report(
         # índice, um rejeitado não. Somá-los faria a contagem de perdas
         # mentir para cima.
         "merged_count": len(fundidos or []),
+        # Camada 1 do reporte de injeção (§5.15): curadoria. Um documento do
+        # corpus com uma instrução embutida merece ser olhado por uma pessoa —
+        # pode ser um ataque, ou pode ser um relatório que cita um prompt. Não
+        # é rejeitado aqui: a decisão é humana, e a recuperação redige de
+        # qualquer maneira (ADR 162).
+        "embedded_instructions": _embedded_instructions(chunks),
         "dense_model": modelo_denso,
         "sparse_model": modelo_esparso,
         "collection": colecao,
