@@ -390,17 +390,16 @@ class VerificationReport(BaseModel):
     # recorded quantity, so no threshold could be chosen from real data
     # (ADR 169). `rounding=False` is what makes a mismatch material — the prose
     # around the number was written for a different quantity.
+    #
+    # Guarda o DESVIO e nada mais: julgar a prosa (direção, rácio, troca de
+    # emparelhamento) foi construído e retirado (ADR 174). O que vive neste
+    # sistema é "números verificados, justificações fundamentadas".
     reference_mismatches: list[dict] = Field(default_factory=list)
 
     # Citações cujo país veio da FRASE e não da morada: o modelo escreveu o
     # nome de um país e endereçou o valor de outro, e o servidor completou a
     # morada a partir do texto (ADR 170). Reparação, não aviso.
     country_repaired_count: int = 0
-
-    # Verificações de direção saltadas: língua sem vocabulário revisto, ponto de
-    # comparação ambíguo ou série sem ano anterior (ADR 172). Contado porque uma
-    # verificação que não corre não é uma verificação que passou.
-    direction_checks_skipped: int = 0
 
     @property
     def material_mismatch_count(self) -> int:

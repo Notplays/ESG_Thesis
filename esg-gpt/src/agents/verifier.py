@@ -23,7 +23,6 @@ Grounding (RAG citation matching) is out of scope — not implemented yet.
 
 import logging
 import os
-import re
 
 from src.agents import grounding, value_refs
 from src.models.contracts import GroundingReport, RankedChunk, VerificationReport
@@ -229,6 +228,73 @@ def _country_named_in_sentence(
     return next(iter(nomeados)) if len(nomeados) == 1 else None
 
 
+# --------------------------------------------------------------------------
+# O país que a FRASE nomeia (ADR 170)
+# --------------------------------------------------------------------------
+
+
+def _countries_in_turn(tool_call_results: dict) -> set[str]:
+    """Os países que aparecem nos resultados deste turno.
+
+    Poucos, sempre: é o conjunto que se procura na frase, e procurar só estes
+    evita ter de extrair entidades de texto livre. O que não está nos
+    resultados não pode ser endereçado, logo não interessa aqui."""
+    codigos: set[str] = set()
+    for resultado in tool_call_results.values():
+        if not isinstance(resultado, dict):
+            continue
+        for bundle in resultado.get("bundles") or []:
+            if codigo := bundle.get("country_code"):
+                codigos.add(codigo)
+        valores = resultado.get("values")
+        if isinstance(valores, dict):
+            codigos.update(k for k, v in valores.items() if not isinstance(v, dict) and len(k) == 3)
+    return codigos
+
+
+def _sentence_with(answer: str, placeholder: str) -> str:
+    """A frase que contém o marcador, ou o texto todo se não houver pontuação.
+
+    A frase e não o parágrafo: num parágrafo com dois países, ambos apareceriam
+    e a verificação não decidiria nada."""
+    marcador = f"{{{placeholder}}}"
+    posicao = (answer or "").find(marcador)
+    if posicao < 0:
+        return ""
+    inicio = max(answer.rfind(fim, 0, posicao) for fim in (".", "!", "?", "\n", ";"))
+    fim_frase = min(
+        (p for p in (answer.find(c, posicao) for c in (".", "!", "?", "\n", ";")) if p >= 0),
+        default=len(answer),
+    )
+    return answer[inicio + 1 : fim_frase]
+
+
+def _country_named_in_sentence(
+    answer: str, placeholder: str, candidatos: set[str], locale: str | None
+) -> str | None:
+    """O país que a frase do marcador nomeia, se nomear exactamente um.
+
+    Comparado contra os nomes localizados dos países PRESENTES no turno, o que
+    torna a verificação exacta em vez de heurística. Exactamente um: uma frase
+    que compare dois países não diz qual pertence a este marcador, e adivinhar
+    seria pior do que não verificar."""
+    if not placeholder or not candidatos:
+        return None
+    frase = _sentence_with(answer, placeholder).lower()
+    if not frase:
+        return None
+    from src.tools import resolution
+
+    nomeados = set()
+    for codigo in candidatos:
+        nomes = {resolution.localized_country_name(codigo, locale).lower()}
+        if locale != "en":
+            nomes.add(resolution.localized_country_name(codigo, "en").lower())
+        if any(nome and nome in frase for nome in nomes):
+            nomeados.add(codigo)
+    return next(iter(nomeados)) if len(nomeados) == 1 else None
+
+
 def _suspected_swaps(
     answer: str, cited_values: list[dict], candidatos: set[str], locale: str | None
 ) -> list[dict]:
@@ -287,208 +353,6 @@ def _suspected_swaps(
                 }
             )
     return suspeitas
-
-
-# --------------------------------------------------------------------------
-# Afirmações que os NÚMEROS decidem (ADR 172)
-# --------------------------------------------------------------------------
-
-# Uma afirmação de direção — "subiu", "caiu" — não é prosa que se avalia: é o
-# SINAL de uma diferença entre dois pontos de dados que o servidor tem. Se é
-# conclusível a partir dos números, é verificável a partir dos números.
-#
-# Vocabulário só para as línguas escritas à mão do catálogo. Para as outras a
-# verificação é SALTADA e contada — uma lista de verbos gerada por tradução
-# automática decidiria estados a partir de vocabulário que ninguém reviu.
-_SUBIU = {
-    "pt": ("subiu", "subiram", "aumentou", "aumentaram", "cresceu", "cresceram", "agravou"),
-    "en": ("rose", "increased", "grew", "climbed", "went up", "risen", "higher than in"),
-    "es": ("subió", "subieron", "aumentó", "aumentaron", "creció", "crecieron"),
-    "fr": ("augmenté", "augmentation", "progressé", "monté"),
-    "it": ("aumentato", "aumentata", "cresciuto", "salito"),
-    "de": ("gestiegen", "zugenommen", "erhöht", "gewachsen"),
-}
-_DESCEU = {
-    "pt": ("desceu", "desceram", "caiu", "caíram", "diminuiu", "diminuíram", "reduziu", "recuou"),
-    "en": ("fell", "dropped", "declined", "decreased", "fallen", "went down", "lower than in"),
-    "es": ("bajó", "bajaron", "cayó", "cayeron", "disminuyó", "disminuyeron", "descendió"),
-    "fr": ("baissé", "diminué", "reculé", "chuté"),
-    "it": ("diminuito", "calato", "scesa", "sceso", "ridotto"),
-    "de": ("gefallen", "gesunken", "abgenommen", "verringert", "zurückgegangen"),
-}
-_ANO_NA_FRASE = re.compile(r"\b(?:19|20)\d{2}\b")
-
-
-def _previous_value(tool_call_results: dict, cited: dict) -> tuple[int, float] | None:
-    """O valor do ano anterior DISPONÍVEL na mesma série, se existir.
-
-    Da mesma série e não de outra qualquer: o ponto de comparação de "subiu" é o
-    ponto anterior do mesmo indicador e do mesmo país."""
-    ano = _year_as_number(cited.get("year"))
-    if ano is None:
-        return None
-    for resultado in tool_call_results.values():
-        if not isinstance(resultado, dict):
-            continue
-        for bundle in resultado.get("bundles") or []:
-            if cited.get("country_code") and bundle.get("country_code") != cited["country_code"]:
-                continue
-            indicador = cited.get("indicator_code")
-            if indicador and bundle.get("indicator_code") != indicador:
-                continue
-            anteriores = [
-                (int(a), float(v))
-                for a, v in (bundle.get("values") or {}).items()
-                if str(a).isdigit() and int(a) < ano and isinstance(v, (int, float))
-            ]
-            if anteriores:
-                return max(anteriores)
-    return None
-
-
-def _false_direction_claims(
-    answer: str, cited_values: list[dict], tool_call_results: dict, locale: str | None
-) -> tuple[list[dict], int]:
-    """(afirmações de direção contrariadas pelos dados, verificações saltadas).
-
-    Saltadas quando: a língua não tem vocabulário revisto, a frase nomeia OUTRO
-    ano (o ponto de comparação passa a ser ambíguo — "subiu desde 1990" não é
-    uma afirmação sobre o ano anterior), ou a série não tem ponto anterior."""
-    idioma = (locale or "en").split("-")[0]
-    if idioma not in _SUBIU:
-        return [], len([c for c in cited_values if c.get("placeholder")])
-
-    falsas: list[dict] = []
-    saltadas = 0
-    for cited in cited_values:
-        placeholder = cited.get("placeholder")
-        if not placeholder or cited.get("unresolved"):
-            continue
-        frase = _sentence_with(answer, placeholder)
-        if not frase:
-            continue
-        baixo = frase.lower()
-        diz_subiu = any(p in baixo for p in _SUBIU[idioma])
-        diz_desceu = any(p in baixo for p in _DESCEU[idioma])
-        if diz_subiu == diz_desceu:  # nenhuma das duas, ou ambas
-            continue
-        # Um ano na frase que não seja o da citação torna o ponto de comparação
-        # ambíguo: "subiu desde 1990" não é uma afirmação sobre o ano anterior.
-        anos = set(_ANO_NA_FRASE.findall(frase)) - {str(cited.get("year"))}
-        if anos:
-            saltadas += 1
-            continue
-        anterior = _previous_value(tool_call_results, cited)
-        atual = _as_float(cited.get("value"))
-        if anterior is None or atual is None:
-            saltadas += 1
-            continue
-        ano_anterior, valor_anterior = anterior
-        subiu_de_facto = atual > valor_anterior
-        if subiu_de_facto != diz_subiu:
-            falsas.append(
-                {
-                    "placeholder": placeholder,
-                    "claim": "increase" if diz_subiu else "decrease",
-                    "value": atual,
-                    "previous_year": ano_anterior,
-                    "previous_value": valor_anterior,
-                }
-            )
-    return falsas, saltadas
-
-
-# Afirmações de RÁCIO. Também decididas pelos números, e com a mesma
-# disciplina: só as relações cujo vocabulário é inequívoco, e uma tolerância
-# larga — "quase o dobro" não é "exactamente 2.0", e o que se apanha é a
-# afirmação que os dados contrariam, não a imprecisão retórica.
-_RACIOS = {
-    "pt": (
-        (("o dobro", "duas vezes", "duplicou"), 2.0),
-        (("metade", "metade do"), 0.5),
-        (("o triplo", "três vezes", "triplicou"), 3.0),
-    ),
-    "en": (
-        (("double", "twice", "doubled"), 2.0),
-        (("half", "halved"), 0.5),
-        (("triple", "three times", "tripled"), 3.0),
-    ),
-    "es": (
-        (("el doble", "dos veces", "duplicó"), 2.0),
-        (("la mitad",), 0.5),
-        (("el triple", "tres veces"), 3.0),
-    ),
-    "fr": (
-        (("le double", "deux fois", "doublé"), 2.0),
-        (("la moitié",), 0.5),
-        (("le triple", "trois fois"), 3.0),
-    ),
-    "it": (
-        (("il doppio", "due volte", "raddoppiato"), 2.0),
-        (("la metà",), 0.5),
-        (("il triplo", "tre volte"), 3.0),
-    ),
-    "de": (
-        (("doppelt", "zweimal", "verdoppelt"), 2.0),
-        (("hälfte", "halbiert"), 0.5),
-        (("dreifach", "dreimal"), 3.0),
-    ),
-}
-# Uma afirmação de rácio é retórica: "quase o dobro" com 1.8 é honesto e com
-# 1.02 não é. A banda é deliberadamente larga — apanhar a imprecisão de um
-# escritor gastaria a atenção do leitor no caso em que ele tem razão.
-_RACIO_BANDA = (0.6, 1.6)
-
-
-def _false_ratio_claims(
-    answer: str, cited_values: list[dict], tool_call_results: dict, locale: str | None
-) -> list[dict]:
-    """Afirmações de rácio que os dados contrariam.
-
-    "quase o dobro do ano anterior" é aritmética sobre dois pontos que o
-    servidor tem: o valor citado e o ponto anterior da mesma série. Verificável
-    porque é conclusível — foi o argumento do utilizador, e está certo."""
-    idioma = (locale or "en").split("-")[0]
-    if idioma not in _RACIOS:
-        return []
-    falsas = []
-    for cited in cited_values:
-        placeholder = cited.get("placeholder")
-        if not placeholder or cited.get("unresolved"):
-            continue
-        frase = _sentence_with(answer, placeholder).lower()
-        if not frase:
-            continue
-        if set(_ANO_NA_FRASE.findall(frase)) - {str(cited.get("year"))}:
-            continue
-        for termos, esperado in _RACIOS[idioma]:
-            if not any(t in frase for t in termos):
-                continue
-            anterior = _previous_value(tool_call_results, cited)
-            atual = _as_float(cited.get("value"))
-            if anterior is None or atual is None or not anterior[1]:
-                continue
-            racio = atual / anterior[1]
-            fator = racio / esperado
-            if not _RACIO_BANDA[0] <= fator <= _RACIO_BANDA[1]:
-                falsas.append(
-                    {
-                        "placeholder": placeholder,
-                        "claimed_ratio": esperado,
-                        "actual_ratio": round(racio, 3),
-                        "previous_year": anterior[0],
-                        "previous_value": anterior[1],
-                    }
-                )
-            break
-    return falsas
-
-
-def _as_float(valor) -> float | None:
-    try:
-        return float(valor)
-    except (TypeError, ValueError):
-        return None
 
 
 async def run(state: ESGQueryState) -> ESGQueryState:
@@ -696,48 +560,6 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
             )
         corrected_cited_values.append({**repaired, "value": addressed, "verified": True})
 
-    # Só as frases com VÁRIOS marcadores e vários países: com um marcador só, a
-    # verificação de país já decidiu, e aplicar a ordem ali só acrescentaria
-    # falsos positivos.
-    multiplos = len([c for c in corrected_cited_values if c.get("placeholder")]) > 1
-    trocas = (
-        _suspected_swaps(
-            state["final_answer"] or "",
-            corrected_cited_values,
-            _countries_in_turn(state["tool_call_results"]),
-            state.get("locale"),
-        )
-        if multiplos
-        else []
-    )
-    for troca in trocas:
-        desvios.append({**troca, "rounding": False, "reason": "suspected_swap"})
-        logger.warning("verifier_suspected_swap", extra={"trace_id": state["trace_id"], **troca})
-
-    # Afirmações de direção que os dados contrariam (ADR 172). Ao contrário da
-    # suspeita de troca, isto não é uma adivinha: é o sinal de uma diferença
-    # entre dois pontos de dados que o servidor tem.
-    falsas, direcao_saltadas = _false_direction_claims(
-        state["final_answer"] or "",
-        corrected_cited_values,
-        state["tool_call_results"],
-        state.get("locale"),
-    )
-    for falsa in falsas:
-        desvios.append({**falsa, "rounding": False, "reason": "false_direction_claim"})
-        logger.warning(
-            "verifier_false_direction_claim", extra={"trace_id": state["trace_id"], **falsa}
-        )
-
-    for falsa in _false_ratio_claims(
-        state["final_answer"] or "",
-        corrected_cited_values,
-        state["tool_call_results"],
-        state.get("locale"),
-    ):
-        desvios.append({**falsa, "rounding": False, "reason": "false_ratio_claim"})
-        logger.warning("verifier_false_ratio_claim", extra={"trace_id": state["trace_id"], **falsa})
-
     report = VerificationReport(
         enabled=True,
         checked_count=len(cited_values),
@@ -748,6 +570,5 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
         reference_unresolved_count=reference_unresolved_count,
         reference_mismatches=desvios,
         country_repaired_count=country_repaired_count,
-        direction_checks_skipped=direcao_saltadas,
     )
     return {**state, "verification": report, "cited_values": corrected_cited_values}
