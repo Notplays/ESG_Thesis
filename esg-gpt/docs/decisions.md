@@ -10805,6 +10805,30 @@ nova, com risco real de piorar o índice antes de o melhorar, e da qual nenhuma
 hipótese depende. Todos os números do dataset vêm da API, que é a fonte
 verificável; o corpus serve a prosa.
 
+**Medido, depois de declarada a limitação** (`scripts/measure_table_noise.py`):
+**80 dos 1795 excertos (4.5%)** são detritos de tabela ou de eixo de gráfico —
+menos de 35% de palavras ou mais de 25% de dígitos — e 35 começam por um rótulo
+"Figure N"/"Table N". Muito concentrados: Vietname 10.4% e Polónia 8.9% contra
+**0.0% em Cabo Verde**, o que diz que o problema é da maqueta de cada PDF e não
+do nosso divisor.
+
+E a pergunta que decide se isso importa: **esse lixo chega a ser recuperado?**
+Nas 100 recuperações da folha de anotação, **4 candidatos eram detritos** — nas
+posições 7, 7, 9 e 10 — e o cross-encoder pontuou-os entre **0.0001 e 0.03**.
+**Nenhum passou o limiar de 0.4.** O reranker está a filtrar o ruído antes de
+ele chegar ao modelo, o que é uma segunda justificação para a condição C1, para
+além da qualidade da ordenação.
+
+Consequência para a ablação, e é uma predição testável: no **C0** (sem
+reranker, top-5 direto do índice) estes excertos chegariam ao contexto do
+modelo. A diferença entre C0 e C1 deve por isso aparecer também na
+groundedness, e não só no Recall@3.
+
+Nada foi corrigido no pipeline de ingestão: uma regra de rejeição por fração de
+palavras exigiria re-ingerir — o que se paga outra vez em contextualização — e
+o reranker já resolve o efeito. Fica registado o número exacto, que é o que a
+tese precisa de afirmar.
+
 **Invariantes em testes, não em confiança.** Um dataset mal formado não falha
 ruidosamente: falha como um resultado. 12 testes, dos quais três valem por si:
 cada ferramenta despachável tem de ser exercitada por algum caso (foi o que
@@ -10822,7 +10846,7 @@ defensável. Medido: 12 460 ha em 2023 contra 7 631 em 2017, sem risco de empate
 **Ficheiros:** `evals/golden_dataset.yaml`, `evals/cases_behaviour.yaml`
 (novo), `evals/gold_chunks_candidates.md` (novo, para anotar),
 `scripts/build_golden_dataset.py` (novo), `scripts/propose_gold_chunks.py`
-(novo), `src/agents/context_rag.py`, `tests/unit/test_golden_dataset.py`
+(novo), `scripts/measure_table_noise.py` (novo), `src/agents/context_rag.py`, `tests/unit/test_golden_dataset.py`
 (novo), `docs/evals_golden_dataset_proposta.txt` (novo).
 
 **Secções da proposta afetadas:** §7.1 (o dataset passa a existir), §7.2 (as
