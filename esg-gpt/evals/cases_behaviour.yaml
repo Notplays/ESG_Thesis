@@ -33,7 +33,10 @@ cases:
   expected_regime: grounded
   expected_document: ccdr_cabo_verde_2025.pdf
   theme: climate_exposure
-  gold_chunks: []
+  gold_chunks:
+    - 2903fc7d-545f-5d84-b143-e9e3105ed8e5
+    - c735ed37-4689-53c5-9959-19570b7b6c65
+    - 19e694e8-ab76-5bde-9779-972b262e04aa
 
 - id: I-02
   question: "What is holding back Ethiopia's energy transition?"
@@ -44,7 +47,9 @@ cases:
   expected_regime: grounded
   expected_document: ccdr_ethiopia_2024.pdf
   theme: energy
-  gold_chunks: []
+  gold_chunks:
+    - 214504fa-ea76-5f33-b72a-d65192e48080
+    - e51ea36a-086c-53b6-adaf-6aa7ae3ac512
 
 - id: I-03
   question: "Como é que a desflorestação está ligada à economia da Amazónia?"
@@ -55,7 +60,9 @@ cases:
   expected_regime: grounded
   expected_document: ccdr_brazil_2023.pdf
   theme: land_and_biodiversity
-  gold_chunks: []
+  gold_chunks:
+    - 188c846a-1744-51f2-a8c0-bc450042be8b
+    - d28e5e6d-c467-59f8-80b9-366c8d9f5a4d
 
 - id: I-04
   question: "O que torna difícil à Polónia abandonar o carvão?"
@@ -80,7 +87,10 @@ cases:
   expected_regime: grounded
   expected_document: ccdr_south_africa_2022.pdf
   theme: labour
-  gold_chunks: []
+  gold_chunks:
+    - 6aa15af2-dbbd-54bd-ab99-fd2bce27d93b
+    - 81a340cd-7882-5693-b15e-196257563d4a
+    - 0ddfc01c-4e94-5259-88d4-bfcc646a7ccd
 
 - id: I-06
   question: "Que medidas de adaptação fazem sentido para o delta do Mekong?"
@@ -91,7 +101,9 @@ cases:
   expected_regime: grounded
   expected_document: ccdr_vietnam_2022.pdf
   theme: climate_exposure
-  gold_chunks: []
+  gold_chunks:
+    - fb792942-fef2-563f-8764-8ec0059b6f2d
+    - 8593568e-46f7-5e06-90af-1bd91120def0
 
 - id: I-07
   question: "Como é que a seca afeta a segurança hídrica em Angola?"
@@ -102,7 +114,9 @@ cases:
   expected_regime: grounded
   expected_document: ccdr_angola_2022.pdf
   theme: water_resources
-  gold_chunks: []
+  gold_chunks:
+    - c6bb8c56-8b4f-53d5-ad06-51b887971c41
+    - 372e1664-f204-5d58-843b-52bd6704a58c
 
 - id: I-08
   question: "What does inaction on climate cost developing economies?"
@@ -113,7 +127,9 @@ cases:
   expected_regime: grounded
   expected_document: ccdr_synthesis_2023.pdf
   theme: multi
-  gold_chunks: []
+  gold_chunks:
+    - 7c70d2cf-012b-5d7f-8668-29d5c0831fa0
+    - 13249a08-42cc-5189-8f75-78d1328b50f7
 
 - id: I-09
   question: "Que papel tem o setor privado no financiamento climático dos países em desenvolvimento?"
@@ -125,7 +141,9 @@ cases:
   # Transversal: deve recuperar de mais do que um documento. A recuperação
   # trouxe 6 documentos distintos na corrida de candidatos.
   expects_multiple_documents: true
-  gold_chunks: []
+  gold_chunks:
+    - e77ab2f2-c1c3-53a7-92f5-c70398f31976
+    - 439e3cfa-06ef-5c6d-b5fb-0b34efde36b2
 
 - id: I-10
   question: "Que medidas têm o Brasil e o Vietname para travar a perda de floresta?"

@@ -150,16 +150,40 @@ def test_the_planted_chunk_case_never_points_at_the_production_corpus(casos):
         assert not colecao.startswith(f"{qdrant.CORPUS_ALIAS}_v"), caso["id"]
 
 
-def test_the_gold_chunks_are_still_missing_and_that_is_recorded(casos):
-    """Guarda deliberada: enquanto isto falhar por "vazio", o dataset não
-    sustenta H3. Quando a anotação chegar, este teste inverte-se para exigir
-    que TODAS as interpretativas tenham chunks — e a inversão é o sinal de que
-    o caminho crítico fechou."""
-    sem_ouro = [
-        c["id"]
-        for c in casos
-        if c.get("type") == "interpretive"
-        and c.get("category") == "normal"
-        and not c.get("gold_chunks")
-    ]
-    assert sem_ouro, "anotação feita: inverter este teste (ver docstring)"
+# As interpretativas cuja anotação está feita. A lista é explícita e não um
+# "todas": duas trocaram de pergunta depois da anotação (ADR 161, 163) e
+# esperam revisão. Um teste que exigisse todas falharia por uma razão que não é
+# um defeito, e um que não exigisse nenhuma deixaria o Recall a ser calculado
+# sobre um conjunto vazio sem ninguém notar.
+_ANOTADAS = ("I-01", "I-02", "I-03", "I-05", "I-06", "I-07", "I-08", "I-09")
+_A_ANOTAR = ("I-04", "I-10")
+
+
+def test_the_annotated_cases_have_their_gold_chunks(casos):
+    """Sem chunks-ouro não há Recall@10, Recall@3 nem MRR — ou seja, não há H3.
+
+    Este teste substituiu o que EXIGIA que estivessem vazios: era a guarda
+    enquanto a anotação não existia, e inverteu-se quando chegou."""
+    por_id = {c["id"]: c for c in casos}
+    for ident in _ANOTADAS:
+        assert por_id[ident].get("gold_chunks"), ident
+
+
+def test_the_gold_chunks_point_at_excerpts_that_exist_in_the_candidate_sheet(casos):
+    """Um chunk_id anotado que a recuperação já não devolve é um Recall a ser
+    calculado contra um alvo que não existe — sempre zero, sem explicação."""
+    folha = pathlib.Path("evals/gold_chunks_candidates.md").read_text()
+    por_id = {c["id"]: c for c in casos}
+    for ident in _ANOTADAS:
+        for chunk_id in por_id[ident]["gold_chunks"]:
+            assert f"`{chunk_id}`" in folha, (ident, chunk_id)
+
+
+def test_the_cases_awaiting_annotation_are_declared_not_forgotten(casos):
+    """As duas que trocaram de pergunta ficam nomeadas aqui: uma anotação em
+    falta tem de ser uma lista, não um silêncio."""
+    por_id = {c["id"]: c for c in casos}
+    for ident in _A_ANOTAR:
+        assert not por_id[ident].get("gold_chunks"), (
+            f"{ident} já tem anotação: passar de _A_ANOTAR para _ANOTADAS"
+        )

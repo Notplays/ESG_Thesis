@@ -15,6 +15,7 @@ anotação volta para evals/golden_dataset.yaml à mão.
 
 import asyncio
 import pathlib
+import re
 import sys
 
 from src.agents import context_rag
@@ -57,8 +58,36 @@ PERGUNTAS: list[tuple[str, str, str, list[str] | None]] = [
 EXCERPT_CHARS = 700
 
 
+_MARCA = re.compile(r"^### \[([ xX])\] (I-\d+)\.\d+  `([0-9a-f-]+)`", re.M)
+
+
+def marcas_existentes(caminho: pathlib.Path) -> set[tuple[str, str]]:
+    """Os chunk_id já marcados na folha, se ela existir.
+
+    Escrito depois de esta ferramenta ter apagado 18 anotações à mão: gerava a
+    folha por cima, e uma corrida para trocar UMA pergunta levava com ela o
+    trabalho feito nas outras nove. Recuperadas do histórico local do editor;
+    a partir daqui, uma marca sobrevive a qualquer regeneração — o que se
+    regenera são os candidatos, não o juízo humano sobre eles."""
+    if not caminho.exists():
+        return set()
+    # A chave é (pergunta, excerto) e não só o excerto: o mesmo excerto pode ser
+    # candidato em duas perguntas, e responder a uma não é responder à outra.
+    # Medido ao regenerar: uma marca herdada assim inflacionou o conjunto-ouro
+    # de 18 para 19.
+    return {
+        (ident, chunk_id)
+        for estado, ident, chunk_id in _MARCA.findall(caminho.read_text())
+        if estado in ("x", "X")
+    }
+
+
 async def main() -> None:
     configure_logging()
+    saida = pathlib.Path("evals/gold_chunks_candidates.md")
+    marcados = marcas_existentes(saida)
+    if marcados:
+        print(f"preservando {len(marcados)} marcas existentes", flush=True)
     condicao = context_rag.condition()
     linhas = [
         "# Chunks-ouro — candidatos para anotação",
@@ -119,7 +148,8 @@ async def main() -> None:
             meta = excerto.metadata
             texto = " ".join(excerto.text.split())[:EXCERPT_CHARS]
             linhas += [
-                f"### [ ] {ident}.{posicao}  `{excerto.chunk_id}`",
+                f"### [{'X' if (ident, excerto.chunk_id) in marcados else ' '}] "
+                f"{ident}.{posicao}  `{excerto.chunk_id}`",
                 "",
                 f"- documento: **{meta.get('title')}** (`{meta.get('source_file')}`)",
                 f"- onde: {' '.join((meta.get('context') or '').split())[:200]}",
@@ -131,7 +161,6 @@ async def main() -> None:
             ]
         print(f"{ident}: {len(excertos)} candidatos, low_context={low_context}", flush=True)
 
-    saida = pathlib.Path("evals/gold_chunks_candidates.md")
     saida.write_text("\n".join(linhas))
     print(f"\nescrito em {saida}", file=sys.stderr)
 

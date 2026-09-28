@@ -18,7 +18,7 @@ cross-encoder, em [0,1]. Abaixo de 0.4 em todos = low_context.
 
 low_context: **False** | candidatos: 10
 
-### [ ] I-01.1  `2903fc7d-545f-5d84-b143-e9e3105ed8e5`
+### [X] I-01.1  `2903fc7d-545f-5d84-b143-e9e3105ed8e5`
 
 - documento: **Cabo Verde Country Climate and Development Report** (`ccdr_cabo_verde_2025.pdf`)
 - onde: From the Cabo Verde Country Climate and Development Report (2025-01-15), in the section discussing disaster risks, climate vulnerability, and impacts on development; it addresses Cabo Verde’s exposure
@@ -26,7 +26,7 @@ low_context: **False** | candidatos: 10
 
 > World Bank staff estimates. Disaster risks and extreme climate events are additional obstacles hindering Cabo Verde’s sustainable development. Because of its location and geography, Cabo Verde is exposed to a large range of natural hazards, including volcanic eruptions, droughts, landslides, coastal erosion, sea level rise, and floods. These risks are compounded by high rates of rural–urban migration, land degradation, poor inter-island connectivity, persistent poverty, and high indebtedness. Between 1980 and 2020, adverse natural events were associated with a decrease in GDP per capita of almost 1 percentage point, on average, during the year of impact.8 14 Cabo Verde’s disaster risk profil
 
-### [ ] I-01.2  `c735ed37-4689-53c5-9959-19570b7b6c65`
+### [X] I-01.2  `c735ed37-4689-53c5-9959-19570b7b6c65`
 
 - documento: **Cabo Verde Country Climate and Development Report** (`ccdr_cabo_verde_2025.pdf`)
 - onde: Cabo Verde Country Climate and Development Report (2025-01-15) — Executive Summary: climate exposure and economic vulnerabilities of Cabo Verde as a small island developing state.
@@ -34,7 +34,7 @@ low_context: **False** | candidatos: 10
 
 > Cabo Verde is highly vulnerable to extreme climate events. Some 500 km off the west coast of Africa, it is an archipelago of ten islands with a population of 556,000, half of them on Santiago Island. Because of its location, Cabo Verde is highly vulnerable to natural hazards, including extreme heat, floods, droughts, tropical storms, landslides, volcanic eruptions, coastal erosion and sea level rise. This vulnerability is compounded by its sparse population and archipelagic geography, which make inter-island connectivity and hence service provision challenging, yet increase the population’s dependence on maritime transport. Structural factors such as rapid rural–urban migration and land degr
 
-### [ ] I-01.3  `19e694e8-ab76-5bde-9779-972b262e04aa`
+### [X] I-01.3  `19e694e8-ab76-5bde-9779-972b262e04aa`
 
 - documento: **Cabo Verde Country Climate and Development Report** (`ccdr_cabo_verde_2025.pdf`)
 - onde: From the Cabo Verde Country Climate and Development Report (2025-01-15): in section 1.2 "Climate risks and socioeconomic impacts of inaction", discussing projected precipitation changes and eight mode
@@ -112,7 +112,7 @@ low_context: **False** | candidatos: 10
 
 > Climate change could lead to increased migration, potentially leading to social friction and increased inter-group competition for resources like water and pastureland, especially in the lowland areas. Addressing these macroeconomic, social, and climate-related challenges requires building resilience at all levels, and utilizing the potential for synergies. Building resilience to these multiple challenges requires restoring macro- and debt-sustainability and addressing policy distortions that have held back structural transformation, productivity, and private sector growth; restoring landscapes and improving access to water resources; closing the deficits with regards to infrastructure and b
 
-### [ ] I-02.2  `214504fa-ea76-5f33-b72a-d65192e48080`
+### [X] I-02.2  `214504fa-ea76-5f33-b72a-d65192e48080`
 
 - documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
 - onde: From the Ethiopia Country Climate and Development Report (2024-02-02), in the section on low‑carbon opportunities and sectoral mitigation: discusses mineral processing potential (tantalum and lithium)
@@ -160,7 +160,7 @@ low_context: **False** | candidatos: 10
 
 > Building on its vast natural resources and clean energy supply, Ethiopia can position itself as a resilient and green economy, which will help to bring in investments and strengthen international competitiveness. 43 There are evident discrepancies between the CAIT emissions data and the NDC data.
 
-### [ ] I-02.8  `e51ea36a-086c-53b6-adaf-6aa7ae3ac512`
+### [X] I-02.8  `e51ea36a-086c-53b6-adaf-6aa7ae3ac512`
 
 - documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
 - onde: From the Ethiopia Country Climate and Development Report (2024-02-02), in the section on enabling the private sector: discussion of slow PPP uptake and trade barriers constraining private-sector-led c
@@ -198,7 +198,7 @@ low_context: **False** | candidatos: 10
 
 > It would require a combination of effective forest law enforcement and forest governance (NZD scenario) with the development of diversified land‑based economic activity, including forest‑based economic activities and increased agricultural productivity in the Amazon (DEA scenario). Table 2 presents the modeling results, which internalize the contribution of ecosystem services to the economy.152 145 These are lands that are not designated as conservation units, Indigenous lands/territories, private land, or rural settlements at the federal, state, or municipal level. https:/ /imazon.org.br/publicacoes/10‑essential‑facts‑about‑land‑tenure‑regularization‑in‑the‑brazilian‑amazon‑2/. 147 Brito et
 
-### [ ] I-03.2  `188c846a-1744-51f2-a8c0-bc450042be8b`
+### [X] I-03.2  `188c846a-1744-51f2-a8c0-bc450042be8b`
 
 - documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
 - onde: From the Brazil Country Climate and Development Report (2023-05-02), in the section “4.1. Curbing illegal deforestation and boosting agricultural productivity,” discussing drivers of deforestation (il
@@ -206,7 +206,7 @@ low_context: **False** | candidatos: 10
 
 > Illegal land‑grabbing—to expand cattle ranching and for land speculation, among other things—is a significant driver of deforestation in the Amazon141 and Cerrado biomes.142 Some of the underlying reasons for this activity include limited collection of issued fines,143 weakening of monitoring and enforcement, and the possibility that revisions to the Forest Code could result in legitimizing illegal deforestation and providing formal land rights over the area. Under these conditions, expected benefits from use of the land 144 and short‑term profits from selling timber exceeded the expected costs. 137 The PPCDAm has been renewed several times, and a related plan has been developed for the Cerr
 
-### [ ] I-03.3  `d28e5e6d-c467-59f8-80b9-366c8d9f5a4d`
+### [X] I-03.3  `d28e5e6d-c467-59f8-80b9-366c8d9f5a4d`
 
 - documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
 - onde: Brazil Country Climate and Development Report (2023-05-02) — section on drivers of deforestation and land policy, discussing subsidies, rural credit (Plano Safra), and the rural land tax (ITR).
@@ -362,7 +362,7 @@ low_context: **False** | candidatos: 10
 
 low_context: **False** | candidatos: 10
 
-### [ ] I-05.1  `6aa15af2-dbbd-54bd-ab99-fd2bce27d93b`
+### [X] I-05.1  `6aa15af2-dbbd-54bd-ab99-fd2bce27d93b`
 
 - documento: **The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet** (`ccdr_synthesis_2023.pdf`)
 - onde: From the report "The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet" (2023-11-30), in the section discussing the vulnerability of communities dependent on coal a
@@ -378,7 +378,7 @@ low_context: **False** | candidatos: 10
 
 > It is based on the principle that inclusive development is good for the climate change agenda, and vice-versa. For example, expediting land reform and securing land rights and equitable access to finance and water for irrigation will help both to increase yields (and earnings) and build climate resilience of the agricultural sector. In the urban space, the spatial exclusion legacy of apartheid has relegated the poor and vulnerable to live on the periphery in informal settlements far away from jobs and other municipal amenities. More affordable housing, water and sanitation, and electricity, as well as better access to good-quality education, skills training, and health services are important
 
-### [ ] I-05.3  `81a340cd-7882-5693-b15e-196257563d4a`
+### [X] I-05.3  `81a340cd-7882-5693-b15e-196257563d4a`
 
 - documento: **Country Climate and Development Report: South Africa** (`ccdr_south_africa_2022.pdf`)
 - onde: From the Country Climate and Development Report: South Africa (2022-10-01), in section 3.2 “The economic impacts of the low-carbon transition” discussing growth impacts of the net-zero scenario and se
@@ -394,7 +394,7 @@ low_context: **False** | candidatos: 10
 
 > 2016. Shock Waves: Managing the Impacts of Climate Change on Poverty. Climate Change and Development Series. Washington, DC: World Bank. 59 For details on the scenario and model used for the projections see: https://climateknowledgeportal.worldbank.org/country/south-africa/climate-data-projections-expert . Box 11: Managing the energy and mining transition in Mpumalanga The province of Mpumalanga will be the most affected by the low-carbon transition as it is home to over 80 percent of the country’s coal-fired power plants and coal mines, as well as Sasol’s coal-to-liquid industrial complex. It is estimated that between 150,000 and 200,000 jobs (about 18 percent of the employed provincial lab
 
-### [ ] I-05.5  `0ddfc01c-4e94-5259-88d4-bfcc646a7ccd`
+### [X] I-05.5  `0ddfc01c-4e94-5259-88d4-bfcc646a7ccd`
 
 - documento: **Country Climate and Development Report: South Africa** (`ccdr_south_africa_2022.pdf`)
 - onde: Country Climate and Development Report: South Africa (2022-10-01) — In the labor market and just transition discussion, following analysis of job losses and gains, this passage outlines costs and poli
@@ -448,7 +448,7 @@ low_context: **False** | candidatos: 10
 
 low_context: **False** | candidatos: 10
 
-### [ ] I-06.1  `fb792942-fef2-563f-8764-8ec0059b6f2d`
+### [X] I-06.1  `fb792942-fef2-563f-8764-8ec0059b6f2d`
 
 - documento: **Vietnam Country Climate and Development Report** (`ccdr_vietnam_2022.pdf`)
 - onde: From the Vietnam Country Climate and Development Report (2022-07-01), in the Recommendations section for the Mekong Delta describing measures and a coordinated regional investment program to reduce su
@@ -472,7 +472,7 @@ low_context: **False** | candidatos: 10
 
 > Policy Research Working Paper No. 9352. Washington, DC: World Bank. http://hdl.handle.net/10986/34284. 27 huge cost. Rice intensification and the necessary massive water regulation infrastructure systems have exhausted the delta’s natural systems and created a whole host of issues including: increased inundation in the downstream provinces in the flood season and increased salinization in the coastal provinces in the dry season; declining fishery resources; degradation of surface water quality; overexploitation and pollution of groundwater resource; land subsidence induced by excessive groundwater extraction, sand mining in waterways and reduced sedimentation due to impoundment in dams highe
 
-### [ ] I-06.4  `8593568e-46f7-5e06-90af-1bd91120def0`
+### [X] I-06.4  `8593568e-46f7-5e06-90af-1bd91120def0`
 
 - documento: **Vietnam Country Climate and Development Report** (`ccdr_vietnam_2022.pdf`)
 - onde: From the Vietnam Country Climate and Development Report (2022-07-01): discussion of adaptation investment priorities for agriculture, focusing on operations and maintenance and rehabilitation of irrig
@@ -534,7 +534,7 @@ low_context: **False** | candidatos: 10
 
 low_context: **False** | candidatos: 10
 
-### [ ] I-07.1  `c6bb8c56-8b4f-53d5-ad06-51b887971c41`
+### [X] I-07.1  `c6bb8c56-8b4f-53d5-ad06-51b887971c41`
 
 - documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
 - onde: From the Angola Country Climate and Development Report (2022-11-24): situates in a section on climate impacts and risks, describing severe drought and flood impacts in southern Angola and coastal citi
@@ -542,7 +542,7 @@ low_context: **False** | candidatos: 10
 
 > Southern Angola has experienced a severe and protracted drought over the past decade, with conditions now described as the worst in 40 years.12 In 2021, an estimated 3.81 million people in the six southern provinces were reported to have insufficient food, and 1.32 million faced high levels of acute food insecurity. Over 1.2 million people continue to face water scarcity because of the drought, with precarious water access, sanitation, and hygiene conditions. 13 During the previous severe drought in the South, in 2015–2016, 80 percent of existing boreholes were nonfunctional due to water scarcity and disrepair. Overall economic impacts in 2016 across all sectors were estimated at over $749 m
 
-### [ ] I-07.2  `372e1664-f204-5d58-843b-52bd6704a58c`
+### [X] I-07.2  `372e1664-f204-5d58-843b-52bd6704a58c`
 
 - documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
 - onde: From the Angola Country Climate and Development Report (2022-11-24), in the agriculture and water security risks discussion: Table 1 and accompanying text summarizing climate variables (likelihood and
@@ -620,7 +620,7 @@ low_context: **False** | candidatos: 10
 
 low_context: **False** | candidatos: 10
 
-### [ ] I-08.1  `7c70d2cf-012b-5d7f-8668-29d5c0831fa0`
+### [X] I-08.1  `7c70d2cf-012b-5d7f-8668-29d5c0831fa0`
 
 - documento: **Country Climate and Development Report: South Africa** (`ccdr_south_africa_2022.pdf`)
 - onde: From Country Climate and Development Report: South Africa (2022-10-01), section 2.2 "Why climate action matters for SA’s development–the cost of inaction": argues that without mitigation and adaptatio
@@ -668,7 +668,7 @@ low_context: **False** | candidatos: 10
 
 > 96.5 254.1 Offsetting of “sea and sun” tourism losses by “nature and culture” tourism gains Fisheries Monitoring and management of fish stock, communication, enforcement. 5.2 13.7 Offset losses in landed value and income Coastal Protection Risk-informed planning and regulations. 32.4 85.7 Avoided disaster risk damage Risk Prevention Improved early warning systems 11.9 31.5 Avoided disaster risk damage Roads New and climate-resilient roads. 12.5 22.1 Slower depreciation of road capital Total for adaptation policies 275.9 722.6 Power Net zero in the sector (cost-effective solution), relative to baseline. 154.0 405.2 Lower fuel imports and air pollution Total green investment 416.7 1,281.1 Tran
 
-### [ ] I-08.7  `13249a08-42cc-5189-8f75-78d1328b50f7`
+### [X] I-08.7  `13249a08-42cc-5189-8f75-78d1328b50f7`
 
 - documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
 - onde: From the Ethiopia Country Climate and Development Report (2024-02-02), in the Key Findings section under "Climate change will impose large, and spatially varied, costs on the economy and people"; summ
@@ -714,7 +714,7 @@ low_context: **False** | candidatos: 10
 
 > Climate-development financing needs are larger as a percentage of GDP in countries that have contributed least to global warming, and where access to capital markets and private capital is more limited. Figure 13 suggests that, due to larger investment needs for resilience and the urgency of closing existing infrastructure and development gaps that magnify climate vulnerability, LICs and LMICs require larger upfront investments (relative to their GDP) than UMICs. As LICs and LMICs are historically least responsible for climate change, hold relatively low levels of domestic resources and have limited access to capital markets and private capital, international concessional climate finance wil
 
-### [ ] I-09.2  `e77ab2f2-c1c3-53a7-92f5-c70398f31976`
+### [X] I-09.2  `e77ab2f2-c1c3-53a7-92f5-c70398f31976`
 
 - documento: **Cabo Verde Country Climate and Development Report** (`ccdr_cabo_verde_2025.pdf`)
 - onde: Cabo Verde Country Climate and Development Report (2025-01-15) — Section on creating fiscal space and private sector participation in climate finance, discussing opportunities for private investment b
@@ -722,7 +722,7 @@ low_context: **False** | candidatos: 10
 
 > baseline. 86 Although generating fiscal space for climate action remains a priority, opportunities to maximize private sector participation should be sought. In several areas—for example, roads, waste management, and coastal protection—public spending will have to remain the main or only source of finance. Generating fiscal space for climate spending therefore remains a priority. In other sectors—such as energy, agriculture or tourism—participation could provide significant financing in support of the transition. Drawing on the sectoral recommendations presented in sections 3.5 and 4.5, table 6.2 presents a selection of areas with potential for private sector participation. Public sector pol
 
-### [ ] I-09.3  `439e3cfa-06ef-5c6d-b5fb-0b34efde36b2`
+### [X] I-09.3  `439e3cfa-06ef-5c6d-b5fb-0b34efde36b2`
 
 - documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
 - onde: From the Brazil Country Climate and Development Report (2023-05-02), in the section on private sector investment and climate finance: notes roles for private agricultural investments (agroforestry, pa

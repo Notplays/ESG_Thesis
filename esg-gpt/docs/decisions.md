@@ -11098,3 +11098,49 @@ reflorestação, mangais e o seu próprio compromisso da COP26.
 `docs/evals_golden_dataset_proposta.txt`.
 
 **Secções da proposta afetadas:** §7.1.
+
+---
+
+## ADR 164 — O gerador apagou 18 anotações à mão (implementado)
+
+**Contexto.** O utilizador anotou a folha de chunks-ouro — 18 excertos marcados
+em nove das dez perguntas — e eu regenerei o ficheiro duas vezes (ADR 161 e
+163) para trocar uma pergunta. O gerador escrevia a folha inteira por cima. As
+marcas desapareceram, e o utilizador reportou-o.
+
+**Recuperadas.** Não estavam em git (o ficheiro nunca foi guardado com as
+marcas) nem em blobs pendentes. Estavam no histórico local do editor, em
+`~/.vscode-server/data/User/History`, que guarda uma cópia por gravação. A
+minha primeira busca falhou porque procurei `[x]` e o utilizador usou `[X]` —
+a busca é que estava errada, não o ficheiro. As 18 foram repostas na folha
+atual e **todos os 18 `chunk_id` ainda existiam** nos candidatos regenerados,
+o que confirma que a recuperação é determinística.
+
+**A correção.** `marcas_existentes()` lê a folha antes de a reescrever, e cada
+candidato regenerado reaparece já marcado. O que se regenera são os candidatos;
+o juízo humano sobre eles sobrevive.
+
+**Apanhado ao verificar a própria correção:** a primeira versão indexava as
+marcas por `chunk_id` e o total subiu de 18 para **19** — o mesmo excerto é
+candidato em duas perguntas, e a marca foi herdada pela errada. Responder a uma
+pergunta não é responder à outra. A chave passou a ser `(pergunta, excerto)`, e
+a marca herdada foi apagada. Verificado depois: 18 antes, 18 depois de
+regenerar.
+
+**O teste-guarda inverteu-se**, como estava escrito no seu docstring que faria:
+onde exigia que os chunks-ouro estivessem VAZIOS (a guarda enquanto a anotação
+não existia), passa a exigir que as oito perguntas anotadas os tenham, que
+apontem para excertos que a folha ainda contém, e que as duas que trocaram de
+pergunta — I-04 e I-10 — estejam **nomeadas** como pendentes. Uma anotação em
+falta tem de ser uma lista, não um silêncio.
+
+**A lição que fica no código:** um artefacto que um humano edita não se
+regenera por cima. O gerador produz os candidatos; as marcas são dados de
+entrada, não saída.
+
+**Ficheiros:** `scripts/propose_gold_chunks.py`,
+`evals/gold_chunks_candidates.md`, `evals/cases_behaviour.yaml`,
+`evals/golden_dataset.yaml`, `tests/unit/test_golden_dataset.py`.
+
+**Secções da proposta afetadas:** §7.1 — o conjunto-ouro passa a existir para
+oito das dez perguntas interpretativas.
