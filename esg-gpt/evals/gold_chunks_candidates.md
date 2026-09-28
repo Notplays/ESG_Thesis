@@ -276,7 +276,7 @@ low_context: **False** | candidatos: 10
 
 low_context: **False** | candidatos: 10
 
-### [ ] I-04.1  `e0526326-03d3-5589-9f82-42caba5bffa0`
+### [X] I-04.1  `e0526326-03d3-5589-9f82-42caba5bffa0`
 
 - documento: **Country Climate and Development Report: Poland** (`ccdr_poland_2024.pdf`)
 - onde: From the Country Climate and Development Report: Poland (2024-11-01), in the section on climate proofing Poland’s economy and society discussing labor markets, coal transition, and energy poverty.
@@ -794,7 +794,7 @@ low_context: **False** | candidatos: 16
 
 Pesquisado com UMA consulta por país: uma consulta combinada cai na vizinhança de um deles e nunca chega ao outro (ADR 161). É também o que o agente tem de fazer, e o que este caso mede.
 
-### [ ] I-10.1  `ac43d828-1b8a-5b77-b625-d27f583792c7`
+### [X] I-10.1  `ac43d828-1b8a-5b77-b625-d27f583792c7`
 
 - documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
 - onde: From the Brazil Country Climate and Development Report (2023-05-02): in the section discussing a mix of sectoral policies to curb deforestation, and how those policies interact with enforcement, prote
@@ -803,7 +803,7 @@ Pesquisado com UMA consulta por país: uma consulta combinada cai na vizinhança
 
 > Bank’s Country Climate and Development Report for Brazil. Mimeo Water runoff compared to BASE more than 1% less 0.5% to 1% less up to 0.05% less similar to BASE 0.1% – 1% more >1% more NDZ scenario DEA scenario NDZ + DEA scenario 41 A mix of policies will be necessary Analyses have shown that a mix of sectoral policies that reinforce forest law enforcement and promote conservation play a key role in curbing deforestation. A policy mix is necessary because the effectiveness of any one measure can depend on the presence of others: for example, improving forest law enforcement by adequately resourcing satellite monitoring of forests (e.g., the satellite monitoring of clear‑cut deforestation and
 
-### [ ] I-10.2  `691c6c85-9c1e-55cb-9f26-04d04c530ba3`
+### [X] I-10.2  `691c6c85-9c1e-55cb-9f26-04d04c530ba3`
 
 - documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
 - onde: From the Brazil Country Climate and Development Report (2023-05-02), section 4.1 Curbing illegal deforestation and boosting agricultural productivity — about Brazil’s potential to stop illegal defores
@@ -812,7 +812,7 @@ Pesquisado com UMA consulta por país: uma consulta combinada cai na vizinhança
 
 > Brazil GHG emissions and removals by sector, 2020–2050 Source: World Bank analysis done for CCDR. 4.1. Curbing illegal deforestation and boosting agricultural productivity Brazil can stop illegal deforestation by 2028, as it pledged at COP26, and reap large GHG emission reduction benefits at a manageable cost. A 2021 study found that Brazil has the highest total cost‑effective mitigation potential from land‑based measures of any country in the world, 1.7 ± 0.5 GtCO2e per year. 136 By far the largest share of that potential is in protecting forests (Figure 11). Already, the vast majority of deforestation in Brazil is considered illegal (as per the 2012 Forest Code), so meeting the 2028 commit
 
-### [ ] I-10.3  `702bc3d8-8af1-54ee-8fe1-537816a07874`
+### [X] I-10.3  `702bc3d8-8af1-54ee-8fe1-537816a07874`
 
 - documento: **Vietnam Country Climate and Development Report** (`ccdr_vietnam_2022.pdf`)
 - onde: From the Vietnam Country Climate and Development Report (2022-07-01): passage in section 4.3.4 on "Decarbonizing trade and investing in new technologies," discussing nature-based measures (reforestati
@@ -821,7 +821,7 @@ Pesquisado com UMA consulta por país: uma consulta combinada cai na vizinhança
 
 > Some measures, such as reforestation, forest conservation, and sustainable soil management, are considered win- win solutions, with broad climate, ecological, and development benefits. In addition, activities in conservation, protection and sustainable management of existing forest areas can potentially benefit from carbon payments under Reducing Emissions from Deforestation and Forest Degradation (REDD+) programs. 4.3.4. Decarbonizing trade and investing in new technologies Given the relatively large carbon footprint of international trade activities in Vietnam, technological shifts toward low-emitting activities will be required to achieve the net-zero target. These shifts could be partly 
 
-### [ ] I-10.4  `95330ed8-dbf0-5424-b158-8701d4bbf28f`
+### [X] I-10.4  `95330ed8-dbf0-5424-b158-8701d4bbf28f`
 
 - documento: **Vietnam Country Climate and Development Report** (`ccdr_vietnam_2022.pdf`)
 - onde: From the Vietnam Country Climate and Development Report (2022-07-01), in the section on resilient infrastructure (3.3.2) discussing risks from flooding and landslides and recommending investment in af

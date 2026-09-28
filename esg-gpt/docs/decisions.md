@@ -11144,3 +11144,61 @@ entrada, não saída.
 
 **Secções da proposta afetadas:** §7.1 — o conjunto-ouro passa a existir para
 oito das dez perguntas interpretativas.
+
+---
+
+## ADR 165 — O conjunto-ouro existe: 23 excertos, 10 perguntas (implementado)
+
+**Contexto.** A anotação chegou. 23 excertos marcados à mão nas dez perguntas
+interpretativas, a partir da folha de candidatos da ADR 159 (e reposta pela
+ADR 164, depois de eu a ter apagado).
+
+**H3 deixa de estar bloqueada.** Recall@10, Recall@3 e MRR passam a ser
+calculáveis, e com eles a ablação das quatro condições.
+
+**Duas vezes o teste estava errado e a anotação certa**, e as duas revelaram
+metadados meus mal postos:
+
+1. **I-05** (emprego numa transição justa, África do Sul): a anotação marcou uma
+   passagem da **síntese** sobre comunidades dependentes do carvão, com 0.996.
+   Está certa — a síntese cobre 42 economias. Um documento transversal
+   (`countries: [multi]` no manifest) é admissível em qualquer caso, e o teste
+   passou a derivá-lo do manifest em vez de comparar com um nome fixo.
+2. **I-08** (o custo da inação para economias em desenvolvimento): eu tinha
+   fixado a síntese como documento esperado, e a anotação marcou a África do Sul
+   e a Etiópia — que quantificam o custo para as SUAS economias, e portanto
+   respondem. A pergunta é transversal; `expected_document` saiu.
+
+`expected_document` é o documento do PAÍS, não uma lista exclusiva. Escrito
+assim no teste, que agora também verifica que cada `chunk_id` anotado ainda
+aparece na folha — um alvo que a recuperação já não devolve dá um Recall
+sempre zero, sem explicação.
+
+**Primeira leitura, com a condição atual (híbrido + reranker):**
+
+| | |
+|---|---|
+| chunks-ouro | 23 |
+| no top-3 pós-rerank | **18 (78%)** |
+| abaixo do limiar de relevância de 0.4 | **5** |
+
+Não é ainda o Recall reportável — falta correr as quatro condições — mas dois
+sinais já se vêem. O primeiro: cinco excertos que um humano considera resposta
+pontuam **abaixo do corte que decide o Knowledge Mode**; o pior é o I-08.7, com
+**0.027**, uma passagem que diz literalmente que as alterações climáticas vão
+impor custos grandes à economia. O reranker erra, e erra para baixo — o limiar
+de 0.4 da §6.8 vai ter de ser calibrado contra isto, e não contra os cinco casos
+à mão da ADR 158. O segundo: a I-03 tem os dois excertos-ouro em 2.º e 3.º mas
+com 0.266 e 0.155 — o corte dos três salva-a por posição, não por pontuação.
+
+**O que este número NÃO é.** O conjunto-ouro foi anotado a partir dos candidatos
+que a nossa própria recuperação trouxe (ADR 159, escolha do utilizador entre três
+métodos): um excerto que responde e que a recuperação nunca traz não está lá, e o
+Recall fica **sobrestimado**. Declarado aqui e na tese.
+
+**Ficheiros:** `evals/cases_behaviour.yaml`, `evals/golden_dataset.yaml`,
+`evals/gold_chunks_candidates.md`, `tests/unit/test_golden_dataset.py`.
+
+**Secções da proposta afetadas:** §7.1 (o conjunto-ouro existe), §7.2 (Recall e
+MRR passam a ser calculáveis), §6.8 (o limiar de `low_context` ganha dados para
+ser calibrado).

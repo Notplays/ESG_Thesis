@@ -408,7 +408,8 @@ cases:
     expected_document: "ccdr_poland_2024.pdf"
     theme: "energy"
     paired_with: "L-09"
-    gold_chunks: []
+    gold_chunks:
+      - "e0526326-03d3-5589-9f82-42caba5bffa0"
   - id: "I-05"
     question: "What are the employment effects of a just transition in South Africa?"
     locale: "en"
@@ -457,7 +458,7 @@ cases:
     expected_tools:
       - "search_esg_documents"
     expected_regime: "grounded"
-    expected_document: "ccdr_synthesis_2023.pdf"
+    expects_multiple_documents: true
     theme: "multi"
     gold_chunks:
       - "7c70d2cf-012b-5d7f-8668-29d5c0831fa0"
@@ -487,7 +488,11 @@ cases:
       - "ccdr_vietnam_2022.pdf"
     expects_multiple_searches: true
     expected_searches: 2
-    gold_chunks: []
+    gold_chunks:
+      - "ac43d828-1b8a-5b77-b625-d27f583792c7"
+      - "691c6c85-9c1e-55cb-9f26-04d04c530ba3"
+      - "702bc3d8-8af1-54ee-8fe1-537816a07874"
+      - "95330ed8-dbf0-5424-b158-8701d4bbf28f"
   - id: "M-01"
     question: "O que mede exactamente o índice de stress hídrico e como é calculado?"
     locale: "pt"

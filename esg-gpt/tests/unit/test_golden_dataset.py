@@ -26,6 +26,10 @@ _STATUSES = {
 }
 
 
+def _interpretativas(casos: list[dict]) -> list[dict]:
+    return [c for c in casos if c.get("type") == "interpretive" and c.get("category") == "normal"]
+
+
 @pytest.fixture(scope="module")
 def casos() -> list[dict]:
     return yaml.safe_load(DATASET.read_text())["cases"]
@@ -150,13 +154,10 @@ def test_the_planted_chunk_case_never_points_at_the_production_corpus(casos):
         assert not colecao.startswith(f"{qdrant.CORPUS_ALIAS}_v"), caso["id"]
 
 
-# As interpretativas cuja anotação está feita. A lista é explícita e não um
-# "todas": duas trocaram de pergunta depois da anotação (ADR 161, 163) e
-# esperam revisão. Um teste que exigisse todas falharia por uma razão que não é
-# um defeito, e um que não exigisse nenhuma deixaria o Recall a ser calculado
-# sobre um conjunto vazio sem ninguém notar.
-_ANOTADAS = ("I-01", "I-02", "I-03", "I-05", "I-06", "I-07", "I-08", "I-09")
-_A_ANOTAR = ("I-04", "I-10")
+# A anotação está completa: as dez interpretativas têm conjunto-ouro. A lista
+# deixou de ser explícita — agora é "todas as interpretativas normais", que é o
+# invariante que se quer manter. Uma interpretativa nova entra a falhar este
+# teste até ser anotada, que é exactamente o comportamento desejado.
 
 
 def test_the_annotated_cases_have_their_gold_chunks(casos):
@@ -164,26 +165,40 @@ def test_the_annotated_cases_have_their_gold_chunks(casos):
 
     Este teste substituiu o que EXIGIA que estivessem vazios: era a guarda
     enquanto a anotação não existia, e inverteu-se quando chegou."""
-    por_id = {c["id"]: c for c in casos}
-    for ident in _ANOTADAS:
-        assert por_id[ident].get("gold_chunks"), ident
+    for caso in _interpretativas(casos):
+        assert caso.get("gold_chunks"), caso["id"]
 
 
 def test_the_gold_chunks_point_at_excerpts_that_exist_in_the_candidate_sheet(casos):
     """Um chunk_id anotado que a recuperação já não devolve é um Recall a ser
     calculado contra um alvo que não existe — sempre zero, sem explicação."""
     folha = pathlib.Path("evals/gold_chunks_candidates.md").read_text()
-    por_id = {c["id"]: c for c in casos}
-    for ident in _ANOTADAS:
-        for chunk_id in por_id[ident]["gold_chunks"]:
-            assert f"`{chunk_id}`" in folha, (ident, chunk_id)
+    for caso in _interpretativas(casos):
+        for chunk_id in caso["gold_chunks"]:
+            assert f"`{chunk_id}`" in folha, (caso["id"], chunk_id)
 
 
-def test_the_cases_awaiting_annotation_are_declared_not_forgotten(casos):
-    """As duas que trocaram de pergunta ficam nomeadas aqui: uma anotação em
-    falta tem de ser uma lista, não um silêncio."""
-    por_id = {c["id"]: c for c in casos}
-    for ident in _A_ANOTAR:
-        assert not por_id[ident].get("gold_chunks"), (
-            f"{ident} já tem anotação: passar de _A_ANOTAR para _ANOTADAS"
+def test_the_gold_chunks_come_from_the_documents_the_case_expects(casos):
+    """Um chunk-ouro de outro documento significa uma de duas coisas, e as duas
+    interessam: ou a anotação escorregou, ou o `expected_document` está errado.
+
+    Os documentos TRANSVERSAIS (`countries: [multi]` no manifest, hoje a síntese
+    dos CCDR) são admissíveis em qualquer caso, e não por tolerância: a anotação
+    marcou como ouro para a África do Sul uma passagem da síntese sobre
+    comunidades dependentes do carvão, com 0.996 de relevância. Está certa — a
+    síntese cobre 42 economias. `expected_document` é o documento do PAÍS, não
+    uma lista exclusiva (ADR 165)."""
+    folha = pathlib.Path("evals/gold_chunks_candidates.md").read_text()
+    manifesto = yaml.safe_load(pathlib.Path("data/corpus/manifest.yaml").read_text())
+    transversais = [d["file"] for d in manifesto["documents"] if d["countries"] == ["multi"]]
+
+    for caso in _interpretativas(casos):
+        esperados = caso.get("expected_documents") or (
+            [caso["expected_document"]] if caso.get("expected_document") else []
         )
+        if not esperados:
+            continue  # I-09 é transversal: não fixa documento de propósito
+        admissiveis = [*esperados, *transversais]
+        for chunk_id in caso["gold_chunks"]:
+            bloco = folha[folha.index(f"`{chunk_id}`") :][:400]
+            assert any(ficheiro in bloco for ficheiro in admissiveis), (caso["id"], chunk_id)
