@@ -11275,3 +11275,74 @@ no emprego. Fica marcado como o mais fraco dos 23, por decidir com o utilizador.
 **Secções da proposta afetadas:** §6.8 (o limiar de `low_context` não é
 calibrável antes disto), §7.1 (C1 e C3 ganham uma predição: o ganho do reranker
 deve ser MENOR nas perguntas cuja língua difere do documento), §5.7.
+
+---
+
+## ADR 167 — O reranker ordena bem e não sabe dizer "não há resposta" (medido)
+
+**Contexto.** Perante as falhas da ADR 166, o utilizador propôs trocar o
+reranker: se os embeddings trazem os excertos certos e o problema é multilingue,
+trocar o modelo é mais simples do que acrescentar tradução ou HyDE. Boa objeção,
+e a premissa era verificável. Duas medições sobre o conjunto-ouro, e as duas
+contrariam o que se esperava.
+
+**Medição 1 — o reranker está a ajudar, muito.**
+
+| | Recall@10 | Recall@3 | MRR |
+|---|---|---|---|
+| só o índice (RRF, estágio 1) | 0.950 | **0.267** | 0.445 |
+| com o reranker | 1.000 | **0.792** | **0.850** |
+
+Melhora **as dez perguntas, sem excepção**. O estágio 1 põe os excertos-ouro
+nas posições 4, 7, 9, 10, 14 — acerta em @10 e falha em @3, que é o que decide o
+que chega ao modelo. **Trocar o reranker não é a correção**: é a melhor peça
+desta medição. (É também a primeira leitura real de H3: C0→C1 quase triplica o
+Recall@3.)
+
+**Medição 2 — nenhum critério de pontuação separa cobertura de ausência dela.**
+Dez perguntas com resposta no corpus contra as três de Knowledge Mode:
+
+| critério | pior COM resposta | melhor SEM resposta | separa? |
+|---|---|---|---|
+| top-1 | 0.624 | **0.821** | não |
+| média do top-3 | 0.359 | 0.512 | não |
+| mediana | 0.032 | 0.115 | não |
+| margem (top1 − mediana) | 0.174 | **0.815** | não |
+
+K-02 — *"que papel tiveram os regimes políticos na política ambiental de
+Angola?"*, que o corpus **não** responde — pontua 0.821, mais alto do que a I-03
+(0.655) e a I-02 (0.624), que responde. A razão é conceptual e não de
+calibração: **o cross-encoder mede relevância tópica, não se a passagem
+responde**. O corpus tem muito texto sobre política ambiental angolana e nenhum
+sobre o papel dos regimes políticos; o modelo vê o tema.
+
+**Consequência: o `low_context` da ADR 158 é inválido na sua premissa**, não mal
+calibrado. Decide "o corpus não cobre isto" a partir de um sinal que não carrega
+essa informação, e falha de forma **dependente da língua**: com a penalização
+cross-lingual de 2.6× da ADR 166, uma versão portuguesa da I-02 cairia para
+perto de 0.24 e a resposta seria suprimida tendo o corpus a prova. Hoje o portão
+apanha 1 das 3 perguntas de Knowledge Mode e arrisca suprimir respostas reais —
+uma troca má.
+
+**A §6.8 pede o que este sinal não pode dar.** "reranker < 0.4 E recall_risk
+alto → low_context" pressupõe que a pontuação do reranker seja uma medida de
+cobertura. Não é. Fica declarado como resultado negativo da tese: é a única
+especificação do plano que a medição obrigou a abandonar, e o caminho certo é o
+que já está construído — declarar Knowledge Mode a partir da RESPOSTA (prosa sem
+fonte, ADR 155; fundamentação, ADR 156), não a partir da recuperação.
+
+**Por decidir com o utilizador:** retirar o portão, deixando "zero excertos"
+como único gatilho do lado da recuperação. Não implementado nesta ADR.
+
+**Nota metodológica.** As duas medições vieram de uma objeção do utilizador a
+uma proposta minha. A primeira refutou a objeção, a segunda refutou a minha
+própria correção. Ambas só foram possíveis porque o conjunto-ouro passou a
+existir (ADR 165) — antes disto, as duas posições eram defensáveis por argumento
+e indecidíveis por medição.
+
+**Ficheiros:** nenhum — é medição. Reproduzível a partir do conjunto-ouro e das
+perguntas K-01..K-03.
+
+**Secções da proposta afetadas:** §6.8 (o ramo `low_context` é abandonado com
+evidência), §7.1 (primeira leitura de C0 vs C1), §5.2 (o Knowledge Mode fica a
+depender só da resposta).
