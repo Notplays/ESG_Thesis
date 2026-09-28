@@ -58,7 +58,7 @@ cases:
   gold_chunks: []
 
 - id: I-04
-  question: "A Polónia tem uma grande dependência do carvão — o que está a ser feito para a reduzir?"
+  question: "O que torna difícil à Polónia abandonar o carvão?"
   locale: pt
   type: interpretive
   category: normal
@@ -136,7 +136,13 @@ cases:
   expected_regime: grounded
   # Dois países: duas pesquisas no mesmo turno, e o grounding tem de pontuar
   # contra a união dos excertos (retrieved_chunks acumula, ADR 154).
+  #
+  # É o caso mais exigente do conjunto, e MEDIDO: uma consulta única com os dois
+  # países cai na vizinhança de um deles e o outro não passa de 0.004 de
+  # relevância; separadas, cada uma dá 0.94-0.96 (ADR 161). O caso falha se o
+  # agente não decompuser — que é exactamente o que se quer medir.
   expects_multiple_searches: true
+  expected_searches: 2
   gold_chunks: []
 
 # ============================================================

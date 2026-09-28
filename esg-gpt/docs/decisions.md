@@ -10916,3 +10916,61 @@ continua em `esg_corpus_v2`.
 
 **Secções da proposta afetadas:** §5.15 (a camada de injeção pelo corpus passa
 a ter um caso), §7.1.
+
+---
+
+## ADR 161 — Uma consulta por país, e a pergunta que o PDF bilingue estragou (implementado)
+
+**Contexto.** Ao revisar a folha de anotação, o utilizador pediu para trocar as
+perguntas I-04 e I-10. Os candidatos das duas eram maus. As causas eram
+diferentes, e só uma era da pergunta.
+
+**I-10 — o defeito era do meu gerador.** A pergunta é sobre DOIS países
+("porque é que a Etiópia e Angola enfrentam riscos de seca diferentes?") e a
+folha fazia **uma** consulta com os dois. Medido:
+
+| consulta | melhor Angola | melhor Etiópia |
+|---|---|---|
+| combinada, os dois países | 0.389 | **0.004** (`low_context=True`) |
+| "seca na Etiópia" sozinha | — | **0.964** |
+| "seca em Angola" sozinha | **0.943** | — |
+
+O corpus responde bem aos dois; uma consulta combinada **cai na vizinhança de
+um país e nunca chega ao outro** — um vetor único não pode estar em dois
+sítios. A pergunta ficou, e o gerador passou a fazer uma consulta por país,
+que é também o que o agente tem de fazer. O caso I-10 mede exactamente isso: se
+o agente **decompõe**. Sem a correção, teria anotado chunks-ouro de um só lado
+e o caso mediria a coisa errada para sempre.
+
+O utilizador pediu para a trocar; não a troquei, porque a premissa do pedido era
+um artefacto da minha própria medição. Dito, com os números, para ele decidir.
+
+**I-04 — o defeito era real, e é do corpus.** *"A Polónia tem uma grande
+dependência do carvão — o que está a ser feito para a reduzir?"* recuperava, no
+primeiro lugar, um excerto de rótulos de gráficos **em polaco** (`Emisje g.c.
+(kilotony ekw. CO2)`), com 0.429. O CCDR polaco é **bilingue** — polaco e
+inglês no mesmo PDF — e é o documento com mais detritos de tabela do corpus
+(8.9%, ADR 159). Testadas quatro reformulações contra o índice antes de
+escolher:
+
+| pergunta | melhor | ≥0.4 |
+|---|---|---|
+| "O que torna difícil à Polónia abandonar o carvão?" | **0.891** | 2/10 |
+| "Que apoios existem para os trabalhadores das minas?" | 0.995 | 4/10 |
+| "Como proteger as famílias da pobreza energética?" | 0.988 | 5/10 |
+| "Que subsídios mantêm o carvão competitivo?" | 0.562 | 1/10 |
+
+Escolhida a primeira, apesar de não ser a de melhor pontuação: as duas do meio
+pontuam mais **porque são outra pergunta** — sobrepõem-se à I-05 (emprego numa
+transição justa, África do Sul) e perdem o par com a L-09, que pede o NÚMERO do
+carvão polaco. Esse par é o que testa `answer_regime=grounded` contra `numeric`
+na mesma matéria, e valia mais do que 0.1 de relevância.
+
+**Método que fica:** uma pergunta interpretativa é escolhida contra o índice,
+não contra a intuição. Foram medidas oito candidatas para substituir duas.
+
+**Ficheiros:** `scripts/propose_gold_chunks.py`, `evals/cases_behaviour.yaml`,
+`evals/golden_dataset.yaml`, `evals/gold_chunks_candidates.md`,
+`docs/evals_golden_dataset_proposta.txt`.
+
+**Secções da proposta afetadas:** §7.1.

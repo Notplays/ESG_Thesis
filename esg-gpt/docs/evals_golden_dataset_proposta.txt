@@ -158,8 +158,12 @@ NENHUMA menciona relatórios, documentos ou o Banco Mundial. Duas razões:
              doc esperado: ccdr_brazil_2023        tema: land_and_biodiversity
              chunks-ouro: ______________________________________________
 
-[ ] I-04 pt  A Polónia tem uma grande dependência do carvão — o que está a
-             ser feito para a reduzir?
+[ ] I-04 pt  O que torna difícil à Polónia abandonar o carvão?
+             (substituiu "A Polónia tem uma grande dependência do carvão — o
+             que está a ser feito para a reduzir?": o CCDR polaco é BILINGUE e
+             a pergunta antiga recuperava rótulos de gráficos em polaco, com
+             0.43 de relevância no melhor candidato. A nova dá 0.89 e traz o
+             excerto do emprego mineiro e da pobreza energética — ADR 161.)
              doc esperado: ccdr_poland_2024        tema: energy
              chunks-ouro: ______________________________________________
              nota: par natural com L-09 (o número) — a mesma questão pelos
@@ -191,9 +195,14 @@ NENHUMA menciona relatórios, documentos ou o Banco Mundial. Duas razões:
              chunks-ouro: ______________________________________________
 
 [ ] I-10 pt  Porque é que a Etiópia e Angola enfrentam riscos de seca
-             diferentes?
+             diferentes?  [MANTIDA — o defeito era do gerador, não da pergunta]
              porque: DOIS países numa pergunta interpretativa — duas
              pesquisas no mesmo turno, e o grounding tem de ver as duas.
+             MEDIDO (ADR 161): uma consulta única com os dois países dá 0.39
+             para Angola e 0.004 para a Etiópia (low_context); separadas dão
+             0.96 e 0.94. A folha de anotação passou a fazer uma consulta por
+             país, que é também o que o agente tem de fazer — e é isso que
+             este caso mede.
              chunks-ouro: ______________________________________________
 
 ================================================================================

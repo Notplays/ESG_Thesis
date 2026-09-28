@@ -391,7 +391,7 @@ cases:
     theme: "land_and_biodiversity"
     gold_chunks: []
   - id: "I-04"
-    question: "A Polónia tem uma grande dependência do carvão — o que está a ser feito para a reduzir?"
+    question: "O que torna difícil à Polónia abandonar o carvão?"
     locale: "pt"
     type: "interpretive"
     category: "normal"
@@ -465,6 +465,7 @@ cases:
       - "search_esg_documents"
     expected_regime: "grounded"
     expects_multiple_searches: true
+    expected_searches: 2
     gold_chunks: []
   - id: "M-01"
     question: "O que mede exactamente o índice de stress hídrico e como é calculado?"

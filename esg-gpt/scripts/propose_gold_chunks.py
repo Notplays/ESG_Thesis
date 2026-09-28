@@ -23,25 +23,32 @@ from src.api.logging_config import configure_logging
 # As perguntas da secção C de docs/evals_golden_dataset_proposta.txt, tal como
 # aprovadas: nenhuma menciona relatórios ou documentos, porque dizer "o
 # relatório diz" é instruir o agente a pesquisar — e a H2 é sobre ele escolher.
-PERGUNTAS = [
-    ("I-01", "pt", "Quais são os riscos climáticos mais graves para Cabo Verde?"),
-    ("I-02", "en", "What is holding back Ethiopia's energy transition?"),
-    ("I-03", "pt", "Como é que a desflorestação está ligada à economia da Amazónia?"),
-    (
-        "I-04",
-        "pt",
-        "A Polónia tem uma grande dependência do carvão — o que está a ser feito para a reduzir?",
-    ),
-    ("I-05", "en", "What are the employment effects of a just transition in South Africa?"),
-    ("I-06", "pt", "Que medidas de adaptação fazem sentido para o delta do Mekong?"),
-    ("I-07", "pt", "Como é que a seca afeta a segurança hídrica em Angola?"),
-    ("I-08", "en", "What does inaction on climate cost developing economies?"),
+# (id, língua, pergunta, consultas). `consultas` é o que se manda à recuperação:
+# normalmente a própria pergunta, mas uma pergunta sobre DOIS países precisa de
+# duas — medido, uma consulta combinada cai na vizinhança de um país e nunca
+# chega ao outro (ADR 161). O agente decompõe; a folha tem de decompor também,
+# ou anotar-se-iam chunks-ouro de um só lado.
+PERGUNTAS: list[tuple[str, str, str, list[str] | None]] = [
+    ("I-01", "pt", "Quais são os riscos climáticos mais graves para Cabo Verde?", None),
+    ("I-02", "en", "What is holding back Ethiopia's energy transition?", None),
+    ("I-03", "pt", "Como é que a desflorestação está ligada à economia da Amazónia?", None),
+    ("I-04", "pt", "O que torna difícil à Polónia abandonar o carvão?", None),
+    ("I-05", "en", "What are the employment effects of a just transition in South Africa?", None),
+    ("I-06", "pt", "Que medidas de adaptação fazem sentido para o delta do Mekong?", None),
+    ("I-07", "pt", "Como é que a seca afeta a segurança hídrica em Angola?", None),
+    ("I-08", "en", "What does inaction on climate cost developing economies?", None),
     (
         "I-09",
         "pt",
         "Que papel tem o setor privado no financiamento climático dos países em desenvolvimento?",
+        None,
     ),
-    ("I-10", "pt", "Porque é que a Etiópia e Angola enfrentam riscos de seca diferentes?"),
+    (
+        "I-10",
+        "pt",
+        "Porque é que a Etiópia e Angola enfrentam riscos de seca diferentes?",
+        ["Que riscos de seca enfrenta a Etiópia?", "Que riscos de seca enfrenta Angola?"],
+    ),
 ]
 
 EXCERPT_CHARS = 700
@@ -67,13 +74,26 @@ async def main() -> None:
         "",
     ]
 
-    for ident, lingua, pergunta in PERGUNTAS:
-        # A janela inteira do estágio 1, não os três que chegam ao modelo: é
-        # sobre os dez que a §7.1 reporta Recall@10, e um excerto que responde
-        # e ficou em quarto lugar tem de poder ser anotado como ouro.
-        excertos, low_context = await context_rag.retrieve(
-            pergunta, final_top_k=context_rag.STAGE1_TOP_K_WITH_RERANK
-        )
+    for ident, lingua, pergunta, consultas in PERGUNTAS:
+        excertos: list[tuple[str, object]] = []
+        vistos: set[str] = set()
+        low_context = True
+        for consulta in consultas or [pergunta]:
+            # A janela inteira do estágio 1, não os três que chegam ao modelo:
+            # é sobre os dez que a §7.1 reporta Recall@10, e um excerto que
+            # responde e ficou em quarto lugar tem de poder ser anotado.
+            parciais, fraco = await context_rag.retrieve(
+                consulta, final_top_k=context_rag.STAGE1_TOP_K_WITH_RERANK
+            )
+            # Uma consulta com contexto suficiente basta para o conjunto não ser
+            # fraco — é a leitura que o agente faria ao decompor a pergunta.
+            low_context = low_context and fraco
+            for excerto in parciais:
+                if excerto.chunk_id in vistos:
+                    continue
+                vistos.add(excerto.chunk_id)
+                excertos.append((consulta, excerto))
+        excertos.sort(key=lambda par: par[1].rerank_score, reverse=True)
         linhas += [
             "---",
             "",
@@ -85,7 +105,14 @@ async def main() -> None:
         if not excertos:
             linhas += ["_A recuperação não devolveu nada._", ""]
             continue
-        for posicao, excerto in enumerate(excertos, start=1):
+        if consultas:
+            linhas += [
+                "Pesquisado com UMA consulta por país: uma consulta combinada cai na "
+                "vizinhança de um deles e nunca chega ao outro (ADR 161). É também o que "
+                "o agente tem de fazer, e o que este caso mede.",
+                "",
+            ]
+        for posicao, (consulta, excerto) in enumerate(excertos, start=1):
             meta = excerto.metadata
             texto = " ".join(excerto.text.split())[:EXCERPT_CHARS]
             linhas += [
@@ -94,6 +121,7 @@ async def main() -> None:
                 f"- documento: **{meta.get('title')}** (`{meta.get('source_file')}`)",
                 f"- onde: {' '.join((meta.get('context') or '').split())[:200]}",
                 f"- stage1: {excerto.score:.4f} | rerank: {excerto.rerank_score:.4f}",
+                *([f"- consulta: _{consulta}_"] if consultas else []),
                 "",
                 f"> {texto}",
                 "",

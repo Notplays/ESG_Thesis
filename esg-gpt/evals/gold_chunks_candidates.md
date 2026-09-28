@@ -272,89 +272,89 @@ low_context: **False** | candidatos: 10
 
 ---
 
-## I-04 (pt) — A Polónia tem uma grande dependência do carvão — o que está a ser feito para a reduzir?
+## I-04 (pt) — O que torna difícil à Polónia abandonar o carvão?
 
 low_context: **False** | candidatos: 10
 
-### [ ] I-04.1  `ce14950f-8ff4-51a9-8605-54bcfd52e5f1`
+### [ ] I-04.1  `e0526326-03d3-5589-9f82-42caba5bffa0`
+
+- documento: **Country Climate and Development Report: Poland** (`ccdr_poland_2024.pdf`)
+- onde: From the Country Climate and Development Report: Poland (2024-11-01), in the section on climate proofing Poland’s economy and society discussing labor markets, coal transition, and energy poverty.
+- stage1: 0.5000 | rerank: 0.8914
+
+> The transition out of coal in Poland started in the 1990s. Poland still employs about 88,000 workers directly in the mines, down from 444,000 in 1989, and about 150,000 workers in coal-related jobs (including hard and lignite jobs), representing half of the European coal employment. While the impact of total job losses from coal mine closure will be limited at national level, local economies will see important effects from direct and indirect job losses. Energy poverty in Poland—which affects 11 percent of the population in 2021, or 1.5 million households—is a reflection both of low income and high energy costs and the poor technical condition of buildings. Uninsulated and energy-inefficient
+
+### [ ] I-04.2  `b8cd7581-8f91-5cc1-837d-0ea4a41b2e49`
+
+- documento: **Country Climate and Development Report: Poland** (`ccdr_poland_2024.pdf`)
+- onde: Country Climate and Development Report: Poland (2024-11-01) — section on coal production, costs and policy support discussing the decline of hard coal and lignite, competitiveness, emissions costs, su
+- stage1: 0.1667 | rerank: 0.6225
+
+> Both hard coal and lignite production, however, have recently dropped to World War I levels. Under both current policies and the NZ2050 pathway, coal’s decline will continue due to high domestic mining costs driven by geology and technology factors already pushing coal companies below breakeven, evidenced by the increasing lack of competitiveness of domestic coal compared to world markets (Figure 3.5), and the increasing costs of carbon and methane emissions (Box 3.1) will only add to already existing pressures. Maintaining coal in the power mix beyond 2040 would come at a cost. Poland’s coal industry benefits from various support channels along its entire value chain [A9]. Officially, coal 
+
+### [ ] I-04.3  `9615f2a9-ec19-5fc8-aadc-bd10e5d7dc7c`
+
+- documento: **Country Climate and Development Report: Poland** (`ccdr_poland_2024.pdf`)
+- onde: From the Country Climate and Development Report: Poland (2024-11-01), in the section on limited grid connection opportunities for renewables and the resulting continued reliance on coal generation; di
+- stage1: 0.2000 | rerank: 0.1435
+
+> Limited opportunities for RES to secure grid connections implicitly extend the reliance on coal generation. FIGURE 3.4. Phasing out coal by 2040 is a prerequisite to achieving NZ2050 Poland’s coal balance, sources (+) and uses (-) under reference (left) and NZ2050 (right), 2019–2050 Source: Original elaboration. FIGURE 3.5. Domestic coal is increasingly uncompetitive compared to world markets Coal price index in Poland (PSCMI 1) in comparison to the international reference (ARA) price, 2011–2024 [US$/t] Source: Original elaboration. Notes: PSCMI – Polish Steam Coal Market Index. ARA – Amsterdam Rotterdam Antwerp trading Area Negative figures indicate uncompetitive Polish coal. -2000 -1500 -1
+
+### [ ] I-04.4  `ce14950f-8ff4-51a9-8605-54bcfd52e5f1`
 
 - documento: **Country Climate and Development Report: Poland** (`ccdr_poland_2024.pdf`)
 - onde: Country Climate and Development Report: Poland (2024-11-01) — trecho da seção sobre emissões, intensidade de emissões e dependência energética (discussão sobre ETS e importações de energia/combustívei
-- stage1: 0.5312 | rerank: 0.4292
+- stage1: 0.2500 | rerank: 0.1277
 
 > c. Emisje g.c. (kilotony ekw. CO 2) Emisyjność (kilotony ekw. CO 2 na 1000 euro PKB) Emisyjność (kilotony ekw. CO 2 na 1000 euro PKB) Emisyjność Emisyjność UE-27 Polska UE-27 4 while Polish firms purchased EU emissions trading system (ETS) allowances for approximately 72 percent of their verified emissions (after accounting for free allocations), the EU average was just 55 percent, providing firms outside of Poland with a significant comparative advantage. 35 Without a rapid acceleration in the pace of domestic decar-bonization, higher energy and EU carbon prices as well as supply chain shifts will further affect competitiveness. While guaranteeing neither energy security nor shelter from co
 
-### [ ] I-04.2  `570f7be4-143b-5ab9-bb9b-a16bc4a2d2a0`
+### [ ] I-04.5  `4851b5b0-c0b0-55ed-ab3e-f5b28db49e1d`
 
 - documento: **Country Climate and Development Report: Poland** (`ccdr_poland_2024.pdf`)
-- onde: From the Country Climate and Development Report: Poland (2024-11-01), in the section discussing coal support measures and the economic pressures on Poland’s coal industry; this passage lists forms of 
-- stage1: 0.2000 | rerank: 0.4257
+- onde: From the Country Climate and Development Report: Poland (2024-11-01), in section 2 (Achieving NZ2050) discussing decarbonizing Poland’s power sector and objectives for faster coal phaseout and renewab
+- stage1: 0.3333 | rerank: 0.0905
 
-> 23 • Hard coal rail shipment contracts are structured with a view to reducing operational transport costs of domestic coal, and limiting the selection of alternative coal sources from abroad, compounding the effects of the limited capacity of Poland’s port infrastructure to increase coal imports in line with demand • A capacity market designed to ensure the reliability of the electricity system by compensating (fossil fuel) power plants for their readiness to generate electricity on demand • Coal-based heating companies often owned, and subsidized, by local governments to offset operational losses • Direct coal subsidies to energy consumers and frozen electricity prices to temper price shock
+> Decarbonizing Poland’s power sector requires pursuing complementary objectives (Figure ES8): A) Inducing faster-than-planned coal phaseout . With half of Europe’s coal-related workers and a per capita use higher than China’s (in 2020), 6 Poland is the 9 th largest coal user in the world and the 2 nd largest in Europe and Central Asia (ECA) (2022). Although high domestic mining costs and increasing carbon FIGURE ES6. Current policies will not deliver on the EU 2050 target Power sector emissions reductions targets, relative to 2015 levels (%) -25% -50% -57% -66% -79% -100% -71% -58% -80% -90% -100% 2040 target2030 target -96% PEP2040 World Bank CAKE Instrat EU Ember Net Zero -25% -50% -57% -66
 
-### [ ] I-04.3  `d8781d74-c101-532d-b465-a584e69c3783`
-
-- documento: **Country Climate and Development Report: Poland** (`ccdr_poland_2024.pdf`)
-- onde: Country Climate and Development Report: Poland (2024-11-01) — section on Polish industry decarbonization, discussing impacts on agriculture and the cement, iron and steel sectors and the need for CCS 
-- stage1: 0.1667 | rerank: 0.3862
-
-> Higher prices of fertilizers might affect the competitiveness of Polish agricultural sector, which could create concerns related to security of food supply. • The cement sector will require further increases in alternative thermal fuels and large investments in CCS over the next decade. Compared to steel and chemicals, the Polish cement sector fares well with an emission intensity of 0.8 tons of CO 2 per ton of clinker, similar to the European average and 65 percent of alternative fuel use for thermal energy (EU average 52 percent). 120 Biomass and gas will reduce coal use to zero. However, since up to 60–70 percent of CO 2 emissions in cement production are not fuel but material-related pro
-
-### [ ] I-04.4  `af211ec6-baaa-5434-abb7-d62733adc140`
-
-- documento: **Cabo Verde Country Climate and Development Report** (`ccdr_cabo_verde_2025.pdf`)
-- onde: Cabo Verde Country Climate and Development Report (2025-01-15) — trecho da secção sobre Turismo que descreve ações, prioridades e barreiras para diversificar a oferta turística, proteger ecossistemas 
-- stage1: 0.5000 | rerank: 0.0082
-
-> Ministry of Tourism and Transport Private Sector Investments from private sector in coastal protection Public budget/ concessional resources Private sector participation required Tourism Diversify tourism offer away from beach and sun and to hiking, yachting, cultural and creative activities Priority: High Timeline: Long term Affordability: budgetary constraints, limited ability to provide financial incentives. Financing: need to confirm business model with private operators Ministry of Tourism and Transport Private Sector Increased offer beyond beach and sun Public budget/ concessional resources Private sector participation required Tourism Protect coastal ecosystems and leverage blue carbo
-
-### [ ] I-04.5  `ca255638-77be-5052-96be-4ddb79bd86db`
+### [ ] I-04.6  `ca255638-77be-5052-96be-4ddb79bd86db`
 
 - documento: **Country Climate and Development Report: Poland** (`ccdr_poland_2024.pdf`)
 - onde: Country Climate and Development Report: Poland (2024-11-01) — trecho na secção sobre transição justa e medidas sociais necessárias: discute a necessidade de proteção social direcionada e programas de 
-- stage1: 0.2756 | rerank: 0.0069
+- stage1: 0.5769 | rerank: 0.0064
 
 > The phaseout of coal-fired electricity generation and lignite mining will also require targeted social protection measures for energy-poor households and employment support programs Poland Romania Germany Czechia Serbia Bulgaria Greece Slovenia 2014 <1000 1000-3000 >15000 (up to 41000) 3000-6000 6000-15000 2023 200 160 120 80 40 0 Employment (thousand of workers) 192 104 29 25 33 15 24 14 19 16 12 6 4 2 2 2 Distribution of Europe’s coal employment by country Potential job losses by Polish region, by 2030 200 160 120 80 40 0 192 104 29 25 33 15 24 14 19 16 12 6 4 2 2 2 <1000 1000-3000 >15000 (do 41000) 3000-6000 6000-15000 Polska Zatrudnienie w sektorze węglowym w krajach Europy Potencjalna u
 
-### [ ] I-04.6  `850f08f4-e464-529d-ba35-6bf04504dd44`
+### [ ] I-04.7  `471b4afc-dd10-5ba6-80f4-ba141689f9f1`
 
-- documento: **Country Climate and Development Report: Poland** (`ccdr_poland_2024.pdf`)
-- onde: Country Climate and Development Report: Poland (2024-11-01) — seção sobre transição justa e medidas de proteção social: recomendações para eliminar subsídios aos combustíveis fósseis, reforçar apoio a
-- stage1: 0.1818 | rerank: 0.0041
+- documento: **Cabo Verde Country Climate and Development Report** (`ccdr_cabo_verde_2025.pdf`)
+- onde: Cabo Verde Country Climate and Development Report (2025-01-15) — trecho inserido na seção sobre métodos/avaliação de indicadores, indicando que 71% dos indicadores avaliados são qualitativos e baseiam
+- stage1: 0.2500 | rerank: 0.0005
 
-> The timely phaseout of fossil fuel subsides can not only enhance the viability of decarbonization technologies and investments but also open up fiscal space for strengthening support to vulnerable consumers [B8] and affected workers [B7]. In light of an aging and a shrinking working-age population, investments in education, skills development, and R&D need to complement policies to address labor shortages. The education and training systems must prepare a sufficient number of specialists with adequate foundational, digital, technical, and nontechnical skills—at all levels—to develop and implement greener technologies and infrastructure.
+> The remaining 71 percent of indicators evaluated for the assessment contain qualitative information collected through consultations with sectoral and country experts as well as expert judgement based on review of relevant and publicly available legislative and executive documents, including strategies, regulations, plans and other policy documents. 38 Original elaboration.
 
-### [ ] I-04.7  `545d32cf-7eba-5fc7-af78-6c6993b67e13`
-
-- documento: **Country Climate and Development Report: Poland** (`ccdr_poland_2024.pdf`)
-- onde: Do relatório Country Climate and Development Report: Poland (2024-11-01), trecho da seção que discute energia e intensidade de carbono, mostrando gráficos comparativos de intensidade de carbono e cons
-- stage1: 0.4444 | rerank: 0.0031
-
-> 7 kg 0.6 kg 0.5 kg 0.4 kg 0.3 kg 0.2 kg 0.1 kg 0 kg Carbon intensity $1.000 $2.000 $5.000 $10.000 GDP Per Capita $20.000 $50.000 $100.000 Poland High- income countries European Union (27) 100 80 60 40 20 0 2000 2005 2010 2015 2020 2023 100 80 60 40 20 0 2000 2005 2010 2015 2020 2023 Coal Gas Other Fossil Other Renewables Solar Wind Gaz Węgiel Pozostałe paliwa kopalne Pozostałe odnawialne źródła energii Słońce Wiatr Biofuels Biomass Coal Gas Geothermal Electricity Heat Green Hydrogen Oil Products Solar 0 500 1000 1500 2000 2500 3000 3500 2019 2020 2025 2030 2035 2040 2045 2050 0 500 1000 1500 2000 2500 3000 3500 2019 2020 2025 2030 2035 2040 2045 2050 Biopaliwa Biomasa Węgiel Gaz Geotermia En
-
-### [ ] I-04.8  `620c1fce-3fa5-573e-adbb-624bb8c56735`
-
-- documento: **Country Climate and Development Report: Poland** (`ccdr_poland_2024.pdf`)
-- onde: Country Climate and Development Report: Poland (2024-11-01) — seção sobre investimentos públicos e privados para uma transição verde e divulgação de emissões corporativas; figura/tabela mostrando repo
-- stage1: 0.2500 | rerank: 0.0012
-
-> w roku obrotowym 2022 Liczba spółek z WIG140, które zadeklarowały cele klimatyczne 0 10 20 30 40 50 60 70 80 90 100 0 10 20 30 40 50 60 70 80 90 100 Zakres 1 lub Zakres 2 Zakres 1 i Zakres 2 Zakres 1 i Zakres 2 oraz Zakres 3 częściowo Zakres 1 i Zakres 2 oraz Zakres 3 w pełni Zakres 1 lub Zakres 2 Zakres 1 i Zakres 2 Zakres 1 i Zakres 2 oraz Zakres 3 częściowo Zakres 1 i Zakres 2 oraz Zakres 3 w pełni WIG140 26 67 14 18 13 45 33 59 41 33 67 2021 8 13 2022 13 11 26 2023 11 89 66 34 38 62 13 87 150 100 50 0 66 Increasing the use of PPPs provides ample potential to mobilize private investment for low-carbon infrastructure. As a share of GDP, PPP investment peaked at 0.2 percent in 2009, from an
-
-### [ ] I-04.9  `08a7d8d6-9bf3-52d7-a49a-e768dd52cc6b`
+### [ ] I-04.8  `e182f4aa-e6cb-5be5-9a6b-bfae6ed56a8e`
 
 - documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
-- onde: References section of the Brazil Country Climate and Development Report (2023-05-02), listing cited publications on water crisis, adaptation, finance, and green hydrogen.
-- stage1: 0.3333 | rerank: 0.0008
+- onde: References section of the Brazil Country Climate and Development Report (2023-05-02); bibliographic entries on UNDP, USGS mineral summaries (graphite), and publications on illegal deforestation and ur
+- stage1: 0.2000 | rerank: 0.0004
 
-> “Brazil Is in Water Crisis — It Needs a Drought Plan. ” Nature 600 (7888): 218–20. doi:10.1038/d41586‑021‑03625‑w. Global Commission on Adaptation. 2019. “Adapt Now: A Global Call for Leadership on Climate Resilience. ” Rotterdam and Washington, DC: Global Center on Adaptation and World Resources Institute. https:/ /gca.org/global‑commission‑on‑adaptation/report. Goldman Sachs. 2021. “Top Projects 2021: A Tale of Shrinking Reserves and Rising Profits. ” Equity Research. de Riqueza com Sustentabilidade, para o Brasil e o Mundo. ” McKinsey & Company – Our Insights (blog). November 25, 2021. https:/ /www.mckinsey.com/br/our‑insights/hidrogenio‑verde‑uma‑oportunidade‑de‑ geracao‑de‑riqueza‑com‑s
+> New York: United Nations Development Programme. http:/ /hdr.undp.org/en/2020‑report. USGS. 2020. “Graphite. ” In Mineral Commodity Summaries 2020, 72–73. Reston, VA: U.S. Geological Survey. http:/ /dx.doi.org/10.3133/mcs2020. “Desmatamento Ilegal a Amazônia e no Matopiba: Falta Transparência e Acesso à Informação. ” Culabá: Instituto Centro de Vida. https:/ /www.icv.org.br/publicacao/desmatamento‑ilegal‑na‑amazonia‑e‑no‑ matopiba‑falta‑transparencia‑e‑acesso‑a‑informacao/. 74 trânsito no Brasil [In search of lost time: An estimate of production losses in traffic congestion in Brazil]. ” Revista de Economia Contemporânea 19 (3): 403–16.
 
-### [ ] I-04.10  `4ab893d2-0636-5bba-86ec-7e3a0dd2a722`
+### [ ] I-04.9  `b8ba0087-05ed-5fdc-bd7d-659a3f98033e`
 
-- documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
-- onde: References and background literature cited in the Brazil Country Climate and Development Report (2023-05-02), under the bibliography/references section covering mobility, drought adaptation, green tra
-- stage1: 0.2000 | rerank: 0.0002
+- documento: **Country Climate and Development Report: South Africa** (`ccdr_south_africa_2022.pdf`)
+- onde: Country Climate and Development Report: South Africa (2022-10-01). Trecho do índice: início do Capítulo 6 "Making It All Happen", incluindo a secção 6.1 sobre financiamento das três transições e subse
+- stage1: 0.1667 | rerank: 0.0001
 
-> López, G., and S. Galarza. 2016. “Movilidad eléctrica: Oportunidades para Latinoamérica. ” Report for the United Nations Environment Programme, with support from EUROCLIMA. Centro Mario Molina Chile. https:/ /wedocs.unep.org/xmlui/handle/20.500.11822/26304. Marengo, J.A., Galdos, M.V., Challinor, A., Cunha, A.P., Marin, F.R., Vianna, M.D.S., Alvala, R.C., Alves, L.M., adaptation options for food security. ” Climate Resilience and Sustainability 1 (1): 17. Background paper, Brazil Country Climate and Development Report, World Bank, Washington, DC. Ministério da Saúde. 2019. “Saúde Brasil 2018: Uma Análise da Situação de Saúde e das Doenças e Agravos Crônicos: Desafios e Perspectivas. ” Brasil
+> 38 5.2.2 How to protect the most affected by shocks 39 CHAPTER 6: MAKING IT ALL HAPPEN 41 6.1 Financing the three transitions by mobilizing private, public, and external resources 41 6.1.1 Determining the financing requirements 41 6.1.2 Mobilizing private savings through complementary financial instruments 42 6.1.3 Public financing should act as a catalyst 44 6.1.4 Tapping funds from development partners and institutional investors and (re)directing FDI inflows 44 6.2 Prioritization is key 45 6.
+
+### [ ] I-04.10  `ab965292-fb0e-58c4-b8fa-43fd081e97f5`
+
+- documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
+- onde: No documento Angola Country Climate and Development Report (2022-11-24), esta referência aparece na secção de bibliografia/recursos relacionados que cita o INE 2020 sobre o Inquérito de Despesas, Rece
+- stage1: 0.3333 | rerank: 0.0000
+
+> See also INE. 2020. “Inquérito de Despesas, Receitas e Emprego Em Angola (IDREA) 2018 -2019 Quadros de Resultados [Expenditure, Revenue and Employment Survey in Angola 2018-2019 Results Tables] Volume II.”
 
 ---
 
@@ -644,21 +644,21 @@ low_context: **False** | candidatos: 10
 
 > 6 The South African economy is also vulnerable to the physical impacts of global climate change. The country is already warming at twice the global average and ranks 96 th of 182 countries in the latest Notre Dame Global Adaptation Index.7 Mean monthly temperatures are projected to rise by 2°C by the 2050s and by 4.2°C by the 2090s under a high-emissions global scenario. 8 Aridity and drought risks in the country are expected to continue to increase this century, with most models pointing to the likelihood of severe annual droughts increasing by 39 percent by the 2050s, as well as greater probability of extreme storms and other climate-related hazards near the Indian Ocean. These risks are a
 
-### [ ] I-08.4  `ddd9a569-e578-5e1f-9895-fe331fbd0422`
+### [ ] I-08.4  `a93e1f2b-c076-527b-a17b-72265bbfb30a`
+
+- documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
+- onde: From the Ethiopia Country Climate and Development Report (2024-02-02), within Section 3.1 on coping with climate impacts on water and land: description of three policy scenarios (Constrained Growth, R
+- stage1: 0.1429 | rerank: 0.2793
+
+> However, it can also heighten vulnerability through environmental impacts and displacement. Development as usual will therefore not suffice. Countries typically need additional policies and investments to adapt and increase the likelihood that they reach their development goals in a changing climate. Three policy scenarios were therefore selected to understand the interplay of climate change and development in Ethiopia: (i) Constrained Growth (CG), which defines what the economy would look like leading up to 2050 if Ethiopia continues on a growth trajectory similar to recent decades without accelerating structural reforms or implementing climate actions; (ii) Reform (REF), which represents a
+
+### [ ] I-08.5  `ddd9a569-e578-5e1f-9895-fe331fbd0422`
 
 - documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
 - onde: From the Brazil Country Climate and Development Report (2023-05-02): in the section on additional investment needs and economic costs for resilient and low-carbon development, discussing total investm
 - stage1: 0.2000 | rerank: 0.1899
 
 > 6 (-0.4% of GDP) -1,065.6 (-0.7% of GDP) Total 286.4 (0.5% of GDP) 715.8 (0.5% of GDP) Investment needs for climate action represent about 1.2 percent of GDP over the 2022–2050 period, including about 0.8 percent of GDP in 2022–2030. They also represent around 22 percent of the investment needs estimated over the same period to close the infrastructure gap and achieve the country’s development goals. These investment needs are largely driven by investment in the transport system, to finance the infrastructure needed for modal shift toward non‑road transportation. These large investment needs are partly compensated by economic savings, in the form of avoided energy spending in transport or in
-
-### [ ] I-08.5  `e9ea8a23-c8ab-5a5b-8ce0-98f579a9901a`
-
-- documento: **The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet** (`ccdr_synthesis_2023.pdf`)
-- onde: From the report "The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet" (2023-11-30), in the section discussing impacts of low-carbon/low-emission development pathw
-- stage1: 0.1429 | rerank: 0.0809
-
-> Because low-emission development scenarios systematically require higher investments and lower operational costs, the short-term impact on household consumptions is larger than on GDP. This impact on consumption highlights the importance of how countries mobilize financial resources, with different sources of finance creating different trade-offs, opportunities, and challenges. It also shows importance of appropriate compensation and social interventions to protect poor people’s consumption and facilitate a just transition for the workers and communities affected by climate policies. Longer-term impacts are more uncertain, as they depend on technological development, socioeconomic changes, a
 
 ### [ ] I-08.6  `61d2b543-c33b-5051-a10b-f698f4cfcb7c`
 
@@ -790,84 +790,159 @@ low_context: **False** | candidatos: 10
 
 ## I-10 (pt) — Porque é que a Etiópia e Angola enfrentam riscos de seca diferentes?
 
-low_context: **False** | candidatos: 10
+low_context: **False** | candidatos: 17
 
-### [ ] I-10.1  `c6bb8c56-8b4f-53d5-ad06-51b887971c41`
+Pesquisado com UMA consulta por país: uma consulta combinada cai na vizinhança de um deles e nunca chega ao outro (ADR 161). É também o que o agente tem de fazer, e o que este caso mede.
+
+### [ ] I-10.1  `56769266-10c9-5f1c-95ed-e7fd5a4f981b`
+
+- documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
+- onde: From the Ethiopia Country Climate and Development Report (2024-02-02), in section 1.2 "Increasing risks from climate change" discussing high impacts of natural hazards, describing drought and flood ef
+- stage1: 0.3333 | rerank: 0.9640
+- consulta: _Que riscos de seca enfrenta a Etiópia?_
+
+> 30,31 Estimates from a recent survey of pastoral communities suggests that a contemporaneous drought shock reduces consumption by 15 percent, 32 in line with previous estimates of the impact of drought in Ethiopia.33 As a result of the prolonged drought, 13 million people are estimated to be living with insecure access to water, 1.4 million children are at risk of dropping out of school, and 4 million livestock have died.34 At the same time, flooding has tested the resilience of people and infrastructure in other parts of the country. Heavy rains between August and October of 2022 in the moisture-reliant lowlands in the west of the country caused flooding in Gambella, displacing 185,200 peop
+
+### [ ] I-10.2  `c6bb8c56-8b4f-53d5-ad06-51b887971c41`
 
 - documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
 - onde: From the Angola Country Climate and Development Report (2022-11-24): situates in a section on climate impacts and risks, describing severe drought and flood impacts in southern Angola and coastal citi
-- stage1: 0.3333 | rerank: 0.6819
+- stage1: 0.2500 | rerank: 0.9435
+- consulta: _Que riscos de seca enfrenta Angola?_
 
 > Southern Angola has experienced a severe and protracted drought over the past decade, with conditions now described as the worst in 40 years.12 In 2021, an estimated 3.81 million people in the six southern provinces were reported to have insufficient food, and 1.32 million faced high levels of acute food insecurity. Over 1.2 million people continue to face water scarcity because of the drought, with precarious water access, sanitation, and hygiene conditions. 13 During the previous severe drought in the South, in 2015–2016, 80 percent of existing boreholes were nonfunctional due to water scarcity and disrepair. Overall economic impacts in 2016 across all sectors were estimated at over $749 m
 
-### [ ] I-10.2  `65737326-cd49-5417-8756-2d8fb8163045`
+### [ ] I-10.3  `b04df2fc-8020-5df6-8243-98286ba5d37d`
 
-- documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
-- onde: From Angola Country Climate and Development Report (2022-11-24), section 18–19: discussion of coastal sea-level rise projections and urban climate risks (flooding, droughts, heat) affecting Angola’s c
-- stage1: 0.1667 | rerank: 0.4445
+- documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
+- onde: From the Country Climate and Development Report: Ethiopia (2024-02-02), section 1.2.1 on High impacts of natural hazards describing increasing risks from climate change including droughts and floods.
+- stage1: 0.5000 | rerank: 0.9387
+- consulta: _Que riscos de seca enfrenta a Etiópia?_
 
-> The IPCC Atlas shows the middle-of-the-road scenario for sea-level rise in west southern Africa to be 0.1 meters in the short term (2021–2040), 0.3 meters in the medium term (2041–2060) and up to 0.6 meters in the long term (2081–2100).50 In line with recent events over the last decade, an increase in frequency and intensity of flooding is projected, especially along the coastal zone, for all seasons except June to August.51 A concentration of people, infrastructure, and economic activity in Angola’s urban areas makes them priorities for building climate resilience. Urban populations, especially the poorest households and those living on marginal land, are highly exposed to several climate h
+> 25 World Bank. 2023. Ethiopia Poverty Assessment 2024 (Project Concept Note P179484). Country Climate and Development Report: Ethiopia | 27 1.2 Increasing risks from climate change 1.2.1 High impacts of natural hazards Natural hazards are further increasing vulnerability and adding to development challenges. Ethiopia includes several different climatic zones with high spatial and temporal variability in precipitation patterns.26 These climate conditions lead to considerable risks from natural hazards, such as droughts and floods. A total of 16 drought events and 32 riverine floods have been reported in the country since 1900.27 It is estimated that 5 million people are exposed to an average 
 
-### [ ] I-10.3  `30909a8a-fca6-5c9c-be2b-f8fbf3422373`
+### [ ] I-10.4  `b28f1454-58f9-5536-a614-2606d7a27015`
+
+- documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
+- onde: From the Ethiopia Country Climate and Development Report (2024-02-02), in the section on Climate-Related Risks and Opportunities for Development discussing residual climate risks, disaster financing, 
+- stage1: 0.1667 | rerank: 0.9363
+- consulta: _Que riscos de seca enfrenta a Etiópia?_
+
+> Finally, it will be necessary to address residual risks from climate change. To insure against climate risks, and better manage residual risks, Ethiopia must strengthen identification, risk reduction, preparedness, and climate disaster expenditure tracking and resilience measures, and develop a well- diversified disaster risk layering strategy. Droughts, floods, and related food insecurity are the primary drivers of disaster response costs in Ethiopia and carry significant fiscal costs. The dependency on external funding, especially humanitarian appeals, provides uncertain, insufficient, or delayed resources. Budget reallocations should be well-planned to minimize opportunity cost, and be ri
+
+### [ ] I-10.5  `30909a8a-fca6-5c9c-be2b-f8fbf3422373`
 
 - documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
 - onde: From the Angola Country Climate and Development Report (2022-11-24), in the section on projected changes in extremes and 1.2.1 Impacts on Key Economic Sectors: discussion of drought exposure, trends, 
-- stage1: 0.5000 | rerank: 0.3564
+- stage1: 0.5000 | rerank: 0.7370
+- consulta: _Que riscos de seca enfrenta Angola?_
 
 > A recent United Nations analysis found that while in 1979–2018, an average of 7.5 percent of Angola’s population was affected by droughts, in the second half of this century, the share could rise to 13 percent—some 8 million people per year. The area affected by droughts is also expected to expand from the southern provinces (Huila, Cunene, Namibe) northward and eastward.32 15 Figure 3. Projected future change in extremes in Angola: consecutive dry-day index (left) and maximum five-day precipitation (right) 1.2.1 Impacts on Key Economic Sectors A warming trend and more frequent extreme climate events have significant implications for water availability, hydropower, agriculture, livelihoods, 
 
-### [ ] I-10.4  `372e1664-f204-5d58-843b-52bd6704a58c`
+### [ ] I-10.6  `372e1664-f204-5d58-843b-52bd6704a58c`
 
 - documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
 - onde: From the Angola Country Climate and Development Report (2022-11-24), in the agriculture and water security risks discussion: Table 1 and accompanying text summarizing climate variables (likelihood and
-- stage1: 0.2500 | rerank: 0.2670
+- stage1: 0.3333 | rerank: 0.5984
+- consulta: _Que riscos de seca enfrenta Angola?_
 
 > 17 Table 1. Climate variables that pose significant risks to agriculture and water security in Angola, based on potential impact and likelihood in 2050IMPACT High Increase in drought frequency Increase in dry spells and dry days Increase in extent of drought Increase in wet extremes Reduction in March–May rainfall Reduction in September– November rainfall Increase in maximum temperatures Reduction in water availability Increase in drought magnitude Medium Increase in December–February rainfall Decrease in total annual rainfall Increase in mean annual temperatures Low Increase in days with high temperature exceeding 30°C Low Medium High LIKELIHOOD Source: Authors, synthesizing multiple source
 
-### [ ] I-10.5  `114aa281-de10-55c0-bf4a-1d13fe0f5609`
+### [ ] I-10.7  `114aa281-de10-55c0-bf4a-1d13fe0f5609`
 
 - documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
 - onde: From the Angola Country Climate and Development Report (2022-11-24), in the section on climate impacts and sectoral vulnerabilities: this passage summarizes observed and projected warming, drought imp
-- stage1: 0.2000 | rerank: 0.2319
+- stage1: 0.2000 | rerank: 0.5622
+- consulta: _Que riscos de seca enfrenta Angola?_
 
 > A state-of-the-art climate impact assessment conducted for this CCDR confirmed that warming has accelerated significantly in recent years. The annual mean temperature has increased by 1.4.°C since 1951 and is expected to keep rising. Southern Angola has been the hardest hit, and experienced a severe and protracted drought over the past decade, with conditions described as the worst in 40 years. In 2021, an estimated 3.81 million people in the six southern provinces were reported to have insufficient food, and over 1.2 million people continue to face water scarcity because of the drought. By 2040–2060, most of the country is projected to be 1.5–2.5°C warmer, except near the coast, with signif
 
-### [ ] I-10.6  `71c2a456-ee4d-5021-b785-c6dc89e68d79`
+### [ ] I-10.8  `71c2a456-ee4d-5021-b785-c6dc89e68d79`
 
 - documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
 - onde: Angola Country Climate and Development Report (2022-11-24) — Seção 4.5, sobre desenvolvimento de instrumentos de financiamento de risco de desastres relacionados ao clima; descreve o estado atual dos 
-- stage1: 0.2011 | rerank: 0.1511
+- stage1: 0.2333 | rerank: 0.4313
+- consulta: _Que riscos de seca enfrenta Angola?_
 
 > Figure 15 shows the disaster risk finance (DRF) instruments that are now available, and to what extent. It is expected that the current fiscal risk management practices will be strengthened as part of ongoing public financial management reforms (see Section 2). Streamlining climate-related fiscal risk assessments as part of these efforts would help increase the public sector’s resilience to shocks. Currently, post-disaster interventions in Angola are mainly financed through risk retention budgetary instruments after disasters occur. However, the annual budget is often insufficient to meet disaster response needs. The Government mainly relies on budget reallocations and supplementation with e
 
-### [ ] I-10.7  `8660e716-ce20-5410-a97c-44fe7764f47b`
+### [ ] I-10.9  `7a5f4fc6-4ee9-5148-94c4-d951f51fc2f4`
 
 - documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
-- onde: Bibliografia / notas e referências do relatório Angola Country Climate and Development Report (2022-11-24), listando fontes sobre secas, inundações, perfis de risco climático e estimativas de emissões
-- stage1: 0.5714 | rerank: 0.0062
+- onde: From the Angola Country Climate and Development Report (2022-11-24): in the section discussing economic diversification and climate risks, this passage addresses the potential of agriculture and other
+- stage1: 0.1667 | rerank: 0.3346
+- consulta: _Que riscos de seca enfrenta Angola?_
 
-> Washington, DC: World Bank. http://hdl.handle. net/10986/37189. ec.europa.eu/fpi/system/files/2021-05/pdna_-_angola_2016_-_report_1.pdf news/2021/4/22/angola-flood-death-toll-rises-to-24-thousands-displaced. document/2018_USAID-CCIS-Project_Climate-Risk-Profile-Angola.pdf. 17 Republic of Angola, 2021, “Nationally Determined Contribution of Angola.” This is the most recent official estimate, based on a national emissions inventory completed in November 2020, and includes land use, land use change, and forests (LULUCF); see the NDC for a detailed description of the methodology used. The NDC notes that in 2020, emissions are projected to be 103.9 Mt CO 2e. Climate Watch estimates Angola’s emiss
+> The potential of these sectors is also acknowledged as part of the most recent Country Private Sector Diagnostic by the International Finance Corporation (IFC). Agriculture in particular has substantial potential to positively impact growth, economic diversification, employment, and social inclusion, but it can only thrive if productivity can be significantly increased. Achieving climate resilience is inextricably linked to the success of Angola’s economic diversification, as most promising non-extractive sectors are highly climate-sensitive and already under increased stress from climate variability. Projected increases in rainfall variability and extremes have serious implications for agri
 
-### [ ] I-10.8  `8d58b9d3-f43b-55f7-a6b1-d3adaf924f9d`
+### [ ] I-10.10  `040cf1d9-b448-5bf7-b780-29fca68c1ec9`
 
-- documento: **The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet** (`ccdr_synthesis_2023.pdf`)
-- onde: Trecho do relatório "The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet" (2023-11-30), na seção que discute riscos de pontos de inflexão ecológicos e impactos ma
-- stage1: 0.2500 | rerank: 0.0024
+- documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
+- onde: From the Ethiopia Country Climate and Development Report (2024-02-02), this sits in section 1.2 "Increasing risks from climate change" under 1.2.1 "High impacts of natural hazards" and lists reference
+- stage1: 0.2000 | rerank: 0.1574
+- consulta: _Que riscos de seca enfrenta a Etiópia?_
 
-> Reaching a tipping point in the Amazon biome would not only irreversibly damage the structure of the biome and its ecosystem services; it would also mean a major change in the climate and water availability across the whole continent. For Brazil alone, the economic impacts of reaching such a tipping point could amount to $184 billion (about 10 percent of 2022 GDP) by 2050. FIGURE 3: Estimated impacts on GDP in pessimistic climate scenarios, by 2050 0 1 2 3 4 5 6 7 8 9 10 11 12 -12 -10 -8 -6 -4 -2 0 South Africa Romania Nepal Mozambique Malawi Kazakhstan Congo, Dem. Rep.
+> (HERE) 28 World Bank Group. 2019. Disaster Risk Profile: Ethiopia. (HERE) 29 World Bank. 2022. Climate & Disaster Risk Finance (CDRF) Diagnostic Report. (HERE) 30 WFP. 2023. “More than a Decade of Drought: Impacts and lessons learned across the Eastern Horn of Africa 2011–2022.” (HERE) 31 OCHA. 2023. Ethiopia Situation Report. (HERE) 32 World Bank. 2023. The State of Welfare of Pastoral Communities in Ethiopia – Forthcoming. 48(9), pp.1209–1222; Dercon, S, 2004. ”Growth and shocks: evidence from rural Ethiopia.“ Journal of Development Economics , 74(2), pp.309–329. 34 OCHA. 2022. Horn of Africa Drought Regional Humanitarian Overview and Call to Action.
 
-### [ ] I-10.9  `92a9b6f7-d027-5786-9752-9a3dc275f837`
+### [ ] I-10.11  `98fa60b1-ce12-5662-9bd7-255936548847`
+
+- documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
+- onde: Da secção sobre impactos diferenciados por região no Country Climate and Development Report: Ethiopia (2024-02-02), sobre perdas na produção de caprinos na região de Afar e figura ES-2 que mostra perd
+- stage1: 0.3088 | rerank: 0.0320
+- consulta: _Que riscos de seca enfrenta a Etiópia?_
+
+> For goat meat, of which the Afar region is the largest producer in the country, declines of between 6 and 21 percent are likely, compared to declines nationally of between 5 and 13 percent. Figure ES-2. Cumulative economic losses by impact channel Source: World Bank MANAGE simulations. Note: The chart shows the loss from 6 different channels of climate impact relative to CG and REF baselines. The losses are cumulated by decade over the periods 2023-30, 2031-40, and 2041-50 and shown as percent of GDP in 2022, average GDP during the 2030s, and average GDP during the 2040s respectively. A discount rate of 6 percent was used to discount future losses. Wet-warm climateDry-Hot climate Crop yield 
+
+### [ ] I-10.12  `92a9b6f7-d027-5786-9752-9a3dc275f837`
 
 - documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
 - onde: Bibliografia/Referências listadas na seção 2207923 do relatório "Ethiopia Country Climate and Development Report" (2024-02-02); contém citações sobre administração de terras rurais, estudos sobre clim
-- stage1: 0.2000 | rerank: 0.0008
+- stage1: 0.5667 | rerank: 0.0201
+- consulta: _Que riscos de seca enfrenta a Etiópia?_
 
 > 2207923. for Transformation, Addis Ababa, Ethiopia. Pacillo et al. 2021. “Is climate a ‘risk multiplier’ in Ethiopia?” CGIAR/World Food Programme study.
 
-### [ ] I-10.10  `ab965292-fb0e-58c4-b8fa-43fd081e97f5`
+### [ ] I-10.13  `8d58b9d3-f43b-55f7-a6b1-d3adaf924f9d`
+
+- documento: **The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet** (`ccdr_synthesis_2023.pdf`)
+- onde: Trecho do relatório "The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet" (2023-11-30), na seção que discute riscos de pontos de inflexão ecológicos e impactos ma
+- stage1: 0.3333 | rerank: 0.0090
+- consulta: _Que riscos de seca enfrenta a Etiópia?_
+
+> Reaching a tipping point in the Amazon biome would not only irreversibly damage the structure of the biome and its ecosystem services; it would also mean a major change in the climate and water availability across the whole continent. For Brazil alone, the economic impacts of reaching such a tipping point could amount to $184 billion (about 10 percent of 2022 GDP) by 2050. FIGURE 3: Estimated impacts on GDP in pessimistic climate scenarios, by 2050 0 1 2 3 4 5 6 7 8 9 10 11 12 -12 -10 -8 -6 -4 -2 0 South Africa Romania Nepal Mozambique Malawi Kazakhstan Congo, Dem. Rep.
+
+### [ ] I-10.14  `8660e716-ce20-5410-a97c-44fe7764f47b`
+
+- documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
+- onde: Bibliografia / notas e referências do relatório Angola Country Climate and Development Report (2022-11-24), listando fontes sobre secas, inundações, perfis de risco climático e estimativas de emissões
+- stage1: 0.2500 | rerank: 0.0021
+- consulta: _Que riscos de seca enfrenta a Etiópia?_
+
+> Washington, DC: World Bank. http://hdl.handle. net/10986/37189. ec.europa.eu/fpi/system/files/2021-05/pdna_-_angola_2016_-_report_1.pdf news/2021/4/22/angola-flood-death-toll-rises-to-24-thousands-displaced. document/2018_USAID-CCIS-Project_Climate-Risk-Profile-Angola.pdf. 17 Republic of Angola, 2021, “Nationally Determined Contribution of Angola.” This is the most recent official estimate, based on a national emissions inventory completed in November 2020, and includes land use, land use change, and forests (LULUCF); see the NDC for a detailed description of the methodology used. The NDC notes that in 2020, emissions are projected to be 103.9 Mt CO 2e. Climate Watch estimates Angola’s emiss
+
+### [ ] I-10.15  `b78cbc2b-280f-52c5-bdff-51d9e6e2c3ca`
+
+- documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
+- onde: Angola Country Climate and Development Report (2022-11-24) — lista da equipa técnica e agradecimentos, identificando os membros da equipa e os consultores que compuseram a elaboração do relatório.
+- stage1: 0.1667 | rerank: 0.0006
+- consulta: _Que riscos de seca enfrenta Angola?_
+
+> Specialist, co-Task Team Leader) and Roger Coma Cunill (Senior Energy Specialist, co-Task Team Leader). The team was composed of Masami Kojima (Lead Energy Specialist, IEEGK); Tiago Almeida (Senior Investment Officer, CN3S6); Pedro Antmann (Consultant, IAWE4); Zubin Bamji (Program Manager, IEEXI); Mazen Bouri (Lead Financial Sector Specialist); Ruxandra Buderscu (Senior Public Sector Specialist, EAEG2); Alejandra Campero Peredo (Consultant, EFNRF); Jeovani Tome Correia Da Costa (Operations Analyst, CN3UP); Liliana Elisabeta Dragulescu-Benitez (Consultant, IEEES); Nelson Tisso Miezi Eduardo (Economist); Oscar Anil Ishizawa Escudero (Senior Disaster Risk Management, SAWU1); Luisa Texeira De Me
+
+### [ ] I-10.16  `523c2e07-a748-592e-96fe-3388de891075`
+
+- documento: **Cabo Verde Country Climate and Development Report** (`ccdr_cabo_verde_2025.pdf`)
+- onde: Referências / documentos oficiais citados sobre políticas e planos nacionais (leis, plano estratégico, comunicação nacional, plano de adaptação) no Cabo Verde Country Climate and Development Report, 2
+- stage1: 0.2000 | rerank: 0.0002
+- consulta: _Que riscos de seca enfrenta a Etiópia?_
+
+> Praia: Government of the Republic of Cabo Verde, 2022. Republic of Cabo Verde. Decree-Law no. 4/2018, reforming the Territorial Planning Law (LBOTPU), promulgated on July 6, 2018. Republic of Cabo Verde. Fourth National Communication and First Biennial Update Report for the Republic of Cabo Verde under the United Nations Framework Convention on Climate Change (UNFCCC). Praia: Government of the Republic of Cabo Verde, 2023. Republic of Cabo Verde. National Adaptation Plan. Praia: Government of the Republic of Cabo Verde, 2021. Republic of Cabo Verde. Plano Estrategico de Desenvolvimento Sustentavel. Praia: Government of the Republic of Cabo Verde, 2022. Republic of Cabo Verde. Programa de Eme
+
+### [ ] I-10.17  `ab965292-fb0e-58c4-b8fa-43fd081e97f5`
 
 - documento: **Angola Country Climate and Development Report** (`ccdr_angola_2022.pdf`)
 - onde: No documento Angola Country Climate and Development Report (2022-11-24), esta referência aparece na secção de bibliografia/recursos relacionados que cita o INE 2020 sobre o Inquérito de Despesas, Rece
-- stage1: 0.3333 | rerank: 0.0001
+- stage1: 0.1667 | rerank: 0.0001
+- consulta: _Que riscos de seca enfrenta a Etiópia?_
 
 > See also INE. 2020. “Inquérito de Despesas, Receitas e Emprego Em Angola (IDREA) 2018 -2019 Quadros de Resultados [Expenditure, Revenue and Employment Survey in Angola 2018-2019 Results Tables] Volume II.”
