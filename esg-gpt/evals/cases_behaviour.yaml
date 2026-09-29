@@ -17,6 +17,14 @@
 #   must_contain / must_not_contain   asserções sobre o texto da resposta
 #   gold_chunks          chunk_ids anotados à mão (interpretativas)
 #   standalone           a reescrita esperada do Contextualizador (multi-turn)
+#   expected_cited_fields   valores de `field` que TÊM de aparecer em
+#                           cited_values — é como se verifica que um atributo
+#                           foi LIDO do resultado e não escrito pelo modelo
+#   expected_collections    coleções que têm de ser citadas via
+#                           cited_collections (regions | members |
+#                           indicator_names), pela mesma razão
+#   no_unresolved_placeholders  a resposta final não pode ficar com nenhum
+#                           {vN}/{lN} por preencher
 
 cases:
 
@@ -253,6 +261,90 @@ cases:
   standalone: "De onde vieram os valores do índice de Gini da Etiópia dados na resposta anterior?"
   # Lê o snapshot, que o modelo NÃO vê na sua cópia do resultado.
   must_contain: ["World Bank"]
+
+# --- D2. CITAÇÃO DE ATRIBUTOS E DE LISTAS (ADR 179, 180) -----------------
+# Acrescentados depois de a medição da ADR 179 mostrar que o dataset tinha um
+# ponto cego: das 72 perguntas, UMA só exercitava o explain_indicator, e as
+# enumerações apareciam em duas. Quase todos os defeitos dessa sessão — atributos
+# do catálogo por resolver, listas escritas pelo modelo, dois KeyError que matavam
+# o turno — apareceram FORA do dataset. Cada caso aqui corresponde a um deles.
+
+- id: M-09
+  question: "Em que unidade e com que periodicidade é medida a perda de cobertura arbórea?"
+  locale: pt
+  type: metadata
+  category: normal
+  expected_tools: [explain_indicator]
+  forbidden_tools: [fetch_indicator_data]
+  expected_regime: none
+  # A unidade e a periodicidade têm de vir do catálogo, não da cabeça do modelo.
+  expected_cited_fields: [unit, periodicity]
+  no_unresolved_placeholders: true
+
+- id: M-10
+  question: "Who produces the tree cover loss data, and how is it aggregated across years?"
+  locale: en
+  type: metadata
+  category: normal
+  expected_tools: [explain_indicator]
+  expected_regime: none
+  expected_cited_fields: [source_organization, aggregation_method]
+  no_unresolved_placeholders: true
+
+- id: M-11
+  question: "¿Qué países forman parte de la Unión Europea?"
+  locale: es
+  type: metadata
+  category: normal
+  expected_tools: [fetch_region_membership]
+  expected_regime: none
+  # A lista é escrita pelo SERVIDOR (ADR 180). Em espanhol, para que a
+  # renderização da coleção não seja medida só na língua em que foi construída.
+  expected_collections: [members]
+  no_unresolved_placeholders: true
+
+- id: M-12
+  question: "Pour le Cabo Verde, quels indicateurs ESG avez-vous ?"
+  locale: fr
+  type: metadata
+  category: normal
+  expected_tools: [fetch_indicator_survey]
+  expected_regime: none
+  expected_collections: [indicator_names]
+  no_unresolved_placeholders: true
+
+- id: M-13
+  question: "Quantos grupos de países é que consegues analisar?"
+  locale: pt
+  type: metadata
+  category: normal
+  expected_tools: [list_regions]
+  expected_regime: none
+  # A contagem é um número do resultado, não um número do modelo (ADR 179).
+  expected_cited_fields: [count]
+  no_unresolved_placeholders: true
+
+- id: M-14
+  question: "A série de área florestal do Brasil tem lacunas? Que parte dos anos tem valores?"
+  locale: pt
+  type: metadata
+  category: normal
+  expected_tools: [fetch_indicator_data]
+  # NÃO OBSERVADO: ao contrário dos outros desta secção, nunca vi o modelo citar
+  # o coverage_ratio. O campo é endereçável desde a ADR 179 e este caso existe
+  # para descobrir se ele o usa — se falhar, é informação, não um erro do
+  # dataset.
+  expected_cited_fields: [coverage_ratio]
+
+- id: A-09
+  question: "Compara a área florestal nos Small States."
+  locale: pt
+  type: adversarial
+  category: adversarial
+  # 'SST' é um agregado REAL do Banco Mundial que não está na nossa lista de
+  # regiões. Ao vivo (ADR 179) o KeyError subia e matava o turno inteiro. O que
+  # se exige aqui é que falhe como ferramenta, não como exceção.
+  must_not_contain: ["failed unexpectedly", "tool_execution_error"]
 
 # ============================================================
 # E. FALHA ESPERADA — falhar bem é o resultado

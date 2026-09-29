@@ -202,3 +202,50 @@ def test_the_gold_chunks_come_from_the_documents_the_case_expects(casos):
         for chunk_id in caso["gold_chunks"]:
             bloco = folha[folha.index(f"`{chunk_id}`") :][:400]
             assert any(ficheiro in bloco for ficheiro in admissiveis), (caso["id"], chunk_id)
+
+
+def test_declared_cited_fields_exist_in_the_verifier(casos):
+    """Mesma disciplina do `expected_tools`: um campo que o dataset exige mas
+    que o verificador não sabe ler é uma expectativa impossível, e falharia para
+    sempre sem dizer porquê."""
+    from src.agents import value_refs, verifier
+
+    conhecidos = (
+        set(verifier._TEXT_FIELDS)
+        | set(value_refs._SCALAR_FIELDS)
+        | {"value", "year", "indicator_code", "indicator_name"}
+    )
+    declarados = {f for caso in casos for f in (caso.get("expected_cited_fields") or [])}
+    assert declarados <= conhecidos, sorted(declarados - conhecidos)
+
+
+def test_declared_collections_exist_and_are_offered_to_the_model(casos):
+    """E têm de estar no esquema: uma coleção que o modelo não pode declarar
+    nunca aparece nas citações, por muito que o dataset a exija (ADR 180)."""
+    from src.agents import tools_registry, verifier
+
+    schema = next(
+        s for s in tools_registry.TOOL_SCHEMAS if s["function"]["name"] == "submit_final_answer"
+    )
+    oferecidas = set(
+        schema["function"]["parameters"]["properties"]["cited_collections"]["items"]["properties"][
+            "collection"
+        ]["enum"]
+    )
+    declaradas = {c for caso in casos for c in (caso.get("expected_collections") or [])}
+    assert declaradas <= set(verifier._COLLECTION_FIELDS), sorted(declaradas)
+    assert declaradas <= oferecidas, sorted(declaradas - oferecidas)
+
+
+def test_the_catalog_attribute_path_is_exercised_by_more_than_one_case(casos):
+    """A medição da ADR 179 encontrou o ponto cego: UMA só pergunta exercitava o
+    explain_indicator, e por isso nenhum dos defeitos desse caminho aparecia no
+    dataset. Isto impede a cobertura de voltar a cair para um."""
+    explain = [c for c in casos if "explain_indicator" in (c.get("expected_tools") or [])]
+    assert len(explain) >= 3, [c["id"] for c in explain]
+
+    com_atributos = [c for c in casos if c.get("expected_cited_fields")]
+    assert len(com_atributos) >= 3, [c["id"] for c in com_atributos]
+
+    com_colecoes = [c for c in casos if c.get("expected_collections")]
+    assert len(com_colecoes) >= 2, [c["id"] for c in com_colecoes]

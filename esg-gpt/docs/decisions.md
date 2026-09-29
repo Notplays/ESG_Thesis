@@ -12286,9 +12286,45 @@ de que falta uma é um turno que enumera com zero citações.
 `src/agents/verifier.py`, `src/agents/report.py`, `tests/unit/test_verifier.py`,
 `tests/unit/test_orchestrator.py`, `tests/unit/test_tools_registry.py`.
 
+### O dataset dourado deixa de ter o ponto cego
+
+Sete casos novos, um por defeito encontrado nestas duas ADRs, e o dataset passa
+de 72 para **79** (42 normais, dentro dos 30–50 da §7.1). Também corrigem o
+desequilíbrio de línguas — `es` 2→3, `fr` 1→2 — porque a renderização de uma
+coleção não devia ser medida só na língua em que foi construída.
+
+| caso | o que fixa | ao vivo |
+|---|---|---|
+| M-09 (pt) | unidade e periodicidade lidas do catálogo | **passa** |
+| M-10 (en) | organização-fonte e método de agregação | **passa** |
+| M-11 (es) | a lista de membros escrita pelo servidor | **passa** |
+| M-12 (fr) | a lista de indicadores do survey | **passa** |
+| M-13 (pt) | a contagem como número do resultado | **falha** |
+| M-14 (pt) | `coverage_ratio` (declarado como não observado) | **falha** |
+| A-09 | região inexistente falha como ferramenta, não como exceção | **passa** |
+
+Três invariantes novos impedem a cobertura de voltar a cair: um `field` exigido
+tem de existir no verificador, uma coleção exigida tem de estar no esquema
+oferecido ao modelo, e o caminho do `explain_indicator` tem de ter pelo menos
+três casos — era **um**.
+
+**Os dois que falham são o motivo de os ter escrito**, e ambos apontam para o
+mesmo buraco que fica por tapar:
+
+- **M-13** — *"Quantos grupos consegues analisar?"* devolveu `{v1}` com **zero**
+  citações. É o segundo ÓRFÃO observado, depois do I-07: a 1.18.0 tem agora dois
+  alvos reais em vez de nenhum.
+- **M-14** — o modelo cita o primeiro e o último ano da série, e esses vivem
+  DENTRO de cada `bundle` (`first_year`, `last_year`, `coverage_ratio`), não no
+  topo do resultado. O `_named_scalar` da ADR 179 só lê o topo, pelo que a
+  resposta saiu com três marcadores crus. O `coverage_ratio`, que eu tinha
+  marcado como não observado, continua sem observação — mas os anos, que nem
+  tinha previsto, são citados e não resolvem.
+
 **Secções da proposta afetadas:** §5.9 (o contrato da resposta final ganha uma
 segunda superfície de citação), §6.5 (a garantia "o modelo aponta, não afirma"
-passa a cobrir enumerações, não só números).
+passa a cobrir enumerações, não só números), §7.1 (o dataset cobre o caminho dos
+atributos e das listas, e declara dois casos que falham hoje).
 
 **Fontes consultadas:** *Controlling Hallucinations at Word Level in Data-to-Text
 Generation* (arXiv:2102.02810), *Survey of Hallucination in Natural Language

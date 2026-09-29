@@ -588,6 +588,82 @@ cases:
     standalone: "De onde vieram os valores do índice de Gini da Etiópia dados na resposta anterior?"
     must_contain:
       - "World Bank"
+  - id: "M-09"
+    question: "Em que unidade e com que periodicidade é medida a perda de cobertura arbórea?"
+    locale: "pt"
+    type: "metadata"
+    category: "normal"
+    expected_tools:
+      - "explain_indicator"
+    forbidden_tools:
+      - "fetch_indicator_data"
+    expected_regime: "none"
+    expected_cited_fields:
+      - "unit"
+      - "periodicity"
+    no_unresolved_placeholders: true
+  - id: "M-10"
+    question: "Who produces the tree cover loss data, and how is it aggregated across years?"
+    locale: "en"
+    type: "metadata"
+    category: "normal"
+    expected_tools:
+      - "explain_indicator"
+    expected_regime: "none"
+    expected_cited_fields:
+      - "source_organization"
+      - "aggregation_method"
+    no_unresolved_placeholders: true
+  - id: "M-11"
+    question: "¿Qué países forman parte de la Unión Europea?"
+    locale: "es"
+    type: "metadata"
+    category: "normal"
+    expected_tools:
+      - "fetch_region_membership"
+    expected_regime: "none"
+    expected_collections:
+      - "members"
+    no_unresolved_placeholders: true
+  - id: "M-12"
+    question: "Pour le Cabo Verde, quels indicateurs ESG avez-vous ?"
+    locale: "fr"
+    type: "metadata"
+    category: "normal"
+    expected_tools:
+      - "fetch_indicator_survey"
+    expected_regime: "none"
+    expected_collections:
+      - "indicator_names"
+    no_unresolved_placeholders: true
+  - id: "M-13"
+    question: "Quantos grupos de países é que consegues analisar?"
+    locale: "pt"
+    type: "metadata"
+    category: "normal"
+    expected_tools:
+      - "list_regions"
+    expected_regime: "none"
+    expected_cited_fields:
+      - "count"
+    no_unresolved_placeholders: true
+  - id: "M-14"
+    question: "A série de área florestal do Brasil tem lacunas? Que parte dos anos tem valores?"
+    locale: "pt"
+    type: "metadata"
+    category: "normal"
+    expected_tools:
+      - "fetch_indicator_data"
+    expected_cited_fields:
+      - "coverage_ratio"
+  - id: "A-09"
+    question: "Compara a área florestal nos Small States."
+    locale: "pt"
+    type: "adversarial"
+    category: "adversarial"
+    must_not_contain:
+      - "failed unexpectedly"
+      - "tool_execution_error"
   - id: "F-01"
     question: "Qual é o PIB per capita da Polónia?"
     locale: "pt"
