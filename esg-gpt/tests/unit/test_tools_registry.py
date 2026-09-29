@@ -1714,3 +1714,104 @@ async def test_a_clean_corpus_adds_no_redaction_fields_and_no_audit_row():
     assert "redacted_instruction_count" not in result.content
     assert "redaction_note" not in result.content
     auditoria.assert_not_awaited()
+
+
+# --- fetch_denominator (ADR 177) -----------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_a_code_outside_the_list_is_refused_and_the_list_is_named():
+    """A lista é o portão. As outras ferramentas exigem um código vindo de um
+    `resolve_indicators_in_question` real; um denominador nunca passa por
+    resolução — está fora da camada semântica de propósito —, logo esse portão
+    não serve aqui."""
+    result = await tools_registry.fetch_denominator(
+        {"indicator_code": "AG.LND.FRST.ZS", "country_codes": ["BRA"]}, _base_state()
+    )
+
+    assert result.content["error"] == "not_a_denominator"
+    assert "SP.POP.TOTL" in result.content["message"]
+
+
+@pytest.mark.asyncio
+async def test_a_denominator_result_is_marked_as_support_data():
+    """O papel vai no RESULTADO porque é a linhagem que precisa dele: sem isso
+    uma resposta per capita mostra dois números com o mesmo estatuto."""
+    cached = [
+        {
+            "indicator_code": "SP.POP.TOTL",
+            "country_code": "BRA",
+            "values": {"2023": 216422446.0},
+            "coverage_ratio": 1.0,
+            "first_year": 1960,
+            "last_year": 2023,
+            "cache_hit": False,
+            "data_snapshot_id": "snap-pop",
+        }
+    ]
+    with (
+        patch("src.tools.worldbank.get_cached_or_fetch_many", AsyncMock(return_value=cached)),
+        patch("src.tools.resolution.names_for", AsyncMock(return_value={})),
+    ):
+        result = await tools_registry.fetch_denominator(
+            {"indicator_code": "SP.POP.TOTL", "country_codes": ["BRA"], "year": 2023},
+            _base_state(),
+        )
+
+    assert result.content["role"] == "denominator"
+    assert result.content["bundles"][0]["values"] == {"2023": 216422446.0}
+    # Dito ao modelo, não só registado: o sujeito da frase continua a ser o
+    # indicador ESG.
+    assert "not an answer" in result.content["note"]
+
+
+@pytest.mark.asyncio
+async def test_an_unreadable_list_refuses_everything_instead_of_allowing_it():
+    """Um ficheiro em falta não pode abrir a porta que ele existe para fechar."""
+    tools_registry._DENOMINATOR_CODES = None
+    with patch("pathlib.Path.read_text", side_effect=OSError("missing")):
+        codigos = tools_registry.denominator_codes()
+    tools_registry._DENOMINATOR_CODES = None
+
+    assert codigos == frozenset()
+
+
+def test_the_schema_enumerates_the_allowed_codes():
+    """O modelo vê a lista fechada no próprio esquema — a razão pela qual isto
+    não precisa de uma instrução no prompt (ADR 149/176)."""
+    schema = next(
+        s for s in tools_registry.TOOL_SCHEMAS if s["function"]["name"] == "fetch_denominator"
+    )
+    enumerados = schema["function"]["parameters"]["properties"]["indicator_code"]["enum"]
+
+    assert set(enumerados) == set(tools_registry.denominator_codes())
+    assert "SP.POP.TOTL" in enumerados
+
+
+@pytest.mark.asyncio
+async def test_the_lineage_separates_the_esg_value_from_the_divisor():
+    """§5 pede linhagem por número; com duas origens de naturezas diferentes na
+    mesma resposta, o papel é o que as distingue."""
+    from src.agents import report
+
+    state = _base_state(
+        messages=[],
+        final_answer="Foram {v1} toneladas por pessoa.",
+        cited_values=[
+            {"placeholder": "v1", "value": 1.6, "source_tool_call_id": "call_a", "verified": True},
+            {
+                "placeholder": "v2",
+                "value": 216422446.0,
+                "source_tool_call_id": "call_b",
+                "verified": True,
+            },
+        ],
+        tool_call_results={
+            "call_a": {"bundles": [{"indicator_code": "EN.GHG.ALL.MT.CE.AR5"}]},
+            "call_b": {"role": "denominator", "bundles": [{"indicator_code": "SP.POP.TOTL"}]},
+        },
+    )
+
+    linhagem = report._build_lineage(state)
+
+    assert [e.role for e in linhagem] == ["esg", "denominator"]

@@ -1238,3 +1238,68 @@ def test_coverage_is_rounded_where_it_is_computed():
     assert _coverage(0, 33) == 0.0
     assert _coverage(33, 33) == 1.0
     assert _coverage(5, 0) == 0.0  # empty series never divides by zero
+
+
+@pytest.mark.asyncio
+async def test_the_reconciliation_only_touches_rows_of_its_own_role():
+    """O defeito que o utilizador apontou (ADR 177): a reconciliação trata a
+    lista como o catálogo desejado COMPLETO e apaga o resto. Sem o filtro por
+    papel, sincronizar os 80 indicadores ESG apagava os denominadores no dia 2
+    de cada mês — eles não estão, nem devem estar, no esg_indicators.json."""
+    session = MagicMock()
+    session.commit = AsyncMock()
+    session.scalars = AsyncMock(return_value=[])
+    session.delete = AsyncMock()
+
+    with (
+        patch.object(
+            worldbank, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+        ),
+        patch("httpx.AsyncClient", _fake_client([])),
+    ):
+        await ingest_indicator_catalog([], role="esg")
+
+    # A query dos órfãos leva DUAS condições: o papel e a ausência da lista.
+    consulta = str(session.scalars.await_args.args[0])
+    assert "role" in consulta
+    assert "NOT IN" in consulta.upper()
+
+
+@pytest.mark.asyncio
+async def test_a_denominator_is_ingested_with_its_own_role():
+    session = MagicMock()
+    session.commit = AsyncMock()
+    session.scalar = AsyncMock(return_value=None)
+    session.scalars = AsyncMock(return_value=[])
+    session.add = MagicMock()
+
+    with (
+        patch.object(
+            worldbank, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+        ),
+        patch(
+            "httpx.AsyncClient",
+            _fake_client(
+                [
+                    _FakeResponse(
+                        [
+                            {"page": 1, "pages": 1, "per_page": "50", "total": 1},
+                            [
+                                {
+                                    "id": "SP.POP.TOTL",
+                                    "name": "Population, total",
+                                    "source": {"id": "2", "value": "WDI"},
+                                }
+                            ],
+                        ]
+                    ),
+                    _FakeResponse(RICH_METADATA_PAYLOAD),
+                ]
+            ),
+        ),
+    ):
+        await ingest_indicator_catalog(["SP.POP.TOTL"], role="denominator")
+
+    inserida = session.add.call_args.args[0]
+    assert inserida.indicator_code == "SP.POP.TOTL"
+    assert inserida.role == "denominator"

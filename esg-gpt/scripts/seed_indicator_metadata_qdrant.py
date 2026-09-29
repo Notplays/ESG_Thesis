@@ -38,7 +38,14 @@ async def sync_qdrant_from_catalog() -> tuple[int, int]:
     pruned) counts."""
     session_factory = get_session_factory()
     async with session_factory() as session:
-        rows = (await session.scalars(select(IndicatorCatalog))).all()
+        # SÓ os indicadores ESG. Um denominador na camada semântica seria
+        # oferecido como resposta — "qual o indicador de poluição do Brasil"
+        # podia resolver para "população total" — e é isso que o papel existe
+        # para impedir (ADR 177). O prune a seguir usa o mesmo conjunto, por
+        # isso os denominadores nunca entram nem são procurados lá.
+        rows = (
+            await session.scalars(select(IndicatorCatalog).where(IndicatorCatalog.role == "esg"))
+        ).all()
 
     texts = [f"{row.name}. {row.source_note}" if row.source_note else row.name for row in rows]
     vectors = await embed(texts)

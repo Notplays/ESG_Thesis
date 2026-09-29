@@ -11851,3 +11851,80 @@ caro e é influenciado por mais coisas.
 `evals/ab_contextualizer_2_3_0.json` (novo).
 
 **Secções da proposta afetadas:** §7.2 (uma rejeição com n=80 em vez de n=8).
+
+---
+
+## ADR 177 — Denominadores: outra classe na mesma tabela (implementado)
+
+**Contexto.** A ADR 109 desenhou o acesso a dados fora do catálogo curado — uma
+pergunta *per capita* morre porque nenhum dos 80 indicadores ESG é população — e
+a lista de denominadores tinha sido **vetada** ("o WDI não quero implementar").
+O utilizador levantou o veto e, ao mesmo tempo, fez a pergunta que o desenho não
+respondia:
+
+> *"mesmo se quiseres implementar o WDI, como vais fazer para estes indicadores
+> não serem eliminados mensalmente pelo job dos 80 indicadores?"*
+
+**Estava certo, e o código confirma-o.** `ingest_indicator_catalog` diz de si
+mesma que `indicator_codes` é "o catálogo DESEJADO COMPLETO, não um patch
+parcial — isto é uma reconciliação". Qualquer linha ausente de
+`esg_indicators.json` é apagada; depois o `sync_qdrant_from_catalog` poda o
+Qdrant pelo que sobrou na tabela. Um `SP.POP.TOTL` acrescentado à mão sobrevivia
+**até ao dia 2 do mês seguinte**.
+
+**Decisão: os denominadores são uma CLASSE, não um indicador a mais.** Coluna
+`role` na `indicator_catalog` (`esg` | `denominator`), migração
+`c9e1a4b70d32`, e cinco consequências em quatro camadas:
+
+1. **A reconciliação é por papel.** `ingest_indicator_catalog(codes, role=...)`
+   só apaga linhas do papel que está a sincronizar. Cada lista reconcilia o seu
+   conjunto e não vê o do outro.
+2. **Ficheiro e script próprios** (`scripts/denominators.json`,
+   `scripts/seed_denominators.py`), fora do cron: quatro séries que não mudam de
+   nome não precisam de sincronização mensal.
+3. **Fora da camada semântica** (`sync_qdrant_from_catalog` filtra `role='esg'`)
+   **e fora da camada difusa** (`resolve_indicator` idem).
+4. **Ferramenta própria, `fetch_denominator`**, com a lista fechada como portão.
+   As outras ferramentas de dados exigem um código vindo de um
+   `resolve_indicators_in_question` real — e um denominador nunca passa por
+   resolução, logo esse portão não serve. Um ficheiro de lista ilegível faz a
+   ferramenta **recusar tudo** em vez de aceitar tudo.
+5. **A linhagem leva o papel** (`LineageEntry.role`, lido do RESULTADO e não do
+   que o modelo declara). Sem isto uma resposta *per capita* mostra dois números
+   com o mesmo estatuto e o leitor não sabe qual responde à pergunta.
+
+**A fuga que a verificação ao vivo apanhou.** Depois de ingerir, testei a
+resolução: **"poluição" devolvia `SP.POP.TOTL` como terceiro candidato, com
+0.50**. Eu tinha filtrado a camada semântica e esquecido a difusa — leem fontes
+diferentes (Qdrant e a tabela), e a fronteira tem de existir nas duas. Corrigido
+e com teste de regressão. Era exactamente o modo de falha que eu próprio tinha
+descrito ao explicar o desenho, e implementei-o a meio.
+
+**Provado, não assumido.** Corri o job mensal a sério, com a lista dos 80 do
+GitHub: `antes {denominator: 4, esg: 80}` → `depois {denominator: 4, esg: 80}`,
+e o sync do Qdrant embebeu 80 e podou 0.
+
+**O caso entrou no golden dataset** — e foi o teste de invariantes que o exigiu,
+não eu: uma ferramenta despachável sem um único caso faz falhar
+`test_every_dispatchable_tool_is_exercised_by_at_least_one_case`. D-09, *"quanto
+emite a Polónia por cada milhão de dólares de PIB"*, com o valor esperado
+calculado da API (379.39 t CO2e por milhão de USD em 2024). É o único caso do
+dataset que não pode ser respondido sem um denominador.
+
+**O que NÃO foi feito, e é a metade cara da ADR 109:** ir à web quando nem o
+WDI tem o dado. Esta ADR cobre o "passo barato" que a 109 previa; o resíduo
+externo continua por fazer, e com ele a segmentação de métricas que a 109
+descreve.
+
+**Ficheiros:** `src/models/db.py`, `src/tools/worldbank.py`,
+`src/tools/resolution.py`, `src/agents/tools_registry.py`,
+`src/agents/report.py`, `src/models/contracts.py`,
+`migrations/versions/c9e1a4b70d32_add_role_to_indicator_catalog.py` (novo),
+`scripts/denominators.json` (novo), `scripts/seed_denominators.py` (novo),
+`scripts/seed_indicator_metadata_qdrant.py`, `scripts/build_golden_dataset.py`,
+`tests/unit/test_worldbank.py`, `tests/unit/test_resolution.py`,
+`tests/unit/test_tools_registry.py`.
+
+**Secções da proposta afetadas:** §5.11 (a exclusão de dados fora do catálogo
+passa a ter uma excepção nomeada e fechada), §7.2 (a linhagem distingue dado de
+divisor), e a ADR 109 fica com metade implementada.

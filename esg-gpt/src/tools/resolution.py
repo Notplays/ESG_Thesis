@@ -285,7 +285,17 @@ async def resolve_indicator(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
     indicator before calling this, once per phrase."""
     session_factory = get_session_factory()
     async with session_factory() as session:
-        rows = (await session.scalars(select(IndicatorCatalog))).all()
+        # SÓ os indicadores ESG. Os denominadores (população, PIB, área, força
+        # de trabalho) vivem na mesma tabela e são dados de APOIO: resolvê-los
+        # aqui poria "população total" como resposta a uma pergunta ESG.
+        #
+        # Medido ao ligar isto (ADR 177): sem o filtro, "poluição" devolvia
+        # SP.POP.TOTL como terceiro candidato com 0.50 de pontuação difusa. Eu
+        # tinha filtrado a camada SEMÂNTICA e esquecido esta — as duas leem
+        # fontes diferentes, e a fronteira tem de existir nas duas.
+        rows = (
+            await session.scalars(select(IndicatorCatalog).where(IndicatorCatalog.role == "esg"))
+        ).all()
     names = {row.indicator_code: row.name for row in rows}
     exact_aliases = {code.upper(): (code, name) for code, name in names.items()}
     exact_aliases.update({name.upper(): (code, name) for code, name in names.items()})

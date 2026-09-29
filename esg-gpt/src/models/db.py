@@ -166,6 +166,17 @@ class IndicatorCatalog(Base):
     __tablename__ = "indicator_catalog"
 
     indicator_code: Mapped[str] = mapped_column(String(32), primary_key=True)
+    # `esg` são os indicadores CURADOS, os que a tese reporta e os únicos que a
+    # resolução semântica conhece. `denominator` são dados de APOIO — população,
+    # PIB, área, força de trabalho — que existem só para dividir por eles
+    # (ADR 177).
+    #
+    # Sem esta coluna os dois vivem na mesma tabela e o job mensal apaga os
+    # denominadores: a reconciliação trata `esg_indicators.json` como o catálogo
+    # desejado COMPLETO e elimina o que não está lá. Foi o utilizador que
+    # levantou o problema, e é ele que define a fronteira — um denominador não
+    # é um indicador ESG a menos, é outra coisa.
+    role: Mapped[str] = mapped_column(String(16), default="esg", server_default="esg", index=True)
     name: Mapped[str] = mapped_column(String(256))
     unit: Mapped[str | None] = mapped_column(String(64))  # e.g. "Percent of GDP" or "Index (0-100)"
     source_note: Mapped[str | None] = mapped_column(

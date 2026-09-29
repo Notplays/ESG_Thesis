@@ -353,7 +353,12 @@ def _build_lineage(state: ESGQueryState) -> list[LineageEntry]:
     `data_snapshot_id=None`, porque origem é precisamente o que lhe falta
     (observado em uso real, ADR 137). A rejeição continua contada em
     `verification.reference_unresolved_count` e explicada na nota: sai da
-    linhagem, não do registo."""
+    linhagem, não do registo.
+
+    Cada entrada leva o PAPEL do seu número: `esg` para o dado que responde à
+    pergunta, `denominator` para o divisor de uma normalização. Sem isso uma
+    resposta per capita tem dois números com o mesmo estatuto na proveniência
+    (ADR 177)."""
     results = state["tool_call_results"]
     return [
         LineageEntry(
@@ -364,6 +369,9 @@ def _build_lineage(state: ESGQueryState) -> list[LineageEntry]:
                 results.get(cited["source_tool_call_id"]), cited["value"]
             ),
             verified=cited.get("verified", False),
+            # Lido do RESULTADO e não do que o modelo declarou: o papel é um
+            # facto sobre a ferramenta que produziu o número (ADR 177).
+            role=(results.get(cited["source_tool_call_id"]) or {}).get("role") or "esg",
         )
         for cited in (state["cited_values"] or [])
         # Um atributo de texto não é um número com proveniência numérica: a

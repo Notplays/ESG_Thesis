@@ -700,11 +700,11 @@ async def fetch_indicator_metadata(indicator_code: str, source_id: str) -> dict[
     return {item["id"]: item["value"] for item in metatype if item.get("value")}
 
 
-async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:
+async def ingest_indicator_catalog(indicator_codes: list[str], *, role: str = "esg") -> None:
     """Pulls metadata from /v2/indicator/{code} plus the richer metadata
     endpoint (fetch_indicator_metadata), and upserts into
-    indicator_catalog. indicator_codes is the FULL desired catalog, not a
-    partial patch — this is a reconciliation, not just an upsert.
+    indicator_catalog. indicator_codes is the FULL desired catalog FOR THAT
+    ROLE, not a partial patch — this is a reconciliation, not just an upsert.
 
     Two cases delete a row: the API itself reports it archived/invalid
     (checked per code, above), or the code simply isn't in indicator_codes
@@ -712,7 +712,12 @@ async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:
     curated code dropping out of scripts/esg_indicators.json looks like.
     Without it, an orphaned row stays resolvable by the agent (and, via
     the Qdrant sync that reads this table afterward, in semantic search
-    too) forever, never refreshed, never removed on its own."""
+    too) forever, never refreshed, never removed on its own.
+
+    **A reconciliação é por PAPEL, e é por isso que o parâmetro existe** (ADR
+    177). Sem ele, sincronizar os 80 indicadores ESG apagava os denominadores no
+    dia seguinte — eles não estão, nem devem estar, no `esg_indicators.json`.
+    Cada lista reconcilia o seu próprio conjunto e não vê o do outro."""
     session_factory = get_session_factory()
     async with session_factory() as session:
         for code in indicator_codes:
@@ -772,6 +777,7 @@ async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:
                 select(IndicatorCatalog).where(IndicatorCatalog.indicator_code == code)
             )
             if existing:
+                existing.role = role
                 existing.name = meta["name"]
                 existing.unit = meta.get("unit") or None
                 existing.source_note = meta.get("sourceNote")
@@ -790,6 +796,7 @@ async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:
                 session.add(
                     IndicatorCatalog(
                         indicator_code=code,
+                        role=role,
                         name=meta["name"],
                         unit=meta.get("unit") or None,
                         source_note=meta.get("sourceNote"),
@@ -801,12 +808,14 @@ async def ingest_indicator_catalog(indicator_codes: list[str]) -> None:
             logger.info("worldbank_catalog_synced", extra={"indicator_code": code})
 
         orphaned = await session.scalars(
-            select(IndicatorCatalog).where(IndicatorCatalog.indicator_code.notin_(indicator_codes))
+            select(IndicatorCatalog)
+            .where(IndicatorCatalog.role == role)
+            .where(IndicatorCatalog.indicator_code.notin_(indicator_codes))
         )
         for row in orphaned:
             logger.warning(
                 "worldbank_catalog_indicator_dropped_from_list",
-                extra={"indicator_code": row.indicator_code},
+                extra={"indicator_code": row.indicator_code, "role": role},
             )
             await session.delete(row)
 

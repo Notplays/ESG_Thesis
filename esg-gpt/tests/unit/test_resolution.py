@@ -502,3 +502,24 @@ async def test_short_descriptions_for_empty_codes_skips_query():
 
     mock_factory.assert_not_called()
     assert result == {}
+
+
+@pytest.mark.asyncio
+async def test_a_denominator_is_never_a_resolution_candidate():
+    """Medido ao ligar os denominadores (ADR 177): sem o filtro por papel,
+    "poluição" devolvia SP.POP.TOTL como terceiro candidato com 0.50. Eu tinha
+    filtrado a camada SEMÂNTICA e esquecido a difusa — as duas leem fontes
+    diferentes, e a fronteira tem de existir nas duas."""
+    rows = [_FakeIndicatorRow("EN.ATM.PM25.MC.M3", "PM2.5 air pollution, mean annual exposure")]
+    session = MagicMock()
+    # A consulta filtrada devolve só o ESG; é isso que este teste fixa, e a
+    # asserção sobre o SQL garante que o filtro existe mesmo.
+    session.scalars = AsyncMock(return_value=MagicMock(all=lambda: rows))
+
+    with patch.object(
+        resolution, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+    ):
+        matches = await resolution.resolve_indicator("poluição", top_k=3)
+
+    assert [m.code for m in matches] == ["EN.ATM.PM25.MC.M3"]
+    assert "role" in str(session.scalars.await_args.args[0])

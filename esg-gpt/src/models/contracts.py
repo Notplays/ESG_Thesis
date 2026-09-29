@@ -432,3 +432,8 @@ class LineageEntry(BaseModel):
     # the fetch it used rather than owning a snapshot of its own.
     data_snapshot_id: str | None = None
     verified: bool
+    # `esg` (o dado que responde à pergunta) ou `denominator` (o divisor de uma
+    # normalização — população, PIB, área, força de trabalho). Sem isto uma
+    # resposta per capita mostra dois números com o mesmo estatuto e o leitor
+    # não sabe qual responde ao que perguntou (ADR 177).
+    role: str = "esg"

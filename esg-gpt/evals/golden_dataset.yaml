@@ -337,6 +337,26 @@ cases:
     expected_tools:
       - "fetch_indicator_data"
       - "run_analysis"
+  - id: "D-09"
+    question: "Quanto emite a Polónia de gases com efeito de estufa por cada milhão de dólares de PIB?"
+    locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    expected_value: 379.393637
+    unit: "tonnes_co2e_per_million_usd"
+    common_year: 2024
+    inputs:
+      EN.GHG.ALL.MT.CE.AR5:
+        POL: 348.195
+      NY.GDP.MKTP.CD:
+        POL: 917767106146.760986
+    requires_denominator: "NY.GDP.MKTP.CD"
+    expected_status: "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "fetch_indicator_data"
+      - "fetch_denominator"
+      - "run_analysis"
   - id: "D-08"
     question: "Normalise Ethiopia's and Vietnam's under-5 mortality to their 2000 level and say which improved more."
     locale: "en"

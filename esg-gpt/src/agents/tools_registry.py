@@ -28,6 +28,7 @@ a value the model sees is always the real value, which is what keeps
 import asyncio
 import json
 import logging
+import pathlib
 import random
 from collections.abc import Awaitable, Callable
 from typing import Any, NamedTuple
@@ -575,6 +576,106 @@ async def fetch_indicator_survey(arguments: dict, state: ESGQueryState) -> ToolR
             "plainly in the final answer; never invent or imply a value."
         )
     return ToolResult(content=content, state_updates={})
+
+
+# --------------------------------------------------------------------------
+# fetch_denominator — dados de APOIO para normalizar (ADR 177)
+# --------------------------------------------------------------------------
+
+# A lista é o portão. As outras ferramentas de dados exigem que o código tenha
+# vindo de um `resolve_indicators_in_question` real, porque o modelo inventa
+# códigos plausíveis; um denominador nunca passa por resolução — não está na
+# camada semântica de propósito —, logo esse portão não serve aqui. O que serve
+# é a lista fechada: quatro códigos, e nada fora deles é buscável.
+_DENOMINATOR_CODES: frozenset[str] | None = None
+
+
+def denominator_codes() -> frozenset[str]:
+    global _DENOMINATOR_CODES
+    if _DENOMINATOR_CODES is None:
+        caminho = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "denominators.json"
+        try:
+            _DENOMINATOR_CODES = frozenset(json.loads(caminho.read_text())["denominators"])
+        except (OSError, ValueError, KeyError):
+            # Sem a lista, a ferramenta recusa TUDO em vez de aceitar tudo: um
+            # ficheiro em falta não pode abrir a porta que ele existe para
+            # fechar.
+            logger.exception("denominator_list_unreadable", extra={"path": str(caminho)})
+            _DENOMINATOR_CODES = frozenset()
+    return _DENOMINATOR_CODES
+
+
+async def fetch_denominator(arguments: dict, state: ESGQueryState) -> ToolResult:
+    """Um valor de APOIO — população, PIB, área, força de trabalho.
+
+    Existe porque uma pergunta per capita morria: o catálogo curado tem 80
+    indicadores ESG e nenhum é população, e o cálculo travava antes do sandbox
+    sem forma de obter o divisor (ADR 109). Fora do catálogo de propósito —
+    juntá-los aos 80 punha-os na resolução semântica, e "qual o indicador de
+    poluição do Brasil" podia resolver para "população total".
+
+    NÃO responde a perguntas. O resultado é marcado `role: "denominator"` e
+    serve para dividir: a resposta continua a vir de um indicador ESG, e a
+    linhagem distingue os dois (ADR 177)."""
+    indicator_code = arguments["indicator_code"]
+    country_codes: list[str] = arguments["country_codes"]
+
+    if indicator_code not in denominator_codes():
+        return ToolResult(
+            content={
+                "error": "not_a_denominator",
+                "message": (
+                    f"{indicator_code!r} is not one of the support series this tool serves "
+                    f"({sorted(denominator_codes())}). Use it only to normalise an ESG "
+                    "indicator - per capita, per unit of GDP, per km2 - never to answer a "
+                    "question on its own."
+                ),
+            },
+            state_updates={},
+        )
+
+    try:
+        cached_list = await worldbank.get_cached_or_fetch_many(indicator_code, country_codes)
+        bundles = [
+            RawDataBundle(
+                indicator_code=cached["indicator_code"],
+                country_code=cached["country_code"],
+                values=_filtered_values(
+                    cached["values"],
+                    year=arguments.get("year"),
+                    year_range_start=arguments.get("year_range_start"),
+                    year_range_end=arguments.get("year_range_end"),
+                ),
+                coverage_ratio=cached["coverage_ratio"],
+                first_year=cached["first_year"],
+                last_year=cached["last_year"],
+                cache_hit=cached["cache_hit"],
+                data_snapshot_id=cached["data_snapshot_id"],
+            )
+            for cached in cached_list
+        ]
+    except (TimeoutError, llm.SchemaRefused) as exc:
+        logger.error("fetch_denominator_api_timeout", extra={"trace_id": state["trace_id"]})
+        await _record_audit_event(state["trace_id"], "api_timeout", {"error": str(exc)})
+        return ToolResult(content={"error": "api_timeout", "message": str(exc)}, state_updates={})
+
+    return ToolResult(
+        content={
+            "indicator_code": indicator_code,
+            "indicator_name": (await resolution.names_for([indicator_code])).get(indicator_code),
+            # Lido pelo `report` para a linhagem dizer qual dos números é o dado
+            # ESG e qual é o divisor. Sem isto uma resposta per capita mostra
+            # dois valores com o mesmo estatuto, e o leitor nao sabe qual
+            # responde a pergunta.
+            "role": "denominator",
+            "bundles": [b.model_dump() for b in bundles],
+            "note": (
+                "Support series, not an answer. Use it as a divisor and keep the ESG "
+                "indicator as the subject of the sentence."
+            ),
+        },
+        state_updates={},
+    )
 
 
 async def fetch_region_membership(arguments: dict, state: ESGQueryState) -> ToolResult:
@@ -1537,6 +1638,35 @@ TOOL_SCHEMAS: list[dict] = [
     {
         "type": "function",
         "function": {
+            "name": "fetch_denominator",
+            "description": (
+                "Fetch a SUPPORT series to normalise an ESG indicator: total population, GDP, "
+                "land area or labour force. Use it only as a divisor - per capita, per unit of "
+                "GDP, per km2 - together with run_analysis. It is NOT an answer: the subject of "
+                "the sentence stays the ESG indicator the user asked about, and this tool "
+                "refuses any code outside its small fixed list. These series are deliberately "
+                "absent from resolve_indicators_in_question, so pass the code directly."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "indicator_code": {
+                        "type": "string",
+                        "enum": sorted(denominator_codes()),
+                        "description": "One of the support series codes.",
+                    },
+                    "country_codes": {"type": "array", "items": {"type": "string"}},
+                    "year": {"type": "integer"},
+                    "year_range_start": {"type": "integer"},
+                    "year_range_end": {"type": "integer"},
+                },
+                "required": ["indicator_code", "country_codes"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "fetch_region_membership",
             "description": (
                 "List which countries belong to a named region/group (e.g. 'which countries "
@@ -1920,6 +2050,7 @@ TOOL_DISPATCH: dict[str, ToolFn] = {
     "fetch_indicator_data": fetch_indicator_data,
     "fetch_indicator_across_countries": fetch_indicator_across_countries,
     "fetch_indicator_survey": fetch_indicator_survey,
+    "fetch_denominator": fetch_denominator,
     "fetch_region_membership": fetch_region_membership,
     "explain_indicator": explain_indicator,
     "compare_indicator_coverage": compare_indicator_coverage,

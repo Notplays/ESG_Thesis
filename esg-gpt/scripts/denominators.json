@@ -1,0 +1,18 @@
+{
+  "_comment": [
+    "Dados de APOIO, não indicadores ESG (ADR 177). Existem para dividir por",
+    "eles — per capita, por unidade de PIB, por km2 — e nunca para responder a",
+    "uma pergunta por si. Ficheiro próprio porque o ciclo de vida é outro: o",
+    "esg_indicators.json é reconciliado mensalmente contra a origem e o que",
+    "não está lá é apagado; estes não passam por esse crivo.",
+    "Quatro, e não mais: são os que a ADR 109 confirmou obteníveis fora do",
+    "catálogo curado. Acrescentar um é uma decisão, não um detalhe — cada um",
+    "alarga o que o sistema pode calcular sem alargar o que pode responder."
+  ],
+  "denominators": [
+    "SP.POP.TOTL",
+    "NY.GDP.MKTP.CD",
+    "AG.LND.TOTL.K2",
+    "SL.TLF.TOTL.IN"
+  ]
+}

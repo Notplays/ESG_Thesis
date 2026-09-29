@@ -360,6 +360,42 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
         }
     )
 
+    # D-09: emissões por unidade de PIB — o caso que EXIGE um denominador.
+    # Nenhum dos 80 indicadores curados é PIB, e é por isso que este caso
+    # existe: exercita o `fetch_denominator` (ADR 177) e o único caminho pelo
+    # qual uma pergunta per capita ou por-unidade-de-PIB pode ser respondida.
+    pol_ghg = await s("EN.GHG.ALL.MT.CE.AR5", "POL")
+    pol_pib = await s("NY.GDP.MKTP.CD", "POL")
+    anos_comuns = sorted(set(pol_ghg) & set(pol_pib))
+    ano_int = anos_comuns[-1] if anos_comuns else None
+    casos.append(
+        {
+            "id": "D-09",
+            "question": (
+                "Quanto emite a Polónia de gases com efeito de estufa por cada milhão de "
+                "dólares de PIB?"
+            ),
+            "locale": "pt",
+            "type": "derived_analysis",
+            "category": "normal",
+            # Mt CO2e por milhão de USD: (Mt * 1e6 t/Mt) / (USD / 1e6) fica em
+            # toneladas por milhão de dólares, que é a forma legível.
+            "expected_value": (
+                (pol_ghg[ano_int] * 1_000_000) / (pol_pib[ano_int] / 1_000_000) if ano_int else None
+            ),
+            "unit": "tonnes_co2e_per_million_usd",
+            "common_year": ano_int,
+            "inputs": {
+                "EN.GHG.ALL.MT.CE.AR5": {"POL": pol_ghg.get(ano_int)},
+                "NY.GDP.MKTP.CD": {"POL": pol_pib.get(ano_int)},
+            },
+            "requires_denominator": "NY.GDP.MKTP.CD",
+            "expected_status": "verified",
+            "expected_regime": "numeric",
+            "expected_tools": ["fetch_indicator_data", "fetch_denominator", "run_analysis"],
+        }
+    )
+
     # D-08: mortalidade <5 normalizada a 2000, Etiópia vs Vietname.
     normalizados = {}
     for pais in ("ETH", "VNM"):
