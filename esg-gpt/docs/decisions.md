@@ -12030,6 +12030,23 @@ Isto **não** é recorrer ao valor declarado, e a distinção é a mesma da ADR 
 ele escolhe QUAL dos resultados do servidor se lê, nunca é o número escrito. Só
 dispara quando os dois números divergem — se coincidirem, não há nada a decidir.
 
+**Medição depois das duas correções.** 13 corridas ao vivo, todas `verified`,
+nenhuma com o valor bruto sob frase normalizada:
+
+| | corridas | corretas |
+|---|---|---|
+| antes (só o prompt 1.19.0) | 5 válidas | 3 |
+| depois (auditoria + morada) | 13 válidas | **13** |
+
+Excluídas as corridas `degraded`, que foram TPM esgotado por eu ter deixado dois
+lotes em paralelo — falha do arnês de teste, não do sistema.
+
+**O que fica aberto, e é outro eixo.** A pergunta por PIB não nomeia o ano, e o
+"último ano disponível" das duas séries não é o mesmo: quatro corridas deram
+2024, 2022, 2021 e uma sem ano nomeado, com valores diferentes e cada um correto
+para o seu ano. Não é um erro de verificação — é a escolha do ano a ser instável
+quando a pergunta a deixa em aberto, e resolve-se na normalização, não aqui.
+
 **4. O arredondamento apagava a ordem de grandeza.** Depois do ponto 2, a
 primeira corrida ao vivo deu `0.001 toneladas`: 0.000553 a três decimais é
 `0.001`, um só algarismo significativo, e a unidade escrita pelo modelo estava
