@@ -399,17 +399,16 @@ def _render_number(value: float | int) -> str:
     if isinstance(value, int) or float(value).is_integer():
         return str(int(value))
 
-    text = f"{value:.{DISPLAY_DECIMALS}f}".rstrip("0").rstrip(".")
-    if float(text) == 0.0 and value != 0:
-        # Rounding a small non-zero value down to "0" would show the reader a
-        # figure the data does not support, so this branch keeps precision —
-        # but SIGNIFICANT digits, not every digit the float carries. Devolver
-        # repr() era o que restava e foi observado ao vivo: uma normalização
-        # por PIB saiu como "0.00037939363665134433 Mt CO2e por milhão de US$"
+    if abs(value) < 1:
+        # Um valor pequeno não tem casas decimais suficientes para sobreviver a
+        # DISPLAY_DECIMALS: uma normalização por PIB rendeu 0.000553, e três
+        # decimais deixavam "0.001" — uma ordem de grandeza a menos e apenas um
+        # algarismo significativo. Abaixo de 1 conta a precisão RELATIVA, e é
+        # por isso que aqui se fixam algarismos significativos em vez de casas
         # (ADR 178). O valor exato continua intacto em cited_values e na
         # linhagem; isto é só o que se lê.
         return f"{value:.{DISPLAY_SIGNIFICANT}g}"
-    return text
+    return f"{value:.{DISPLAY_DECIMALS}f}".rstrip("0").rstrip(".")
 
 
 def _fill_placeholders(answer_text: str, cited_values: list[dict]) -> tuple[str, list[str]]:

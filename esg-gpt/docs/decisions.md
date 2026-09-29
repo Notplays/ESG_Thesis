@@ -11961,8 +11961,33 @@ causa está no texto da 1.15.0: descreve o `run_analysis` como *"any real
 calculation over ONE indicator's data"* e **nunca lista o `fetch_denominator`**.
 O modelo cumpriu o prompt. Criada a **1.19.0**, que nomeia a ferramenta, alarga
 o `run_analysis` à normalização e diz explicitamente que uma frase *per capita*
-sobre um total não dividido afirma o que os dados não dizem. **Não ativada** —
-n=1 não justifica ativação, e a decisão é do A/B.
+sobre um total não dividido afirma o que os dados não dizem. **Ativada**, e ao
+contrário da 1.16.0–1.18.0 não por medição: a 1.15.0 afirma sobre o conjunto de
+ferramentas uma coisa que é falsa desde a ADR 177, e mantê-la era manter o
+defeito. O A/B sobre o golden dataset fica em dívida.
+
+**Verificado ao vivo com a 1.19.0**, as mesmas três perguntas:
+
+| | 1.15.0 | 1.19.0 |
+|---|---|---|
+| por PIB | `verified`, ilegível | `verified`, `0.000379 Mt CO2e por milhão de US$` |
+| por milhão de hab. | valor BRUTO, sem divisor | `verified`, `15770.304 ha` (2 de 3 corridas) |
+| controlo (população) | fronteira aguentou | fronteira aguentou |
+
+O per capita passou a chamar o `fetch_denominator` em todas as corridas — a
+escolha de ferramenta ficou corrigida. O que **não** ficou determinístico é o
+cálculo: numa das três corridas o modelo fez `run_analysis` quatro vezes, duas
+falharam, e ele acabou por citar o valor bruto. Saiu `delivered_incomplete` com
+o desvio material a acusar, nunca `verified` — falha declarada, não silenciosa.
+Isto é variância do modelo e mede-se com n, não se corrige com uma linha.
+
+**4. O arredondamento apagava a ordem de grandeza.** Depois do ponto 2, a
+primeira corrida ao vivo deu `0.001 toneladas`: 0.000553 a três decimais é
+`0.001`, um só algarismo significativo, e a unidade escrita pelo modelo estava
+errada por cima. A regra passou a ser por magnitude — **abaixo de 1 contam
+algarismos significativos, não casas decimais** — porque o que se preserva num
+valor pequeno é a precisão relativa. O ramo especial do `repr()` desapareceu com
+isto, em vez de ser remendado.
 
 **O que salvou esta resposta foi o desvio material (ADR 169)**, e é a primeira
 vez que apanha um caso real em vez de um construído: o modelo *declarou* o valor

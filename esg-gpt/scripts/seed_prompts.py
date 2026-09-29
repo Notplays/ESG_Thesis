@@ -82,8 +82,10 @@ PROMPT_REGISTRY = [
     # sendo "over ONE indicator's data" e nunca lista o fetch_denominator, o
     # que proíbe exactamente aquilo que um per capita exige. Observado ao vivo
     # (ADR 178): o modelo devolveu o total de hectares com a frase "por milhão
-    # de habitantes", sem nunca buscar a população. NÃO É ATIVADA POR OMISSÃO
-    # — a ativação depende do A/B, como a 1.16.0, a 1.17.0 e a 1.18.0.
+    # de habitantes", sem nunca buscar a população. ATIVA: ao contrário da
+    # 1.16.0-1.18.0, isto não é uma aposta de comportamento a pesar num A/B — a
+    # 1.15.0 afirma sobre o conjunto de ferramentas uma coisa que é falsa desde
+    # a ADR 177. O A/B sobre o golden dataset continua em dívida.
     ("orchestrator_system", "1.19.0", "orchestrator_system_v1.19.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
@@ -94,12 +96,12 @@ PROMPT_REGISTRY = [
 # Versões que existem para serem MEDIDAS, não para servir. Sem isto o seed
 # ativava-as ao criá-las, e uma versão seguinte passava a servir pedidos reais
 # só por ter sido semeada — o oposto da disciplina de A/B. Observado: a 1.19.0
-# ficou ativa no seed e teve de ser revertida à mão (ADR 178).
+# ficou ativa no seed sem ninguém o decidir, e teve de ser revertida à mão
+# antes de ser activada de propósito (ADR 178).
 NOT_ACTIVATED = {
     ("contextualizer_rewrite", "2.3.0"),
     ("orchestrator_system", "1.17.0"),
     ("orchestrator_system", "1.18.0"),
-    ("orchestrator_system", "1.19.0"),
 }
 
 

@@ -236,13 +236,16 @@ def test_render_number_rounds_for_display_without_losing_small_values():
 
 
 def test_small_values_keep_significant_digits_not_every_digit():
-    """Observado ao vivo (ADR 178): uma normalização por PIB rendeu
-    0.00037939363665134433, porque o ramo dos valores pequenos devolvia o
-    repr() do float. Dígitos significativos dizem o mesmo e leem-se."""
+    """Observado ao vivo, duas vezes (ADR 178). Primeiro o repr() do float:
+    0.00037939363665134433. Depois, com três decimais, o oposto — 0.000553 a
+    ler-se "0.001", uma ordem de grandeza a menos. Abaixo de 1 o que conta é a
+    precisão relativa, não o número de casas."""
     assert report._render_number(0.00037939363665134433) == "0.000379"
+    assert report._render_number(0.0005533806293305609) == "0.000553"
     assert report._render_number(0.0000123456) == "1.23e-05"
-    # Um valor que o arredondamento normal já serve não passa por aqui.
     assert report._render_number(0.125) == "0.125"
+    # Acima de 1 nada muda: continuam a ser casas decimais.
+    assert report._render_number(15770.304425398608) == "15770.304"
 
 
 @pytest.mark.asyncio
