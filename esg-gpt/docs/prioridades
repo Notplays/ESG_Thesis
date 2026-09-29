@@ -126,7 +126,16 @@ PONTAS ABERTAS EM 2026-09-29 (ADRs 177-180)
 ================================================================================
 Ficam aqui em vez de na memória de quem as abriu.
 
-[A2] DOIS PROMPTS ATIVADOS SEM A/B — e isto contradiz a disciplina que rejeitou
+[A2] PARCIALMENTE RESOLVIDO em 2026-09-29. O A/B da 1.20.0 correu (40 corridas,
+     38 válidas, código idêntico nos dois braços): os ÓRFÃOS deram zero nos dois
+     — o eixo é demasiado raro para este n — mas as moradas por resolver deram
+     13/19 contra 19/19, p ~ 0.020, e os marcadores crus 6 contra 0. A 1.20.0
+     está JUSTIFICADA por medição, no eixo errado. Fica em aberto: (i) a 1.19.0
+     nunca foi comparada com a 1.15.0; (ii) o braço 1.20.0 deu 8/9 nas numéricas
+     contra 10/10, ruído a n=4 mas a direção certa para desconfiar.
+
+     O registo original, que continua a valer para a 1.19.0:
+     DOIS PROMPTS ATIVADOS SEM A/B — e isto contradiz a disciplina que rejeitou
      a 1.16.0, a 1.17.0 e a 2.3.0.
        - 1.19.0 (denominadores): o argumento é que a 1.15.0 afirmava sobre o
          conjunto de ferramentas uma coisa FALSA desde a ADR 177 — descrevia o
@@ -141,15 +150,11 @@ Ficam aqui em vez de na memória de quem as abriu.
      na tese "ativadas por evidência de defeito, sem efeito isolado medido".
      Ficar calado não é uma das duas.
 
-[A3] DUAS ENUMERAÇÕES CONTINUAM ESCRITAS PELO MODELO. As listas fechadas da ADR
-     180 cobrem regions, members e indicator_names. Faltam, e existem:
-       - compare_indicator_coverage -> `indicators_without_data` e `coverage`
-         (o caso M-02 usa esta ferramenta)
-       - explain_indicator -> `topics`
-     ~10 linhas cada, mesmo mecanismo (_COLLECTION_FIELDS + enum do esquema).
-     Enquanto não estiverem, uma resposta que as enumere tem nomes escritos pelo
-     modelo, sem garantia. O sinal de que falta uma continua a ser um turno que
-     enumera com ZERO citações.
+[A3] FEITO em 2026-09-29. São SEIS as coleções escritas pelo servidor: regions,
+     members, indicator_names, topics, coverage e indicators_without_data. A
+     lista continua fechada, e o que estiver fora dela continua a ser escrito
+     pelo modelo — mas a varredura das formas nos resultados das ferramentas é
+     mais rápida do que esperar que uma resposta má apareça.
 
 [A4] O DATASET TEM CAMPOS E PERGUNTAS QUE O UTILIZADOR NÃO REVIU. As 72
      perguntas originais foram aprovadas; as 7 novas (M-09 a M-14, A-09) são
@@ -182,8 +187,8 @@ LIMITES DECLARADOS, A ESCREVER NA TESE (não são trabalho, são honestidade)
 - 47 línguas nas NOTAS (texto que o leitor lê), 6 na lógica que decide
   estados — a assimetria é deliberada (ADR 172/174).
 - A garantia "o modelo aponta, não afirma" cobre números, atributos do catálogo
-  e TRÊS enumerações. O que está fora dessas listas fechadas continua a ser
-  escrito pelo modelo (ADR 179/180, e ver [A3]).
+  e SEIS enumerações. O que está fora dessas listas fechadas continua a ser
+  escrito pelo modelo (ADR 179/180).
 - O golden dataset tinha um ponto cego medido: das 72 perguntas originais, UMA
   exercitava o explain_indicator, e quase todos os defeitos das ADRs 178-180
   apareceram FORA do dataset. São três casos agora, com um invariante a impedir

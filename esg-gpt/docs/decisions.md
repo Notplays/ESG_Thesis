@@ -12278,9 +12278,75 @@ enumeração passa a ser escrita pelo servidor, com o código de cada indicador,
 é accionável para a pergunta seguinte.
 
 Fica dito o que a lista fechada implica: **uma coleção que não esteja lá continua
-a ser escrita pelo modelo**, sem garantia. São hoje três (`regions`, `members`,
-`indicator_names`); acrescentar a quarta é uma linha e um renderizador, e o sinal
-de que falta uma é um turno que enumera com zero citações.
+a ser escrita pelo modelo**, sem garantia.
+
+**E faltavam duas, procuradas em vez de esperadas.** Dar isto por fechado com
+três coleções foi cedo: a varredura das ferramentas mostrou mais duas formas que
+o modelo enumera e que estavam a ser escritas de cabeça —
+`compare_indicator_coverage` (`coverage` e `indicators_without_data`, e é o M-02
+do dataset que usa essa ferramenta) e `explain_indicator` (`topics`). São **seis**
+agora. O sinal de que falta uma continua a ser um turno que enumera com zero
+citações, mas procurar as formas nos resultados das ferramentas é mais rápido do
+que esperar que uma resposta má apareça.
+
+A `coverage` é renderizada **sem uma única palavra** — `CÓDIGO (1990–2023)`, e
+`CÓDIGO (—)` sem dados. Inventar aqui "anos"/"years" seria pôr texto localizável
+num módulo que lê valores e não tem o catálogo de traduções, nem deve ter. Os
+`topics` mantêm a ordem da fonte em vez de serem ordenados: aí a ordem é do
+catálogo, e reordenar seria reescrever.
+
+### O A/B da 1.20.0, e o eixo em que ele respondeu
+
+A 1.20.0 foi ativada por dois órfãos observados, sem medição, e isso ficou
+registado como dívida. O A/B correu depois: 40 corridas, 38 válidas (2 `degraded`
+por TPM), **código idêntico nos dois braços** — só muda o prompt.
+
+| explicativas | n | órfãos | marcadores crus | valores verificados |
+|---|---|---|---|---|
+| 1.19.0 | 14 | **0** | 6 | 13/19 |
+| 1.20.0 | 15 | **0** | **0** | **19/19** |
+
+| numéricas | n | verificados | dígitos escritos pelo modelo |
+|---|---|---|---|
+| 1.19.0 | 5 | 10/10 | 0 |
+| 1.20.0 | 4 | 8/9 | 0 |
+
+**O alvo declarado da regra não se mediu, e o efeito real está noutro sítio.**
+Órfãos: **zero nos dois braços**. Com uma taxa base de ~7% e n=15, este desenho
+nunca os veria — o mesmo erro de potência que levou a ADR 141 a concluir que o
+defeito não existia. Mas o braço 1.19.0 deixou **6 endereços por resolver** e o
+1.20.0 **nenhum**: 13/19 contra 19/19, **p ≈ 0,020** (Fisher exacto).
+
+Os 6 do braço de controlo têm anatomia conhecida, lida dos avisos do verificador:
+três `field: "indicator_name"` endereçados com um id inventado
+(`call_explain_indicator_1`) e **sem `indicator_code`** — três resultados com três
+nomes diferentes, ambíguo, lacuna; e três **sem `field` nenhum** apontados a um
+resultado de `explain_indicator`, que cai no caminho numérico e nunca resolve
+porque ali não há números.
+
+**A lição de método, que é minha e repetida.** Desenhei o A/B para o eixo que a
+regra NOMEIA (órfãos) em vez do eixo com taxa base (moradas que não resolvem). A
+ADR 176 já tinha ensinado exactamente isto — *medir o eixo próprio, não o
+comportamento a jusante* — e o resultado só apareceu porque o segundo eixo estava
+no mesmo registo, por acaso. Também tinha de corrigir o que reportei a meio: o
+13/19 é o braço de CONTROLO, não o sistema ativo.
+
+**O que NÃO foi construído por causa desta medição.** Estava desenhado um
+`_indicator_named_in_sentence` — reparar a morada a partir da frase, como a ADR 170
+faz com os países, uns 15 linhas com padrão provado. A medição diz que é
+desnecessário: com a 1.20.0 o modelo endereça bem sozinho. Fica registado como
+alternativa se a taxa voltar a subir, não como código.
+
+**A regressão a vigiar, e não está fechada.** O braço 1.20.0 deu 8/9 nas numéricas
+contra 10/10 — uma citação por resolver, com n=4 contra 5. É ruído a este n, mas é
+a direção certa para desconfiar, e a próxima corrida do dataset deve olhar para lá.
+
+**Três funções duplicadas, apanhadas ao ler o ficheiro para isto.**
+`_countries_in_turn`, `_sentence_with` e `_country_named_in_sentence` estavam
+definidas DUAS vezes no `verifier.py`, com corpos idênticos — a segunda a silenciar
+a primeira. Sem efeito no comportamento, e é precisamente por isso que ninguém
+tinha visto: 65 linhas de código morto que uma alteração a metade delas teria
+tornado num defeito difícil de encontrar.
 
 **Ficheiros:** `src/agents/tools_registry.py`, `src/agents/orchestrator.py`,
 `src/agents/verifier.py`, `src/agents/report.py`, `tests/unit/test_verifier.py`,
