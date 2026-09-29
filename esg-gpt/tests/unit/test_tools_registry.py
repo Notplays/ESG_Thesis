@@ -1831,3 +1831,23 @@ async def test_an_unknown_region_code_is_a_tool_error_not_a_dead_turn():
     assert result.content["error"] == "invalid_region_code"
     assert "SST" in result.content["message"]
     assert result.content["available_regions"]
+
+
+def test_no_tool_schema_description_uses_prompt_brace_escaping():
+    """Os templates de prompt escapam `{{v1}}` porque passam por str.format; as
+    descrições do esquema NÃO passam, e a chaveta dobrada chega ao modelo tal e
+    qual. Observado ao vivo (ADR 180): o exemplo dizia `{{l1}}`, o modelo copiou,
+    e a lista saiu envolta em chavetas — `{Alemanha, Bélgica, ...}`."""
+
+    def _descricoes(no):
+        if isinstance(no, dict):
+            if isinstance(texto := no.get("description"), str):
+                yield texto
+            for valor in no.values():
+                yield from _descricoes(valor)
+        elif isinstance(no, list):
+            for valor in no:
+                yield from _descricoes(valor)
+
+    dobradas = [d for d in _descricoes(tools_registry.TOOL_SCHEMAS) if "{{" in d or "}}" in d]
+    assert dobradas == [], dobradas

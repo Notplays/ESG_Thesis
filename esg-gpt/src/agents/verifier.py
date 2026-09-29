@@ -188,6 +188,90 @@ def _text_attribute(
     return None, None
 
 
+# --------------------------------------------------------------------------
+# Coleções: um marcador que vale por uma LISTA (ADR 180)
+# --------------------------------------------------------------------------
+
+# Medido (ADR 179): perguntado que grupos de países consegue analisar, o modelo
+# escreve um `{v1}` onde devia estar a lista e cita a contagem — e a resposta sai
+# "os grupos disponíveis e os seus códigos: 14". Não foi teimosia do modelo: o
+# mecanismo dos marcadores transporta UM número, e uma lista não é um número.
+# Tentar ensiná-lo por prompt a escrever ali texto normal resolve o sintoma e
+# perde a garantia: os nomes passariam a ser escritos por ele.
+#
+# A saída é a mesma que os sistemas de data-to-text usam há muito e que a
+# "generative UI" redescobriu: o modelo emite uma REFERÊNCIA e quem renderiza é
+# quem tem os dados. O `{vN}` já é um slot escalar; isto é o slot de coleção. O
+# modelo nomeia o resultado e a coleção, o servidor escreve os nomes — e um nome
+# inventado deixa de ter canal, exactamente como um número inventado.
+#
+# Lista fechada, como a dos escalares: cada entrada é (chave no resultado,
+# renderizador). Uma coleção que não esteja aqui não se cita.
+
+
+def _render_regions(colecao: object, locale: str | None) -> str | None:
+    """ "Nome (CÓDIGO)" por região, na língua da resposta quando existe."""
+    if not isinstance(colecao, list) or not colecao:
+        return None
+    em_pt = (locale or "").lower().startswith("pt")
+    rotulos = []
+    for regiao in colecao:
+        if not isinstance(regiao, dict):
+            return None
+        nome = (regiao.get("name_pt") if em_pt else None) or regiao.get("name")
+        codigo = regiao.get("code")
+        if not nome or not codigo:
+            return None
+        rotulos.append(f"{nome} ({codigo})")
+    return ", ".join(rotulos)
+
+
+def _render_members(colecao: object, locale: str | None) -> str | None:
+    """Os nomes dos membros, já localizados pela ferramenta. Ordenados pelo
+    nome: a ordem das chaves de um dicionário não é informação."""
+    if not isinstance(colecao, dict) or not colecao:
+        return None
+    nomes = [nome for nome in colecao.values() if isinstance(nome, str) and nome]
+    if len(nomes) != len(colecao):
+        return None
+    return ", ".join(sorted(nomes))
+
+
+_COLLECTION_FIELDS: dict[str, tuple[str, object]] = {
+    "regions": ("regions", _render_regions),
+    "members": ("members", _render_members),
+}
+
+
+def _collection_text(
+    results: dict, cited: dict, campo: str, locale: str | None
+) -> tuple[str | None, str | None]:
+    """(id do resultado, lista renderizada) para a citação, ou (None, None).
+
+    Mesma disciplina de morada do `_text_attribute`: o id nomeado primeiro, e se
+    não servir, o único resultado do turno que tem essa coleção. Dois candidatos
+    com listas diferentes são lacuna, nunca um palpite."""
+    chave, renderizador = _COLLECTION_FIELDS[campo]
+
+    def _ler(resultado) -> str | None:
+        if not isinstance(resultado, dict) or resultado.get("error"):
+            return None
+        return renderizador(resultado.get(chave), locale)
+
+    nomeado = cited.get("source_tool_call_id")
+    if nomeado and (texto := _ler(results.get(nomeado))) is not None:
+        return nomeado, texto
+
+    candidatos: dict[str, str] = {}
+    for tool_call_id, resultado in results.items():
+        if (texto := _ler(resultado)) is not None:
+            candidatos.setdefault(texto, tool_call_id)
+    if len(candidatos) == 1:
+        texto, tool_call_id = next(iter(candidatos.items()))
+        return tool_call_id, texto
+    return None, None
+
+
 def _year_as_number(year) -> float | None:
     """O ano da morada como número, ou None se não houver ano utilizável."""
     if year is None:
@@ -449,7 +533,27 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
         # A regra continua a ser a mesma: o valor vem do resultado da
         # ferramenta, nunca do que o modelo escreveu. O que muda é o que se
         # lê do ponto de dados.
-        atributo = _TEXT_FIELDS.get(cited.get("field") or "")
+        campo_declarado = cited.get("field") or ""
+        if campo_declarado in _COLLECTION_FIELDS:
+            origem, lista = _collection_text(
+                state["tool_call_results"], cited, campo_declarado, state.get("locale")
+            )
+            if lista is not None:
+                reference_resolved_count += 1
+                verified_count += 1
+                corrected_cited_values.append(
+                    {**cited, "value": lista, "verified": True, "source_tool_call_id": origem}
+                )
+                continue
+            reference_unresolved_count += 1
+            logger.warning(
+                "verifier_collection_unresolved",
+                extra={"trace_id": state["trace_id"], "field": campo_declarado},
+            )
+            corrected_cited_values.append({**cited, "verified": False, "unresolved": True})
+            continue
+
+        atributo = _TEXT_FIELDS.get(campo_declarado)
         if atributo is not None:
             origem, texto = _text_attribute(state["tool_call_results"], cited, atributo)
             if texto is not None:

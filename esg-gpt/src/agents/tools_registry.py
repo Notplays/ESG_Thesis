@@ -2045,8 +2045,9 @@ TOOL_SCHEMAS: list[dict] = [
                                         '"coverage_ratio" are numbers the result itself carries '
                                         "about the whole set — how many regions or members it "
                                         "holds, how complete a series is — addressed by naming "
-                                        "that result. Never invent a separate citation for any "
-                                        "of these."
+                                        "that result. Never invent a separate citation for "
+                                        "any of these. A LIST of names does not belong here at "
+                                        "all — see cited_collections."
                                     ),
                                 },
                             },
@@ -2081,6 +2082,50 @@ TOOL_SCHEMAS: list[dict] = [
                             "followed by an English bullet reads as a system error to the "
                             "person who asked."
                         ),
+                    },
+                    # Uma LISTA não é um número, e foi essa a lição medida
+                    # (ADR 180): com `regions` oferecido como `field` de
+                    # cited_values — cujo `value` é `type: "number"` — o modelo
+                    # escolheu `count` em 4 de 4 corridas e escreveu "os grupos
+                    # disponíveis: 14". Ele obedeceu ao TIPO declarado, não à
+                    # prosa da descrição. Uma coleção precisa de uma superfície
+                    # própria, sem `value` nenhum.
+                    "cited_collections": {
+                        "type": "array",
+                        "description": (
+                            "Lists that the SERVER writes out for you. Use one entry wherever "
+                            "your sentence would enumerate groups or countries that came from a "
+                            "tool: write a placeholder ({l1}, {l2}, ...) where the list "
+                            "belongs and name the collection here. Never type the names "
+                            "yourself, and never put a list where a single number goes. e.g. "
+                            'answer_text "I can analyse these groups: {l1}." with '
+                            'cited_collections [{"placeholder": "l1", "collection": "regions", '
+                            '"source_tool_call_id": "call_abc"}].'
+                        ),
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "placeholder": {
+                                    "type": "string",
+                                    "description": (
+                                        'The name used in answer_text, without braces: "l1" for '
+                                        "{l1}."
+                                    ),
+                                },
+                                "collection": {
+                                    "type": "string",
+                                    "enum": ["regions", "members"],
+                                    "description": (
+                                        'WHICH list to write out. "regions" is the groups a '
+                                        'list_regions result holds; "members" is the countries '
+                                        "in a fetch_region_membership result."
+                                    ),
+                                },
+                                "source_tool_call_id": {"type": "string"},
+                            },
+                            "required": ["placeholder", "collection"],
+                            "additionalProperties": False,
+                        },
                     },
                     "out_of_scope": {
                         "type": "array",

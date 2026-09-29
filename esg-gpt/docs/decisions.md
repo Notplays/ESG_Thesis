@@ -12206,3 +12206,80 @@ do catálogo e escalares do resultado, não só números de séries), §7.1 (o d
 dourado tem um ponto cego declarado: uma só pergunta exercita o
 `explain_indicator`), §7.2 (respostas explicativas passam a ter valores
 verificados, o que muda o que o regime `grounded` mede).
+
+---
+
+## ADR 180 — Um marcador que vale por uma lista (implementado, medido)
+
+**O defeito, medido na ADR 179.** Perguntado que grupos de países consegue
+analisar, o sistema respondia *"os grupos disponíveis e os seus códigos: 14"*.
+`verified`, sem lacuna, e inútil: o modelo escreve um `{v1}` onde devia estar a
+enumeração e cita a **contagem**, porque o mecanismo dos marcadores transporta UM
+número e uma lista não é um número. Deixei-o registado como "corrige-se por
+prompt" — e não se corrigia.
+
+**Porque não por prompt.** Ensinar o modelo a escrever ali texto normal resolve o
+sintoma e perde a garantia: os nomes passariam a ser escritos por ele, que é
+exactamente o canal que a ADR 66 fechou para os números. *"A lista dos membros da
+UE"* escrita pelo modelo é uma lista que pode ter 26 países, ou 28, ou a Suíça.
+
+**O que os sistemas robustos fazem.** É um problema velho com nome: em
+*data-to-text*, a defesa contra alucinação é ancorar o texto a uma representação
+que o modelo não possa ignorar, e a recomendação convergente é **hibridizar** —
+gerar a prosa com o modelo e as partes factuais por preenchimento de *slots*. A
+"generative UI" redescobriu o mesmo de outro lado: o modelo emite uma
+**referência estruturada** e quem renderiza é a camada que tem os dados, em vez
+de gerar texto cru para ser corrigido depois. O nosso `{vN}` já É um slot; o que
+faltava era o slot de **coleção**.
+
+**Decisão.** `cited_collections` no `submit_final_answer`: o modelo escreve
+`{l1}` onde a lista pertence e nomeia (a) o resultado e (b) qual coleção —
+`regions` ou `members`, lista fechada. O **servidor** escreve os nomes, a partir
+do resultado da ferramenta, na língua da resposta. Um nome inventado deixa de ter
+canal, tal como um número inventado. Coleção ambígua ou vazia é lacuna visível,
+nunca uma frase a meio.
+
+A jusante não há caminho novo: o orquestrador traduz cada coleção para uma
+entrada de `cited_values` com o nome da coleção em `field`, e o verificador já
+resolve um `field` para texto lido do resultado (ADR 149, 179).
+
+**A primeira versão falhou, e a razão é o resultado interessante.** Comecei por
+oferecer `regions`/`members` como valores do `field` de `cited_values` — o sítio
+óbvio, zero superfície nova. Medido: **4 de 4 corridas o modelo escolheu `count`**
+e nenhuma escolheu `regions`. Não foi teimosia: o `value` de `cited_values` é
+`type: "number"`, e o modelo obedeceu ao **tipo declarado**, não à prosa da minha
+descrição. Foi preciso dar à coleção uma superfície própria, sem `value` nenhum.
+
+> **O esquema ensina — mas o que ensina é o TIPO.** As ADRs 143, 149 e 176
+> mostraram um campo novo a ser preenchido corretamente só pelo nome. Esta mostra
+> o reverso: uma descrição que contradiz o tipo perde para o tipo, 4-0.
+
+**Ao vivo, com duas perguntas × 3 repetições:**
+
+| | antes | depois |
+|---|---|---|
+| "que grupos consegues analisar?" | *"os grupos disponíveis: 14"* | os 14 grupos, com código, em português |
+| "que países fazem parte da UE?" | `{v1}` por preencher | os 27 membros, por nome |
+| campo escolhido | `count` (4/4) | `regions`/`members` (**6/6**) |
+
+**Um defeito meu, apanhado na mesma corrida.** O exemplo na descrição do esquema
+dizia `{{l1}}` — copiei a convenção de escape dos *templates de prompt*, que
+passam por `str.format`. As descrições do esquema **não passam**, pelo que a
+chaveta dobrada chegou ao modelo tal e qual, ele copiou-a, e a lista saiu envolta
+em chavetas: `{Alemanha, Bélgica, ...}`. Há agora um teste de invariante que
+falha se qualquer descrição de ferramenta voltar a levar `{{`.
+
+**Ficheiros:** `src/agents/tools_registry.py`, `src/agents/orchestrator.py`,
+`src/agents/verifier.py`, `src/agents/report.py`, `tests/unit/test_verifier.py`,
+`tests/unit/test_orchestrator.py`, `tests/unit/test_tools_registry.py`.
+
+**Secções da proposta afetadas:** §5.9 (o contrato da resposta final ganha uma
+segunda superfície de citação), §6.5 (a garantia "o modelo aponta, não afirma"
+passa a cobrir enumerações, não só números).
+
+**Fontes consultadas:** *Controlling Hallucinations at Word Level in Data-to-Text
+Generation* (arXiv:2102.02810), *Survey of Hallucination in Natural Language
+Generation* (ACM Computing Surveys), *Reducing Hallucinations in Entity Abstract
+Summarization with Facts-Template Decomposition* (arXiv:2402.18873), e o padrão
+de *slots*/componentes renderizados pela aplicação documentado na literatura de
+generative UI.

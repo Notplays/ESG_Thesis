@@ -1561,3 +1561,44 @@ def test_a_mention_without_a_request_index_never_opens_the_gate():
 
     assert orchestrator._asks_which_indicator(state, {}) is False
     assert orchestrator._asks_which_indicator(state, {"request": 99}) is False
+
+
+@pytest.mark.asyncio
+async def test_cited_collections_become_citations_the_verifier_can_resolve(mock_agent_llm):
+    """A superfície nova não precisa de caminho novo a jusante: uma coleção entra
+    na mesma lista, com o nome da coleção em `field` (ADR 180)."""
+    mock_agent_llm.queue_tool_call(
+        "submit_final_answer",
+        {
+            "answer_text": "Consigo analisar: {l1}.",
+            "cited_values": [],
+            "cited_collections": [
+                {"placeholder": "l1", "collection": "regions", "source_tool_call_id": "call_r"}
+            ],
+        },
+        call_id="call_final",
+    )
+
+    result = await orchestrator.agent_step(_seeded_state())
+
+    assert result["cited_values"] == [
+        {"placeholder": "l1", "value": 0, "field": "regions", "source_tool_call_id": "call_r"}
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_collection_without_a_placeholder_is_dropped(mock_agent_llm):
+    """Uma entrada incompleta não vira citação: sem marcador não há onde a pôr."""
+    mock_agent_llm.queue_tool_call(
+        "submit_final_answer",
+        {
+            "answer_text": "Consigo analisar muitos grupos.",
+            "cited_values": [],
+            "cited_collections": [{"collection": "regions"}, {"placeholder": "l1"}],
+        },
+        call_id="call_final",
+    )
+
+    result = await orchestrator.agent_step(_seeded_state())
+
+    assert result["cited_values"] == []

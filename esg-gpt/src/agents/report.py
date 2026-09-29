@@ -434,7 +434,9 @@ def _fill_placeholders(answer_text: str, cited_values: list[dict]) -> tuple[str,
         # reescrevê-lo.
         escrito = valor if isinstance(valor, str) else _render_number(valor)
         filled = filled.replace(f"{{{name}}}", escrito)
-    unresolved = sorted(set(re.findall(r"\{(v\d+)\}", filled)))
+    # `l\d+` são os marcadores de coleção (ADR 180): um que não resolva tem de
+    # ficar visível e ser reportado como qualquer outro, não desaparecer.
+    unresolved = sorted(set(re.findall(r"\{([vl]\d+)\}", filled)))
     return filled, unresolved
 
 

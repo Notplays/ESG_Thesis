@@ -932,3 +932,133 @@ def test_every_citable_text_field_is_announced_in_the_tool_schema():
     # "name" é um alias interno da mesma coisa que "indicator_name": só existe
     # para ler a chave do explain_indicator, não para ser declarado.
     assert set(verifier._TEXT_FIELDS) - {"name"} <= anunciados | {"value"}
+
+
+# --------------------------------------------------------------------------
+# Coleções: um marcador que vale por uma lista (ADR 180)
+# --------------------------------------------------------------------------
+
+_RESULTADO_REGIOES = {
+    "call_regions": {
+        "regions": [
+            {"code": "EU", "name": "European Union", "name_pt": "União Europeia"},
+            {"code": "ASEAN", "name": "ASEAN", "name_pt": "ASEAN"},
+        ],
+        "count": 2,
+    }
+}
+
+
+@pytest.mark.asyncio
+async def test_a_collection_placeholder_is_rendered_by_the_server():
+    """Medido (ADR 179): o modelo escrevia {v1} onde devia estar a lista e citava
+    a contagem — "os grupos disponíveis: 14". Um marcador transporta um número, e
+    uma lista não é um número. Agora transporta a enumeração, escrita pelo
+    servidor a partir do resultado."""
+    state = {
+        **_estado_verificacao(
+            [
+                {
+                    "placeholder": "v1",
+                    "value": 0,
+                    "field": "regions",
+                    "source_tool_call_id": "call_regions",
+                }
+            ]
+        ),
+        "tool_call_results": _RESULTADO_REGIOES,
+        "locale": "pt",
+    }
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["verified"] is True
+    assert out["cited_values"][0]["value"] == "União Europeia (EU), ASEAN (ASEAN)"
+
+
+@pytest.mark.asyncio
+async def test_a_collection_is_rendered_in_the_answer_language():
+    state = {
+        **_estado_verificacao(
+            [{"placeholder": "v1", "value": 0, "field": "regions", "source_tool_call_id": "x"}]
+        ),
+        "tool_call_results": _RESULTADO_REGIOES,
+        "locale": "en",
+    }
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["value"] == "European Union (EU), ASEAN (ASEAN)"
+
+
+@pytest.mark.asyncio
+async def test_members_are_rendered_sorted_because_key_order_is_not_information():
+    state = {
+        **_estado_verificacao(
+            [
+                {
+                    "placeholder": "v1",
+                    "value": 0,
+                    "field": "members",
+                    "source_tool_call_id": "call_m",
+                }
+            ]
+        ),
+        "tool_call_results": {
+            "call_m": {"region_code": "EU", "members": {"PRT": "Portugal", "ESP": "Espanha"}}
+        },
+    }
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["value"] == "Espanha, Portugal"
+
+
+@pytest.mark.asyncio
+async def test_two_different_collections_with_no_usable_address_are_a_gap():
+    """Ambíguo é lacuna, nunca um palpite — a mesma regra dos números."""
+    state = {
+        **_estado_verificacao(
+            [{"placeholder": "v1", "value": 0, "field": "members", "source_tool_call_id": "nada"}]
+        ),
+        "tool_call_results": {
+            "call_a": {"members": {"PRT": "Portugal"}},
+            "call_b": {"members": {"BRA": "Brasil"}},
+        },
+    }
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0].get("verified") is not True
+    assert out["verification"].reference_unresolved_count == 1
+
+
+@pytest.mark.asyncio
+async def test_an_empty_collection_is_a_gap_not_an_empty_sentence():
+    state = {
+        **_estado_verificacao(
+            [{"placeholder": "v1", "value": 0, "field": "regions", "source_tool_call_id": "call_x"}]
+        ),
+        "tool_call_results": {"call_x": {"regions": []}},
+    }
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0].get("verified") is not True
+
+
+def test_every_collection_is_announced_in_its_own_surface_not_as_a_number_field():
+    """Medido (ADR 180): oferecido como `field` de cited_values — cujo `value` é
+    `type: "number"` — o modelo escolheu `count` em 4 de 4 corridas. Uma coleção
+    tem de ter superfície própria, e NÃO pode estar entre os campos numéricos."""
+    from src.agents import tools_registry
+
+    schema = next(
+        s for s in tools_registry.TOOL_SCHEMAS if s["function"]["name"] == "submit_final_answer"
+    )
+    propriedades = schema["function"]["parameters"]["properties"]
+    colecoes = propriedades["cited_collections"]["items"]["properties"]["collection"]["enum"]
+    assert set(verifier._COLLECTION_FIELDS) == set(colecoes)
+
+    campos_numericos = propriedades["cited_values"]["items"]["properties"]["field"]["enum"]
+    assert not set(verifier._COLLECTION_FIELDS) & set(campos_numericos)

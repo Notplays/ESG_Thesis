@@ -539,7 +539,23 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         # servidor não se pede ao modelo.
         tudo_fora = bool(intents) and not any(intent.in_scope for intent in intents)
         state_out["final_answer"] = "" if tudo_fora else tool_call.arguments.get("answer_text")
-        state_out["cited_values"] = [] if tudo_fora else tool_call.arguments.get("cited_values", [])
+        # As coleções entram na MESMA lista das citações, com o nome da coleção
+        # no campo `field`: o verificador já resolve um `field` para texto lido
+        # do resultado (ADR 149, 179), pelo que a superfície nova não precisa de
+        # caminho novo a jusante — só de um tipo honesto a montante (ADR 180).
+        citados = [] if tudo_fora else list(tool_call.arguments.get("cited_values", []))
+        if not tudo_fora:
+            citados += [
+                {
+                    "placeholder": colecao.get("placeholder"),
+                    "value": 0,
+                    "field": colecao.get("collection"),
+                    "source_tool_call_id": colecao.get("source_tool_call_id"),
+                }
+                for colecao in tool_call.arguments.get("cited_collections") or []
+                if colecao.get("placeholder") and colecao.get("collection")
+            ]
+        state_out["cited_values"] = citados
         # Preenchido das intenções, não do que o modelo declarou: ele já não
         # conhece estes textos, e uma métrica não pode depender de o modelo
         # classificar corretamente o seu próprio output.
