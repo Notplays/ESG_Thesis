@@ -48,18 +48,11 @@ def _only_non_null(values: dict[str, Any]) -> float | None:
 #
 # Lista fechada de propósito: qualquer chave numérica de topo abriria a porta a
 # um número escolhido por coincidir com o declarado.
-_SCALAR_FIELDS = frozenset({"count", "coverage_ratio"})
+_SCALAR_FIELDS = frozenset({"count", "coverage_ratio", "first_year", "last_year"})
 
 
-def _named_scalar(result: dict, cited: dict) -> float | None:
-    campo = cited.get("field")
-    if campo not in _SCALAR_FIELDS:
-        return None
-    return _as_number(result.get(campo))
-
-
-def _from_bundles(result: dict, cited: dict) -> float | None:
-    """fetch_indicator_data: bundles[(indicator, country)].values[year]."""
+def _matching_bundle(result: dict, cited: dict) -> dict | None:
+    """O único bundle que a morada identifica, ou None se for zero ou vários."""
     country = cited.get("country_code")
     indicator = cited.get("indicator_code")
     matches = [
@@ -68,9 +61,58 @@ def _from_bundles(result: dict, cited: dict) -> float | None:
         if (country is None or bundle.get("country_code") == country)
         and (indicator is None or bundle.get("indicator_code") == indicator)
     ]
-    if len(matches) != 1:
+    return matches[0] if len(matches) == 1 else None
+
+
+def _named_scalar(result: dict, cited: dict) -> float | None:
+    """Um escalar que o resultado carrega sobre o CONJUNTO, lido pelo nome.
+
+    Procura primeiro DENTRO do bundle que a morada identifica, e só depois no
+    topo. A ordem importa e foi medida (M-14, ADR 180): o `first_year` e o
+    `last_year` existem apenas por bundle, e o `coverage_ratio` do topo é o PIOR
+    de todos os bundles — devolvê-lo a uma citação que nomeia um país seria dar a
+    cobertura de outro país. Sem esta metade, uma resposta sobre as lacunas de
+    uma série saía com três marcadores crus."""
+    campo = cited.get("field")
+    if campo not in _SCALAR_FIELDS:
         return None
-    values = matches[0].get("values") or {}
+    bundle = _matching_bundle(result, cited)
+    if bundle is not None and (valor := _as_number(bundle.get(campo))) is not None:
+        return valor
+    return _as_number(result.get(campo))
+
+
+# Formas que SÃO pontos de dados: se o resultado tem uma destas, o número que uma
+# citação sem `field` quer é um valor da série, não um escalar do conjunto.
+_DATA_SHAPES = ("bundles", "values", "output")
+
+
+def _only_scalar(result: dict, cited: dict) -> float | None:
+    """O único número de um resultado que não tem pontos de dados nenhuns.
+
+    Mesma lógica do `_only_non_null` — que resolve uma série de um só valor sem
+    precisar do ano — aplicada ao resultado inteiro: quando não há ambiguidade
+    possível, não há nada a adivinhar. Um `list_regions` tem exactamente um
+    número, a contagem.
+
+    Medido (M-13, ADR 180): mesmo com o prompt a nomear o campo `count`, o modelo
+    endereça a contagem como `field: "value"`, e a resposta saía "Consigo analisar
+    {v1} grupos". Exigir o nome certo do campo é exigir que ele acerte no nome de
+    uma coisa que só pode ser uma."""
+    if cited.get("field") not in (None, "", "value"):
+        return None
+    if any(chave in result for chave in _DATA_SHAPES):
+        return None
+    numeros = [n for campo in _SCALAR_FIELDS if (n := _as_number(result.get(campo))) is not None]
+    return numeros[0] if len(numeros) == 1 else None
+
+
+def _from_bundles(result: dict, cited: dict) -> float | None:
+    """fetch_indicator_data: bundles[(indicator, country)].values[year]."""
+    bundle = _matching_bundle(result, cited)
+    if bundle is None:
+        return None
+    values = bundle.get("values") or {}
     year = cited.get("year")
     if year is None:
         return _only_non_null(values)
@@ -129,6 +171,8 @@ def resolve(result: dict, cited: dict) -> float | None:
         return None
     if (escalar := _named_scalar(result, cited)) is not None:
         return escalar
+    if (unico := _only_scalar(result, cited)) is not None:
+        return unico
     if "bundles" in result:
         return _from_bundles(result, cited)
     values = result.get("values")

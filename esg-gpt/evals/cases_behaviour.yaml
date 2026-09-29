@@ -319,22 +319,29 @@ cases:
   type: metadata
   category: normal
   expected_tools: [list_regions]
-  expected_regime: none
-  # A contagem é um número do resultado, não um número do modelo (ADR 179).
-  expected_cited_fields: [count]
+  expected_status: verified
+  # NÃO se exige `field: count`: medido em 3 corridas, o modelo nomeia o campo
+  # uma vez e nas outras duas endereça a contagem sem `field` nenhum. O servidor
+  # resolve-a de qualquer modo, por ser o único número do resultado — e é ISSO a
+  # propriedade que interessa. Exigir o nome do campo seria exigir que ele
+  # acertasse no nome de uma coisa que só pode ser uma (ADR 180).
   no_unresolved_placeholders: true
 
 - id: M-14
-  question: "A série de área florestal do Brasil tem lacunas? Que parte dos anos tem valores?"
+  question: "A série de área florestal (% do território) do Brasil tem lacunas? De que ano até que ano há valores?"
   locale: pt
   type: metadata
   category: normal
   expected_tools: [fetch_indicator_data]
-  # NÃO OBSERVADO: ao contrário dos outros desta secção, nunca vi o modelo citar
-  # o coverage_ratio. O campo é endereçável desde a ADR 179 e este caso existe
-  # para descobrir se ele o usa — se falhar, é informação, não um erro do
-  # dataset.
-  expected_cited_fields: [coverage_ratio]
+  # A pergunta nomeia o indicador e diz "de que ano até que ano": a primeira
+  # versão dizia "que parte dos anos", ambígua entre uma contagem e uma fração, e
+  # a resolução do indicador ficava por escolher entre área florestal e perda de
+  # floresta primária. Uma pergunta ambígua mede a ambiguidade, não o sistema.
+  #
+  # Os três escalares vivem DENTRO do bundle e nenhum era endereçável até à ADR
+  # 180 — a resposta saía com três marcadores crus. Medido 3/3 depois.
+  expected_cited_fields: [coverage_ratio, first_year, last_year]
+  no_unresolved_placeholders: true
 
 - id: A-09
   question: "Compara a área florestal nos Small States."

@@ -2018,9 +2018,13 @@ TOOL_SCHEMAS: list[dict] = [
                                         "limitations_and_exceptions",
                                         "statistical_methodology",
                                         "other_notes",
-                                        # Escalares do próprio resultado (ADR 179).
+                                        # Escalares do próprio resultado (ADR 179),
+                                        # incluindo os que vivem dentro do
+                                        # bundle (ADR 180).
                                         "count",
                                         "coverage_ratio",
+                                        "first_year",
+                                        "last_year",
                                     ],
                                     "description": (
                                         "WHICH PART of the data point you are citing. "
@@ -2044,10 +2048,15 @@ TOOL_SCHEMAS: list[dict] = [
                                         'with indicator_code. Finally, "count" and '
                                         '"coverage_ratio" are numbers the result itself carries '
                                         "about the whole set — how many regions or members it "
-                                        "holds, how complete a series is — addressed by naming "
-                                        "that result. Never invent a separate citation for "
-                                        "any of these. A LIST of names does not belong here at "
-                                        "all — see cited_collections."
+                                        "holds, how complete a series is, the first and last "
+                                        "year a series has any value for — addressed by naming "
+                                        "that result, plus country_code/indicator_code when the "
+                                        'result covers more than one. Use "first_year" and '
+                                        '"last_year" when your sentence says how far a series '
+                                        'REACHES; "year" is for the year of one particular '
+                                        "number. Never invent a separate citation for any of "
+                                        "these. A LIST of names does not belong here at all — "
+                                        "see cited_collections."
                                     ),
                                 },
                             },

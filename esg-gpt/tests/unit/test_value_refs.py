@@ -421,3 +421,93 @@ def test_list_regions_carries_the_count_the_model_cites():
     resultado = asyncio.run(tools_registry.list_regions({}, {}))
     assert resultado.content["count"] == len(resultado.content["regions"])
     assert resultado.content["count"] > 0
+
+
+def _resultado_com_bundle(**extra):
+    return {
+        "call_fetch": {
+            "indicator_code": "AG.LND.FRST.ZS",
+            "coverage_ratio": 0.2,  # o PIOR de todos os bundles
+            "bundles": [
+                {
+                    "indicator_code": "AG.LND.FRST.ZS",
+                    "country_code": "BRA",
+                    "values": {"1990": 65.4, "2023": 58.9},
+                    "coverage_ratio": 0.9,
+                    "first_year": 1990,
+                    "last_year": 2023,
+                    **extra,
+                }
+            ],
+        }
+    }
+
+
+def test_the_first_and_last_year_of_a_series_are_addressable():
+    """Medido (M-14, ADR 180): o modelo cita até onde a série chega, e esses anos
+    existem APENAS dentro do bundle. A resposta saía com três marcadores crus."""
+    for campo, esperado in (("first_year", 1990.0), ("last_year", 2023.0)):
+        cited = {
+            "value": esperado,
+            "source_tool_call_id": "call_fetch",
+            "field": campo,
+            "country_code": "BRA",
+            "indicator_code": "AG.LND.FRST.ZS",
+        }
+        assert value_refs.resolve_across(_resultado_com_bundle(), cited) == ("call_fetch", esperado)
+
+
+def test_the_bundle_coverage_wins_over_the_worst_of_the_result():
+    """O `coverage_ratio` do topo é o PIOR de todos os bundles: devolvê-lo a uma
+    citação que nomeia um país seria dar a cobertura de outro país."""
+    cited = {
+        "value": 0.9,
+        "source_tool_call_id": "call_fetch",
+        "field": "coverage_ratio",
+        "country_code": "BRA",
+    }
+    assert value_refs.resolve_across(_resultado_com_bundle(), cited) == ("call_fetch", 0.9)
+
+
+def test_without_a_country_the_result_level_coverage_is_used():
+    """Sem país na morada, o número do conjunto é o do conjunto."""
+    resultado = {"call_fetch": {"coverage_ratio": 0.2, "bundles": []}}
+    cited = {"value": 0.2, "source_tool_call_id": "call_fetch", "field": "coverage_ratio"}
+    assert value_refs.resolve_across(resultado, cited) == ("call_fetch", 0.2)
+
+
+def test_the_single_number_of_a_result_without_data_points_resolves_without_a_field():
+    """Medido (M-13, ADR 180): mesmo com o prompt a nomear `count`, o modelo
+    endereça a contagem como `field: "value"`. Um list_regions tem exactamente um
+    número — exigir o nome certo é exigir que ele acerte no nome de uma coisa que
+    só pode ser uma. Mesma lógica do `_only_non_null`."""
+    resultados = {"call_r": {"regions": [{"code": "EU"}], "count": 14}}
+    cited = {"value": 14, "source_tool_call_id": "call_r", "field": "value"}
+    assert value_refs.resolve_across(resultados, cited) == ("call_r", 14.0)
+    # E sem `field` nenhum, que é o caso por omissão.
+    assert value_refs.resolve_across(resultados, {"source_tool_call_id": "call_r"}) == (
+        "call_r",
+        14.0,
+    )
+
+
+def test_a_result_with_data_points_never_falls_back_to_its_scalars():
+    """Num resultado com série, um `{vN}` sem `field` quer um VALOR — devolver a
+    cobertura seria trocar o número da resposta por outro."""
+    resultados = {
+        "call_f": {
+            "coverage_ratio": 0.9,
+            "bundles": [
+                {"country_code": "BRA", "values": {"2023": 58.9}, "coverage_ratio": 0.9},
+            ],
+        }
+    }
+    cited = {"value": 0.9, "source_tool_call_id": "call_f", "country_code": "BRA"}
+    # Resolve o valor da série (um só, sem ano), nunca o 0.9.
+    assert value_refs.resolve_across(resultados, cited) == ("call_f", 58.9)
+
+
+def test_two_scalars_and_no_field_is_a_gap():
+    """Ambíguo continua a ser lacuna."""
+    resultados = {"call_x": {"count": 3, "coverage_ratio": 0.5}}
+    assert value_refs.resolve_across(resultados, {"source_tool_call_id": "call_x"}) == (None, None)

@@ -87,6 +87,11 @@ PROMPT_REGISTRY = [
     # 1.15.0 afirma sobre o conjunto de ferramentas uma coisa que é falsa desde
     # a ADR 177. O A/B sobre o golden dataset continua em dívida.
     ("orchestrator_system", "1.19.0", "orchestrator_system_v1.19.0.md"),
+    # 1.20.0 = 1.19.0 + a regra inversa dos marcadores da 1.18.0, mais a linha
+    # que nomeia os escalares endereçáveis. A 1.18.0 ficou inativa porque a ADR
+    # 141 mediu ZERO órfãos em 68 corridas; depois apareceram dois (I-07 e M-13,
+    # ADR 180), e a regra deixou de ser uma regra sem alvo. ATIVA.
+    ("orchestrator_system", "1.20.0", "orchestrator_system_v1.20.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),

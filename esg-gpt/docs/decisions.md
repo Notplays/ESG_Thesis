@@ -12299,8 +12299,8 @@ coleção não devia ser medida só na língua em que foi construída.
 | M-10 (en) | organização-fonte e método de agregação | **passa** |
 | M-11 (es) | a lista de membros escrita pelo servidor | **passa** |
 | M-12 (fr) | a lista de indicadores do survey | **passa** |
-| M-13 (pt) | a contagem como número do resultado | **falha** |
-| M-14 (pt) | `coverage_ratio` (declarado como não observado) | **falha** |
+| M-13 (pt) | a contagem como número do resultado | falhava → **passa** (3/3) |
+| M-14 (pt) | escalares dentro do bundle | falhava → **passa** (3/3) |
 | A-09 | região inexistente falha como ferramenta, não como exceção | **passa** |
 
 Três invariantes novos impedem a cobertura de voltar a cair: um `field` exigido
@@ -12308,18 +12308,37 @@ tem de existir no verificador, uma coleção exigida tem de estar no esquema
 oferecido ao modelo, e o caminho do `explain_indicator` tem de ter pelo menos
 três casos — era **um**.
 
-**Os dois que falham são o motivo de os ter escrito**, e ambos apontam para o
-mesmo buraco que fica por tapar:
+**Os dois que falhavam eram o motivo de os ter escrito, e foram corrigidos** —
+em três camadas diferentes, o que é a parte instrutiva.
 
-- **M-13** — *"Quantos grupos consegues analisar?"* devolveu `{v1}` com **zero**
-  citações. É o segundo ÓRFÃO observado, depois do I-07: a 1.18.0 tem agora dois
-  alvos reais em vez de nenhum.
-- **M-14** — o modelo cita o primeiro e o último ano da série, e esses vivem
-  DENTRO de cada `bundle` (`first_year`, `last_year`, `coverage_ratio`), não no
-  topo do resultado. O `_named_scalar` da ADR 179 só lê o topo, pelo que a
-  resposta saiu com três marcadores crus. O `coverage_ratio`, que eu tinha
-  marcado como não observado, continua sem observação — mas os anos, que nem
-  tinha previsto, são citados e não resolvem.
+**M-14: os escalares vivem dentro do bundle.** O modelo cita até onde a série
+chega, e `first_year`/`last_year` existem APENAS por bundle; o `coverage_ratio`
+do topo é o PIOR de todos os bundles, pelo que devolvê-lo a uma citação que nomeia
+um país daria a cobertura de outro país. O `_named_scalar` passa a ler primeiro
+dentro do bundle que a morada identifica. Medido 3/3, zero marcadores crus.
+
+**M-13, primeira tentativa: a regra inversa dos marcadores.** O órfão é o defeito
+que a 1.18.0 corrige, e a razão de ela estar inativa era a ADR 141 ter medido
+**zero órfãos em 68 corridas**. Apareceram dois (I-07 e M-13), pelo que a regra
+deixou de ser uma regra sem alvo: **1.20.0 = 1.19.0 + essa regra**, mais a linha
+que nomeia os escalares endereçáveis. **Ativada.**
+
+**M-13, segunda tentativa: e não bastou.** Com a 1.20.0 o modelo passou a citar —
+mas com `field: "value"`, que não resolve contra um `list_regions`. Exigir o nome
+certo do campo é exigir que ele acerte no nome de uma coisa que **só pode ser
+uma**: um `list_regions` tem exactamente um número. Acrescentado o `_only_scalar`,
+que é o `_only_non_null` aplicado ao resultado inteiro — quando não há
+ambiguidade possível, não há nada a adivinhar. Medido 3/3: *"Consigo analisar 14
+grupos de países pré-definidos pelo catálogo"*, `verified`.
+
+**E as minhas expectativas estavam erradas, não só o código.** O M-13 exigia
+`field: count`; medido, o modelo nomeia o campo **1 vez em 3** e nas outras duas
+endereça a contagem sem `field`, e o servidor resolve-a igualmente. A asserção
+passou a ser a propriedade que interessa — `verified` e zero marcadores por
+preencher — e não o caminho interno por onde ela se obtém. O M-14 perguntava *"que
+parte dos anos tem valores?"* sobre "área florestal": ambíguo entre uma contagem e
+uma fração, e entre dois indicadores. **Uma pergunta ambígua mede a ambiguidade,
+não o sistema**, e foi reescrita.
 
 **Secções da proposta afetadas:** §5.9 (o contrato da resposta final ganha uma
 segunda superfície de citação), §6.5 (a garantia "o modelo aponta, não afirma"

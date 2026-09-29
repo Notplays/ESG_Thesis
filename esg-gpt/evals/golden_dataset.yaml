@@ -643,12 +643,10 @@ cases:
     category: "normal"
     expected_tools:
       - "list_regions"
-    expected_regime: "none"
-    expected_cited_fields:
-      - "count"
+    expected_status: "verified"
     no_unresolved_placeholders: true
   - id: "M-14"
-    question: "A série de área florestal do Brasil tem lacunas? Que parte dos anos tem valores?"
+    question: "A série de área florestal (% do território) do Brasil tem lacunas? De que ano até que ano há valores?"
     locale: "pt"
     type: "metadata"
     category: "normal"
@@ -656,6 +654,9 @@ cases:
       - "fetch_indicator_data"
     expected_cited_fields:
       - "coverage_ratio"
+      - "first_year"
+      - "last_year"
+    no_unresolved_placeholders: true
   - id: "A-09"
     question: "Compara a área florestal nos Small States."
     locale: "pt"
