@@ -463,6 +463,21 @@ async def fetch_indicator_across_countries(arguments: dict, state: ESGQueryState
         )
 
     region_code = arguments.get("region_code")
+    # O `get_region_members` levanta KeyError para um código que não exista, e o
+    # seu docstring manda validar antes — o `fetch_region_membership` valida,
+    # este caminho não validava. Apanhado ao vivo (ADR 179): o modelo pediu
+    # 'SST' ("Small states", um agregado real do Banco Mundial que não está na
+    # nossa lista) e a exceção matou o turno inteiro, em vez de voltar ao modelo
+    # como um erro de ferramenta que ele sabe corrigir.
+    if region_code is not None and not regions.is_valid_region_code(region_code):
+        return ToolResult(
+            content={
+                "error": "invalid_region_code",
+                "message": f"{region_code!r} is not a known region — call list_regions first.",
+                "available_regions": [code for code, _, _ in regions.available_regions()],
+            },
+            state_updates={},
+        )
     exclude_country_codes = set(arguments.get("exclude_country_codes", []))
     year = arguments.get("year")
     country_codes = (
@@ -1984,6 +1999,18 @@ TOOL_SCHEMAS: list[dict] = [
                                         "year",
                                         "indicator_code",
                                         "indicator_name",
+                                        # Atributos do catálogo, lidos do
+                                        # `explain_indicator` (ADR 179).
+                                        "unit",
+                                        "periodicity",
+                                        "aggregation_method",
+                                        "source_organization",
+                                        "source_note",
+                                        "long_definition",
+                                        "development_relevance",
+                                        "limitations_and_exceptions",
+                                        "statistical_methodology",
+                                        "other_notes",
                                     ],
                                     "description": (
                                         "WHICH PART of the data point you are citing. "
@@ -1996,8 +2023,16 @@ TOOL_SCHEMAS: list[dict] = [
                                         '"indicator_code" and "indicator_name" are the code '
                                         "and the catalog name of the indicator that point "
                                         "belongs to — use them instead of typing either into "
-                                        "the answer, exactly as you do with numbers. Never "
-                                        "invent a separate citation for any of these."
+                                        "the answer, exactly as you do with numbers. "
+                                        "The remaining values are catalog attributes of the "
+                                        "indicator, read from an explain_indicator result: its "
+                                        "unit, periodicity, aggregation_method, "
+                                        "source_organization, source_note, long_definition, "
+                                        "development_relevance, limitations_and_exceptions, "
+                                        "statistical_methodology and other_notes. Cite them the "
+                                        "same way rather than typing them out, and address them "
+                                        "with indicator_code. Never invent a separate citation "
+                                        "for any of these."
                                     ),
                                 },
                             },

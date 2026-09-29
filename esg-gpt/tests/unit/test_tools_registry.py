@@ -1814,3 +1814,20 @@ async def test_the_lineage_separates_the_esg_value_from_the_divisor():
     linhagem = report._build_lineage(state)
 
     assert [e.role for e in linhagem] == ["esg", "denominator"]
+
+
+@pytest.mark.asyncio
+async def test_an_unknown_region_code_is_a_tool_error_not_a_dead_turn():
+    """Apanhado ao vivo (ADR 179): o modelo pediu 'SST' — "Small states", um
+    agregado real do Banco Mundial que não está na nossa lista — e o KeyError do
+    get_region_members matou o turno. O fetch_region_membership já validava;
+    este caminho não."""
+    state = _base_state(resolved_indicator_codes=["AG.LND.FRST.ZS"])
+
+    result = await tools_registry.fetch_indicator_across_countries(
+        {"indicator_code": "AG.LND.FRST.ZS", "region_code": "SST"}, state
+    )
+
+    assert result.content["error"] == "invalid_region_code"
+    assert "SST" in result.content["message"]
+    assert result.content["available_regions"]

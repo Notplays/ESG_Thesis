@@ -22,21 +22,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import TypeDecorator
 
-
-def _without_nuls(value):
-    """`value` sem caracteres NUL, percorrido a fundo.
-
-    O Postgres não representa `\u0000` nem em `jsonb` nem em `text`, e nada
-    neste sistema garante que texto gerado por um LLM não o contenha. Retirar o
-    carácter preserva tudo o que é legível — que é para o que serve uma coluna
-    de auditoria."""
-    if isinstance(value, str):
-        return value.replace("\x00", "")
-    if isinstance(value, dict):
-        return {k: _without_nuls(v) for k, v in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_without_nuls(v) for v in value]
-    return value
+from src.models.sanitize import without_nuls as _without_nuls
 
 
 class NulSafe(TypeDecorator):

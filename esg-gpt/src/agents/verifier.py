@@ -104,10 +104,44 @@ def _empty_report(*, enabled: bool, checked_count: int = 0) -> VerificationRepor
 # Campos que o modelo pode citar e que NÃO são números. O valor sai do
 # resultado da ferramenta, tal como um número sai — a regra é a mesma, só
 # muda o que se lê do ponto de dados (ADR 149).
-_TEXT_FIELDS = {"indicator_code": "indicator_code", "indicator_name": "indicator_name"}
+#
+# Cada entrada leva as CHAVES candidatas, por ordem, porque a mesma coisa tem
+# nomes diferentes em resultados diferentes: um `fetch_*` devolve
+# `indicator_name` e o `explain_indicator` devolve `name`. Era esta a metade que
+# faltava à ADR 141 — os marcadores que sobravam em respostas explicativas não
+# eram citações a faltar, eram endereços para o `explain_indicator` que o
+# verificador não sabia ler (ADR 179).
+#
+# A prosa longa do catálogo entra também, e a primeira versão disto deixava-a
+# fora com o argumento de que um `{vN}` marca um valor dentro de uma frase e não
+# três parágrafos. A medição desmentiu o argumento: o modelo cita
+# `long_definition` de qualquer maneira — campo que nem estava no `enum`, ele
+# inventou-o — e o resultado de o recusar eram TRÊS marcadores por preencher no
+# texto final, que é o defeito que a ADR 141 reportou. Entre uma definição longa
+# lida do catálogo e um `{v1}` cru, a definição é melhor para quem lê e é
+# igualmente verificada. O comprimento é uma escolha de redação do modelo; a
+# proveniência é o que este módulo garante.
+_TEXT_FIELDS: dict[str, tuple[str, ...]] = {
+    "indicator_code": ("indicator_code",),
+    "indicator_name": ("indicator_name", "name"),
+    "name": ("indicator_name", "name"),
+    # Atributos do catálogo, todos do `explain_indicator`.
+    "unit": ("unit",),
+    "periodicity": ("periodicity",),
+    "aggregation_method": ("aggregation_method",),
+    "source_organization": ("source_organization",),
+    "source_note": ("source_note",),
+    "long_definition": ("long_definition",),
+    "development_relevance": ("development_relevance",),
+    "limitations_and_exceptions": ("limitations_and_exceptions",),
+    "statistical_methodology": ("statistical_methodology",),
+    "other_notes": ("other_notes",),
+}
 
 
-def _text_attribute(results: dict, cited: dict, atributo: str) -> tuple[str | None, str | None]:
+def _text_attribute(
+    results: dict, cited: dict, atributo: tuple[str, ...]
+) -> tuple[str | None, str | None]:
     """(id do resultado, atributo) para a citação, ou (None, None).
 
     Procura primeiro pelo `source_tool_call_id`. Se esse id não existir — o
@@ -117,10 +151,13 @@ def _text_attribute(results: dict, cited: dict, atributo: str) -> tuple[str | No
     pista."""
 
     def _ler(resultado) -> str | None:
-        if not isinstance(resultado, dict):
+        if not isinstance(resultado, dict) or resultado.get("error"):
             return None
-        valor = resultado.get(atributo)
-        return valor if isinstance(valor, str) and valor else None
+        for chave in atributo:
+            valor = resultado.get(chave)
+            if isinstance(valor, str) and valor:
+                return valor
+        return None
 
     source_id = cited.get("source_tool_call_id")
     texto = _ler(results.get(source_id)) if source_id else None

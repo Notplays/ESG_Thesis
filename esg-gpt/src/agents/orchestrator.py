@@ -50,6 +50,7 @@ from src.agents.tools_registry import (
     ToolResult,
     build_clarification_request,
 )
+from src.models import sanitize
 from src.models.contracts import TranslatedIndicatorOptions
 from src.models.state import ESGQueryState
 from src.tools import audit, llm, llm_agent, prompts, resolution
@@ -690,8 +691,12 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
             }
             updates = {}
         else:
-            content = result.content
-            updates = result.state_updates
+            # A fronteira em que um resultado entra no estado, e o estado é
+            # serializado para Postgres pelo checkpointer do LangGraph — código
+            # que não é nosso e cujas colunas não podemos tipar. Um NUL no
+            # resultado rebentava essa escrita e matava o turno (ADR 179).
+            content = sanitize.without_nuls(result.content)
+            updates = sanitize.without_nuls(result.state_updates)
         signatures = {**signatures, signature: pending["id"]}
 
     messages = [

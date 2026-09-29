@@ -786,3 +786,149 @@ def test_only_the_sentence_is_read_not_the_whole_answer():
 
     assert "Portugal" in frase
     assert "Brasil" not in frase
+
+
+# --------------------------------------------------------------------------
+# Atributos do catálogo, vindos do explain_indicator (ADR 179)
+# --------------------------------------------------------------------------
+
+_RESULTADO_EXPLAIN = {
+    "call_explain": {
+        "indicator_code": "AG.LND.FRLS.HA",
+        # O explain_indicator chama-lhe `name`; um fetch_* chama-lhe
+        # `indicator_name`. A mesma coisa com duas chaves — era isto que
+        # deixava o marcador por preencher.
+        "name": "Tree Cover Loss (hectares)",
+        "unit": "hectares",
+        "periodicity": "Annual",
+        "aggregation_method": "Sum",
+        "source_organization": "Global Forest Watch",
+        "long_definition": "Uma definição com muitos parágrafos. " * 30,
+    }
+}
+
+
+def _estado_explain(cited_values: list[dict]) -> dict:
+    return {**_estado_verificacao(cited_values), "tool_call_results": _RESULTADO_EXPLAIN}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("campo", "esperado"),
+    [
+        ("unit", "hectares"),
+        ("periodicity", "Annual"),
+        ("aggregation_method", "Sum"),
+        ("source_organization", "Global Forest Watch"),
+        ("indicator_name", "Tree Cover Loss (hectares)"),
+    ],
+)
+async def test_a_catalog_attribute_resolves_against_an_explain_indicator_result(campo, esperado):
+    """A metade que faltava à ADR 141: os marcadores que sobravam em respostas
+    explicativas eram endereços para o `explain_indicator`, que o verificador não
+    sabia ler — não citações a faltar."""
+    state = _estado_explain(
+        [
+            {
+                "placeholder": "v1",
+                "value": 0,
+                "field": campo,
+                "source_tool_call_id": "call_explain",
+                "indicator_code": "AG.LND.FRLS.HA",
+            }
+        ]
+    )
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["value"] == esperado
+    assert out["cited_values"][0]["verified"] is True
+    assert out["verification"].reference_unresolved_count == 0
+
+
+@pytest.mark.asyncio
+async def test_the_catalog_name_still_resolves_when_the_key_is_indicator_name():
+    """A chave antiga não pode deixar de funcionar por a nova existir."""
+    state = _estado_verificacao(
+        [
+            {
+                "placeholder": "v1",
+                "value": 0,
+                "field": "indicator_name",
+                "source_tool_call_id": "call_1",
+                "indicator_code": "AG.LND.FRLS.HA",
+            }
+        ]
+    )
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["value"] == "Tree Cover Loss (hectares)"
+
+
+@pytest.mark.asyncio
+async def test_long_catalog_prose_is_citable_because_the_alternative_is_a_gap():
+    """Medido: recusar a prosa longa deixava TRÊS marcadores por preencher no
+    texto — o defeito que a ADR 141 reportou. O modelo cita `long_definition`
+    mesmo quando o `enum` não a oferece."""
+    state = _estado_explain(
+        [
+            {
+                "placeholder": "v1",
+                "value": 0,
+                "field": "long_definition",
+                "source_tool_call_id": "call_explain",
+                "indicator_code": "AG.LND.FRLS.HA",
+            }
+        ]
+    )
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["verified"] is True
+    assert out["cited_values"][0]["value"].startswith("Uma definição com muitos parágrafos.")
+
+
+@pytest.mark.asyncio
+async def test_an_errored_explain_result_is_never_read_for_an_attribute():
+    """Um resultado com `error` não é uma fonte: ler dele abençoava a mensagem
+    de erro como se fosse o atributo."""
+    state = {
+        **_estado_verificacao([]),
+        "tool_call_results": {
+            "call_explain": {
+                "error": "indicator_not_in_catalog",
+                "message": "no catalog entry",
+                "unit": "hectares",
+            }
+        },
+        "cited_values": [
+            {
+                "placeholder": "v1",
+                "value": 0,
+                "field": "unit",
+                "source_tool_call_id": "call_explain",
+                "indicator_code": "AG.LND.FRLS.HA",
+            }
+        ],
+    }
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0].get("verified") is not True
+    assert out["verification"].reference_unresolved_count == 1
+
+
+def test_every_citable_text_field_is_announced_in_the_tool_schema():
+    """O esquema ensina (ADR 149, 176). Um campo que o verificador sabe ler mas
+    que o `field` não anuncia é um campo que o modelo nunca declara."""
+    from src.agents import tools_registry
+
+    schema = next(
+        s for s in tools_registry.TOOL_SCHEMAS if s["function"]["name"] == "submit_final_answer"
+    )
+    campos = schema["function"]["parameters"]["properties"]["cited_values"]["items"]["properties"]
+    anunciados = set(campos["field"]["enum"])
+    # "name" é um alias interno da mesma coisa que "indicator_name": só existe
+    # para ler a chave do explain_indicator, não para ser declarado.
+    assert set(verifier._TEXT_FIELDS) - {"name"} <= anunciados | {"value"}
