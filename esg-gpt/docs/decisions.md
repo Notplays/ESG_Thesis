@@ -11975,11 +11975,60 @@ defeito. O A/B sobre o golden dataset fica em dívida.
 | controlo (população) | fronteira aguentou | fronteira aguentou |
 
 O per capita passou a chamar o `fetch_denominator` em todas as corridas — a
-escolha de ferramenta ficou corrigida. O que **não** ficou determinístico é o
-cálculo: numa das três corridas o modelo fez `run_analysis` quatro vezes, duas
-falharam, e ele acabou por citar o valor bruto. Saiu `delivered_incomplete` com
-o desvio material a acusar, nunca `verified` — falha declarada, não silenciosa.
-Isto é variância do modelo e mede-se com n, não se corrige com uma linha.
+escolha de ferramenta ficou corrigida.
+
+**5. E o que eu tinha dado como variância do modelo era um bug meu.** Numa das
+corridas o modelo fez `run_analysis` quatro vezes e acabou a citar o valor
+bruto, e eu escrevi que era variância a medir com n. Era falso, e o log dizia-o:
+
+```
+execute_tool_unexpected_error  tool_name=run_analysis
+  (psycopg.errors.UntranslatableCharacter) \u0000 cannot be converted to text
+  [SQL: INSERT INTO audit_log ...] event_type='analysis_completed'
+```
+
+A análise **tinha corrido bem** — `analysis_completed`. O que rebentou foi o
+INSERT da auditoria, porque o `formula_with_values` do código gerado levava um
+NUL, e o Postgres não representa `\u0000` nem em `jsonb` nem em `text`. A
+exceção subiu do *tool*, pelo que um resultado correto chegou ao modelo como
+erro inesperado; ele repetiu, voltou a rebentar, e desistiu para o valor bruto.
+Não era o modelo a variar: era o mesmo defeito determinístico a disparar sempre
+que o código gerado continha um NUL.
+
+Duas correções, em camadas diferentes:
+
+- **O NUL cai no tipo da coluna** (`SafeJSONB`/`SafeText` em `src/models/db.py`),
+  não em cada chamador. Eram **cinco** os sítios que escrevem auditoria e todos
+  escrevem texto vindo de um LLM — uma sanitização por chamador é uma que se
+  esquece.
+- **A auditoria deixa de poder falhar o turno.** As quatro cópias do
+  `_record_audit_event` passaram a delegar num `src/tools/audit.py` que apanha
+  tudo, registra no log e devolve `False`. Perder uma linha de auditoria é mau;
+  perder uma resposta correta por causa dela é pior. Um teste de invariante
+  falha se alguém voltar a construir um `AuditLog(...)` fora desse módulo.
+
+A lição é a que já está escrita noutras ADRs deste ficheiro e eu voltei a não
+seguir: **um efeito secundário de observabilidade não pode estar no caminho
+crítico da resposta.** E a segunda, minha: "variância do modelo" foi uma
+conclusão tirada sem abrir o log.
+
+**6. Corrigido o NUL, ainda falhava — e a segunda causa era outra.** Numa das
+corridas seguintes já não havia `UntranslatableCharacter` e a resposta voltou ao
+valor bruto. O log mostrou uma coisa diferente: `analysis_completed`, e depois
+`verifier_reference_mismatch`. **A análise correu, o modelo declarou o valor
+normalizado (15770.3) e endereçou o `bundle` do `fetch`** — que resolve para o
+total, 3290645. Não é irracional: é no `fetch` que estão o país, o indicador e o
+ano, e um valor derivado não tem morada nenhuma.
+
+O `resolve_across` tinha esta lacuna desenhada: quando o id nomeado resolve,
+devolve-o e **nunca consulta as análises do turno**. O `_matching_analysis` — que
+já existe e já encode este raciocínio — estava atrás de um `preferred is None`.
+Passa a disparar também quando a morada nomeada dá um número **diferente** do
+output de uma análise cujo valor declarado coincide exactamente.
+
+Isto **não** é recorrer ao valor declarado, e a distinção é a mesma da ADR 103:
+ele escolhe QUAL dos resultados do servidor se lê, nunca é o número escrito. Só
+dispara quando os dois números divergem — se coincidirem, não há nada a decidir.
 
 **4. O arredondamento apagava a ordem de grandeza.** Depois do ponto 2, a
 primeira corrida ao vivo deu `0.001 toneladas`: 0.000553 a três decimais é

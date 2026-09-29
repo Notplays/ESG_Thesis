@@ -20,6 +20,49 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.types import TypeDecorator
+
+
+def _without_nuls(value):
+    """`value` sem caracteres NUL, percorrido a fundo.
+
+    O Postgres não representa `\u0000` nem em `jsonb` nem em `text`, e nada
+    neste sistema garante que texto gerado por um LLM não o contenha. Retirar o
+    carácter preserva tudo o que é legível — que é para o que serve uma coluna
+    de auditoria."""
+    if isinstance(value, str):
+        return value.replace("\x00", "")
+    if isinstance(value, dict):
+        return {k: _without_nuls(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_without_nuls(v) for v in value]
+    return value
+
+
+class NulSafe(TypeDecorator):
+    """Um tipo de coluna que deixa cair os NUL à ESCRITA.
+
+    Aqui e não em cada `session.add` porque são cinco os sítios que escrevem
+    auditoria e cada um deles escreve texto vindo de um LLM: uma sanitização por
+    chamador é uma que se esquece. Observado ao vivo (ADR 178): o código gerado
+    para uma normalização levava um NUL, o INSERT do `analysis_completed`
+    rebentou com `UntranslatableCharacter`, e a exceção subiu do tool — uma
+    análise CORRETA chegou ao modelo como erro inesperado.
+
+    `cache_ok` porque a transformação depende só do valor, não do dialeto."""
+
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        return _without_nuls(value)
+
+
+class SafeJSONB(NulSafe):
+    impl = JSONB
+
+
+class SafeText(NulSafe):
+    impl = Text
 
 
 class Base(DeclarativeBase):
@@ -58,9 +101,9 @@ class AuditLog(Base):
     thread_id: Mapped[str | None] = mapped_column(String(64), index=True)
     user_id: Mapped[str | None] = mapped_column(ForeignKey("users.user_id"), index=True)
     event_type: Mapped[str] = mapped_column(String(64), index=True)
-    prompt_versions: Mapped[dict | None] = mapped_column(JSONB)
-    token_usage: Mapped[dict | None] = mapped_column(JSONB)
-    details: Mapped[dict | None] = mapped_column(JSONB)
+    prompt_versions: Mapped[dict | None] = mapped_column(SafeJSONB)
+    token_usage: Mapped[dict | None] = mapped_column(SafeJSONB)
+    details: Mapped[dict | None] = mapped_column(SafeJSONB)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
     )
@@ -93,23 +136,23 @@ class QuestionTrace(Base):
     user_id: Mapped[str | None] = mapped_column(ForeignKey("users.user_id"), index=True)
     locale: Mapped[str | None] = mapped_column(String(16))
 
-    raw_message: Mapped[str | None] = mapped_column(Text)
-    standalone_question: Mapped[str | None] = mapped_column(Text)
+    raw_message: Mapped[str | None] = mapped_column(SafeText)
+    standalone_question: Mapped[str | None] = mapped_column(SafeText)
     used_history: Mapped[bool | None] = mapped_column(Boolean)
 
     # The ADR 74 decomposition, verbatim: one entry per request, each with
     # its in_scope flag, indicator phrase and countries.
-    intents: Mapped[list | None] = mapped_column(JSONB)
-    uncovered_requests: Mapped[list | None] = mapped_column(JSONB)
-    unmatched_mentions: Mapped[list | None] = mapped_column(JSONB)
-    unsupported_parts: Mapped[list | None] = mapped_column(JSONB)
-    unservable_requests: Mapped[list | None] = mapped_column(JSONB)
-    suggested_follow_ups: Mapped[list | None] = mapped_column(JSONB)
+    intents: Mapped[list | None] = mapped_column(SafeJSONB)
+    uncovered_requests: Mapped[list | None] = mapped_column(SafeJSONB)
+    unmatched_mentions: Mapped[list | None] = mapped_column(SafeJSONB)
+    unsupported_parts: Mapped[list | None] = mapped_column(SafeJSONB)
+    unservable_requests: Mapped[list | None] = mapped_column(SafeJSONB)
+    suggested_follow_ups: Mapped[list | None] = mapped_column(SafeJSONB)
     # Error codes the tools returned this turn (ADR 102). The axis
     # unservable_requests cannot carry: a tool that FAILED is not a tool
     # that is MISSING, and without this column a triage cannot tell
     # genuine demand for a new tool from a week of a flaky API.
-    tool_failures: Mapped[list | None] = mapped_column(JSONB)
+    tool_failures: Mapped[list | None] = mapped_column(SafeJSONB)
     # No out_of_scope column (ADR 89): it duplicated the intents above,
     # which already carry each request's text and its in_scope flag — and
     # duplicated it as the MODEL's copy of the briefing, which can drift
@@ -122,20 +165,20 @@ class QuestionTrace(Base):
     # nothing says the request was "the European Union" rather than a
     # hand-listed set of 27, and a country excluded by the agent makes the
     # set stop matching the group at all.
-    regions_requested: Mapped[list | None] = mapped_column(JSONB)
+    regions_requested: Mapped[list | None] = mapped_column(SafeJSONB)
     coverage_retry_done: Mapped[bool | None] = mapped_column(Boolean)
 
-    verification: Mapped[dict | None] = mapped_column(JSONB)
+    verification: Mapped[dict | None] = mapped_column(SafeJSONB)
     # Fundamentação da prosa (§5.2, 4.5). Coluna à parte de `verification`
     # porque as duas naturezas são diferentes — determinística sobre números,
     # contínua sobre texto — e a §7.2 reporta-as em métricas separadas. Guarda
     # o relatório inteiro: a groundedness por condição da H3 não se recompõe a
     # partir de uma média (ADR 156).
-    grounding: Mapped[dict | None] = mapped_column(JSONB)
+    grounding: Mapped[dict | None] = mapped_column(SafeJSONB)
     # As ferramentas que o agente escolheu chamar, por ordem e com repetições
     # (§7.2, ADR 157). É a evidência da H2 e nada a guardava: o audit_log tinha
     # os tokens por passo e esta tabela o resultado, mas não o caminho.
-    tools_invoked: Mapped[list | None] = mapped_column(JSONB)
+    tools_invoked: Mapped[list | None] = mapped_column(SafeJSONB)
     # Qual dos três regimes da §5.2 produziu a resposta: numeric | grounded |
     # knowledge_mode | none. Indexado porque a §7.2 segmenta a groundedness
     # por ele — partições disjuntas, para uma média poder ser calculada.
@@ -184,7 +227,7 @@ class IndicatorCatalog(Base):
     )  # e.g. "World Bank national accounts data, and OECD National Accounts data files."
     source_organization: Mapped[str | None] = mapped_column(String)
     # e.g. [{"id": "19", "value": "Poverty"}, {"id": "22", "value": "Inequality"}]
-    topics: Mapped[list | None] = mapped_column(JSONB)
+    topics: Mapped[list | None] = mapped_column(SafeJSONB)
     long_definition: Mapped[str | None] = mapped_column(String)
     periodicity: Mapped[str | None] = mapped_column(String)
     # aggregation_method can be a full sentence for WGI indicators (not a
@@ -216,7 +259,7 @@ class ApiCache(Base):
     cache_key: Mapped[str] = mapped_column(String(256), primary_key=True)
     indicator_code: Mapped[str] = mapped_column(String(32), index=True)
     country_code: Mapped[str] = mapped_column(String(8), index=True)
-    response: Mapped[dict] = mapped_column(JSONB)
+    response: Mapped[dict] = mapped_column(SafeJSONB)
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
@@ -235,7 +278,7 @@ class BulkApiCache(Base):
     cache_key: Mapped[str] = mapped_column(String(1024), primary_key=True)
     indicator_code: Mapped[str] = mapped_column(String(32), index=True)
     country_selector: Mapped[str] = mapped_column(String(1024), index=True)
-    response: Mapped[dict] = mapped_column(JSONB)
+    response: Mapped[dict] = mapped_column(SafeJSONB)
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
@@ -249,7 +292,8 @@ class DataSnapshot(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     indicator_code: Mapped[str] = mapped_column(String(32), index=True)
     country_code: Mapped[str] = mapped_column(String(8), index=True)
-    values: Mapped[dict] = mapped_column(JSONB)  # {"2020": 123.4, "2021": None} — null = missing
+    # {"2020": 123.4, "2021": None} — null = missing
+    values: Mapped[dict] = mapped_column(SafeJSONB)
     coverage_ratio: Mapped[float]
     first_year: Mapped[int | None]
     last_year: Mapped[int | None]
@@ -271,7 +315,8 @@ class BulkDataSnapshot(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     indicator_code: Mapped[str] = mapped_column(String(32), index=True)
     year: Mapped[int] = mapped_column(index=True)
-    values: Mapped[dict] = mapped_column(JSONB)  # {"PRT": 4.2, "BRA": None, ...} — null = missing
+    # {"PRT": 4.2, "BRA": None, ...} — null = missing
+    values: Mapped[dict] = mapped_column(SafeJSONB)
     coverage_ratio: Mapped[float]
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
@@ -304,8 +349,8 @@ class AnalysisQueueEntry(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     trace_id: Mapped[str] = mapped_column(String(64), index=True)
     reason: Mapped[str] = mapped_column(String(64))  # low_confidence_grounding | knowledge_mode
-    payload: Mapped[dict] = mapped_column(JSONB)
+    payload: Mapped[dict] = mapped_column(SafeJSONB)
     status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
-    annotation: Mapped[dict | None] = mapped_column(JSONB)
+    annotation: Mapped[dict | None] = mapped_column(SafeJSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

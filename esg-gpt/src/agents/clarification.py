@@ -23,6 +23,7 @@ from src.api.db import get_session_factory
 from src.i18n import catalog
 from src.models.contracts import ClarificationOption, ClarificationRequest
 from src.models.db import AuditLog
+from src.tools import audit
 
 logger = logging.getLogger(__name__)
 
@@ -35,12 +36,7 @@ CLARIFICATION_EVENT_TYPES = (
 
 
 async def _record_event(trace_id: str, thread_id: str, event_type: str, details: dict) -> None:
-    session_factory = get_session_factory()
-    async with session_factory() as session, session.begin():
-        session.add(
-            AuditLog(trace_id=trace_id, thread_id=thread_id, event_type=event_type, details=details)
-        )
-    logger.info(event_type, extra={"trace_id": trace_id, "thread_id": thread_id})
+    await audit.record_event(trace_id, event_type, details, thread_id=thread_id)
 
 
 _ALREADY_OFFERED = text(

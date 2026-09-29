@@ -336,3 +336,54 @@ def test_a_number_in_no_analysis_output_still_resolves_to_nothing():
     analise = {"code": "x", "output": {"changes": {"BRA": 1.61}}, "stdout": "", "error": None}
 
     assert value_refs.resolve_across({"a1": analise}, {"value": 999.0}) == (None, None)
+
+
+def test_a_normalised_value_is_read_from_the_analysis_not_from_the_bundle():
+    """Observado ao vivo (ADR 178): numa pergunta "por milhão de habitantes" o
+    modelo declarou o valor normalizado e endereçou o bundle do fetch, que
+    resolve para o total bruto. A morada resolvia, logo a análise nunca era
+    consultada, e saía 3290645 sob a frase "por milhão de habitantes"."""
+    resultados = {
+        "call_fetch": {
+            "bundles": [
+                {
+                    "indicator_code": "AG.LND.FRLS.HA",
+                    "country_code": "BRA",
+                    "values": {"2020": 3290645.0},
+                }
+            ]
+        },
+        "call_analysis": {"code": "...", "output": 15770.304425398608},
+    }
+    cited = {
+        "value": 15770.304425398608,
+        "source_tool_call_id": "call_fetch",
+        "indicator_code": "AG.LND.FRLS.HA",
+        "country_code": "BRA",
+        "year": 2020,
+    }
+    assert value_refs.resolve_across(resultados, cited) == (
+        "call_analysis",
+        15770.304425398608,
+    )
+
+
+def test_a_declared_value_that_matches_nothing_computed_never_moves_the_address():
+    """A rede não é um caminho de volta ao valor declarado: sem uma análise cujo
+    output seja exactamente aquele número, a morada manda."""
+    resultados = {
+        "call_fetch": {
+            "bundles": [
+                {"indicator_code": "X", "country_code": "BRA", "values": {"2020": 3290645.0}}
+            ]
+        },
+        "call_analysis": {"code": "...", "output": 999.0},
+    }
+    cited = {
+        "value": 15770.3,  # nem o bundle nem a análise
+        "source_tool_call_id": "call_fetch",
+        "indicator_code": "X",
+        "country_code": "BRA",
+        "year": 2020,
+    }
+    assert value_refs.resolve_across(resultados, cited) == ("call_fetch", 3290645.0)

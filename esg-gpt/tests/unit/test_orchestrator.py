@@ -25,6 +25,7 @@ from src.models.contracts import (
 )
 from src.tools.llm import LLMCompletion
 from src.tools.prompts import LoadedPrompt
+from tests.fixtures.session_patch import patched_session_factory
 
 
 class _FakeSessionCM:
@@ -42,7 +43,7 @@ def _patched_session_factory(module, session):
     # record_clarification_offered reads before it writes (idempotent
     # under interrupt replay), so a mocked session must be awaitable.
     session.execute = AsyncMock(return_value=MagicMock(first=MagicMock(return_value=None)))
-    return patch.object(module, "get_session_factory", return_value=lambda: _FakeSessionCM(session))
+    return patched_session_factory(module, session)
 
 
 def _base_state(

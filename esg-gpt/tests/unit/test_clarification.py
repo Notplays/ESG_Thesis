@@ -7,7 +7,7 @@ tests/integration/ (needs a real checkpointer, not something worth mocking).
 """
 
 from datetime import UTC, datetime, timedelta
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -25,6 +25,7 @@ from src.agents.clarification import (
 from src.i18n import catalog
 from src.models.contracts import ClarificationOption, ClarificationRequest
 from src.models.db import AuditLog
+from tests.fixtures.session_patch import patched_session_factory
 
 
 class _FakeSessionCM:
@@ -42,9 +43,7 @@ def _patched_session_factory(session):
     # record_clarification_offered reads before it writes (idempotent
     # under interrupt replay), so a mocked session must be awaitable.
     session.execute = AsyncMock(return_value=MagicMock(first=MagicMock(return_value=None)))
-    return patch.object(
-        clarification, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
-    )
+    return patched_session_factory(clarification, session)
 
 
 def _clarification() -> ClarificationRequest:

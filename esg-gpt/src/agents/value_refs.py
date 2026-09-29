@@ -218,6 +218,25 @@ def resolve_across(
     named = cited.get("source_tool_call_id")
     preferred = tool_call_results.get(named)
     if preferred is not None and (value := resolve(preferred, cited)) is not None:
+        # Um valor NORMALIZADO existe apenas no resultado da análise; a morada
+        # que o modelo escreve é a do `fetch` de onde os dados vieram, porque é
+        # lá que estão o país, o indicador e o ano. Observado ao vivo (ADR 178):
+        # numa pergunta por milhão de habitantes o modelo declarou 15770.3 —
+        # exactamente o output da análise — e endereçou o bundle, que resolve
+        # para 3290645. A morada resolvia, logo a análise nunca era consultada,
+        # e a resposta saía com o total bruto sob a frase normalizada.
+        #
+        # Isto NÃO é recorrer ao valor declarado: ele escolhe QUAL dos
+        # resultados do servidor se lê, como no `_matching_analysis`, e o número
+        # escrito continua a vir do resultado. Só dispara quando a morada
+        # nomeada dá um número DIFERENTE do output de uma análise do turno — se
+        # coincidirem, não há nada a decidir.
+        if not _is_analysis(preferred) and (
+            (hit := _matching_analysis(tool_call_results, cited)) is not None
+            and abs(hit[1] - value) > 1e-6
+        ):
+            logger.info("value_refs_preferred_the_analysis", extra={"addressed": named})
+            return hit
         return named, value
 
     # Um valor DERIVADO não está em bundle nenhum: o modelo endereça-o pelos

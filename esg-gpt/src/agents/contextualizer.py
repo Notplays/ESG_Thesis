@@ -20,13 +20,11 @@ import logging
 from langgraph.types import interrupt
 
 from src.agents.clarification import record_clarification_chosen, record_clarification_offered
-from src.api.db import get_session_factory
 from src.i18n import catalog
 from src.i18n.detect import detect_locale
 from src.models.contracts import ClarificationOption, ClarificationRequest, RewrittenQuestion, Turn
-from src.models.db import AuditLog
 from src.models.state import ESGQueryState
-from src.tools import llm, prompts
+from src.tools import audit, llm, prompts
 
 logger = logging.getLogger(__name__)
 
@@ -58,10 +56,7 @@ def _format_history(history: list[Turn]) -> str:
 
 
 async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:
-    session_factory = get_session_factory()
-    async with session_factory() as session, session.begin():
-        session.add(AuditLog(trace_id=trace_id, event_type=event_type, details=details))
-    logger.info(event_type, extra={"trace_id": trace_id})
+    await audit.record_event(trace_id, event_type, details)
 
 
 async def run(state: ESGQueryState) -> ESGQueryState:

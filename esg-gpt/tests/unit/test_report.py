@@ -11,6 +11,7 @@ import pytest
 from src.agents import report
 from src.i18n import catalog
 from src.models.contracts import GroundingReport, VerificationReport
+from tests.fixtures.session_patch import patched_session_factory
 
 
 class _FakeSessionCM:
@@ -25,7 +26,7 @@ class _FakeSessionCM:
 
 
 def _patched_session_factory(session):
-    return patch.object(report, "get_session_factory", return_value=lambda: _FakeSessionCM(session))
+    return patched_session_factory(report, session)
 
 
 def _empty_verification(**overrides) -> VerificationReport:

@@ -40,9 +40,9 @@ from src.agents import grounding
 from src.api.db import get_session_factory
 from src.i18n import catalog
 from src.models.contracts import GroundingReport, LineageEntry, QuestionIntent
-from src.models.db import AnalysisQueueEntry, AuditLog, QuestionTrace
+from src.models.db import AnalysisQueueEntry, QuestionTrace
 from src.models.state import ESGQueryState
-from src.tools import regions, token_meter
+from src.tools import audit, regions, token_meter
 
 logger = logging.getLogger(__name__)
 
@@ -69,17 +69,7 @@ def _degraded_message(state: ESGQueryState) -> str:
 async def _record_audit_event(
     trace_id: str, event_type: str, details: dict, token_usage: dict | None = None
 ) -> None:
-    session_factory = get_session_factory()
-    async with session_factory() as session, session.begin():
-        session.add(
-            AuditLog(
-                trace_id=trace_id,
-                event_type=event_type,
-                details=details,
-                token_usage=token_usage,
-            )
-        )
-    logger.info(event_type, extra={"trace_id": trace_id})
+    await audit.record_event(trace_id, event_type, details, token_usage=token_usage)
 
 
 async def _queue_for_analysis(state: ESGQueryState, *, reason: str) -> None:

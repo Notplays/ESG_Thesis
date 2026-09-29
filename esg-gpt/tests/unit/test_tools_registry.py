@@ -30,6 +30,7 @@ from src.models.db import IndicatorCatalog
 from src.tools import regions
 from src.tools.prompts import LoadedPrompt
 from src.tools.resolution import ScoredMatch
+from tests.fixtures.session_patch import patched_session_factory
 
 
 class _FakeSessionCM:
@@ -44,9 +45,7 @@ class _FakeSessionCM:
 
 
 def _patched_session_factory(session):
-    return patch.object(
-        tools_registry, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
-    )
+    return patched_session_factory(tools_registry, session)
 
 
 def _base_state(**overrides) -> dict:
