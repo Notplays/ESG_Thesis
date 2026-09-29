@@ -12075,3 +12075,89 @@ semeada, o oposto da disciplina de A/B. Passa a haver um conjunto
 
 **Secções da proposta afetadas:** §5.5 (o `run_analysis` passa a aceitar duas
 fontes), §6.4 (rendering de valores pequenos).
+
+---
+
+## ADR 179 — Os atributos do catálogo passam a ser endereçáveis (implementado, medido)
+
+**A metade em aberto da ADR 141.** Essa ADR mediu um prompt (1.18.0) que
+obrigava todo o `{vN}` a ter entrada em `cited_values`, não encontrou diferença
+(p ≈ 0,36, zero órfãos em 68 corridas) e diagnosticou o problema real: *"os
+endereços apontam para resultados do `explain_indicator`, e o `value_refs` não
+sabe resolver essa forma"*. Deixou duas opções — tornar essa forma endereçável,
+ou proibir citá-la — e não decidiu. Escolhida a primeira.
+
+**O que faltava era pequeno e específico.** O `_TEXT_FIELDS` do verificador
+conhecia dois campos, `indicator_code` e `indicator_name`, e mapeava cada um a
+uma chave só. Mas um `fetch_*` devolve `indicator_name` e o `explain_indicator`
+devolve **`name`** — a mesma coisa com duas chaves — e o resto dos atributos do
+catálogo (unidade, periodicidade, método de agregação, organização-fonte,
+definição) não estava mapeado. Cada entrada passa a levar as chaves candidatas
+por ordem.
+
+**As duas metades têm de andar juntas.** Saber ler sem anunciar não serve de
+nada: o `enum` do campo `field` no esquema do `submit_final_answer` também
+cresceu. É a mesma lição das ADRs 149 e 176 — **o esquema ensina**, e um campo
+que o verificador sabe ler mas que o esquema não oferece é um campo que o modelo
+nunca declara. Um teste de invariante liga os dois: o que está no `_TEXT_FIELDS`
+tem de estar no `enum`.
+
+**Desenho: antes/depois emparelhado, não A/B de prompt.** A correção é de
+servidor e determinística, pelo que o braço "sem" reverte as duas metades da
+mudança com o MESMO prompt ativo nos dois lados. Dois eixos em direções opostas:
+as explicativas (o defeito) e as numéricas (a regressão a vigiar — uma mudança
+de citação podia estragar o que já funcionava).
+
+| explicativas (n=10 cada) | corridas com `{vN}` por preencher | endereços não resolvidos | valores verificados |
+|---|---|---|---|
+| sem | 6/10 | 22 | **3/25** (12%) |
+| com | **2/10** | **5** | **24/29** (83%) |
+
+| numéricas (n=5 cada) | lacunas | verificados |
+|---|---|---|
+| sem | 0/5 | 10/10 |
+| com | 0/5 | 10/10 |
+
+As lacunas, 6/10 contra 2/10, dão p ≈ 0,17 — **não** significativo a este n. O
+eixo que decide é o mecanismo: **3/25 contra 24/29, p ≈ 3 × 10⁻⁷**. É o esperado
+de uma correção determinística — o que ela faz é resolver endereços, e a lacuna
+no texto é só o sintoma visível de alguns deles.
+
+**Um argumento meu que a medição desmentiu.** Excluí de propósito a prosa longa
+do catálogo, com o raciocínio de que um `{vN}` marca um valor dentro de uma frase
+e substituí-lo por três parágrafos "não é citar, é colar". Errado em dois
+sentidos: o modelo cita `long_definition` **mesmo quando o `enum` não a oferece**
+— inventa o nome do campo — e o resultado de a recusar eram três marcadores crus
+no texto final, exactamente o defeito da ADR 141. Entre uma definição longa lida
+do catálogo e um `{v1}` por preencher, a definição é melhor para quem lê e é
+igualmente verificada. O comprimento é uma escolha de redação do modelo; a
+proveniência é o que este módulo garante.
+
+**A 1.18.0 continua NÃO ativada, e agora sabe-se porquê.** A regra inversa dos
+*placeholders* nunca podia resolver isto: o marcador sobrava porque o endereço
+não resolvia, não porque faltasse a citação. Fica registada como hipótese
+medida e rejeitada, com a causa identificada e corrigida noutro sítio.
+
+**Dois defeitos que esta medição apanhou de passagem, nenhum procurado:**
+
+1. **`KeyError: 'SST'` matava o turno inteiro.** O modelo pediu a região `SST`
+   — "Small states", um agregado real do Banco Mundial que não está na nossa
+   lista. O `get_region_members` levanta `KeyError` e o seu próprio docstring
+   manda validar antes; o `fetch_region_membership` valida, o
+   `fetch_indicator_across_countries` **não validava**. Agora devolve
+   `invalid_region_code` com a lista das regiões reais, como o outro caminho.
+2. **O NUL voltou, noutra camada.** Depois de fechado o caminho da auditoria
+   (ADR 178), o mesmo carácter rebentou a escrita do **checkpoint do LangGraph**,
+   que serializa o estado inteiro para Postgres — código que não é nosso e cujas
+   colunas não podemos tipar. A limpeza passa a existir também na fronteira em
+   que um resultado de ferramenta entra no estado, e o helper ficou num módulo
+   só (`src/models/sanitize.py`) em vez de duplicado.
+
+**Ficheiros:** `src/agents/verifier.py`, `src/agents/tools_registry.py`,
+`src/agents/orchestrator.py`, `src/models/sanitize.py` (novo),
+`src/models/db.py`, `tests/unit/test_verifier.py`,
+`tests/unit/test_tools_registry.py`.
+
+**Secções da proposta afetadas:** §6.5 (a verificação por morada cobre atributos
+do catálogo, não só números), §7.2 (respostas explicativas passam a ter valores
+verificados, o que muda o que o regime `grounded` mede).
