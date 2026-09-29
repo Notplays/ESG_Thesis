@@ -1097,3 +1097,93 @@ async def test_the_indicator_survey_list_is_written_by_the_server_too():
     assert out["cited_values"][0]["value"] == (
         "Forest area (AG.LND.FRST.ZS), GHG emissions (EN.GHG.ALL.MT.CE.AR5)"
     )
+
+
+@pytest.mark.asyncio
+async def test_catalog_topics_are_written_by_the_server():
+    """A quarta enumeração. Sem ela o modelo escrevia os temas de cabeça."""
+    state = {
+        **_estado_verificacao(
+            [{"placeholder": "l1", "value": 0, "field": "topics", "source_tool_call_id": "call_e"}]
+        ),
+        "tool_call_results": {
+            "call_e": {
+                "indicator_code": "AG.LND.FRST.ZS",
+                "topics": ["Environment: Land use", "Climate Change"],
+            }
+        },
+    }
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["verified"] is True
+    # Ordem da FONTE, não ordenada: aqui a ordem é do catálogo.
+    assert out["cited_values"][0]["value"] == "Environment: Land use, Climate Change"
+
+
+_RESULTADO_COBERTURA = {
+    "call_c": {
+        "country_code": "ETH",
+        "coverage": {
+            "SI.POV.NAHC": {
+                "has_data": True,
+                "earliest_year_with_data": 2011,
+                "latest_year_with_data": 2016,
+                "years_with_data": 2,
+            },
+            "SI.POV.DDAY": {"has_data": False, "years_with_data": 0},
+        },
+        "indicators_without_data": ["SI.POV.DDAY"],
+    }
+}
+
+
+@pytest.mark.asyncio
+async def test_coverage_is_rendered_without_a_single_word():
+    """Este módulo lê valores, não escreve prosa: inventar "anos"/"years" aqui
+    seria pôr texto localizável onde não há catálogo de traduções."""
+    state = {
+        **_estado_verificacao(
+            [
+                {
+                    "placeholder": "l1",
+                    "value": 0,
+                    "field": "coverage",
+                    "source_tool_call_id": "call_c",
+                }
+            ]
+        ),
+        "tool_call_results": _RESULTADO_COBERTURA,
+    }
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["value"] == "SI.POV.DDAY (—), SI.POV.NAHC (2011–2016)"
+
+
+@pytest.mark.asyncio
+async def test_the_empty_series_list_is_rendered_and_an_empty_one_is_a_gap():
+    state = {
+        **_estado_verificacao(
+            [
+                {
+                    "placeholder": "l1",
+                    "value": 0,
+                    "field": "indicators_without_data",
+                    "source_tool_call_id": "call_c",
+                }
+            ]
+        ),
+        "tool_call_results": _RESULTADO_COBERTURA,
+    }
+    out = await verifier.run(state)
+    assert out["cited_values"][0]["value"] == "SI.POV.DDAY"
+
+    # Nenhum indicador sem dados: "os indicadores sem dados são ___" com nada
+    # lá dentro não é uma resposta.
+    vazio = {
+        **state,
+        "tool_call_results": {"call_c": {"coverage": {}, "indicators_without_data": []}},
+    }
+    out = await verifier.run(vazio)
+    assert out["cited_values"][0].get("verified") is not True

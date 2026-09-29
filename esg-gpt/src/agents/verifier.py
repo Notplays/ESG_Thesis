@@ -250,6 +250,53 @@ def _render_indicator_names(colecao: object, locale: str | None) -> str | None:
     return ", ".join(sorted(rotulos))
 
 
+def _render_topics(colecao: object, locale: str | None) -> str | None:
+    """Os temas do catálogo, na ordem em que o catálogo os dá.
+
+    Sem ordenar, ao contrário dos dicionários: aqui a ordem É da fonte, e
+    reordenar seria reescrever."""
+    if not isinstance(colecao, list) or not colecao:
+        return None
+    temas = [t for t in colecao if isinstance(t, str) and t]
+    if len(temas) != len(colecao):
+        return None
+    return ", ".join(temas)
+
+
+def _render_coverage(colecao: object, locale: str | None) -> str | None:
+    """ "CÓDIGO (primeiro–último)" por indicador, e "CÓDIGO (—)" sem dados.
+
+    Sem uma única palavra, de propósito: este módulo lê valores, não escreve
+    prosa, e inventar aqui "anos"/"years" seria pôr texto localizável num sítio
+    que não tem o catálogo de traduções — nem deve ter."""
+    if not isinstance(colecao, dict) or not colecao:
+        return None
+    rotulos = []
+    for codigo, entrada in sorted(colecao.items()):
+        if not isinstance(entrada, dict):
+            return None
+        if entrada.get("has_data"):
+            primeiro = entrada.get("earliest_year_with_data")
+            ultimo = entrada.get("latest_year_with_data")
+            if primeiro is None or ultimo is None:
+                return None
+            rotulos.append(f"{codigo} ({primeiro}–{ultimo})")
+        else:
+            rotulos.append(f"{codigo} (—)")
+    return ", ".join(rotulos)
+
+
+def _render_codes(colecao: object, locale: str | None) -> str | None:
+    """Uma lista de códigos, ordenada. Vazia é lacuna, não frase vazia: "os
+    indicadores sem dados são ___" com nada lá dentro não é uma resposta."""
+    if not isinstance(colecao, list) or not colecao:
+        return None
+    codigos = [c for c in colecao if isinstance(c, str) and c]
+    if len(codigos) != len(colecao):
+        return None
+    return ", ".join(sorted(codigos))
+
+
 _COLLECTION_FIELDS: dict[str, tuple[str, object]] = {
     "regions": ("regions", _render_regions),
     "members": ("members", _render_members),
@@ -258,6 +305,12 @@ _COLLECTION_FIELDS: dict[str, tuple[str, object]] = {
     # lista de cabeça — `answered_without_values`, zero citações, nomes do
     # modelo. Mesma classe de defeito, mesma correção.
     "indicator_names": ("indicator_names", _render_indicator_names),
+    # As duas que ficaram de fora quando dei a ADR 180 por fechada, e que
+    # existem: o modelo enumera temas e enumera cobertura por indicador, e sem
+    # isto escrevia ambos de cabeça.
+    "topics": ("topics", _render_topics),
+    "coverage": ("coverage", _render_coverage),
+    "indicators_without_data": ("indicators_without_data", _render_codes),
 }
 
 

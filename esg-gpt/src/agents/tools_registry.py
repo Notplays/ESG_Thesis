@@ -2123,13 +2123,24 @@ TOOL_SCHEMAS: list[dict] = [
                                 },
                                 "collection": {
                                     "type": "string",
-                                    "enum": ["regions", "members", "indicator_names"],
+                                    "enum": [
+                                        "regions",
+                                        "members",
+                                        "indicator_names",
+                                        "topics",
+                                        "coverage",
+                                        "indicators_without_data",
+                                    ],
                                     "description": (
                                         'WHICH list to write out. "regions" is the groups a '
                                         'list_regions result holds; "members" is the countries '
                                         'in a fetch_region_membership result; "indicator_names" '
                                         "is the indicators a fetch_indicator_survey result "
-                                        "covers."
+                                        'covers; "topics" is the catalog topics of an '
+                                        'explain_indicator result; "coverage" and '
+                                        '"indicators_without_data" are the per-indicator spans '
+                                        "and the empty series of a compare_indicator_coverage "
+                                        "result."
                                     ),
                                 },
                                 "source_tool_call_id": {"type": "string"},
