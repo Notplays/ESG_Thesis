@@ -382,6 +382,7 @@ def _build_lineage(state: ESGQueryState) -> list[LineageEntry]:
 
 
 DISPLAY_DECIMALS = 3
+DISPLAY_SIGNIFICANT = 3
 
 
 def _render_number(value: float | int) -> str:
@@ -400,10 +401,14 @@ def _render_number(value: float | int) -> str:
 
     text = f"{value:.{DISPLAY_DECIMALS}f}".rstrip("0").rstrip(".")
     if float(text) == 0.0 and value != 0:
-        # Rounding a small non-zero value down to "0" would show the
-        # reader a figure the data does not support — the one case where
-        # full precision is less wrong than the rounded form.
-        return repr(value)
+        # Rounding a small non-zero value down to "0" would show the reader a
+        # figure the data does not support, so this branch keeps precision —
+        # but SIGNIFICANT digits, not every digit the float carries. Devolver
+        # repr() era o que restava e foi observado ao vivo: uma normalização
+        # por PIB saiu como "0.00037939363665134433 Mt CO2e por milhão de US$"
+        # (ADR 178). O valor exato continua intacto em cited_values e na
+        # linhagem; isto é só o que se lê.
+        return f"{value:.{DISPLAY_SIGNIFICANT}g}"
     return text
 
 

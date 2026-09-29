@@ -78,10 +78,29 @@ PROMPT_REGISTRY = [
     # único valor citado (ADR 141). NÃO É ATIVADA POR OMISSÃO — a ativação
     # depende do A/B, como na 1.16.0 e na 1.17.0.
     ("orchestrator_system", "1.18.0", "orchestrator_system_v1.18.0.md"),
+    # 1.19.0 ensina a normalização: a 1.15.0 descreve o run_analysis como
+    # sendo "over ONE indicator's data" e nunca lista o fetch_denominator, o
+    # que proíbe exactamente aquilo que um per capita exige. Observado ao vivo
+    # (ADR 178): o modelo devolveu o total de hectares com a frase "por milhão
+    # de habitantes", sem nunca buscar a população. NÃO É ATIVADA POR OMISSÃO
+    # — a ativação depende do A/B, como a 1.16.0, a 1.17.0 e a 1.18.0.
+    ("orchestrator_system", "1.19.0", "orchestrator_system_v1.19.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),
 ]
+
+
+# Versões que existem para serem MEDIDAS, não para servir. Sem isto o seed
+# ativava-as ao criá-las, e uma versão seguinte passava a servir pedidos reais
+# só por ter sido semeada — o oposto da disciplina de A/B. Observado: a 1.19.0
+# ficou ativa no seed e teve de ser revertida à mão (ADR 178).
+NOT_ACTIVATED = {
+    ("contextualizer_rewrite", "2.3.0"),
+    ("orchestrator_system", "1.17.0"),
+    ("orchestrator_system", "1.18.0"),
+    ("orchestrator_system", "1.19.0"),
+}
 
 
 async def _exists(name: str, version: str) -> bool:
@@ -106,7 +125,8 @@ async def main() -> None:
             )
             continue
         template = (PROMPTS_DIR / filename).read_text()
-        await create_prompt_version(name, version, template, activate=True)
+        activate = (name, version) not in NOT_ACTIVATED
+        await create_prompt_version(name, version, template, activate=activate)
         logger.info("prompt_seed_created", extra={"prompt_name": name, "version": version})
 
 

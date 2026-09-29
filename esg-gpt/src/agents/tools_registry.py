@@ -1091,6 +1091,29 @@ _INDICATOR_SURVEY_SHAPE = (
 )
 
 
+# Uma NORMALIZAÇÃO tem duas fontes, e foi o que a primeira corrida ao vivo dos
+# denominadores revelou (ADR 178): o `run_analysis` aceitava uma só, o gerador de
+# código recebia apenas as emissões e declarava `required_data_fields: ["gdp"]`,
+# o que fazia disparar o `capability_gap` — cinco vezes, até esgotar o orçamento.
+# O gap estava certo: a data NÃO estava na entrada dele. Faltava o caminho.
+#
+# Descrito como TEXTO, como as outras três formas, e por isso não precisa de uma
+# versão nova do prompt: o `data_shape` é um argumento do template, não parte
+# dele.
+_NORMALISED_DATA_SHAPE = (
+    "data has TWO keys. data['subject'] is the indicator the question is about, "
+    "and data['divisor'] is a support series to divide by (population, GDP, land "
+    "area or labour force). Each of the two has the same shape: indicator_name "
+    "(the catalog name, which carries the UNIT) and bundles, a list with one "
+    "object per country holding indicator_code, country_code and values (a dict "
+    "mapping year string to a float or null). Match the two by country_code AND "
+    "by year — never divide values from different years — and state the unit of "
+    "the result in the `unit` field, derived from both names (e.g. 'Mt CO2e per "
+    "million USD'). The ANSWER is the ratio: never return the subject's raw "
+    "value."
+)
+
+
 def _sourced_data_shape(source_result: dict) -> tuple[dict, str]:
     """Identifies which of the three data shapes a prior tool result has,
     by its own shape (not an explicit `type` field — the fetch_* results
@@ -1143,6 +1166,7 @@ def _analysis_source(state: ESGQueryState, named: str) -> tuple[dict | None, str
 async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
     question = arguments["question"]
     source_tool_call_id = arguments["source_tool_call_id"]
+    divisor_id = arguments.get("divisor_tool_call_id")
 
     source_result, resolved_id = _analysis_source(state, source_tool_call_id)
     if source_result is None:
@@ -1178,6 +1202,26 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
             },
         )
     data, data_shape = _sourced_data_shape(source_result)
+
+    if divisor_id:
+        divisor_result = (state.get("tool_call_results") or {}).get(divisor_id)
+        if not isinstance(divisor_result, dict) or divisor_result.get("error"):
+            return ToolResult(
+                content={
+                    "error": "unknown_divisor_tool_call_id",
+                    "message": (
+                        f"{divisor_id!r} is not a usable result of this conversation. Call "
+                        "fetch_denominator first and pass the id it returns."
+                    ),
+                    "available_source_tool_call_ids": sorted(_usable_fetch_results(state)),
+                },
+                state_updates={},
+            )
+        # O divisor NÃO tem de ser um denominador do catálogo de apoio: dividir
+        # um indicador ESG por outro é legítimo (emissões por unidade de energia).
+        # O que o `role` decide é a LINHAGEM, não a permissão.
+        data = {"subject": data, "divisor": divisor_result}
+        data_shape = _NORMALISED_DATA_SHAPE
 
     loaded = await prompts.get_active_prompt(ANALYSIS_PROMPT_NAME)
     prompt = loaded.template.format(question=question, data_shape=data_shape, data_json=str(data))
@@ -1781,7 +1825,18 @@ TOOL_SCHEMAS: list[dict] = [
                     "source_tool_call_id": {
                         "type": "string",
                         "description": (
-                            "The id of a prior fetch_* tool call whose result to analyze."
+                            "The id of a prior fetch_* tool call whose result to analyze. For a "
+                            "normalisation, this is the indicator the question is ABOUT."
+                        ),
+                    },
+                    "divisor_tool_call_id": {
+                        "type": "string",
+                        "description": (
+                            "Optional: the id of a second result to divide BY — per capita, per "
+                            "unit of GDP, per km2. Usually a fetch_denominator call. Pass it "
+                            "instead of asking for the divisor inside `question`: the code only "
+                            "sees the data it is given, and a divisor that is not passed here "
+                            "does not exist for it."
                         ),
                     },
                 },

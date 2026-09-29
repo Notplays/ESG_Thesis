@@ -235,6 +235,16 @@ def test_render_number_rounds_for_display_without_losing_small_values():
     assert report._render_number(0.0) == "0"
 
 
+def test_small_values_keep_significant_digits_not_every_digit():
+    """Observado ao vivo (ADR 178): uma normalização por PIB rendeu
+    0.00037939363665134433, porque o ramo dos valores pequenos devolvia o
+    repr() do float. Dígitos significativos dizem o mesmo e leem-se."""
+    assert report._render_number(0.00037939363665134433) == "0.000379"
+    assert report._render_number(0.0000123456) == "1.23e-05"
+    # Um valor que o arredondamento normal já serve não passa por aqui.
+    assert report._render_number(0.125) == "0.125"
+
+
 @pytest.mark.asyncio
 async def test_integral_values_render_without_a_trailing_zero():
     session = MagicMock()

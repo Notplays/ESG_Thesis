@@ -11928,3 +11928,59 @@ descreve.
 **Secções da proposta afetadas:** §5.11 (a exclusão de dados fora do catálogo
 passa a ter uma excepção nomeada e fechada), §7.2 (a linhagem distingue dado de
 divisor), e a ADR 109 fica com metade implementada.
+
+## ADR 178 — A primeira corrida ao vivo dos denominadores: uma normalização tem duas fontes
+
+**Contexto.** A ADR 177 deu ao sistema o divisor. Três perguntas ao vivo — por
+PIB, por milhão de habitantes, e um controlo (*"qual é a população do Brasil?"*)
+— mostraram que ter o divisor não é o mesmo que saber usá-lo. O controlo
+aguentou: a resolução ofereceu só indicadores ESG e a população total continuou
+inalcançável como resposta, que é o desenho.
+
+**1. O `run_analysis` aceitava UMA fonte.** A pergunta do PIB deu
+`run_analysis_capability_gap` com `missing_fields: ["gdp"]` **cinco vezes**, até
+`cost_budget_exceeded`. E o `capability_gap` estava certo: o gerador de código
+recebia só as emissões, porque o divisor ia num *tool call* diferente e nada o
+ligava ao cálculo. Acrescentado `divisor_tool_call_id`, que faz
+`data = {"subject": ..., "divisor": ...}` com uma forma de dados nova. **Sem
+versão de prompt**: a forma dos dados é um argumento do template, não texto do
+template — pelo que a correção não precisou de A/B.
+
+**2. Números pequenos saíam com todos os dígitos do float.** A resposta correta
+saiu ilegível: *"0.00037939363665134433 Mt CO2e por milhão de US$"*. A causa não
+era o modelo — ele já não escreve dígitos — era o `_render_number`: 0.000379
+arredonda a `0.000` a três decimais, caía no ramo de segurança que evita mostrar
+um "0" falso, e esse ramo devolvia `repr(value)`. Passa a devolver **dígitos
+significativos** (`0.000379`), que dizem o mesmo e leem-se. O valor exato
+continua intacto em `cited_values` e na linhagem.
+
+**3. O prompt PROIBIA a normalização.** Na pergunta por milhão de habitantes o
+modelo nunca chamou o `fetch_denominator`: devolveu 3 290 645 hectares com a
+frase *"por milhão de habitantes"* — o valor bruto sob frase normalizada. A
+causa está no texto da 1.15.0: descreve o `run_analysis` como *"any real
+calculation over ONE indicator's data"* e **nunca lista o `fetch_denominator`**.
+O modelo cumpriu o prompt. Criada a **1.19.0**, que nomeia a ferramenta, alarga
+o `run_analysis` à normalização e diz explicitamente que uma frase *per capita*
+sobre um total não dividido afirma o que os dados não dizem. **Não ativada** —
+n=1 não justifica ativação, e a decisão é do A/B.
+
+**O que salvou esta resposta foi o desvio material (ADR 169)**, e é a primeira
+vez que apanha um caso real em vez de um construído: o modelo *declarou* o valor
+dividido e *endereçou* o bruto, o desvio não era arredondamento, e o turno saiu
+`delivered_low_confidence` com aviso em vez de `verified`. Vale registar a
+ironia — as verificações de prosa foram retiradas horas antes (ADR 174) por não
+haver taxa base, e o mecanismo que ficou foi o que bastou.
+
+**Um alçapão fechado de passagem.** O `scripts/seed_prompts.py` semeava com
+`activate=True` sempre, pelo que a 1.19.0 ficou ativa ao ser criada e teve de
+ser revertida à mão — uma versão passaria a servir pedidos reais só por ter sido
+semeada, o oposto da disciplina de A/B. Passa a haver um conjunto
+`NOT_ACTIVATED` explícito.
+
+**Ficheiros:** `src/agents/tools_registry.py`, `src/agents/report.py`,
+`src/agents/prompts/orchestrator_system_v1.19.0.md` (novo),
+`scripts/seed_prompts.py`, `tests/unit/test_report.py`,
+`tests/unit/test_tools_registry.py`.
+
+**Secções da proposta afetadas:** §5.5 (o `run_analysis` passa a aceitar duas
+fontes), §6.4 (rendering de valores pequenos).
