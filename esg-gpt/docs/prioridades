@@ -1,6 +1,7 @@
-Reescrito em 2026-09-28, depois de fechada a Fase 4 (RAG, três regimes,
-reranker) e o golden dataset. A versão anterior estava ancorada na Fase 2/3 e
-já não descrevia o estado do sistema.
+Reescrito em 2026-09-29, depois das ADRs 177-180 (denominadores, citação de
+atributos do catálogo e de listas). A versão anterior era de 2026-09-28 e ficou
+errada em três pontos: dizia que a ADR 141 ficava como estava, que o recurso a
+séries de apoio estava vetado, e que o dataset tinha 71 casos.
 
 Estado por fase, verificado no código e não de memória:
 
@@ -8,8 +9,14 @@ Estado por fase, verificado no código e não de memória:
   Fase 4     FEITA (4.2 a 4.6; ADR 154-158, 165-168)
   Fase 5     verificador + linhagem feitos; falta Guardrails/PII
   Fase 6     NADA feito (observabilidade, compose de produção, backups)
-  Fase 7     golden dataset FEITO; falta correr a avaliação
+  Fase 7     golden dataset FEITO (79 casos, 42 normais, 10 com valores da API);
+             falta correr a avaliação
   Fase 8     escrita
+
+Prompts ATIVOS hoje: orchestrator_system 1.20.0, contextualizer_rewrite 2.2.0,
+analysis_generate_code 1.3.0, explain_previous_answer 1.2.0, ingestion_context
+1.1.0, supervisor_classify 1.8.0, system_answer 1.0.0,
+translate_indicator_options 1.0.0.
 
 ================================================================================
 P1 — O QUE CONVERTE O SISTEMA EM RESULTADOS
@@ -18,7 +25,7 @@ Sem isto a tese não tem números, e tudo o que está construído fica por
 demonstrar. É a única frente que produz o capítulo 7.
 
 1.1  evals/run_full.py (hoje NotImplementedError)
-     baselines × ablação H3 × H4. Dá para fazer agora: o dataset existe (71
+     baselines × ablação H3 × H4. Dá para fazer agora: o dataset existe (79
      casos), as quatro condições são variáveis de ambiente, e o question_trace
      tem answer_regime e tools_invoked para segmentar.
      Sai daqui: Recall@10/@3, MRR por condição, correspondência exata,
@@ -27,7 +34,8 @@ demonstrar. É a única frente que produz o capítulo 7.
 1.2  Subconjunto de CI (evals/ci só tem um README)
      10-15 casos que correm em `make evals`. Barato, e protege tudo o que vem
      depois: uma mudança de prompt que degrade a resolução passa a falhar o
-     build.
+     build. SUBIU DE PRIORIDADE: em 2026-09-29 ativaram-se duas versões de
+     prompt (1.19.0 e 1.20.0) sem rede nenhuma a apanhar uma regressão.
 
 1.3  Trocar para gpt-5-mini + smoke-run  [Fase 7.0]
      Os prompts foram calibrados no Llama. A proposta exige o smoke-run ANTES
@@ -76,20 +84,27 @@ ADRs EM ABERTO, POR PRIORIDADE
 A ordem aqui não é a ordem de valor: é a ordem em que fazem sentido, e a
 maioria NÃO deve ser feita já.
 
-[1] ADR 109 — dados externos quando falta um denominador (desenho, não
-    implementado). O caso real: uma pergunta per capita morre porque o
-    catálogo curado não tem população. O pré-requisito mudou de estado hoje —
-    a Fase 4 está feita e o citation matching que a ADR dizia reutilizar
-    existe. Duas metades, e a primeira está VETADA pelo utilizador:
-      (a) recurso ao WDI mais amplo (população, PIB, área, força de trabalho)
-          — "o WDI não quero implementar", lista de denominadores revertida;
-      (b) ir à web para o resíduo, com proveniência e fora das métricas de
-          exatidão da H1.
-    NÃO FAZER ainda: nenhum dos 18 casos numéricos do golden dataset precisa
-    de um denominador fora do catálogo, e a decisão (a) é do utilizador.
+[1] ADR 109 — metade FEITA, metade em aberto.
+      (a) FEITA (ADR 177/178): quatro séries de apoio — SP.POP.TOTL,
+          NY.GDP.MKTP.CD, AG.LND.TOTL.K2, SL.TLF.TOTL.IN — como classe própria
+          na mesma tabela, imunes ao job mensal dos 80, e alcançáveis SÓ como
+          divisor. O veto anterior ("o WDI não quero implementar") foi
+          levantado pelo utilizador em 2026-09-29. Verificado ao vivo: 13/13.
+      (b) EM ABERTO: ir à web para o resíduo que nem o catálogo nem os quatro
+          denominadores têm, com proveniência e fora das métricas de exatidão
+          da H1. Continua a ser decisão do utilizador, e nenhum caso do dataset
+          depende disso.
 
-[2] ADR 141 — a regra inversa dos placeholders (escrita, não ativada). Fica
-    como está até haver um caso que a justifique.
+[2] ADR 141 — FECHADA (ADR 179/180). As duas metades:
+      - o diagnóstico ("os endereços apontam para o explain_indicator e o
+        value_refs não sabe resolver essa forma") está corrigido: valores
+        verificados em respostas explicativas passaram de 3/25 para 24/29,
+        p ~ 3e-7, sem regressão nas numéricas (10/10 nos dois braços);
+      - a 1.18.0 tinha ZERO órfãos em 68 corridas e por isso ficou inativa.
+        Apareceram dois (I-07 e M-13), a regra passou a ter alvo, e está
+        ativa dentro da 1.20.0. Ambos os casos passam 3/3.
+    A 1.16.0, 1.17.0 e 1.18.0 ficam no repositório como hipóteses medidas e
+    rejeitadas; a 1.18.0 está agora SUPERADA, não pendente.
 
 [3] Guardrails AI / PII (Fase 5.1). A dependência está no pyproject sem um
     único import. Metade do propósito foi cumprida por outra via — o re-ask
@@ -105,6 +120,48 @@ maioria NÃO deve ser feita já.
 
 [5] ADR 44 / 46a — desenhos SUPERADOS pela arquitetura LLM-first. Não fazer,
     já estão marcados como tal.
+
+================================================================================
+PONTAS ABERTAS EM 2026-09-29 (ADRs 177-180)
+================================================================================
+Ficam aqui em vez de na memória de quem as abriu.
+
+[A2] DOIS PROMPTS ATIVADOS SEM A/B — e isto contradiz a disciplina que rejeitou
+     a 1.16.0, a 1.17.0 e a 2.3.0.
+       - 1.19.0 (denominadores): o argumento é que a 1.15.0 afirmava sobre o
+         conjunto de ferramentas uma coisa FALSA desde a ADR 177 — descrevia o
+         run_analysis como sendo "over ONE indicator's data" e nem listava o
+         fetch_denominator. Corrigir uma afirmação falsa não é uma aposta de
+         comportamento. Mas não foi comparada.
+       - 1.20.0 (regra inversa dos marcadores): ativada por dois órfãos
+         observados. No M-13 o prompt e o _only_scalar mudaram quase ao mesmo
+         tempo, pelo que o efeito da regra está CONFUNDIDO com o do código.
+     Duas saídas aceitáveis, e escolher é trabalho de uma frase ou de uma
+     corrida: (i) A/B 1.19.0 vs 1.20.0 sobre as interpretativas; ou (ii) escrever
+     na tese "ativadas por evidência de defeito, sem efeito isolado medido".
+     Ficar calado não é uma das duas.
+
+[A3] DUAS ENUMERAÇÕES CONTINUAM ESCRITAS PELO MODELO. As listas fechadas da ADR
+     180 cobrem regions, members e indicator_names. Faltam, e existem:
+       - compare_indicator_coverage -> `indicators_without_data` e `coverage`
+         (o caso M-02 usa esta ferramenta)
+       - explain_indicator -> `topics`
+     ~10 linhas cada, mesmo mecanismo (_COLLECTION_FIELDS + enum do esquema).
+     Enquanto não estiverem, uma resposta que as enumere tem nomes escritos pelo
+     modelo, sem garantia. O sinal de que falta uma continua a ser um turno que
+     enumera com ZERO citações.
+
+[A4] O DATASET TEM CAMPOS E PERGUNTAS QUE O UTILIZADOR NÃO REVIU. As 72
+     perguntas originais foram aprovadas; as 7 novas (M-09 a M-14, A-09) são
+     minhas, e os campos esperados dos 60 casos de comportamento também. Já
+     apanhei duas expectativas minhas erradas ao medi-las — o M-13 exigia um
+     caminho interno em vez da propriedade, e o M-14 fazia uma pergunta ambígua
+     — o que é razão para desconfiar das outras.
+
+[A5] O eixo da resolução de moradas tem um script próprio
+     (scripts/measure_citation_addresses.py) que corre em minutos e só cobre os
+     tipos metadata e interpretive. Não substitui o run_full.py (P1.1), e não
+     deve virar um segundo arnês de avaliação a viver em paralelo.
 
 ================================================================================
 LIMITES DECLARADOS, A ESCREVER NA TESE (não são trabalho, são honestidade)
@@ -124,13 +181,23 @@ LIMITES DECLARADOS, A ESCREVER NA TESE (não são trabalho, são honestidade)
   (ADR 159).
 - 47 línguas nas NOTAS (texto que o leitor lê), 6 na lógica que decide
   estados — a assimetria é deliberada (ADR 172/174).
+- A garantia "o modelo aponta, não afirma" cobre números, atributos do catálogo
+  e TRÊS enumerações. O que está fora dessas listas fechadas continua a ser
+  escrito pelo modelo (ADR 179/180, e ver [A3]).
+- O golden dataset tinha um ponto cego medido: das 72 perguntas originais, UMA
+  exercitava o explain_indicator, e quase todos os defeitos das ADRs 178-180
+  apareceram FORA do dataset. São três casos agora, com um invariante a impedir
+  que volte a um — mas a lição é sobre a cobertura, não sobre a sorte.
 
 ================================================================================
 O QUE PRECISO DO UTILIZADOR
 ================================================================================
-- Decidir a ADR 109(a): o recurso ao WDI continua vetado? Se sim, uma pergunta
-  per capita continua a não ter resposta, e isso é uma limitação a escrever.
+- Decidir a ADR 109(b): ir à web para o dado que nem o catálogo nem os quatro
+  denominadores têm. A metade (a) foi feita em 2026-09-29.
 - Colar o Pipe v1.0.0 (P2.3).
-- Rever os 53 casos de comportamento de evals/cases_behaviour.yaml — as
-  perguntas foram aprovadas, os campos esperados (estado, regime, ferramentas)
-  fui eu que escrevi.
+- Rever os 60 casos de comportamento de evals/cases_behaviour.yaml — as 72
+  perguntas originais foram aprovadas, mas os campos esperados (estado, regime,
+  ferramentas, e agora expected_cited_fields/expected_collections) fui eu que
+  escrevi, e as 7 perguntas novas também. Ver [A4].
+- Escolher a saída do [A2]: correr o A/B dos prompts, ou aceitá-los como
+  ativados sem medição isolada e escrevê-lo como limite.
