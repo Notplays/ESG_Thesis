@@ -289,12 +289,19 @@ async def resolve_countries_in_question(arguments: dict, state: ESGQueryState) -
 
 
 async def list_regions(arguments: dict, state: ESGQueryState) -> ToolResult:
+    disponiveis = regions.available_regions()
     return ToolResult(
         content={
             "regions": [
                 {"code": code, "name": name, "name_pt": name_pt}
-                for code, name, name_pt in regions.available_regions()
-            ]
+                for code, name, name_pt in disponiveis
+            ],
+            # Quantos são, porque o modelo cita esse número. Observado ao vivo
+            # (ADR 179): perguntado que grupos consegue analisar, ele escreveu um
+            # `{v1}` e citou `value: 12` — a contagem, que este resultado não
+            # tinha. A morada não resolvia e o marcador ficava cru no texto.
+            # Contado aqui, é um número do servidor como qualquer outro.
+            "count": len(disponiveis),
         },
         state_updates={},
     )
@@ -2011,6 +2018,9 @@ TOOL_SCHEMAS: list[dict] = [
                                         "limitations_and_exceptions",
                                         "statistical_methodology",
                                         "other_notes",
+                                        # Escalares do próprio resultado (ADR 179).
+                                        "count",
+                                        "coverage_ratio",
                                     ],
                                     "description": (
                                         "WHICH PART of the data point you are citing. "
@@ -2031,8 +2041,12 @@ TOOL_SCHEMAS: list[dict] = [
                                         "development_relevance, limitations_and_exceptions, "
                                         "statistical_methodology and other_notes. Cite them the "
                                         "same way rather than typing them out, and address them "
-                                        "with indicator_code. Never invent a separate citation "
-                                        "for any of these."
+                                        'with indicator_code. Finally, "count" and '
+                                        '"coverage_ratio" are numbers the result itself carries '
+                                        "about the whole set — how many regions or members it "
+                                        "holds, how complete a series is — addressed by naming "
+                                        "that result. Never invent a separate citation for any "
+                                        "of these."
                                     ),
                                 },
                             },

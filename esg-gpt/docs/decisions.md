@@ -12153,11 +12153,56 @@ medida e rejeitada, com a causa identificada e corrigida noutro sítio.
    que um resultado de ferramenta entra no estado, e o helper ficou num módulo
    só (`src/models/sanitize.py`) em vez de duplicado.
 
+### O dataset dourado passado por este eixo — e o que ele NÃO cobre
+
+A pergunta que ficou da medição anterior era se os 5 endereços por resolver em 29
+são raros ou sistemáticos. **O dataset dourado não responde**, e descobrir isso é
+o primeiro resultado: das 72 perguntas, **uma só** (M-01) exercita o
+`explain_indicator`, e nessa corrida o modelo não citou nada. As 13
+interpretativas citam **zero** valores — são prosa do RAG, e o caminho dos
+atributos do catálogo nunca é tocado. Novo script,
+`scripts/measure_citation_addresses.py`: mede um eixo só, o da resolução de
+moradas, e corre em minutos. Não é o `evals/run_full.py` da Fase 7.
+
+**Três defeitos que estas 15 corridas apanharam, nenhum procurado:**
+
+1. **`KeyError: 'LAC'` matava o turno**, e o chamador era o **verificador**,
+   sobre um código escrito pelo modelo. O `localized_country_name` promete no seu
+   próprio docstring que *"never raises over a display label"* — e levantava,
+   em `variants_by_code[code][0]`. Um rótulo de apresentação não pode matar um
+   turno; um código desconhecido devolve-se a si mesmo.
+2. **Um ÓRFÃO, o defeito que a ADR 141 mediu como inexistente.** I-07 deixou um
+   `{v1}` no texto com **zero** entradas em `cited_values`. A ADR 141 mediu zero
+   órfãos em 68 corridas e concluiu que o defeito não se reproduzia; reproduz-se,
+   é só raro, e a 1.18.0 deixa de ser uma regra sem alvo. Continua não ativada —
+   1 em 15 não justifica ativar nada — mas a base de comparação está corrigida.
+3. **M-05 deixava marcadores crus** — 14 numa corrida, 1 noutra. Perguntado que
+   grupos consegue analisar, o modelo escreve `{v1}` e cita a **contagem**, que o
+   `list_regions` não devolvia: só a lista. Agora devolve `count`, e os escalares
+   que um resultado carrega sobre o CONJUNTO (`count`, `coverage_ratio`) passam a
+   ser endereçáveis pelo nome do campo — não têm país, indicador nem ano, pelo
+   que nenhum ramo por morada os lia. Lista fechada de propósito: qualquer chave
+   numérica de topo abriria a porta a um número escolhido por coincidir com o
+   declarado.
+
+**E o M-05 continua a responder mal, o que não é modéstia: é o resultado.** Com o
+endereço a resolver, a resposta passou de *"a lista de grupos: {v1}"* para *"os
+grupos disponíveis e os seus códigos: 14"*. `verified`, sem lacuna, e inútil — o
+modelo usa um marcador onde devia estar uma **lista**, e um marcador só
+transporta um número. Isto não se corrige no verificador: é uma regra de prompt
+("nomes e listas vindos de uma ferramenta são texto normal, não marcadores"), e
+por isso fica como candidata a medir, não como alteração silenciosa.
+
 **Ficheiros:** `src/agents/verifier.py`, `src/agents/tools_registry.py`,
-`src/agents/orchestrator.py`, `src/models/sanitize.py` (novo),
-`src/models/db.py`, `tests/unit/test_verifier.py`,
-`tests/unit/test_tools_registry.py`.
+`src/agents/orchestrator.py`, `src/agents/value_refs.py`,
+`src/tools/resolution.py`, `src/models/sanitize.py` (novo), `src/models/db.py`,
+`scripts/measure_citation_addresses.py` (novo),
+`evals/citation_addresses.json` (novo), `tests/unit/test_verifier.py`,
+`tests/unit/test_tools_registry.py`, `tests/unit/test_value_refs.py`,
+`tests/unit/test_resolution.py`.
 
 **Secções da proposta afetadas:** §6.5 (a verificação por morada cobre atributos
-do catálogo, não só números), §7.2 (respostas explicativas passam a ter valores
+do catálogo e escalares do resultado, não só números de séries), §7.1 (o dataset
+dourado tem um ponto cego declarado: uma só pergunta exercita o
+`explain_indicator`), §7.2 (respostas explicativas passam a ter valores
 verificados, o que muda o que o regime `grounded` mede).

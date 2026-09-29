@@ -139,10 +139,21 @@ def localized_country_name(code: str, locale: str | None) -> str:
     no translation for this territory — never raises over a display
     label."""
     _, variants_by_code = _load_countries()
-    fallback = variants_by_code[code][0]
+    # Um código DESCONHECIDO devolve-se a si mesmo. O docstring acima promete que
+    # isto nunca levanta, e levantava: `variants_by_code[code][0]` dava KeyError.
+    # Apanhado ao vivo (ADR 179) com 'LAC' — "Latin America & Caribbean", um
+    # agregado do Banco Mundial que não é um país nosso — e o chamador era o
+    # VERIFICADOR, sobre um código escrito pelo modelo. Um rótulo de
+    # apresentação não pode matar um turno inteiro.
+    variantes = variants_by_code.get(code)
+    if not variantes:
+        return code
+    fallback = variantes[0]
     if locale is None:
         return fallback
-    iso2 = _countries_iso2_cache[code]
+    iso2 = (_countries_iso2_cache or {}).get(code)
+    if iso2 is None:
+        return fallback
     try:
         parsed_locale = Locale.parse(locale)
     except UnknownLocaleError:

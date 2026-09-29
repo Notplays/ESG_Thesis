@@ -387,3 +387,37 @@ def test_a_declared_value_that_matches_nothing_computed_never_moves_the_address(
         "year": 2020,
     }
     assert value_refs.resolve_across(resultados, cited) == ("call_fetch", 3290645.0)
+
+
+def test_a_named_scalar_resolves_against_the_result_that_carries_it():
+    """Observado ao vivo (ADR 179): perguntado que grupos consegue analisar, o
+    modelo escreveu {v1} e citou a CONTAGEM. Não é um ponto de dados — não tem
+    país, indicador nem ano — e por isso nenhum dos ramos por morada o lia."""
+    resultados = {"call_regions": {"regions": [{"code": "EU"}], "count": 12}}
+    cited = {"value": 12, "source_tool_call_id": "call_regions", "field": "count"}
+    assert value_refs.resolve_across(resultados, cited) == ("call_regions", 12.0)
+
+
+def test_only_the_closed_list_of_scalars_is_addressable():
+    """Qualquer chave numérica de topo abriria a porta a um número escolhido por
+    coincidir com o declarado."""
+    resultados = {"call_x": {"count": 12, "iteration_count": 7}}
+    cited = {"value": 7, "source_tool_call_id": "call_x", "field": "iteration_count"}
+    assert value_refs.resolve_across(resultados, cited) == (None, None)
+
+
+def test_a_named_scalar_is_read_from_the_result_even_when_the_declared_value_is_wrong():
+    """A regra de sempre: o valor declarado não é o número escrito."""
+    resultados = {"call_regions": {"regions": [], "count": 12}}
+    cited = {"value": 99, "source_tool_call_id": "call_regions", "field": "count"}
+    assert value_refs.resolve_across(resultados, cited) == ("call_regions", 12.0)
+
+
+def test_list_regions_carries_the_count_the_model_cites():
+    import asyncio
+
+    from src.agents import tools_registry
+
+    resultado = asyncio.run(tools_registry.list_regions({}, {}))
+    assert resultado.content["count"] == len(resultado.content["regions"])
+    assert resultado.content["count"] > 0

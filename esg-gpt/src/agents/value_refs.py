@@ -41,6 +41,23 @@ def _only_non_null(values: dict[str, Any]) -> float | None:
     return numbers[0] if len(numbers) == 1 else None
 
 
+# Números que um resultado carrega SOBRE O CONJUNTO, não sobre um ponto de
+# dados: quantas regiões, quantos membros, que fração da série tem valores. Não
+# se endereçam por país/indicador/ano porque não pertencem a nenhum — o resultado
+# é a morada, e o nome do campo diz o que ler (ADR 179).
+#
+# Lista fechada de propósito: qualquer chave numérica de topo abriria a porta a
+# um número escolhido por coincidir com o declarado.
+_SCALAR_FIELDS = frozenset({"count", "coverage_ratio"})
+
+
+def _named_scalar(result: dict, cited: dict) -> float | None:
+    campo = cited.get("field")
+    if campo not in _SCALAR_FIELDS:
+        return None
+    return _as_number(result.get(campo))
+
+
 def _from_bundles(result: dict, cited: dict) -> float | None:
     """fetch_indicator_data: bundles[(indicator, country)].values[year]."""
     country = cited.get("country_code")
@@ -110,6 +127,8 @@ def resolve(result: dict, cited: dict) -> float | None:
     gap is visible. It never falls back to the model's declared value."""
     if not isinstance(result, dict) or result.get("error"):
         return None
+    if (escalar := _named_scalar(result, cited)) is not None:
+        return escalar
     if "bundles" in result:
         return _from_bundles(result, cited)
     values = result.get("values")

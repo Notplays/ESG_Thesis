@@ -523,3 +523,14 @@ async def test_a_denominator_is_never_a_resolution_candidate():
 
     assert [m.code for m in matches] == ["EN.ATM.PM25.MC.M3"]
     assert "role" in str(session.scalars.await_args.args[0])
+
+
+def test_an_unknown_code_returns_itself_instead_of_raising():
+    """O docstring promete que um rótulo de apresentação nunca levanta, e
+    levantava. Apanhado ao vivo (ADR 179): o VERIFICADOR chamou isto com 'LAC',
+    um agregado do Banco Mundial escrito pelo modelo, e o KeyError matou o
+    turno."""
+    assert resolution.localized_country_name("LAC", "pt") == "LAC"
+    assert resolution.localized_country_name("LAC", None) == "LAC"
+    # O caminho normal não muda.
+    assert resolution.localized_country_name("BRA", None) == "Brazil"
