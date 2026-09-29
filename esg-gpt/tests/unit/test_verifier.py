@@ -1062,3 +1062,38 @@ def test_every_collection_is_announced_in_its_own_surface_not_as_a_number_field(
 
     campos_numericos = propriedades["cited_values"]["items"]["properties"]["field"]["enum"]
     assert not set(verifier._COLLECTION_FIELDS) & set(campos_numericos)
+
+
+@pytest.mark.asyncio
+async def test_the_indicator_survey_list_is_written_by_the_server_too():
+    """A terceira enumeração. Sem ela, perguntado que indicadores tem para um
+    país, o modelo escrevia a lista de cabeça: zero citações, nomes do modelo."""
+    state = {
+        **_estado_verificacao(
+            [
+                {
+                    "placeholder": "l1",
+                    "value": 0,
+                    "field": "indicator_names",
+                    "source_tool_call_id": "call_s",
+                }
+            ]
+        ),
+        "tool_call_results": {
+            "call_s": {
+                "country_code": "CPV",
+                "indicator_names": {
+                    "AG.LND.FRST.ZS": "Forest area",
+                    "EN.GHG.ALL.MT.CE.AR5": "GHG emissions",
+                },
+                "values": {},
+            }
+        },
+    }
+
+    out = await verifier.run(state)
+
+    assert out["cited_values"][0]["verified"] is True
+    assert out["cited_values"][0]["value"] == (
+        "Forest area (AG.LND.FRST.ZS), GHG emissions (EN.GHG.ALL.MT.CE.AR5)"
+    )

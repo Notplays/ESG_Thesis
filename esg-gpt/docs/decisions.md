@@ -12269,6 +12269,19 @@ chaveta dobrada chegou ao modelo tal e qual, ele copiou-a, e a lista saiu envolt
 em chavetas: `{Alemanha, Bélgica, ...}`. Há agora um teste de invariante que
 falha se qualquer descrição de ferramenta voltar a levar `{{`.
 
+**A terceira enumeração, que eu tinha deixado de fora ao dar isto por fechado.**
+O `fetch_indicator_survey` devolve `indicator_names`, e perguntado que
+indicadores tem para um país o sistema respondia `answered_without_values`:
+**zero citações**, a lista inteira escrita pelo modelo. Mesma classe de defeito,
+mesma correção — `indicator_names` entra na lista fechada, e ao vivo (2/2) a
+enumeração passa a ser escrita pelo servidor, com o código de cada indicador, que
+é accionável para a pergunta seguinte.
+
+Fica dito o que a lista fechada implica: **uma coleção que não esteja lá continua
+a ser escrita pelo modelo**, sem garantia. São hoje três (`regions`, `members`,
+`indicator_names`); acrescentar a quarta é uma linha e um renderizador, e o sinal
+de que falta uma é um turno que enumera com zero citações.
+
 **Ficheiros:** `src/agents/tools_registry.py`, `src/agents/orchestrator.py`,
 `src/agents/verifier.py`, `src/agents/report.py`, `tests/unit/test_verifier.py`,
 `tests/unit/test_orchestrator.py`, `tests/unit/test_tools_registry.py`.

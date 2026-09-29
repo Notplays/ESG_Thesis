@@ -237,9 +237,27 @@ def _render_members(colecao: object, locale: str | None) -> str | None:
     return ", ".join(sorted(nomes))
 
 
+def _render_indicator_names(colecao: object, locale: str | None) -> str | None:
+    """ "Nome (CÓDIGO)" por indicador. O código entra porque é accionável — quem
+    lê pode voltar a usá-lo numa pergunta seguinte."""
+    if not isinstance(colecao, dict) or not colecao:
+        return None
+    rotulos = []
+    for codigo, nome in colecao.items():
+        if not isinstance(nome, str) or not nome:
+            return None
+        rotulos.append(f"{nome} ({codigo})")
+    return ", ".join(sorted(rotulos))
+
+
 _COLLECTION_FIELDS: dict[str, tuple[str, object]] = {
     "regions": ("regions", _render_regions),
     "members": ("members", _render_members),
+    # A terceira enumeração, e a que faltava quando escrevi que a ADR 180 estava
+    # fechada: perguntado que indicadores tem para um país, o modelo escrevia a
+    # lista de cabeça — `answered_without_values`, zero citações, nomes do
+    # modelo. Mesma classe de defeito, mesma correção.
+    "indicator_names": ("indicator_names", _render_indicator_names),
 }
 
 

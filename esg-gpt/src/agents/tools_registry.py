@@ -2114,11 +2114,13 @@ TOOL_SCHEMAS: list[dict] = [
                                 },
                                 "collection": {
                                     "type": "string",
-                                    "enum": ["regions", "members"],
+                                    "enum": ["regions", "members", "indicator_names"],
                                     "description": (
                                         'WHICH list to write out. "regions" is the groups a '
                                         'list_regions result holds; "members" is the countries '
-                                        "in a fetch_region_membership result."
+                                        'in a fetch_region_membership result; "indicator_names" '
+                                        "is the indicators a fetch_indicator_survey result "
+                                        "covers."
                                     ),
                                 },
                                 "source_tool_call_id": {"type": "string"},
