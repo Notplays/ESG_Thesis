@@ -76,7 +76,7 @@ class User(Base):
 class AuditLog(Base):
     """Central observability log — failure taxonomy (api_timeout |
     unresolvable_indicator | low_confidence_routing | reranker_below_threshold
-    | llm_timeout | sandbox_error | guardrails_validation_failed |
+    | llm_timeout | sandbox_error |
     injection_suspected | cost_budget_exceeded) plus per-request
     prompt_versions/token_usage. Source for Grafana's Postgres datasource."""
 

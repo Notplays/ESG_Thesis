@@ -5,9 +5,13 @@ Keep docstrings on models used as an `llm.complete(response_model=...)`
 target short — they get serialized into the JSON schema sent as a system
 message on every call (src/tools/llm.py).
 
-RAG-related contracts (RetrievedChunk, RankedChunk, GuardrailsReport) stay
-as TODO stubs until the phase that builds their consumer — filling them in
-now would mean guessing fields without the code that actually shapes them.
+RAG-related contracts (RetrievedChunk, RankedChunk) stay as TODO stubs until
+the phase that builds their consumer — filling them in now would mean guessing
+fields without the code that actually shapes them.
+
+O `GuardrailsReport` existiu aqui como stub e foi REMOVIDO (ADR 181): medido, o
+corpus e 870 perguntas reais não têm PII, e a outra metade do propósito —
+validação de esquema — já é feita pelo re-ask da ADR 173.
 """
 
 from datetime import datetime
@@ -406,12 +410,6 @@ class VerificationReport(BaseModel):
         """Desvios que NÃO são arredondamento. É este o número que muda o
         estado — o outro conta também os casos em que a frase aguenta."""
         return sum(1 for entry in self.reference_mismatches if not entry.get("rounding"))
-
-
-class GuardrailsReport(BaseModel):
-    """Guardrails AI schema/PII pass — not implemented yet."""
-
-    # TODO: passed, reask_count, violations
 
 
 class LineageEntry(BaseModel):

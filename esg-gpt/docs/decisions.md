@@ -12417,3 +12417,73 @@ Generation* (ACM Computing Surveys), *Reducing Hallucinations in Entity Abstract
 Summarization with Facts-Template Decomposition* (arXiv:2402.18873), e o padrão
 de *slots*/componentes renderizados pela aplicação documentado na literatura de
 generative UI.
+
+---
+
+## ADR 181 — Não há PII para proteger: a dependência sai (medido)
+
+**Contexto.** O `guardrails-ai` estava no `pyproject.toml` desde a Fase 0, **sem
+um único import**, e a Fase 5.1 previa usá-lo para duas coisas: validação de
+esquema e PII. A primeira já está feita por outra via — o re-ask da ADR 173, que
+recupera de um `ValidationError` real sem dependência nenhuma. Faltava decidir a
+segunda, e a regra deste projeto para isso é a de sempre: **medir antes de
+construir**, porque abrir a frente sem saber se há PII é construir contra um
+risco suposto, e uma dependência que não se usa é dívida e não segurança.
+
+**Duas superfícies, e não valem o mesmo.** O corpus são relatórios PÚBLICOS do
+Banco Mundial: PII aqui seria incidental e já é pública, e o risco real seria o
+sistema repetir um contacto numa resposta. As **perguntas** são texto livre do
+utilizador, vão para a API do Azure e ficam no `question_trace` 90 dias — é aqui
+que um pedido criaria dado pessoal que não existia antes. É a superfície que
+decide.
+
+**Medição** (`scripts/measure_pii.py`, padrões estreitos: email, telefone
+internacional, IBAN, cartão com Luhn, número nacional com rótulo):
+
+| superfície | n | acertos | dados pessoais |
+|---|---|---|---|
+| perguntas reais (`question_trace`) | **870** | **0** | **0** |
+| perguntas do golden dataset | 92 | 0 | 0 |
+| corpus (`esg_corpus`) | 1795 excertos | 41 | **0** |
+
+Os 41 do corpus, lidos um a um: **8 são a página de copyright** dos relatórios —
+`pubrights@worldbank.org` em sete PDF e o telefone do escritório de Luanda num
+oitavo. São canais institucionais de uma organização, não pessoas. Os outros
+**33 são falsos positivos** do padrão de cartão.
+
+**O padrão de cartão é inútil neste corpus, e isso é um resultado.** Sem Luhn
+deu **269** acertos, todos eixos de gráficos: `2020 2025 2030 2035 2040` é
+indistinguível de um número de cartão para uma expressão regular, e este corpus é
+feito de séries de anos — o mesmo detrito de tabelas que a ADR 159 mediu em 4.5%
+dos excertos. Com Luhn ficaram 33, o que é exactamente o esperado de uma soma de
+controlo sobre ruído (~1 em 10 passa por acaso: 269/10 ≈ 27). Continuam a ser
+eixos e códigos de produto (`KB-000087`). **Precisão zero em 1795 excertos.**
+
+**Decisão: remover o `guardrails-ai`** — 467 linhas de `uv.lock` — e com ele o
+stub `GuardrailsReport`, que descrevia campos que ninguém ia preencher. O evento
+`guardrails_validation_failed` sai da taxonomia do `audit_log`: um tipo de evento
+que nunca é emitido é uma promessa falsa sobre o que o sistema deteta, e este
+ficheiro já tinha tido ramos mortos a fingir deteção (ADR 118).
+
+**O que NÃO foi medido, e é o limite desta decisão.** Os padrões têm **precisão
+antes de recall**, de propósito. Um detector de nomes de pessoa (Presidio, NER)
+teria recall maior e uma taxa de falsos positivos que ninguém aqui consegue
+auditar: o corpus é sobre países, "Angola" e "Mekong" são entidades, e
+"Forest Area" parece um nome próprio. Portanto o que está medido é: **nenhum
+identificador direto** — email, telefone, conta, cartão, número nacional — em 870
+perguntas reais nem em 1795 excertos. Um nome de pessoa escrito numa pergunta não
+seria apanhado por isto, e a mitigação para esse caso continua a ser a retenção
+de 90 dias e a minimização que a §8 já descreve, não um validador.
+
+**Se isto mudar, o sinal é claro:** o `question_trace` é onde as perguntas reais
+vivem, e correr este script outra vez custa segundos. A decisão é revisível com
+dados, que é a única forma de a manter honesta.
+
+**Ficheiros:** `pyproject.toml`, `uv.lock`, `src/models/contracts.py`,
+`src/models/db.py`, `src/agents/CLAUDE.md`, `scripts/measure_pii.py` (novo),
+`evals/pii_scan.json` (novo), `tests/unit/test_contextualizer.py`.
+
+**Secções da proposta afetadas:** §5.1 e a Fase 5.1 (o passo de Guardrails/PII
+deixa de existir, por medição), §7.2 (a taxonomia de falhas perde
+`guardrails_validation_failed`), §8 (a privacidade passa a assentar na retenção e
+na minimização, e isso é agora uma escolha medida em vez de implícita).

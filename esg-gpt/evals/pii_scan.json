@@ -1,0 +1,294 @@
+{
+  "chunks": 1795,
+  "perguntas_reais": 870,
+  "perguntas_dataset": 92,
+  "achados": [
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_ethiopia_2024.pdf",
+      "amostra": "...ive to REF  (US$, NPV with 3% discount rate) [REDIGIDO:20 car]-50 Agriculture crops* 2,048 7,191 13,560 Liv..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_cabo_verde_2025.pdf",
+      "amostra": "...e  SSP585 80% confidence 2020 2030 2040 2050 [REDIGIDO:19 car] 2100 Water withdrawals in Cabo Verdean agric..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...ducts 2020 2025 2030 2035 2040 2045 20502020 [REDIGIDO:19 car] 2045 2050 0 200 400 600 800 1000 Biomasa Węg..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...owej  2020 2025 2030 2035 2040 2045 20502020 [REDIGIDO:19 car] 2045 2050 0 200 400 600 800 1000 0 200 400 6..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...[REDIGIDO:19 car] 2045 2050 2025 2030 2035 2040 2045 2050 Refe..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...050 - CAPEX as % of GDP 6% 5% 4% 3% 2% 1% 0% [REDIGIDO:19 car] 2045 2050 2025 2030 2035 2040 2045 2050 CAPE..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...pellets KB-000087 22 9 335 141 13 Pellets KB-[REDIGIDO:20 car] 2 Pellets KB-900200  11 35 309 176 3 Wood pe..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...[REDIGIDO:19 car] 2045 2050 -50 0 50 100 150 200 250 300 2020 ..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "email",
+      "institucional": true,
+      "source_file": "ccdr_synthesis_2023.pdf",
+      "amostra": "...reet NW, Washington, DC  20433, USA; e-mail: [REDIGIDO:23 car]. Cover design: Brad Amburn  3 Contents Acron..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_synthesis_2023.pdf",
+      "amostra": "...cenario b. Low-emission development scenario [REDIGIDO:19 car] 2041 2046 2051 2021 2026 2031 2036 2041 2046..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_synthesis_2023.pdf",
+      "amostra": "...rio) 2020 2022 2024 2026 2028 2030 2032 2034 [REDIGIDO:19 car] 2044 2046 2048 2050 -2,500 -2,000 -1,500 -1,..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...ntries European Union (27) 100 80 60 40 20 0 [REDIGIDO:19 car] 2020 2023 100 80 60 40 20 0 2000 2005 2010 2..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...0 2005 2010 2015 2020 2023 100 80 60 40 20 0 [REDIGIDO:19 car] 2020 2023 Coal Gas Other Fossil Other Renewa..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...coal KW-800178 46 34 309 322 15 Hard coal KW-[REDIGIDO:20 car] 2 Hard coal KW-500170 100 34 373 326 11 Aver..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...lion 2009 2010 2011 2012 2013 2014 2015 2016 [REDIGIDO:19 car] 2021 2022 2023 Gosp. wod.-kan. Ochrona zdrow..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...lion 2009 2010 2011 2012 2013 2014 2015 2016 [REDIGIDO:19 car] 2021 2022 2023  67                          ..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "email",
+      "institucional": true,
+      "source_file": "ccdr_cabo_verde_2025.pdf",
+      "amostra": "...treet NW, Washington, DC 20433, USA; e-mail: [REDIGIDO:23 car] .  Country Climate and Development Report EA..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_ethiopia_2024.pdf",
+      "amostra": "...ive to REF  (US$, NPV with 3% discount rate) [REDIGIDO:20 car]-50 Agriculture crops* 2,048 7,191 13,560 Liv..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_vietnam_2022.pdf",
+      "amostra": "...on –  renewables (excluding  hydropower) GWh [REDIGIDO:18 car] 2015 CCDRDB Population – financial  access  ..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "email",
+      "institucional": true,
+      "source_file": "ccdr_brazil_2023.pdf",
+      "amostra": "...eet  NW, Washington, DC 20433, USA ; e-mail: [REDIGIDO:23 car].   1 Table of Contents Acronyms and abbrevia..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...0 380 2020 2025 2030 2035 2040 2045 20502020 [REDIGIDO:19 car] 2045 2050 -40 0 40 80 120 160 200 240 280 32..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...0 380 2020 2025 2030 2035 2040 2045 20502020 [REDIGIDO:19 car] 2045 2050 Bio (CCS) Bio Coal Gas Hydrogen Li..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_vietnam_2022.pdf",
+      "amostra": "...ctor Per capita electricity  consumption kWh [REDIGIDO:17 car] 2745 2020 Our World in  Data Total electrici..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_ethiopia_2024.pdf",
+      "amostra": "...tural transformation has stalled Distinguish [REDIGIDO:19 car] GDP Growth (%, average) 4.2 8.8 Public Inves..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...iginal elaboration. -0.6 -0.4 -0.2 0 0.2 0.4 [REDIGIDO:19 car] Social insurance and personal income tax Lab..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "... and NETZ scenarios -0,6 -0,4 -0,2 0 0,2 0,4 [REDIGIDO:19 car] ZUS i PIT Dochody z pracy Dochody inne niż z..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "telefone_internacional",
+      "institucional": false,
+      "source_file": "ccdr_angola_2022.pdf",
+      "amostra": "...or Av. Lenin Ingombotas Luanda, Angola Tel.: [REDIGIDO:17 car] Website: www.worldbank.org..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_brazil_2023.pdf",
+      "amostra": "...ions 2022 2024 2026 2028 2030 2032 2036 2038 [REDIGIDO:19 car] 2048 20502034 Year 2500 Greenhouse Gas Emiss..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...7 2008 2009 2010 17.5 36 2011 2012 2013 2014 [REDIGIDO:19 car] 2019 2020 Romania Czechia Estonia Hungary Li..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...7 2008 2009 2010 17,5 36 2011 2012 2013 2014 [REDIGIDO:19 car] 2019 2020 W latach 2001–2010 polski eksport ..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_brazil_2023.pdf",
+      "amostra": "...1.5% 1.0% 0.5% 0.0% Percentage points of GDP [REDIGIDO:19 car] 2014 2015 2016 2017 2018 2019 2020  62 Enfor..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "email",
+      "institucional": true,
+      "source_file": "ccdr_angola_2022.pdf",
+      "amostra": "...treet NW, Washington, DC 20433, USA; e-mail: [REDIGIDO:23 car].  COUNTRY CLIMATE AND  DEVELOPMENT REPORT  i..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "email",
+      "institucional": true,
+      "source_file": "ccdr_ethiopia_2024.pdf",
+      "amostra": "...reet  NW, Washington, DC 20433, USA; e-mail: [REDIGIDO:23 car]...."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...przypadek umiarkowany) 35 30 25 20 15 10 5 0 [REDIGIDO:19 car] 2020 2025 2030 2035 2040 2045 2050 Source: O..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...l NZ2050+Dry/Hot RCP7 -1,5% -1,0% -0,5% 0,0% [REDIGIDO:19 car] 2045 2050 Rolnictwo Wydajność pracyKapitał S..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...ariant „sucho/gorąco” -1,5% -1,0% -0,5% 0,0% [REDIGIDO:19 car] 2045 2050 Source: Original elaboration (meth..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "email",
+      "institucional": true,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...reet NW, Washington, DC  20433, USA; e-mail: [REDIGIDO:23 car]  i                                          ..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...2 151 to 654 112 to 199 4 to 22 Hard coal KW-[REDIGIDO:20 car] 3.5 Hard coal KW-100087  40 35 437 332 17...."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_poland_2024.pdf",
+      "amostra": "...on under  current policies 0% 1% 2% 3% 4% 5% [REDIGIDO:19 car] 2045 2050 Source: Original estimations based..."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "email",
+      "institucional": true,
+      "source_file": "ccdr_south_africa_2022.pdf",
+      "amostra": "...treet NW, Washington, DC 20433, USA; e-mail: [REDIGIDO:23 car] ...."
+    },
+    {
+      "onde": "corpus",
+      "categoria": "cartao",
+      "institucional": false,
+      "source_file": "ccdr_angola_2022.pdf",
+      "amostra": "...d Policies (like RCP8.5) 2010 2020 2030 2050 [REDIGIDO:19 car] 2030 2050 Price per barrel  (in 2020 USD$) 9..."
+    }
+  ]
+}

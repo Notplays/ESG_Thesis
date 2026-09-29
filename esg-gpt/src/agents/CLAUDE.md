@@ -70,7 +70,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
 ## Failure taxonomy (use these exact enum values in audit logs)
 `api_timeout | unresolvable_indicator | low_confidence_routing |
 reranker_below_threshold | llm_timeout | sandbox_error |
-guardrails_validation_failed | injection_suspected | cost_budget_exceeded |
+injection_suspected | cost_budget_exceeded |
 capability_gap`
 
 `capability_gap` (ADR 46a) is deliberately NOT `sandbox_error`: it means

@@ -51,7 +51,6 @@ def _base_state(**overrides) -> dict:
         "context": None,
         "reranked_context": None,
         "verification": None,
-        "guardrails_report": None,
         "answer_lineage": None,
         "fallback_level": "none",
         "prompt_versions": {},

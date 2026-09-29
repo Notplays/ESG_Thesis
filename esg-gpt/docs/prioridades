@@ -7,7 +7,8 @@ Estado por fase, verificado no código e não de memória:
 
   Fase 0-3   feitas
   Fase 4     FEITA (4.2 a 4.6; ADR 154-158, 165-168)
-  Fase 5     verificador + linhagem feitos; falta Guardrails/PII
+  Fase 5     verificador + linhagem feitos; Guardrails/PII FECHADA por
+             medição (ADR 181) — não há PII para proteger
   Fase 6     NADA feito (observabilidade, compose de produção, backups)
   Fase 7     golden dataset FEITO (79 casos, 42 normais, 10 com valores da API);
              falta correr a avaliação
@@ -106,11 +107,16 @@ maioria NÃO deve ser feita já.
     A 1.16.0, 1.17.0 e 1.18.0 ficam no repositório como hipóteses medidas e
     rejeitadas; a 1.18.0 está agora SUPERADA, não pendente.
 
-[3] Guardrails AI / PII (Fase 5.1). A dependência está no pyproject sem um
-    único import. Metade do propósito foi cumprida por outra via — o re-ask
-    de schema da ADR 173 — e o que resta é PII. Antes de implementar, medir:
-    o corpus e as perguntas têm PII? Se não tiverem, é uma dependência a
-    remover e não uma frente a abrir.
+[3] Guardrails AI / PII — FECHADA por medição (ADR 181). Zero identificadores
+    diretos em 870 perguntas REAIS, zero nas 92 do dataset, e no corpus só a
+    página de copyright (pubrights@worldbank.org em sete PDF, o telefone do
+    escritório de Luanda num oitavo) — canais institucionais, não pessoas. A
+    dependência saiu, e com ela 467 linhas de uv.lock, o stub GuardrailsReport e
+    o evento guardrails_validation_failed que nunca era emitido.
+    LIMITE: os padrões têm precisão antes de recall. Um NOME de pessoa numa
+    pergunta não seria apanhado, e a mitigação para esse caso é a retenção de 90
+    dias, não um validador. Revisível em segundos: correr
+    scripts/measure_pii.py contra o question_trace.
 
 [4] Extração de tabelas dos PDF. Declarada como limitação com o número
     medido (4.5% dos excertos, ADR 159), e a medição seguinte mostrou que o
