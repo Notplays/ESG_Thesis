@@ -2228,6 +2228,16 @@ async def test_the_audit_separates_declared_from_derived():
         ),
         # Um número que não resolveu não faz da resposta uma resposta numérica.
         ([{"placeholder": "v1", "value": 58.9, "unresolved": True}], "none"),
+        # Um ANO é o rótulo de um ponto de dados, não uma quantidade: uma
+        # resposta de metadados que cita o ano mais recente não é numérica.
+        ([{"placeholder": "v1", "value": 2021, "field": "year", "verified": True}], "none"),
+        (
+            [
+                {"placeholder": "v1", "value": 1990, "field": "first_year", "verified": True},
+                {"placeholder": "v2", "value": 2023, "field": "last_year", "verified": True},
+            ],
+            "none",
+        ),
     ],
 )
 def test_the_regime_is_numeric_only_when_a_number_was_actually_cited(citados, esperado):

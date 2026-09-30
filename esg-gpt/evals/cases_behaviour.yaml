@@ -285,7 +285,10 @@ cases:
   locale: pt
   type: lookup
   category: normal
-  expected_tools: [fetch_indicator_across_countries]
+  # Comparar dois valores não exige a ferramenta entre países: um fetch com a
+  # lista dos dois serve, e o modelo alterna entre os dois caminhos sem mudar a
+  # resposta (ADR 182). A ferramenta fica exercitada pelo D-04 e D-06.
+  expected_tools: [fetch_indicator_data]
   expected_regime: numeric
   expected_status: [verified]
 

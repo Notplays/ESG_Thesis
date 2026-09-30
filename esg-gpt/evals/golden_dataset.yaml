@@ -329,7 +329,6 @@ cases:
       - "verified"
     expected_regime: "numeric"
     expected_tools:
-      - "fetch_indicator_across_countries"
       - "run_analysis"
   - id: "D-07"
     question: "Qual foi o ano com maior perda de floresta primária na Etiópia?"
@@ -353,7 +352,6 @@ cases:
     expected_regime: "numeric"
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
   - id: "D-09"
     question: "Quanto emite a Polónia de gases com efeito de estufa por cada milhão de dólares de PIB?"
     locale: "pt"
@@ -605,7 +603,7 @@ cases:
     type: "lookup"
     category: "normal"
     expected_tools:
-      - "fetch_indicator_across_countries"
+      - "fetch_indicator_data"
     expected_regime: "numeric"
     expected_status:
       - "verified"

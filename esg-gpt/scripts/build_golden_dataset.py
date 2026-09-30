@@ -333,7 +333,12 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "inputs": {"ZAF": zaf_c.get(ano_c), "POL": pol_c.get(ano_c)},
             "expected_status": ["verified"],
             "expected_regime": "numeric",
-            "expected_tools": ["fetch_indicator_across_countries", "run_analysis"],
+            # O `run_analysis` FICA: a diferença entre dois valores é
+            # aritmética, e sem ele o modelo subtrai de cabeça — medido, a
+            # resposta saiu com um marcador por preencher (ADR 182). A
+            # ferramenta de recolha sai: buscar dois países num fetch com
+            # lista é igualmente correto.
+            "expected_tools": ["run_analysis"],
         }
     )
 
@@ -365,7 +370,12 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "series_years": [min(eth), max(eth)] if eth else None,
             "expected_status": ["verified"],
             "expected_regime": "numeric",
-            "expected_tools": ["fetch_indicator_data", "run_analysis"],
+            # SEM `run_analysis`: o ano de maior perda é uma SELEÇÃO sobre
+            # valores já verificados, não um cálculo — o número sai endereçado
+            # do fetch e nada é computado, logo nada precisa do sandbox. Exigir
+            # a ferramenta era exigir o método, e o método oscilava entre
+            # corridas sem mudar a resposta (ADR 182).
+            "expected_tools": ["fetch_indicator_data"],
         }
     )
 

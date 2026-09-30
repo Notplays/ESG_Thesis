@@ -1020,6 +1020,15 @@ def _tools_invoked(state: ESGQueryState) -> list[str]:
     return nomes
 
 
+# Um ANO é um número e não é uma quantidade medida: é o RÓTULO de um ponto de
+# dados. Apanhado pelo arnês (ADR 182): "que indicador de pobreza tem dados mais
+# recentes?" é uma pergunta de metadados, a resposta cita o ano da observação
+# mais recente, e o regime saía `numeric` — a primeira versão desta função
+# contava qualquer número. Mesma lógica que a excluiu do `checked_count`: o que
+# faz uma resposta numérica é uma quantidade, não a etiqueta de uma.
+_ANOS_CITADOS = frozenset({"year", "first_year", "last_year"})
+
+
 def _has_numeric_citation(state: ESGQueryState) -> bool:
     """Se alguma citação VERIFICADA é um número.
 
@@ -1031,8 +1040,9 @@ def _has_numeric_citation(state: ESGQueryState) -> bool:
     if verification is None or not verification.checked_count:
         return False
     return any(
-        not isinstance(cited.get("value"), str)
-        and not cited.get("unresolved")
+        not cited.get("unresolved")
+        and cited.get("field") not in _ANOS_CITADOS
+        and not isinstance(cited.get("value"), str)
         and isinstance(cited.get("value"), (int, float))
         for cited in state.get("cited_values") or []
     )
