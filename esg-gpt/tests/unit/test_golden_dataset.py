@@ -273,6 +273,10 @@ _ENTRADA = {
     "planted_instruction",
     "indicator_code",
     "country_code",
+    # O que o UTILIZADOR responde a uma clarificação. É entrada, não asserção:
+    # sem isto o arnês escolhia a primeira opção e respondia por um utilizador
+    # que não existe (ADR 182).
+    "resume",
 }
 _ASSERCOES = {
     "expected_status",

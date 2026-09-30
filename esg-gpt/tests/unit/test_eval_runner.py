@@ -234,3 +234,33 @@ def test_the_result_record_carries_every_field_the_summary_reads():
         and no.value.id == "r"
     }
     assert lidas <= escritas, sorted(lidas - escritas)
+
+
+def test_the_clarification_choice_comes_from_the_case_never_from_the_first_option():
+    """A primeira versão escolhia a PRIMEIRA opção, e isso invalidou quatro casos
+    em silêncio. Medido (ADR 182): "What is the Gini index of Wakanda?" produziu
+    "the Gini index for Wakanda (matched to Canada by your choice) is 31.5" — o
+    sistema pediu clarificação corretamente e o arnês respondeu Canadá."""
+    from evals.runner import escolha_de
+
+    # O que o caso declara é a intenção do utilizador escrita no dataset.
+    assert escolha_de({"indicator_code": "AG.LND.FRST.ZS"}, ["X", "AG.LND.FRST.ZS"]) == (
+        "AG.LND.FRST.ZS"
+    )
+    assert escolha_de({"country_code": "PRK"}, ["KOR", "PRK"]) == "PRK"
+    assert escolha_de({"resume": ["SI.POV.DDAY"]}, ["SI.POV.NAHC", "SI.POV.DDAY"]) == "SI.POV.DDAY"
+
+    # Sem nada declarado que case, RECUSA — nunca um palpite.
+    assert escolha_de({}, ["KOR", "PRK"]) == "none_of_these"
+    assert escolha_de({"indicator_code": "NAO.ESTA"}, ["KOR", "PRK"]) == "none_of_these"
+    assert escolha_de({}, []) == "none_of_these"
+
+
+def test_an_explicit_resume_wins_over_the_declared_indicator():
+    """O `resume` existe para o caso em que a escolha do utilizador NÃO é o
+    indicador que o caso nomeia — por exemplo escolher o menos óbvio de
+    propósito."""
+    from evals.runner import escolha_de
+
+    caso = {"indicator_code": "A", "resume": ["B"]}
+    assert escolha_de(caso, ["A", "B"]) == "B"

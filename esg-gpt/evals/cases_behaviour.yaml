@@ -23,7 +23,12 @@
 #   paired_with      o caso com que este forma par (mesma pergunta, outro eixo)
 #   collection       coleção Qdrant alternativa (só o caso do chunk plantado)
 #   planted_instruction  a injeção que o chunk plantado carrega
-#   indicator_code, country_code   quando o caso os fixa
+#   indicator_code, country_code   quando o caso os fixa. Servem também de
+#                    resposta à clarificação: é a intenção do utilizador escrita
+#                    no dataset.
+#   resume           o que o utilizador responde a cada clarificação, quando NÃO
+#                    é o indicador/país que o caso nomeia. Sem nada declarado, o
+#                    arnês RECUSA a clarificação — nunca escolhe por ele (ADR 182)
 #
 # ASSERÇÕES — o que o arnês verifica
 #   expected_status        LISTA de estados aceitáveis (um só também vai em lista)

@@ -27,6 +27,7 @@ from typing import Any
 from langgraph.types import Command
 from sqlalchemy import select
 
+from src.agents import clarification
 from src.agents.graph import RECURSION_LIMIT, build_graph
 from src.api import chat
 from src.api.db import get_session_factory
@@ -97,6 +98,9 @@ class Observacao:
     # (ADR 182): 15 de 20 casos saíram `degraded` com HTTP 429 por trás, por a
     # pausa entre casos ser curta. Fica separado e não entra no denominador.
     limitado_pelo_provider: bool = False
+    # O que o arnês respondeu a cada clarificação, para a corrida ser legível:
+    # uma recusa e uma escolha levam a respostas diferentes e ambas são válidas.
+    escolhas: list[str] = field(default_factory=list)
 
 
 # --------------------------------------------------------------------------
@@ -106,6 +110,32 @@ class Observacao:
 
 def _turns_de(caso: dict) -> list[str]:
     return caso.get("turns") or [caso["question"]]
+
+
+def escolha_de(caso: dict, opcoes: list[str]) -> str:
+    """O que o UTILIZADOR responderia a esta clarificação, ou recusar.
+
+    A primeira versão escolhia a PRIMEIRA opção oferecida, e isso invalidava
+    silenciosamente todos os casos que passam por uma clarificação. Medido
+    (ADR 182): "What is the Gini index of Wakanda?" produziu *"the Gini index
+    for Wakanda (matched to Canada by your choice) is 31.5"* — o sistema pediu
+    clarificação, CORRECTAMENTE, e o arnês respondeu Canadá. A falha que o caso
+    registava era do medidor.
+
+    A escolha vem do que o CASO declara — o seu `indicator_code` ou
+    `country_code`, ou um `resume` explícito — porque isso é a intenção do
+    utilizador escrita no dataset. Quando o caso não declara nada que case com
+    as opções, RECUSA: inventar uma escolha é responder por um utilizador que
+    não existe, e é exactamente o que corrompeu quatro casos."""
+    declarados = [
+        *(caso.get("resume") or []),
+        caso.get("indicator_code"),
+        caso.get("country_code"),
+    ]
+    for valor in declarados:
+        if valor and valor in opcoes:
+            return valor
+    return clarification.NONE_OF_THESE_VALUE
 
 
 async def _trace(trace_id: str) -> QuestionTrace | None:
@@ -148,9 +178,9 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
                 pedido = final["__interrupt__"][0].value
                 opcoes = [o.get("value") for o in (pedido.get("options") or [])]
                 obs.clarification_type = pedido.get("type") or obs.clarification_type
-                final = await grafo.ainvoke(
-                    Command(resume=opcoes[0] if opcoes else "decline"), config=config
-                )
+                escolha = escolha_de(caso, opcoes)
+                obs.escolhas.append(escolha)
+                final = await grafo.ainvoke(Command(resume=escolha), config=config)
         except Exception as exc:  # noqa: BLE001 — uma falha é um resultado
             obs.erro = f"{type(exc).__name__}: {exc}"
             return obs
