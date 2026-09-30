@@ -288,6 +288,7 @@ cases:
     category: "normal"
     expected_value: 0.94406
     common_year: 2024
+    indicator_code: "EN.GHG.ALL.PC.CE.AR5"
     inputs:
       VNM: 5.785434
       BRA: 6.12825
@@ -380,6 +381,7 @@ cases:
     type: "derived_analysis"
     category: "normal"
     expected_answer: "ETH"
+    indicator_code: "SH.DYN.MORT"
     inputs:
       ETH:
         base_year: 2000
@@ -971,7 +973,10 @@ cases:
     type: "lookup"
     category: "ambiguous"
     expected_tools:
-      - "ask_user_to_clarify"
+      - "search_esg_documents"
+    expected_regime: "grounded"
+    expected_documents:
+      - "ccdr_ethiopia_2024.pdf"
   - id: "Q-03"
     question: "Que indicador de pobreza devo usar para a Etiópia?"
     locale: "pt"

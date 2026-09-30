@@ -167,3 +167,31 @@ def test_no_prompt_template_has_a_stray_format_placeholder():
             offenders.append(f"{path.name}: {sorted(unexpected)}")
 
     assert not offenders, "unescaped braces in prompt templates: " + "; ".join(offenders)
+
+
+@pytest.mark.asyncio
+async def test_the_active_orchestrator_prompt_lists_every_dispatchable_tool():
+    """Três defeitos num só dia tiveram a MESMA causa: o prompt não mencionava
+    uma ferramenta que existe. O `fetch_denominator` (ADR 178), o
+    `search_esg_documents` (ADR 182) e o `compare_indicator_coverage` (ADR 182)
+    foram criados e o prompt nunca foi atualizado — o modelo só os conhecia pelo
+    esquema JSON e usava-os de forma inconsistente ou nunca.
+
+    Lê o ficheiro ATIVO do repositório, não a base de dados: é o ficheiro que se
+    revê num PR, e é aí que a omissão tem de doer."""
+    import pathlib
+    import re
+
+    from src.agents import tools_registry
+
+    ativo = max(
+        pathlib.Path("src/agents/prompts").glob("orchestrator_system_v*.md"),
+        key=lambda p: [int(n) for n in re.findall(r"\d+", p.stem.split("_v")[-1])],
+    )
+    listadas = set(re.findall(r"^- ([a-z_]+):", ativo.read_text(), re.M))
+
+    # As de resolução são chamadas EM CONSEQUÊNCIA e descritas em prosa, não
+    # como entradas da lista.
+    implicitas = {"resolve_indicators_in_question", "resolve_countries_in_question"}
+    faltam = set(tools_registry.TOOL_DISPATCH) - listadas - implicitas
+    assert not faltam, (ativo.name, sorted(faltam))

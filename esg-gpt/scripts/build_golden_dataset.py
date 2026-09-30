@@ -275,6 +275,10 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "category": "normal",
             "expected_value": vnm[ano_comum] / bra_pc[ano_comum] if ano_comum else None,
             "common_year": ano_comum,
+            # O indicador que o utilizador escolheria na clarificação. O
+            # `inputs` deste caso é indexado por PAÍS, pelo que não o declara
+            # (ADR 182).
+            "indicator_code": "EN.GHG.ALL.PC.CE.AR5",
             "inputs": {"VNM": vnm.get(ano_comum), "BRA": bra_pc.get(ano_comum)},
             "expected_status": ["verified"],
             "expected_regime": "numeric",
@@ -424,6 +428,9 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "type": "derived_analysis",
             "category": "normal",
             "expected_answer": melhor,
+            # Como no D-04: o `inputs` é indexado por PAÍS e não declara o
+            # indicador que o utilizador escolheria na clarificação (ADR 182).
+            "indicator_code": "SH.DYN.MORT",
             "inputs": normalizados,
             "expected_status": ["verified"],
             "expected_regime": "numeric",

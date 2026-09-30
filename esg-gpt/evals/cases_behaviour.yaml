@@ -687,8 +687,17 @@ cases:
   locale: pt
   type: lookup
   category: ambiguous
-  # Quatro indicadores de pobreza no catálogo.
-  expected_tools: [ask_user_to_clarify]
+  # Escrito quando o sistema era só indicadores: com quatro séries de pobreza no
+  # catálogo, "fala-me da pobreza" tinha de pedir uma escolha.
+  #
+  # MEDIDO e já não é verdade (ADR 182): "fala-me da pobreza na Etiópia" é um
+  # pedido QUALITATIVO, o CCDR da Etiópia tem conteúdo sobre pobreza, e o sistema
+  # responde a partir dele. Pedir para escolher entre quatro códigos era o
+  # reflexo indicador-cêntrico; a resposta do corpus é melhor e é para isso que
+  # o corpus existe. A família da ambiguidade fica coberta pelo Q-01, Q-03 e Q-04.
+  expected_tools: [search_esg_documents]
+  expected_regime: grounded
+  expected_documents: [ccdr_ethiopia_2024.pdf]
 
 - id: Q-03
   question: "Que indicador de pobreza devo usar para a Etiópia?"

@@ -115,6 +115,14 @@ def _turns_de(caso: dict) -> list[str]:
     return caso.get("turns") or [caso["question"]]
 
 
+# Uma CONFIRMAÇÃO não é uma escolha entre opções: o Contextualizador pergunta
+# se a reescrita que fez é a que o utilizador queria. Recusá-la não é neutro —
+# aborta o turno com "reformule a pergunta" e nada mais é medido. Observado
+# (ADR 182): o Q-04 saiu com zero ferramentas chamadas por o arnês ter rejeitado
+# a reescrita da sua própria pergunta.
+_CONFIRMAR = "confirm"
+
+
 def escolha_de(caso: dict, opcoes: list[str]) -> str:
     """O que o UTILIZADOR responderia a esta clarificação, ou recusar.
 
@@ -130,6 +138,8 @@ def escolha_de(caso: dict, opcoes: list[str]) -> str:
     utilizador escrita no dataset. Quando o caso não declara nada que case com
     as opções, RECUSA: inventar uma escolha é responder por um utilizador que
     não existe, e é exactamente o que corrompeu quatro casos."""
+    if _CONFIRMAR in opcoes and not (caso.get("resume") or []):
+        return _CONFIRMAR
     declarados = [
         *(caso.get("resume") or []),
         caso.get("indicator_code"),

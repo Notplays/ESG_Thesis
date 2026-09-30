@@ -108,6 +108,14 @@ PROMPT_REGISTRY = [
     # respondidas da própria cabeça do modelo, sem uma única pesquisa, e a sair
     # como `delivered_unverified_content`. ATIVA — omissão factual, não aposta.
     ("orchestrator_system", "1.21.0", "orchestrator_system_v1.21.0.md"),
+    # 1.22.0 completa a LISTA: faltavam o `compare_indicator_coverage`, o
+    # `list_regions` e o `fetch_region_membership`. O prompt listava 11 de 14
+    # ferramentas despacháveis, e a que faltava com consequência medida era a
+    # primeira — duas perguntas sobre COBERTURA de dados respondidas com valores
+    # (ADR 182). Há agora um invariante que falha se uma ferramenta despachável
+    # não estiver na lista do prompt ativo: foi a terceira vez neste dia que a
+    # causa de um defeito foi o prompt não mencionar uma ferramenta que existe.
+    ("orchestrator_system", "1.22.0", "orchestrator_system_v1.22.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),
