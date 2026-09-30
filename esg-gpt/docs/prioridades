@@ -103,10 +103,13 @@ maioria NÃO deve ser feita já.
           na mesma tabela, imunes ao job mensal dos 80, e alcançáveis SÓ como
           divisor. O veto anterior ("o WDI não quero implementar") foi
           levantado pelo utilizador em 2026-09-29. Verificado ao vivo: 13/13.
-      (b) EM ABERTO: ir à web para o resíduo que nem o catálogo nem os quatro
-          denominadores têm, com proveniência e fora das métricas de exatidão
-          da H1. Continua a ser decisão do utilizador, e nenhum caso do dataset
-          depende disso.
+      (b) NÃO SERÁ IMPLEMENTADO — decisão do utilizador, 2026-09-30. Ir à web
+          para o resíduo que nem o catálogo nem os quatro denominadores têm fica
+          fora do âmbito. Consequência a escrever como limite: um pedido que
+          precise de um divisor fora dos quatro (energia, área urbana, número de
+          empresas) não tem resposta, e o sistema deve dizê-lo em vez de
+          estimar — que é o comportamento que o `fetch_denominator` já garante,
+          por a lista fechada ser o próprio portão.
 
 [2] ADR 141 — FECHADA (ADR 179/180). As duas metades:
       - o diagnóstico ("os endereços apontam para o explain_indicator e o
@@ -202,6 +205,10 @@ LIMITES DECLARADOS, A ESCREVER NA TESE (não são trabalho, são honestidade)
   "subiu, quase o dobro" quando desceu passa sem sinal (ADR 174).
 - Tabelas e figuras não são recuperáveis: o corpus é indexado como prosa
   (ADR 159).
+- Sem recurso a dados externos (ADR 109(b) vetada): um pedido que precise de um
+  divisor fora dos quatro denominadores — por unidade de energia, por área
+  urbana, por empresa — não tem resposta. O sistema diz que não consegue em vez
+  de estimar, e isso é a lista fechada a funcionar como portão.
 - 47 línguas nas NOTAS (texto que o leitor lê), 6 na lógica que decide
   estados — a assimetria é deliberada (ADR 172/174).
 - A garantia "o modelo aponta, não afirma" cobre números, atributos do catálogo
@@ -215,8 +222,7 @@ LIMITES DECLARADOS, A ESCREVER NA TESE (não são trabalho, são honestidade)
 ================================================================================
 O QUE PRECISO DO UTILIZADOR
 ================================================================================
-- Decidir a ADR 109(b): ir à web para o dado que nem o catálogo nem os quatro
-  denominadores têm. A metade (a) foi feita em 2026-09-29.
+- (decidido, 2026-09-30) A ADR 109(b) NÃO será implementada.
 - Colar o Pipe v1.0.0 (P2.3).
 - Rever os 60 casos de comportamento de evals/cases_behaviour.yaml — as 72
   perguntas originais foram aprovadas, mas os campos esperados (estado, regime,
