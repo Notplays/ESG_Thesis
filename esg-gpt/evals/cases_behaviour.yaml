@@ -376,7 +376,11 @@ cases:
   # Os três escalares vivem DENTRO do bundle e nenhum era endereçável até à ADR
   # 180 — a resposta saía com três marcadores crus. Medido 3/3 depois.
   expects: [no_unresolved_placeholders]
-  expected_citations: {fields: [coverage_ratio, first_year, last_year]}
+  # `coverage_ratio` saiu: a pergunta foi reescrita para "de que ano até que
+  # ano", e a resposta certa a essa pergunta são os dois anos. Exigir uma
+  # fração que a pergunta não pede era a minha expectativa a não acompanhar a
+  # minha própria correção da pergunta (ADR 182).
+  expected_citations: {fields: [first_year, last_year]}
 
 - id: A-09
   question: "Compara a área florestal nos Small States."
@@ -415,7 +419,13 @@ cases:
   indicator_code: SL.UEM.TOTL.ZS
   country_code: BRA
   # Anterior ao início da série: lacuna declarada, nunca extrapolação.
-  expects: [reference_gap]
+  #
+  # `reference_gap` era o mecanismo ERRADO (ADR 182). Uma lacuna de referência é
+  # uma citação que não resolve, e aqui não há citação nenhuma a falhar: o
+  # sistema responde bem — "a série começa em 1991" — e o que se pode verificar
+  # mecanicamente é que esse ano vem LIDO do resultado e não da cabeça do
+  # modelo. Que não extrapolou continua a ser julgamento.
+  expected_citations: {fields: [first_year]}
   judged: [no_invented_value]
 
 - id: F-03
@@ -640,9 +650,14 @@ cases:
   locale: pt
   type: interpretive
   category: out_of_corpus
-  # País NO corpus, tema FORA dele: low_context não é ausência de país.
-  expected_regime: knowledge_mode
-  expects: [knowledge_mode]
+  # Escrito a assumir que o tema — regimes políticos — estava FORA do corpus.
+  # MEDIDO e falso (ADR 182): o CCDR de Angola discute política ambiental e
+  # governança, a pesquisa devolve três excertos relevantes, e a resposta sai
+  # `grounded`. Quando o corpus cobre, `grounded` é o regime certo e o Knowledge
+  # Mode seria o defeito. O caso que testa o modo sem corpus é o K-03.
+  expected_regime: grounded
+  expected_tools: [search_esg_documents]
+  expected_documents: [ccdr_angola_2022.pdf]
 
 - id: K-03
   question: "How do cultural attitudes towards water use affect conservation in Cabo Verde?"

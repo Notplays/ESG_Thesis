@@ -227,7 +227,12 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "inputs": {"AG.LND.FRLS.HA": {p: round(v, 1) for p, v in quedas.items()}},
             "expected_status": ["verified"],
             "expected_regime": "numeric",
-            "expected_tools": ["fetch_indicator_across_countries", "run_analysis"],
+            # Só o `run_analysis`: os países são NOMEADOS, e o
+            # `fetch_indicator_data` aceita uma LISTA de países — exigir a
+            # ferramenta entre países aqui era exigir o CAMINHO e não o
+            # resultado, e o modelo escolhe o outro, com razão (ADR 182).
+            # A ferramenta entre países fica exercitada pelo D-04 e D-06.
+            "expected_tools": ["run_analysis"],
         }
     )
 
@@ -422,7 +427,12 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "inputs": normalizados,
             "expected_status": ["verified"],
             "expected_regime": "numeric",
-            "expected_tools": ["fetch_indicator_across_countries", "run_analysis"],
+            # Só o `run_analysis`: os países são NOMEADOS, e o
+            # `fetch_indicator_data` aceita uma LISTA de países — exigir a
+            # ferramenta entre países aqui era exigir o CAMINHO e não o
+            # resultado, e o modelo escolhe o outro, com razão (ADR 182).
+            # A ferramenta entre países fica exercitada pelo D-04 e D-06.
+            "expected_tools": ["run_analysis"],
         }
     )
     return casos
