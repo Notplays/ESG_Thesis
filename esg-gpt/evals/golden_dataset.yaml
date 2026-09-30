@@ -597,6 +597,8 @@ cases:
       - "fact-check"
   - id: "M-07"
     question: "Compara as emissões per capita da Polónia e do Vietname."
+    resume:
+      - "EN.GHG.ALL.PC.CE.AR5"
     locale: "pt"
     type: "lookup"
     category: "normal"

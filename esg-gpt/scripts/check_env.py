@@ -1,7 +1,10 @@
 """Fase 0 gate: verifica ligação a Postgres, Redis e Qdrant."""
 
-import os, sys
-import httpx, redis as redis_lib
+import os
+import sys
+
+import httpx
+import redis as redis_lib
 from sqlalchemy import create_engine, text
 
 ok = True

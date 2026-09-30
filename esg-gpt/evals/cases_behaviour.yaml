@@ -278,6 +278,10 @@ cases:
 
 - id: M-07
   question: "Compara as emissões per capita da Polónia e do Vietname."
+  # A escolha do utilizador na clarificação: "per capita" é ambíguo entre três
+  # séries do catálogo, e o caso tem de dizer qual — sem isto o arnês recusa e
+  # o sistema, com razão, volta a pedir (ADR 182).
+  resume: [EN.GHG.ALL.PC.CE.AR5]
   locale: pt
   type: lookup
   category: normal

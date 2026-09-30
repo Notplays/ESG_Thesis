@@ -101,6 +101,13 @@ PROMPT_REGISTRY = [
     # 141 mediu ZERO órfãos em 68 corridas; depois apareceram dois (I-07 e M-13,
     # ADR 180), e a regra deixou de ser uma regra sem alvo. ATIVA.
     ("orchestrator_system", "1.20.0", "orchestrator_system_v1.20.0.md"),
+    # 1.21.0 acrescenta o `search_esg_documents` à LISTA DE FERRAMENTAS, onde
+    # nunca esteve: foi criado na Fase 4.3 (ADR 154) e o prompt nunca foi
+    # atualizado, pelo que o modelo só o conhecia pelo esquema e usava-o de
+    # forma inconsistente. Medido (ADR 182): quatro perguntas interpretativas
+    # respondidas da própria cabeça do modelo, sem uma única pesquisa, e a sair
+    # como `delivered_unverified_content`. ATIVA — omissão factual, não aposta.
+    ("orchestrator_system", "1.21.0", "orchestrator_system_v1.21.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),

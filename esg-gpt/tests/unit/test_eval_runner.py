@@ -255,6 +255,12 @@ def test_the_clarification_choice_comes_from_the_case_never_from_the_first_optio
     assert escolha_de({"indicator_code": "NAO.ESTA"}, ["KOR", "PRK"]) == "none_of_these"
     assert escolha_de({}, []) == "none_of_these"
 
+    # Os casos derivados são GERADOS e declaram o indicador nas chaves de
+    # `inputs` — a mesma informação com outro nome.
+    assert escolha_de({"inputs": {"EN.GHG.ALL.MT.CE.AR5": {}}}, ["X", "EN.GHG.ALL.MT.CE.AR5"]) == (
+        "EN.GHG.ALL.MT.CE.AR5"
+    )
+
 
 def test_an_explicit_resume_wins_over_the_declared_indicator():
     """O `resume` existe para o caso em que a escolha do utilizador NÃO é o
@@ -264,3 +270,16 @@ def test_an_explicit_resume_wins_over_the_declared_indicator():
 
     caso = {"indicator_code": "A", "resume": ["B"]}
     assert escolha_de(caso, ["A", "B"]) == "B"
+
+
+def test_the_clarification_type_is_checked_by_membership_not_equality():
+    """Um turno pode oferecer mais do que uma clarificação: o Q-04 oferece uma
+    ambiguidade de país e depois uma confirmação de contexto. Guardar só uma era
+    ficar com a última, e a asserção falhava por ler a segunda (ADR 182)."""
+    caso = {"id": "Q-04", "expected_report": {"clarification_type": "country_ambiguous"}}
+
+    assert avaliar(
+        caso, _obs(clarification_types=["country_ambiguous", "context_confirmation"])
+    ).passou
+    r = avaliar(caso, _obs(clarification_types=["context_confirmation"]))
+    assert "não está em" in r.falhas[0]

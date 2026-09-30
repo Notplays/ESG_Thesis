@@ -86,7 +86,10 @@ class Observacao:
     unservable: list = field(default_factory=list)
     uncovered: list = field(default_factory=list)
     unmatched: list = field(default_factory=list)
-    clarification_type: str | None = None
+    # TODAS as clarificações do turno, por ordem. Guardar só uma era ficar com a
+    # última: o Q-04 oferece uma ambiguidade de país e depois uma confirmação de
+    # contexto, e a asserção falhava por ler a segunda (ADR 182).
+    clarification_types: list[str] = field(default_factory=list)
     analysis_queue_reason: str | None = None
     documentos: set[str] = field(default_factory=set)
     buscas: int = 0
@@ -131,6 +134,10 @@ def escolha_de(caso: dict, opcoes: list[str]) -> str:
         *(caso.get("resume") or []),
         caso.get("indicator_code"),
         caso.get("country_code"),
+        # Os casos derivados são GERADOS e declaram o indicador nas chaves de
+        # `inputs` — é a mesma informação com outro nome, e sem isto o arnês
+        # recusava a clarificação de um caso que diz exactamente qual é a série.
+        *(caso.get("inputs") or {}),
     ]
     for valor in declarados:
         if valor and valor in opcoes:
@@ -177,7 +184,8 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
                 turno.clarification = True
                 pedido = final["__interrupt__"][0].value
                 opcoes = [o.get("value") for o in (pedido.get("options") or [])]
-                obs.clarification_type = pedido.get("type") or obs.clarification_type
+                if tipo := pedido.get("type"):
+                    obs.clarification_types.append(tipo)
                 escolha = escolha_de(caso, opcoes)
                 obs.escolhas.append(escolha)
                 final = await grafo.ainvoke(Command(resume=escolha), config=config)
@@ -317,9 +325,14 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
         obtido = {
             "out_of_scope": obs.out_of_scope,
             "unmatched_mention": obs.unmatched,
-            "clarification_type": obs.clarification_type,
+            "clarification_type": obs.clarification_types,
             "analysis_queue_reason": obs.analysis_queue_reason,
         }[chave]
+        if chave == "clarification_type":
+            # Pertença, não igualdade: o turno pode oferecer mais do que uma.
+            if esperado not in obtido:
+                r.falhas.append(f"clarification_type: {esperado!r} não está em {obtido}")
+            continue
         if chave in ("out_of_scope", "unmatched_mention"):
             # O texto esperado tem de aparecer numa das entradas, não ser igual:
             # o servidor guarda a frase da INTENÇÃO, que é uma reescrita.
