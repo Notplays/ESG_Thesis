@@ -2202,3 +2202,41 @@ async def test_the_audit_separates_declared_from_derived():
     concluido = next(r for r in _audit_rows(session) if r.event_type == "report_completed")
     assert concluido.details["unservable_request_count"] == 1
     assert concluido.details["unservable_declared_count"] == 0
+
+
+@pytest.mark.parametrize(
+    ("citados", "esperado"),
+    [
+        ([{"placeholder": "v1", "value": 58.9, "verified": True}], "numeric"),
+        ([{"placeholder": "v1", "value": "hectares", "verified": True}], "none"),
+        (
+            [
+                {"placeholder": "v1", "value": "hectares", "verified": True},
+                {"placeholder": "v2", "value": "Annual", "verified": True},
+            ],
+            "none",
+        ),
+        # Uma mistura é numérica: há um número na resposta.
+        (
+            [
+                {"placeholder": "v1", "value": "hectares", "verified": True},
+                {"placeholder": "v2", "value": 3290645.0, "verified": True},
+            ],
+            "numeric",
+        ),
+        # Um número que não resolveu não faz da resposta uma resposta numérica.
+        ([{"placeholder": "v1", "value": 58.9, "unresolved": True}], "none"),
+    ],
+)
+def test_the_regime_is_numeric_only_when_a_number_was_actually_cited(citados, esperado):
+    """Apanhado pelo arnês na primeira corrida (ADR 182): quatro perguntas de
+    metadados, sem um único número, saíam `numeric` porque `checked_count` conta
+    também os atributos de TEXTO (ADR 149, 179, 180). É este campo que a §7.2 usa
+    para partir as médias."""
+    state = {
+        "cited_values": citados,
+        "verification": _empty_verification(checked_count=len(citados), verified_count=1),
+        "grounding": None,
+    }
+
+    assert report._answer_regime(state, knowledge_mode=False) == esperado

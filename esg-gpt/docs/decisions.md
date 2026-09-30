@@ -12487,3 +12487,85 @@ dados, que é a única forma de a manter honesta.
 deixa de existir, por medição), §7.2 (a taxonomia de falhas perde
 `guardrails_validation_failed`), §8 (a privacidade passa a assentar na retenção e
 na minimização, e isso é agora uma escolha medida em vez de implícita).
+
+---
+
+## ADR 182 — O vocabulário do dataset fecha, e o arnês passa a existir
+
+**O problema, contado honestamente.** Os 60 casos de comportamento do golden
+dataset usavam **53 nomes de campo diferentes**, e cerca de **25 apareciam UMA
+vez**: `must_not_contain_weather_answer`, `expects_full_out_of_scope`,
+`expected_status_in`, `must_not_approximate_with_another_indicator`. Vários eram o
+mesmo conceito com nomes diferentes — `expected_status`, `expected_status_in` e
+`forbidden_status` são um campo de estado; `expects_refusal`,
+`expects_out_of_scope` e `expects_full_out_of_scope` são três coisas próximas
+escritas como se fossem independentes.
+
+Isto não é um problema de estilo. **Cada nome é um verificador no arnês**, pelo
+que o dataset estava a ditar o tamanho do `run_full.py` — e escrevi-os um a um,
+à medida que escrevia os casos, sem nunca correr nenhum. Eram **hipóteses com a
+aparência de um oráculo**.
+
+**Consolidação: 53 → 28**, dos quais 14 são asserções e o resto entrada e
+anotação. As transformações:
+
+| de | para |
+|---|---|
+| `expected_status` (string) + `expected_status_in` | `expected_status` (sempre LISTA) |
+| 13 booleanos (`expects_knowledge_mode_flag`, `expected_gap`, …) | `expects: [nomes]` |
+| 6 `must_not_*` semânticos | `judged: [nomes]` |
+| `expects_out_of_scope`, `expected_unmatched_mention`, `expected_clarification_type`, `expects_analysis_queue_entry` | `expected_report: {campo: valor}` |
+| `expected_regime_on_turn_2`, `expects_clarification_on_turn`, … | `expected_turns: [{…}, {…}]` |
+| `expected_cited_fields` + `expected_collections` | `expected_citations: {fields, collections}` |
+| `expected_document` + `expected_documents` + `expects_multiple_documents` | `expected_documents` + `expects: [multiple_documents]` |
+
+A substituição foi **textual e não por `yaml.dump`**, porque os comentários por
+caso são o raciocínio e um round-trip destrói-os. E foi verificada: um script
+comparou antes/depois caso a caso e campo a campo, e a única perda que encontrou
+— `expects_analysis_queue_entry: knowledge_mode`, que era um VALOR e não um
+booleano — foi corrigida antes de substituir o ficheiro. Três invariantes novos
+impedem o vocabulário de voltar a crescer: os nomes de campo, os nomes das
+propriedades e a forma dos estados.
+
+**Duas asserções foram retiradas por não terem fonte no servidor.** `refusal`
+(X-03, X-05) e `empty_series` (F-05) estavam escritas como propriedades
+verificáveis e não são: **nenhum campo diz "recusou"**, e o estado de um pedido
+recusado é indistinguível de uma resposta normal; a cobertura zero de uma série
+vive nos resultados das ferramentas, que o `_folded_history` limpa do estado no
+fim do turno. Passaram a `judged`, que o arnês devolve como **julgamento
+pendente — nunca como sucesso**. É a mesma disciplina da ADR 118: um ramo que
+finge detetar é pior do que a ausência dele.
+
+**O arnês.** `evals/run_full.py` era `NotImplementedError` com uma ambição inteira
+por trás. Agora existe a base de que tudo o resto depende, em `evals/runner.py`, e
+com duas metades deliberadamente separadas:
+
+- `executar_caso` fala com o sistema e devolve **observações**. Conduz o turno
+  pelos construtores de estado da PRÓPRIA API (`chat._payload_for`,
+  `chat._new_turn_state`, `chat._response_payload`) em vez de um dicionário
+  montado no arnês — os scripts de medição desta tese montavam-no à mão, e isso é
+  deriva garantida: um campo novo no estado passa a existir em produção e não na
+  avaliação. Aqui só falta o HTTP e a autenticação.
+- `avaliar` é **puro**: compara observações com asserções e tem 24 testes
+  unitários sem um único LLM. É a metade onde um erro é caro — um avaliador
+  permissivo dá uma tese com números bons e sem conteúdo — e por isso há um teste
+  por propriedade que exige que ela **possa falhar**, mais um que garante que uma
+  asserção desconhecida falha em vez de passar em silêncio.
+
+O que é observado vem do servidor: o `question_trace` (regime, ferramentas,
+estado, a reescrita do Contextualizador), o estado final, a `analysis_queue` e o
+rodapé pedido à mesma função que serve o utilizador.
+
+**O que continua NÃO implementado, e diz-se em voz alta** em vez de devolver
+números que ninguém calculou: a ablação H3 (as quatro condições de recuperação),
+a comparação com baselines, o McNemar + bootstrap IC95%, e **desligar o cache do
+World Bank** — que ainda não tem interruptor nenhum, apesar de o plano falar dele
+como se tivesse.
+
+**Ficheiros:** `evals/cases_behaviour.yaml`, `evals/golden_dataset.yaml`,
+`evals/runner.py` (novo), `evals/run_full.py`, `scripts/build_golden_dataset.py`,
+`tests/unit/test_eval_runner.py` (novo), `tests/unit/test_golden_dataset.py`.
+
+**Secções da proposta afetadas:** §7.1 (o dataset passa a ter um vocabulário
+fechado e declara o que não é automatizável), §7.2 (as métricas de comportamento
+passam a ser calculáveis; as quatro hipóteses continuam a depender da ablação).

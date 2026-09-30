@@ -991,6 +991,24 @@ def _tools_invoked(state: ESGQueryState) -> list[str]:
     return nomes
 
 
+def _has_numeric_citation(state: ESGQueryState) -> bool:
+    """Se alguma citação VERIFICADA é um número.
+
+    Um atributo de texto resolvido incrementa os mesmos contadores que um número
+    — é a mesma regra de proveniência — mas não faz da resposta uma resposta
+    numérica. O valor corrigido é que decide: o verificador escreve uma string
+    para um atributo e um número para um valor de série."""
+    verification = state.get("verification")
+    if verification is None or not verification.checked_count:
+        return False
+    return any(
+        not isinstance(cited.get("value"), str)
+        and not cited.get("unresolved")
+        and isinstance(cited.get("value"), (int, float))
+        for cited in state.get("cited_values") or []
+    )
+
+
 def _answer_regime(state: ESGQueryState, *, knowledge_mode: bool) -> str:
     """Qual dos três regimes da §5.2 produziu esta resposta.
 
@@ -1010,12 +1028,19 @@ def _answer_regime(state: ESGQueryState, *, knowledge_mode: bool) -> str:
     report = state.get("grounding")
     if report is not None and report.enabled and not report.skipped:
         return "grounded"
-    verification = state.get("verification")
-    if verification is not None and verification.checked_count:
+    # `checked_count` não serve aqui desde que as citações passaram a cobrir
+    # TEXTO — o código do indicador, a unidade, a periodicidade, uma lista de
+    # regiões (ADR 149, 179, 180). Apanhado pelo arnês na sua primeira corrida
+    # (ADR 182): quatro perguntas de metadados, sem um único número na resposta,
+    # saíram classificadas `numeric`, e este campo é o que a §7.2 usa para
+    # partir as médias. O docstring acima já dizia o que devia ser — "numeric
+    # fica reservado à resposta que só tem números" — e o código tinha deixado
+    # de o cumprir sem que nada falhasse.
+    if _has_numeric_citation(state):
         return "numeric"
     # Nem números nem prosa pontuável: uma recusa fora de âmbito, um pedido
-    # sem ferramenta que sirva, uma clarificação. Não é um regime de resposta
-    # e não deve entrar nas médias de nenhum dos três.
+    # sem ferramenta que sirva, uma clarificação, uma resposta só de metadados.
+    # Não é um regime de resposta e não deve entrar nas médias de nenhum dos três.
     return "none"
 
 
