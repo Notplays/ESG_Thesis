@@ -38,9 +38,21 @@ demonstrar. É a única frente que produz o capítulo 7.
      build. SUBIU DE PRIORIDADE: em 2026-09-29 ativaram-se duas versões de
      prompt (1.19.0 e 1.20.0) sem rede nenhuma a apanhar uma regressão.
 
-1.3  Trocar para gpt-5-mini + smoke-run  [Fase 7.0]
-     Os prompts foram calibrados no Llama. A proposta exige o smoke-run ANTES
-     da avaliação completa, e a quota TPM verificada. CACHE_ENABLED=false.
+1.3  Smoke-run formal + desligar o cache  [Fase 7.0]
+     A TROCA DE MODELO JÁ ESTÁ FEITA e o plano dizia o contrário: o .env tem
+     LLM_PROVIDER=azure_foundry com AZURE_FOUNDRY_EVAL_DEPLOYMENT=gpt-5-mini, e
+     todas as corridas ao vivo destes dois dias registaram model=gpt-5-mini. A
+     linha LLM_MODEL=llama-3.3-70b-versatile que lá está é config MORTA do
+     caminho groq — confunde quem lê e devia sair.
+     O que falta mesmo:
+       (a) o smoke-run que a proposta exige ANTES da avaliação completa, com a
+           quota TPM verificada — e há razão para o fazer: dois lotes em
+           paralelo esgotaram o TPM em 2026-09-29 e produziram corridas
+           `degraded` que tive de excluir à mão;
+       (b) CACHE_ENABLED não existe. O plano falava dele como se existisse, e
+           não há nenhuma forma de desligar o cache do World Bank (Redis 24h +
+           Postgres 7d). Sem isso a avaliação mede o nosso cache e não a
+           latência real, e é trabalho a fazer DENTRO do 1.1.
 
 1.4  McNemar + bootstrap IC95%
      Depende do 1.1. É o que torna os números defensáveis em vez de
