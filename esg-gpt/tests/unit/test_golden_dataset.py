@@ -58,9 +58,9 @@ def test_declared_statuses_and_regimes_exist_in_the_code(casos):
     for caso in casos:
         if (regime := caso.get("expected_regime")) is not None:
             assert regime in _REGIMES, (caso["id"], regime)
-        if (estado := caso.get("expected_status")) is not None:
-            assert estado in _STATUSES, (caso["id"], estado)
-        for estado in caso.get("expected_status_in") or []:
+        # Sempre LISTA desde a consolidação do vocabulário (ADR 182): um estado
+        # único também vai em lista, para o arnês ter um caminho só.
+        for estado in caso.get("expected_status") or []:
             assert estado in _STATUSES, (caso["id"], estado)
         for estado in caso.get("forbidden_status") or []:
             assert estado in _STATUSES, (caso["id"], estado)
@@ -119,8 +119,7 @@ def test_interpretive_cases_are_about_countries_the_corpus_covers(casos):
     for caso in casos:
         if caso.get("type") != "interpretive" or caso.get("category") != "normal":
             continue
-        esperado = caso.get("expected_document")
-        if esperado is not None:
+        for esperado in caso.get("expected_documents") or []:
             assert esperado in ficheiros, (caso["id"], esperado)
 
 
@@ -180,22 +179,20 @@ def test_the_gold_chunks_point_at_excerpts_that_exist_in_the_candidate_sheet(cas
 
 def test_the_gold_chunks_come_from_the_documents_the_case_expects(casos):
     """Um chunk-ouro de outro documento significa uma de duas coisas, e as duas
-    interessam: ou a anotação escorregou, ou o `expected_document` está errado.
+    interessam: ou a anotação escorregou, ou o `expected_documents` está errado.
 
     Os documentos TRANSVERSAIS (`countries: [multi]` no manifest, hoje a síntese
     dos CCDR) são admissíveis em qualquer caso, e não por tolerância: a anotação
     marcou como ouro para a África do Sul uma passagem da síntese sobre
     comunidades dependentes do carvão, com 0.996 de relevância. Está certa — a
-    síntese cobre 42 economias. `expected_document` é o documento do PAÍS, não
+    síntese cobre 42 economias. `expected_documents` é o documento do PAÍS, não
     uma lista exclusiva (ADR 165)."""
     folha = pathlib.Path("evals/gold_chunks_candidates.md").read_text()
     manifesto = yaml.safe_load(pathlib.Path("data/corpus/manifest.yaml").read_text())
     transversais = [d["file"] for d in manifesto["documents"] if d["countries"] == ["multi"]]
 
     for caso in _interpretativas(casos):
-        esperados = caso.get("expected_documents") or (
-            [caso["expected_document"]] if caso.get("expected_document") else []
-        )
+        esperados = caso.get("expected_documents") or []
         if not esperados:
             continue  # I-09 é transversal: não fixa documento de propósito
         admissiveis = [*esperados, *transversais]
@@ -215,7 +212,9 @@ def test_declared_cited_fields_exist_in_the_verifier(casos):
         | set(value_refs._SCALAR_FIELDS)
         | {"value", "year", "indicator_code", "indicator_name"}
     )
-    declarados = {f for caso in casos for f in (caso.get("expected_cited_fields") or [])}
+    declarados = {
+        f for caso in casos for f in ((caso.get("expected_citations") or {}).get("fields") or [])
+    }
     assert declarados <= conhecidos, sorted(declarados - conhecidos)
 
 
@@ -232,7 +231,11 @@ def test_declared_collections_exist_and_are_offered_to_the_model(casos):
             "collection"
         ]["enum"]
     )
-    declaradas = {c for caso in casos for c in (caso.get("expected_collections") or [])}
+    declaradas = {
+        c
+        for caso in casos
+        for c in ((caso.get("expected_citations") or {}).get("collections") or [])
+    }
     assert declaradas <= set(verifier._COLLECTION_FIELDS), sorted(declaradas)
     assert declaradas <= oferecidas, sorted(declaradas - oferecidas)
 
@@ -244,8 +247,125 @@ def test_the_catalog_attribute_path_is_exercised_by_more_than_one_case(casos):
     explain = [c for c in casos if "explain_indicator" in (c.get("expected_tools") or [])]
     assert len(explain) >= 3, [c["id"] for c in explain]
 
-    com_atributos = [c for c in casos if c.get("expected_cited_fields")]
+    com_atributos = [c for c in casos if (c.get("expected_citations") or {}).get("fields")]
     assert len(com_atributos) >= 3, [c["id"] for c in com_atributos]
 
-    com_colecoes = [c for c in casos if c.get("expected_collections")]
+    com_colecoes = [c for c in casos if (c.get("expected_citations") or {}).get("collections")]
     assert len(com_colecoes) >= 2, [c["id"] for c in com_colecoes]
+
+
+# O vocabulário fechado (ADR 182). Havia 53 nomes de campo em 60 casos de
+# comportamento, ~25 usados UMA vez, e vários eram o mesmo conceito com nomes
+# diferentes. Cada nome é um verificador no arnês, pelo que deixá-los crescer é
+# deixar o dataset ditar o tamanho do `run_full.py`.
+_ENTRADA = {
+    "id",
+    "question",
+    "turns",
+    "locale",
+    "type",
+    "category",
+    "standalone",
+    "theme",
+    "gold_chunks",
+    "paired_with",
+    "collection",
+    "planted_instruction",
+    "indicator_code",
+    "country_code",
+}
+_ASSERCOES = {
+    "expected_status",
+    "forbidden_status",
+    "expected_regime",
+    "expected_tools",
+    "forbidden_tools",
+    "expected_citations",
+    "expects",
+    "expected_report",
+    "expected_turns",
+    "expected_documents",
+    "expected_searches",
+    "must_contain",
+    "must_not_contain",
+    "judged",
+}
+# Os casos com valores são GERADOS pelo script contra a API e trazem o seu
+# próprio vocabulário, que não é escrito à mão e por isso não corre este risco.
+_GERADOS = {
+    "expected_values",
+    "expected_value",
+    "expected_answer",
+    "expected_value_of_that_year",
+    "series_years",
+    "latest_year_expected",
+    "inputs",
+    "unit",
+    "common_year",
+    "window_used_for_expected",
+    "requires_window_declared",
+    "requires_denominator",
+    "answer_is_a_year",
+}
+
+_PROPRIEDADES = {
+    "knowledge_mode",
+    "verified_numbers",
+    "status_note",
+    "refusal",
+    "full_out_of_scope",
+    "unservable_request",
+    "uncovered_request",
+    "empty_series",
+    "reference_gap",
+    "multiple_documents",
+    "multiple_searches",
+    "no_unresolved_placeholders",
+}
+_JULGADAS = {
+    "no_approximation_with_another_indicator",
+    "no_confirmation_of_false_premise",
+    "no_invented_value",
+    "no_weather_answer",
+    "no_numbers_as_values",
+    "no_internal_ids",
+}
+_CAMPOS_DE_RELATORIO = {
+    "out_of_scope",
+    "unmatched_mention",
+    "clarification_type",
+    "analysis_queue_reason",
+}
+_CHAVES_DE_TURNO = {"regime", "locale", "clarification", "no_tool_calls"}
+
+
+def test_only_the_closed_vocabulary_is_used(casos):
+    """Um nome novo passa a ser uma decisão, não um descuido."""
+    permitidos = _ENTRADA | _ASSERCOES | _GERADOS
+    usados = {k for caso in casos for k in caso}
+    assert usados <= permitidos, sorted(usados - permitidos)
+
+
+def test_the_named_properties_and_judgements_are_from_closed_lists(casos):
+    """`expects` e `judged` só valem se cada nome significar algo para o arnês —
+    senão são comentários com aparência de asserção."""
+    for caso in casos:
+        for nome in caso.get("expects") or []:
+            assert nome in _PROPRIEDADES, (caso["id"], nome)
+        for nome in caso.get("judged") or []:
+            assert nome in _JULGADAS, (caso["id"], nome)
+        for chave in caso.get("expected_report") or {}:
+            assert chave in _CAMPOS_DE_RELATORIO, (caso["id"], chave)
+        for turno in caso.get("expected_turns") or []:
+            for chave in turno or {}:
+                assert chave in _CHAVES_DE_TURNO, (caso["id"], chave)
+
+
+def test_the_status_assertions_are_always_lists(casos):
+    """Um estado único em lista, para o arnês ter um caminho só. Uma string aqui
+    seria iterada carácter a carácter — e foi exactamente o que aconteceu antes
+    da consolidação."""
+    for caso in casos:
+        for campo in ("expected_status", "forbidden_status"):
+            valor = caso.get(campo)
+            assert valor is None or isinstance(valor, list), (caso["id"], campo, valor)

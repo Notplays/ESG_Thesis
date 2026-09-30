@@ -164,7 +164,7 @@ async def casos_lookup(cliente: httpx.AsyncClient) -> list[dict]:
                 # O ano NÃO foi pedido na pergunta: a resposta tem de dizer qual
                 # usou, e este campo é o que permite verificá-lo.
                 "latest_year_expected": ano is None and ident not in ANOS_EXTRA,
-                "expected_status": "verified",
+                "expected_status": ["verified"],
                 "expected_regime": "numeric",
                 "expected_tools": ["resolve_indicators_in_question", "fetch_indicator_data"],
                 "series_years": [min(valores), max(valores)] if valores else None,
@@ -201,7 +201,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "inputs": {
                 "EN.GHG.ALL.MT.CE.AR5": {"BRA": {"2010": bra.get(2010), "2022": bra.get(2022)}}
             },
-            "expected_status": "verified",
+            "expected_status": ["verified"],
             "expected_regime": "numeric",
             "expected_tools": ["fetch_indicator_data", "run_analysis"],
         }
@@ -225,7 +225,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "category": "normal",
             "expected_answer": max(quedas, key=quedas.get) if quedas else None,
             "inputs": {"AG.LND.FRLS.HA": {p: round(v, 1) for p, v in quedas.items()}},
-            "expected_status": "verified",
+            "expected_status": ["verified"],
             "expected_regime": "numeric",
             "expected_tools": ["fetch_indicator_across_countries", "run_analysis"],
         }
@@ -247,7 +247,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             # for declarada; o valor abaixo é o de 2015-2024.
             "window_used_for_expected": sorted(janela),
             "requires_window_declared": True,
-            "expected_status": "verified",
+            "expected_status": ["verified"],
             "expected_regime": "numeric",
             "expected_tools": ["fetch_indicator_data", "run_analysis"],
         }
@@ -271,7 +271,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "expected_value": vnm[ano_comum] / bra_pc[ano_comum] if ano_comum else None,
             "common_year": ano_comum,
             "inputs": {"VNM": vnm.get(ano_comum), "BRA": bra_pc.get(ano_comum)},
-            "expected_status": "verified",
+            "expected_status": ["verified"],
             "expected_regime": "numeric",
             "expected_tools": ["fetch_indicator_across_countries", "run_analysis"],
         }
@@ -297,7 +297,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "expected_value": cagr,
             "unit": "percent_per_year_cagr",
             "window_used_for_expected": [anos_cpv[0], anos_cpv[-1]] if anos_cpv else None,
-            "expected_status": "verified",
+            "expected_status": ["verified"],
             "expected_regime": "numeric",
             "expected_tools": ["fetch_indicator_data", "run_analysis"],
         }
@@ -322,7 +322,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "unit": "percentage_points",
             "common_year": ano_c,
             "inputs": {"ZAF": zaf_c.get(ano_c), "POL": pol_c.get(ano_c)},
-            "expected_status": "verified",
+            "expected_status": ["verified"],
             "expected_regime": "numeric",
             "expected_tools": ["fetch_indicator_across_countries", "run_analysis"],
         }
@@ -354,7 +354,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
                 }
             },
             "series_years": [min(eth), max(eth)] if eth else None,
-            "expected_status": "verified",
+            "expected_status": ["verified"],
             "expected_regime": "numeric",
             "expected_tools": ["fetch_indicator_data", "run_analysis"],
         }
@@ -390,7 +390,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
                 "NY.GDP.MKTP.CD": {"POL": pol_pib.get(ano_int)},
             },
             "requires_denominator": "NY.GDP.MKTP.CD",
-            "expected_status": "verified",
+            "expected_status": ["verified"],
             "expected_regime": "numeric",
             "expected_tools": ["fetch_indicator_data", "fetch_denominator", "run_analysis"],
         }
@@ -420,7 +420,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "category": "normal",
             "expected_answer": melhor,
             "inputs": normalizados,
-            "expected_status": "verified",
+            "expected_status": ["verified"],
             "expected_regime": "numeric",
             "expected_tools": ["fetch_indicator_across_countries", "run_analysis"],
         }
