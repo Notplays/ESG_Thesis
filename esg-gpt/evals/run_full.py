@@ -32,7 +32,7 @@ from src.tools.checkpointer import get_checkpointer
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 DATASET = RAIZ / "evals" / "golden_dataset.yaml"
-SAIDA = RAIZ / "evals" / "run_full_results.json"
+SAIDA_POR_OMISSAO = RAIZ / "evals" / "run_full_results.json"
 
 
 def _selecionar(casos: list[dict], args) -> list[dict]:
@@ -55,7 +55,17 @@ async def main() -> None:
     parser.add_argument("--categories")
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--pause", type=float, default=15.0, help="segundos entre casos (TPM)")
+    parser.add_argument(
+        "--out",
+        help=(
+            "ficheiro de resultados. Por omissão escreve em run_full_results.json, e uma "
+            "corrida de um subconjunto APAGA a anterior — perdi assim os resultados de uma "
+            "corrida completa de 66 casos (ADR 182). Dá-lhe um nome quando corres um "
+            "subconjunto."
+        ),
+    )
     args = parser.parse_args()
+    saida = pathlib.Path(args.out) if args.out else SAIDA_POR_OMISSAO
 
     configure_logging()
     casos = _selecionar(yaml.safe_load(DATASET.read_text())["cases"], args)
@@ -83,7 +93,7 @@ async def main() -> None:
         print(
             f"{marca} {r.id:6s} {obs.status or '-':28s} {r.erro or '; '.join(r.falhas)}", flush=True
         )
-        SAIDA.write_text(json.dumps(resultados, indent=2, ensure_ascii=False))
+        saida.write_text(json.dumps(resultados, indent=2, ensure_ascii=False))
         await asyncio.sleep(args.pause)
 
     passou = sum(1 for r in resultados if r["passou"])
@@ -94,7 +104,7 @@ async def main() -> None:
     julgados = Counter(j for r in resultados for j in r["julgamentos"])
     if julgados:
         print(f"por julgar (sem fonte no servidor): {dict(julgados)}")
-    print(f"escrito em {SAIDA}")
+    print(f"escrito em {saida}")
 
 
 if __name__ == "__main__":

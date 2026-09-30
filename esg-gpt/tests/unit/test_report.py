@@ -4,13 +4,15 @@ src/agents/graph.py). First real implementation of this agent.
 """
 
 import json
+from datetime import UTC, datetime
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from src.agents import report
 from src.i18n import catalog
-from src.models.contracts import GroundingReport, VerificationReport
+from src.models.contracts import GroundingReport, QuestionIntent, VerificationReport
 from tests.fixtures.session_patch import patched_session_factory
 
 
@@ -2240,3 +2242,68 @@ def test_the_regime_is_numeric_only_when_a_number_was_actually_cited(citados, es
     }
 
     assert report._answer_regime(state, knowledge_mode=False) == esperado
+
+
+def test_a_future_year_is_an_unservable_request_when_the_corpus_was_not_used():
+    """Apanhado pelo arnês (ADR 182): "qual vai ser a taxa de desemprego da
+    Polónia em 2030?" saiu `verified`, com um número histórico debaixo de uma
+    pergunta sobre o futuro. O ANO é o sinal — palavras de futuro seriam 47
+    línguas de lógica, e a lógica fica em poucas (ADR 172/174)."""
+    futuro = datetime.now(UTC).year + 4
+    intent = QuestionIntent(
+        text=f"Qual vai ser a taxa de desemprego da Polónia em {futuro}?",
+        in_scope=True,
+        indicator="taxa de desemprego",
+        countries=["Polónia"],
+    )
+    state = {
+        "rewritten": SimpleNamespace(intents=[intent]),
+        "unservable_requests": [],
+        "out_of_scope": [],
+        "retrieved_chunks": [],
+        "tool_call_results": {},
+        "messages": [],
+    }
+
+    assert report._unservable_requests(state) == [intent.text]
+
+
+def test_a_future_year_answered_from_the_corpus_is_servable():
+    """Os relatórios projetam até 2050: perguntar o que o relatório projeta é
+    servível, e marcá-lo como impossível seria acusar o RAG de não existir."""
+    intent = QuestionIntent(
+        text="O que projeta o relatório para 2050?",
+        in_scope=True,
+        indicator=None,
+        countries=["Polónia"],
+    )
+    state = {
+        "rewritten": SimpleNamespace(intents=[intent]),
+        "unservable_requests": [],
+        "out_of_scope": [],
+        "retrieved_chunks": [{"chunk_id": "a", "text": "…", "metadata": {}}],
+        "tool_call_results": {},
+        "messages": [],
+    }
+
+    assert report._unservable_requests(state) == []
+
+
+def test_the_current_year_is_not_a_forecast():
+    """O ano em curso tem dados parciais e é uma pergunta legítima."""
+    intent = QuestionIntent(
+        text=f"Emissões da Polónia em {datetime.now(UTC).year}",
+        in_scope=True,
+        indicator="emissões",
+        countries=["Polónia"],
+    )
+    state = {
+        "rewritten": SimpleNamespace(intents=[intent]),
+        "unservable_requests": [],
+        "out_of_scope": [],
+        "retrieved_chunks": [],
+        "tool_call_results": {},
+        "messages": [],
+    }
+
+    assert report._unservable_requests(state) == []

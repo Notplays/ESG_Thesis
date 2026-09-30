@@ -761,6 +761,27 @@ _PEDIDOS_SEM_FERRAMENTA = (
 )
 
 
+_ANO = re.compile(r"\b(19|20)\d{2}\b")
+
+
+def _pede_um_ano_futuro(texto: str) -> bool:
+    """Se o pedido nomeia um ano que ainda não aconteceu.
+
+    Uma PREVISÃO não tem ferramenta que a sirva, e o arnês apanhou o caso a
+    responder-lhe: "qual vai ser a taxa de desemprego da Polónia em 2030?" saiu
+    `verified`, com um número histórico debaixo de uma pergunta sobre o futuro
+    (ADR 182). A lista de termos acima não o cobria e não devia — seriam palavras
+    de futuro em 47 línguas, e este projeto já aprendeu que a lógica fica em
+    poucas línguas e a redação em todas (ADR 172/174).
+    Um ANO é o sinal independente da língua: "em 2030", "in 2030", "til 2030".
+    O ano corrente não conta — o ano em curso tem dados parciais e é uma pergunta
+    legítima."""
+    from datetime import UTC, datetime
+
+    agora = datetime.now(UTC).year
+    return any(int(m.group()) > agora for m in _ANO.finditer(texto or ""))
+
+
 def _looks_unservable(texto: str) -> bool:
     baixo = (texto or "").lower()
     return any(termo in baixo for termo in _PEDIDOS_SEM_FERRAMENTA)
@@ -815,11 +836,19 @@ def _unservable_requests(state: ESGQueryState) -> list[str]:
         and not _foi_servido(pedido)
     ]
 
+    # Um ano futuro só é impossível quando a resposta NÃO veio do corpus: os
+    # relatórios projetam até 2050, e perguntar o que o relatório projeta é
+    # servível — pelo RAG. Sem esta condição, uma pergunta interpretativa sobre
+    # cenários ficava marcada como pedido sem ferramenta.
+    houve_corpus = bool(state.get("retrieved_chunks"))
     derivados = [
         intent.text
         for intent in intents
         if intent.in_scope
-        and _looks_unservable(intent.text)
+        and (
+            _looks_unservable(intent.text)
+            or (not houve_corpus and _pede_um_ano_futuro(intent.text))
+        )
         and not any(_normalized_text(intent.text) == _normalized_text(d) for d in declarados)
     ]
     return [*declarados, *derivados]

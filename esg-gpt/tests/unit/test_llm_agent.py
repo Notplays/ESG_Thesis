@@ -3,6 +3,7 @@ src/tools/llm.py's complete(), plus the retry behavior for a live-confirmed
 Groq quirk (see the module docstring for details).
 """
 
+import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -82,3 +83,28 @@ def test_assistant_tool_call_message_always_sets_content_none():
     )
     assert message["content"] is None
     assert message["tool_calls"][0]["function"]["arguments"] == '{"x": 1}'
+
+
+@pytest.mark.asyncio
+async def test_nuls_in_the_model_arguments_are_dropped_before_they_reach_the_state():
+    """Observado na primeira corrida completa do arnês (ADR 182): o caso M-06
+    morreu com `UntranslatableCharacter` DEPOIS de a resposta estar escrita. A
+    ADR 179 limpou os RESULTADOS das ferramentas e a fronteira do estado; faltava
+    esta — o `answer_text` é escrito pelo MODELO e entra no estado por aqui."""
+    argumentos = json.dumps(
+        {"answer_text": "A resposta\u0000 com um NUL", "cited_values": [{"note": "x\u0000"}]}
+    )
+    resposta = _fake_response()
+    resposta.choices[0].message.tool_calls[0].function.arguments = argumentos
+    create = AsyncMock(return_value=resposta)
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+
+    with patch.object(llm_agent, "get_client", return_value=(client, "mock-model")):
+        turn = await llm_agent.agent_step(
+            [{"role": "user", "content": "…"}],
+            tools=[],
+            prompt_version="orchestrator_system:1.20.0",
+        )
+
+    assert turn.tool_call.arguments["answer_text"] == "A resposta com um NUL"
+    assert turn.tool_call.arguments["cited_values"][0]["note"] == "x"

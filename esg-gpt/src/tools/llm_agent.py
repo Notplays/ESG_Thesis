@@ -32,6 +32,7 @@ from typing import NamedTuple
 
 import openai
 
+from src.models import sanitize
 from src.tools import token_meter
 from src.tools.llm import get_client
 
@@ -165,7 +166,17 @@ async def agent_step(
     if message.tool_calls:
         raw = message.tool_calls[0]
         tool_call = ToolCallRequest(
-            id=raw.id, name=raw.function.name, arguments=json.loads(raw.function.arguments)
+            id=raw.id,
+            name=raw.function.name,
+            # Um NUL nos ARGUMENTOS do modelo, limpo aqui e não em cada
+            # consumidor. A ADR 179 sanitizou os RESULTADOS das ferramentas e a
+            # fronteira do estado, e faltava esta: o `answer_text`, os
+            # `cited_values` e os textos fora de âmbito são escritos pelo modelo,
+            # entram no estado por este caminho, e o Postgres não representa
+            # `\u0000` em coluna nenhuma. Observado na primeira corrida completa
+            # do arnês (ADR 182): o caso M-06 morreu com
+            # `UntranslatableCharacter` DEPOIS de a resposta estar escrita.
+            arguments=sanitize.without_nuls(json.loads(raw.function.arguments)),
         )
     else:
         # Never observed live with tool_choice="required", but there's no
