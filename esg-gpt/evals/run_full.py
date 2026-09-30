@@ -1,14 +1,99 @@
-"""Full evaluation run. Fase 7 (IMPLEMENTATION_PLAN.md), proposta §7.
+"""Corre o golden dataset contra o sistema e diz o que falha.
 
-baselines x ablation H3 (4 condições) x H4 -> McNemar + bootstrap IC95%.
-Corre exclusivamente contra gpt-5-mini via Azure Foundry (CACHE_ENABLED=false,
-rate limiting ON) — nunca reporta números do Groq.
+Fase 7 (proposta §7). Este ficheiro era `NotImplementedError` e tinha por trás
+uma ambição inteira — baselines x ablação H3 x H4 -> McNemar + bootstrap. O que
+está implementado é a BASE de que tudo isso depende e que faltava: executar os
+casos e avaliar as asserções. O que não está implementado continua a dizê-lo em
+voz alta, em vez de devolver números que ninguém calculou.
+
+Estado:
+  FEITO   eixo de comportamento — estado, regime, ferramentas, citações,
+          propriedades derivadas do servidor, asserções por turno, texto.
+  FALTA   ablação H3 (as 4 condições de recuperação, uma corrida cada),
+          comparação com baselines, McNemar + bootstrap IC95%, e desligar o
+          cache do World Bank — que ainda não tem interruptor nenhum.
+
+Corre: uv run --env-file .env python -m evals.run_full [--ids M-09,M-10]
+       [--types metadata,interpretive] [--categories normal] [--limit N]
+       [--pause 15]
 """
 
+import argparse
+import asyncio
+import json
+import pathlib
+from collections import Counter
 
-def main() -> None:
-    raise NotImplementedError("Fase 7: avaliação completa das 4 hipóteses")
+import yaml
+
+from evals.runner import avaliar, executar_caso
+from src.api.logging_config import configure_logging
+from src.tools.checkpointer import get_checkpointer
+
+RAIZ = pathlib.Path(__file__).resolve().parent.parent
+DATASET = RAIZ / "evals" / "golden_dataset.yaml"
+SAIDA = RAIZ / "evals" / "run_full_results.json"
+
+
+def _selecionar(casos: list[dict], args) -> list[dict]:
+    if args.ids:
+        pedidos = [i.strip() for i in args.ids.split(",")]
+        casos = [c for c in casos if c["id"] in pedidos]
+    if args.types:
+        tipos = set(args.types.split(","))
+        casos = [c for c in casos if c.get("type") in tipos]
+    if args.categories:
+        categorias = set(args.categories.split(","))
+        casos = [c for c in casos if c.get("category") in categorias]
+    return casos[: args.limit] if args.limit else casos
+
+
+async def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--ids")
+    parser.add_argument("--types")
+    parser.add_argument("--categories")
+    parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--pause", type=float, default=15.0, help="segundos entre casos (TPM)")
+    args = parser.parse_args()
+
+    configure_logging()
+    casos = _selecionar(yaml.safe_load(DATASET.read_text())["cases"], args)
+    print(f"{len(casos)} casos\n")
+
+    checkpointer = await get_checkpointer()
+    resultados = []
+    for caso in casos:
+        obs = await executar_caso(caso, checkpointer=checkpointer)
+        r = avaliar(caso, obs)
+        resultados.append(
+            {
+                "id": r.id,
+                "passou": r.passou,
+                "erro": r.erro,
+                "falhas": r.falhas,
+                "julgamentos": r.julgamentos,
+                "status": obs.status,
+                "regime": obs.regime,
+                "tools": obs.tools,
+                "resposta": " ".join(obs.resposta.split())[:300],
+            }
+        )
+        marca = "OK  " if r.passou else ("ERRO" if r.erro else "X   ")
+        print(
+            f"{marca} {r.id:6s} {obs.status or '-':28s} {r.erro or '; '.join(r.falhas)}", flush=True
+        )
+        SAIDA.write_text(json.dumps(resultados, indent=2, ensure_ascii=False))
+        await asyncio.sleep(args.pause)
+
+    passou = sum(1 for r in resultados if r["passou"])
+    erros = sum(1 for r in resultados if r["erro"])
+    print(f"\n{passou}/{len(resultados)} passaram, {erros} com erro de execução")
+    julgados = Counter(j for r in resultados for j in r["julgamentos"])
+    if julgados:
+        print(f"por julgar (sem fonte no servidor): {dict(julgados)}")
+    print(f"escrito em {SAIDA}")
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())

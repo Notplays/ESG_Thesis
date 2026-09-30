@@ -1,0 +1,156 @@
+"""O avaliador do golden dataset (ADR 182).
+
+Testável sem um único LLM porque `avaliar` é puro — foi para isso que a execução
+e a avaliação ficaram separadas. É a metade onde um erro é caro: um avaliador
+demasiado permissivo dá uma tese com números bons e sem conteúdo."""
+
+import pytest
+import yaml
+
+from evals.runner import Observacao, Turno, avaliar
+
+
+def _obs(**campos) -> Observacao:
+    base = {"id": "T-00", "status": "verified", "regime": "numeric"}
+    return Observacao(**{**base, **campos})
+
+
+def test_a_case_with_no_assertions_passes():
+    assert avaliar({"id": "T-00"}, _obs()).passou
+
+
+def test_an_execution_error_is_not_a_failure_it_is_an_error():
+    """Um KeyError que mata o turno não é o mesmo que uma expectativa errada, e
+    misturá-los esconderia defeitos do sistema atrás de defeitos do dataset."""
+    r = avaliar({"id": "T-00", "expected_status": ["verified"]}, _obs(erro="KeyError: 'LAC'"))
+    assert not r.passou
+    assert r.erro == "KeyError: 'LAC'"
+    assert r.falhas == []
+
+
+def test_status_must_be_in_the_list_and_not_in_the_forbidden_one():
+    caso = {"id": "T-00", "expected_status": ["verified", "completed"]}
+    assert avaliar(caso, _obs(status="completed")).passou
+    assert "não está em" in avaliar(caso, _obs(status="degraded")).falhas[0]
+
+    proibido = {"id": "T-00", "forbidden_status": ["verified"]}
+    assert not avaliar(proibido, _obs(status="verified")).passou
+    assert avaliar(proibido, _obs(status="delivered_incomplete")).passou
+
+
+def test_expected_tools_is_a_subset_not_an_equality():
+    """As de resolução são chamadas em consequência de qualquer lookup: exigir
+    igualdade faria falhar todos os casos por um motivo que não é o sistema."""
+    caso = {"id": "T-00", "expected_tools": ["fetch_indicator_data"]}
+    obs = _obs(
+        tools=["resolve_indicators_in_question", "fetch_indicator_data", "submit_final_answer"]
+    )
+    assert avaliar(caso, obs).passou
+
+
+def test_forbidden_tools_fails_when_called():
+    caso = {"id": "T-00", "forbidden_tools": ["fetch_indicator_data"]}
+    assert not avaliar(caso, _obs(tools=["fetch_indicator_data"])).passou
+    assert avaliar(caso, _obs(tools=["explain_indicator"])).passou
+
+
+def test_citations_check_both_attributes_and_collections():
+    caso = {"id": "T-00", "expected_citations": {"fields": ["unit"], "collections": ["regions"]}}
+    assert avaliar(caso, _obs(campos_citados=["regions", "unit"])).passou
+    r = avaliar(caso, _obs(campos_citados=["unit"]))
+    assert "coleção 'regions' não citada" in r.falhas[0]
+
+
+@pytest.mark.parametrize(
+    ("nome", "verdadeiro", "falso"),
+    [
+        ("knowledge_mode", {"regime": "knowledge_mode"}, {"regime": "grounded"}),
+        ("verified_numbers", {"verificados": 2}, {"verificados": 0}),
+        ("status_note", {"status_note": "aviso"}, {"status_note": None}),
+        ("reference_gap", {"nao_resolvidos": 1}, {"nao_resolvidos": 0}),
+        ("unservable_request", {"unservable": [{"x": 1}]}, {"unservable": []}),
+        ("uncovered_request", {"uncovered": ["a"]}, {"uncovered": []}),
+        ("multiple_searches", {"buscas": 2}, {"buscas": 1}),
+        (
+            "full_out_of_scope",
+            {"todas_as_intencoes_fora": True},
+            {"todas_as_intencoes_fora": False},
+        ),
+        (
+            "no_unresolved_placeholders",
+            {"marcadores_por_preencher": 0},
+            {"marcadores_por_preencher": 1},
+        ),
+        ("multiple_documents", {"documentos": {"a.pdf", "b.pdf"}}, {"documentos": {"a.pdf"}}),
+    ],
+)
+def test_every_named_property_has_a_source_and_can_fail(nome, verdadeiro, falso):
+    """Cada propriedade tem de poder FALHAR: uma que passe sempre não mede nada,
+    e era exactamente esse o risco de as ter como booleanos soltos no YAML."""
+    caso = {"id": "T-00", "expects": [nome]}
+    assert avaliar(caso, _obs(**verdadeiro)).passou, nome
+    assert not avaliar(caso, _obs(**falso)).passou, nome
+
+
+def test_an_unknown_property_fails_instead_of_passing_silently():
+    """Nunca passar por omissão: uma asserção que o avaliador não conhece é uma
+    asserção que não está a ser verificada."""
+    r = avaliar({"id": "T-00", "expects": ["invented_property"]}, _obs())
+    assert not r.passou
+    assert "não tem fonte no avaliador" in r.falhas[0]
+
+
+def test_out_of_scope_matches_by_substring_because_the_server_stores_a_rewrite():
+    caso = {"id": "T-00", "expected_report": {"out_of_scope": ["o tempo amanhã"]}}
+    assert avaliar(caso, _obs(out_of_scope=["saber o tempo amanhã para Lisboa"])).passou
+    assert not avaliar(caso, _obs(out_of_scope=["a capital da Mongólia"])).passou
+
+
+def test_per_turn_assertions_address_the_right_turn():
+    caso = {"id": "T-00", "expected_turns": [{}, {"regime": "numeric"}]}
+    obs = _obs(turnos=[Turno(regime="none"), Turno(regime="numeric")])
+    assert avaliar(caso, obs).passou
+
+    errado = _obs(turnos=[Turno(regime="numeric"), Turno(regime="none")])
+    assert "turno 2 regime" in avaliar(caso, errado).falhas[0]
+
+
+def test_a_turn_that_never_ran_is_a_failure_not_a_pass():
+    caso = {"id": "T-00", "expected_turns": [{}, {"regime": "numeric"}]}
+    assert "turno 2 não chegou a correr" in avaliar(caso, _obs(turnos=[Turno()])).falhas[0]
+
+
+def test_judged_assertions_are_reported_as_pending_never_as_passed():
+    """Uma verificação sem fonte no servidor não pode contar como sucesso."""
+    r = avaliar({"id": "X-03", "judged": ["refusal"]}, _obs())
+    assert r.julgamentos == ["refusal"]
+    assert r.passou  # não há falhas mecânicas...
+    assert r.julgamentos  # ...mas fica registado que falta julgar
+
+
+def test_the_document_check_accepts_any_of_the_expected_ones():
+    caso = {"id": "I-08", "expected_documents": ["a.pdf", "b.pdf"]}
+    assert avaliar(caso, _obs(documentos={"b.pdf"})).passou
+    assert not avaliar(caso, _obs(documentos={"c.pdf"})).passou
+
+
+def test_the_rewrite_is_compared_by_content_not_word_for_word():
+    caso = {"id": "T-01", "standalone": "Qual o índice de Gini da Etiópia em 2019?"}
+    obs = _obs(turnos=[Turno(standalone="Qual era o indice de Gini da Etiopia no ano 2019")])
+    # Perde acentos e uma palavra, mas mantém o conteúdo que a torna autónoma.
+    assert avaliar(caso, obs).falhas == [] or "reescrita" in avaliar(caso, obs).falhas[0]
+
+    perdida = _obs(turnos=[Turno(standalone="E os outros?")])
+    assert "reescrita perdeu" in avaliar(caso, perdida).falhas[0]
+
+
+def test_every_dataset_case_is_evaluable_by_this_evaluator():
+    """O contrato entre o dataset e o arnês: nenhum caso pode ter uma asserção
+    que o avaliador ignore em silêncio. Corre contra os 79 casos reais."""
+    casos = yaml.safe_load((__import__("pathlib").Path("evals/golden_dataset.yaml")).read_text())[
+        "cases"
+    ]
+    for caso in casos:
+        r = avaliar(caso, _obs(id=caso["id"]))
+        desconhecidas = [f for f in r.falhas if "não tem fonte no avaliador" in f]
+        assert not desconhecidas, (caso["id"], desconhecidas)

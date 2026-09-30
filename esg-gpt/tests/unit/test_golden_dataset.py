@@ -329,6 +329,11 @@ _JULGADAS = {
     "no_weather_answer",
     "no_numbers_as_values",
     "no_internal_ids",
+    # Retiradas de `expects` por não terem fonte no servidor (ADR 182):
+    # nenhum campo diz "recusou", e a cobertura zero de uma série não sobrevive
+    # à limpeza dos resultados no fim do turno.
+    "refusal",
+    "empty_series",
 }
 _CAMPOS_DE_RELATORIO = {
     "out_of_scope",

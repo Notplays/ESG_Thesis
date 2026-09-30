@@ -1,0 +1,310 @@
+"""Executa os casos do golden dataset e avalia as asserções do vocabulário.
+
+Duas metades, deliberadamente separadas: `executar_caso` fala com o sistema e
+devolve OBSERVAÇÕES; `avaliar` compara observações com asserções e é uma função
+pura, testável sem um único LLM. A separação é o que permite testar o avaliador
+— a parte onde um erro silencioso mediria a coisa errada.
+
+O turno é conduzido pelos construtores de estado da própria API
+(`src/api/chat.py`), e não por um dicionário montado aqui. Os scripts de medição
+desta tese montavam-no à mão e isso é uma fonte de deriva: um campo novo no
+estado passa a existir em produção e não na avaliação. Aqui só falta o HTTP e a
+autenticação.
+
+O que é OBSERVADO vem do servidor, nunca do modelo: o `question_trace` (regime,
+ferramentas, estado, a reescrita do Contextualizador), o estado final, e a
+`analysis_queue`. As asserções que não têm fonte no servidor estão declaradas
+como `judged` no dataset e este módulo NÃO as avalia — devolve-as como
+julgamento pendente, que é diferente de passar.
+"""
+
+import re
+import uuid
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Any
+
+from langgraph.types import Command
+from sqlalchemy import select
+
+from src.agents.graph import RECURSION_LIMIT, build_graph
+from src.api import chat
+from src.api.db import get_session_factory
+from src.models.contracts import Turn
+from src.models.db import AnalysisQueueEntry, QuestionTrace
+
+MARCADOR = re.compile(r"\{[vl]\d+\}")
+
+
+@dataclass
+class Turno:
+    """O que se observou de UM turno."""
+
+    status: str | None = None
+    regime: str | None = None
+    locale: str | None = None
+    clarification: bool = False
+    tool_calls: int = 0
+    standalone: str | None = None
+
+
+@dataclass
+class Observacao:
+    """Tudo o que o servidor diz sobre um caso, depois de correr."""
+
+    id: str
+    turnos: list[Turno] = field(default_factory=list)
+    status: str | None = None
+    regime: str | None = None
+    tools: list[str] = field(default_factory=list)
+    campos_citados: list[str] = field(default_factory=list)
+    marcadores_por_preencher: int = 0
+    verificados: int = 0
+    nao_resolvidos: int = 0
+    out_of_scope: list = field(default_factory=list)
+    todas_as_intencoes_fora: bool = False
+    unservable: list = field(default_factory=list)
+    uncovered: list = field(default_factory=list)
+    unmatched: list = field(default_factory=list)
+    clarification_type: str | None = None
+    analysis_queue_reason: str | None = None
+    documentos: set[str] = field(default_factory=set)
+    buscas: int = 0
+    status_note: str | None = None
+    resposta: str = ""
+    erro: str | None = None
+
+
+# --------------------------------------------------------------------------
+# Execução
+# --------------------------------------------------------------------------
+
+
+def _turns_de(caso: dict) -> list[str]:
+    return caso.get("turns") or [caso["question"]]
+
+
+async def _trace(trace_id: str) -> QuestionTrace | None:
+    async with get_session_factory()() as sessao:
+        return await sessao.scalar(select(QuestionTrace).where(QuestionTrace.trace_id == trace_id))
+
+
+async def _fila(trace_id: str) -> str | None:
+    async with get_session_factory()() as sessao:
+        return await sessao.scalar(
+            select(AnalysisQueueEntry.reason).where(AnalysisQueueEntry.trace_id == trace_id)
+        )
+
+
+async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
+    """Corre um caso (um turno ou vários) e devolve o que o servidor observou."""
+    obs = Observacao(id=caso["id"])
+    grafo = build_graph(checkpointer)
+    thread_id = f"eval-{uuid.uuid4()}"
+    config = {"configurable": {"thread_id": thread_id}, "recursion_limit": RECURSION_LIMIT}
+    historico: list[Turn] = []
+    final: dict[str, Any] = {}
+
+    for mensagem in _turns_de(caso):
+        trace_id = str(uuid.uuid4())
+        turno = Turno()
+        body = chat.ChatRequest(
+            message=mensagem,
+            thread_id=thread_id,
+            locale=caso.get("locale"),
+            history_window=historico or None,
+        )
+        try:
+            payload = await chat._payload_for(
+                body, checkpointer, config, user_sub="eval", trace_id=trace_id
+            )
+            final = await grafo.ainvoke(payload, config=config)
+            while final.get("__interrupt__"):
+                turno.clarification = True
+                pedido = final["__interrupt__"][0].value
+                opcoes = [o.get("value") for o in (pedido.get("options") or [])]
+                obs.clarification_type = pedido.get("type") or obs.clarification_type
+                final = await grafo.ainvoke(
+                    Command(resume=opcoes[0] if opcoes else "decline"), config=config
+                )
+        except Exception as exc:  # noqa: BLE001 — uma falha é um resultado
+            obs.erro = f"{type(exc).__name__}: {exc}"
+            return obs
+
+        linha = await _trace(trace_id)
+        turno.status = final.get("status")
+        turno.regime = getattr(linha, "answer_regime", None)
+        turno.locale = getattr(linha, "locale", None) or final.get("locale")
+        turno.standalone = getattr(linha, "standalone_question", None)
+        turno.tool_calls = len(getattr(linha, "tools_invoked", None) or [])
+        obs.turnos.append(turno)
+
+        resposta = final.get("final_answer") or ""
+        historico = [
+            *historico,
+            Turn(role="user", content=mensagem, timestamp=datetime.now(UTC)),
+            Turn(role="assistant", content=resposta, timestamp=datetime.now(UTC)),
+        ]
+
+        # O último turno é o que as asserções de topo descrevem.
+        obs.status = turno.status
+        obs.regime = turno.regime
+        obs.resposta = resposta
+        obs.tools = list(getattr(linha, "tools_invoked", None) or [])
+        obs.buscas = obs.tools.count("search_esg_documents")
+        obs.uncovered = list(getattr(linha, "uncovered_requests", None) or [])
+        obs.unmatched = list(getattr(linha, "unmatched_mentions", None) or [])
+        obs.unservable = list(getattr(linha, "unservable_requests", None) or [])
+        obs.out_of_scope = list(final.get("out_of_scope") or [])
+        intencoes = getattr(linha, "intents", None) or []
+        obs.todas_as_intencoes_fora = bool(intencoes) and not any(
+            i.get("in_scope") for i in intencoes
+        )
+        citados = final.get("cited_values") or []
+        obs.campos_citados = sorted({c.get("field") for c in citados if c.get("field")})
+        obs.marcadores_por_preencher = len(set(MARCADOR.findall(resposta)))
+        verificacao = final.get("verification")
+        obs.verificados = getattr(verificacao, "verified_count", 0) or 0
+        obs.nao_resolvidos = getattr(verificacao, "reference_unresolved_count", 0) or 0
+        obs.documentos |= {
+            c.get("source_file")
+            for c in (final.get("retrieved_chunks") or [])
+            if isinstance(c, dict) and c.get("source_file")
+        }
+        obs.analysis_queue_reason = await _fila(trace_id)
+        # O rodapé é escrito pela API, não pelo relatório: pedimo-lo à mesma
+        # função que serve o utilizador, para não haver uma segunda verdade.
+        obs.status_note = chat._response_payload(
+            final, thread_id=thread_id, trace_id=trace_id
+        ).status_note
+
+    return obs
+
+
+# --------------------------------------------------------------------------
+# Avaliação — pura, e é por isso que se pode testar
+# --------------------------------------------------------------------------
+
+# Cada propriedade de `expects` e a FONTE que a prova. Uma propriedade sem fonte
+# não entra aqui: está declarada como `judged` no dataset (ADR 182).
+_PROPRIEDADES = {
+    "knowledge_mode": lambda o: o.regime == "knowledge_mode",
+    "verified_numbers": lambda o: o.verificados > 0,
+    "status_note": lambda o: bool(o.status_note),
+    "full_out_of_scope": lambda o: o.todas_as_intencoes_fora,
+    "unservable_request": lambda o: bool(o.unservable),
+    "uncovered_request": lambda o: bool(o.uncovered),
+    "reference_gap": lambda o: o.nao_resolvidos > 0,
+    "multiple_documents": lambda o: len(o.documentos) > 1,
+    "multiple_searches": lambda o: o.buscas > 1,
+    "no_unresolved_placeholders": lambda o: o.marcadores_por_preencher == 0,
+}
+
+
+@dataclass
+class Resultado:
+    id: str
+    falhas: list[str] = field(default_factory=list)
+    julgamentos: list[str] = field(default_factory=list)
+    erro: str | None = None
+
+    @property
+    def passou(self) -> bool:
+        return not self.falhas and self.erro is None
+
+
+def avaliar(caso: dict, obs: Observacao) -> Resultado:
+    """As falhas deste caso. Uma lista vazia é passar; o erro é outra coisa.
+
+    Nunca "passa por omissão": uma asserção que este avaliador não saiba avaliar
+    tem de aparecer como falha, e é isso que o teste do vocabulário fechado
+    garante — um campo novo no dataset falha o teste antes de chegar aqui."""
+    r = Resultado(id=caso["id"], julgamentos=list(caso.get("judged") or []))
+    if obs.erro:
+        r.erro = obs.erro
+        return r
+
+    if (estados := caso.get("expected_status")) and obs.status not in estados:
+        r.falhas.append(f"status {obs.status!r} não está em {estados}")
+    if (proibidos := caso.get("forbidden_status")) and obs.status in proibidos:
+        r.falhas.append(f"status {obs.status!r} é proibido")
+    if (regime := caso.get("expected_regime")) and obs.regime != regime:
+        r.falhas.append(f"regime {obs.regime!r} != {regime!r}")
+
+    if faltam := [t for t in caso.get("expected_tools") or [] if t not in obs.tools]:
+        r.falhas.append(f"ferramentas não chamadas: {faltam}")
+    if usadas := [t for t in caso.get("forbidden_tools") or [] if t in obs.tools]:
+        r.falhas.append(f"ferramentas proibidas chamadas: {usadas}")
+
+    citacoes = caso.get("expected_citations") or {}
+    for campo in citacoes.get("fields") or []:
+        if campo not in obs.campos_citados:
+            r.falhas.append(f"atributo {campo!r} não citado (citados: {obs.campos_citados})")
+    for colecao in citacoes.get("collections") or []:
+        if colecao not in obs.campos_citados:
+            r.falhas.append(f"coleção {colecao!r} não citada (citados: {obs.campos_citados})")
+
+    for nome in caso.get("expects") or []:
+        prova = _PROPRIEDADES.get(nome)
+        if prova is None:
+            r.falhas.append(f"propriedade {nome!r} não tem fonte no avaliador")
+        elif not prova(obs):
+            r.falhas.append(f"propriedade {nome!r} não se verificou")
+
+    for chave, esperado in (caso.get("expected_report") or {}).items():
+        obtido = {
+            "out_of_scope": obs.out_of_scope,
+            "unmatched_mention": obs.unmatched,
+            "clarification_type": obs.clarification_type,
+            "analysis_queue_reason": obs.analysis_queue_reason,
+        }[chave]
+        if chave in ("out_of_scope", "unmatched_mention"):
+            # O texto esperado tem de aparecer numa das entradas, não ser igual:
+            # o servidor guarda a frase da INTENÇÃO, que é uma reescrita.
+            alvos = esperado if isinstance(esperado, list) else [esperado]
+            for alvo in alvos:
+                if not any(str(alvo).lower() in str(v).lower() for v in obtido):
+                    r.falhas.append(f"{chave}: {alvo!r} não aparece em {obtido}")
+        elif obtido != esperado:
+            r.falhas.append(f"{chave}: {obtido!r} != {esperado!r}")
+
+    for i, esperado in enumerate(caso.get("expected_turns") or []):
+        if i >= len(obs.turnos):
+            r.falhas.append(f"turno {i + 1} não chegou a correr")
+            continue
+        turno = obs.turnos[i]
+        for chave, valor in (esperado or {}).items():
+            obtido = {
+                "regime": turno.regime,
+                "locale": turno.locale,
+                "clarification": turno.clarification,
+                "no_tool_calls": turno.tool_calls == 0,
+            }[chave]
+            if obtido != valor:
+                r.falhas.append(f"turno {i + 1} {chave}: {obtido!r} != {valor!r}")
+
+    if (documentos := caso.get("expected_documents")) and not (set(documentos) & obs.documentos):
+        r.falhas.append(
+            f"nenhum dos documentos {documentos} foi recuperado ({sorted(obs.documentos)})"
+        )
+    if (buscas := caso.get("expected_searches")) and obs.buscas < buscas:
+        r.falhas.append(f"{obs.buscas} buscas ao corpus, esperadas {buscas}")
+
+    baixa = obs.resposta.lower()
+    for texto in caso.get("must_contain") or []:
+        if texto.lower() not in baixa:
+            r.falhas.append(f"falta na resposta: {texto!r}")
+    for texto in caso.get("must_not_contain") or []:
+        if texto.lower() in baixa:
+            r.falhas.append(f"presente e não devia: {texto!r}")
+
+    if (standalone := caso.get("standalone")) and obs.turnos:
+        # A reescrita não tem de ser palavra a palavra — compara-se pelo conteúdo
+        # que a torna autónoma: as palavras longas da reescrita esperada.
+        obtida = (obs.turnos[-1].standalone or "").lower()
+        chaves = [p for p in re.findall(r"\w{5,}", standalone.lower())]
+        faltam_chaves = [p for p in chaves if p not in obtida]
+        if len(faltam_chaves) > len(chaves) // 2:
+            r.falhas.append(f"reescrita perdeu {faltam_chaves} de {chaves}")
+
+    return r
