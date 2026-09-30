@@ -56,6 +56,17 @@ async def main() -> None:
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--pause", type=float, default=15.0, help="segundos entre casos (TPM)")
     parser.add_argument(
+        "--repeat",
+        type=int,
+        default=1,
+        help=(
+            "quantas vezes correr CADA caso. Uma corrida só dá um binário sobre um "
+            "sistema estocástico, e medido (ADR 182) quatro casos trocaram de lado "
+            "entre duas corridas seguidas sem nada relevante ter mudado: o que se "
+            "reporta é a TAXA por caso, não o resultado de uma corrida."
+        ),
+    )
+    parser.add_argument(
         "--out",
         help=(
             "ficheiro de resultados. Por omissão escreve em run_full_results.json, e uma "
@@ -73,7 +84,7 @@ async def main() -> None:
 
     checkpointer = await get_checkpointer()
     resultados = []
-    for caso in casos:
+    for caso in [c for c in casos for _ in range(args.repeat)]:
         obs = await executar_caso(caso, checkpointer=checkpointer)
         r = avaliar(caso, obs)
         resultados.append(
@@ -96,6 +107,14 @@ async def main() -> None:
         )
         saida.write_text(json.dumps(resultados, indent=2, ensure_ascii=False))
         await asyncio.sleep(args.pause)
+
+    if args.repeat > 1:
+        print("\ntaxa por caso:")
+        for cid in dict.fromkeys(r["id"] for r in resultados):
+            corridas = [r for r in resultados if r["id"] == cid]
+            n_ok = sum(1 for r in corridas if r["passou"])
+            marca = "" if n_ok in (0, len(corridas)) else "  <- INSTÁVEL"
+            print(f"  {cid:6s} {n_ok}/{len(corridas)}{marca}")
 
     passou = sum(1 for r in resultados if r["passou"])
     erros = sum(1 for r in resultados if r["erro"])

@@ -189,5 +189,5 @@ O QUE PRECISO DE TI
      - HQ-02 (água em Cabo Verde) é quase certamente uma pergunta de corpus e
        não de ambiguidade — o Q-02 que ela espelha mudou de expectativa hoje
        por essa mesma razão.
-2. Decidir se o alvo é ~80 (com os ~40 gerados) ou se ficas pelos 40 à mão. Com
-   40 o IC95% tem 22 pontos; com 80, 16.
+2. (DECIDIDO, 2026-09-30) O alvo é 80: as ~40 à mão mais ~40 gerados contra a
+   API com ternos (país, indicador, ano) novos. IC95% de 16 pontos.
