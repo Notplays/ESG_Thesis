@@ -154,3 +154,29 @@ def test_every_dataset_case_is_evaluable_by_this_evaluator():
         r = avaliar(caso, _obs(id=caso["id"]))
         desconhecidas = [f for f in r.falhas if "não tem fonte no avaliador" in f]
         assert not desconhecidas, (caso["id"], desconhecidas)
+
+
+def test_a_provider_rate_limit_is_not_evaluated_and_never_counts_as_a_failure():
+    """Observado na primeira corrida completa (ADR 182): 15 de 20 casos saíram
+    `degraded` com HTTP 429 por trás. Contar isso como falha do sistema
+    SUBESTIMA-O, e num capítulo de resultados isso é pior do que não medir."""
+    caso = {
+        "id": "L-08",
+        "expected_status": ["verified"],
+        "expected_tools": ["fetch_indicator_data"],
+    }
+    r = avaliar(caso, _obs(status="degraded", limitado_pelo_provider=True))
+
+    assert r.nao_avaliado == "provider_rate_limit"
+    assert not r.passou
+    assert r.falhas == []  # nenhuma asserção foi avaliada
+
+
+def test_without_the_rate_limit_flag_a_degraded_turn_is_a_real_failure():
+    """A distinção não pode ser generosa por omissão: um `degraded` sem 429 por
+    trás continua a ser uma falha."""
+    caso = {"id": "L-08", "expected_status": ["verified"]}
+    r = avaliar(caso, _obs(status="degraded"))
+
+    assert r.nao_avaliado is None
+    assert r.falhas

@@ -88,7 +88,9 @@ async def main() -> None:
 
     passou = sum(1 for r in resultados if r["passou"])
     erros = sum(1 for r in resultados if r["erro"])
-    print(f"\n{passou}/{len(resultados)} passaram, {erros} com erro de execução")
+    limitados = sum(1 for r in resultados if r["nao_avaliado"])
+    avaliados = len(resultados) - limitados
+    print(f"\n{passou}/{avaliados} passaram ({limitados} não avaliados por 429), {erros} com erro")
     julgados = Counter(j for r in resultados for j in r["julgamentos"])
     if julgados:
         print(f"por julgar (sem fonte no servidor): {dict(julgados)}")

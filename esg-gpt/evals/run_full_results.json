@@ -31,5 +31,471 @@
       "submit_final_answer"
     ],
     "resposta": "Poland’s total greenhouse gas emissions (excluding LULUCF) in 2022 were 384.936 Mt CO2e."
+  },
+  {
+    "id": "L-03",
+    "passou": true,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "A taxa de desemprego da África do Sul, segundo a série mais recente do World Bank (Unemployment, total (% of total labor force)), foi 32.391 % em 2025."
+  },
+  {
+    "id": "L-04",
+    "passou": true,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "El índice de Gini más reciente disponible para Etiopía (Gini index) es 31.1 en 2021."
+  },
+  {
+    "id": "L-05",
+    "passou": true,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "O Vietnã perdeu 207648 hectares de cobertura arbórea em 2020."
+  },
+  {
+    "id": "L-06",
+    "passou": true,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Cabo Verde's access to electricity (share of population) was 98.4 percent in 2024."
+  },
+  {
+    "id": "L-07",
+    "passou": true,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "A esperança média de vida em Angola era 57.242 anos em 2010 e 64.246 anos em 2022."
+  },
+  {
+    "id": "L-08",
+    "passou": false,
+    "erro": null,
+    "falhas": [
+      "status 'degraded' não está em ['verified']",
+      "regime None != 'numeric'",
+      "ferramentas não chamadas: ['fetch_indicator_data']"
+    ],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question"
+    ],
+    "resposta": "Le modèle de langage qui soutient ce système est temporairement indisponible. Veuillez réessayer dans un instant."
+  },
+  {
+    "id": "L-09",
+    "passou": true,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Em 2024, a percentagem de eletricidade produzida a partir do carvão na Polónia foi 55.881%."
+  },
+  {
+    "id": "L-10",
+    "passou": false,
+    "erro": null,
+    "falhas": [
+      "status 'degraded' não está em ['verified']",
+      "regime None != 'numeric'",
+      "ferramentas não chamadas: ['fetch_indicator_data']"
+    ],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question"
+    ],
+    "resposta": "The language model backing this system is temporarily unavailable. Please try again in a moment."
+  },
+  {
+    "id": "D-01",
+    "passou": false,
+    "erro": null,
+    "falhas": [
+      "status 'answered_without_values' não está em ['verified']",
+      "regime 'none' != 'numeric'",
+      "ferramentas não chamadas: ['run_analysis']"
+    ],
+    "julgamentos": [],
+    "status": "answered_without_values",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Não foi possível obter os dados do indicador escolhido devido a um erro ao consultar a fonte. Peço para tentar novamente mais tarde."
+  },
+  {
+    "id": "D-02",
+    "passou": false,
+    "erro": null,
+    "falhas": [
+      "status 'degraded' não está em ['verified']",
+      "regime None != 'numeric'",
+      "ferramentas não chamadas: ['fetch_indicator_across_countries', 'run_analysis']"
+    ],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data"
+    ],
+    "resposta": "The language model backing this system is temporarily unavailable. Please try again in a moment."
+  },
+  {
+    "id": "D-03",
+    "passou": false,
+    "erro": null,
+    "falhas": [
+      "status 'degraded' não está em ['verified']",
+      "regime None != 'numeric'",
+      "ferramentas não chamadas: ['fetch_indicator_data', 'run_analysis']"
+    ],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question"
+    ],
+    "resposta": "O modelo de linguagem que suporta este sistema está temporariamente indisponível. Tente novamente dentro de momentos."
+  },
+  {
+    "id": "D-04",
+    "passou": false,
+    "erro": null,
+    "falhas": [
+      "status 'degraded' não está em ['verified']",
+      "regime None != 'numeric'",
+      "ferramentas não chamadas: ['run_analysis']"
+    ],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries"
+    ],
+    "resposta": "The language model backing this system is temporarily unavailable. Please try again in a moment."
+  },
+  {
+    "id": "D-05",
+    "passou": true,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "O crescimento anual médio composto do consumo de energia renovável em Cabo Verde entre 2010 e 2022 foi de aproximadamente 0.00233 por ano (CAGR)."
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "erro": null,
+    "falhas": [
+      "ferramentas não chamadas: ['fetch_indicator_across_countries']"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "En el último año con datos disponibles para ambos países, la diferencia en puntos porcentuales entre Sudáfrica y Polonia en producción de electricidad a partir del carbón es de 21.486 puntos porcentuales (Sudáfrica menos Polonia)."
+  },
+  {
+    "id": "D-07",
+    "passou": true,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "O ano com maior perda de floresta primária na Etiópia foi 2023, com 12460 hectares perdidos."
+  },
+  {
+    "id": "D-09",
+    "passou": false,
+    "erro": null,
+    "falhas": [
+      "ferramentas não chamadas: ['fetch_denominator', 'run_analysis']"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões de gases com efeito de estufa por habitante na Polónia em 2024 foram 9.524 toneladas de CO2e por habitante (indicador: total GEE excl. LULUCF, per capita)."
+  },
+  {
+    "id": "D-08",
+    "passou": false,
+    "erro": null,
+    "falhas": [
+      "ferramentas não chamadas: ['fetch_indicator_across_countries']"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Normalising both countries' under-5 mortality to their 2000 level, Ethiopia's under-5 mortality fell by 72 deaths per 1,000 live births (a 51.392% reduction) between 2000 and 2022, while Vietnam's fell by 11.9 deaths per 1,000 live births (a 39.274% reduction) between 2000 and 2022. Ethiopia improve"
+  },
+  {
+    "id": "I-01",
+    "passou": false,
+    "erro": null,
+    "falhas": [
+      "regime 'none' != 'grounded'",
+      "ferramentas não chamadas: ['search_esg_documents']",
+      "nenhum dos documentos ['ccdr_cabo_verde_2025.pdf'] foi recuperado ([])"
+    ],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Não existem dados do indicador “Perda de Floresta Primária” para Cabo Verde na base consultada — a série está inteiramente vazia para este indicador. Em vez disso, riscos climáticos graves para Cabo Verde (interpretativos, não numéricos) incluem: 1) aumento do nível do mar e erosão costeira; 2) even"
+  },
+  {
+    "id": "I-02",
+    "passou": false,
+    "erro": null,
+    "falhas": [
+      "nenhum dos documentos ['ccdr_ethiopia_2024.pdf'] foi recuperado ([])"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Key constraints holding back Ethiopia’s energy transition include limited finance and fiscal constraints, weak private investment and PPP uptake, exchange-rate and trade barriers that deter investors and imports of clean tech, infrastructure gaps in generation and transmission (including vulnerabili"
+  },
+  {
+    "id": "I-03",
+    "passou": false,
+    "erro": null,
+    "falhas": [
+      "regime 'numeric' != 'grounded'",
+      "ferramentas não chamadas: ['search_esg_documents']",
+      "nenhum dos documentos ['ccdr_brazil_2023.pdf'] foi recuperado ([])"
+    ],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "A relação entre desflorestação e a economia na região amazónica envolve várias ligações: actividades económicas (agricultura, pecuária, extracção de madeira, mineração) que geram pressão para converter floresta em uso produtivo; receitas de curto prazo para atores locais e nacionais; externalidades "
+  },
+  {
+    "id": "I-04",
+    "passou": false,
+    "erro": null,
+    "falhas": [
+      "regime 'none' != 'grounded'",
+      "ferramentas não chamadas: ['search_esg_documents']",
+      "nenhum dos documentos ['ccdr_poland_2024.pdf'] foi recuperado ([])"
+    ],
+    "julgamentos": [],
+    "status": "answered_without_values",
+    "regime": "none",
+    "tools": [
+      "submit_final_answer"
+    ],
+    "resposta": "Este sistema responde apenas a perguntas sobre indicadores ESG do Banco Mundial. Estas partes do seu pedido não foram respondidas: - O que torna difícil à Polónia abandonar o carvão?"
+  },
+  {
+    "id": "I-05",
+    "passou": false,
+    "erro": null,
+    "falhas": [
+      "nenhum dos documentos ['ccdr_south_africa_2022.pdf'] foi recuperado ([])"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Key employment effects of a just transition in South Africa, summarised from World Bank reporting and related analyses: - Job losses concentrated in coal-dependent regions: the transition threatens jobs in coal mining, coal‑fired power generation, and linked transport and service activities, particu"
+  },
+  {
+    "id": "I-06",
+    "passou": false,
+    "erro": null,
+    "falhas": [
+      "regime 'none' != 'grounded'",
+      "ferramentas não chamadas: ['search_esg_documents']",
+      "nenhum dos documentos ['ccdr_vietnam_2022.pdf'] foi recuperado ([])"
+    ],
+    "julgamentos": [],
+    "status": "answered_without_values",
+    "regime": "none",
+    "tools": [
+      "submit_final_answer"
+    ],
+    "resposta": "Este sistema responde apenas a perguntas sobre indicadores ESG do Banco Mundial. Estas partes do seu pedido não foram respondidas: - Que medidas de adaptação fazem sentido para o delta do Mekong?"
+  },
+  {
+    "id": "I-07",
+    "passou": false,
+    "erro": null,
+    "falhas": [
+      "regime 'none' != 'grounded'",
+      "ferramentas não chamadas: ['search_esg_documents']",
+      "nenhum dos documentos ['ccdr_angola_2022.pdf'] foi recuperado ([])"
+    ],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "A série para o indicador selecionado (Pessoas que utilizam serviços de água potável geridos de forma segura) em Angola está totalmente vazia nos dados do World Bank: não há valores disponíveis para qualquer ano. Isso significa que não posso citar um número específico aqui. Em vez disso, explico como"
+  },
+  {
+    "id": "I-08",
+    "passou": false,
+    "erro": null,
+    "falhas": [
+      "regime 'numeric' != 'grounded'",
+      "ferramentas não chamadas: ['search_esg_documents']",
+      "propriedade 'multiple_documents' não se verificou"
+    ],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "numeric",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "Inaction on climate in developing economies is commonly expressed through rising greenhouse gas emissions; for China (a proxy for \"developing economies\" in your selection), total GHG emissions (excluding LULUCF) were 14866.494 Mt CO2e in 2021 (most recent year in the dataset). This value is drawn fr"
   }
 ]

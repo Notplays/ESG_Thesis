@@ -73,6 +73,11 @@ class Observacao:
     status_note: str | None = None
     resposta: str = ""
     erro: str | None = None
+    # Um 429 do provider não é um defeito do sistema, e contá-lo como falha
+    # SUBESTIMA o sistema numa tese. Observado na primeira corrida completa
+    # (ADR 182): 15 de 20 casos saíram `degraded` com HTTP 429 por trás, por a
+    # pausa entre casos ser curta. Fica separado e não entra no denominador.
+    limitado_pelo_provider: bool = False
 
 
 # --------------------------------------------------------------------------
@@ -132,6 +137,12 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
             return obs
 
         linha = await _trace(trace_id)
+        if final.get("terminal_reason") == "llm_timeout":
+            # O `llm_timeout` do orquestrador cobre o timeout REAL e o 429 depois
+            # das tentativas — `llm.py` levanta o mesmo TimeoutError para os dois.
+            # Não os distinguimos aqui porque nenhum dos dois é uma resposta do
+            # sistema àquela pergunta: o caso não foi avaliado.
+            obs.limitado_pelo_provider = True
         turno.status = final.get("status")
         turno.regime = getattr(linha, "answer_regime", None)
         turno.locale = getattr(linha, "locale", None) or final.get("locale")
@@ -207,10 +218,11 @@ class Resultado:
     falhas: list[str] = field(default_factory=list)
     julgamentos: list[str] = field(default_factory=list)
     erro: str | None = None
+    nao_avaliado: str | None = None
 
     @property
     def passou(self) -> bool:
-        return not self.falhas and self.erro is None
+        return not self.falhas and self.erro is None and self.nao_avaliado is None
 
 
 def avaliar(caso: dict, obs: Observacao) -> Resultado:
@@ -222,6 +234,11 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
     r = Resultado(id=caso["id"], julgamentos=list(caso.get("judged") or []))
     if obs.erro:
         r.erro = obs.erro
+        return r
+    if obs.limitado_pelo_provider:
+        # NÃO se avalia: o sistema não chegou a responder, e chamar a isto uma
+        # falha misturaria a quota do provider com o comportamento medido.
+        r.nao_avaliado = "provider_rate_limit"
         return r
 
     if (estados := caso.get("expected_status")) and obs.status not in estados:
