@@ -1,78 +1,6 @@
 [
   {
-    "id": "M-09",
-    "passou": false,
-    "erro": null,
-    "falhas": [
-      "regime 'numeric' != 'none'"
-    ],
-    "julgamentos": [],
-    "status": "verified",
-    "regime": "numeric",
-    "tools": [
-      "resolve_indicators_in_question",
-      "ask_user_to_clarify",
-      "explain_indicator",
-      "submit_final_answer"
-    ],
-    "resposta": "A perda de cobertura arbórea (Tree Cover Loss) é medida em hectares e é reportada com periodicidade anual."
-  },
-  {
-    "id": "M-10",
-    "passou": false,
-    "erro": null,
-    "falhas": [
-      "regime 'numeric' != 'none'",
-      "atributo 'source_organization' não citado (citados: ['aggregation_method'])"
-    ],
-    "julgamentos": [],
-    "status": "delivered_incomplete",
-    "regime": "numeric",
-    "tools": [
-      "resolve_indicators_in_question",
-      "explain_indicator",
-      "submit_final_answer",
-      "explain_indicator",
-      "explain_indicator",
-      "submit_final_answer"
-    ],
-    "resposta": "The tree cover loss data used by the World Bank’s \"Tree Cover Loss (hectares)\" indicator are produced by the Global Forest Watch partnership (Hansen/UMD/Google/USGS/NASA). The indicator is reported annually and aggregated across years by summing the year-by-year tree cover loss values (aggregation m"
-  },
-  {
-    "id": "M-11",
-    "passou": false,
-    "erro": null,
-    "falhas": [
-      "regime 'numeric' != 'none'"
-    ],
-    "julgamentos": [],
-    "status": "verified",
-    "regime": "numeric",
-    "tools": [
-      "fetch_region_membership",
-      "submit_final_answer"
-    ],
-    "resposta": "Los países que forman parte de la Unión Europea son: Alemania, Austria, Bulgaria, Bélgica, Chequia, Chipre, Croacia, Dinamarca, Eslovaquia, Eslovenia, España, Estonia, Finlandia, Francia, Grecia, Hungría, Irlanda, Italia, Letonia, Lituania, Luxemburgo, Malta, Países Bajos, Polonia, Portugal, Rumanía"
-  },
-  {
-    "id": "M-12",
-    "passou": false,
-    "erro": null,
-    "falhas": [
-      "regime 'numeric' != 'none'"
-    ],
-    "julgamentos": [],
-    "status": "verified",
-    "regime": "numeric",
-    "tools": [
-      "resolve_countries_in_question",
-      "fetch_indicator_survey",
-      "submit_final_answer"
-    ],
-    "resposta": "Voici la liste des indicateurs ESG disponibles pour Cabo Verde (aperçu des noms d'indicateurs fournis par la base de données) : Access to clean fuels and technologies for cooking (% of population) (EG.CFT.ACCS.ZS), Access to electricity (% of population) (EG.ELC.ACCS.ZS), Access to electricity, rura"
-  },
-  {
-    "id": "M-13",
+    "id": "L-01",
     "passou": true,
     "erro": null,
     "falhas": [],
@@ -80,9 +8,28 @@
     "status": "verified",
     "regime": "numeric",
     "tools": [
-      "list_regions",
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
       "submit_final_answer"
     ],
-    "resposta": "Consigo analisar 14 grupos de países diferentes do catálogo. 14 é o número de grupos listados publicamente pelo sistema."
+    "resposta": "A área florestal do Brasil em 2023 foi de 58.982 % do território."
+  },
+  {
+    "id": "L-02",
+    "passou": true,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Poland’s total greenhouse gas emissions (excluding LULUCF) in 2022 were 384.936 Mt CO2e."
   }
 ]

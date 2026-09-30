@@ -25,12 +25,24 @@ P1 — O QUE CONVERTE O SISTEMA EM RESULTADOS
 Sem isto a tese não tem números, e tudo o que está construído fica por
 demonstrar. É a única frente que produz o capítulo 7.
 
-1.1  evals/run_full.py (hoje NotImplementedError)
+1.1  evals/run_full.py — A BASE JÁ EXISTE (ADR 182), falta a ablação
      baselines × ablação H3 × H4. Dá para fazer agora: o dataset existe (79
      casos), as quatro condições são variáveis de ambiente, e o question_trace
      tem answer_regime e tools_invoked para segmentar.
      Sai daqui: Recall@10/@3, MRR por condição, correspondência exata,
      alucinação numérica, taxa de ativação do Knowledge Mode, groundedness.
+
+     FEITO em 2026-09-30: `evals/runner.py` executa os casos e avalia as
+     asserções, com a execução separada da avaliação — `avaliar()` é pura e tem
+     24 testes sem LLM. O turno é conduzido pelos construtores de estado da
+     PRÓPRIA API, para a avaliação não derivar de produção.
+     FALTA: a ablação H3 (4 condições, uma corrida cada), a comparação com
+     baselines, o McNemar + bootstrap (1.4), e o interruptor do cache (ver 1.3b).
+
+     A primeira corrida já pagou o arnês: quatro perguntas de metadados, sem um
+     único número, estavam classificadas com regime `numeric` — o `checked_count`
+     passou a contar citações de TEXTO desde as ADRs 149/179/180, e é este campo
+     que a §7.2 usa para PARTIR as médias. Corrigido no mesmo dia.
 
 1.2  Subconjunto de CI (evals/ci só tem um README)
      10-15 casos que correm em `make evals`. Barato, e protege tudo o que vem
