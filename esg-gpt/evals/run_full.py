@@ -80,6 +80,7 @@ async def main() -> None:
             {
                 "id": r.id,
                 "passou": r.passou,
+                "nao_avaliado": r.nao_avaliado,
                 "erro": r.erro,
                 "falhas": r.falhas,
                 "julgamentos": r.julgamentos,

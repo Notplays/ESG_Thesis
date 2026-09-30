@@ -202,3 +202,35 @@ def test_the_document_extractor_survives_a_chunk_without_metadata():
 
     assert documentos_de([{"chunk_id": "a"}, {"metadata": {}}, None, "lixo"]) == set()
     assert documentos_de([]) == set()
+
+
+def test_the_result_record_carries_every_field_the_summary_reads():
+    """O resumo de uma corrida de 66 casos rebentou com KeyError no fim, depois
+    de 80 minutos: o registo por caso não levava `nao_avaliado` e o resumo lia-o
+    (ADR 182). Os dados sobreviveram porque são escritos a cada caso, mas o
+    contrato entre o registo e o resumo não tinha teste nenhum."""
+    import ast
+    import pathlib
+
+    fonte = pathlib.Path("evals/run_full.py").read_text()
+    arvore = ast.parse(fonte)
+
+    # As chaves que o registo escreve...
+    escritas = {
+        no.value
+        for dic in ast.walk(arvore)
+        if isinstance(dic, ast.Dict)
+        for no in dic.keys
+        if isinstance(no, ast.Constant) and isinstance(no.value, str)
+    }
+    # ...e as que o resumo lê por subscrito.
+    lidas = {
+        no.slice.value
+        for no in ast.walk(arvore)
+        if isinstance(no, ast.Subscript)
+        and isinstance(no.slice, ast.Constant)
+        and isinstance(no.slice.value, str)
+        and isinstance(no.value, ast.Name)
+        and no.value.id == "r"
+    }
+    assert lidas <= escritas, sorted(lidas - escritas)
