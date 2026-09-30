@@ -72,6 +72,10 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     locale = detect_locale(
         state["raw_message"],
         context=[turn.content for turn in (state.get("history_window") or [])],
+        # O que o pedido declarou, quando declarou: o detetor decide entre
+        # línguas próximas com confiança espúria, e o cliente sabe uma coisa que
+        # ele não sabe (ADR 182).
+        preferred=state.get("locale"),
     )
 
     # No short-circuit for a history-less question any more (ADR 74): this

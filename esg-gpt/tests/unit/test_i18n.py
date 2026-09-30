@@ -140,3 +140,26 @@ def test_the_threshold_is_the_one_the_measurement_supports():
     """20 caracteres não é gosto: abaixo disso a deteção isolada acertou 16
     em 28; de 20 para cima, 5 em 5."""
     assert detect_locale_module.MIN_RELIABLE_CHARS == 20
+
+def test_a_declared_locale_wins_over_a_confident_but_wrong_detection():
+    """Medido (ADR 182): "Que papel tiveram os regimes políticos na política
+    ambiental de Angola?" dá es:0.857 / pt:0.143 — português inequívoco para um
+    humano — e as notas da resposta saíam em espanhol."""
+    frase = "Que papel tiveram os regimes políticos na política ambiental de Angola?"
+
+    assert detect_locale(frase) == "es"
+    assert detect_locale(frase, preferred="pt") == "pt"
+
+
+def test_a_declared_locale_the_detector_does_not_consider_is_ignored():
+    """O outro erro, que esta regra não pode cometer: um utilizador que escreve
+    em inglês com a interface em português continua a ser ouvido."""
+    frase = "What are the most severe climate risks for Cabo Verde and why?"
+
+    assert detect_locale(frase, preferred="pt") == "en"
+
+
+def test_the_declared_locale_never_invents_an_unsupported_language():
+    frase = "Qual a área florestal do Brasil?"
+
+    assert detect_locale(frase, preferred="xx") == "pt"

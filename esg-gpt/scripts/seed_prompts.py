@@ -38,6 +38,15 @@ PROMPT_REGISTRY = [
     # clarificação circular (ADR 143). NÃO É ATIVADA POR OMISSÃO — depende
     # do A/B, como a 1.16.0 e a 1.17.0 do orquestrador.
     ("contextualizer_rewrite", "2.3.0", "contextualizer_rewrite_v2.3.0.md"),
+    # 2.4.0 põe o CORPUS no âmbito. O IN SCOPE da 2.2.0 é inteiramente centrado
+    # em indicadores e é anterior à Fase 4: uma pergunta qualitativa sem
+    # indicador — "que medidas tem o Brasil para travar a perda de floresta" —
+    # saía in_scope=False, e a regra da ADR 133 descartava o texto do modelo e
+    # respondia "este sistema só responde sobre indicadores". Apanhado pelo arnês
+    # (ADR 182): 5 das 10 interpretativas do dataset, e as 3 de Knowledge Mode.
+    # ATIVA: não é uma aposta de comportamento, é uma afirmação falsa sobre o que
+    # o sistema faz — como a 1.19.0 dos denominadores.
+    ("contextualizer_rewrite", "2.4.0", "contextualizer_rewrite_v2.4.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),

@@ -49,7 +49,9 @@ MIN_CONFIDENCE = 0.65
 MIN_RELIABLE_CHARS = 20
 
 
-def detect_locale(text: str, *, context: list[str] | None = None) -> str | None:
+def detect_locale(
+    text: str, *, context: list[str] | None = None, preferred: str | None = None
+) -> str | None:
     """Returns the best-scoring SUPPORTED_LOCALES candidate, or None if
     none clears MIN_CONFIDENCE (caller falls back to English).
 
@@ -79,5 +81,15 @@ def detect_locale(text: str, *, context: list[str] | None = None) -> str | None:
     supported = [c for c in candidates if c.lang in SUPPORTED_LOCALES]
     if not supported:
         return None
+    # A língua que o CLIENTE declarou ganha, se o detetor a considerou possível.
+    # Não é deferência: é que o detetor confunde línguas próximas com confiança
+    # ALTA, e aí a margem não protege. Medido (ADR 182): "Que papel tiveram os
+    # regimes políticos na política ambiental de Angola?" dá es:0.857 / pt:0.143
+    # — português inequívoco para um humano — e a resposta saía com as notas em
+    # espanhol. Exigir que o `preferred` esteja entre os candidatos é o que evita
+    # o outro erro: um utilizador que escreve em inglês com a interface em
+    # português continua a ser ouvido, porque aí `pt` não é candidato nenhum.
+    if preferred and any(c.lang == preferred for c in supported):
+        return preferred
     best = max(supported, key=lambda c: c.prob)
     return best.lang if best.prob >= MIN_CONFIDENCE else None
