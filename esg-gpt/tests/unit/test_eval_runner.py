@@ -180,3 +180,25 @@ def test_without_the_rate_limit_flag_a_degraded_turn_is_a_real_failure():
 
     assert r.nao_avaliado is None
     assert r.falhas
+
+
+def test_the_document_extractor_reads_the_metadata_not_the_top_level():
+    """A primeira versão lia `chunk["source_file"]`, que não existe: o campo vive
+    dentro de `metadata`. Devolvia sempre vazio, e o arnês acusou as DEZ
+    interpretativas de "nenhum documento recuperado" (ADR 182). Um observador
+    errado acusa o sistema de um defeito que é do medidor."""
+    from evals.runner import documentos_de
+
+    chunks = [
+        {"chunk_id": "a", "text": "…", "metadata": {"source_file": "ccdr_angola_2022.pdf"}},
+        {"chunk_id": "b", "text": "…", "metadata": {"source_file": "ccdr_angola_2022.pdf"}},
+        {"chunk_id": "c", "text": "…", "metadata": {"source_file": "ccdr_brazil_2023.pdf"}},
+    ]
+    assert documentos_de(chunks) == {"ccdr_angola_2022.pdf", "ccdr_brazil_2023.pdf"}
+
+
+def test_the_document_extractor_survives_a_chunk_without_metadata():
+    from evals.runner import documentos_de
+
+    assert documentos_de([{"chunk_id": "a"}, {"metadata": {}}, None, "lixo"]) == set()
+    assert documentos_de([]) == set()

@@ -36,6 +36,25 @@ from src.models.db import AnalysisQueueEntry, QuestionTrace
 MARCADOR = re.compile(r"\{[vl]\d+\}")
 
 
+def documentos_de(chunks: list) -> set[str]:
+    """Os ficheiros de onde os excertos vieram.
+
+    Puro e exportado para ser testável: a primeira versão lia `chunk["source_file"]`
+    e o `source_file` vive dentro de `metadata` (`RankedChunk.metadata`), pelo que
+    devolvia sempre um conjunto VAZIO — e o arnês reportou as DEZ interpretativas
+    como "nenhum documento recuperado" (ADR 182). Um observador errado é pior do
+    que nenhum: acusa o sistema de um defeito que é do medidor, e eu quase o
+    reportei como tal."""
+    ficheiros = set()
+    for chunk in chunks or []:
+        metadados = chunk.get("metadata") if isinstance(chunk, dict) else None
+        if not isinstance(metadados, dict):
+            continue
+        if ficheiro := metadados.get("source_file"):
+            ficheiros.add(ficheiro)
+    return ficheiros
+
+
 @dataclass
 class Turno:
     """O que se observou de UM turno."""
@@ -177,11 +196,7 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
         verificacao = final.get("verification")
         obs.verificados = getattr(verificacao, "verified_count", 0) or 0
         obs.nao_resolvidos = getattr(verificacao, "reference_unresolved_count", 0) or 0
-        obs.documentos |= {
-            c.get("source_file")
-            for c in (final.get("retrieved_chunks") or [])
-            if isinstance(c, dict) and c.get("source_file")
-        }
+        obs.documentos |= documentos_de(final.get("retrieved_chunks") or [])
         obs.analysis_queue_reason = await _fila(trace_id)
         # O rodapé é escrito pela API, não pelo relatório: pedimo-lo à mesma
         # função que serve o utilizador, para não haver uma segunda verdade.
