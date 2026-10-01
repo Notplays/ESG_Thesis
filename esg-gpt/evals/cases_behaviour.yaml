@@ -716,9 +716,16 @@ cases:
   type: metadata
   category: ambiguous
   # NÃO clarificar: a ambiguidade É a pergunta (ADR 143). O par com Q-02 é o
-  # teste todo — a mesma ambiguidade, duas respostas certas diferentes.
+  # teste todo — a mesma ambiguidade, duas respostas certas diferentes. O
+  # `forbidden_tools` FICA: é o portão da ADR 143 que este caso existe para
+  # medir, e ele falhou numa de duas corridas (ADR 182).
   forbidden_tools: [ask_user_to_clarify]
-  expected_tools: [compare_indicator_coverage]
+  # `compare_indicator_coverage` SAIU. Essa ferramenta responde "qual tem dados
+  # mais recentes", que é a pergunta do M-02 — aqui pergunta-se qual USAR, e a
+  # resposta certa depende do objetivo. Medido (ADR 182): o sistema levanta o
+  # que existe para a Etiópia e explica cada um, e recomenda por objetivo —
+  # melhor do que o que eu exigia. A asserção era minha e estava errada.
+  expected_tools: [fetch_indicator_survey]
   paired_with: Q-02
 
 - id: Q-04

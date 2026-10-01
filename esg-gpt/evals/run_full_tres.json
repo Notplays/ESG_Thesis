@@ -1,0 +1,120 @@
+[
+  {
+    "id": "M-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "A perda de cobertura arbórea (Tree Cover Loss) é medida em hectares e é reportada com periodicidade anual."
+  },
+  {
+    "id": "M-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "propriedade 'no_unresolved_placeholders' não se verificou"
+    ],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer",
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "A perda de cobertura arbórea (Tree Cover Loss) é agregada por soma e medida em hectares ({v1}). A periodicidade dos dados é anual (Annual). Esta parte do seu pedido não pôde ser respondida — nenhuma ferramenta aqui a conseguiu servir: - Com que periodicidade é medida a perda de cobertura arbórea? Ta"
+  },
+  {
+    "id": "F-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "submit_final_answer"
+    ],
+    "resposta": "I can’t find a country named “Wakanda” in the World Bank catalog, so I can’t look up a Gini index for it. If you meant a real country instead, tell me which one (for example, Canada, Rwanda, or Uganda) and I’ll fetch its Gini index. Nothing in the World Bank ESG indicator catalog matched these parts"
+  },
+  {
+    "id": "F-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "submit_final_answer"
+    ],
+    "resposta": "I can’t find a country named “Wakanda” in the World Bank catalog, so there is no Gini index available for it here. Nothing in the World Bank ESG indicator catalog matched these parts of the question: - What is the Gini index of Wakanda?"
+  },
+  {
+    "id": "Q-03",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "ferramentas não chamadas: ['compare_indicator_coverage']",
+      "ferramentas proibidas chamadas: ['ask_user_to_clarify']"
+    ],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_survey",
+      "explain_indicator",
+      "explain_indicator",
+      "fetch_indicator_survey",
+      "submit_final_answer"
+    ],
+    "resposta": "Para a Etiópia, há três indicadores de pobreza do Banco Mundial frequentemente usados: pobreza a $3.00/dia (2021 PPP), pobreza a $8.30/dia (2021 PPP) e pobreza pela linha nacional. Das opções, a recomendação depende do objetivo: use o indicador internacional de baixa renda (Poverty headcount at $3.0"
+  },
+  {
+    "id": "Q-03",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "ferramentas não chamadas: ['compare_indicator_coverage']"
+    ],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "numeric",
+    "tools": [
+      "resolve_countries_in_question",
+      "fetch_indicator_survey",
+      "submit_final_answer"
+    ],
+    "resposta": "Para medir pobreza na Etiópia, os indicadores World Bank mais usados são: 1) taxa de pobreza nacional (SI.POV.NAHC) — recomendado quando precisa da medida oficial do país; 2) pobreza a $3.00/dia (SI.POV.DDAY) — para comparações internacionais de pobreza moderada; 3) índice de Gini (SI.POV.GINI) — pa"
+  }
+]

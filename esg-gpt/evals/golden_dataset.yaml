@@ -983,7 +983,7 @@ cases:
     forbidden_tools:
       - "ask_user_to_clarify"
     expected_tools:
-      - "compare_indicator_coverage"
+      - "fetch_indicator_survey"
     paired_with: "Q-02"
   - id: "Q-04"
     question: "Dados de energia da Coreia."
