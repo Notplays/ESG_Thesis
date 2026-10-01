@@ -272,5 +272,72 @@
     ],
     "notas": [],
     "traceback": null
+  },
+  {
+    "id": "D-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "As emissões totais de gases de efeito estufa do Brasil aumentaram 15.181% entre 2010 e 2022 (de 1110.027 Mt CO2e em 2010 para 1278.542 Mt CO2e em 2022).",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      15.181169901167285,
+      1110.0271,
+      1278.5422
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "run_analysis",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Between 2015 and 2020, South Africa had the largest drop in tree cover loss: 62247 hectares (a decrease of 7910 hectares).",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      62247.0,
+      7910.0
+    ],
+    "notas": [],
+    "traceback": null
   }
 ]

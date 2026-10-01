@@ -1412,3 +1412,46 @@ async def test_a_single_country_sentence_is_never_flagged():
     )
 
     assert (await verifier.run(state))["verification"].cross_country_claims == []
+
+
+@pytest.mark.asyncio
+async def test_a_nested_country_name_does_not_invent_a_second_country():
+    """'Niger' é substring de 'Nigeria' — e também 'Sudan' em 'South Sudan',
+    'Guinea' em 'Equatorial Guinea'. Uma frase que nomeia só a Nigéria, num
+    turno que também buscou o Níger, contava dois países e gerava um aviso
+    falso. Os nomes mais longos primeiro, consumindo o que casa."""
+    verifier._verify_enabled = True
+    resultados = {
+        "call_1": {
+            "bundles": [
+                {"country_code": "NGA", "values": {"2023": 70.0}},
+                {"country_code": "NER", "values": {"2023": 20.0}},
+            ]
+        }
+    }
+    state = _base_state(
+        final_answer="Nigeria produced {v1}% of its electricity from coal in 2023.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 70.0,
+                "source_tool_call_id": "call_1",
+                "country_code": "NGA",
+                "year": "2023",
+            }
+        ],
+        tool_call_results=resultados,
+        locale="en",
+    )
+
+    assert (await verifier.run(state))["verification"].cross_country_claims == []
+
+
+def test_both_countries_are_still_found_when_one_name_nests_in_the_other():
+    """A correção não pode passar a PERDER países: "Nigeria and Niger" nomeia
+    os dois, e consumir o mais longo primeiro deixa o outro visível."""
+    nomeados = verifier._countries_named_in(
+        "Nigeria and Niger both report coal use.", {"NGA", "NER"}, "en"
+    )
+
+    assert nomeados == {"NGA", "NER"}

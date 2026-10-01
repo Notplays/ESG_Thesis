@@ -425,18 +425,7 @@ def _country_named_in_sentence(
     seria pior do que não verificar."""
     if not placeholder or not candidatos:
         return None
-    frase = _sentence_with(answer, placeholder).lower()
-    if not frase:
-        return None
-    from src.tools import resolution
-
-    nomeados = set()
-    for codigo in candidatos:
-        nomes = {resolution.localized_country_name(codigo, locale).lower()}
-        if locale != "en":
-            nomes.add(resolution.localized_country_name(codigo, "en").lower())
-        if any(nome and nome in frase for nome in nomes):
-            nomeados.add(codigo)
+    nomeados = _countries_named_in(_sentence_with(answer, placeholder), candidatos, locale)
     return next(iter(nomeados)) if len(nomeados) == 1 else None
 
 
@@ -446,20 +435,36 @@ _MARCADOR = re.compile(r"\{v\d+\}")
 def _countries_named_in(frase: str, candidatos: set[str], locale: str | None) -> set[str]:
     """Os países que esta frase nomeia, dos que existem nos resultados do turno.
 
+    Os nomes mais LONGOS primeiro, consumindo o que casa: há nomes de país que
+    são substring de outros — 'Niger' em 'Nigeria', 'Sudan' em 'South Sudan',
+    'Guinea' em 'Equatorial Guinea', 'Guinea-Bissau' e 'Papua New Guinea'. Sem
+    consumir, uma frase que nomeia só a Nigéria contava dois países num turno que
+    também buscou o Níger, e isso é um aviso falso (ADR 190).
+
     Extraído de `_country_named_in_sentence`, que decidia o mesmo e devolvia um
-    só — a verificação nova precisa de saber QUANTOS são."""
+    só — a verificação nova precisa de saber QUANTOS são, e a correção do
+    aninhamento serve as duas."""
     from src.tools import resolution
 
     frase = (frase or "").lower()
     if not frase:
         return set()
-    nomeados = set()
+    pares: list[tuple[str, str]] = []
     for codigo in candidatos:
         nomes = {resolution.localized_country_name(codigo, locale).lower()}
         if locale != "en":
             nomes.add(resolution.localized_country_name(codigo, "en").lower())
-        if any(nome and nome in frase for nome in nomes):
+        pares.extend((nome, codigo) for nome in nomes if nome)
+    pares.sort(key=lambda par: len(par[0]), reverse=True)
+
+    restante = frase
+    nomeados = set()
+    for nome, codigo in pares:
+        if nome in restante:
             nomeados.add(codigo)
+            # Mascarado com espaços e não removido: preserva as posições, que é o
+            # que impede 'niger' de casar dentro do 'nigeria' já contado.
+            restante = restante.replace(nome, " " * len(nome))
     return nomeados
 
 
