@@ -1,0 +1,160 @@
+[
+  {
+    "id": "D-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "En el último año disponible para ambos países, Sudáfrica supera a Polonia en producción de electricidad a partir del carbón por 21.486 puntos porcentuales.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ]
+  },
+  {
+    "id": "D-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "En el año más reciente con datos para ambos países, Sudáfrica supera a Polonia en producción de electricidad a partir del carbón por 21.486 puntos porcentuales (Sudáfrica menos Polonia).",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ]
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_unverified_content' não está em ['verified']"
+    ],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "fetch_indicator_data",
+      "run_analysis",
+      "run_analysis",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "No puedo calcular la diferencia en puntos porcentuales porque la serie más reciente para Sudáfrica está ausente; Polonia tiene 55.881% en 2024, y Sudáfrica no tiene dato para 2024 (último disponible 2023). Lo siguiente proviene del conocimiento propio del modelo, no de una fuente consultada: - La pregunta pide un cálculo de diferencia en puntos porcentuales entre Sudáfrica y Polonia; no pude completar ese cálculo porque falta la cifra más reciente para Sudáfrica en la serie solicitada.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ]
+  },
+  {
+    "id": "K-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['answered_from_model_knowledge']",
+      "regime 'grounded' != 'knowledge_mode'",
+      "propriedade 'knowledge_mode' não se verificou",
+      "propriedade 'verified_numbers' não se verificou",
+      "analysis_queue_reason: 'low_confidence_grounding' != 'knowledge_mode'"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "search_esg_documents",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Aqui está um resumo baseado em relatórios do Banco Mundial e literatura relevante: os documentos apontam que a redução da desflorestação geralmente resulta de um conjunto de medidas combinadas — melhor governação e aplicação da lei, criação e gestão eficaz de áreas protegidas, incentivos e financiamento para práticas agrícolas sustentáveis e actividades económicas com menor pressão sobre a terra, recuperação e reflorestação activas, e vigilância (satélite) e resposta a incêndios florestais. As fontes do corpus do Banco Mundial salientam que não existe uma única política que explique a redução; antes, um mix de políticas coordenadas e financiamento dirigido é o que costuma funcionar (por exemplo, reforço da monitorização, gestão de áreas protegidas, e instrumentos financeiros para incentivar conservação). Não foi possível encontrar no corpus um trecho específico que atribua de forma conclusiva a redução da desflorestação em Portugal, pelo que as causas apontadas acima são extraídas de orientação geral e de exemplos de outros países presentes nos relatórios pesquisados. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - A afirmação de que medidas específicas em Portugal (por exemplo, uma lei concreta, um programa de reflorestação com data e valores, ou uma redução mensurável da desflorestação na última década) são a causa directa da redução não foi verificada com um excerto do corpus: não encontrei no corpus do Banco Mundial uma passagem que documente especificamente as causas da redução da desflorestação em Portugal na última década. Nota de verificação: - 3 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": []
+  },
+  {
+    "id": "K-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_incomplete' não está em ['answered_from_model_knowledge']",
+      "regime 'grounded' != 'knowledge_mode'",
+      "propriedade 'knowledge_mode' não se verificou",
+      "propriedade 'verified_numbers' não se verificou",
+      "analysis_queue_reason: 'low_confidence_grounding' != 'knowledge_mode'"
+    ],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "grounded",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "search_esg_documents",
+      "submit_final_answer",
+      "search_esg_documents",
+      "search_esg_documents",
+      "search_esg_documents",
+      "search_esg_documents",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Portugal tem reduzido a desflorestação na última década por uma combinação de fatores: reforço da gestão florestal e do ordenamento do território, maiores investimentos e práticas de prevenção e combate a incêndios, programas públicos e privados de reflorestação/aforestação e incentivos à gestão sustentável da floresta, e reforço da fiscalização e aplicação da lei. Estas causas são sumarizadas a partir de relatórios de desenvolvimento e clima que analisam boas práticas e políticas (por exemplo, recomendações de aforestação, investimento em gestão de incêndios e remoção de incentivos perversos). Não cito um indicador numérico nesta resposta; as razões apontadas são interpretações documentais. Esta parte do seu pedido não pôde ser respondida — nenhuma ferramenta aqui a conseguiu servir: - Porque é que Portugal tem reduzido a desflorestação na última década? O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - As causas apontadas (reforço da gestão florestal e do ordenamento do território; investimentos em prevenção e combate a incêndios; programas de reflorestação e incentivos à gestão sustentável; reforço da fiscalização e aplicação da lei) summarise findings from World Bank CCDR and related policy literature rather than a single World Bank dataset. Também posso: - explicar o que este indicador mede e como é construído Nota de verificação: - 3 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": []
+  },
+  {
+    "id": "K-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_incomplete' não está em ['answered_from_model_knowledge']",
+      "regime 'grounded' != 'knowledge_mode'",
+      "propriedade 'knowledge_mode' não se verificou",
+      "propriedade 'verified_numbers' não se verificou",
+      "analysis_queue_reason: 'low_confidence_grounding' != 'knowledge_mode'"
+    ],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "grounded",
+    "tools": [
+      "resolve_indicators_in_question",
+      "search_esg_documents",
+      "submit_final_answer",
+      "search_esg_documents",
+      "search_esg_documents",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Vários relatórios e análises citam razões políticas e técnicas que ajudam a explicar por que Portugal reduziu a desflorestação na última década: reforço da gestão florestal e do ordenamento, maior fiscalização e combate a cortes ilegais, incentivos e programas de reflorestação e gestão sustentável, investimentos em prevenção e gestão de incêndios e recuperação pós-incêndio, e medidas de proteção de habitats e áreas protegidas. Estas conclusões são sínteses de trechos de relatórios do Banco Mundial e de análises sobre políticas florestais; não estou a citar um único valor numérico aqui porque a explicação baseia-se em textos analíticos, não numa série numérica do catálogo de indicadores. Esta parte do seu pedido não pôde ser respondida — nenhuma ferramenta aqui a conseguiu servir: - Porque é que Portugal tem reduzido a desflorestação na última década? O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - As afirmações que ligam medidas políticas específicas (por exemplo, reforço da fiscalização, incentivos à reflorestação e investimentos em prevenção de incêndios) como causas definitivas da redução da desflorestação em Portugal são interpretações que sintetizam vários relatórios em vez de provirem de uma única série numérica do catálogo do Banco Mundial. Também posso: - explicar o que este indicador mede e como é construído Nota de verificação: - 2 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": []
+  }
+]

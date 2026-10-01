@@ -138,6 +138,10 @@ def _region_code_of(tool_call: dict) -> str | None:
 TOOL_FAILURE_AXIS = {
     "capability_gap": "capability",
     "too_many_surveys": "cost_guard",
+    # O servidor a travar a terceira busca infrutífera. Não é avaria nem lacuna
+    # de capacidade: é o corpus a não cobrir aquilo, dito uma vez em vez de
+    # descoberto nove vezes (ADR 184).
+    "corpus_does_not_cover_this": "cost_guard",
     "api_timeout": "infrastructure",
     "llm_timeout": "infrastructure",
     "tool_execution_error": "infrastructure",
@@ -1122,6 +1126,9 @@ def _low_grounding(state: ESGQueryState) -> GroundingReport | None:
 _CORPUS_TOOL = "search_esg_documents"
 
 
+_CORPUS_EXHAUSTED = "corpus_does_not_cover_this"
+
+
 def _corpus_outcome(state: ESGQueryState) -> str:
     """O que a pesquisa documental deu NESTE turno, do lado do servidor.
 
@@ -1152,6 +1159,12 @@ def _corpus_outcome(state: ESGQueryState) -> str:
             procurou = True
             result = results.get(tool_call["id"])
             if not isinstance(result, dict):
+                continue
+            if result.get("error") == _CORPUS_EXHAUSTED:
+                # NÃO é indisponibilidade: é o servidor a dizer ao modelo que
+                # já procurou o suficiente e o corpus não cobre isto. Lido como
+                # avaria, desligava o Knowledge Mode no único caso em que ele
+                # tem de ativar (ADR 184).
                 continue
             if result.get("error"):
                 indisponivel = True

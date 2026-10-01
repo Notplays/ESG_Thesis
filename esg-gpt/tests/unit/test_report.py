@@ -1178,6 +1178,7 @@ def test_every_failure_code_the_system_emits_has_an_axis():
         "sandbox_error",
         "capability_gap",
         "too_many_surveys",
+        "corpus_does_not_cover_this",
         "unresolved_indicator_code",
         "unknown_source_tool_call_id",
         "invalid_region_code",

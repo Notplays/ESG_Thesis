@@ -12593,3 +12593,46 @@ numa subtração.
 (`Resultado.traceback`). Sem ele, este erro custou uma reprodução do caso para
 descobrir onde estourava — e o caso é intermitente, pelo que a reprodução
 podia simplesmente passar, como passou à primeira.
+
+## ADR 184 — A busca que volta vazia tem de ser dita uma vez, não descoberta nove
+
+**Contexto.** O K-01 ("porque é que Portugal tem reduzido a desflorestação")
+falhava com `degraded`. A causa não era o regime: medido sobre o estado final,
+`_corpus_outcome` dava `no_coverage`, `unsupported_claims` estava preenchido e
+`_knowledge_mode` avaliava **True**. O Knowledge Mode estava pronto.
+
+O que acontecia é que o modelo fazia **nove buscas ao corpus no mesmo turno**,
+cada uma com uma formulação diferente, até estourar `MAX_TOOL_ITERATIONS` (12)
+e cair em `cost_budget_exceeded`, que descarta `final_answer`. O turno morria à
+porta do regime certo.
+
+O caminho que apanha chamadas repetidas compara **assinaturas**, e a assinatura
+de cada query reformulada é nova. Nove assinaturas diferentes para a mesma
+pergunta sem resposta, e nenhum resultado vazio dizia ao modelo que o problema
+não era a formulação.
+
+**Medido.** Filtrada a Portugal, a recuperação devolve **zero candidatos** em
+cinco formulações diferentes (pt, en, palavras-chave): o país não está no
+corpus. Não é um caso de limiar — `LOW_CONTEXT_THRESHOLD` (0.55) nunca chega a
+ser aplicado, porque não há nada para pontuar.
+
+**Decisão.** À terceira busca infrutífera, o servidor interceta **antes** do
+dispatch — o padrão de `MAX_SURVEY_CALLS_PER_CONVERSATION` — e devolve
+`corpus_does_not_cover_this`, a dizer explicitamente que reformular devolve o
+mesmo nada e que deve responder já, declarando as afirmações em
+`unsupported_parts`. O cap é 2 porque o prompt pede uma busca POR PAÍS: uma
+pergunta de dois países precisa de duas, e a terceira é reformulação.
+
+**"Nada de útil" tem duas formas, e o contador precisa das duas.** `low_context`
+significa que havia candidatos e nenhum passou o limiar; `excerpt_count == 0`
+sem `low_context` significa que a recuperação não trouxe nada. São sinais
+distintos por desenho (um teste já o fixava) e a primeira versão deste contador
+leu só o primeiro — ficando cega ao caso exacto que o motivou. A tentação foi
+fazer `retrieve` devolver `low_context=True` para zero candidatos; o teste
+existente recusou-a com razão, porque isso faria os dois sinais contar a mesma
+coisa duas vezes.
+
+**Armadilha fechada.** `_corpus_outcome` lê qualquer `error` num resultado de
+busca como *corpus indisponível*. O sinal novo tem forma de erro, pelo que seria
+lido como avaria e **desligaria o Knowledge Mode no único caso em que ele tem de
+ligar**. Está isolado por código.

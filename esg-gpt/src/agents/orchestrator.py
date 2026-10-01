@@ -116,6 +116,47 @@ def _survey_call_count(signatures: dict[str, str]) -> int:
     return sum(1 for sig in signatures if sig.startswith(f"{_SURVEY_TOOL_NAME}:"))
 
 
+# A agent re-searching the corpus after it came back empty is the one loop the
+# duplicate-call path cannot catch: each attempt carries a DIFFERENT query
+# string, so every signature is new. Observed live (ADR 184): nine searches in
+# one turn for a country the corpus does not cover, each returning zero
+# excerpts, until MAX_TOOL_ITERATIONS tripped and the turn ended `degraded` —
+# with Knowledge Mode evaluating True on that very state. The third regime was
+# ready; the turn never reached it.
+#
+# Two is the cap because the prompt legitimately asks for one search PER
+# COUNTRY: a two-country question needs two, and a third fruitless attempt is
+# rephrasing, not coverage.
+MAX_FRUITLESS_CORPUS_SEARCHES = 2
+_CORPUS_TOOL_NAME = "search_esg_documents"
+
+
+def _fruitless_corpus_searches(tool_call_results: dict[str, dict]) -> int:
+    """How many corpus searches already came back with nothing usable.
+
+    Counted from the RESULTS, not from signatures: the signature of each
+    rephrased query is new, which is precisely why the duplicate-reuse path
+    above never fired.
+
+    "Nothing usable" has TWO shapes and this counter needs both, because they
+    are deliberately distinct signals: `low_context` means candidates came back
+    and none cleared the relevance threshold, while `excerpt_count == 0` with no
+    `low_context` means the retrieval returned nothing at all — the country is
+    not in the corpus. Measured for the question that opened ADR 184: filtered
+    to Portugal, every phrasing retrieves ZERO candidates, so counting only
+    `low_context` left this counter blind to the very case it was built for.
+
+    `excerpt_count` is written only by the corpus tool, so its presence is what
+    identifies a search result here."""
+    return sum(
+        1
+        for result in tool_call_results.values()
+        if isinstance(result, dict)
+        and "excerpt_count" in result
+        and (result.get("low_context") or not result.get("excerpt_count"))
+    )
+
+
 def _many_countries_already_in_play(tool_call_results: dict[str, dict]) -> bool:
     """True when the conversation ALREADY shows a "many countries" intent
     before any survey has run — a region membership result with more
@@ -674,6 +715,41 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         )
         content = {**earlier_result, "note": "duplicate_call_reused"}
         updates: dict = {}
+        survey_cap_reached = False
+    elif (
+        pending["name"] == _CORPUS_TOOL_NAME
+        and _fruitless_corpus_searches(state["tool_call_results"]) >= MAX_FRUITLESS_CORPUS_SEARCHES
+    ):
+        # Intercepted before dispatch, like the survey cap: another embedding
+        # call and another rerank would return the same nothing. What the model
+        # is missing is not a better query — it is being told to STOP, which no
+        # empty result had said (ADR 184).
+        logger.warning(
+            "execute_tool_corpus_search_exhausted",
+            extra={
+                "trace_id": state["trace_id"],
+                "cap": MAX_FRUITLESS_CORPUS_SEARCHES,
+            },
+        )
+        await _record_audit_event(
+            state["trace_id"],
+            "corpus_search_exhausted",
+            {"cap": MAX_FRUITLESS_CORPUS_SEARCHES, "requested": pending["arguments"]},
+        )
+        content = {
+            "error": "corpus_does_not_cover_this",
+            "message": (
+                "The reports this system holds have already been searched and cover "
+                "nothing relevant to this question. Rephrasing the query will return "
+                "the same nothing: the corpus does not hold the material, which is a "
+                "fact about the corpus, not about your wording. Do NOT search again. "
+                "Call submit_final_answer now: answer from your own knowledge if you "
+                "have it, and list those claims in unsupported_parts so the reader is "
+                "told the answer rests on no source here."
+            ),
+        }
+        updates = {}
+        signatures = {**signatures, signature: pending["id"]}
         survey_cap_reached = False
     elif pending["name"] == _SURVEY_TOOL_NAME and (
         _survey_call_count(signatures) >= MAX_SURVEY_CALLS_PER_CONVERSATION

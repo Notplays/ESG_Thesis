@@ -17,6 +17,7 @@ import pytest
 
 from src.agents import clarification, orchestrator, tools_registry
 from src.agents.clarification import NONE_OF_THESE_VALUE
+from src.agents.tools_registry import ToolResult
 from src.i18n import catalog
 from src.models.contracts import (
     RewrittenQuestion,
@@ -1692,3 +1693,117 @@ def test_a_phrase_the_user_already_declined_is_not_offered_again():
         "unmatched_mentions": [{"phrase": "perda de cobertura arbórea"}, {"phrase": "outra coisa"}]
     }
     assert orchestrator._first_unconfident_mention(content, state=estado) is None
+
+
+# --- a busca ao corpus que volta vazia não se repete para sempre (ADR 184) ---
+
+
+@pytest.mark.asyncio
+async def test_a_third_fruitless_corpus_search_is_intercepted_before_dispatch():
+    """Observado ao vivo: NOVE buscas num turno para um país que o corpus não
+    cobre, cada uma com uma query diferente — por isso o caminho de chamadas
+    duplicadas nunca disparou — até estourar o MAX_TOOL_ITERATIONS e o turno
+    sair `degraded`. O Knowledge Mode avaliava True nesse mesmo estado: o
+    terceiro regime estava pronto e o turno nunca chegou lá."""
+    state = _seeded_state(
+        tool_call_results={
+            "call_1": {"query": "a", "excerpt_count": 0, "low_context": True, "excerpts": []},
+            "call_2": {"query": "b", "excerpt_count": 0, "low_context": True, "excerpts": []},
+        },
+        pending_tool_call={
+            "id": "call_3",
+            "name": "search_esg_documents",
+            "arguments": {"query": "outra formulação qualquer", "countries": ["PRT"]},
+        },
+    )
+
+    async def _fake_tool(arguments, tool_state):
+        raise AssertionError("a busca não pode correr depois de o corpus se esgotar")
+
+    session = MagicMock()
+    with (
+        patch.dict("src.agents.tools_registry.TOOL_DISPATCH", {"search_esg_documents": _fake_tool}),
+        _patched_session_factory(orchestrator, session),
+    ):
+        result = await orchestrator.execute_tool(state)
+
+    content = json.loads(result["messages"][-1]["content"])
+    assert content["error"] == "corpus_does_not_cover_this"
+    # O que faltava não era uma query melhor: era ser mandado PARAR.
+    assert "Do NOT search again" in content["message"]
+
+
+@pytest.mark.asyncio
+async def test_a_second_corpus_search_still_runs_one_per_country_is_legitimate():
+    """O prompt pede uma busca POR PAÍS: uma pergunta de dois países precisa de
+    duas. O travão é para a terceira, que é reformulação e não cobertura."""
+    state = _seeded_state(
+        tool_call_results={
+            "call_1": {"query": "a", "excerpt_count": 0, "low_context": True, "excerpts": []},
+        },
+        pending_tool_call={
+            "id": "call_2",
+            "name": "search_esg_documents",
+            "arguments": {"query": "o outro país", "countries": ["ESP"]},
+        },
+    )
+    correu = False
+
+    async def _fake_tool(arguments, tool_state):
+        nonlocal correu
+        correu = True
+        return ToolResult(content={"query": "o outro país", "excerpt_count": 0, "excerpts": []})
+
+    session = MagicMock()
+    with (
+        patch.dict("src.agents.tools_registry.TOOL_DISPATCH", {"search_esg_documents": _fake_tool}),
+        _patched_session_factory(orchestrator, session),
+    ):
+        await orchestrator.execute_tool(state)
+
+    assert correu is True
+
+
+@pytest.mark.asyncio
+async def test_searches_that_retrieve_nothing_at_all_also_count_as_fruitless():
+    """Medido para a pergunta que abriu a ADR 184: filtrado a Portugal, TODAS as
+    formulações recuperam ZERO candidatos — e zero candidatos não leva
+    `low_context`, que é por desenho o sinal de "havia candidatos e não
+    servem". Contar só `low_context` deixava este travão cego ao caso exacto
+    que o motivou."""
+    state = _seeded_state(
+        tool_call_results={
+            "call_1": {"query": "a", "excerpt_count": 0, "excerpts": []},
+            "call_2": {"query": "b", "excerpt_count": 0, "excerpts": []},
+        },
+        pending_tool_call={
+            "id": "call_3",
+            "name": "search_esg_documents",
+            "arguments": {"query": "mais uma formulação", "countries": ["PRT"]},
+        },
+    )
+
+    async def _fake_tool(arguments, tool_state):
+        raise AssertionError("a busca não pode correr depois de o corpus se esgotar")
+
+    session = MagicMock()
+    with (
+        patch.dict("src.agents.tools_registry.TOOL_DISPATCH", {"search_esg_documents": _fake_tool}),
+        _patched_session_factory(orchestrator, session),
+    ):
+        result = await orchestrator.execute_tool(state)
+
+    assert json.loads(result["messages"][-1]["content"])["error"] == "corpus_does_not_cover_this"
+
+
+def test_a_search_that_found_something_is_never_counted_as_fruitless():
+    """O travão não pode disparar num turno em que o corpus respondeu: seria
+    cortar a busca ao segundo país de uma pergunta de dois."""
+    resultados = {
+        "call_1": {"query": "a", "excerpt_count": 3, "excerpts": [{}, {}, {}]},
+        "call_2": {"query": "b", "excerpt_count": 2, "excerpts": [{}, {}]},
+        # Não é uma busca: não tem `excerpt_count`.
+        "call_3": {"bundles": [], "indicator_code": "X"},
+    }
+
+    assert orchestrator._fruitless_corpus_searches(resultados) == 0
