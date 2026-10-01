@@ -1225,8 +1225,63 @@ _NORMALISED_DATA_SHAPE = (
     "by year — never divide values from different years — and state the unit of "
     "the result in the `unit` field, derived from both names (e.g. 'Mt CO2e per "
     "million USD'). The ANSWER is the ratio: never return the subject's raw "
-    "value."
+    "value.\n"
+    "The years have already been INTERSECTED: every year present in one series "
+    "is present in the other, so any year you pick is divisible. "
+    "data['shared_years'] lists them and data['latest_shared_year'] is the most "
+    "recent. When the question names no year, report that latest shared year — "
+    "not the subject's own latest, which may not be shared."
 )
+
+
+def _alinhar_para_normalizacao(subject: dict, divisor: dict) -> dict:
+    """As duas séries restritas aos anos em que AMBAS têm dados, por país.
+
+    Uma normalização só está DEFINIDA onde as duas séries existem: dividir as
+    emissões de 2024 pelo PIB de 2023 não é um valor por unidade de PIB, é um
+    número sem referente. A instrução do `data_shape` já pedia ao código para
+    emparelhar por ano e o código obedecia — o que variava era QUAL ano, entre
+    2021 e 2024, porque a pergunta não nomeia nenhum e "o mais recente" do
+    sujeito não é necessariamente partilhado (ADR 188).
+
+    Restringir é estrutural e não uma instrução: o que não é divisível deixa de
+    estar lá. O `latest_shared_year` é oferecido ao lado, pela mesma razão que a
+    diferença passou a ser um campo — o código deixa de ter de o derivar.
+    """
+    por_pais_divisor = {
+        b.get("country_code"): b.get("values") or {} for b in divisor.get("bundles") or []
+    }
+    bundles_sujeito: list[dict] = []
+    bundles_divisor: list[dict] = []
+    partilhados: set[str] = set()
+    for bundle in subject.get("bundles") or []:
+        valores_divisor = por_pais_divisor.get(bundle.get("country_code")) or {}
+        valores = bundle.get("values") or {}
+        anos = {
+            ano
+            for ano, v in valores.items()
+            if v is not None and valores_divisor.get(ano) is not None
+        }
+        partilhados |= anos
+        bundles_sujeito.append({**bundle, "values": {a: valores[a] for a in sorted(anos)}})
+        bundles_divisor.append(
+            {
+                **next(
+                    b
+                    for b in divisor.get("bundles") or []
+                    if b.get("country_code") == bundle.get("country_code")
+                ),
+                "values": {a: valores_divisor[a] for a in sorted(anos)},
+            }
+            if bundle.get("country_code") in por_pais_divisor
+            else {}
+        )
+    return {
+        "subject": {**subject, "bundles": bundles_sujeito},
+        "divisor": {**divisor, "bundles": [b for b in bundles_divisor if b]},
+        "shared_years": sorted(partilhados),
+        "latest_shared_year": max(partilhados, key=int) if partilhados else None,
+    }
 
 
 def _sourced_data_shape(source_result: dict) -> tuple[dict, str]:
@@ -1335,7 +1390,7 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
         # O divisor NÃO tem de ser um denominador do catálogo de apoio: dividir
         # um indicador ESG por outro é legítimo (emissões por unidade de energia).
         # O que o `role` decide é a LINHAGEM, não a permissão.
-        data = {"subject": data, "divisor": divisor_result}
+        data = _alinhar_para_normalizacao(data, divisor_result)
         data_shape = _NORMALISED_DATA_SHAPE
 
     loaded = await prompts.get_active_prompt(ANALYSIS_PROMPT_NAME)

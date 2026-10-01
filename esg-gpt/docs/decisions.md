@@ -12701,3 +12701,30 @@ poder contar os três caminhos em separado.
 calculou. Escreve `{vN}` e um endereço; o servidor lê os dois valores que já
 buscou, subtrai e insere. Atribuir o cálculo ao modelo seria falso, e pior do que
 a realidade.
+
+## ADR 188 — Uma normalização só está definida nos anos partilhados
+
+**Contexto.** O D-09 ("quanto emite a Polónia por cada milhão de dólares de PIB")
+falhava 0/3 nos quatro braços medidos, e não por aritmética: as corridas citavam
+rácios **válidos** de 2021, 2022 e 2023, e uma acertou 2024, que é o ano esperado.
+O que variava era QUAL ano reportar quando a pergunta não nomeia nenhum.
+
+A escolha era feita por código escrito pelo LLM dentro do sandbox. A instrução do
+`data_shape` já dizia "never divide values from different years", e o código
+obedecia — o ano era emparelhado. O que faltava é que "o mais recente" do sujeito
+não é necessariamente partilhado com o divisor.
+
+**Decisão.** O servidor **interseta** os anos das duas séries antes de as entregar
+ao sandbox, por país. O que não é divisível deixa de estar lá — é estrutural, não
+uma instrução a cumprir. `shared_years` e `latest_shared_year` seguem ao lado,
+pela mesma razão que a diferença passou a ser um campo (ADR 187): o código deixa
+de ter de derivar o que o servidor já sabe.
+
+Duas séries sem ano em comum dão `latest_shared_year: null` e séries vazias — a
+ausência de normalização possível fica VISÍVEL, em vez de o código escolher um
+ano ao calhas.
+
+**Porque não se removeu o sandbox.** Ele é um mecanismo da tese e a sua taxa de
+sucesso é reportada na §7.1. O que esta ADR faz é reduzir o que o código tem de
+decidir, não substituí-lo — a divisão continua a ser feita lá, com fórmula e
+descrição do método, e a linhagem continua a marcá-la `sandbox` (ADR 187).

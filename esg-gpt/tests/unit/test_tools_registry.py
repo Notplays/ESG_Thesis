@@ -610,7 +610,7 @@ async def test_named_countries_are_what_gets_fetched_not_every_country():
 
 @pytest.mark.asyncio
 async def test_naming_no_country_and_no_region_still_means_every_country():
-    """"Que país tem o X mais alto" não nomeia países, e tem de continuar a
+    """ "Que país tem o X mais alto" não nomeia países, e tem de continuar a
     varrer o mundo: o parâmetro novo não pode estreitar a pergunta aberta."""
     state = _base_state(resolved_indicator_codes=["SP.POP.TOTL"])
     espiao = AsyncMock(return_value=({"PRT": 10.3}, 2021, 1.0, False, None))
@@ -2078,3 +2078,68 @@ async def test_a_country_without_data_does_not_make_a_pair():
         )
 
     assert "difference" not in result.content
+
+
+# --- a normalização só está definida nos anos partilhados (ADR 188) ---
+
+
+def test_normalisation_keeps_only_the_years_both_series_have():
+    """Dividir as emissões de 2024 pelo PIB de 2023 não é um valor por unidade de
+    PIB, é um número sem referente. O que não é divisível deixa de estar lá."""
+    sujeito = {
+        "indicator_name": "GHG",
+        "bundles": [
+            {"country_code": "POL", "values": {"2022": 350.0, "2023": 354.3, "2024": 348.2}}
+        ],
+    }
+    divisor = {
+        "indicator_name": "GDP",
+        "bundles": [{"country_code": "POL", "values": {"2023": 8.1e11, "2024": 9.2e11}}],
+    }
+
+    alinhado = tools_registry._alinhar_para_normalizacao(sujeito, divisor)
+
+    assert alinhado["shared_years"] == ["2023", "2024"]
+    assert alinhado["latest_shared_year"] == "2024"
+    assert list(alinhado["subject"]["bundles"][0]["values"]) == ["2023", "2024"]
+    assert list(alinhado["divisor"]["bundles"][0]["values"]) == ["2023", "2024"]
+
+
+def test_a_null_in_either_series_breaks_the_pair_for_that_year():
+    """Um ano presente mas vazio não é um ano com dados: emparelhá-lo daria uma
+    divisão por None."""
+    sujeito = {"bundles": [{"country_code": "POL", "values": {"2023": 354.3, "2024": None}}]}
+    divisor = {"bundles": [{"country_code": "POL", "values": {"2023": 8.1e11, "2024": 9.2e11}}]}
+
+    alinhado = tools_registry._alinhar_para_normalizacao(sujeito, divisor)
+
+    assert alinhado["shared_years"] == ["2023"]
+    assert alinhado["latest_shared_year"] == "2023"
+
+
+def test_two_series_with_no_year_in_common_align_to_nothing():
+    """E tem de ser visível: um `latest_shared_year` a None diz que não há
+    normalização possível, em vez de o código escolher um ano ao calhas."""
+    sujeito = {"bundles": [{"country_code": "POL", "values": {"2024": 348.2}}]}
+    divisor = {"bundles": [{"country_code": "POL", "values": {"2019": 6.0e11}}]}
+
+    alinhado = tools_registry._alinhar_para_normalizacao(sujeito, divisor)
+
+    assert alinhado["shared_years"] == []
+    assert alinhado["latest_shared_year"] is None
+    assert alinhado["subject"]["bundles"][0]["values"] == {}
+
+
+def test_a_country_missing_from_the_divisor_is_dropped_not_divided():
+    sujeito = {
+        "bundles": [
+            {"country_code": "POL", "values": {"2023": 354.3}},
+            {"country_code": "PRT", "values": {"2023": 50.0}},
+        ]
+    }
+    divisor = {"bundles": [{"country_code": "POL", "values": {"2023": 8.1e11}}]}
+
+    alinhado = tools_registry._alinhar_para_normalizacao(sujeito, divisor)
+
+    assert [b["country_code"] for b in alinhado["divisor"]["bundles"]] == ["POL"]
+    assert alinhado["subject"]["bundles"][1]["values"] == {}
