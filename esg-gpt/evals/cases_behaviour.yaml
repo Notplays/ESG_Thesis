@@ -759,12 +759,15 @@ cases:
   # `forbidden_tools` FICA: é o portão da ADR 143 que este caso existe para
   # medir, e ele falhou numa de duas corridas (ADR 182).
   forbidden_tools: [ask_user_to_clarify]
-  # `compare_indicator_coverage` SAIU. Essa ferramenta responde "qual tem dados
-  # mais recentes", que é a pergunta do M-02 — aqui pergunta-se qual USAR, e a
-  # resposta certa depende do objetivo. Medido (ADR 182): o sistema levanta o
-  # que existe para a Etiópia e explica cada um, e recomenda por objetivo —
-  # melhor do que o que eu exigia. A asserção era minha e estava errada.
-  expected_tools: [fetch_indicator_survey]
+  # SEM `expected_tools`, e é a quarta vez neste dia que a mesma asserção minha
+  # exige o CAMINHO (ADR 182). Medido em três corridas: uma levantou o catálogo
+  # com `fetch_indicator_survey`, uma comparou cobertura com
+  # `compare_indicator_coverage`, e as duas responderam BEM. Qual das ferramentas
+  # enumera as opções é uma escolha de implementação; o que este caso mede é não
+  # devolver a pergunta como menu, e isso é o `forbidden_tools` acima.
+  #
+  # O `fetch_indicator_survey` continua exercitado pelo M-03 e pelo M-12, logo o
+  # invariante de cobertura de ferramentas não depende daqui.
   paired_with: Q-02
 
 - id: Q-04

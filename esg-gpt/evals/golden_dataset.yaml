@@ -978,8 +978,6 @@ cases:
     category: "ambiguous"
     forbidden_tools:
       - "ask_user_to_clarify"
-    expected_tools:
-      - "fetch_indicator_survey"
     paired_with: "Q-02"
   - id: "Q-04"
     question: "Dados de energia da Coreia."
