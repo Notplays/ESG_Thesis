@@ -518,11 +518,21 @@ async def fetch_indicator_across_countries(arguments: dict, state: ESGQueryState
         )
     exclude_country_codes = set(arguments.get("exclude_country_codes", []))
     year = arguments.get("year")
-    country_codes = (
-        None
-        if region_code is None
-        else regions.get_region_members(region_code, exclude=exclude_country_codes)
-    )
+    # Países NOMEADOS ganham à região e ao universo (ADR 186). Sem este
+    # parâmetro, uma pergunta sobre dois países só tinha duas formas de ser
+    # servida: por esta ferramenta sem filtro — e então o ano partilhado é o
+    # último que TODOS os países do mundo têm, arrastado pelo pior coberto — ou
+    # pelo fetch_indicator_data, que não alinha anos. Medido no D-06: a
+    # diferença entre a África do Sul e a Polónia saía sobre 2021 em vez de
+    # 2023, com os dois valores reais e a resposta errada. Nenhuma redação de
+    # prompt cria uma capacidade que a ferramenta não tem.
+    nomeados = [c for c in (arguments.get("country_codes") or []) if c not in exclude_country_codes]
+    if nomeados:
+        country_codes = nomeados
+    elif region_code is None:
+        country_codes = None
+    else:
+        country_codes = regions.get_region_members(region_code, exclude=exclude_country_codes)
 
     try:
         (
@@ -1731,16 +1741,28 @@ TOOL_SCHEMAS: list[dict] = [
         "function": {
             "name": "fetch_indicator_across_countries",
             "description": (
-                "Fetch one indicator's value across MANY countries for a single shared year "
-                "(e.g. 'which country has the highest X', 'EU average excluding Spain'). "
-                "Pass region_code=null and no exclusions for ALL countries. The indicator is "
-                "whatever you resolved — this tool is not tied to population, despite what it "
-                "used to be called."
+                "Fetch one indicator's value across SEVERAL countries for a single shared "
+                "year (e.g. 'which country has the highest X', 'EU average excluding Spain', "
+                "'how many points separate South Africa from Poland'). Name the countries in "
+                "country_codes when the question names them; pass region_code for a group; "
+                "pass neither for ALL countries. The shared year is the latest one that the "
+                "countries you ASKED FOR all have data in, so naming two countries aligns "
+                "those two and is not the same as fetching every country and reading two of "
+                "them. The indicator is whatever you resolved — this tool is not tied to "
+                "population, despite what it used to be called."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
                     "indicator_code": {"type": "string"},
+                    "country_codes": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": (
+                            "The specific countries to compare, when the question names them. "
+                            "Leave empty for a region or for every country."
+                        ),
+                    },
                     "region_code": {"type": ["string", "null"]},
                     "exclude_country_codes": {"type": "array", "items": {"type": "string"}},
                     "year": {"type": ["integer", "null"]},

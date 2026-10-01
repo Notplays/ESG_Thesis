@@ -598,5 +598,41 @@
     ],
     "notas": [],
     "traceback": null
+  },
+  {
+    "id": "D-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 379.393637 não está nos valores citados [0.00043610115029671896, 2023.0]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_denominator",
+      "run_analysis",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões de gases com efeito de estufa da Polónia por cada milhão de dólares de PIB (ano mais recente com ambos os dados): 0.000436 Mt CO2e por milhão de US$ (ano 2023).",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      0.00043610115029671896,
+      2023.0
+    ],
+    "notas": [],
+    "traceback": null
   }
 ]

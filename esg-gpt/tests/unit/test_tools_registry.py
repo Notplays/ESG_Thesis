@@ -589,6 +589,58 @@ async def test_fetch_indicator_across_countries_surfaces_the_bulk_snapshot_id():
     assert result.content["data_snapshot_id"] == "snap-bulk-1"
 
 
+@pytest.mark.asyncio
+async def test_named_countries_are_what_gets_fetched_not_every_country():
+    """Medido no D-06 (ADR 186): sem este parâmetro, uma pergunta sobre DOIS
+    países só podia ser servida buscando TODOS, e então o ano partilhado é o
+    último que o país pior coberto do mundo tem — a diferença entre a África do
+    Sul e a Polónia saía sobre 2021 em vez de 2023, com dois valores reais e a
+    resposta errada. Nomear os países alinha esses dois e mais nenhum."""
+    state = _base_state(resolved_indicator_codes=["EG.ELC.COAL.ZS"])
+    bulk = ({"ZAF": 81.6, "POL": 60.1}, 2023, 1.0, False, "snap-1")
+    espiao = AsyncMock(return_value=bulk)
+
+    with patch.object(tools_registry.worldbank, "get_cached_or_fetch_bulk", espiao):
+        await tools_registry.fetch_indicator_across_countries(
+            {"indicator_code": "EG.ELC.COAL.ZS", "country_codes": ["ZAF", "POL"]}, state
+        )
+
+    assert espiao.await_args.args[1] == ["ZAF", "POL"]
+
+
+@pytest.mark.asyncio
+async def test_naming_no_country_and_no_region_still_means_every_country():
+    """"Que país tem o X mais alto" não nomeia países, e tem de continuar a
+    varrer o mundo: o parâmetro novo não pode estreitar a pergunta aberta."""
+    state = _base_state(resolved_indicator_codes=["SP.POP.TOTL"])
+    espiao = AsyncMock(return_value=({"PRT": 10.3}, 2021, 1.0, False, None))
+
+    with patch.object(tools_registry.worldbank, "get_cached_or_fetch_bulk", espiao):
+        await tools_registry.fetch_indicator_across_countries(
+            {"indicator_code": "SP.POP.TOTL"}, state
+        )
+
+    assert espiao.await_args.args[1] is None
+
+
+@pytest.mark.asyncio
+async def test_an_excluded_country_is_dropped_even_when_it_was_named():
+    state = _base_state(resolved_indicator_codes=["SP.POP.TOTL"])
+    espiao = AsyncMock(return_value=({"PRT": 10.3}, 2021, 1.0, False, None))
+
+    with patch.object(tools_registry.worldbank, "get_cached_or_fetch_bulk", espiao):
+        await tools_registry.fetch_indicator_across_countries(
+            {
+                "indicator_code": "SP.POP.TOTL",
+                "country_codes": ["PRT", "ESP"],
+                "exclude_country_codes": ["ESP"],
+            },
+            state,
+        )
+
+    assert espiao.await_args.args[1] == ["PRT"]
+
+
 # --- explain_previous_answer / _known_facts -------------------------------
 
 

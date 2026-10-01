@@ -12636,3 +12636,37 @@ coisa duas vezes.
 busca como *corpus indisponível*. O sinal novo tem forma de erro, pelo que seria
 lido como avaria e **desligaria o Knowledge Mode no único caso em que ele tem de
 ligar**. Está isolado por código.
+
+## ADR 186 — Nenhuma redação cria uma capacidade que a ferramenta não tem
+
+**Contexto.** O D-06 ("quantos pontos percentuais separam a África do Sul da
+Polónia") falhava 0/6 na versão ativa. Duas versões de prompt foram medidas
+contra essa taxa base: a 1.27.0 levou-o a 2/3 e a 1.28.0 — a mesma hipótese
+reduzida a uma linha — a 1/3. A diferença entre as duas era a frase que desviava
+o modelo do `fetch_indicator_across_countries`.
+
+Ao perguntar porquê, a ferramenta respondeu: `country_codes` não existia. O
+`country_codes` era derivado **só** do `region_code`, e `region_code=null`
+significa TODOS os países. Para uma pergunta sobre dois países havia duas formas
+de a servir e nenhuma a serve:
+
+- por esta ferramenta, sem filtro — e então o ano partilhado é o último que todos
+  os países do mundo têm, arrastado pelo pior coberto (2021 em vez de 2023);
+- pelo `fetch_indicator_data`, que devolve as séries certas mas não alinha anos.
+
+Medido: a subtração saía **correcta sobre o ano errado** (83.171 − 72.265 =
+10.906), com dois valores reais e a resposta errada.
+
+**Decisão.** A ferramenta aceita `country_codes`. Países nomeados ganham à
+região e ao universo; o ano partilhado é o último que os países PEDIDOS todos
+têm. Uma pergunta aberta ("que país tem o X mais alto") não nomeia países e
+continua a varrer o mundo — um teste fixa-o, porque o parâmetro novo não pode
+estreitar a pergunta aberta.
+
+**O que isto ensina sobre prompts.** A 1.27.0 "funcionava" porque desviava o
+modelo de uma ferramenta que não serve — pagava com redação o que faltava no
+sistema. O padrão desta sessão, agora explícito: um prompt resolve quando o que
+lá estava era **factualmente falso** sobre as ferramentas (1.21.0, 1.22.0,
+1.26.0 fecharam os seus casos); quando tenta orientar juízo, o resultado foi
+inconclusivo (1.20.0, 1.27.0, 1.28.0). Uma lacuna de capacidade não é um
+problema de redação.
