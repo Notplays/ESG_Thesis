@@ -12775,3 +12775,41 @@ utilizador, como foi a de o retirar.
 
 **Nota de arrumação.** A ADR 174 diz que `_suspected_swaps` saiu; a função
 sobreviveu no ficheiro, sem nenhuma chamada e sem nenhum teste.
+
+## ADR 190 — Uma frase que nomeia dois países não pode assentar num só valor bruto
+
+**Reabre a ADR 174, na condição que ela própria escreveu.** A ADR 174 retirou as
+verificações de prosa por decisão do utilizador, e registou o risco aceite: *"uma
+frase como 'subiu para 32.39%, quase o dobro do ano anterior' quando desceu volta
+a passar sem sinal. O risco existe e é aceite por falta de evidência de que
+aconteça — se aparecer em uso, a implementação está no histórico."*
+
+**Apareceu, medido.** Duas de quatro corridas do D-06 saíram **`verified`** com a
+resposta falsa: *"En 2024, Polonia produce 55.881 puntos porcentuales más de su
+electricidad a partir del carbón que Sudáfrica."* O valor 55.881 é o da própria
+Polónia, e a direção está invertida (81.6 contra 60.1). O desvio material não o
+apanha por desenho: o valor declarado e o endereçado coincidem, logo a citação
+está correcta — a falsidade está na frase. Esta é a diferença face a 2024: há
+evidência em uso, em vez de exemplos inventados por mim, e foi a ausência de
+evidência o argumento que levou à remoção.
+
+**A regra é ESTRUTURAL, não semântica.** Uma frase que nomeia N países não pode
+assentar em menos de N números — a não ser que o número seja ele mesmo a relação,
+e aí vem de um cálculo (`output`) e não de um ponto de dados (`bundles`/`values`).
+Não se tenta adivinhar QUE relação a frase queria, que é precisamente o que a ADR
+174 retirou com razão, nem se usa vocabulário por língua. Afirma-se só que aquele
+número não pode sustentar aquela frase.
+
+**O que NÃO dispara, e é o que mantém o ruído baixo:** dois países com dois
+marcadores (relato lado a lado, o caso comum), uma frase de um só país, e uma
+relação citada de um `run_analysis`. Quatro testes fixam as quatro portas.
+
+**Reporte, nunca reescrita.** O servidor não sabe o número certo, só sabe que este
+não serve. O turno entra em `delivered_low_confidence` — o mesmo estado do desvio
+material e da fundamentação baixa, porque para quem lê os três dizem a mesma
+coisa — e reutiliza a nota `caveat_reference_mismatch`, cuja redação já descreve
+exactamente isto: "veio da fonte como está, mas o texto à volta pode ter sido
+escrito para outro número".
+
+**Arrumação.** `_suspected_swaps` saiu do ficheiro. A ADR 174 dizia que tinha
+saído; a função sobreviveu, sem chamada e sem teste.

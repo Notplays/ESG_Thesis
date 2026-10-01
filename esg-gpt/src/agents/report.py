@@ -995,7 +995,8 @@ def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
     correção (ADR 156)."""
     fundamentacao = _low_grounding(state)
     desvios = _material_mismatches(state)
-    if not unresolved and fundamentacao is None and not desvios:
+    relacoes = _cross_country_claims(state)
+    if not unresolved and fundamentacao is None and not desvios and not relacoes:
         return None
     locale = _locale(state)
     linhas = catalog.get("caveat_header", locale)
@@ -1012,9 +1013,14 @@ def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
             "caveat_low_grounding", locale, n=str(len(fundamentacao.unsupported))
         )
         primeira = False
-    if desvios:
+    if desvios or relacoes:
+        # As duas entram na MESMA nota, e não numa nova: o que o leitor precisa
+        # de saber é idêntico — o número veio da fonte, a frase à volta dele
+        # pode ter sido escrita para outra quantidade. No desvio material o
+        # modelo quis outro número; aqui a frase abrange dois países e o número
+        # só descreve um. A dúvida que se pede ao leitor é a mesma (ADR 190).
         linhas += ("" if primeira else "\n") + catalog.get(
-            "caveat_reference_mismatch", locale, n=str(desvios)
+            "caveat_reference_mismatch", locale, n=str(desvios + relacoes)
         )
     return linhas
 
@@ -1114,6 +1120,18 @@ def _answer_regime(state: ESGQueryState, *, knowledge_mode: bool) -> str:
 # --------------------------------------------------------------------------
 # Fundamentação (§5.2, §6.6, Fase 4.5)
 # --------------------------------------------------------------------------
+
+
+def _cross_country_claims(state: ESGQueryState) -> int:
+    """Frases que abrangem dois países e assentam num só valor bruto (ADR 190).
+
+    Entra no MESMO estado que o desvio material e a fundamentação baixa, e não
+    num novo: para quem lê, as três dizem a mesma coisa — entregue, com menos
+    confiança. O que muda é a nota, que diz qual é a dúvida."""
+    verification = state.get("verification")
+    if verification is None or not verification.enabled:
+        return 0
+    return len(verification.cross_country_claims)
 
 
 def _material_mismatches(state: ESGQueryState) -> int:
@@ -1234,7 +1252,12 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         # Um cálculo que nunca produziu valor é um pedido por servir, ainda
         # que os seus inputs tenham chegado e confiram (ADR 112).
         return "delivered_incomplete"
-    if unresolved or _low_grounding(state) is not None or _material_mismatches(state):
+    if (
+        unresolved
+        or _low_grounding(state) is not None
+        or _material_mismatches(state)
+        or _cross_country_claims(state)
+    ):
         # A placeholder the model never cited leaves a visible gap in the
         # answer — never "verified", whatever the verifier says about the
         # values that DID get filled.

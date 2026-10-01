@@ -23,6 +23,7 @@ Grounding (RAG citation matching) is out of scope — not implemented yet.
 
 import logging
 import os
+import re
 
 from src.agents import grounding, value_refs
 from src.models.contracts import GroundingReport, RankedChunk, VerificationReport
@@ -439,63 +440,89 @@ def _country_named_in_sentence(
     return next(iter(nomeados)) if len(nomeados) == 1 else None
 
 
-def _suspected_swaps(
-    answer: str, cited_values: list[dict], candidatos: set[str], locale: str | None
-) -> list[dict]:
-    """Marcadores cujo país, pela ORDEM da frase, não é o que a morada aponta.
+_MARCADOR = re.compile(r"\{v\d+\}")
 
-    A construção protege os VALORES — todos vêm da fonte — mas não protege o
-    EMPARELHAMENTO: "Portugal tinha {v1}% e o Brasil {v2}%" com as moradas ao
-    contrário dá dois números reais nos lugares trocados, e a verificação de
-    país por frase não o apanha, porque a frase nomeia dois países e recusa
-    adivinhar (ADR 170).
 
-    Aqui adivinha-se, mas só para AVISAR, nunca para reescrever. A regra é o
-    país nomeado mais próximo antes do marcador, e ela tem contra-exemplos
-    reais — "Entre Portugal e o Brasil, o primeiro tinha {v1}%" empareja mal.
-    Uma correção errada é um erro silencioso; um aviso a mais é só um aviso a
-    mais (ADR 171)."""
+def _countries_named_in(frase: str, candidatos: set[str], locale: str | None) -> set[str]:
+    """Os países que esta frase nomeia, dos que existem nos resultados do turno.
+
+    Extraído de `_country_named_in_sentence`, que decidia o mesmo e devolvia um
+    só — a verificação nova precisa de saber QUANTOS são."""
     from src.tools import resolution
 
-    posicoes: dict[str, list[int]] = {}
+    frase = (frase or "").lower()
+    if not frase:
+        return set()
+    nomeados = set()
     for codigo in candidatos:
-        nomes = {resolution.localized_country_name(codigo, locale)}
+        nomes = {resolution.localized_country_name(codigo, locale).lower()}
         if locale != "en":
-            nomes.add(resolution.localized_country_name(codigo, "en"))
-        for nome in nomes:
-            inicio = 0
-            while nome and (encontrado := answer.find(nome, inicio)) >= 0:
-                posicoes.setdefault(codigo, []).append(encontrado)
-                inicio = encontrado + 1
+            nomes.add(resolution.localized_country_name(codigo, "en").lower())
+        if any(nome and nome in frase for nome in nomes):
+            nomeados.add(codigo)
+    return nomeados
 
+
+def _e_ponto_de_dados_bruto(resultado) -> bool:
+    """O resultado é uma LEITURA da API, e não um cálculo.
+
+    Um resultado de `run_analysis` traz `output`; um fetch traz `bundles` ou
+    `values`. A distinção importa porque uma relação entre dois países pode
+    legitimamente descansar num único número — desde que esse número SEJA a
+    relação, calculada, e não o valor de um dos dois."""
+    if not isinstance(resultado, dict):
+        return False
+    return ("bundles" in resultado or "values" in resultado) and "output" not in resultado
+
+
+def _cross_country_claims(
+    answer: str,
+    cited_values: list[dict],
+    candidatos: set[str],
+    locale: str | None,
+    results: dict,
+) -> list[dict]:
+    """Frases que abrangem dois ou mais países e descansam num só valor bruto.
+
+    A construção garante que o número vem da fonte; não garante que a FRASE
+    diga o que o número diz. Observado ao vivo e entregue como `verified`
+    (ADR 190): "En 2024, Polonia produce 55.881 puntos porcentuales más de su
+    electricidad a partir del carbón que Sudáfrica" — 55.881 é o valor da
+    própria Polónia e a direção está invertida. O desvio material não o apanha
+    porque o valor declarado e o endereçado coincidem: a citação está correcta e
+    a frase é que é falsa.
+
+    A regra é estrutural e não semântica: uma frase que nomeia N países não pode
+    assentar em menos de N números, a não ser que o número seja ele mesmo a
+    relação — e aí vem de um cálculo, não de um ponto de dados. Não se tenta
+    adivinhar QUE relação a frase queria, que é o que a ADR 174 retirou com
+    razão; afirma-se apenas que aquele número não a pode sustentar.
+
+    Reporte, nunca reescrita: o servidor não sabe o número certo, só sabe que
+    este não serve.
+    """
     suspeitas = []
     for cited in cited_values:
         placeholder = cited.get("placeholder")
-        endereçado = cited.get("country_code")
-        if not placeholder or not endereçado:
+        if not placeholder:
             continue
-        marcador = f"{{{placeholder}}}"
-        local = answer.find(marcador)
-        if local < 0:
+        frase = _sentence_with(answer, placeholder)
+        if len(_MARCADOR.findall(frase)) != 1:
+            # Dois países e dois números é um relato lado a lado, que é legítimo
+            # — e é o caso comum, por isso tem de passar sem aviso.
             continue
-        frase_inicio = local - len(_sentence_with(answer, placeholder).split(marcador)[0])
-        anteriores = [
-            (pos, codigo)
-            for codigo, locais in posicoes.items()
-            for pos in locais
-            if frase_inicio <= pos < local
-        ]
-        if not anteriores:
+        nomeados = _countries_named_in(frase, candidatos, locale)
+        if len(nomeados) < 2:
             continue
-        _, mais_proximo = max(anteriores)
-        if mais_proximo != endereçado:
-            suspeitas.append(
-                {
-                    "placeholder": placeholder,
-                    "addressed_country": endereçado,
-                    "country_before_placeholder": mais_proximo,
-                }
-            )
+        if not _e_ponto_de_dados_bruto(results.get(cited.get("source_tool_call_id"))):
+            continue
+        suspeitas.append(
+            {
+                "placeholder": placeholder,
+                "countries_named": sorted(nomeados),
+                "addressed_country": cited.get("country_code"),
+            }
+        )
     return suspeitas
 
 
@@ -753,6 +780,13 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
         reference_mismatch_count=reference_mismatch_count,
         reference_unresolved_count=reference_unresolved_count,
         reference_mismatches=desvios,
+        cross_country_claims=_cross_country_claims(
+            state["final_answer"] or "",
+            corrected_cited_values,
+            _countries_in_turn(state["tool_call_results"]),
+            state.get("locale"),
+            state["tool_call_results"],
+        ),
         country_repaired_count=country_repaired_count,
     )
     return {**state, "verification": report, "cited_values": corrected_cited_values}

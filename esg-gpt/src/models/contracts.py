@@ -400,6 +400,13 @@ class VerificationReport(BaseModel):
     # sistema é "números verificados, justificações fundamentadas".
     reference_mismatches: list[dict] = Field(default_factory=list)
 
+    # Marcadores cuja FRASE abrange dois ou mais países mas que descansam num
+    # único ponto de dados bruto — a frase afirma uma relação entre países e o
+    # número só descreve um deles (ADR 190). Aviso, nunca reescrita: o servidor
+    # não sabe que relação a frase queria, só que aquele número não a pode
+    # sustentar.
+    cross_country_claims: list[dict] = Field(default_factory=list)
+
     # Citações cujo país veio da FRASE e não da morada: o modelo escreveu o
     # nome de um país e endereçou o valor de outro, e o servidor completou a
     # morada a partir do texto (ADR 170). Reparação, não aviso.

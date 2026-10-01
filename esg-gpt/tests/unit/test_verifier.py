@@ -1289,3 +1289,126 @@ async def test_a_value_that_is_not_a_number_is_a_gap_never_an_exception():
 
     assert result["verification"].reference_unresolved_count == 1
     assert result["cited_values"][0]["unresolved"] is True
+
+
+# --- a frase que abrange dois países e assenta num só valor bruto (ADR 190) ---
+
+
+_DOIS_PAISES = {
+    "call_1": {
+        "indicator_code": "EG.ELC.COAL.ZS",
+        "bundles": [
+            {"indicator_code": "EG.ELC.COAL.ZS", "country_code": "ZAF", "values": {"2023": 81.6}},
+            {"indicator_code": "EG.ELC.COAL.ZS", "country_code": "POL", "values": {"2023": 60.1}},
+        ],
+    }
+}
+
+
+@pytest.mark.asyncio
+async def test_a_gap_claim_resting_on_one_country_s_own_value_is_flagged():
+    """Observado ao vivo e entregue como `verified`: "Polonia produce {v1}
+    puntos porcentuales más ... que Sudáfrica", onde o valor endereçado é o da
+    própria Polónia. O desvio material não o apanha porque o declarado e o
+    endereçado coincidem — a citação está certa e a frase é que é falsa."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        final_answer="Poland produces {v1} percentage points more of its electricity "
+        "from coal than South Africa.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 60.1,
+                "source_tool_call_id": "call_1",
+                "country_code": "POL",
+                "year": "2023",
+            }
+        ],
+        tool_call_results=_DOIS_PAISES,
+        locale="en",
+    )
+
+    report = (await verifier.run(state))["verification"]
+
+    assert len(report.cross_country_claims) == 1
+    assert report.cross_country_claims[0]["countries_named"] == ["POL", "ZAF"]
+
+
+@pytest.mark.asyncio
+async def test_side_by_side_reporting_of_two_countries_is_not_flagged():
+    """Dois países e DOIS números é um relato lado a lado — o caso comum, e o
+    que uma verificação ruidosa estragaria."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        final_answer="South Africa was at {v1}% and Poland at {v2}% in 2023.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 81.6,
+                "source_tool_call_id": "call_1",
+                "country_code": "ZAF",
+                "year": "2023",
+            },
+            {
+                "placeholder": "v2",
+                "value": 60.1,
+                "source_tool_call_id": "call_1",
+                "country_code": "POL",
+                "year": "2023",
+            },
+        ],
+        tool_call_results=_DOIS_PAISES,
+        locale="en",
+    )
+
+    assert (await verifier.run(state))["verification"].cross_country_claims == []
+
+
+@pytest.mark.asyncio
+async def test_a_gap_that_came_from_a_calculation_is_not_flagged():
+    """Uma relação entre dois países PODE assentar num só número — desde que o
+    número seja a relação, calculada. É a diferença entre a frase sustentada e a
+    frase que inventa o seu próprio sentido."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        final_answer="South Africa produces {v1} percentage points more than Poland.",
+        cited_values=[
+            {"placeholder": "v1", "value": 21.5, "source_tool_call_id": "call_calc"},
+        ],
+        tool_call_results={
+            "call_calc": {
+                "code": "result = 81.6 - 60.1",
+                "output": 21.5,
+                "stdout": "",
+                "error": None,
+                "method_description": "",
+                "formula": "",
+                "formula_with_values": "",
+            },
+            **_DOIS_PAISES,
+        },
+        locale="en",
+    )
+
+    assert (await verifier.run(state))["verification"].cross_country_claims == []
+
+
+@pytest.mark.asyncio
+async def test_a_single_country_sentence_is_never_flagged():
+    verifier._verify_enabled = True
+    state = _base_state(
+        final_answer="South Africa was at {v1}% in 2023.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 81.6,
+                "source_tool_call_id": "call_1",
+                "country_code": "ZAF",
+                "year": "2023",
+            }
+        ],
+        tool_call_results=_DOIS_PAISES,
+        locale="en",
+    )
+
+    assert (await verifier.run(state))["verification"].cross_country_claims == []
