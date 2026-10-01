@@ -14,6 +14,7 @@ already-tested src/tools/worldbank.py|regions.py|resolution.py behavior
 
 import contextlib
 import json
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -1915,3 +1916,59 @@ async def test_low_context_only_when_no_country_gave_anything():
 
     assert result.content["excerpt_count"] == 1
     assert "low_context" not in result.content
+
+
+def test_a_single_request_owns_every_mention():
+    """O portão da ADR 143 — "a ambiguidade É a pergunta" — chega à intenção por
+    este índice, e com igualdade exata falhava: o Contextualizador decompõe "que
+    indicador de pobreza devo usar" com `indicator: "pobreza"` e o modelo resolve
+    a frase "indicador de pobreza". Medido (ADR 182): o portão funcionava uma vez
+    em duas, e a causa não era o modelo."""
+    from src.models.contracts import QuestionIntent
+
+    intent = QuestionIntent(
+        text="Que indicador de pobreza devo usar para a Etiópia?",
+        in_scope=True,
+        indicator="pobreza",
+        countries=["Etiópia"],
+    )
+    state = {"rewritten": SimpleNamespace(intents=[intent])}
+
+    assert tools_registry._intent_index_for(state, "indicador de pobreza", as_country=False) == 1
+    assert tools_registry._intent_index_for(state, "qualquer coisa", as_country=False) == 1
+
+
+def test_containment_resolves_only_when_it_is_unambiguous():
+    """Dois pedidos possíveis continuam a dar None: a regra frouxa não adivinha."""
+    from src.models.contracts import QuestionIntent
+
+    def _intent(indicador):
+        return QuestionIntent(
+            text=f"algo sobre {indicador}", in_scope=True, indicator=indicador, countries=["Brasil"]
+        )
+
+    # "floresta" está contido em duas intenções -> ambíguo -> None
+    dois = {
+        "rewritten": SimpleNamespace(
+            intents=[_intent("área de floresta"), _intent("perda de floresta")]
+        )
+    }
+    assert tools_registry._intent_index_for(dois, "floresta", as_country=False) is None
+
+    # Contido em uma só -> resolve
+    distintos = {
+        "rewritten": SimpleNamespace(intents=[_intent("área de floresta"), _intent("emissões")])
+    }
+    assert tools_registry._intent_index_for(distintos, "floresta", as_country=False) == 1
+
+
+def test_exact_equality_still_wins_over_containment():
+    from src.models.contracts import QuestionIntent
+
+    def _intent(indicador):
+        return QuestionIntent(text="x", in_scope=True, indicator=indicador, countries=["Brasil"])
+
+    state = {
+        "rewritten": SimpleNamespace(intents=[_intent("perda de floresta"), _intent("floresta")])
+    }
+    assert tools_registry._intent_index_for(state, "floresta", as_country=False) == 2

@@ -200,9 +200,27 @@ def _intent_index_for(state: ESGQueryState, phrase: str, *, as_country: bool) ->
 
     None when the phrase matches no request, which is normal and must not
     be treated as an error: region membership resolves countries that were
-    never named in the question at all."""
+    never named in the question at all.
+
+    Três regras, da mais segura para a mais frouxa, e nenhuma adivinha quando há
+    ambiguidade:
+
+    1. UM pedido só: a menção pertence-lhe. Não há nada a emparelhar, e exigir
+       correspondência de texto aqui era inventar um problema.
+    2. Igualdade exata da frase normalizada, como antes.
+    3. Contenção — "indicador de pobreza" contra "pobreza" — e só quando
+       corresponde a UM pedido. Dois pedidos possíveis continuam a dar None.
+
+    A regra 1 é a que o arnês obrigou a escrever (ADR 182). O portão da ADR 143
+    — "a ambiguidade É a pergunta, não ofereças um menu circular" — depende deste
+    índice para chegar à intenção, e com igualdade exata falhava: o
+    Contextualizador decompõe "que indicador de pobreza devo usar" com
+    `indicator: "pobreza"` e o modelo resolve a frase "indicador de pobreza".
+    Medido: o portão funcionava uma vez em duas, e a causa não era o modelo."""
     rewritten = state.get("rewritten")
     intents = getattr(rewritten, "intents", None) or []
+    if len(intents) == 1:
+        return 1
     target = _normalized(phrase)
     for index, intent in enumerate(intents, start=1):
         if as_country:
@@ -210,7 +228,20 @@ def _intent_index_for(state: ESGQueryState, phrase: str, *, as_country: bool) ->
                 return index
         elif intent.indicator and _normalized(intent.indicator) == target:
             return index
-    return None
+
+    def _contem(a: str, b: str) -> bool:
+        return bool(a) and bool(b) and (a in b or b in a)
+
+    parciais = [
+        index
+        for index, intent in enumerate(intents, start=1)
+        if (
+            any(_contem(_normalized(country), target) for country in intent.countries)
+            if as_country
+            else _contem(_normalized(intent.indicator or ""), target)
+        )
+    ]
+    return parciais[0] if len(parciais) == 1 else None
 
 
 async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) -> ToolResult:
