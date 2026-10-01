@@ -128,6 +128,11 @@ PROMPT_REGISTRY = [
     # cobre dezenas de economias. A 1.23.0 ligava o corpus a "um país" e o modelo
     # concluía que não havia nada a pesquisar (ADR 182, casos I-08/I-09).
     ("orchestrator_system", "1.24.0", "orchestrator_system_v1.24.0.md"),
+    # 1.25.0: não devolver como MENU a pergunta que pede qual indicador usar. O
+    # portão da ADR 143 impede a clarificação FORÇADA, e medido (ADR 182) o modelo
+    # chamava-a por escolha própria em 2 de 3 corridas — zero forçadas no log. O
+    # prompt descrevia a ferramenta e nunca dizia que ali é circular.
+    ("orchestrator_system", "1.25.0", "orchestrator_system_v1.25.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),
