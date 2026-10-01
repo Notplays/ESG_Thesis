@@ -52,6 +52,40 @@ RETRY_ATTEMPTS = 2
 # e não RETRY_ATTEMPTS: um schema recusado três vezes não se corrige à quarta
 # (§6.8 pedia dois re-asks; três é o mesmo espírito com uma margem).
 REASK_ATTEMPTS = 3
+# Um 429 não é um timeout, e tratá-lo como tal custa respostas. O limite do
+# deployment é por MINUTO: a janela rola em segundos ou dezenas de segundos, e
+# o backoff genérico esperava 1 segundo e desistia à segunda tentativa.
+# Medido (ADR 182): 26 respostas 429 numa corrida de 16 casos, sete turnos
+# `degraded` — e nenhum deles era uma falha do sistema a responder, era o ritmo.
+# Em produção, o mesmo pico transforma um pico de tráfego numa resposta perdida.
+RATE_LIMIT_ATTEMPTS = 5
+RATE_LIMIT_MAX_SLEEP_SECONDS = 60.0
+
+
+def retry_delay(exc: Exception, attempt: int) -> float:
+    """Quanto esperar antes de repetir, preferindo o que o SERVIDOR diz.
+
+    O `Retry-After` de um 429 é informação que não temos de adivinhar, e o
+    backoff exponencial é a rede para quando ele não vem. Limitado a
+    RATE_LIMIT_MAX_SLEEP_SECONDS: um cabeçalho absurdo não deve prender um
+    pedido indefinidamente."""
+    cabecalho = None
+    resposta = getattr(exc, "response", None)
+    if resposta is not None:
+        cabecalhos = getattr(resposta, "headers", None) or {}
+        cabecalho = cabecalhos.get("retry-after") or cabecalhos.get("Retry-After")
+    if cabecalho is not None:
+        try:
+            return min(float(cabecalho), RATE_LIMIT_MAX_SLEEP_SECONDS)
+        except (TypeError, ValueError):
+            pass
+    return min(2.0**attempt, RATE_LIMIT_MAX_SLEEP_SECONDS)
+
+
+def attempts_for(exc: Exception | None) -> int:
+    """Um 429 tem orçamento próprio: esperar que a janela role é razoável,
+    insistir num erro de rede cinco vezes não é."""
+    return RATE_LIMIT_ATTEMPTS if isinstance(exc, openai.RateLimitError) else RETRY_ATTEMPTS
 
 
 class SchemaRefused(RuntimeError):

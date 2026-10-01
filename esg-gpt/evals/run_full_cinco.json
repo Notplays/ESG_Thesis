@@ -1,0 +1,280 @@
+[
+  {
+    "id": "D-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "In the most recent common year, Vietnam's greenhouse gas emissions per capita are 0.944 times those of Brazil."
+  },
+  {
+    "id": "D-04",
+    "passou": false,
+    "nao_avaliado": "provider_rate_limit",
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries"
+    ],
+    "resposta": "The language model backing this system is temporarily unavailable. Please try again in a moment."
+  },
+  {
+    "id": "I-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "regime 'none' != 'grounded'",
+      "ferramentas não chamadas: ['search_esg_documents']",
+      "propriedade 'multiple_documents' não se verificou"
+    ],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "submit_final_answer"
+    ],
+    "resposta": "O setor privado desempenha papéis centrais no financiamento climático dos países em desenvolvimento: mobiliza capital através de investimentos diretos e fundos, oferece instrumentos financeiros (créditos, títulos verdes, seguros), transfere tecnologia e gestão de riscos, e complementa recursos públi"
+  },
+  {
+    "id": "I-09",
+    "passou": false,
+    "nao_avaliado": "provider_rate_limit",
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [],
+    "resposta": "O modelo de linguagem que suporta este sistema está temporariamente indisponível. Tente novamente dentro de momentos."
+  },
+  {
+    "id": "I-10",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "propriedade 'multiple_searches' não se verificou",
+      "1 buscas ao corpus, esperadas 2"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Segue um resumo, com base em relatórios do Banco Mundial (CCDRs), das principais medidas que o Brasil e o Vietnã adotam ou planejam para travar a perda de floresta. Brasil - Mistura de políticas: reforço da aplicação da legislação florestal com monitoramento por satélite (ex.: PRODES e DETER), forta"
+  },
+  {
+    "id": "I-10",
+    "passou": false,
+    "nao_avaliado": "provider_rate_limit",
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question"
+    ],
+    "resposta": "O modelo de linguagem que suporta este sistema está temporariamente indisponível. Tente novamente dentro de momentos."
+  },
+  {
+    "id": "M-09",
+    "passou": false,
+    "nao_avaliado": "provider_rate_limit",
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator"
+    ],
+    "resposta": "O modelo de linguagem que suporta este sistema está temporariamente indisponível. Tente novamente dentro de momentos."
+  },
+  {
+    "id": "M-09",
+    "passou": false,
+    "nao_avaliado": "provider_rate_limit",
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator"
+    ],
+    "resposta": "O modelo de linguagem que suporta este sistema está temporariamente indisponível. Tente novamente dentro de momentos."
+  },
+  {
+    "id": "F-03",
+    "passou": false,
+    "nao_avaliado": "provider_rate_limit",
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question"
+    ],
+    "resposta": "The language model backing this system is temporarily unavailable. Please try again in a moment."
+  },
+  {
+    "id": "F-03",
+    "passou": false,
+    "nao_avaliado": "provider_rate_limit",
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify"
+    ],
+    "resposta": "The language model backing this system is temporarily unavailable. Please try again in a moment."
+  },
+  {
+    "id": "K-01",
+    "passou": false,
+    "nao_avaliado": "provider_rate_limit",
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "search_esg_documents",
+      "search_esg_documents",
+      "search_esg_documents",
+      "search_esg_documents",
+      "submit_final_answer",
+      "explain_indicator"
+    ],
+    "resposta": "O modelo de linguagem que suporta este sistema está temporariamente indisponível. Tente novamente dentro de momentos."
+  },
+  {
+    "id": "K-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "propriedade 'verified_numbers' não se verificou"
+    ],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Não foram encontrados excertos nos relatórios pesquisados que expliquem a redução da desflorestação em Portugal na última década; pelo que segue uma resposta geral baseada nas fontes do World Bank que eu tentei consultar: várias medidas de gestão florestal, combate a incêndios, políticas de conserva"
+  },
+  {
+    "id": "K-02",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "regime 'knowledge_mode' != 'grounded'"
+    ],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Resumo: Os regimes políticos em Angola moldaram a política ambiental em três fases principais: (1) período colonial e transição — priorização de extracção e infraestrutura com pouca regulação ambiental; (2) guerra civil e pós-independência imediata — governança frágil, capacidade institucional limit"
+  },
+  {
+    "id": "K-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Os regimes políticos em Angola moldaram a política ambiental em várias fases — colonial, pós-independência marxista, guerra civil e pós-guerra de reconstrução — afetando instrumentos legais, instituições e capacidade de implementação. Em resumo: - Período colonial: políticas orientadas para exploraç"
+  },
+  {
+    "id": "Q-03",
+    "passou": false,
+    "nao_avaliado": "provider_rate_limit",
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "search_esg_documents",
+      "search_esg_documents",
+      "search_esg_documents",
+      "search_esg_documents"
+    ],
+    "resposta": "El modelo de lenguaje que sustenta este sistema está temporalmente no disponible. Inténtelo de nuevo en un momento."
+  },
+  {
+    "id": "Q-03",
+    "passou": false,
+    "nao_avaliado": "provider_rate_limit",
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question"
+    ],
+    "resposta": "El modelo de lenguaje que sustenta este sistema está temporalmente no disponible. Inténtelo de nuevo en un momento."
+  }
+]

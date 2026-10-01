@@ -33,7 +33,7 @@ from typing import NamedTuple
 import openai
 
 from src.models import sanitize
-from src.tools import token_meter
+from src.tools import llm, token_meter
 from src.tools.llm import get_client
 
 logger = logging.getLogger(__name__)
@@ -111,7 +111,10 @@ async def agent_step(
     last_exc: Exception | None = None
     response = None
     inicio = time.monotonic()
-    for attempt in range(1, RETRY_ATTEMPTS + 1):
+    # O limite de tentativas depende do ERRO: um 429 tem orçamento próprio
+    # (llm.RATE_LIMIT_ATTEMPTS), porque esperar que a janela do minuto role é
+    # razoável e insistir num erro de rede cinco vezes não é (ADR 182).
+    for attempt in range(1, max(RETRY_ATTEMPTS, llm.RATE_LIMIT_ATTEMPTS) + 1):
         try:
             response = await client.chat.completions.create(
                 model=model,
@@ -134,9 +137,12 @@ async def agent_step(
                 "agent_step_retry",
                 extra={"model": model, "prompt_version": prompt_version, "attempt": attempt},
             )
-            if attempt < RETRY_ATTEMPTS:
-                # Ours, now that the SDK's retries are off (ADR 104).
-                await asyncio.sleep(2 ** (attempt - 1))
+            if attempt < llm.attempts_for(exc):
+                # Ours, now that the SDK's retries are off (ADR 104). O tempo
+                # vem do `Retry-After` quando o servidor o manda.
+                await asyncio.sleep(llm.retry_delay(exc, attempt))
+            else:
+                break
         except openai.BadRequestError as exc:
             if not _is_transient_tool_use_failed(exc):
                 raise
@@ -148,6 +154,11 @@ async def agent_step(
             if attempt < RETRY_ATTEMPTS:
                 # Ours, now that the SDK's retries are off (ADR 104).
                 await asyncio.sleep(2 ** (attempt - 1))
+            else:
+                # O orçamento deste ramo é o genérico: o ciclo vai agora até ao
+                # limite do 429, e sem este `break` uma sintaxe malformada era
+                # repetida cinco vezes em vez de duas.
+                break
 
     if response is None:
         logger.error("agent_step_timeout", extra={"model": model, "prompt_version": prompt_version})
