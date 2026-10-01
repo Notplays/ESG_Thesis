@@ -140,6 +140,16 @@ PROMPT_REGISTRY = [
     # user to choose... the user declined" — outra língua e uma descrição do que
     # se passou aqui dentro, que lida ao utilizador parece uma fuga.
     ("orchestrator_system", "1.26.0", "orchestrator_system_v1.26.0.md"),
+    # 1.27.0: a diferença entre dois países é um cálculo (run_analysis), e duas
+    # países nomeados são fetch_indicator_data e não across_countries, cujo ano
+    # comum é arrastado pelo país pior coberto (ADR 185).
+    ("orchestrator_system", "1.27.0", "orchestrator_system_v1.27.0.md"),
+    # 1.28.0: a MESMA hipótese do 1.27.0 reduzida a uma linha — a diferença
+    # entrou na enumeração do run_analysis e mais nada. O 1.27.0 ganhou o D-06
+    # (0/3 -> 2/3) e perdeu o D-05 (3/3 -> 1/3, com um marcador por preencher a
+    # chegar ao leitor); a hipótese é que o ganho vinha da enumeração e o
+    # estrago do resto (ADR 185).
+    ("orchestrator_system", "1.28.0", "orchestrator_system_v1.28.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),
@@ -155,6 +165,12 @@ NOT_ACTIVATED = {
     ("contextualizer_rewrite", "2.3.0"),
     ("orchestrator_system", "1.17.0"),
     ("orchestrator_system", "1.18.0"),
+    # A/B contra a taxa base medida do D-06 (ADR 185). Semeada inativa: ao
+    # contrário de 1.19.0/1.21.0/1.22.0, esta não corrige nada de FACTUALMENTE
+    # falso sobre as ferramentas — a lista do run_analysis omitia a diferença,
+    # mas já dizia "qualquer cálculo real". É uma aposta na redação, logo mede-se.
+    ("orchestrator_system", "1.27.0"),
+    ("orchestrator_system", "1.28.0"),
 }
 
 

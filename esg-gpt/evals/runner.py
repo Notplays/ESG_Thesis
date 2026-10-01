@@ -18,6 +18,7 @@ como `judged` no dataset e este módulo NÃO as avalia — devolve-as como
 julgamento pendente, que é diferente de passar.
 """
 
+import math
 import re
 import traceback
 import uuid
@@ -79,6 +80,7 @@ class Observacao:
     regime: str | None = None
     tools: list[str] = field(default_factory=list)
     campos_citados: list[str] = field(default_factory=list)
+    valores_citados: list[float] = field(default_factory=list)
     marcadores_por_preencher: int = 0
     verificados: int = 0
     nao_resolvidos: int = 0
@@ -245,6 +247,11 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
         )
         citados = final.get("cited_values") or []
         obs.campos_citados = sorted({c.get("field") for c in citados if c.get("field")})
+        obs.valores_citados = [
+            float(c["value"])
+            for c in citados
+            if isinstance(c.get("value"), int | float) and not isinstance(c.get("value"), bool)
+        ]
         obs.marcadores_por_preencher = len(set(MARCADOR.findall(resposta)))
         verificacao = final.get("verification")
         obs.verificados = getattr(verificacao, "verified_count", 0) or 0
@@ -285,6 +292,7 @@ class Resultado:
     id: str
     falhas: list[str] = field(default_factory=list)
     julgamentos: list[str] = field(default_factory=list)
+    notas: list[str] = field(default_factory=list)
     erro: str | None = None
     traceback: str | None = None
     nao_avaliado: str | None = None
@@ -292,6 +300,41 @@ class Resultado:
     @property
     def passou(self) -> bool:
         return not self.falhas and self.erro is None and self.nao_avaliado is None
+
+
+def _mesmo_numero(citado: float, esperado: float) -> bool:
+    """O valor citado é o esperado, na mesma escala?
+
+    `rel_tol` e não igualdade: o dataset guarda o valor arredondado a seis casas
+    (21.485658) e o sistema cita o que a API devolveu (21.4856581505203). São a
+    mesma quantidade, e exigir igualdade exacta mediria o arredondamento do
+    gerador em vez da resposta.
+    """
+    return math.isclose(citado, esperado, rel_tol=1e-6, abs_tol=1e-9)
+
+
+def _potencia_de_dez(citado: float, esperado: float) -> int | None:
+    """O expoente que separa os dois, se for uma potência de dez exacta.
+
+    O gerador aplica conversões COSMÉTICAS que o sistema não tem de partilhar:
+    multiplica o CAGR por 100 para o dar em percentagem (D-05) e converte Mt em
+    toneladas porque "é a forma legível" (D-09, no comentário do próprio
+    gerador). O sistema calcula nas unidades dos dados. 379.393637 t/M US$ e
+    0.000379393637 Mt/M US$ são a MESMA quantidade, e reprovar uma delas media a
+    convenção de unidade do gerador, não a resposta.
+
+    Só uma potência de dez EXACTA conta, e é por isso que esta porta continua
+    estreita: 1000000 contra 379.393637 (factor 2636, a constante do "por
+    milhão" citada em vez do resultado) e 83.171 contra 21.485658 (um valor
+    bruto dado como diferença) continuam a reprovar, que é o que elas são.
+    """
+    if citado == 0 or esperado == 0:
+        return None
+    expoente = math.log10(abs(citado / esperado))
+    arredondado = round(expoente)
+    if arredondado == 0 or not math.isclose(expoente, arredondado, abs_tol=1e-9):
+        return None
+    return arredondado
 
 
 def avaliar(caso: dict, obs: Observacao) -> Resultado:
@@ -322,6 +365,39 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
         r.falhas.append(f"ferramentas não chamadas: {faltam}")
     if usadas := [t for t in caso.get("forbidden_tools") or [] if t in obs.tools]:
         r.falhas.append(f"ferramentas proibidas chamadas: {usadas}")
+
+    # O NÚMERO, que até aqui era gerado contra a API e nunca lido (ADR 185).
+    # Um caso derivado "passava" com o status e as ferramentas certas enquanto
+    # dizia ao leitor o valor bruto de um país como se fosse a diferença entre
+    # dois — medido ao vivo no D-06. Numa tese cujo primeiro invariante é sobre
+    # números, a asserção que os verifica não podia ser a que faltava.
+    for campo in ("expected_value", "expected_value_of_that_year"):
+        esperado = caso.get(campo)
+        if caso.get("requires_window_declared"):
+            # O valor é ILUSTRATIVO neste caso, não a única resposta certa: o
+            # gerador escreve-o para uma janela ("a última década" = 2015-2024)
+            # e diz, no seu próprio comentário, que qualquer janela de dez anos
+            # consecutivos serve desde que a resposta a DECLARE. Aplicá-lo como
+            # lei media a escolha de janela do gerador, não o sistema — medido
+            # 3/3 no D-03, deterministicamente, o que é o sinal de uma
+            # expectativa errada e não de um defeito.
+            continue
+        if esperado is None:
+            # O gerador escreve None quando a API não tinha ano comum. Não há
+            # expectativa para verificar; inventar uma seria pior.
+            continue
+        if any(_mesmo_numero(v, esperado) for v in obs.valores_citados):
+            continue
+        escalas = [
+            e for v in obs.valores_citados if (e := _potencia_de_dez(v, esperado)) is not None
+        ]
+        if escalas:
+            # Passa, mas fica DITO: a quantidade é a mesma e a unidade não é a
+            # do gerador. Silenciar isto deixaria o dataset e o sistema a
+            # divergirem de unidade sem ninguém notar.
+            r.notas.append(f"{campo}: mesma quantidade a 1e{escalas[0]:+d} da esperada")
+            continue
+        r.falhas.append(f"{campo} {esperado!r} não está nos valores citados {obs.valores_citados}")
 
     citacoes = caso.get("expected_citations") or {}
     for campo in citacoes.get("fields") or []:

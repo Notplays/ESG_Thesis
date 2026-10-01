@@ -1,0 +1,99 @@
+[
+  {
+    "id": "K-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_incomplete' não está em ['answered_from_model_knowledge']",
+      "regime 'grounded' != 'knowledge_mode'",
+      "propriedade 'knowledge_mode' não se verificou",
+      "propriedade 'verified_numbers' não se verificou",
+      "analysis_queue_reason: 'low_confidence_grounding' != 'knowledge_mode'"
+    ],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "grounded",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "search_esg_documents",
+      "submit_final_answer",
+      "search_esg_documents",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Resumo: várias medidas e circunstâncias explicam por que Portugal viu uma redução da desflorestação na última década. Entre os fatores apontados em relatórios do Banco Mundial e em sínteses internacionais estão: reforço da gestão florestal e da prevenção de incêndios; criação/gestão de áreas protegidas e iniciativas de gestão comunitária; melhor fiscalização e monitorização (incl. satélites); programas de restauro/reflorestação e incentivos económicos; e fatores macroeconómicos que reduziram a pressão por conversão de floresta. No entanto, a base documental indexada deste serviço não contém excertos específicos sobre Portugal para confirmar cada um desses pontos. Por isso, as linhas acima combinam: (a) achados gerais e recomendações do Banco Mundial aplicáveis a países que reduziram desflorestação; e (b) uma declaração honesta de que não há documentos indexados neste corpus que descrevam detalhadamente as políticas portuguesas que causaram a redução. Fontes consultadas no corpus do Banco Mundial: relatórios-síntese sobre uso do solo e florestas (por exemplo, \"The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet\") e Country Climate and Development Reports usados como exemplos de políticas eficazes noutros países. Estes relatórios mostram que uma combinação de policías integradas, monitorização por satélite, áreas protegidas e enforcement costuma ser necessária para reduzir a perda de floresta. Limitação importante: a pesquisa no conjunto de documentos disponível para este sistema não retornou excertos específicos sobre Portugal; portanto, as causas atribuídas a Portugal acima são baseadas em evidência internacional e em recomendações do Banco Mundial que se aplicam a contextos com redução de desflorestação. Se quiser, posso: mostrar a série temporal de um indicador de floresta para Portugal (por exemplo \"Forest area (% of land area)\") ou procurar relatórios externos ao corpus se indicar uma fonte específica. Esta parte do seu pedido não pôde ser respondida — nenhuma ferramenta aqui a conseguiu servir: - Porque é que Portugal tem reduzido a desflorestação na última década? O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - Atribuições específicas sobre quais políticas portuguesas causaram a redução da desflorestação são inferidas a partir de lições gerais do Banco Mundial e não vêm de documentos indexados sobre Portugal neste sistema. Nota de verificação: - 9 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": []
+  },
+  {
+    "id": "K-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "propriedade 'verified_numbers' não se verificou"
+    ],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Vários factores explicam a redução da desflorestação em Portugal na última década: reforço do ordenamento florestal e da legislação, maior esforço de reflorestação e regeneração, incentivos à gestão privada e comunitária das florestas, campanhas e investimentos na prevenção e combate aos incêndios (reduzindo perdas de área florestal), e melhores práticas agrícolas que diminuíram a conversão de terras agrícolas em áreas desflorestadas. Ressalto que estas explicações resumem conclusões de relatórios e análises; não incluí valores numéricos nesta resposta. ℹ️ Esta resposta baseia-se no conhecimento geral do modelo: procurei no corpus de documentos ESG e não encontrei documentação para a fundamentar com fontes específicas. Os números que contém foram mesmo assim verificados contra a API do World Bank.",
+    "escolhas": [],
+    "citados": []
+  },
+  {
+    "id": "K-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Portugal tem reduzido a desflorestação na última década por uma combinação de fatores: políticas e gestão florestal mais eficazes, reflorestação e projetos de conservação, melhoria na fiscalização e incentivos económicos para manter a cobertura florestal, e respostas a riscos de incêndio que também influenciam os manejos. Em termos de área florestal, a percentagem de superfície com floresta em Portugal passou de 35.893 em 2013 para 36.155 em 2023 segundo os dados do World Bank para \"Forest area (% of land area)\"; isso mostra estabilidade/ligera subida na cobertura florestal uma vez que a série nacional não regista declínio no período. Fontes documentais do World Bank e relatórios nacionais discutem políticas como gestão sustentável de florestas, incentivos à regeneração natural e legislação de uso do solo como explicações; estas interpretações são baseadas em relatórios, não em séries numéricas do indicador. Se quiser, posso mostrar a série completa por anos ou comparar com outros países. ℹ️ Esta resposta baseia-se no conhecimento geral do modelo: procurei no corpus de documentos ESG e não encontrei documentação para a fundamentar com fontes específicas. Os números que contém foram mesmo assim verificados contra a API do World Bank.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ]
+  },
+  {
+    "id": "K-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['answered_from_model_knowledge']",
+      "regime 'grounded' != 'knowledge_mode'",
+      "propriedade 'knowledge_mode' não se verificou",
+      "propriedade 'verified_numbers' não se verificou",
+      "analysis_queue_reason: 'low_confidence_grounding' != 'knowledge_mode'"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "search_esg_documents",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "As explicação principal para a redução da desflorestação em Portugal na última década combina medidas de política, gestão florestal e fiscalização, e fatores económicos e sociais. Em suma: - Políticas de ordenamento e proteção: criação/gestão de áreas protegidas e regras mais estritas sobre uso do solo que limitaram conversões para agricultura ou urbanização. - Gestão florestal e prevenção de incêndios: investimentos em ordenamento florestal, limpeza de povoamentos, faixas de gestão de combustível e melhoria das capacidades de combate a incêndios reduziram perdas de bosque causadas por incêndios, que eram um motor importante de desflorestação. - Fiscalidade e incentivos: remoção de incentivos perverseos e introdução (ou fortalecimento) de incentivos à conservação e maneio sustentável, incluindo programas de pagamentos por serviços ambientais e apoio à valorização de produtos florestais sustentáveis. - Fiscalização e controlo: melhor monitorização (incluindo satélite), fiscalização contra abates ilegais e gestão de concessões florestais. - Apoio à restauração e ao uso sustentável: iniciativas de reflorestação, projetos de restauração e envolvimento comunitário na gestão de recursos naturais. Estas conclusões seguem a literatura técnica e os relatórios de desenvolvimento e clima (por exemplo, sínteses do Banco Mundial sobre políticas que combinam fiscalização, áreas protegidas, incentivos económicos e gestão integrada dos incêndios). Não apresentei números porque o pedido perguntou “porque é que” (as causas e políticas) e as fontes que sustentam estas explicações são estudos e relatórios de políticas; se quiser, posso procurar e citar trechos específicos de relatórios (por exemplo, CCDR ou estudos do Banco Mundial) sobre Portugal ou trazer séries numéricas sobre área florestal ou perda de cobertura florestal para mostrar a dimensão da redução. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - Que medidas específicas em Portugal (nomes de leis, anos de implementação e orçamentos) causaram a redução — isso requer fontes nacionais detalhadas que não foram extraídas aqui; posso buscá-las se desejar. Nota de verificação: - 8 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": []
+  }
+]

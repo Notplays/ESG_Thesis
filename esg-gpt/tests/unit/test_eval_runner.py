@@ -312,3 +312,55 @@ def test_every_flag_the_runner_reads_is_a_flag_it_declares():
         and no.value.id == "args"
     }
     assert lidos <= declarados, sorted(lidos - declarados)
+
+
+# --- o NÚMERO, que até à ADR 185 era gerado contra a API e nunca lido ---
+
+
+def test_the_expected_value_has_to_be_among_the_cited_ones():
+    """Medido ao vivo no D-06: status `verified`, ferramentas certas, e a
+    resposta dizia ao leitor que a diferença era 83.171 — o valor bruto de um
+    dos países. O caso passava porque ninguém verificava o número."""
+    caso = {"id": "D-06", "expected_value": 21.485658}
+    r = avaliar(caso, _obs(valores_citados=[83.1709379710998]))
+
+    assert not r.passou
+    assert "expected_value" in r.falhas[0]
+
+
+def test_the_api_s_own_precision_is_not_a_mismatch():
+    """O dataset guarda 21.485658 e o sistema cita o que a API devolveu.
+    Igualdade exacta mediria o arredondamento do gerador."""
+    caso = {"id": "D-06", "expected_value": 21.485658}
+
+    assert avaliar(caso, _obs(valores_citados=[21.4856581505203])).passou
+
+
+def test_a_pure_power_of_ten_is_the_same_quantity_in_another_unit():
+    """O gerador converte Mt em toneladas "porque é a forma legível" e
+    multiplica o CAGR por 100; o sistema calcula nas unidades dos dados.
+    Reprovar isto media a convenção do gerador, não a resposta — mas a escala
+    fica DITA, para as duas não divergirem sem ninguém notar."""
+    caso = {"id": "D-09", "expected_value": 379.393637}
+    r = avaliar(caso, _obs(valores_citados=[0.000379393637]))
+
+    assert r.passou
+    assert r.notas == ["expected_value: mesma quantidade a 1e-6 da esperada"]
+
+
+def test_a_factor_that_is_not_a_power_of_ten_still_fails():
+    """A porta tem de ficar estreita: 1000000 é a constante do "por milhão"
+    citada em vez do resultado (medido ao vivo no D-09), e está a um factor de
+    2636 do valor esperado — não é uma unidade, é um número errado."""
+    caso = {"id": "D-09", "expected_value": 379.393637}
+
+    assert not avaliar(caso, _obs(valores_citados=[1000000.0])).passou
+
+
+def test_an_illustrative_value_for_a_declared_window_is_not_law():
+    """O gerador do D-03 diz, no seu próprio comentário, que qualquer janela de
+    dez anos consecutivos serve desde que a resposta a declare. Aplicar o valor
+    como lei media a escolha de janela do gerador."""
+    caso = {"id": "D-03", "expected_value": 4.0369, "requires_window_declared": True}
+
+    assert avaliar(caso, _obs(valores_citados=[3.587])).passou
