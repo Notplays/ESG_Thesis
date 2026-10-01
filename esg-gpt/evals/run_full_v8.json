@@ -246,5 +246,31 @@
     ],
     "notas": [],
     "traceback": null
+  },
+  {
+    "id": "L-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "The share of Ethiopia’s population using safely managed drinking water services was 13.547 percent in 2024 (latest available year).",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      13.547200922558
+    ],
+    "notas": [],
+    "traceback": null
   }
 ]

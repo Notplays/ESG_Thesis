@@ -1649,7 +1649,7 @@ _REPORT_MESSAGES: dict[str, dict[str, str]] = {
     # certo, e "lê com atenção" sobre algo que não se sustenta.
     "caveat_cross_country_claim": {
         "ar": "- {n} جملة تقارن بين بلدان لكنها تستند إلى قيمة بلد واحد فقط: الرقم حقيقي، أما المقارنة فغير مدعومة. اعتبر هذه المقارنة غير مُتحقَّق منها.",
-        "be": "- {n} сказ(аў) параўноўваюць краіны, але абапіраюцца на значэнне толькі адной: лік сапраўдны, параўнанне не падтрымана. Вважайце яго неправеранym.",
+        "be": "- {n} сказ(аў) параўноўваюць краіны, але абапіраюцца на значэнне толькі адной: лік сапраўдны, але параўнанне не падтрыманае. Лічыце гэтае параўнанне неправераным.",
         "bg": "- {n} изречени(е/я) сравняват държави, но се опират на стойността само на една: числото е истинско, сравнението не е потвърдено. Приемете го за непроверено.",
         "bn": "- {n}টি বাক্য দেশগুলির তুলনা করে কিন্তু একটি দেশের মানের উপর নির্ভর করে: সংখ্যাটি বাস্তব, তুলনাটি সমর্থিত নয়। ওই তুলনাকে অযাচাইকৃত ধরুন।",
         "bs": "- {n} rečenic(a) usporeduju zemlje, ali se temelje na vrijednosti samo jedne: broj je stvaran, usporedba nije potkrijepljena. Smatrajte je neprovjerenom.",
@@ -1681,7 +1681,7 @@ _REPORT_MESSAGES: dict[str, dict[str, str]] = {
         "pl": "- {n} zdanie/zdania porównują kraje, ale opierają się na wartości jednego: liczba jest prawdziwa, porównanie nie ma potwierdzenia. Traktuj je jako niezweryfikowane.",
         "pt": "- {n} frase(s) comparam países mas assentam no valor de um só: o número é real, a comparação que ele sustenta não está suportada. Trata essa comparação como não verificada.",
         "ro": "- {n} propoziție/propoziții compară țări dar se bazează pe valoarea uneia singure: cifra este reală, comparația nu este susținută. Tratează comparația ca neverificată.",
-        "ru": "- {n} предложени(е/я) сравнивают страны, но опираются на значение только одной: число real, но сравнение не подтверждено. Считайте это сравнение непроверенным.",
+        "ru": "- {n} предложени(е/я) сравнивают страны, но опираются на значение только одной: число настоящее, но сравнение не подтверждено. Считайте это сравнение непроверенным.",
         "sk": "- {n} vet(y) porovnávajú krajiny, ale opierajú sa o hodnotu jednej: číslo je skutočné, porovnanie nie je podložené. Považujte ho za neoverené.",
         "sl": "- {n} stavek/stavki primerjajo države, a se opirajo na vrednost ene: številka je resnična, primerjava ni podprta. Obravnavajte jo kot nepreverjeno.",
         "sq": "- {n} fjali krahasojnë vende por mbështeten në vlerën e një të vetmi: numri është real, krahasimi nuk mbështetet. Trajtojeni atë krahasim si të paverifikuar.",
