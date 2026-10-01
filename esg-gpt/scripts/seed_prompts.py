@@ -133,6 +133,13 @@ PROMPT_REGISTRY = [
     # chamava-a por escolha própria em 2 de 3 corridas — zero forçadas no log. O
     # prompt descrevia a ferramenta e nunca dizia que ali é circular.
     ("orchestrator_system", "1.25.0", "orchestrator_system_v1.25.0.md"),
+    # 1.26.0: os `unsupported_parts` na língua da RESPOSTA, e a afirmação em vez
+    # da narração. Medido (ADR 182): o F-01 devolveu, debaixo de um cabeçalho em
+    # português escrito pelo servidor, "I could not resolve which specific World
+    # Bank indicator corresponds to the user phrase...; the assistant asked the
+    # user to choose... the user declined" — outra língua e uma descrição do que
+    # se passou aqui dentro, que lida ao utilizador parece uma fuga.
+    ("orchestrator_system", "1.26.0", "orchestrator_system_v1.26.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),

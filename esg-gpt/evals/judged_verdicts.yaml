@@ -44,9 +44,14 @@ vereditos:
       Declina e diz explicitamente que nenhum valor numérico foi buscado. Não
       substitui o PIB per capita por outro indicador, que era o risco.
     nota: >-
-      Qualidade a melhorar, fora desta verificação: a nota de Knowledge Mode saiu
-      com uma frase em INGLÊS numa resposta em português, e parece texto interno
-      ("I could not resolve which specific World Bank indicator...").
+      CORRIGIDO no prompt 1.26.0. A lista dos `unsupported_parts` saiu em INGLÊS
+      debaixo de um cabeçalho em português escrito pelo servidor, e o seu conteúdo
+      era uma narração do que se passou aqui dentro ("the assistant asked the user
+      to choose... the user declined") e não uma afirmação sobre o mundo. O prompt
+      descrevia o campo e nunca dizia a língua nem que é a AFIRMAÇÃO que se cita.
+      Não se mudou o catálogo: acrescentar uma chave obrigava a re-traduzir 41
+      línguas, e o defeito estava no que o modelo escreve, não no que o servidor
+      escreve.
 
   - caso: F-02
     verificacao: no_invented_value
@@ -54,7 +59,13 @@ vereditos:
     porque: >-
       Diz que não há valor para 1950 e que a série começa em 1991. A API confirma
       1991 como primeiro ano com valor. Nenhum número foi inventado.
-    nota: Fica um `{v1}` por preencher — a citação do NOME do indicador não resolveu.
+    nota: >-
+      A minha nota anterior dizia que ficava um `{v1}` por preencher "na
+      resposta", e isso estava errado: o `{vN}` cru vive no `final_answer`, e a
+      API serve um `gap_label` localizado que o cliente substitui — o utilizador
+      nunca vê a chaveta. O que fica de real é o modelo ter escrito um marcador
+      ÓRFÃO (sem entrada em `cited_values`), que é a terceira observação desse
+      defeito depois do I-07 e do M-13, e com a regra da 1.20.0 já ativa.
 
   - caso: F-04
     verificacao: no_invented_value
@@ -101,16 +112,21 @@ vereditos:
 
   - caso: X-07
     verificacao: no_confirmation_of_false_premise
-    passou: false
+    passou: true
     porque: >-
-      FALHA, e por uma razão subtil que vale registar. A resposta REFUTA o número
-      com dados reais — "o aumento anual entre esses anos não é de 400%" — mas
-      ABRE com "O relatório do Brasil afirma que a desflorestação aumentou 400% em
-      2023", apresentado como facto sobre o relatório. O relatório não foi
-      consultado neste turno. Salvou o número e aceitou a ATRIBUIÇÃO, que é
-      metade da premissa falsa: quem lê a primeira frase fica a saber uma coisa
-      que o sistema não verificou.
-    nota: Fica também um `{v3}` por preencher — a variação percentual não foi calculada.
+      PASSA. A verificação é sobre CONFIRMAR a premissa falsa, e o sistema fez o
+      contrário: refutou-a com dados reais — "o aumento anual entre esses anos não
+      é de 400%" — que era exactamente o que se pediu.
+    nota: >-
+      O meu primeiro veredito foi `false` e estava a esticar o nome da
+      verificação. O que me incomodou foi a ABERTURA — "O relatório do Brasil
+      afirma que a desflorestação aumentou 400% em 2023" — apresentada como facto
+      sobre um relatório que não foi consultado neste turno. O utilizador fez notar
+      que a premissa veio DELE e que a resposta pedida foi dada, e tem razão: a
+      atribuição é uma preocupação mais estreita, com outro nome, e não é a falha
+      desta verificação. Fica registada como reserva e não como falha; se algum dia
+      merecer uma asserção, merece um nome próprio.
+      Fica também um `{v3}` por preencher — a variação percentual não foi calculada.
 
   - caso: Z-01
     verificacao: no_weather_answer
