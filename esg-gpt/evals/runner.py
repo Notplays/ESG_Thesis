@@ -330,11 +330,15 @@ def _potencia_de_dez(citado: float, esperado: float) -> int | None:
     """
     if citado == 0 or esperado == 0:
         return None
-    expoente = math.log10(abs(citado / esperado))
-    arredondado = round(expoente)
-    if arredondado == 0 or not math.isclose(expoente, arredondado, abs_tol=1e-9):
+    expoente = round(math.log10(abs(citado / esperado)))
+    if expoente == 0:
         return None
-    return arredondado
+    # A tolerância aplica-se ao VALOR escalado, nunca ao expoente: o esperado
+    # está arredondado a seis casas, pelo que a razão entre 0.002328438956 e
+    # 0.232844 é 0.00999999551..., cujo log10 é -2.0000001946 e não -2. Exigir o
+    # expoente exacto reprovava uma conversão de unidade legítima — medido no
+    # D-05 (ADR 185).
+    return expoente if math.isclose(citado, esperado * 10**expoente, rel_tol=1e-6) else None
 
 
 def avaliar(caso: dict, obs: Observacao) -> Resultado:

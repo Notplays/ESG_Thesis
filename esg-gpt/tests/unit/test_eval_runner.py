@@ -364,3 +364,15 @@ def test_an_illustrative_value_for_a_declared_window_is_not_law():
     caso = {"id": "D-03", "expected_value": 4.0369, "requires_window_declared": True}
 
     assert avaliar(caso, _obs(valores_citados=[3.587])).passou
+
+
+def test_the_scale_tolerance_applies_to_the_value_not_to_the_exponent():
+    """O esperado está arredondado a seis casas, pelo que a razão entre
+    0.0023284389... e 0.232844 é 0.00999999551..., cujo log10 é -2.0000001946.
+    A primeira versão exigia o expoente exacto e reprovava esta conversão de
+    unidade legítima — medido no D-05."""
+    caso = {"id": "D-05", "expected_value": 0.232844}
+    r = avaliar(caso, _obs(valores_citados=[0.002328438956434864]))
+
+    assert r.passou
+    assert r.notas == ["expected_value: mesma quantidade a 1e-2 da esperada"]
