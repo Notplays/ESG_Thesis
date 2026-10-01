@@ -114,7 +114,12 @@ async def main() -> None:
                 "status": obs.status,
                 "regime": obs.regime,
                 "tools": obs.tools,
-                "resposta": " ".join(obs.resposta.split())[:300],
+                # A resposta INTEIRA, e não os primeiros 300 caracteres: é a
+                # prova de que uma verificação `judged` precisa, e truncá-la
+                # obrigava a correr o caso outra vez só para a ler (ADR 182).
+                "resposta": " ".join(obs.resposta.split()),
+                "escolhas": obs.escolhas,
+                "citados": obs.campos_citados,
             }
         )
         # O 429 tem marca PRÓPRIA: aparecia como `X` e eu li sete turnos de
