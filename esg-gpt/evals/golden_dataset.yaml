@@ -349,7 +349,6 @@ cases:
       - 2025
     expected_status:
       - "verified"
-    expected_regime: "numeric"
     expected_tools:
       - "fetch_indicator_data"
   - id: "D-09"
@@ -559,7 +558,6 @@ cases:
     category: "normal"
     expected_tools:
       - "compare_indicator_coverage"
-    expected_regime: "none"
   - id: "M-03"
     question: "Which ESG indicators do you have data for, for Cabo Verde?"
     locale: "en"

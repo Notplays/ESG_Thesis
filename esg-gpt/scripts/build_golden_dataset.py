@@ -369,7 +369,11 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             },
             "series_years": [min(eth), max(eth)] if eth else None,
             "expected_status": ["verified"],
-            "expected_regime": "numeric",
+            # SEM regime: a pergunta pede um ANO, e um ano é o rótulo de um
+            # ponto de dados e não uma quantidade — se o modelo citar só o ano,
+            # `none` é o regime CORRETO. Medido 2/3 com a asserção antiga, e a
+            # falha era minha: o regime depende do que o modelo escolhe citar,
+            # não do tipo de pergunta (ADR 182).
             # SEM `run_analysis`: o ano de maior perda é uma SELEÇÃO sobre
             # valores já verificados, não um cálculo — o número sai endereçado
             # do fetch e nada é computado, logo nada precisa do sandbox. Exigir

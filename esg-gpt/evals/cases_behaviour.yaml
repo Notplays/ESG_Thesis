@@ -241,7 +241,10 @@ cases:
   type: metadata
   category: normal
   expected_tools: [compare_indicator_coverage]
-  expected_regime: none
+  # SEM regime: se o modelo mencionar também o valor do indicador, o regime é
+  # `numeric`; se não, é `none`. Medido 1/3 com a asserção antiga — o regime
+  # depende de uma escolha livre do modelo e não do tipo de pergunta, e a
+  # ferramenta chamada é que é o mecanismo a verificar (ADR 182).
 
 - id: M-03
   question: "Which ESG indicators do you have data for, for Cabo Verde?"
