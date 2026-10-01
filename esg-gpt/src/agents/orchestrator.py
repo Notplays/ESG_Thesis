@@ -174,10 +174,31 @@ def _survey_clarification_codes(tool_call_results: dict[str, dict]) -> list[str]
     ]
 
 
-def _first_unconfident_mention(content: dict) -> dict | None:
+def _first_unconfident_mention(content: dict, *, state: ESGQueryState | None = None) -> dict | None:
+    """A primeira menção não confiante que ainda vale a pena clarificar.
+
+    Uma frase que o utilizador JÁ recusou não volta a ser oferecida. Sem isto o
+    ciclo é fechado e o turno morre nele: medido pelo arnês (ADR 182), uma
+    pergunta de metadados fez DEZENOVE chamadas de ferramenta — resolver,
+    clarificar, recusar, resolver outra vez — até esgotar o limite de passos e
+    responder "não consegui chegar a uma resposta dentro do número de passos
+    permitido".
+
+    O servidor sabe a resposta e o modelo não: a recusa está no
+    `unmatched_mentions`, que é derivado do que o utilizador escolheu, não do
+    que o modelo declara. Dizer-lhe "não repitas as mesmas opções" no resultado
+    da ferramenta não bastou — ele repete a RESOLUÇÃO, e o portão da
+    clarificação é forçado antes de ele decidir nada."""
+    recusadas = {
+        (entry.get("phrase") or "").strip().lower()
+        for entry in ((state or {}).get("unmatched_mentions") or [])
+    }
     for mention in content.get("mentions", []):
-        if not mention.get("confident", True):
-            return mention
+        if mention.get("confident", True):
+            continue
+        if (mention.get("phrase") or "").strip().lower() in recusadas:
+            continue
+        return mention
     return None
 
 
@@ -749,7 +770,7 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
             "arguments": forced_call.arguments,
         }
     elif pending["name"] in _CLARIFICATION_TYPE_BY_TOOL:
-        mention = _first_unconfident_mention(content)
+        mention = _first_unconfident_mention(content, state=state)
         if mention is not None and _asks_which_indicator(state, mention):
             # A ambiguidade É a pergunta: o menu seria circular — pedia que
             # se escolhesse aquilo que se estava a perguntar — e chegou a

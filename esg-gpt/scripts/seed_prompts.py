@@ -116,6 +116,13 @@ PROMPT_REGISTRY = [
     # não estiver na lista do prompt ativo: foi a terceira vez neste dia que a
     # causa de um defeito foi o prompt não mencionar uma ferramenta que existe.
     ("orchestrator_system", "1.22.0", "orchestrator_system_v1.22.0.md"),
+    # 1.23.0 estreita a regra do corpus e aperta a decomposição. A 1.21.0 dizia
+    # "toda a pergunta qualitativa sobre um país" e isso apanhou perguntas sobre
+    # o CATÁLOGO que nomeiam um país — "que indicador de pobreza devo usar para a
+    # Etiópia" foi responder aos relatórios (ADR 182). E diz explicitamente DUAS
+    # chamadas para dois países, com o número medido na ADR 161: uma consulta
+    # única deixa o segundo país a 0.004 de relevância.
+    ("orchestrator_system", "1.23.0", "orchestrator_system_v1.23.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),

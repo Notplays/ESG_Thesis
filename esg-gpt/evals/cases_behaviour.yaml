@@ -316,6 +316,11 @@ cases:
 
 - id: M-09
   question: "Em que unidade e com que periodicidade é medida a perda de cobertura arbórea?"
+  # "perda de cobertura arbórea" é ambíguo entre a perda de cobertura e a de
+  # floresta primária: o caso tem de dizer qual. Sem isto o arnês recusa, o
+  # modelo repete a resolução, e o turno esgota os passos — 19 chamadas de
+  # ferramenta numa corrida medida (ADR 182).
+  resume: [AG.LND.FRLS.HA]
   locale: pt
   type: metadata
   category: normal

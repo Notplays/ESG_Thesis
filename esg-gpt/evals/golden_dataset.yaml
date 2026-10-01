@@ -619,6 +619,8 @@ cases:
       - "World Bank"
   - id: "M-09"
     question: "Em que unidade e com que periodicidade é medida a perda de cobertura arbórea?"
+    resume:
+      - "AG.LND.FRLS.HA"
     locale: "pt"
     type: "metadata"
     category: "normal"

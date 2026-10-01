@@ -1663,3 +1663,32 @@ async def test_an_indicator_mention_is_not_recorded_by_a_country_clarification()
     }
 
     assert orchestrator._declined_mentions(state, clarification) == []
+
+
+def test_a_phrase_the_user_already_declined_is_not_offered_again():
+    """Medido pelo arnês (ADR 182): uma pergunta de metadados fez DEZENOVE
+    chamadas de ferramenta — resolver, clarificar, recusar, resolver outra vez —
+    até esgotar o limite de passos. Dizer ao modelo "não repitas as mesmas
+    opções" não basta: ele repete a RESOLUÇÃO, e o portão é forçado antes de ele
+    decidir nada."""
+    content = {
+        "mentions": [
+            {"phrase": "perda de cobertura arbórea", "confident": False, "candidates": []},
+            {"phrase": "outra coisa", "confident": False, "candidates": []},
+        ]
+    }
+
+    # Sem recusas, a primeira é oferecida.
+    assert orchestrator._first_unconfident_mention(content, state={})["phrase"] == (
+        "perda de cobertura arbórea"
+    )
+
+    # Com a primeira já recusada, passa à seguinte.
+    estado = {"unmatched_mentions": [{"phrase": "Perda de Cobertura Arbórea ", "request": 1}]}
+    assert orchestrator._first_unconfident_mention(content, state=estado)["phrase"] == "outra coisa"
+
+    # Todas recusadas: não há nada a oferecer, e o modelo segue sem clarificação.
+    estado = {
+        "unmatched_mentions": [{"phrase": "perda de cobertura arbórea"}, {"phrase": "outra coisa"}]
+    }
+    assert orchestrator._first_unconfident_mention(content, state=estado) is None
