@@ -62,8 +62,10 @@ async def test_the_findings_tell_the_model_the_true_value_not_the_problem():
 async def test_a_rewrite_that_drops_a_placeholder_is_discarded():
     """Os marcadores são o contrato: é o servidor que os preenche. Um em falta
     deixa um número fora da resposta sem ninguém notar."""
-    p, l = _patched(RephrasedClaim(answer_text="Sem marcador nenhum.", cited_values=[]))
-    with p, l:
+    prompt_mock, llm_mock = _patched(
+        RephrasedClaim(answer_text="Sem marcador nenhum.", cited_values=[])
+    )
+    with prompt_mock, llm_mock:
         assert (
             await rephrase.rephrase_once(
                 answer_text="O valor foi {v1} hectares.",
@@ -79,8 +81,10 @@ async def test_a_rewrite_that_drops_a_placeholder_is_discarded():
 @pytest.mark.asyncio
 async def test_a_rewrite_that_invents_a_placeholder_is_discarded():
     """Um marcador novo chega ao leitor como um buraco: nada o preenche."""
-    p, l = _patched(RephrasedClaim(answer_text="Foi {v1} e também {v9}.", cited_values=[]))
-    with p, l:
+    prompt_mock, llm_mock = _patched(
+        RephrasedClaim(answer_text="Foi {v1} e também {v9}.", cited_values=[])
+    )
+    with prompt_mock, llm_mock:
         assert (
             await rephrase.rephrase_once(
                 answer_text="O valor foi {v1} hectares.",
@@ -158,8 +162,9 @@ async def test_accepting_the_true_value_clears_the_material_mismatch():
         reason="aceitei o valor da fonte",
     )
 
-    p, l = _patched(corrigido)
-    with p, l, patch.object(verifier, "_score_grounding", AsyncMock(return_value=None)):
+    prompt_mock, llm_mock = _patched(corrigido)
+    sem_fundamentacao = patch.object(verifier, "_score_grounding", AsyncMock(return_value=None))
+    with prompt_mock, llm_mock, sem_fundamentacao:
         resultado = await verifier.run(estado)
 
     assert resultado["verification"].material_mismatch_count == 0
@@ -190,8 +195,9 @@ async def test_a_rewrite_that_keeps_the_wrong_value_changes_nothing():
         reason="mantive",
     )
 
-    p, l = _patched(teimoso)
-    with p, l, patch.object(verifier, "_score_grounding", AsyncMock(return_value=None)):
+    prompt_mock, llm_mock = _patched(teimoso)
+    sem_fundamentacao = patch.object(verifier, "_score_grounding", AsyncMock(return_value=None))
+    with prompt_mock, llm_mock, sem_fundamentacao:
         resultado = await verifier.run(estado)
 
     assert resultado["verification"].material_mismatch_count == 1
