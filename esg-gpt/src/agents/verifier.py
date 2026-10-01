@@ -343,6 +343,25 @@ def _collection_text(
     return None, None
 
 
+def _declared_number(value) -> float | None:
+    """O `value` que o modelo declarou, como número — ou None se não for um.
+
+    O esquema da ferramenta diz `type: "number"`, mas um esquema não é uma
+    validação: o valor chega no JSON dos argumentos do modelo e já chegou como
+    texto ("2023"), o que fazia `abs(claimed - addressed)` levantar TypeError e
+    derrubar o turno inteiro (ADR 183). Um número em texto é a mesma
+    quantidade; o que não se converte não é uma citação verificável.
+    """
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, int | float):
+        return float(value)
+    try:
+        return float(str(value).strip())
+    except (TypeError, ValueError):
+        return None
+
+
 def _year_as_number(year) -> float | None:
     """O ano da morada como número, ou None se não houver ano utilizável."""
     if year is None:
@@ -580,6 +599,20 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
             )
             corrected_cited_values.append({**cited, "verified": False, "unresolved": True})
             continue
+
+        # O valor declarado tem de ser um NÚMERO antes de entrar em qualquer
+        # comparação. Texto numérico converte-se; o resto é lacuna, nunca uma
+        # exceção que derruba a resposta já construída (ADR 183).
+        numero_declarado = _declared_number(cited.get("value"))
+        if numero_declarado is None:
+            reference_unresolved_count += 1
+            logger.warning(
+                "verifier_declared_value_not_a_number",
+                extra={"trace_id": state["trace_id"], "field": campo_declarado or None},
+            )
+            corrected_cited_values.append({**cited, "verified": False, "unresolved": True})
+            continue
+        cited = {**cited, "value": numero_declarado}
 
         # Uma regra só (ADR 107): a morada resolve, ou é lacuna. Não há
         # recurso ao valor que o modelo declarou — procurá-lo nos

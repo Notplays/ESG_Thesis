@@ -19,6 +19,7 @@ julgamento pendente, que é diferente de passar.
 """
 
 import re
+import traceback
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -96,6 +97,7 @@ class Observacao:
     status_note: str | None = None
     resposta: str = ""
     erro: str | None = None
+    traceback: str | None = None
     # Um 429 do provider não é um defeito do sistema, e contá-lo como falha
     # SUBESTIMA o sistema numa tese. Observado na primeira corrida completa
     # (ADR 182): 15 de 20 casos saíram `degraded` com HTTP 429 por trás, por a
@@ -200,7 +202,10 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
                 obs.escolhas.append(escolha)
                 final = await grafo.ainvoke(Command(resume=escolha), config=config)
         except Exception as exc:  # noqa: BLE001 — uma falha é um resultado
+            # O traceback fica no resultado: sem ele, um erro de execução
+            # obriga a reproduzir o caso para saber onde é que estourou.
             obs.erro = f"{type(exc).__name__}: {exc}"
+            obs.traceback = traceback.format_exc()
             return obs
 
         linha = await _trace(trace_id)
@@ -281,6 +286,7 @@ class Resultado:
     falhas: list[str] = field(default_factory=list)
     julgamentos: list[str] = field(default_factory=list)
     erro: str | None = None
+    traceback: str | None = None
     nao_avaliado: str | None = None
 
     @property
@@ -297,6 +303,7 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
     r = Resultado(id=caso["id"], julgamentos=list(caso.get("judged") or []))
     if obs.erro:
         r.erro = obs.erro
+        r.traceback = obs.traceback
         return r
     if obs.limitado_pelo_provider:
         # NÃO se avalia: o sistema não chegou a responder, e chamar a isto uma

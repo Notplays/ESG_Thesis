@@ -12569,3 +12569,27 @@ como se tivesse.
 **Secções da proposta afetadas:** §7.1 (o dataset passa a ter um vocabulário
 fechado e declara o que não é automatizável), §7.2 (as métricas de comportamento
 passam a ser calculáveis; as quatro hipóteses continuam a depender da ablação).
+
+## ADR 183 — O esquema da ferramenta não é uma validação
+
+**Contexto.** Na corrida completa dos 66 (v7), o caso M-02 não falhou: morreu.
+`TypeError: unsupported operand type(s) for -: 'str' and 'float'`, dentro de
+`_matches`. O `value` de uma entrada de `cited_values` chegou como `"2025"`,
+texto, apesar de o esquema de `submit_final_answer` declarar
+`value: {"type": "number"}`. O esquema descreve o que se pede ao modelo; não
+impede nada. Os argumentos chegam como JSON e vão direitos ao verificador.
+
+**Decisão.** O valor declarado é convertido na fronteira do verificador, antes
+de entrar em qualquer comparação. Um número escrito em texto é a mesma
+quantidade e verifica normalmente; o que não converte é uma citação
+**não resolvida** — lacuna registada, nunca uma exceção que derruba uma
+resposta já construída.
+
+O guarda fica DEPOIS dos ramos de texto e de coleção, deliberadamente: um
+`field: "indicator_code"` cita uma string legítima e o seu `value` nunca entra
+numa subtração.
+
+**Consequência.** O arnês de avaliação passou a guardar o traceback
+(`Resultado.traceback`). Sem ele, este erro custou uma reprodução do caso para
+descobrir onde estourava — e o caso é intermitente, pelo que a reprodução
+podia simplesmente passar, como passou à primeira.

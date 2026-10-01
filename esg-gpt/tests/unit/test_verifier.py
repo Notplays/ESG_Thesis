@@ -1240,3 +1240,52 @@ async def test_grounding_scores_the_chunks_that_were_delivered():
 
     chunks_pontuados = pontuar.await_args.args[1]
     assert [c.chunk_id for c in chunks_pontuados] == ["a"]
+
+
+# --- o `value` que chega como texto (ADR 183) ---
+
+
+@pytest.mark.asyncio
+async def test_a_numeric_string_is_the_same_quantity_and_still_verifies():
+    """Observado ao vivo: o modelo escreveu `value: "2025"` em vez de 2025 e o
+    turno inteiro caiu com `TypeError: unsupported operand type(s) for -: 'str'
+    and 'float'`. O esquema da ferramenta declara `type: "number"`, mas um
+    esquema não valida nada — o valor chega no JSON dos argumentos do modelo.
+    Um número escrito em texto é a mesma quantidade: converte-se e verifica."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        cited_values=[
+            {
+                "value": "57136",
+                "source_tool_call_id": "call_1",
+                "country_code": "PRT",
+                "year": "2025",
+            }
+        ],
+        tool_call_results=_RESULTADO_FRLS,
+    )
+
+    result = await verifier.run(state)
+
+    report = result["verification"]
+    assert report.reference_unresolved_count == 0
+    assert report.verified_count == 1
+    assert result["cited_values"][0]["value"] == 57136
+
+
+@pytest.mark.asyncio
+async def test_a_value_that_is_not_a_number_is_a_gap_never_an_exception():
+    """A citação não verificável é lacuna — o turno não se perde por causa
+    dela. É o inverso do caso acima: nada aqui é uma quantidade."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        cited_values=[
+            {"value": "muito elevado", "source_tool_call_id": "call_1", "country_code": "PRT"}
+        ],
+        tool_call_results=_RESULTADO_FRLS,
+    )
+
+    result = await verifier.run(state)
+
+    assert result["verification"].reference_unresolved_count == 1
+    assert result["cited_values"][0]["unresolved"] is True
