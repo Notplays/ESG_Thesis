@@ -12670,3 +12670,34 @@ lá estava era **factualmente falso** sobre as ferramentas (1.21.0, 1.22.0,
 1.26.0 fecharam os seus casos); quando tenta orientar juízo, o resultado foi
 inconclusivo (1.20.0, 1.27.0, 1.28.0). Uma lacuna de capacidade não é um
 problema de redação.
+
+## ADR 187 — Oferecer a diferença, e registar quem a calculou
+
+**Contexto.** Com o ano já correcto pela ADR 186, o D-06 continuava a 0/3: o
+modelo citava o valor bruto de um país como se fosse a diferença, porque não
+tinha onde ir buscar a diferença sem a calcular. As duas versões de prompt que
+tentaram mandá-lo chamar o `run_analysis` deram 2/3 e 1/3 contra uma taxa base de
+0/6 — uma moeda com viés, não uma correção.
+
+**Decisão.** Quando `fetch_indicator_across_countries` tem DOIS países com dados
+no ano partilhado, o servidor subtrai e oferece `difference` como campo citável,
+pelo padrão da ADR 179: o esquema ensina pelo TIPO, e um escalar que existe no
+resultado é endereçável como o `count` ou o `coverage_ratio`. Com três países não
+há UMA diferença e o campo não aparece — inventá-la escolheria por conta própria
+quais dois a pergunta queria.
+
+**A objeção, que é de tese.** Oferecer um escalar derivado alivia o modelo de
+calcular, mas chama o sandbox menos vezes, e a taxa de sucesso do sandbox da §7.1
+ficaria mais magra sem rasto de porquê — lida como "o sandbox é menos
+necessário" quando o que mudou é ser menos chamado.
+
+`LineageEntry.computed_by` responde a isso: `source` (lido de um ponto de dados),
+`sandbox` (`run_analysis`, com fórmula e descrição do método) ou `server` (um
+escalar derivado de um resultado já buscado). Derivado da ferramenta e do campo,
+nunca declarado pelo modelo — a mesma regra do `role` (ADR 177). A §7 passa a
+poder contar os três caminhos em separado.
+
+**O que NÃO se escreve.** A linhagem não diz que o LLM calculou: ele não
+calculou. Escreve `{vN}` e um endereço; o servidor lê os dois valores que já
+buscou, subtrai e insere. Atribuir o cálculo ao modelo seria falso, e pior do que
+a realidade.

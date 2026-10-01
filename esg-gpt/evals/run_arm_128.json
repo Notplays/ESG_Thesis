@@ -600,5 +600,39 @@
     ],
     "notas": [],
     "traceback": null
+  },
+  {
+    "id": "D-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 379.393637 não está nos valores citados [0.0005533806293305609]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_denominator",
+      "run_analysis",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões de gases de efeito de estufa da Polónia por cada milhão de dólares de PIB em 2022: 0.000553 Mt CO2e por milhão de USD.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.0005533806293305609
+    ],
+    "notas": [],
+    "traceback": null
   }
 ]

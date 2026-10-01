@@ -48,7 +48,7 @@ def _only_non_null(values: dict[str, Any]) -> float | None:
 #
 # Lista fechada de propósito: qualquer chave numérica de topo abriria a porta a
 # um número escolhido por coincidir com o declarado.
-_SCALAR_FIELDS = frozenset({"count", "coverage_ratio", "first_year", "last_year"})
+_SCALAR_FIELDS = frozenset({"count", "coverage_ratio", "first_year", "last_year", "difference"})
 
 
 def _matching_bundle(result: dict, cited: dict) -> dict | None:

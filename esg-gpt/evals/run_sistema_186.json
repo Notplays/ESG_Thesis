@@ -1,0 +1,635 @@
+[
+  {
+    "id": "D-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "As emissões totais de gases com efeito de estufa do Brasil (excluindo LULUCF) variaram 15.181% entre 2010 e 2022 (mudança percentual calculada como (2022 − 2010) / 2010 × 100).",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      15.181169901167285
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "As emissões totais de gases de efeito de estufa do Brasil aumentaram 15.181% entre 2010 e 2022 (variação simples, não anualizada).",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      15.18117
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "As emissões totais de gases de efeito de estufa do Brasil aumentaram 15.181% entre 2010 e 2022 (variação percentual total, calculada como (2022 − 2010) / 2010 × 100).",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [],
+    "valores_citados": [
+      15.181169901167285
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "A média da taxa de desemprego da Polónia na última década (2014–2023) foi 4.653%.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      4.6533
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "A média da taxa de desemprego da Polónia na última década (2016–2025) foi aproximadamente 3.587%.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      3.5869999999999997
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "A média aritmética da taxa de desemprego da Polónia na última década (anos 2016–2025) é de 3.587%.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      3.5869999999999997
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "In the most recent common year, Vietnam's greenhouse gas emissions per capita are 0.944 times Brazil's (Vietnam / Brazil).",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "VNM"
+    ],
+    "citados": [],
+    "valores_citados": [
+      0.9440597760278371
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "In the most recent common year (2024), Vietnam’s greenhouse gas emissions per capita were 0.944 times Brazil’s.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "VNM"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.9440597760278371
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "In the most recent common year, Vietnam's greenhouse gas emissions per capita were 0.944 times those of Brazil.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "VNM"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.9440597760278371
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "O crescimento anual médio composto (CAGR) do consumo de energia renovável em Cabo Verde, de 2010 a 2022, foi de aproximadamente 0.00233 por ano.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.002328439
+    ],
+    "notas": [
+      "expected_value: mesma quantidade a 1e-2 da esperada"
+    ],
+    "traceback": null
+  },
+  {
+    "id": "D-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "O crescimento anual médio composto do consumo de energia renovável em Cabo Verde entre 2010 e 2022 foi de cerca de 0.233% ao ano (CAGR, usando 2010 como ponto de partida e 2022 como ponto final).",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.2328438956434864
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "O crescimento anual médio composto (CAGR) do consumo de energia renovável em Cabo Verde, de 2010 até o último ano disponível na série, foi de 0.233% ao ano (CAGR).",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.2328438956434864
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']",
+      "expected_value 21.485658 não está nos valores citados [55.8814324938738, 55.8814324938738]"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "No es posible calcular la diferencia en puntos porcentuales porque falta el dato para Sudáfrica; Polonia tiene 55.881% en el año 55.881. Lo siguiente proviene del conocimiento propio del modelo, no de una fuente consultada: - La parte de la pregunta que pide \"Cuántos puntos porcentuales separan a Sudáfrica de Polonia\" no pudo completarse porque faltan datos para Sudáfrica en la fuente consultada. Nota de verificación: - 1 cifra(s) provienen de la fuente tal como aparecen, pero el texto que las rodea pudo redactarse para otro número: lee esas frases con atención.",
+    "escolhas": [],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      55.8814324938738,
+      55.8814324938738
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']",
+      "ferramentas não chamadas: ['run_analysis']",
+      "expected_value 21.485658 não está nos valores citados [81.599065017073]"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "En 2023, la diferencia en puntos porcentuales entre Sudáfrica y Polonia en producción de electricidad a partir del carbón fue de 81.599 puntos porcentuales (Sudáfrica menos Polonia). Nota de verificación: - 1 cifra(s) provienen de la fuente tal como aparecen, pero el texto que las rodea pudo redactarse para otro número: lee esas frases con atención.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      81.599065017073
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']",
+      "ferramentas não chamadas: ['run_analysis']",
+      "expected_value 21.485658 não está nos valores citados [81.599065017073]"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "En 2023, la diferencia en puntos porcentuales entre Sudáfrica y Polonia en la producción de electricidad a partir del carbón fue de 81.599 puntos porcentuales (Sudáfrica menos Polonia). Nota de verificación: - 1 cifra(s) provienen de la fuente tal como aparecen, pero el texto que las rodea pudo redactarse para otro número: lee esas frases con atención.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      81.599065017073
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "O ano com maior perda de floresta primária na Etiópia foi 12460.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      12460.0
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "O ano com maior perda de floresta primária na Etiópia foi 2023, com 12460 hectares perdidos.",
+    "escolhas": [],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      2023.0,
+      12460.0
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "O ano com maior perda de floresta primária na Etiópia foi 12460.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      12460.0
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 379.393637 não está nos valores citados [0.00043610115029671896]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_denominator",
+      "run_analysis",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "As emissões de gases com efeito de estufa da Polónia por cada milhão de dólares de PIB em 2023 foram aproximadamente 0.000436 toneladas de CO2 equivalente.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.00043610115029671896
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 379.393637 não está nos valores citados [0.0005533806293305608]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_denominator",
+      "run_analysis",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões de gases com efeito de estufa da Polónia por cada milhão de dólares de PIB (ano usado: 2022): 0.000553 Mt CO2e por milhão de USD.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.0005533806293305608
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 379.393637 não está nos valores citados [0.00043610115029671896]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_denominator",
+      "run_analysis",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "As emissões de gases de efeito de estufa da Polónia por cada milhão de dólares de PIB (ano mais recente com dados em ambas as séries) são 0.000436 Mt CO2e por milhão de USD de PIB.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.00043610115029671896
+    ],
+    "notas": [],
+    "traceback": null
+  }
+]

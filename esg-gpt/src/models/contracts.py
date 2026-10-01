@@ -435,3 +435,14 @@ class LineageEntry(BaseModel):
     # resposta per capita mostra dois números com o mesmo estatuto e o leitor
     # não sabe qual responde ao que perguntou (ADR 177).
     role: str = "esg"
+    # QUEM produziu o número, que não é o mesmo que de onde ele veio:
+    # `source` lido de um ponto de dados da API, `sandbox` calculado pelo
+    # run_analysis com fórmula e descrição do método, `server` derivado pelo
+    # servidor a partir de um resultado já buscado (a contagem, o rácio de
+    # cobertura, a diferença entre dois países).
+    #
+    # Existe para a §7 poder contar os caminhos em SEPARADO. Oferecer um escalar
+    # derivado alivia o modelo de calcular, mas chama o sandbox menos vezes — e
+    # sem esta marca a taxa de sucesso do sandbox ficaria mais magra sem
+    # ninguém notar de onde (ADR 187).
+    computed_by: str = "source"

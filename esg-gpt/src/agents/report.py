@@ -294,6 +294,28 @@ async def _insert_question_trace(fields: dict[str, Any]) -> None:
         session.add(QuestionTrace(**fields))
 
 
+# Escalares que o SERVIDOR deriva de um resultado já buscado, em vez de os ler
+# de um ponto de dados. A diferença entre dois países entrou nesta lista com a
+# ADR 187, e é ela que faz o §7 poder separar o sandbox do servidor.
+_SERVER_DERIVED_FIELDS = frozenset({"count", "coverage_ratio", "difference"})
+_SANDBOX_TOOL = "run_analysis"
+
+
+def _computed_by(state: ESGQueryState, cited: dict) -> str:
+    """Quem produziu este número — `source`, `sandbox` ou `server`.
+
+    Derivado da ferramenta e do campo citado, nunca declarado pelo modelo: é a
+    mesma regra do `role` (ADR 177). Sem esta marca, oferecer um escalar
+    derivado baixaria a taxa de uso do sandbox sem deixar rasto de porquê, e a
+    §7.1 leria isso como o sandbox a ser menos necessário em vez de menos
+    chamado (ADR 187)."""
+    if _tool_name_for(state, cited.get("source_tool_call_id")) == _SANDBOX_TOOL:
+        return "sandbox"
+    if (cited.get("field") or "") in _SERVER_DERIVED_FIELDS:
+        return "server"
+    return "source"
+
+
 def _tool_name_for(state: ESGQueryState, tool_call_id: str) -> str | None:
     """tool_call_results only stores id -> result, never the tool name —
     looked up here from the assistant message that generated the call
@@ -366,6 +388,7 @@ def _build_lineage(state: ESGQueryState) -> list[LineageEntry]:
             # Lido do RESULTADO e não do que o modelo declarou: o papel é um
             # facto sobre a ferramenta que produziu o número (ADR 177).
             role=(results.get(cited["source_tool_call_id"]) or {}).get("role") or "esg",
+            computed_by=_computed_by(state, cited),
         )
         for cited in (state["cited_values"] or [])
         # Um atributo de texto não é um número com proveniência numérica: a

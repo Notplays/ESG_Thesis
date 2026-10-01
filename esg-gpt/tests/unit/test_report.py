@@ -2318,3 +2318,57 @@ def test_the_current_year_is_not_a_forecast():
     }
 
     assert report._unservable_requests(state) == []
+
+
+# --- quem calculou o número (ADR 187) ---
+
+
+def test_a_sandbox_number_is_marked_as_the_sandbox_s():
+    """A §7 conta os caminhos em separado: oferecer escalares derivados alivia o
+    modelo mas chama o run_analysis menos vezes, e sem esta marca a taxa de uso
+    do sandbox baixava sem deixar rasto de porquê."""
+    state = _turn_with_calls({"output": 21.49, "error": None})
+    chamada = next(iter(state["tool_call_results"]))
+    state["messages"] = [
+        {
+            "role": "assistant",
+            "tool_calls": [{"id": chamada, "function": {"name": "run_analysis"}}],
+        }
+    ]
+    state["cited_values"] = [{"value": 21.49, "source_tool_call_id": chamada, "verified": True}]
+
+    assert report._build_lineage(state)[0].computed_by == "sandbox"
+
+
+def test_a_server_derived_scalar_is_marked_as_the_server_s():
+    state = _turn_with_calls({"values": {"ZAF": 81.6, "POL": 60.1}, "difference": 21.5})
+    chamada = next(iter(state["tool_call_results"]))
+    state["messages"] = [
+        {
+            "role": "assistant",
+            "tool_calls": [
+                {"id": chamada, "function": {"name": "fetch_indicator_across_countries"}}
+            ],
+        }
+    ]
+    state["cited_values"] = [
+        {"value": 21.5, "field": "difference", "source_tool_call_id": chamada, "verified": True}
+    ]
+
+    assert report._build_lineage(state)[0].computed_by == "server"
+
+
+def test_a_plain_data_point_is_marked_as_read_from_the_source():
+    state = _turn_with_calls({"values": {"ZAF": 81.6}})
+    chamada = next(iter(state["tool_call_results"]))
+    state["messages"] = [
+        {
+            "role": "assistant",
+            "tool_calls": [
+                {"id": chamada, "function": {"name": "fetch_indicator_across_countries"}}
+            ],
+        }
+    ]
+    state["cited_values"] = [{"value": 81.6, "source_tool_call_id": chamada, "verified": True}]
+
+    assert report._build_lineage(state)[0].computed_by == "source"
