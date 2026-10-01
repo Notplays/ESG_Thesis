@@ -283,3 +283,32 @@ def test_the_clarification_type_is_checked_by_membership_not_equality():
     ).passou
     r = avaliar(caso, _obs(clarification_types=["context_confirmation"]))
     assert "não está em" in r.falhas[0]
+
+
+def test_every_flag_the_runner_reads_is_a_flag_it_declares():
+    """A corrida de verificação dos cinco casos rebentou no ARRANQUE: o
+    `--cache` era lido e nunca tinha sido declarado, porque uma edição falhou em
+    silêncio (ADR 182). Zero corridas, e eu reportei as correções como estando a
+    ser verificadas."""
+    import ast
+    import pathlib
+
+    arvore = ast.parse(pathlib.Path("evals/run_full.py").read_text())
+
+    declarados = {
+        no.args[0].value.lstrip("-").replace("-", "_")
+        for no in ast.walk(arvore)
+        if isinstance(no, ast.Call)
+        and isinstance(no.func, ast.Attribute)
+        and no.func.attr == "add_argument"
+        and no.args
+        and isinstance(no.args[0], ast.Constant)
+    }
+    lidos = {
+        no.attr
+        for no in ast.walk(arvore)
+        if isinstance(no, ast.Attribute)
+        and isinstance(no.value, ast.Name)
+        and no.value.id == "args"
+    }
+    assert lidos <= declarados, sorted(lidos - declarados)

@@ -55,6 +55,15 @@ async def main() -> None:
     parser.add_argument("--types")
     parser.add_argument("--categories")
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument(
+        "--cache",
+        action="store_true",
+        help=(
+            "LER o cache do World Bank. Por omissão a avaliação não o lê (§7): sem isso "
+            "mede o nosso cache e não o código — medido, uma entrada escrita antes de uma "
+            "correção continuava a servir o ano errado (ADR 182)."
+        ),
+    )
     parser.add_argument("--pause", type=float, default=15.0, help="segundos entre casos (TPM)")
     parser.add_argument(
         "--repeat",
