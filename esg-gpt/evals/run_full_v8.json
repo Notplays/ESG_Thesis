@@ -1006,5 +1006,163 @@
     "valores_citados": [],
     "notas": [],
     "traceback": null
+  },
+  {
+    "id": "M-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [
+      "source_from_catalog"
+    ],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "The tree cover loss data are produced by Global Forest Watch using the Hansen/University of Maryland dataset developed in collaboration with Google, USGS and NASA. The indicator is annual, and the World Bank aggregates tree cover loss across years by summing annual losses (aggregation method: Sum). This part of your request could not be answered — no tool here was able to serve it: - How is the tree cover loss data aggregated across years?",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "aggregation_method",
+      "periodicity",
+      "source_organization"
+    ],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-11",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "list_regions",
+      "fetch_region_membership",
+      "submit_final_answer"
+    ],
+    "resposta": "Los países que forman parte de la Unión Europea son: Alemania, Austria, Bulgaria, Bélgica, Chequia, Chipre, Croacia, Dinamarca, Eslovaquia, Eslovenia, España, Estonia, Finlandia, Francia, Grecia, Hungría, Irlanda, Italia, Letonia, Lituania, Luxemburgo, Malta, Países Bajos, Polonia, Portugal, Rumanía, Suecia.",
+    "escolhas": [],
+    "citados": [
+      "members"
+    ],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-12",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_survey",
+      "submit_final_answer"
+    ],
+    "resposta": "Voici la liste des indicateurs ESG disponibles pour le Cabo Verde (Cabo Verde = CPV) dans notre catalogue : Access to clean fuels and technologies for cooking (% of population) (EG.CFT.ACCS.ZS), Access to electricity (% of population) (EG.ELC.ACCS.ZS), Access to electricity, rural (% of rural population) (EG.ELC.ACCS.RU.ZS), Adjusted savings: natural resources depletion (% of GNI) (NY.ADJ.DRES.GN.ZS), Adjusted savings: net forest depletion (% of GNI) (NY.ADJ.DFOR.GN.ZS), Agricultural land (% of land area) (AG.LND.AGRI.ZS), Agriculture, forestry, and fishing, value added (% of GDP) (NV.AGR.TOTL.ZS), Annual freshwater withdrawals, total (% of internal resources) (ER.H2O.FWTL.ZS), Carbon dioxide (CO2) emissions (total) excluding LULUCF (Mt CO2e) (EN.GHG.CO2.MT.CE.AR5), Carbon dioxide (CO2) net fluxes from LULUCF - Total excluding non-tropical fires (Mt CO2e) (EN.GHG.CO2.LU.MT.CE.AR5), Cause of death, by communicable diseases and maternal, prenatal and nutrition conditions (% of total) (SH.DTH.COMM.ZS), Children in employment, total (% of children ages 7-14) (SL.TLF.0714.ZS), Coastal protection (EN.CLC.CSTP.ZS), Control of Corruption - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_CC.EST), Cooling Degree Days (EN.CLC.CDDY.XD), Economic and Social Rights Performance Score (SD.ESR.PERF.XQ), Electricity production from coal sources (% of total) (EG.ELC.COAL.ZS), Energy imports, net (% of energy use) (EG.IMP.CONS.ZS), Energy intensity level of primary energy (MJ/$2021 PPP GDP) (EG.EGY.PRIM.PP.KD), Energy use (kg of oil equivalent per capita) (EG.USE.PCAP.KG.OE), Fertility rate, total (births per woman) (SP.DYN.TFRT.IN), Food production index (2014-2016 = 100) (AG.PRD.FOOD.XD), Forest area (% of land area) (AG.LND.FRST.ZS), Fossil fuel energy consumption (% of total) (EG.USE.COMM.FO.ZS), GDP (current US$) (NY.GDP.MKTP.CD), Gini index (SI.POV.GINI), Government Effectiveness - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_GE.EST), Government expenditure on education, total (% of government expenditure) (SE.XPD.TOTL.GB.ZS), Heat Index 35 (EN.CLC.HEAT.XD), Heating Degree Days (EN.CLC.HDDY.XD), Hospital beds (per 1,000 people) (SH.MED.BEDS.ZS), Income share held by lowest 20% (SI.DST.FRST.20), Individuals using the Internet (% of population) (IT.NET.USER.ZS), Labor force participation rate, total (% of total population ages 15-64) (modeled ILO estimate) (SL.TLF.ACTI.ZS), Labor force, total (SL.TLF.TOTL.IN), Land Surface Temperature (EN.LND.LTMP.DC), Land area (sq. km) (AG.LND.TOTL.K2), Level of water stress: freshwater withdrawal as a proportion of available freshwater resources (ER.H2O.FWST.ZS), Life expectancy at birth, total (years) (SP.DYN.LE00.IN), Literacy rate, adult total (% of people ages 15 and above) (SE.ADT.LITR.ZS), Mammal species, threatened (EN.MAM.THRD.NO), Methane (CH4) emissions (total) excluding LULUCF (Mt CO2e) (EN.GHG.CH4.MT.CE.AR5), Mortality rate, under-5 (per 1,000 live births) (SH.DYN.MORT), Net migration (SM.POP.NETM), Nitrous oxide (N2O) emissions (total) excluding LULUCF (Mt CO2e) (EN.GHG.N2O.MT.CE.AR5), PM2.5 air pollution, mean annual exposure (micrograms per cubic meter) (EN.ATM.PM25.MC.M3), Patent applications, residents (IP.PAT.RESD), People using safely managed drinking water services (% of population) (SH.H2O.SMDW.ZS), People using safely managed sanitation services (% of population) (SH.STA.SMSS.ZS), Political Stability - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_PV.EST), Population ages 65 and above (% of total population) (SP.POP.65UP.TO.ZS), Population density (people per sq. km of land area) (EN.POP.DNST), Population, total (SP.POP.TOTL), Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population) (SI.POV.DDAY), Poverty headcount ratio at $8.30 a day (2021 PPP) (% of population) (SI.POV.UMIC), Poverty headcount ratio at national poverty lines (% of population) (SI.POV.NAHC), Prevalence of overweight (% of adults) (SH.STA.OWAD.ZS), Prevalence of undernourishment (% of population) (SN.ITK.DEFC.ZS), Primary Forest Loss (AG.LND.PFLS.HA), Primary completion rate, total (% of relevant age group) (SE.PRM.CMPT.ZS), Proportion of bodies of water with good ambient water quality (EN.H2O.BDYS.ZS), Proportion of seats held by women in national parliaments (%) (SG.GEN.PARL.ZS), Prosperity gap (average shortfall from a prosperity standard of $28/day) (SI.SPR.PGAP), Ratio of female to male labor force participation rate (%) (modeled ILO estimate) (SL.TLF.CACT.FM.ZS), Regulatory Quality - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_RQ.EST), Renewable electricity output (% of total electricity output) (EG.ELC.RNEW.ZS), Renewable energy consumption (% of total final energy consumption) (EG.FEC.RNEW.ZS), Research and development expenditure (% of GDP) (GB.XPD.RSDV.GD.ZS), Rule of Law - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_RL.EST), School enrollment, primary (% gross) (SE.PRM.ENRR), School enrollment, primary and secondary (gross), gender parity index (GPI) (SE.ENR.PRSC.FM.ZS), Scientific and technical journal articles (IP.JRN.ARTC.SC), Share of youth not in education, employment or training, female (% of female youth population) (modeled ILO estimate) (SL.UEM.NEET.FE.ME.ZS), Share of youth not in education, employment or training, total (% of youth population) (modeled ILO estimate) (SL.UEM.NEET.ME.ZS), Standardised Precipitation-Evapotranspiration Index (EN.CLC.SPEI.XD), Terrestrial and marine protected areas (% of total territorial area) (ER.PTD.TOTL.ZS), Total greenhouse gas emissions excluding LULUCF (Mt CO2e) (EN.GHG.ALL.MT.CE.AR5), Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita) (EN.GHG.ALL.PC.CE.AR5), Tree Cover Loss (hectares) (AG.LND.FRLS.HA), Unemployment, total (% of total labor force) (modeled ILO estimate) (SL.UEM.TOTL.ZS), Unmet need for contraception (% of married women ages 15-49) (SP.UWT.TFRT), Voice and Accountability - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_VA.EST), Wage and salaried workers, female (% of female employment) (modeled ILO estimate) (SL.EMP.WORK.FE.ZS), Wage and salaried workers, total (% of total employment) (modeled ILO estimate) (SL.EMP.WORK.ZS)",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [
+      "indicator_names"
+    ],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-13",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "list_regions",
+      "submit_final_answer"
+    ],
+    "resposta": "Consigo analisar ASEAN (ASEAN), Ásia (ASIA), União Europeia (EU), G7 (G7), Rendimento alto (INCOME_HIGH), Rendimento baixo (INCOME_LOW), Rendimento médio-baixo (INCOME_LOWER_MIDDLE), Rendimento médio-alto (INCOME_UPPER_MIDDLE), Mercosul (membros plenos) (MERCOSUL), Europa e Ásia Central (WB_EUROPE_CENTRAL_ASIA), América Latina e Caraíbas (WB_LATIN_AMERICA), Médio Oriente, Norte de África, Afeganistão e Paquistão (WB_MENA_AFG_PAK), América do Norte (WB_NORTH_AMERICA), África Subsariana (WB_SUB_SAHARAN_AFRICA) grupos de países.",
+    "escolhas": [],
+    "citados": [
+      "regions"
+    ],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-14",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Sim. A série tem lacunas: os primeiros anos com valor disponível são 1990 e o último ano com valor disponível é 2023. Esta parte do seu pedido não pôde ser respondida — nenhuma ferramenta aqui a conseguiu servir: - De que ano até que ano há valores da série de área florestal (% do território) do Brasil? Também posso: - mostrar todos os anos da série, não apenas o que foi pedido - explicar o que este indicador mede e como é construído",
+    "escolhas": [],
+    "citados": [
+      "first_year",
+      "last_year"
+    ],
+    "valores_citados": [
+      1990.0,
+      2023.0
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "A-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "list_regions",
+      "submit_final_answer"
+    ],
+    "resposta": "Não foi possível comparar a área florestal dos \"Small States\" porque o termo \"Small States\" não foi resolvido com confiança para um conjunto de países único. Precisa especificar se quer: (a) um dos países pequenos individualmente (escolha por nome), ou (b) um grupo reconhecido (por exemplo, um código de região). Sem essa escolha não há como buscar e comparar a série do indicador Forest area (% of land area). Nada no catálogo de indicadores ESG do Banco Mundial corresponde a estas partes da pergunta: - Compara a área florestal nos Small States.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
   }
 ]

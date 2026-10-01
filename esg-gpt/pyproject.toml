@@ -75,6 +75,7 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 markers = [
     "integration: requires docker (testcontainers)",
+    "rephrase: exercises the ADR 191 rewrite inside verifier.run — the autouse fixture in tests/conftest.py disables it everywhere else, so a test that wants it mocks the prompt and the LLM itself",
     "live_llm: touches the real Supervisor/Contextualizer LLM call (cassette-replayed by default, ADR 25) — `pytest -m \"not live_llm\"` skips these entirely",
 ]
 

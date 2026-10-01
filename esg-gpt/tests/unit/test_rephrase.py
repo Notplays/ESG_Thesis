@@ -134,6 +134,7 @@ def _estado(answer: str, cited: list[dict]) -> dict:
     }
 
 
+@pytest.mark.rephrase
 @pytest.mark.asyncio
 async def test_accepting_the_true_value_clears_the_material_mismatch():
     """O desvio resolve-se quando o modelo ACEITA o valor da morada — e é a
@@ -165,6 +166,7 @@ async def test_accepting_the_true_value_clears_the_material_mismatch():
     assert resultado["prompt_versions"]["rephrase"] == "rephrase_claim:1.0.0"
 
 
+@pytest.mark.rephrase
 @pytest.mark.asyncio
 async def test_a_rewrite_that_keeps_the_wrong_value_changes_nothing():
     """Se o modelo voltar a declarar o número que queria, a reescrita não
