@@ -12807,9 +12807,20 @@ relação citada de um `run_analysis`. Quatro testes fixam as quatro portas.
 **Reporte, nunca reescrita.** O servidor não sabe o número certo, só sabe que este
 não serve. O turno entra em `delivered_low_confidence` — o mesmo estado do desvio
 material e da fundamentação baixa, porque para quem lê os três dizem a mesma
-coisa — e reutiliza a nota `caveat_reference_mismatch`, cuja redação já descreve
-exactamente isto: "veio da fonte como está, mas o texto à volta pode ter sido
-escrito para outro número".
+coisa sobre a confiança.
+
+**A nota é PRÓPRIA, e a primeira versão partilhava a do desvio material.** Errado,
+e o utilizador apanhou-o: as duas não afirmam o mesmo. No desvio material o número
+está certo e a frase PODE não estar, porque o modelo queria outra quantidade — o
+"pode" é honesto e às vezes a frase aguenta. Aqui a frase ESTÁ errada: afirma uma
+relação e o número descreve um país só. Partilhar a redação dizia "pode" sobre algo
+que é certo, e "lê essas frases com atenção" sobre algo que simplesmente não se
+sustenta.
+
+`caveat_cross_country_claim`, nas 47 línguas: *"N frase(s) comparam países mas
+assentam no valor de um só: o número é real, a comparação que ele sustenta não está
+suportada. Trata essa comparação como não verificada."* Diz as três coisas que o
+leitor precisa — o número é real, a comparação não, e o que fazer com ela.
 
 **Arrumação.** `_suspected_swaps` saiu do ficheiro. A ADR 174 dizia que tinha
 saído; a função sobreviveu, sem chamada e sem teste.

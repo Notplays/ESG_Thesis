@@ -1,0 +1,250 @@
+[
+  {
+    "id": "L-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "A área florestal do Brasil em 2023 foi 58.982% do território.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      58.9818729765235
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Poland's total greenhouse gas emissions (excluding LULUCF) in 2022 were 384.936 Mt CO2e.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      384.9357
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "A taxa de desemprego (Unemployment, total % of total labor force) na África do Sul foi 32.098 em 2023.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      32.098
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "El índice de Gini (más reciente disponible) para Etiopía es 31.1 (año 2021).",
+    "escolhas": [],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      31.1,
+      2021.0
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "O Vietnã perdeu 207648 hectares de cobertura arbórea em 2020.",
+    "escolhas": [
+      "AG.LND.FRLS.HA",
+      "VNM"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      207648.0
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Cabo Verde's access to electricity (% of population) was 98.4 in 2024 (most recent available).",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      98.4
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "A esperança média de vida em Angola era 57.242 anos em 2010 e 64.246 anos em 2022.",
+    "escolhas": [
+      "SP.DYN.LE00.IN"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      57.242,
+      64.246
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-08",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Le taux de participation des femmes au marché du travail en Afrique du Sud (ratio de la participation féminine sur masculine, en %) était de 79.813 en 2023 (indicateur: Ratio of female to male labor force participation rate (%) - SL.TLF.CACT.FM.ZS).",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      79.8125579654729
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Em 2024, a percentagem de eletricidade produzida a partir do carvão na Polónia foi 55.881%.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      55.8814324938738
+    ],
+    "notas": [],
+    "traceback": null
+  }
+]

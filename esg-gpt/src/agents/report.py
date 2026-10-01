@@ -1013,14 +1013,19 @@ def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
             "caveat_low_grounding", locale, n=str(len(fundamentacao.unsupported))
         )
         primeira = False
-    if desvios or relacoes:
-        # As duas entram na MESMA nota, e não numa nova: o que o leitor precisa
-        # de saber é idêntico — o número veio da fonte, a frase à volta dele
-        # pode ter sido escrita para outra quantidade. No desvio material o
-        # modelo quis outro número; aqui a frase abrange dois países e o número
-        # só descreve um. A dúvida que se pede ao leitor é a mesma (ADR 190).
+    if desvios:
         linhas += ("" if primeira else "\n") + catalog.get(
-            "caveat_reference_mismatch", locale, n=str(desvios + relacoes)
+            "caveat_reference_mismatch", locale, n=str(desvios)
+        )
+        primeira = False
+    if relacoes:
+        # Nota PRÓPRIA, e não a do desvio material: ali o número está certo e a
+        # frase PODE não estar, porque o modelo queria outra quantidade; aqui a
+        # frase está errada — afirma uma relação entre países e o número descreve
+        # um só. Partilhar a redação dizia "pode" sobre algo que é certo, e "lê
+        # com atenção" sobre algo que não se sustenta (ADR 190).
+        linhas += ("" if primeira else "\n") + catalog.get(
+            "caveat_cross_country_claim", locale, n=str(relacoes)
         )
     return linhas
 
