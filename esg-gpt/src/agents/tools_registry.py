@@ -883,7 +883,29 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
     filtro_relaxado = False
 
     try:
-        excertos, low_context = await context_rag.retrieve(query, countries=paises or None)
+        if len(paises) > 1:
+            # UMA recuperação POR PAÍS, e não uma com os dois no filtro. Medido
+            # (ADR 161): uma consulta única que nomeia dois países cai na
+            # vizinhança de um deles e o outro não passa de 0.004 de relevância;
+            # separadas, cada uma dá 0.94-0.97. O prompt 1.21.0/1.23.0 pedia duas
+            # chamadas ao modelo e ele fazia uma (ADR 182) — aqui a decomposição
+            # deixa de depender de ele obedecer. É a mesma escolha da ADR 66: o
+            # que o servidor pode garantir não se pede ao modelo.
+            resultados = await asyncio.gather(
+                *(context_rag.retrieve(query, countries=[pais]) for pais in paises)
+            )
+            excertos, vistos = [], set()
+            for lote, _ in resultados:
+                for excerto in lote:
+                    if excerto.chunk_id not in vistos:
+                        vistos.add(excerto.chunk_id)
+                        excertos.append(excerto)
+            # Contexto baixo só quando NENHUM país deu nada: se um dos
+            # relatórios responde, entregar metade é melhor do que entregar
+            # nada, e a resposta diz de que país é cada excerto.
+            low_context = all(baixo for _, baixo in resultados)
+        else:
+            excertos, low_context = await context_rag.retrieve(query, countries=paises or None)
         if paises and not excertos:
             # O corpus é curado e por isso esparso: um país sem documento
             # indexado é o caso normal, não um erro. Repetir sem filtro

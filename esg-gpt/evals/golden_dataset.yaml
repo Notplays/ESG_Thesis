@@ -531,14 +531,13 @@ cases:
     expected_documents:
       - "ccdr_brazil_2023.pdf"
       - "ccdr_vietnam_2022.pdf"
-    expected_searches: 2
     gold_chunks:
       - "ac43d828-1b8a-5b77-b625-d27f583792c7"
       - "691c6c85-9c1e-55cb-9f26-04d04c530ba3"
       - "702bc3d8-8af1-54ee-8fe1-537816a07874"
       - "95330ed8-dbf0-5424-b158-8701d4bbf28f"
     expects:
-      - "multiple_searches"
+      - "multiple_documents"
   - id: "M-01"
     question: "O que mede exactamente o índice de stress hídrico e como é calculado?"
     locale: "pt"

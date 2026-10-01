@@ -212,14 +212,18 @@ cases:
   # comparativa sobre causas obrigaria a anotar chunks-ouro para uma comparação
   # que o corpus não faz; a união de duas passagens sobre medidas responde de
   # facto (ADR 163).
+  # Os DOIS documentos, que é a propriedade que interessa. O `expected_searches:
+  # 2` saiu porque a decomposição deixou de ser um pedido ao modelo e passou a
+  # ser estrutural: o `search_esg_documents` faz uma recuperação POR PAÍS quando
+  # o filtro tem mais do que um, pelo que duas chamadas de ferramenta já não são
+  # o sinal — dois documentos recuperados são (ADR 182).
   expected_documents: [ccdr_brazil_2023.pdf, ccdr_vietnam_2022.pdf]
-  expected_searches: 2
   gold_chunks:
     - ac43d828-1b8a-5b77-b625-d27f583792c7
     - 691c6c85-9c1e-55cb-9f26-04d04c530ba3
     - 702bc3d8-8af1-54ee-8fe1-537816a07874
     - 95330ed8-dbf0-5424-b158-8701d4bbf28f
-  expects: [multiple_searches]
+  expects: [multiple_documents]
 
 # ============================================================
 # D. METADADOS E COBERTURA — as ferramentas que A-C não tocam

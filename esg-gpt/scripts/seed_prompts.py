@@ -123,6 +123,11 @@ PROMPT_REGISTRY = [
     # chamadas para dois países, com o número medido na ADR 161: uma consulta
     # única deixa o segundo país a 0.004 de relevância.
     ("orchestrator_system", "1.23.0", "orchestrator_system_v1.23.0.md"),
+    # 1.24.0: uma pergunta SEM país continua a ser do corpus quando é sobre
+    # clima e desenvolvimento entre países — um dos relatórios é uma SÍNTESE que
+    # cobre dezenas de economias. A 1.23.0 ligava o corpus a "um país" e o modelo
+    # concluía que não havia nada a pesquisar (ADR 182, casos I-08/I-09).
+    ("orchestrator_system", "1.24.0", "orchestrator_system_v1.24.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),

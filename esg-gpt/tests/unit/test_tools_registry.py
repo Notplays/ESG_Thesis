@@ -1851,3 +1851,67 @@ def test_no_tool_schema_description_uses_prompt_brace_escaping():
 
     dobradas = [d for d in _descricoes(tools_registry.TOOL_SCHEMAS) if "{{" in d or "}}" in d]
     assert dobradas == [], dobradas
+
+
+@pytest.mark.asyncio
+async def test_a_two_country_search_runs_one_retrieval_per_country():
+    """Medido (ADR 161): uma consulta única que nomeia dois países cai na
+    vizinhança de um deles e o outro não passa de 0.004 de relevância; separadas,
+    cada uma dá 0.94-0.97. O prompt pedia duas chamadas ao modelo e ele fazia uma
+    (ADR 182) — aqui a decomposição deixa de depender de ele obedecer."""
+    from src.models.contracts import RankedChunk
+
+    def _excerto(cid, ficheiro):
+        return RankedChunk(
+            chunk_id=cid,
+            text=f"texto {cid}",
+            metadata={"source_file": ficheiro},
+            score=0.9,
+            rerank_score=0.9,
+        )
+
+    chamadas = []
+
+    async def _recuperar(query, *, countries=None, **kwargs):
+        chamadas.append(countries)
+        pais = (countries or ["?"])[0]
+        return [_excerto(f"c-{pais}", f"ccdr_{pais}.pdf")], False
+
+    state = _base_state(resolved_indicator_codes=[])
+    with patch.object(tools_registry.context_rag, "retrieve", new=_recuperar):
+        result = await tools_registry.search_esg_documents(
+            {"query": "medidas contra a perda de floresta", "countries": ["BRA", "VNM"]}, state
+        )
+
+    assert chamadas == [["BRA"], ["VNM"]]
+    assert result.content["excerpt_count"] == 2
+    documentos = {c["metadata"]["source_file"] for c in result.state_updates["retrieved_chunks"]}
+    assert documentos == {"ccdr_BRA.pdf", "ccdr_VNM.pdf"}
+
+
+@pytest.mark.asyncio
+async def test_low_context_only_when_no_country_gave_anything():
+    """Se um dos relatórios responde, entregar metade é melhor do que nada."""
+    from src.models.contracts import RankedChunk
+
+    async def _recuperar(query, *, countries=None, **kwargs):
+        if countries == ["BRA"]:
+            return [
+                RankedChunk(
+                    chunk_id="c1",
+                    text="t",
+                    metadata={"source_file": "a.pdf"},
+                    score=0.9,
+                    rerank_score=0.9,
+                )
+            ], False
+        return [], True
+
+    state = _base_state(resolved_indicator_codes=[])
+    with patch.object(tools_registry.context_rag, "retrieve", new=_recuperar):
+        result = await tools_registry.search_esg_documents(
+            {"query": "q", "countries": ["BRA", "VNM"]}, state
+        )
+
+    assert result.content["excerpt_count"] == 1
+    assert "low_context" not in result.content
