@@ -17,6 +17,7 @@ output.
 import asyncio
 import json
 import logging
+import os
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import TypedDict
@@ -30,6 +31,31 @@ from src.models.db import ApiCache, BulkApiCache, BulkDataSnapshot, DataSnapshot
 logger = logging.getLogger(__name__)
 
 BASE_URL = "https://api.worldbank.org/v2"
+
+
+def cache_enabled() -> bool:
+    """Se as camadas de cache são LIDAS. As escritas acontecem sempre.
+
+    A proposta (§7) exige `CACHE_ENABLED=false` na avaliação, e o interruptor
+    nunca existiu — as prioridades falavam dele como se existisse. Sem ele a
+    avaliação mede o nosso cache: medido (ADR 182), uma entrada escrita antes de
+    uma correção continuava a servir o ano errado às corridas, e o código
+    corrigido não chegava ao resultado.
+
+    Lido a cada chamada e não no import, para um teste o poder mudar e para a
+    avaliação não precisar de reiniciar nada.
+
+    As ESCRITAS continuam ligadas de propósito: uma corrida com leitura desligada
+    deixa o cache mais correto do que o encontrou, em vez de o deixar envenenado
+    para a corrida seguinte. É o que resolve o problema sem apagar nada.
+    """
+    return os.environ.get("CACHE_ENABLED", "true").strip().lower() not in (
+        "false",
+        "0",
+        "no",
+    )
+
+
 REDIS_CACHE_TTL_SECONDS = 24 * 3600  # hot layer — turnover diário, não é a garantia de frescura
 POSTGRES_CACHE_TTL_SECONDS = 7 * 24 * 3600  # camada durável — cadência real dos indicadores WDI
 RETRY_ATTEMPTS = 3
@@ -235,7 +261,7 @@ async def get_cached_or_fetch(
     volume-less restarts."""
     cache_key = _cache_key(indicator_code, country_code, date_range, mrnev)
 
-    cached_raw = await get_redis().get(cache_key)
+    cached_raw = await get_redis().get(cache_key) if cache_enabled() else None
     if cached_raw is not None:
         cached: CachedWorldBankData = json.loads(cached_raw)
         cached["cache_hit"] = True
@@ -249,7 +275,7 @@ async def get_cached_or_fetch(
         # the PK — a blind INSERT over an expired row raises IntegrityError).
         existing = await session.scalar(select(ApiCache).where(ApiCache.cache_key == cache_key))
 
-        if existing is not None and existing.expires_at > now:
+        if existing is not None and existing.expires_at > now and cache_enabled():
             # Read-only: never touch existing.expires_at or commit here —
             # serving a cache hit must not extend the row's Postgres
             # validity. Redis's TTL is capped to whatever's left in
@@ -326,7 +352,7 @@ async def get_cached_or_fetch_many(
     results: dict[str, CachedWorldBankData] = {}
     missing_after_redis: list[str] = []
     for code in country_codes:
-        cached_raw = await redis.get(cache_keys[code])
+        cached_raw = await redis.get(cache_keys[code]) if cache_enabled() else None
         if cached_raw is not None:
             cached: CachedWorldBankData = json.loads(cached_raw)
             cached["cache_hit"] = True
@@ -557,7 +583,7 @@ async def get_cached_or_fetch_bulk(
     country_selector = _bulk_country_selector(country_codes)
     cache_key = f"worldbank:bulk:{country_selector}:{indicator_code}:{requested_year or 'latest'}"
 
-    cached_raw = await get_redis().get(cache_key)
+    cached_raw = await get_redis().get(cache_key) if cache_enabled() else None
     if cached_raw is not None:
         cached = json.loads(cached_raw)
         return (
@@ -575,7 +601,7 @@ async def get_cached_or_fetch_bulk(
             select(BulkApiCache).where(BulkApiCache.cache_key == cache_key)
         )
 
-        if existing is not None and existing.expires_at > now:
+        if existing is not None and existing.expires_at > now and cache_enabled():
             # Read-only, same discipline as get_cached_or_fetch: never
             # extend existing.expires_at here, and cap the Redis TTL to
             # whatever validity is left in Postgres — a cache hit must

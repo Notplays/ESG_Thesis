@@ -1187,3 +1187,56 @@ async def test_the_empty_series_list_is_rendered_and_an_empty_one_is_a_gap():
     }
     out = await verifier.run(vazio)
     assert out["cited_values"][0].get("verified") is not True
+
+
+@pytest.mark.asyncio
+async def test_grounding_ignores_the_chunks_the_low_context_gate_withheld():
+    """Medido pelo arnês (ADR 182): o K-01 saía com regime `knowledge_mode` E
+    estado `delivered_low_confidence` ao mesmo tempo, o que a §5.2 exclui — em
+    Knowledge Mode o grounding é SALTADO. A causa: os candidatos retidos pelo
+    limiar de contexto baixo ficam no estado para a §7.1 medir o Recall, e o
+    grounding pontuava a resposta contra texto que o modelo nunca viu."""
+    state = {
+        **_estado_verificacao([]),
+        "final_answer": "Uma explicação qualitativa sem fontes.",
+        "retrieved_chunks": [
+            {
+                "chunk_id": "a",
+                "text": "Um candidato irrelevante que não foi entregue.",
+                "metadata": {},
+                "score": 0.1,
+                "rerank_score": 0.02,
+                "withheld": True,
+            }
+        ],
+    }
+
+    relatorio = await verifier._score_grounding(state)
+
+    assert relatorio.skipped is True
+    assert relatorio.reason == "no_corpus_coverage"
+
+
+@pytest.mark.asyncio
+async def test_grounding_scores_the_chunks_that_were_delivered():
+    """O outro lado: um excerto entregue É pontuado, e o `withheld` não existe
+    para desligar o grounding por conveniência."""
+    state = {
+        **_estado_verificacao([]),
+        "final_answer": "Uma explicação qualitativa.",
+        "retrieved_chunks": [
+            {
+                "chunk_id": "a",
+                "text": "Texto entregue ao modelo.",
+                "metadata": {},
+                "score": 0.9,
+                "rerank_score": 0.8,
+            }
+        ],
+    }
+
+    with patch.object(verifier.grounding, "score_answer", new=AsyncMock()) as pontuar:
+        await verifier._score_grounding(state)
+
+    chunks_pontuados = pontuar.await_args.args[1]
+    assert [c.chunk_id for c in chunks_pontuados] == ["a"]

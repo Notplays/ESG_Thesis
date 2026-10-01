@@ -21,6 +21,7 @@ Corre: uv run --env-file .env python -m evals.run_full [--ids M-09,M-10]
 import argparse
 import asyncio
 import json
+import os
 import pathlib
 from collections import Counter
 
@@ -77,6 +78,12 @@ async def main() -> None:
     )
     args = parser.parse_args()
     saida = pathlib.Path(args.out) if args.out else SAIDA_POR_OMISSAO
+
+    # O cache é desligado por omissão (§7): sem isto a avaliação mede o NOSSO
+    # cache. Medido (ADR 182) — uma entrada escrita antes de uma correção
+    # continuava a servir o ano errado, e o código corrigido não chegava ao
+    # resultado. As escritas ficam ligadas, logo a corrida deixa o cache melhor.
+    os.environ["CACHE_ENABLED"] = "true" if args.cache else "false"
 
     configure_logging()
     casos = _selecionar(yaml.safe_load(DATASET.read_text())["cases"], args)

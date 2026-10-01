@@ -799,7 +799,9 @@ async def explain_indicator(arguments: dict, state: ESGQueryState) -> ToolResult
 # outras três estão.
 
 
-def _accumulated_chunks(state: ESGQueryState, excertos: list[RankedChunk]) -> list[dict]:
+def _accumulated_chunks(
+    state: ESGQueryState, excertos: list[RankedChunk], *, retidos: bool = False
+) -> list[dict]:
     """Todos os excertos recuperados no turno, não só os da última pesquisa.
 
     O orquestrador funde `state_updates` por substituição (`**updates`), e
@@ -814,7 +816,15 @@ def _accumulated_chunks(state: ESGQueryState, excertos: list[RankedChunk]) -> li
         if e.chunk_id in vistos:
             continue
         vistos.add(e.chunk_id)
-        acumulado.append(e.model_dump())
+        # `retidos`: candidatos que o limiar de contexto baixo NÃO entregou ao
+        # modelo. Ficam no estado porque a §7.1 mede o Recall sobre os
+        # candidatos (ADR 158), mas o grounding tem de os IGNORAR — pontuar uma
+        # resposta contra texto que o modelo nunca viu é penalizá-la por não
+        # citar o que lhe foi retirado. Medido pelo arnês (ADR 182): o K-01 saía
+        # com regime `knowledge_mode` e estado `delivered_low_confidence` ao
+        # mesmo tempo, o que a §5.2 exclui — em Knowledge Mode o grounding é
+        # SALTADO.
+        acumulado.append({**e.model_dump(), **({"withheld": True} if retidos else {})})
     return acumulado
 
 
@@ -985,7 +995,9 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
             # pontuar a resposta contra o que foi realmente recuperado.
             "chunk_ids": [e.chunk_id for e in excertos],
         },
-        state_updates={"retrieved_chunks": _accumulated_chunks(state, excertos)},
+        state_updates={
+            "retrieved_chunks": _accumulated_chunks(state, excertos, retidos=low_context)
+        },
     )
 
 

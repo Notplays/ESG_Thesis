@@ -500,9 +500,15 @@ async def _score_grounding(state: ESGQueryState) -> GroundingReport | None:
     `skipped(no_corpus_coverage)`, que é o ramo do Knowledge Mode (ADR 155)."""
     if state.get("final_answer") is None:
         return None
+    # Só o que o modelo RECEBEU. Os candidatos retidos pelo limiar de contexto
+    # baixo ficam no estado para a §7.1 medir o Recall, e pontuar a resposta
+    # contra eles era penalizá-la por não citar o que lhe foi retirado — e punha
+    # o turno em `delivered_low_confidence` com o regime `knowledge_mode`, que a
+    # §5.2 exclui (ADR 182).
     chunks = [
-        RankedChunk(**{"rerank_score": 0.0, **chunk})
+        RankedChunk(**{"rerank_score": 0.0, **{k: v for k, v in chunk.items() if k != "withheld"}})
         for chunk in state.get("retrieved_chunks") or []
+        if not chunk.get("withheld")
     ]
     return await grounding.score_answer(state["final_answer"], chunks)
 

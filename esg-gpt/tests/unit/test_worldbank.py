@@ -1345,3 +1345,49 @@ def test_a_requested_year_with_no_data_still_reports_itself():
     ano, _, cobertura = worldbank._pick_common_year(by_year, ["VNM"], requested_year=2030)
 
     assert (ano, cobertura) == (2030, 0.0)
+
+
+def test_the_cache_switch_is_read_per_call_and_defaults_to_on(monkeypatch):
+    """A proposta (§7) exige CACHE_ENABLED=false na avaliação e o interruptor
+    nunca existiu — as prioridades falavam dele como se existisse. Medido
+    (ADR 182): uma entrada escrita ANTES de uma correção continuava a servir o
+    ano errado às corridas, e o código corrigido não chegava ao resultado."""
+    monkeypatch.delenv("CACHE_ENABLED", raising=False)
+    assert worldbank.cache_enabled() is True
+
+    for valor in ("false", "FALSE", "0", "no", " false "):
+        monkeypatch.setenv("CACHE_ENABLED", valor)
+        assert worldbank.cache_enabled() is False, valor
+
+    for valor in ("true", "1", "yes", "qualquer-coisa"):
+        monkeypatch.setenv("CACHE_ENABLED", valor)
+        assert worldbank.cache_enabled() is True, valor
+
+
+@pytest.mark.asyncio
+async def test_with_the_cache_off_a_stored_entry_is_ignored_and_rewritten(monkeypatch):
+    """As ESCRITAS ficam ligadas de propósito: uma corrida com leitura desligada
+    deixa o cache mais correto do que o encontrou, em vez de o deixar envenenado
+    para a corrida seguinte. É o que resolve o problema sem apagar nada."""
+    monkeypatch.setenv("CACHE_ENABLED", "false")
+    redis = AsyncMock()
+    # O que está guardado é o valor ERRADO de antes da correção.
+    redis.get = AsyncMock(return_value=json.dumps({"values": {"BRA": None}, "year": 2025}))
+    monkeypatch.setattr(worldbank, "get_redis", lambda: redis)
+
+    da_api = {2024: {"BRA": 6.13}, 2025: {"BRA": None}}
+    monkeypatch.setattr(worldbank, "fetch_indicator_bulk", AsyncMock(return_value=da_api))
+
+    session = MagicMock()
+    session.scalar = AsyncMock(return_value=None)
+    session.commit = AsyncMock()
+    monkeypatch.setattr(worldbank, "get_session_factory", lambda: lambda: _FakeSessionCM(session))
+
+    valores, ano, cobertura, cache_hit, _ = await worldbank.get_cached_or_fetch_bulk(
+        "EN.GHG.ALL.PC.CE.AR5", ["BRA"], requested_year=None
+    )
+
+    assert (ano, cobertura, cache_hit) == (2024, 1.0, False)
+    assert valores == {"BRA": 6.13}
+    # E reescreveu: a entrada envenenada deixa de o estar.
+    assert redis.set.await_count >= 1

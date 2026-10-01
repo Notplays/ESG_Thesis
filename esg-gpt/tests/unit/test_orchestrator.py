@@ -1602,3 +1602,64 @@ async def test_a_collection_without_a_placeholder_is_dropped(mock_agent_llm):
     result = await orchestrator.agent_step(_seeded_state())
 
     assert result["cited_values"] == []
+
+
+@pytest.mark.asyncio
+async def test_a_declined_country_clarification_records_the_unmatched_phrase():
+    """Medido pelo arnês (ADR 182): "What is the Gini index of Wakanda?" foi
+    respondido corretamente — "I cannot find a country called Wakanda" — e o
+    `unmatched_mentions` ficou VAZIO, porque a derivação só tratava indicadores.
+    É esse campo que a triagem lê para saber o que o sistema não sabe nomear."""
+    from src.models.contracts import ClarificationOption, ClarificationRequest
+
+    clarification = ClarificationRequest(
+        type="country_ambiguous",
+        trace_id="trace-1",
+        question="Qual destes países?",
+        options=[
+            ClarificationOption(value="CAN", label="Canada"),
+            ClarificationOption(value="CMR", label="Cameroon"),
+            ClarificationOption(value="none_of_these", label="Nenhum"),
+        ],
+    )
+    state = _base_state()
+    state["tool_call_results"] = {
+        "call_1": {
+            "mentions": [
+                {
+                    "phrase": "Wakanda",
+                    "request": 1,
+                    "candidates": [{"code": "CAN"}, {"code": "CMR"}],
+                }
+            ]
+        }
+    }
+
+    declinadas = orchestrator._declined_mentions(state, clarification)
+
+    assert declinadas == [{"phrase": "Wakanda", "request": 1}]
+
+
+@pytest.mark.asyncio
+async def test_an_indicator_mention_is_not_recorded_by_a_country_clarification():
+    """Sem contaminação entre os dois tipos: a correspondência é por CONJUNTO de
+    códigos, e os candidatos de um indicador nunca são subconjunto das opções de
+    país."""
+    from src.models.contracts import ClarificationOption, ClarificationRequest
+
+    clarification = ClarificationRequest(
+        type="country_ambiguous",
+        trace_id="trace-1",
+        question="Qual destes países?",
+        options=[ClarificationOption(value="CAN", label="Canada")],
+    )
+    state = _base_state()
+    state["tool_call_results"] = {
+        "call_1": {
+            "mentions": [
+                {"phrase": "pobreza", "request": 1, "candidates": [{"code": "SI.POV.NAHC"}]}
+            ]
+        }
+    }
+
+    assert orchestrator._declined_mentions(state, clarification) == []

@@ -849,8 +849,20 @@ def _declined_mentions(state: ESGQueryState, clarification) -> list[dict]:
     The clarification carries option values (indicator codes), not the
     phrase, so the phrase is recovered the same way _codes_after_
     clarification recovers the rejected codes — through the resolution
-    results that tagged each phrase with its candidates and request."""
-    if clarification.type != "indicator_ambiguous":
+    results that tagged each phrase with its candidates and request.
+
+    Vale para INDICADORES e para PAÍSES. A primeira versão só tratava
+    `indicator_ambiguous`, e o caso que isso deixava passar é o mais nítido de
+    todos: medido pelo arnês (ADR 182), "What is the Gini index of Wakanda?"
+    foi respondido corretamente — "I cannot find a country called Wakanda" — e
+    o `unmatched_mentions` ficou VAZIO. O comportamento estava certo e a
+    telemetria não, o que é pior do que parece: é esse campo que a triagem lê
+    para saber o que o sistema não consegue nomear.
+
+    Não há contaminação entre os dois tipos: a correspondência é por CONJUNTO
+    de códigos, e os candidatos de um indicador nunca são um subconjunto das
+    opções de país."""
+    if clarification.type not in ("indicator_ambiguous", "country_ambiguous"):
         return []
     offered = {
         option.value for option in clarification.options if option.value != NONE_OF_THESE_VALUE
