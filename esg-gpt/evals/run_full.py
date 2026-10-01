@@ -117,10 +117,18 @@ async def main() -> None:
                 "resposta": " ".join(obs.resposta.split())[:300],
             }
         )
-        marca = "OK  " if r.passou else ("ERRO" if r.erro else "X   ")
-        print(
-            f"{marca} {r.id:6s} {obs.status or '-':28s} {r.erro or '; '.join(r.falhas)}", flush=True
-        )
+        # O 429 tem marca PRÓPRIA: aparecia como `X` e eu li sete turnos de
+        # quota esgotada como sete falhas do sistema (ADR 182).
+        if r.passou:
+            marca = "OK  "
+        elif r.nao_avaliado:
+            marca = "429 "
+        elif r.erro:
+            marca = "ERRO"
+        else:
+            marca = "X   "
+        detalhe = r.nao_avaliado or r.erro or "; ".join(r.falhas)
+        print(f"{marca} {r.id:6s} {obs.status or '-':28s} {detalhe}", flush=True)
         saida.write_text(json.dumps(resultados, indent=2, ensure_ascii=False))
         await asyncio.sleep(args.pause)
 
@@ -129,8 +137,16 @@ async def main() -> None:
         for cid in dict.fromkeys(r["id"] for r in resultados):
             corridas = [r for r in resultados if r["id"] == cid]
             n_ok = sum(1 for r in corridas if r["passou"])
-            marca = "" if n_ok in (0, len(corridas)) else "  <- INSTÁVEL"
-            print(f"  {cid:6s} {n_ok}/{len(corridas)}{marca}")
+            # O denominador EXCLUI os 429: a taxa é sobre o que foi medido.
+            avaliadas = [r for r in corridas if not r["nao_avaliado"]]
+            n_ok = sum(1 for r in avaliadas if r["passou"])
+            if not avaliadas:
+                print(f"  {cid:6s} nada medido ({len(corridas)} x 429)")
+                continue
+            marca = "" if n_ok in (0, len(avaliadas)) else "  <- INSTÁVEL"
+            perdidas = len(corridas) - len(avaliadas)
+            sufixo = f"  ({perdidas} x 429)" if perdidas else ""
+            print(f"  {cid:6s} {n_ok}/{len(avaliadas)}{marca}{sufixo}")
 
     passou = sum(1 for r in resultados if r["passou"])
     erros = sum(1 for r in resultados if r["erro"])
