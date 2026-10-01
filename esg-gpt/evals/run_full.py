@@ -120,6 +120,12 @@ async def main() -> None:
                 "resposta": " ".join(obs.resposta.split()),
                 "escolhas": obs.escolhas,
                 "citados": obs.campos_citados,
+                # Os VALORES e não só os nomes dos campos: sem eles, mudar o
+                # avaliador obriga a pagar outra corrida só para reavaliar o que
+                # já se mediu — foi o que custou a comparação da ADR 185.
+                "valores_citados": obs.valores_citados,
+                "notas": r.notas,
+                "traceback": r.traceback,
             }
         )
         # O 429 tem marca PRÓPRIA: aparecia como `X` e eu li sete turnos de
