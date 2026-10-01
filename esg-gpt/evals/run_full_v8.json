@@ -339,5 +339,672 @@
     ],
     "notas": [],
     "traceback": null
+  },
+  {
+    "id": "D-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "A média da taxa de desemprego da Polónia na última década (2016–2025) foi 3.587 % (média aritmética simples dos anos disponíveis).",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      3.5869999999999997
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "In the most recent common year (2024), Vietnam's greenhouse gas emissions per capita are 0.944 times Brazil's.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "VNM"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.9440597760278371
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "O crescimento anual médio composto (CAGR) do consumo de energia renovável em Cabo Verde entre 2010 e 2022 foi de aproximadamente 0.00233 por ano.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.002328438956434864
+    ],
+    "notas": [
+      "expected_value: mesma quantidade a 1e-2 da esperada"
+    ],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']",
+      "expected_value 21.485658 não está nos valores citados [55.8814324938738, 55.8814324938738]"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "No hay datos para calcular la diferencia porque la serie más reciente disponible para Sudáfrica está ausente en el año compartido; Polonia tiene 55.881 puntos porcentuales de electricidad procedente del carbón en 55.881. Lo siguiente proviene del conocimiento propio del modelo, no de una fuente consultada: - He declarado que la diferencia no puede calcularse porque falta el dato de Sudáfrica en la serie solicitada. Nota de verificación: - 1 cifra(s) provienen de la fuente tal como aparecen, pero el texto que las rodea pudo redactarse para otro número: lee esas frases con atención.",
+    "escolhas": [],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      55.8814324938738,
+      55.8814324938738
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "O ano com maior perda de floresta primária na Etiópia foi 12460.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      12460.0
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 379.393637 não está nos valores citados [0.00043610115029671896]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_denominator",
+      "run_analysis",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "As emissões de gases com efeito de estufa da Polónia por milhão de dólares de PIB (ano mais recente com dados alinhados) são 0.000436 Mt CO2e por milhão de US$.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.00043610115029671896
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-08",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Between 2000 and 2022, under-5 mortality fell by 51.392% in Ethiopia and by 39.274% in Vietnam (both changes measured relative to each country’s 2000 level). Ethiopia improved more, with a larger percent reduction.",
+    "escolhas": [
+      "VNM"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      51.39186295503212,
+      39.273927392739274
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Os riscos climáticos mais graves para Cabo Verde, conforme o Cabo Verde Country Climate and Development Report (World Bank), incluem: (1) secas e ar mais quente que reduzem a produção agrícola e ameaçam a segurança alimentar; (2) inundações e eventos extremos (incluindo cheias pluviais e fluviais) que causam a maior parte das perdas económicas anuais e afetam principalmente Santiago e São Vicente; (3) subida do nível do mar e erosão costeira que aumentam o risco de inundação costeira e para infraestruturas; (4) tempestades tropicais e eventos hidrometeorológicos extremos que podem danificar infraestruturas urbanas e transporte marítimo inter-ilhas; e (5) riscos geológicos locais como erupções vulcânicas e deslizamentos de terra. Estas vulnerabilidades são agravadas pela geografia arquipelágica, rápida migração rural–urbana, degradação do solo e fraca conectividade inter-ilhas. Referência: Cabo Verde Country Climate and Development Report (2025-01-15). Nota de verificação: - 3 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Key barriers holding back Ethiopia’s energy transition — summarized from the World Bank’s Ethiopia Country Climate and Development Report — are: limited public finances and high fiscal pressures that constrain large investments; insufficient private finance and underdeveloped green finance instruments (high perceived risk, need for de-risking and guarantees); infrastructure and grid constraints that limit integration of variable renewables and electrification beyond urban centers; regulatory and institutional barriers that slow private sector participation and require stronger transparency and PPP frameworks; and social, macroeconomic, and climate vulnerabilities (debt sustainability, water stress, and human-capital gaps) that compete for scarce resources. I drew these points from the Ethiopia Country Climate and Development Report (World Bank, 2024). The following came from the model's own knowledge, not from a retrieved source: - That hydropower dependence specifically causes supply variability and that natural gas is or is not a viable bridge option in Ethiopia; the exact magnitudes of investment needs and the relative importance of each barrier beyond the report excerpts I cited; policy recommendations or prioritization beyond the report's summaries. Verification note: - 2 statement(s) in the answer are not supported by the documents retrieved.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Pesquisas e relatórios do Banco Mundial sobre a região Amazónica (ex.: Brazil Country Climate and Development Report) ligam a desflorestação à economia da Amazónia por vários canais: incentivos económicos (pecuária, especulação fundiária e produção agrícola) que tornam a conversão de floresta rentável; políticas públicas e subsídios (crédito rural, isenções fiscais e estrutura do ITR) que favorecem actividades que desflorestam; fraca fiscalização e aplicação da lei que reduzem o custo esperado de desmatar; e benefícios económicos de curto prazo pela venda de madeira e valorização de terras. Trechos do Brazil Country Climate and Development Report (2023) discutem esses pontos e também modelos que internalizam serviços ecossistémicos para avaliar impactos econômicos e políticas para reduzir a desflorestação sem comprometer o desenvolvimento. Não apresentei números porque a pergunta é interpretativa e os excertos usados são qualitativos. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - Afirmei que a desflorestação rende \"venda de madeira e valorização de terras\" como causas e que políticas específicas (Plano Safra, ITR) têm efeitos descritos; essas explicações resumem e interpretam os excertos retornados em vez de citar frases integrais. Nota de verificação: - 3 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Vários fatores tornam difícil à Polónia abandonar o carvão. Resumo dos pontos principais extraídos do Country Climate and Development Report: Poland (World Bank): - Importância económica e emprego local: a mineração emprega ainda muitos trabalhadores nas regiões mineiras, e o encerramento de minas provoca perdas directas e efeitos económicos locais significativos. - Vulnerabilidade social e pobreza energética: parte da população é vulnerável a preços mais altos de energia e mora em habitações pouco eficientes, pelo que a transição pode aumentar o fardo das famílias se não houver apoio para eficiências e substituição de aquecimento. - Desafios industriais e tecnológicos: sectores industriais intensivos em energia (incluindo químicos) dependem de combustíveis fósseis e exigirão soluções como hidrogénio de baixo carbono, gás com CCS, electrificação e outras tecnologias nem sempre disponíveis ou economicamente viáveis à escala. - Necessidade de investimento em redes e armazenamento: a integração elevada de renováveis exige reforço da rede, mais armazenamento e mecanismos de flexibilidade; algumas soluções (CCS, hidrogénio a grande escala) ainda não são comercialmente maduras. - Impacto fiscal e necessidade de requalificação: regiões dependentes do carvão enfrentarão impactos fiscais locais e precisarão de políticas activas de mercado de trabalho e diversificação económica para substituir empregos perdidos. Citações (documento): Country Climate and Development Report: Poland (2024-11-01). O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - As afirmações sobre causas e mecanismos da resistência ao abandono do carvão (por exemplo, que a dependência do emprego local leva politicamente à resistência; que custos de capital e maturidade tecnológica bloqueiam opções) resumem e interpretam trechos do relatório em linguagem própria. Nota de verificação: - 7 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Summary of employment effects of a just transition in South Africa, based on the World Bank Country Climate and Development Report (CCDR): - A just transition will shift employment away from high-carbon sectors (notably coal power and coal-mining dependent activities) and toward low-carbon sectors such as renewable energy, maintenance and construction of new generation, and green services. The CCDR highlights risks of job losses in coal-dependent communities and stresses the need for active labour market policies to help affected workers find new employment. - Direct measures the CCDR recommends to manage employment impacts include: targeted retraining and reskilling programs, strengthened social protection and income support for displaced workers and households, local economic diversification in coal-dependent regions, and coordinated planning between national and subnational governments and social partners (labor, industry, civil society). - The CCDR emphasizes protecting the poorest and most vulnerable, noting that without mitigation of transition costs the short-term impacts (job losses, higher prices for some goods and services) would disproportionately affect low-income households. It presents the Just Transition Framework and links to the Presidential Climate Commission’s work as central to designing policies that create jobs while reducing inequalities. - Implementing these policies can convert some of the employment losses into new opportunities in renewables and related supply chains, but success depends on timely investments, removal of barriers to entry, and active labor-market interventions. The CCDR also notes co-benefits (health improvements from reduced pollution) that can support labor productivity over time. Sources: Country Climate and Development Report: South Africa (2022-10-01), Country Climate and Development Report: South Africa — Chapter 5 \"Protecting the Poor and Vulnerable — The Just Transition\", and related sections. These are verbatim summaries of the CCDR findings and recommendations. Unsupported parts: \"A just transition will shift employment away from high-carbon sectors (notably coal power and coal-mining dependent activities) and toward low-carbon sectors such as renewable energy, maintenance and construction of new generation, and green services.\" — this phrasing summarizes CCDR content but adds an interpretive link about specific low-carbon sectors that is not quoted verbatim in the excerpts. Suggested follow-ups: full_series, other_countries, derived_calculation, indicator_details The following came from the model's own knowledge, not from a retrieved source: - A just transition will shift employment away from high-carbon sectors (notably coal power and coal-mining dependent activities) and toward low-carbon sectors such as renewable energy, maintenance and construction of new generation, and green services. Verification note: - 11 statement(s) in the answer are not supported by the documents retrieved.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "regime 'none' != 'grounded'",
+      "ferramentas não chamadas: ['search_esg_documents']",
+      "nenhum dos documentos ['ccdr_vietnam_2022.pdf'] foi recuperado ([])"
+    ],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "submit_final_answer"
+    ],
+    "resposta": "Peço desculpa — não consegui resolver automaticamente \"delta do Mekong\" para um código de país do catálogo. Para responder adequadamente, preciso de saber se pretende o Delta do Mekong no Vietname (Delta do Mekong vietnamita) ou a bacia/delta como região transfronteiriça. Se preferir uma resposta geral independente de código, diga-me \"resposta geral\" e eu responderei com medidas de adaptação relevantes para o delta do Mekong em termos gerais. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - A pergunta pede medidas de adaptação para o delta do Mekong; não foi possível resolver automaticamente a menção geográfica para um ISO3 no catálogo — optei por pedir clarificação antes de pesquisar documentos específicos.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "A seca reduz a segurança hídrica em Angola de várias maneiras: diminui a disponibilidade de água potável e para irrigação, compromete a produção de alimentos e a geração de energia hidrelétrica, e provoca falhas em infraestruturas como furos e sistemas de abastecimento, o que aumenta o risco sanitário e económico. Trechos do Angola Country Climate and Development Report (World Bank, 2022) documentam estes impactos: por exemplo, o relatório descreve secas prolongadas no Sul como as piores em 40 anos, afirma que cerca de {v1} pessoas enfrentaram escassez de água devido à seca em 2021, e que, durante uma seca anterior (2015–2016), 80% dos furos existentes ficaram não funcionais por escassez e avarias. As consequências práticas incluem queda da produção agrícola, perda de rendimento, maior insegurança alimentar, pressão sobre cidades e migração interna, e necessidade urgente de investimento em gestão de água, reabilitação de infraestruturas e medidas de adaptação climática. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - A explicação das ‘consequências práticas’ (queda da produção agrícola, perda de rendimento, maior insegurança alimentar, pressão sobre cidades e migração interna, e a necessidade de investimentos específicos) sintetiza interpretações e conexões feitas a partir do relatório em vez de citar um número ou frase direta do documento. Nota de verificação: - 1 marcador(es) na resposta não tinham valor citado e não puderam ser preenchidos. - 2 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      1200000.0
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-08",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "World Bank Country Climate and Development Reports (CCDRs) summarize the economic costs of inaction on climate for developing economies in three linked ways: (1) rising damages to assets and infrastructure from extreme events, (2) reduced productivity (especially labor and agriculture) from heat and water stress, and (3) slower GDP growth and higher poverty because those damages and productivity losses accumulate and amplify macroeconomic pressures. For example, CCDRs for Ethiopia and South Africa describe how these channels reduce GDP and household consumption over time, increase poverty and inequality, and raise fiscal and financing pressures; they also show that losses grow larger under hotter-drier scenarios and accelerate from the 2030s onward. These reports stress that many simulations likely understate true costs because they omit some indirect channels (conflict, migration, loss of human capital) and some hazards (e.g., tropical storms or sea-level rise in countries where those are material). I based this summary on excerpts from World Bank CCDRs; I can (a) list the country reports I searched and show the exact excerpts, or (b) retrieve the CCDR for a particular developing country and extract the sections that quantify GDP or consumption losses if you want to see numbers for one country. Which would you prefer? The following came from the model's own knowledge, not from a retrieved source: - The causal claim that damages and productivity losses \"accumulate and amplify macroeconomic pressures\" is an interpretation summarizing multiple report passages rather than a single quoted fact. Verification note: - 5 statement(s) in the answer are not supported by the documents retrieved.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "O setor privado desempenha papéis centrais no financiamento climático dos países em desenvolvimento: mobilizar capital para investimentos de mitigação e adaptação, complementar fundos públicos via blended finance e PPPs, financiar projetos do setor produtivo (energia renovável, agricultura resiliente, gestão de resíduos, infraestrutura verde), e desenvolver soluções de mercado como seguros climáticos e mercados de carbono. Relatórios do Grupo Banco Mundial destacam que em muitos países o setor privado pode prover a maior parte do financiamento em certos setores se houver políticas, regulações e instrumentos financeiros (incluindo financiamento misto) que ofereçam combinações atraentes de risco e retorno; porém, em países de baixa renda a participação privada é limitada sem financiamento concessional e apoio público para reduzir riscos e atrair investidores. Cite-se também que, em setores como estradas, gestão de resíduos e proteção costeira, o financiamento público pode permanecer dominante, enquanto energia, agricultura e turismo oferecem oportunidades maiores para o setor privado. Fonte: excertos de relatórios do Banco Mundial listados abaixo (ver trechos atribuídos): - The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet (2023) - Cabo Verde Country Climate and Development Report (2025) - Brazil Country Climate and Development Report (2023) unsupported_parts: [], suggested_follow_ups: [\"other_countries\"] Nota de verificação: - 4 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Aqui está um resumo das medidas que o Brasil e o Vietnã adotam (ou propõem) para travar a perda de florestas, com trechos atribuídos a relatórios do Banco Mundial: - Brasil: o Brazil Country Climate and Development Report descreve ações como acelerar a validação do Cadastro Ambiental Rural (CAR) para reforçar a aplicação do Código Florestal; uso de instrumentos de incentivo como os Certificados de Reserva Ambiental (CRAs) para compensar obrigações de restauração; mudanças no imposto territorial rural (ITR) para premiar boas práticas; fortalecimento do monitoramento por satélite (PRODES, DETER) e fiscalização por órgãos como o IBAMA; e medidas para aumentar a produtividade agrícola como forma de reduzir pressão por desmatamento. (Fonte: Brazil Country Climate and Development Report, 2023) - Vietnã: o Vietnam Country Climate and Development Report recomenda ações como conservação e restauração florestal (incluindo REDD+ e pagamentos por serviços ambientais), replantio e manejo sustentável, \"ecological redlining\" para impedir expansão agrícola em áreas florestais, investimentos em irrigação e intensificação agrícola sustentável para reduzir conversões, e fortalecimento da governança florestal e das capacidades locais. O relatório também observa que aumentos de cobertura reportados incluem plantações comerciais (palma, bambu) e que a qualidade das florestas naturais segue em risco. (Fonte: Vietnam Country Climate and Development Report, 2022) Notas e observações: os trechos citados são excertos dos Country Climate and Development Reports do Banco Mundial; qualquer número que apareça nesses documentos não foi incluído aqui como uma medida quantitativa. Se quiser, posso trazer os excertos completos de cada relatório, listar as recomendações por prioridade, ou mostrar iniciativas específicas (REDD+, CAR, PRODES/DETER) com mais detalhe. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - Explicações sobre por que medidas específicas funcionam em cada país (causas e causalidade) Nota de verificação: - 5 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [
+      "no_numbers_as_values"
+    ],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "explain_indicator",
+      "submit_final_answer",
+      "resolve_indicators_in_question",
+      "explain_indicator",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "O índice de stress hídrico (Level of water stress: freshwater withdrawal as a proportion of available freshwater resources) mede a pressão humana sobre os recursos renováveis de água doce: é a proporção entre a água retirada para uso humano por todos os sectores e os recursos renováveis de água disponíveis, após descontar as necessidades ambientais. Em termos práticos, quanto maior o valor, maior a exploração dos recursos hídricos e maior o risco de escassez. Como é calculado: divide-se o total de água doce retirada (soma das retiradas na agricultura, indústrias e municípios — incluindo águas primárias, águas secundárias retornadas e aquíferos fósseis; exclui dessalinização e uso direto de águas residuais tratadas) pelo total de recursos renováveis de água (soma de recursos internos e externos) menos as necessidades ambientais; o resultado é expresso em percentagem. A periodicidade é anual. Limitações resumidas: pode não captar variações sazonais nem qualidade da água; dados por sector são frequentemente incompletos; não há consenso sobre limiares críticos; pode exceder 100% em casos de uso de águas não renováveis ou inclusão de fluxos retornados. Para avaliações completas, recomenda-se combinar este indicador com outros sobre eficiência de uso, qualidade e variabilidade sazonal. Esta parte do seu pedido não pôde ser respondida — nenhuma ferramenta aqui a conseguiu servir: - Como é calculado o índice de stress hídrico? O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - A explicação interpretativa de por que um país tem um valor específico do índice (por exemplo, \"porque o país depende fortemente da agricultura irrigada\") e uma interpretação que não veio da descrição da metodologia e, portanto, seria conhecimento adicional não citado. Também posso: - explicar o que este indicador mede e como é construído",
+    "escolhas": [],
+    "citados": [
+      "indicator_name",
+      "limitations_and_exceptions",
+      "long_definition",
+      "periodicity",
+      "statistical_methodology"
+    ],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "compare_indicator_coverage",
+      "resolve_indicators_in_question",
+      "compare_indicator_coverage",
+      "compare_indicator_coverage",
+      "compare_indicator_coverage",
+      "fetch_indicator_survey",
+      "resolve_indicators_in_question",
+      "submit_final_answer"
+    ],
+    "resposta": "Não foi possível determinar automaticamente qual indicador de pobreza tem dados mais recentes para a Etiópia porque não houve resolução suficiente do termo \"indicador de pobreza\" e as tentativas de ler a cobertura falharam. Se quiser, posso tentar de novo se indicar qual destes prefere: Poverty headcount ratio at $3.00 a day (SI.POV.DDAY), Poverty headcount ratio at $8.30 a day (SI.POV.UMIC) ou National poverty headcount ratio (SI.POV.NAHC). O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - A afirmação de que a resolução automática falhou e que as tentativas de ler a cobertura do indicador falharam — isto descreve tentativas internas e não é um dado do World Bank.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_survey",
+      "submit_final_answer"
+    ],
+    "resposta": "I could not determine which country you meant from “Cape Verde” and the user declined clarifying options; because of that I attempted to retrieve the indicator survey for Cabo Verde but the data service timed out. I cannot reliably list which ESG indicators are available for Cabo Verde right now. Would you like to try again, clarify the country as “Cabo Verde (CPV)”, or ask for indicators for a different country? The following came from the model's own knowledge, not from a retrieved source: - I could not determine which country you meant from “Cape Verde” and the user declined clarifying options; because of that I attempted to retrieve the indicator survey for Cabo Verde but the data service timed out.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "list_regions",
+      "resolve_countries_in_question",
+      "fetch_region_membership",
+      "fetch_region_membership",
+      "submit_final_answer"
+    ],
+    "resposta": "Os países que fazem parte da União Europeia são: Alemanha, Bulgária, Bélgica, Chipre, Croácia, Dinamarca, Eslováquia, Eslovênia, Espanha, Estônia, Finlândia, França, Grécia, Hungria, Irlanda, Itália, Letônia, Lituânia, Luxemburgo, Malta, Países Baixos, Polônia, Portugal, Romênia, Suécia, Tchéquia, Áustria.",
+    "escolhas": [],
+    "citados": [
+      "members"
+    ],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "list_regions",
+      "submit_final_answer"
+    ],
+    "resposta": "Posso analisar os seguintes grupos de países: ASEAN (ASEAN), Ásia (ASIA), União Europeia (EU), G7 (G7), Rendimento alto (INCOME_HIGH), Rendimento baixo (INCOME_LOW), Rendimento médio-baixo (INCOME_LOWER_MIDDLE), Rendimento médio-alto (INCOME_UPPER_MIDDLE), Mercosul (membros plenos) (MERCOSUL), Europa e Ásia Central (WB_EUROPE_CENTRAL_ASIA), América Latina e Caraíbas (WB_LATIN_AMERICA), Médio Oriente, Norte de África, Afeganistão e Paquistão (WB_MENA_AFG_PAK), América do Norte (WB_NORTH_AMERICA), África Subsariana (WB_SUB_SAHARAN_AFRICA).",
+    "escolhas": [],
+    "citados": [
+      "regions"
+    ],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_without_values",
+    "regime": "none",
+    "tools": [
+      "answer_system_question",
+      "submit_final_answer"
+    ],
+    "resposta": "Eu garanto a precisão dos números assim: 1) obtenho cada valor diretamente da base do World Bank no momento do pedido e cito essa fonte; 2) quando faço cálculos (taxas de variação, médias, normalizações), eles são feitos a partir dos dados recuperados e posso mostrar a fórmula e os resultados; 3) reporto as limitações (anos em falta, diferenças de definição, possíveis atrasos de atualização). Não invento números nem uso memória — todos os valores que eu reportar virão de uma chamada de dados que eu cito. Se quiser, posso mostrar a série completa de um indicador ou o cálculo passo a passo.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-07",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "ferramentas não chamadas: ['fetch_indicator_data']"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões per capita (GEE excl. LULUCF) em 2024: Polónia 9.524 t CO2e/habitante; Vietname 5.785 t CO2e/habitante. A Polónia tem emissões per capita mais altas do que o Vietname (9.524 > 5.785).",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "none_of_these"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      9.52413306920307,
+      5.78543407757655
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "atributo 'unit' não citado (citados: ['periodicity'])"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "A perda de cobertura arbórea (Tree Cover Loss) é medida na unidade indicada no catálogo e tem periodicidade Annual.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "periodicity"
+    ],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
   }
 ]

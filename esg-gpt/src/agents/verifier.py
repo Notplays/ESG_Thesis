@@ -25,7 +25,7 @@ import logging
 import os
 import re
 
-from src.agents import grounding, value_refs
+from src.agents import grounding, rephrase, value_refs
 from src.models.contracts import GroundingReport, RankedChunk, VerificationReport
 from src.models.state import ESGQueryState
 
@@ -539,7 +539,71 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     preencheu os marcadores, e pontuar texto nosso contra os documentos
     mediria a nossa redação, não a resposta."""
     verificado = await _verify_numbers(state)
+    verificado = await _rephrase_if_the_wording_failed(verificado)
     return {**verificado, "grounding": await _score_grounding(verificado)}
+
+
+async def _rephrase_if_the_wording_failed(state: ESGQueryState) -> ESGQueryState:
+    """UMA tentativa de reescrever a frase, com o valor verdadeiro na mão.
+
+    Antes da fundamentação e não depois: é a prosa FINAL que tem de ser
+    pontuada contra os documentos, e pontuar a versão descartada mediria texto
+    que ninguém vai ler.
+
+    A reescrita só é aceite se MELHORAR estritamente — menos desvios materiais
+    E menos comparações sem suporte. Empatar não serve: trocar um aviso por
+    outro e chamar-lhe correção seria o pior resultado possível aqui (ADR 191).
+    """
+    relatorio = state.get("verification")
+    if relatorio is None or not relatorio.enabled:
+        return state
+    desvios = [d for d in relatorio.reference_mismatches if not d.get("rounding")]
+    relacoes = list(relatorio.cross_country_claims)
+    if not desvios and not relacoes:
+        return state
+
+    resultado = await rephrase.rephrase_once(
+        answer_text=state["final_answer"] or "",
+        cited_values=state["cited_values"] or [],
+        desvios=desvios,
+        relacoes=relacoes,
+        trace_id=state["trace_id"],
+    )
+    if resultado is None:
+        return state
+    texto, citados, prompt_version = resultado
+
+    # Volta a passar pelo MESMO verificador: é isto que faz da reescrita uma
+    # correção verificada em vez de uma promessa. Se o modelo voltar a declarar
+    # um valor que não está na morada, ou a frase continuar a comparar dois
+    # países com um número só, o sinal reaparece e a reescrita é recusada.
+    candidato = await _verify_numbers({**state, "final_answer": texto, "cited_values": citados})
+    novo = candidato["verification"]
+    materiais_antes = len(desvios)
+    materiais_depois = len([d for d in novo.reference_mismatches if not d.get("rounding")])
+    if materiais_depois > materiais_antes or len(novo.cross_country_claims) > len(relacoes):
+        logger.warning(
+            "rephrase_rejected_not_an_improvement", extra={"trace_id": state["trace_id"]}
+        )
+        return state
+    if materiais_depois == materiais_antes and len(novo.cross_country_claims) == len(relacoes):
+        logger.info("rephrase_changed_nothing", extra={"trace_id": state["trace_id"]})
+        return state
+
+    logger.info(
+        "rephrase_accepted",
+        extra={
+            "trace_id": state["trace_id"],
+            "material_before": materiais_antes,
+            "material_after": materiais_depois,
+            "claims_before": len(relacoes),
+            "claims_after": len(novo.cross_country_claims),
+        },
+    )
+    return {
+        **candidato,
+        "prompt_versions": {**state["prompt_versions"], "rephrase": prompt_version},
+    }
 
 
 async def _score_grounding(state: ESGQueryState) -> GroundingReport | None:

@@ -12824,3 +12824,47 @@ leitor precisa — o número é real, a comparação não, e o que fazer com ela
 
 **Arrumação.** `_suspected_swaps` saiu do ficheiro. A ADR 174 dizia que tinha
 saído; a função sobreviveu, sem chamada e sem teste.
+
+## ADR 191 — Uma tentativa de reescrever a frase, com o valor verdadeiro na mão
+
+**A fronteira, e é ela que torna isto admissível.** Julgar a prosa exige
+semântica, e foi retirado com razão (ADR 174); a ADR 190 só voltou atrás numa
+forma estrutural, sem vocabulário. **Reescrever a prosa não exige semântica
+nenhuma.** O gatilho continua determinista — desvio material ou comparação sem
+suporte, ambos detetados por contagem — e o modelo não avalia nada: recebe o
+valor verdadeiro e volta a fazer o que já faz, escrever prosa. O servidor
+continua dono do número.
+
+**Decisão (proposta do utilizador).** Para o desvio material: manter o aviso
+como está e acrescentar UMA tentativa de reescrita, voltar a verificar, e se
+continuar a falhar manter o aviso original. Para a comparação sem suporte: o
+mesmo, mas a responsabilidade passada ao modelo é **reformular sem afirmar a
+comparação** — o servidor não tem necessariamente os dois valores para a
+calcular, e portanto não pode pedir "usa o número certo", só "não afirmes o que
+ninguém calculou".
+
+**O que faz disto uma correção verificada e não uma promessa.** A reescrita volta
+a passar pelo MESMO `_verify_numbers`, e só é aceite se **melhorar
+estritamente**: menos desvios materiais e menos comparações sem suporte. Empatar
+não serve — trocar um aviso por outro e chamar-lhe correção seria o pior
+resultado possível. Se o modelo voltar a declarar o número que queria, o sinal
+reaparece e a resposta ORIGINAL é entregue com o aviso que já tinha.
+
+**Contrato dos marcadores.** A reescrita devolve o `answer_text` inteiro com
+exactamente os mesmos marcadores. Um marcador novo chega ao leitor como um
+buraco; um em falta deixa um número fora da resposta. Qualquer das duas coisas
+descarta a reescrita.
+
+**Antes da fundamentação, não depois:** é a prosa final que tem de ser pontuada
+contra os documentos.
+
+**Nada aqui pode derrubar o turno.** Timeout, esquema recusado, prompt
+indisponível, marcadores alterados — tudo devolve `None` e entrega-se o que já
+havia. É uma segunda tentativa sobre uma resposta que já está escrita.
+
+**O que a tese NÃO pode reclamar, e fica dito.** A taxa base do desvio material
+é 7 em 820 turnos (ADR 169). A esta escala não há como mostrar uma melhoria
+medida, e é a mesma armadilha das ADR 172/174 — máquina sem taxa base. Isto
+entra como **mecanismo com testes**, não como resultado medido. Se a frequência
+subir em uso, a medição torna-se possível; até lá, a alegação honesta é que o
+caminho existe e está verificado, não que melhorou um número.

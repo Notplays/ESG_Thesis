@@ -453,3 +453,24 @@ class LineageEntry(BaseModel):
     # sem esta marca a taxa de sucesso do sandbox ficaria mais magra sem
     # ninguém notar de onde (ADR 187).
     computed_by: str = "source"
+
+
+class RephrasedClaim(BaseModel):
+    """Uma frase reescrita depois de o servidor lhe mostrar o valor verdadeiro.
+
+    O modelo NÃO julga nada aqui — julgar a prosa exige semântica e foi retirado
+    com razão (ADR 174). O que ele faz é REESCREVER, já com o número certo na
+    mão, que é a sua tarefa normal com uma informação a mais (ADR 191).
+
+    `answer_text` volta com os MESMOS marcadores: o servidor continua a inserir
+    os números, e um marcador novo ou em falta faz a reescrita ser recusada.
+    """
+
+    answer_text: str
+    # O valor que o modelo agora declara para cada marcador que reescreveu.
+    # No desvio material é aqui que ele aceita (ou não) o valor da fonte; se
+    # voltar a declarar outro, a reescrita não resolveu nada e o aviso fica.
+    cited_values: list[dict] = Field(default_factory=list)
+    # Porque mudou, em uma frase. Vai para a auditoria, nunca para o leitor:
+    # é a prova de que a reescrita respondeu ao sinal e não a outra coisa.
+    reason: str = ""
