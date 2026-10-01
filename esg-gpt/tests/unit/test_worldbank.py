@@ -1303,3 +1303,45 @@ async def test_a_denominator_is_ingested_with_its_own_role():
     inserida = session.add.call_args.args[0]
     assert inserida.indicator_code == "SP.POP.TOTL"
     assert inserida.role == "denominator"
+
+
+def test_the_latest_year_is_the_latest_with_data_not_an_empty_api_row():
+    """Medido ao vivo (ADR 182): a API devolve linhas para o ano corrente com
+    `value: null` muito antes de alguém reportar, e `max()` escolhia-as. Um
+    pedido entre Vietname e Brasil sem ano explícito resolvia para 2025, com
+    cobertura 0.0, e o agente respondia que a série não tinha dados — com 2024
+    presente para os dois."""
+    by_year = {
+        2022: {"VNM": 4.96, "BRA": 6.08},
+        2024: {"VNM": 5.79, "BRA": 6.13},
+        2025: {"VNM": None, "BRA": None},
+    }
+
+    ano, valores, cobertura = worldbank._pick_common_year(by_year, ["VNM", "BRA"])
+
+    assert ano == 2024
+    assert cobertura == 1.0
+    assert valores == {"VNM": 5.79, "BRA": 6.13}
+
+
+def test_a_year_with_partial_data_is_still_the_latest_year():
+    """A garantia antiga fica intacta: não se recua para encontrar melhor
+    cobertura. Um ano com UM país reportado é um ano com dados, e a cobertura
+    real (0.5) é o que se reporta."""
+    by_year = {
+        2022: {"VNM": 4.96, "BRA": 6.08},
+        2024: {"VNM": 5.79, "BRA": None},
+    }
+
+    ano, _, cobertura = worldbank._pick_common_year(by_year, ["VNM", "BRA"])
+
+    assert ano == 2024
+    assert cobertura == 0.5
+
+
+def test_a_requested_year_with_no_data_still_reports_itself():
+    by_year = {2022: {"VNM": 4.96}}
+
+    ano, _, cobertura = worldbank._pick_common_year(by_year, ["VNM"], requested_year=2030)
+
+    assert (ano, cobertura) == (2030, 0.0)

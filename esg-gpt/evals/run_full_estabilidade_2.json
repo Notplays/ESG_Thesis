@@ -1,0 +1,109 @@
+[
+  {
+    "id": "D-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "O ano com maior perda de floresta primária na Etiópia foi 12460."
+  },
+  {
+    "id": "D-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "O ano com maior perda de floresta primária na Etiópia foi 2023."
+  },
+  {
+    "id": "D-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "O ano com maior perda de floresta primária na Etiópia foi 12460."
+  },
+  {
+    "id": "M-02",
+    "passou": false,
+    "nao_avaliado": "provider_rate_limit",
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_countries_in_question",
+      "fetch_indicator_survey",
+      "compare_indicator_coverage",
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_survey",
+      "compare_indicator_coverage"
+    ],
+    "resposta": "O modelo de linguagem que suporta este sistema está temporariamente indisponível. Tente novamente dentro de momentos."
+  },
+  {
+    "id": "M-02",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "ferramentas não chamadas: ['compare_indicator_coverage']"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_countries_in_question",
+      "fetch_indicator_survey",
+      "submit_final_answer"
+    ],
+    "resposta": "O indicador de pobreza para a Etiópia com dados mais recentes é \"Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population)\", cujo valor mais recente disponível é 38.6 (ano 2021)."
+  },
+  {
+    "id": "M-02",
+    "passou": false,
+    "nao_avaliado": "provider_rate_limit",
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_survey",
+      "compare_indicator_coverage"
+    ],
+    "resposta": "O modelo de linguagem que suporta este sistema está temporariamente indisponível. Tente novamente dentro de momentos."
+  }
+]

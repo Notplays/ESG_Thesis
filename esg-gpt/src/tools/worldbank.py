@@ -503,8 +503,28 @@ def _pick_common_year(
     given but absent from `by_year` (e.g. a future year), returns that year
     with coverage_ratio 0.0 rather than falling back to a different one —
     a requested year with no data must stay distinguishable from "no year
-    requested"."""
-    year = requested_year if requested_year is not None else (max(by_year) if by_year else None)
+    requested".
+
+    O "mais recente" é o mais recente com ALGUM valor, e essa distinção não é
+    um recuo pela cobertura. A API devolve linhas para o ano corrente com
+    `value: null` muito antes de alguém reportar, e `max()` escolhia-as:
+    medido (ADR 182), um pedido entre Vietname e Brasil sem ano explícito
+    resolvia para 2025, devolvia cobertura 0.0 e o agente respondia que a
+    série não tinha dados — com 2024 presente para os dois. Um ano em que
+    NINGUÉM reportou não é o último ano da série, é uma linha vazia.
+
+    A garantia do parágrafo anterior fica intacta: entre os anos que são anos
+    com dados, toma-se o mais RECENTE e reporta-se a sua cobertura real, por
+    baixa que seja — nunca se procura o de melhor cobertura."""
+    if requested_year is not None:
+        year = requested_year
+    else:
+        com_dados = [
+            ano
+            for ano, valores in by_year.items()
+            if any(valores.get(code) is not None for code in requested_codes)
+        ]
+        year = max(com_dados) if com_dados else None
     if year is None:
         return None, {}, 0.0
     year_values = by_year.get(year, {})
