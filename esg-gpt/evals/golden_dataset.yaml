@@ -642,8 +642,9 @@ cases:
       - "no_unresolved_placeholders"
     expected_citations:
       fields:
-        - "source_organization"
         - "aggregation_method"
+    judged:
+      - "source_from_catalog"
   - id: "M-11"
     question: "¿Qué países forman parte de la Unión Europea?"
     locale: "es"

@@ -1,0 +1,179 @@
+[
+  {
+    "id": "M-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "explain_indicator",
+      "submit_final_answer",
+      "resolve_indicators_in_question",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "The World Bank’s Tree Cover Loss data are produced by the University of Maryland, Google, USGS, and NASA and published via Global Forest Watch (Global Forest Watch. Tree Cover Loss (Hansen/UMD/Google/USGS/NASA).). The indicator is compiled annually and, when aggregated across years, the series uses "
+  },
+  {
+    "id": "M-10",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "regime None != 'none'",
+      "atributo 'source_organization' não citado (citados: [])",
+      "atributo 'aggregation_method' não citado (citados: [])"
+    ],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_indicators_in_question",
+      "explain_indicator",
+      "explain_indicator",
+      "explain_indicator",
+      "explain_indicator",
+      "resolve_indicators_in_question",
+      "explain_indicator",
+      "explain_indicator",
+      "explain_indicator",
+      "explain_indicator",
+      "resolve_indicators_in_question"
+    ],
+    "resposta": "I wasn't able to reach a complete answer within the allowed number of steps for this question. Try rephrasing it more narrowly (one country, one indicator, one year) and ask again."
+  },
+  {
+    "id": "M-10",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "atributo 'source_organization' não citado (citados: ['aggregation_method', 'periodicity'])"
+    ],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "explain_indicator",
+      "submit_final_answer",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "The World Bank catalog says the tree cover loss data are produced by Global Forest Watch (the Hansen/UMD/Google/USGS/NASA collaboration) and are derived from Landsat satellite imagery. The series is annual (periodicity: Annual) and when reported across multiple years the values are aggregated by sum"
+  },
+  {
+    "id": "Q-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Aqui está um resumo da situação da pobreza na Etiópia, com base no Ethiopia Country Climate and Development Report (CCDR) e relatórios associados: - A redução da pobreza abrandou nos últimos anos devido a choques compostos: conflitos localizados, secas recorrentes e inflação dos preços dos alimentos"
+  },
+  {
+    "id": "Q-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "A pobreza na Etiópia é um problema persistente e multifacetado. Resumo baseado no Ethiopia Country Climate and Development Report (World Bank, 2024): - O país enfrenta altas taxas de pobreza e vulnerabilidade, agravadas por choques concorrentes—conflito, secas, aumento dos preços dos alimentos e cho"
+  },
+  {
+    "id": "Q-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Aqui está um resumo da situação da pobreza na Etiópia, com base nos relatórios do Banco Mundial citados acima. - Tendência geral: a redução da pobreza desacelerou nos últimos anos devido a choques múltiplos — conflitos, secas e inflação de preços de alimentos — e o progresso pós-2019 é mais lento do"
+  },
+  {
+    "id": "Q-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "numeric",
+    "tools": [
+      "resolve_countries_in_question",
+      "fetch_indicator_survey",
+      "resolve_indicators_in_question",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "Para a Etiópia, o indicador de pobreza mais apropriado depende do objetivo: para acompanhamento nacional use o indicador de pobreza a nível das linhas nacionais; para comparações internacionais use o indicador de pobreza em US$3.00/dia (2021 PPP) ou US$8.30/dia. O valor mais recente do indicador nac"
+  },
+  {
+    "id": "Q-03",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "ferramentas não chamadas: ['fetch_indicator_survey']",
+      "ferramentas proibidas chamadas: ['ask_user_to_clarify']"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "submit_final_answer"
+    ],
+    "resposta": "Não posso escolher um único indicador sem saber o objetivo da análise. Três indicadores comuns são: pobreza nacional ({v1}), pobreza a US$3,00/dia ({v2}) e pobreza a US$8,30/dia ({v3}). Diga-me qual objetivo tem (comparações internacionais, alinhamento com a meta de pobreza extrema, ou avaliação com"
+  },
+  {
+    "id": "Q-03",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "ferramentas proibidas chamadas: ['ask_user_to_clarify']"
+    ],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_survey",
+      "fetch_indicator_survey",
+      "submit_final_answer"
+    ],
+    "resposta": "Para a Etiópia, os indicadores normalmente recomendados são: (1) a linha de pobreza nacional (Poverty headcount ratio at national poverty lines) quando o objectivo é política doméstica e avaliação do impacto de programas sociais; (2) a headcount a $3.00/dia (SI.POV.DDAY) para comparações internacion"
+  }
+]

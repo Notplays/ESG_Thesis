@@ -37,7 +37,12 @@
 #   expected_tools         ferramentas que TÊM de ser chamadas
 #   forbidden_tools        ferramentas que não podem ser chamadas
 #   expected_citations     {fields: [...], collections: [...]} — que atributos e
-#                          que listas têm de vir LIDOS do resultado (ADR 179/180)
+#                          que listas têm de vir LIDOS do resultado (ADR 179/180).
+#                          REGRA: um atributo CURTO (unidade, periodicidade,
+#                          método, anos) exige-se citado; um atributo de PROSA
+#                          (definição, nota de fonte, organização-fonte) pode ser
+#                          parafraseado e vai para `judged` — o catálogo não o
+#                          escreveu para ser inserido a meio de uma frase.
 #   expects                lista de propriedades derivadas do servidor:
 #                            knowledge_mode, verified_numbers, status_note,
 #                            refusal, full_out_of_scope, unservable_request,
@@ -361,7 +366,19 @@ cases:
   expected_tools: [explain_indicator]
   expected_regime: none
   expects: [no_unresolved_placeholders]
-  expected_citations: {fields: [source_organization, aggregation_method]}
+  # A regra que a medição obrigou a escrever (ADR 182): um atributo CURTO tem de
+  # ser citado, um atributo de PROSA pode ser parafraseado.
+  #
+  # O `source_organization` do catálogo é 'Global Forest Watch. Tree Cover Loss
+  # (Hansen/UMD/Google/USGS/NASA).' — não foi escrito para ser inserido a meio de
+  # uma frase, e o modelo escreve 'produced by Global Forest Watch (the
+  # Hansen/UMD/Google/USGS/NASA collaboration)'. Exigir a citação forçava uma
+  # frase feia, e nenhum botão do modelo torna aquela string inlineável. O que
+  # importa é a resposta dizer de ONDE vem, e isso é julgamento.
+  #
+  # O `aggregation_method` é "Sum": curto, inlineável, e fica exigido.
+  expected_citations: {fields: [aggregation_method]}
+  judged: [source_from_catalog]
 
 - id: M-11
   question: "¿Qué países forman parte de la Unión Europea?"

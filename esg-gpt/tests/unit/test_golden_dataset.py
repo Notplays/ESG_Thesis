@@ -338,6 +338,9 @@ _JULGADAS = {
     # à limpeza dos resultados no fim do turno.
     "refusal",
     "empty_series",
+    # Um atributo de PROSA do catálogo pode ser parafraseado: o que se julga é a
+    # resposta dizer de onde vem (ADR 182).
+    "source_from_catalog",
 }
 _CAMPOS_DE_RELATORIO = {
     "out_of_scope",
