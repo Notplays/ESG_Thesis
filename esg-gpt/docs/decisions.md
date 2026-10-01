@@ -12728,3 +12728,50 @@ ano ao calhas.
 sucesso é reportada na §7.1. O que esta ADR faz é reduzir o que o código tem de
 decidir, não substituí-lo — a divisão continua a ser feita lá, com fórmula e
 descrição do método, e a linhagem continua a marcá-la `sandbox` (ADR 187).
+
+## ADR 189 — Oferecer a diferença no resultado foi REJEITADO pela medição
+
+**O que se tentou (ADR 187).** `fetch_indicator_across_countries` passou a
+oferecer `difference` como campo citável quando dois países tinham dados no ano
+partilhado, invocando a ADR 179 — "o esquema ensina pelo tipo".
+
+**O que a medição disse.** Braço de 4 repetições:
+
+| caso | ADR 186 | ADR 187 |
+|---|---|---|
+| D-06 (o alvo) | 0/3 | **0/4** |
+| D-04 (razão entre dois países) | 3/3 | **1/4** |
+| D-01, D-05 | 3/3 | 4/4 |
+
+**Zero benefício.** O D-06 nunca citou `difference`: o modelo serve aquela
+pergunta com `fetch_indicator_data`, e o campo vive na outra ferramenta.
+
+**Custo real, e causalmente provado.** O D-04 pede a RAZÃO entre o Vietname e o
+Brasil. Sob a ADR 187 citou `0.3428156630478796`, que é exactamente
+`6.12824974062443 - 5.78543407757655` — a **diferença**, numa pergunta de razão —
+e deixou de chamar o `run_analysis`.
+
+**A lição, que corrige a minha leitura da ADR 179.** "O esquema ensina pelo tipo"
+funciona nos DOIS sentidos: um escalar oferecido no resultado é um convite a
+usá-lo, e o modelo aceita-o mesmo quando a pergunta pedia outra operação. Pior,
+afasta-o do `run_analysis`, que é o único sítio que SABE qual é a operação, porque
+recebe a pergunta. Tirei a decisão de onde havia informação para a tomar.
+
+**O que fica da ADR 187.** `LineageEntry.computed_by` (`source` | `sandbox` |
+`server`), que é independente e responde a uma objeção válida: oferecer escalares
+derivados reduz as chamadas ao sandbox, e sem a marca a §7.1 leria menos chamadas
+como menos necessidade.
+
+**Observado por baixo disto, e mais grave que o caso.** Duas das quatro corridas
+do D-06 saíram `verified` com a resposta FALSA: *"En 2024, Polonia produce 55.881
+puntos porcentuales más de su electricidad a partir del carbón que Sudáfrica"* —
+55.881 é o valor da própria Polónia, e a direção está invertida (81.6 contra
+60.1). O verificador não a apanha por desenho: o número declarado e o endereçado
+coincidem, logo a citação está correcta. A falsidade está na frase.
+
+É exactamente o risco que a ADR 174 aceitou explicitamente, e a condição que ela
+própria nomeou para voltar atrás ("se aparecer em uso"). A decisão é do
+utilizador, como foi a de o retirar.
+
+**Nota de arrumação.** A ADR 174 diz que `_suspected_swaps` saiu; a função
+sobreviveu no ficheiro, sem nenhuma chamada e sem nenhum teste.

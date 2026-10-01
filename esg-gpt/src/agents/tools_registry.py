@@ -560,26 +560,6 @@ async def fetch_indicator_across_countries(arguments: dict, state: ESGQueryState
         "cache_hit": cache_hit,
         "data_snapshot_id": data_snapshot_id,
     }
-    # Com DOIS países e um ano partilhado, a diferença é a pergunta inteira
-    # ("quantos pontos separam A de B"). O servidor subtrai e oferece o
-    # resultado como campo citável, pelo padrão da ADR 179: o esquema ensina
-    # pelo TIPO, e um escalar que existe no resultado é endereçável como o
-    # `count` ou o `coverage_ratio`.
-    #
-    # Medido no D-06: com o ano já correcto pela ADR 186, o modelo continuava a
-    # citar o valor bruto de um país como se fosse a diferença, 2 de 3 vezes,
-    # porque não tinha onde a ir buscar sem calcular. A alternativa era pedir-lhe
-    # no prompt que chamasse o run_analysis — duas versões medidas, 2/3 e 1/3
-    # contra 0/6, que é uma moeda com viés e não uma correção (ADR 187).
-    reais = {code: v for code, v in values.items() if v is not None}
-    if len(reais) == 2:
-        (primeiro, a), (segundo, b) = reais.items()
-        content["difference"] = abs(a - b)
-        content["difference_note"] = (
-            f"The difference between {primeiro} and {segundo} in {resolved_year}, computed here "
-            f'from the two values above. Cite it with field="difference" — never subtract '
-            f"the values yourself, and never present one country's own value as the gap."
-        )
     if coverage_ratio == 0.0:
         content["warning"] = (
             "No real data exists for this indicator across the requested countries — "

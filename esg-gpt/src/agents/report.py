@@ -295,9 +295,10 @@ async def _insert_question_trace(fields: dict[str, Any]) -> None:
 
 
 # Escalares que o SERVIDOR deriva de um resultado já buscado, em vez de os ler
-# de um ponto de dados. A diferença entre dois países entrou nesta lista com a
-# ADR 187, e é ela que faz o §7 poder separar o sandbox do servidor.
-_SERVER_DERIVED_FIELDS = frozenset({"count", "coverage_ratio", "difference"})
+# de um ponto de dados. É esta marca que faz o §7 poder separar o sandbox do
+# servidor (ADR 187). A diferença entre dois países foi oferecida assim e
+# RETIRADA pela medição: ver ADR 189.
+_SERVER_DERIVED_FIELDS = frozenset({"count", "coverage_ratio"})
 _SANDBOX_TOOL = "run_analysis"
 
 

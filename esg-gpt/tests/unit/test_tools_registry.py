@@ -2026,60 +2026,6 @@ def test_exact_equality_still_wins_over_containment():
     assert tools_registry._intent_index_for(state, "floresta", as_country=False) == 2
 
 
-@pytest.mark.asyncio
-async def test_two_countries_get_the_difference_computed_by_the_server():
-    """ADR 187: com dois países e um ano partilhado, a diferença É a pergunta.
-    O servidor subtrai e oferece-a como campo citável — medido, o modelo citava
-    o valor bruto de um país como se fosse a diferença porque não tinha onde a
-    ir buscar sem calcular."""
-    state = _base_state(resolved_indicator_codes=["EG.ELC.COAL.ZS"])
-    bulk = ({"ZAF": 81.599065017073, "POL": 60.113407}, 2023, 1.0, False, "snap-1")
-
-    with patch.object(
-        tools_registry.worldbank, "get_cached_or_fetch_bulk", AsyncMock(return_value=bulk)
-    ):
-        result = await tools_registry.fetch_indicator_across_countries(
-            {"indicator_code": "EG.ELC.COAL.ZS", "country_codes": ["ZAF", "POL"]}, state
-        )
-
-    assert result.content["difference"] == pytest.approx(21.485658017073)
-    assert "never subtract the values yourself" in result.content["difference_note"]
-
-
-@pytest.mark.asyncio
-async def test_three_countries_get_no_difference_because_there_is_no_single_gap():
-    """Com três países não há UMA diferença, e inventar uma escolheria por conta
-    própria quais dois a pergunta queria."""
-    state = _base_state(resolved_indicator_codes=["SP.POP.TOTL"])
-    bulk = ({"PRT": 10.3, "ESP": 47.4, "FRA": 68.0}, 2023, 1.0, False, None)
-
-    with patch.object(
-        tools_registry.worldbank, "get_cached_or_fetch_bulk", AsyncMock(return_value=bulk)
-    ):
-        result = await tools_registry.fetch_indicator_across_countries(
-            {"indicator_code": "SP.POP.TOTL", "country_codes": ["PRT", "ESP", "FRA"]}, state
-        )
-
-    assert "difference" not in result.content
-
-
-@pytest.mark.asyncio
-async def test_a_country_without_data_does_not_make_a_pair():
-    """Dois países pedidos, um sem dados: não há diferença para calcular, e
-    subtrair contra um None é o erro que esta guarda evita."""
-    state = _base_state(resolved_indicator_codes=["SP.POP.TOTL"])
-    bulk = ({"PRT": 10.3, "ESP": None}, 2023, 0.5, False, None)
-
-    with patch.object(
-        tools_registry.worldbank, "get_cached_or_fetch_bulk", AsyncMock(return_value=bulk)
-    ):
-        result = await tools_registry.fetch_indicator_across_countries(
-            {"indicator_code": "SP.POP.TOTL", "country_codes": ["PRT", "ESP"]}, state
-        )
-
-    assert "difference" not in result.content
-
-
 # --- a normalização só está definida nos anos partilhados (ADR 188) ---
 
 

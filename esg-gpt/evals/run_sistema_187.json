@@ -158,5 +158,354 @@
     ],
     "notas": [],
     "traceback": null
+  },
+  {
+    "id": "D-04",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']",
+      "ferramentas não chamadas: ['run_analysis']",
+      "expected_value 0.94406 não está nos valores citados [5.78543407757655]"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "In the most recent common year (2024), Vietnam’s greenhouse gas emissions per capita are 5.785 times Brazil’s. Verification note: - 1 figure(s) came from the source as shown, but the wording around them may have been written for a different number — read those sentences with care.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "VNM"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      5.78543407757655
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-04",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']",
+      "ferramentas não chamadas: ['run_analysis']",
+      "expected_value 0.94406 não está nos valores citados [5.78543407757655]"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "In the most recent common year (2024), Vietnam's greenhouse gas emissions per capita were 5.785 times Brazil's. Verification note: - 1 figure(s) came from the source as shown, but the wording around them may have been written for a different number — read those sentences with care.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "VNM"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      5.78543407757655
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "In the most recent common year, Vietnam's greenhouse gas emissions per capita were 0.944 times Brazil's (Vietnam / Brazil).",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "VNM"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.9440597760278371,
+      0.9440597760278371
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "O crescimento anual médio composto do consumo de energia renovável em Cabo Verde, de 2010 até 2022, foi de cerca de 0.233% ao ano (CAGR).",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.2328438956434864
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "O crescimento anual médio (CAGR) do consumo de energia renovável em Cabo Verde desde 2010 até o último ano disponível foi de 0.233% ao ano (CAGR, composto).",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.2328438956434864
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "O crescimento anual médio (CAGR) do consumo de energia renovável em Cabo Verde, entre 2010 e 2022, foi cerca de 0.00233 por ano.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.002328438956434864
+    ],
+    "notas": [
+      "expected_value: mesma quantidade a 1e-2 da esperada"
+    ],
+    "traceback": null
+  },
+  {
+    "id": "D-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "O crescimento anual médio composto (CAGR) do consumo de energia renovável em Cabo Verde entre 2010 e 2022 foi de aproximadamente 0.233% ao ano.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.2328438956434864
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']",
+      "regime 'none' != 'numeric'",
+      "ferramentas não chamadas: ['run_analysis']",
+      "expected_value 21.485658 não está nos valores citados [-55.8814324938738]"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "La diferencia en puntos porcentuales entre Sudáfrica y Polonia en la producción de electricidad a partir del carbón, usando la última año común disponible, es {v1} puntos porcentuales (Sudáfrica menos Polonia). Nota de verificación: - 1 marcador(es) en la respuesta no tenían valor citado y no pudieron llenarse.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      -55.8814324938738
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "ferramentas não chamadas: ['run_analysis']",
+      "expected_value 21.485658 não está nos valores citados [55.8814324938738]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "En 2024, Polonia produce 55.881 puntos porcentuales más de su electricidad a partir del carbón que Sudáfrica.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      55.8814324938738
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']",
+      "ferramentas não chamadas: ['run_analysis']",
+      "expected_value 21.485658 não está nos valores citados [81.599065017073]"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "En 2023, la diferencia en puntos porcentuales entre Sudáfrica y Polonia en la producción de electricidad a partir del carbón fue 81.599 puntos porcentuales (Sudáfrica más Polonia). Nota de verificación: - 1 cifra(s) provienen de la fuente tal como aparecen, pero el texto que las rodea pudo redactarse para otro número: lee esas frases con atención.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      81.599065017073
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "ferramentas não chamadas: ['run_analysis']",
+      "expected_value 21.485658 não está nos valores citados [55.8814324938738]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "La diferencia en puntos porcentuales entre Sudáfrica y Polonia en la producción de electricidad a partir del carbón (uso del dato más reciente disponible para los países comparados) es de 55.881 puntos porcentuales, tomando los valores más recientes alineados por año.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      55.8814324938738
+    ],
+    "notas": [],
+    "traceback": null
   }
 ]

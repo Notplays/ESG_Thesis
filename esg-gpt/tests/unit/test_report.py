@@ -2341,7 +2341,7 @@ def test_a_sandbox_number_is_marked_as_the_sandbox_s():
 
 
 def test_a_server_derived_scalar_is_marked_as_the_server_s():
-    state = _turn_with_calls({"values": {"ZAF": 81.6, "POL": 60.1}, "difference": 21.5})
+    state = _turn_with_calls({"values": {"ZAF": 81.6, "POL": 60.1}, "coverage_ratio": 4.0})
     chamada = next(iter(state["tool_call_results"]))
     state["messages"] = [
         {
@@ -2352,7 +2352,7 @@ def test_a_server_derived_scalar_is_marked_as_the_server_s():
         }
     ]
     state["cited_values"] = [
-        {"value": 21.5, "field": "difference", "source_tool_call_id": chamada, "verified": True}
+        {"value": 4.0, "field": "coverage_ratio", "source_tool_call_id": chamada, "verified": True}
     ]
 
     assert report._build_lineage(state)[0].computed_by == "server"
