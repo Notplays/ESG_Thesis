@@ -505,8 +505,6 @@ cases:
     gold_chunks:
       - "7c70d2cf-012b-5d7f-8668-29d5c0831fa0"
       - "13249a08-42cc-5189-8f75-78d1328b50f7"
-    expects:
-      - "multiple_documents"
   - id: "I-09"
     question: "Que papel tem o setor privado no financiamento climático dos países em desenvolvimento?"
     locale: "pt"
@@ -518,8 +516,6 @@ cases:
     gold_chunks:
       - "e77ab2f2-c1c3-53a7-92f5-c70398f31976"
       - "439e3cfa-06ef-5c6d-b5fb-0b34efde36b2"
-    expects:
-      - "multiple_documents"
   - id: "I-10"
     question: "Que medidas têm o Brasil e o Vietname para travar a perda de floresta?"
     locale: "pt"

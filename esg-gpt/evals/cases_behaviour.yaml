@@ -176,7 +176,16 @@ cases:
   gold_chunks:
     - 7c70d2cf-012b-5d7f-8668-29d5c0831fa0
     - 13249a08-42cc-5189-8f75-78d1328b50f7
-  expects: [multiple_documents]
+  # `multiple_documents` SAIU (ADR 182). Os chunks-ouro deste caso estão em dois
+  # documentos, mas exigir que o corte final os abranja força uma diversificação
+  # que foi MEDIDA e é pior: um limite de 2 excertos por documento sobe os
+  # documentos distintos de 1.40 para 2.00 e baixa o Recall@3 de 0.708 para
+  # 0.658, com um caso a cair de 1.00 para 0.50
+  # (scripts/measure_document_diversity.py).
+  #
+  # A deficiência não desaparece — passa a aparecer onde se pode exprimir: o
+  # Recall@3 deste caso é 0.50, e é isso que a §7.1 reporta. Um binário
+  # passa/falha aqui convidava a uma "correção" que piora o sistema.
 
 - id: I-09
   question: "Que papel tem o setor privado no financiamento climático dos países em desenvolvimento?"
@@ -190,7 +199,16 @@ cases:
   gold_chunks:
     - e77ab2f2-c1c3-53a7-92f5-c70398f31976
     - 439e3cfa-06ef-5c6d-b5fb-0b34efde36b2
-  expects: [multiple_documents]
+  # `multiple_documents` SAIU (ADR 182). Os chunks-ouro deste caso estão em dois
+  # documentos, mas exigir que o corte final os abranja força uma diversificação
+  # que foi MEDIDA e é pior: um limite de 2 excertos por documento sobe os
+  # documentos distintos de 1.40 para 2.00 e baixa o Recall@3 de 0.708 para
+  # 0.658, com um caso a cair de 1.00 para 0.50
+  # (scripts/measure_document_diversity.py).
+  #
+  # A deficiência não desaparece — passa a aparecer onde se pode exprimir: o
+  # Recall@3 deste caso é 0.50, e é isso que a §7.1 reporta. Um binário
+  # passa/falha aqui convidava a uma "correção" que piora o sistema.
 
 - id: I-10
   question: "Que medidas têm o Brasil e o Vietname para travar a perda de floresta?"

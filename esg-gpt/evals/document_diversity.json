@@ -1,0 +1,82 @@
+[
+  {
+    "id": "I-01",
+    "ouro": 3,
+    "recall_base": 0.6666666666666666,
+    "recall_cap": 0.6666666666666666,
+    "docs_base": 1,
+    "docs_cap": 1
+  },
+  {
+    "id": "I-02",
+    "ouro": 2,
+    "recall_base": 0.5,
+    "recall_cap": 0.5,
+    "docs_base": 1,
+    "docs_cap": 2
+  },
+  {
+    "id": "I-03",
+    "ouro": 2,
+    "recall_base": 1.0,
+    "recall_cap": 0.5,
+    "docs_base": 1,
+    "docs_cap": 2
+  },
+  {
+    "id": "I-04",
+    "ouro": 1,
+    "recall_base": 1.0,
+    "recall_cap": 1.0,
+    "docs_base": 1,
+    "docs_cap": 2
+  },
+  {
+    "id": "I-05",
+    "ouro": 3,
+    "recall_base": 0.6666666666666666,
+    "recall_cap": 0.6666666666666666,
+    "docs_base": 2,
+    "docs_cap": 2
+  },
+  {
+    "id": "I-06",
+    "ouro": 2,
+    "recall_base": 0.5,
+    "recall_cap": 0.5,
+    "docs_base": 1,
+    "docs_cap": 2
+  },
+  {
+    "id": "I-07",
+    "ouro": 2,
+    "recall_base": 1.0,
+    "recall_cap": 1.0,
+    "docs_base": 1,
+    "docs_cap": 2
+  },
+  {
+    "id": "I-08",
+    "ouro": 2,
+    "recall_base": 0.5,
+    "recall_cap": 0.5,
+    "docs_base": 1,
+    "docs_cap": 2
+  },
+  {
+    "id": "I-09",
+    "ouro": 2,
+    "recall_base": 1.0,
+    "recall_cap": 1.0,
+    "docs_base": 3,
+    "docs_cap": 3
+  },
+  {
+    "id": "I-10",
+    "ouro": 4,
+    "recall_base": 0.25,
+    "recall_cap": 0.25,
+    "docs_base": 2,
+    "docs_cap": 2
+  }
+]
