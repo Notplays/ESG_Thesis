@@ -511,3 +511,57 @@ def test_two_scalars_and_no_field_is_a_gap():
     """Ambíguo continua a ser lacuna."""
     resultados = {"call_x": {"count": 3, "coverage_ratio": 0.5}}
     assert value_refs.resolve_across(resultados, {"source_tool_call_id": "call_x"}) == (None, None)
+
+
+def test_a_named_address_that_does_not_resolve_still_reaches_the_analysis():
+    """O buraco da ADR 212: havia TRÊS situações e só duas tratadas. Com a morada
+    nomeada a EXISTIR mas a não resolver, nem o ramo da preferência pela análise
+    (que exige que resolva) nem o do id inventado (que exigia `preferred is
+    None`) a consultavam, e o ciclo final ignora análises de propósito.
+
+    Medido no D-02: a citação declara 7910 — a queda CALCULADA entre 2015 e 2020
+    — e nomeia o resultado do fetch, onde esse número não está. Quatro corridas
+    em quatro entregaram o marcador vazio."""
+    resultados = {
+        "call_fetch": {
+            "indicator_code": "AG.LND.FRLS.HA",
+            "bundles": [
+                {
+                    "indicator_code": "AG.LND.FRLS.HA",
+                    "country_code": "ZAF",
+                    "values": {"2015": 70137, "2020": 62227},
+                }
+            ],
+        },
+        "call_calc": {
+            "code": "result = 70137 - 62227",
+            "output": 7910,
+            "stdout": "",
+            "error": None,
+            "method_description": "",
+            "formula": "2015 - 2020",
+            "formula_with_values": "70137 - 62227",
+        },
+    }
+    # A morada nomeada EXISTE (o fetch) e não resolve: 7910 não é nenhum dos
+    # seus pontos de dados.
+    cited = {"value": 7910, "source_tool_call_id": "call_fetch", "country_code": "ZAF"}
+
+    origem, valor = value_refs.resolve_across(resultados, cited)
+
+    assert origem == "call_calc"
+    assert valor == 7910
+
+
+def test_a_declared_value_that_matches_no_analysis_stays_a_gap():
+    """A porta continua estreita: o valor declarado escolhe QUAL análise, nunca
+    cria uma. Sem análise que lhe corresponda, é lacuna."""
+    resultados = {
+        "call_fetch": {
+            "bundles": [{"country_code": "ZAF", "values": {"2015": 70137, "2020": 62227}}]
+        },
+        "call_calc": {"output": 1234, "error": None, "code": "", "stdout": ""},
+    }
+    cited = {"value": 7910, "source_tool_call_id": "call_fetch", "country_code": "ZAF"}
+
+    assert value_refs.resolve_across(resultados, cited) == (None, None)

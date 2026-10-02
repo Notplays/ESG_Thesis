@@ -13463,3 +13463,35 @@ resultado nenhum. Os testes antigos passavam porque liam a flag, não a realidad
 **Dívida declarada.** O D-02 continua a falhar: a sua citação aponta para o fetch
 quando devia apontar para o `run_analysis`. A recusa passa a apanhá-lo e a dar-lhe
 a chance de corrigir — o que não garante que corrija.
+
+## ADR 212 — Três situações, duas tratadas
+
+**O buraco.** `resolve_across` tinha dois ramos para alcançar o output de uma
+análise, e entre eles ficava uma situação por tratar:
+
+    morada nomeada existe E resolve      -> prefere a análise (ADR 178)  OK
+    morada nomeada NÃO existe            -> `_matching_analysis` (ADR 106) OK
+    morada nomeada existe e NÃO resolve  -> nenhum dos dois             LACUNA
+
+O segundo ramo exigia `preferred is None`, isto é, que o id fosse inventado. E o
+ciclo final, que procura o valor nos outros resultados, **ignora análises de
+propósito** — para não abençoar um número que não corresponde a análise nenhuma.
+
+**Medido no D-02** ("qual dos três países teve a maior queda entre 2015 e 2020"),
+quatro corridas em quatro:
+
+    citados: [7910.0]
+    "South Africa had the largest drop: {v1} hectares.
+     Nota: 1 marcador não tinha valor citado e não pôde ser preenchido."
+
+7910 é a queda CALCULADA — e é exactamente o input que o caso espera para a
+África do Sul. A citação nomeia o resultado do fetch, onde esse número não está,
+e a análise que o produziu nunca era consultada.
+
+**Decisão.** A condição `preferred is None` sai. Chegar àquela linha já significa
+que a morada nomeada não deu valor — o ramo anterior devolve quando dá — pelo que
+consultar a análise ali é a continuação natural, não um caminho novo.
+
+**A porta continua estreita:** o valor declarado escolhe QUAL análise, nunca cria
+uma. Sem análise cujo output lhe corresponda, continua a ser lacuna — e há um
+teste para cada um dos dois lados.

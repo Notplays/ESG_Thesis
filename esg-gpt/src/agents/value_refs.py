@@ -305,7 +305,18 @@ def resolve_across(
     # Um valor DERIVADO não está em bundle nenhum: o modelo endereça-o pelos
     # inputs do cálculo (país, indicador) e isso nunca resolve. A análise
     # certa identifica-se pelo output, não pela morada (ADR 106).
-    if preferred is None and (hit := _matching_analysis(tool_call_results, cited)) is not None:
+    #
+    # Sem a condição `preferred is None`, que era o buraco (ADR 212): havia TRÊS
+    # situações e só duas tratadas. Com a morada nomeada a existir mas a NÃO
+    # resolver, nem o ramo acima (que exige que resolva) nem este (que exigia que
+    # o id fosse inventado) consultavam a análise — e o ciclo `found` abaixo
+    # ignora análises de propósito. Medido no D-02: a citação declara 7910, a
+    # queda CALCULADA, e nomeia o resultado do fetch, onde esse número não está.
+    # Quatro corridas em quatro com o marcador vazio na resposta.
+    #
+    # Chegar aqui já significa que a morada nomeada não deu valor: o ramo
+    # anterior devolve quando dá.
+    if (hit := _matching_analysis(tool_call_results, cited)) is not None:
         return hit
 
     found: list[tuple[str, float]] = []
