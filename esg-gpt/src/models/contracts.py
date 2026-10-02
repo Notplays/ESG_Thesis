@@ -407,6 +407,12 @@ class VerificationReport(BaseModel):
     # sustentar.
     cross_country_claims: list[dict] = Field(default_factory=list)
 
+    # Citações declaradas `computed` cuja morada apontava para um ponto de dados
+    # BRUTO e foi reparada para o único cálculo do turno (ADR 194). Reparação,
+    # não aviso — a mesma natureza da reparação de país da ADR 170: o servidor lê
+    # o que o turno já sabe para completar a morada.
+    computed_address_repaired_count: int = 0
+
     # Normalizações que o servidor CALCULOU e a resposta não citou (ADR 193):
     # o turno pediu um rácio, o sandbox produziu-o, e o número que chegou ao
     # leitor foi o valor bruto do numerador. Aqui — ao contrário da ADR 190 — o

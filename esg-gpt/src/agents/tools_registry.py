@@ -2157,6 +2157,22 @@ TOOL_SCHEMAS: list[dict] = [
                                     ),
                                 },
                                 "source_tool_call_id": {"type": "string"},
+                                "kind": {
+                                    "type": "string",
+                                    "enum": ["measured", "computed"],
+                                    "description": (
+                                        "What this number IS, not where it lives. "
+                                        '"measured" = a value that exists in a fetch result as '
+                                        'it stands. "computed" = a quantity that had to be '
+                                        "CALCULATED: a difference between two countries or "
+                                        "years, a ratio, a per-capita or per-GDP figure, a "
+                                        "growth rate, an average. A computed number must "
+                                        "address a run_analysis result — no raw data point is "
+                                        "the gap between two others, however close it looks. "
+                                        "The server checks this against the address you give, "
+                                        "so declaring one and addressing the other is caught."
+                                    ),
+                                },
                                 "country_code": {
                                     "type": "string",
                                     "description": (

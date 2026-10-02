@@ -154,6 +154,12 @@ PROMPT_REGISTRY = [
     # não substitui nada — só corre quando um aviso já existe, e a reescrita só
     # é aceite se melhorar o sinal que a disparou.
     ("rephrase_claim", "1.0.0", "rephrase_claim_v1.0.0.md"),
+    # 1.29.0: a citação declara `kind` — o que o número É, e não só onde vive.
+    # ATIVA e não em A/B: o campo é novo e o servidor VERIFICA-o contra a morada,
+    # pelo que o prompt descreve um mecanismo que passou a existir. Um prompt que
+    # não menciona um campo obrigatório do esquema diz algo falso sobre as
+    # ferramentas, que é a exceção já adotada (ADR 194).
+    ("orchestrator_system", "1.29.0", "orchestrator_system_v1.29.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),

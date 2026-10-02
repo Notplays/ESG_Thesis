@@ -1557,3 +1557,114 @@ async def test_a_normalisation_that_failed_is_not_something_to_cite():
     )
 
     assert (await verifier.run(state))["verification"].uncited_normalisations == []
+
+
+# --- a citação diz O QUE o número é, não só onde vive (ADR 194) ---
+
+
+_BRUTO_E_CALCULO = {
+    "call_fetch": {
+        "indicator_code": "EG.ELC.COAL.ZS",
+        "bundles": [
+            {"indicator_code": "EG.ELC.COAL.ZS", "country_code": "ZAF", "values": {"2023": 81.6}},
+            {"indicator_code": "EG.ELC.COAL.ZS", "country_code": "POL", "values": {"2023": 60.1}},
+        ],
+    },
+    "call_calc": {
+        "code": "result = 81.6 - 60.1",
+        "output": 21.5,
+        "stdout": "",
+        "error": None,
+        "method_description": "",
+        "formula": "ZAF - POL",
+        "formula_with_values": "81.6 - 60.1",
+    },
+}
+
+
+@pytest.mark.asyncio
+async def test_a_computed_citation_pointing_at_a_raw_value_is_repaired_to_the_calculation():
+    """A lacuna de arquitetura (ADR 194): a citação dizia só ONDE o número vive,
+    nunca O QUE ele é, e por isso uma diferença podia endereçar qualquer valor
+    bruto. Com `kind` declarado a incoerência é verificável, e com UM só cálculo
+    no turno a morada repara-se — a mesma natureza da reparação de país."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        final_answer="A diferença é de {v1} pontos percentuais.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 60.1,
+                "kind": "computed",
+                "source_tool_call_id": "call_fetch",
+                "country_code": "POL",
+                "year": "2023",
+            }
+        ],
+        tool_call_results=_BRUTO_E_CALCULO,
+        locale="pt",
+    )
+
+    resultado = await verifier.run(state)
+
+    assert resultado["verification"].computed_address_repaired_count == 1
+    # O leitor passa a ver o rácio calculado, não o valor de um dos países.
+    assert resultado["cited_values"][0]["value"] == 21.5
+    assert resultado["cited_values"][0]["source_tool_call_id"] == "call_calc"
+
+
+@pytest.mark.asyncio
+async def test_a_measured_citation_is_left_exactly_where_it_points():
+    """O caso normal não pode ser mexido: um valor medido endereça o fetch."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        final_answer="A África do Sul estava em {v1}%.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 81.6,
+                "kind": "measured",
+                "source_tool_call_id": "call_fetch",
+                "country_code": "ZAF",
+                "year": "2023",
+            }
+        ],
+        tool_call_results=_BRUTO_E_CALCULO,
+        locale="pt",
+    )
+
+    resultado = await verifier.run(state)
+
+    assert resultado["verification"].computed_address_repaired_count == 0
+    assert resultado["cited_values"][0]["value"] == 81.6
+
+
+@pytest.mark.asyncio
+async def test_with_two_calculations_the_address_is_not_guessed():
+    """Com vários cálculos não se adivinha qual: marca-se e a reescrita recebe o
+    caso. Uma reparação errada é um erro silencioso."""
+    verifier._verify_enabled = True
+    resultados = {
+        **_BRUTO_E_CALCULO,
+        "call_calc_2": {**_BRUTO_E_CALCULO["call_calc"], "output": 1.36},
+    }
+    state = _base_state(
+        final_answer="A diferença é de {v1} pontos percentuais.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 60.1,
+                "kind": "computed",
+                "source_tool_call_id": "call_fetch",
+                "country_code": "POL",
+                "year": "2023",
+            }
+        ],
+        tool_call_results=resultados,
+        locale="pt",
+    )
+
+    resultado = await verifier.run(state)
+
+    assert resultado["verification"].computed_address_repaired_count == 0
+    assert resultado["cited_values"][0].get("computed_but_raw") is True

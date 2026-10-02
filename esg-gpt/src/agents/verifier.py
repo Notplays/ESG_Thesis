@@ -480,6 +480,48 @@ def _e_ponto_de_dados_bruto(resultado) -> bool:
     return ("bundles" in resultado or "values" in resultado) and "output" not in resultado
 
 
+def _e_um_calculo(resultado) -> bool:
+    """O resultado é de um `run_analysis`? O `output` é a sua assinatura."""
+    return isinstance(resultado, dict) and "output" in resultado
+
+
+def _computed_address_repair(cited_values: list[dict], results: dict) -> tuple[list[dict], int]:
+    """Citações declaradas `computed` que endereçam um ponto de dados BRUTO.
+
+    A lacuna de arquitetura que isto fecha (ADR 194): a construção garante que o
+    número vem da fonte, mas a citação diz apenas ONDE o número vive, nunca O QUE
+    ele é. Para uma diferença, um rácio ou uma normalização, o modelo podia
+    endereçar qualquer número bruto e o servidor servia-o — nenhum ponto de dados
+    é a diferença entre dois outros, por muito parecido que pareça.
+
+    Com `kind` declarado, a incoerência é verificável sem ler prosa. E quando o
+    turno tem UM só cálculo, a morada repara-se para ele: é a mesma regra da
+    reparação de país (ADR 170) — ler o que o turno já sabe para completar a
+    morada, não julgar a frase. Com vários cálculos não se adivinha qual: fica
+    por resolver e a reescrita da ADR 191 recebe o caso.
+    """
+    calculos = [
+        cid for cid, r in (results or {}).items() if _e_um_calculo(r) and not r.get("error")
+    ]
+    reparadas: list[dict] = []
+    reparacoes = 0
+    for cited in cited_values:
+        if cited.get("kind") != "computed":
+            reparadas.append(cited)
+            continue
+        if _e_um_calculo(results.get(cited.get("source_tool_call_id"))):
+            reparadas.append(cited)
+            continue
+        if len(calculos) == 1:
+            reparadas.append(
+                {**cited, "source_tool_call_id": calculos[0], "address_repaired": True}
+            )
+            reparacoes += 1
+        else:
+            reparadas.append({**cited, "computed_but_raw": True})
+    return reparadas, reparacoes
+
+
 def _uncited_normalisations(cited_values: list[dict], results: dict) -> list[dict]:
     """Rácios que o sandbox calculou e que a resposta não cita.
 
@@ -679,6 +721,13 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
     if not enabled:
         report = _empty_report(enabled=False, checked_count=len(cited_values))
         return {**state, "verification": report}
+
+    # ANTES de resolver as moradas: uma citação declarada `computed` que aponta
+    # para um ponto de dados bruto tem a morada errada, e resolvê-la primeiro
+    # serviria o número errado com a bênção da verificação (ADR 194).
+    cited_values, computed_repaired_count = _computed_address_repair(
+        cited_values, state["tool_call_results"]
+    )
 
     verified_count = 0
     repaired_source_count = 0
@@ -890,6 +939,7 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
         reference_mismatch_count=reference_mismatch_count,
         reference_unresolved_count=reference_unresolved_count,
         reference_mismatches=desvios,
+        computed_address_repaired_count=computed_repaired_count,
         uncited_normalisations=_uncited_normalisations(
             corrected_cited_values, state["tool_call_results"]
         ),

@@ -12941,3 +12941,45 @@ reportou 2022 em vez de 2024. A interseção da ADR 188 garante que qualquer ano
 escolhido é divisível, e oferece `latest_shared_year`, mas não força a escolha —
 o código do sandbox continua a decidir. Fica declarado em vez de corrigido às
 cegas.
+
+## ADR 194 — A citação diz O QUE o número é, não só onde vive
+
+**A lacuna, nomeada pelo utilizador.** O princípio da construção — o modelo
+escreve uma morada, o servidor lê o valor — cobre números que EXISTEM num
+resultado de ferramenta. **Não cobre quantidades que têm de ser calculadas.**
+
+Para uma diferença, um rácio ou uma normalização, o modelo podia endereçar
+qualquer número bruto e o servidor servia-o de boa fé, porque a citação dizia
+ONDE o número vive e nunca O QUE ele é. Toda a família de falhas desta sessão sai
+daqui:
+
+- `55.881` como a diferença entre a África do Sul e a Polónia (o valor da Polónia);
+- `348.195 Mt CO2e por milhão de US$` (as emissões totais, sem dividir);
+- `83.171` como diferença, do ano errado.
+
+As ADR 190 e 193 tratam **sintomas** — "a frase abrange dois países e assenta num
+número só", "um rácio foi calculado e não citado". São redes necessárias, mas cada
+nova forma de quantidade derivada exigiria uma rede nova.
+
+**Decisão.** `cited_values[].kind`, com dois valores: `measured` (existe no
+resultado tal como está) e `computed` (teve de ser calculado). Uma citação
+`computed` TEM de endereçar um resultado de `run_analysis` — nenhum ponto de dados
+é a diferença entre dois outros, por muito parecido que pareça.
+
+**O servidor VERIFICA, não confia.** Isto não contraria a ADR 133/150/175 ("o
+modelo não classifica o seu próprio output"), e a distinção é a mesma do `field`:
+o `kind` é uma afirmação **confrontável com os dados** — o resultado endereçado
+tem `output` ou não tem —, não uma classificação aceite de boa fé.
+
+**E repara, quando é inequívoco.** Com UM só cálculo no turno, a morada é
+reparada para ele: a mesma natureza da reparação de país da ADR 170, que
+"transformou uma resposta errada numa correta". Com vários cálculos não se
+adivinha qual — marca-se `computed_but_raw` e a reescrita da ADR 191 recebe o
+caso. Uma reparação errada é um erro silencioso; um aviso a mais é só um aviso.
+
+**Onde entra na ordem.** ANTES de resolver as moradas. Resolver primeiro serviria
+o número errado com a bênção da verificação.
+
+**Prompt 1.29.0, ATIVA e não em A/B:** o campo é novo e verificado, pelo que um
+prompt que não o mencione diz algo factualmente falso sobre o esquema das
+ferramentas — a exceção já adotada para 1.19.0/1.21.0/1.22.0.
