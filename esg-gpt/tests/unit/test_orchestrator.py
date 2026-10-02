@@ -1889,7 +1889,19 @@ def test_a_computed_citation_with_a_calculation_present_goes_to_verify():
     """Com um cálculo no turno não há nada a exigir — a ADR 194 trata a morada."""
     state = _submetida(
         [{"placeholder": "v1", "value": 21.5, "kind": "computed", "source_tool_call_id": "call_c"}],
-        {"call_c": {"output": 21.5, "error": None}},
+        # O dump completo de um AnalysisResult: é essa a forma que o
+        # `value_refs` sabe endereçar (ADR 103).
+        {
+            "call_c": {
+                "code": "result = 81.6 - 60.1",
+                "output": 21.5,
+                "stdout": "",
+                "error": None,
+                "method_description": "",
+                "formula": "ZAF - POL",
+                "formula_with_values": "81.6 - 60.1",
+            }
+        },
     )
 
     assert orchestrator.route_after_agent_step(state) == "verify"
@@ -2003,6 +2015,23 @@ def test_the_search_is_demanded_at_most_once():
 # --- um marcador que ninguém preenche (ADR 204) ---
 
 
+# Um resultado que as citações dos testes podem ENDEREÇAR de verdade: desde a
+# ADR 211 o guarda pergunta ao `verifier.will_resolve` se o servidor consegue
+# preencher o marcador, em vez de ler uma flag que ainda não existe.
+_RESULTADO_ENDERECAVEL = {
+    "call_f": {
+        "indicator_code": "EG.ELC.COAL.ZS",
+        "bundles": [
+            {
+                "indicator_code": "EG.ELC.COAL.ZS",
+                "country_code": "POL",
+                "values": {"2023": 21.5},
+            }
+        ],
+    }
+}
+
+
 def _submetida_com_orfao(answer: str, cited: list[dict]) -> dict:
     return _seeded_state(
         messages=[
@@ -2015,9 +2044,21 @@ def _submetida_com_orfao(answer: str, cited: list[dict]) -> dict:
         pending_tool_call=None,
         final_answer=answer,
         cited_values=cited,
-        tool_call_results={},
+        tool_call_results=_RESULTADO_ENDERECAVEL,
         iteration_count=3,
     )
+
+
+def _citacao(placeholder: str, **extra) -> dict:
+    """Uma citação com a morada COMPLETA, que resolve contra `_RESULTADO_ENDERECAVEL`."""
+    return {
+        "placeholder": placeholder,
+        "value": 21.5,
+        "source_tool_call_id": "call_f",
+        "country_code": "POL",
+        "year": "2023",
+        **extra,
+    }
 
 
 def test_a_placeholder_nobody_cites_is_sent_back():
@@ -2026,7 +2067,7 @@ def test_a_placeholder_nobody_cites_is_sent_back():
     escrevia "(ano {v3})" e não citava o ano."""
     state = _submetida_com_orfao(
         "A diferença é de {v1} pontos, no ano {v3}.",
-        [{"placeholder": "v1", "value": 21.5}],
+        [_citacao("v1")],
     )
 
     assert orchestrator.route_after_agent_step(state) == "placeholder_retry"
@@ -2041,7 +2082,7 @@ def test_a_placeholder_nobody_cites_is_sent_back():
 def test_every_placeholder_cited_goes_straight_to_verify():
     state = _submetida_com_orfao(
         "A diferença é de {v1} pontos, no ano {v2}.",
-        [{"placeholder": "v1", "value": 21.5}, {"placeholder": "v2", "value": 2023}],
+        [_citacao("v1"), _citacao("v2", field="year")],
     )
 
     assert orchestrator.route_after_agent_step(state) == "verify"
@@ -2053,9 +2094,12 @@ def test_a_citation_that_did_not_resolve_is_also_sent_back():
     igual ao leitor — e é esta a forma em 100% das falhas residuais medidas do
     D-06, do M-07 e do K-01 (ADR 205). O modelo tem sempre uma saída que não
     exige adivinhar: reescrever a frase sem o marcador."""
+    # O valor não existe em RESULTADO NENHUM do turno: é o caso do D-02, onde
+    # 7910 é uma queda CALCULADA e não um ponto de dados. Uma morada apenas
+    # errada seria reparada (ADR 108), não é órfã.
     state = _submetida_com_orfao(
         "A diferença é de {v1} pontos.",
-        [{"placeholder": "v1", "value": 21.5, "unresolved": True}],
+        [{"placeholder": "v1", "value": 7910.0, "source_tool_call_id": "call_f"}],
     )
 
     assert orchestrator.route_after_agent_step(state) == "placeholder_retry"
@@ -2067,7 +2111,7 @@ def test_an_invented_placeholder_name_is_caught_too():
     leitor."""
     state = _submetida_com_orfao(
         "A diferença é de {v1} pontos (ano {v1_year}).",
-        [{"placeholder": "v1", "value": 21.5}],
+        [_citacao("v1")],
     )
 
     assert orchestrator._orphan_placeholders(state) == ["{v1_year}"]
@@ -2076,7 +2120,7 @@ def test_an_invented_placeholder_name_is_caught_too():
 def test_the_citations_are_demanded_at_most_once():
     state = _submetida_com_orfao(
         "A diferença é de {v1} pontos, no ano {v3}.",
-        [{"placeholder": "v1", "value": 21.5}],
+        [_citacao("v1")],
     )
     state["placeholder_retry_done"] = True
 

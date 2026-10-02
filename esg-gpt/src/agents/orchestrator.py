@@ -1183,10 +1183,17 @@ def _orphan_placeholders(state: ESGQueryState) -> list[str]:
     resolve, ou um `year: "2013-2023"` onde a morada pede UM ano. E o modelo tem
     sempre uma saída que não exige adivinhar: reescrever a frase sem o marcador.
     """
+    # `verifier.will_resolve` e NÃO a flag `unresolved`: essa é escrita pelo
+    # verificador, que corre DEPOIS deste encaminhamento. Procurá-la aqui tornava
+    # metade desta função código morto — zero disparos em mais de cem corridas
+    # (ADR 211).
+    from src.agents import verifier
+
+    resultados = state.get("tool_call_results") or {}
     preenchidos = {
         f"{{{c.get('placeholder')}}}"
         for c in (state.get("cited_values") or [])
-        if c.get("placeholder") and not c.get("unresolved")
+        if c.get("placeholder") and verifier.will_resolve(c, resultados)
     }
     escritos = set(_MARCADOR_NA_RESPOSTA.findall(state.get("final_answer") or ""))
     return sorted(escritos - preenchidos)

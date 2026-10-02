@@ -13429,3 +13429,37 @@ falha restante é o ciclo de `capability_gap`: a pista nomeia a ferramenta certa
 o modelo nem sempre a segue. Informar não é forçar, e esta é a diferença entre as
 duas correções de hoje nesta família — a 207 remove uma causa e não pode falhar;
 a 209 informa e depende de ser usada.
+
+## ADR 211 — A resolubilidade de um marcador tem uma só fonte de verdade
+
+**O defeito.** O guarda da ADR 205 lia a flag `unresolved` para saber se um
+marcador ia ficar vazio. Essa flag é escrita pelo VERIFICADOR, que corre **depois**
+do encaminhamento — no momento em que o guarda decide, ela não existe. Metade da
+ADR 205 era código morto: o `placeholder_retry` disparou **zero vezes em mais de
+cem corridas**, e eu atribuí isso a "o defeito não ocorreu".
+
+**Como apareceu.** O D-02 entregava isto, quatro vezes em quatro:
+
+    citados: [7910.0]
+    "South Africa had the largest drop: {v1} hectares.
+     Nota: 1 marcador não tinha valor citado e não pôde ser preenchido."
+
+A citação EXISTE e tem o valor certo — 7910 é exactamente o input esperado para a
+África do Sul. O que não existe é a morada: 7910 é uma queda CALCULADA, e a
+citação aponta para um resultado de fetch, onde esse número não está.
+
+**Decisão.** `verifier.will_resolve(cited, results)` — uma só função responde "o
+servidor vai conseguir preencher este marcador?", com os três ramos da
+verificação pela mesma ordem (coleção, texto, morada numérica). Usada em dois
+sítios com propósitos diferentes: no verificador para substituir o valor, e no
+orquestrador ANTES de encaminhar para recusar a resposta.
+
+**O que isto corrigiu nos testes, e é a parte interessante.** Três fixtures meus
+afirmavam o comportamento errado por serem minimalistas: uma citação com morada
+inventada mas valor REAL é **reparável** (ADR 108 — o `resolve_across` procura o
+valor em todos os resultados), não órfã. O órfão é o valor que não existe em
+resultado nenhum. Os testes antigos passavam porque liam a flag, não a realidade.
+
+**Dívida declarada.** O D-02 continua a falhar: a sua citação aponta para o fetch
+quando devia apontar para o `run_analysis`. A recusa passa a apanhá-lo e a dar-lhe
+a chance de corrigir — o que não garante que corrija.

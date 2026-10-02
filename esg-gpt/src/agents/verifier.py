@@ -651,6 +651,41 @@ def _cross_country_claims(
     return suspeitas
 
 
+def will_resolve(cited: dict, results: dict) -> bool:
+    """O servidor vai conseguir preencher este marcador?
+
+    Uma ÚNICA fonte de verdade para a pergunta, usada por dois sítios com
+    propósitos diferentes: aqui, a seguir, para substituir o valor; e no
+    `orchestrator`, ANTES de encaminhar, para recusar uma resposta cujo marcador
+    ficaria vazio (ADR 211).
+
+    A razão de existir: o guarda do orquestrador procurava a flag `unresolved`,
+    que é escrita POR ESTA função mais abaixo — depois do encaminhamento. No
+    momento em que o guarda decide, a flag ainda não existe, pelo que metade da
+    ADR 205 era código morto. Disparou zero vezes em mais de cem corridas.
+
+    Os três ramos são os mesmos da verificação, pela mesma ordem: atributo de
+    coleção, atributo de texto, e morada numérica.
+    """
+    campo = cited.get("field") or ""
+    if campo in _COLLECTION_FIELDS:
+        _, lista = _collection_text(results, cited, campo, None)
+        return lista is not None
+    atributo = _TEXT_FIELDS.get(campo)
+    if atributo is not None:
+        _, texto = _text_attribute(results, cited, atributo)
+        return texto is not None
+    if _declared_number(cited.get("value")) is None:
+        return False
+    _, addressed = value_refs.resolve_across(results, cited)
+    if addressed is not None:
+        return True
+    # Rede da ADR 145: o modelo cita o RÓTULO do ano, e o ano vem da morada.
+    return _year_as_number(cited.get("year")) is not None and (
+        cited.get("field") == "year"
+    )
+
+
 async def run(state: ESGQueryState) -> ESGQueryState:
     """Verificação numérica e, a seguir, fundamentação (4.5).
 
