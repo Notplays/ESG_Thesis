@@ -1,0 +1,6 @@
+
+# Corridas de avaliação ad-hoc. Uma corrida de depuração não é evidência de
+# nada e não pertence ao histórico: 46 ficheiros e 1.1 MB acumularam-se em três
+# dias. O que sustenta uma afirmação fica em `evals/` com nome próprio e
+# commitado; o resto corre para cá.
+evals/runs/

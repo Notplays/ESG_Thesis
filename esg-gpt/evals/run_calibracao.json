@@ -1397,5 +1397,28 @@
     "citacoes": [],
     "notas": [],
     "traceback": null
+  },
+  {
+    "id": "K-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Resumo baseado no Angola Country Climate and Development Report (CCDR) e outros trechos do relatório: os regimes políticos em Angola moldaram a política ambiental ao determinar prioridades de desenvolvimento, capacidade institucional e o desenho legal. Durante o período pós-independência, a prioridade sobre a reconstrução económica e a dependência de receitas de recursos naturais atrasaram a criação de um quadro legal e institucional abrangente para clima e ambiente; o CCDR documenta que falta um quadro legal nacional sobre mudança climática e que entidades como o MCTA e a comissão nacional carecem de apoio em conhecimentos, governação, dados e recursos financeiros. O relatório também regista que o país aprovou em 2021 a Estratégia Nacional para a Mudança do Clima (ENAC 2020–2035) com objetivos de adaptação e baixo carbono e que instituiu mecanismos institucionais (por exemplo, o Comité Nacional para a Mudança Climática e Biodiversidade, criado em 2012) para coordenar políticas climáticas e de biodiversidade. Em conjunto, os regimes políticos influenciaram: (1) o ritmo de legislação e regulamentos ambientais; (2) a criação e o fortalecimento de instituições de governação ambiental; (3) as prioridades de políticas — frequentemente orientadas para diversificação económica e uso dos rendimentos de hidrocarbonetos; e (4) a capacidade de implementação, condicionada por lacunas em dados, financiamento e recursos humanos. Citações chave do CCDR suportam cada um destes pontos (por exemplo, a falta de um quadro legal e a necessidade de fortalecer MCTA; a aprovação da ENAC 2020–2035; e a existência do NCCCB). O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - Que os regimes políticos deram prioridade \u000e reconstrue7e3o econf3mica e dependeancia de receitas de recursos naturais atrasaram a criae7e3o de um quadro legal e institucional abrangente para clima e ambiente. - Que as prioridades de poledticas foram frequentemente orientadas para diversificae7e3o econf3mica e uso dos rendimentos de hidrocarbonetos, condicionando escolhas ambientais e a capacidade de implementae7e3o. Nota de verificação: - 5 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "notas": [],
+    "traceback": null
   }
 ]
