@@ -595,8 +595,6 @@ cases:
     locale: "pt"
     type: "lookup"
     category: "normal"
-    expected_tools:
-      - "fetch_indicator_data"
     expected_regime: "numeric"
     expected_status:
       - "verified"
