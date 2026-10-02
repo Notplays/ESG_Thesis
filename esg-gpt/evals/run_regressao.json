@@ -1,0 +1,125 @@
+[
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "ferramentas não chamadas: ['run_analysis']",
+      "expected_value 21.485658 não está nos valores citados [81.599065017073]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "En 2023, la producción de electricidad a partir del carbón en Sudáfrica fue de 81.599%; no se dispone aquí de una comparación entre Sudáfrica y Polonia.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      81.599065017073
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']",
+      "ferramentas não chamadas: ['run_analysis']",
+      "expected_value 21.485658 não está nos valores citados [55.8814324938738]"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "En 2024, la producción de electricidad a partir del carbón es 55.881 % en Polonia y {v2} % en Sudáfrica; la diferencia es de {v3} puntos porcentuales (Polonia más alta que Sudáfrica). Lo siguiente proviene del conocimiento propio del modelo, no de una fuente consultada: - He asumido que la pregunta pide la diferencia usando los últimos datos disponibles alineados entre los países (2024). Nota de verificación: - 2 marcador(es) en la respuesta no tenían valor citado y no pudieron llenarse.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      55.8814324938738
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "ferramentas não chamadas: ['run_analysis']",
+      "expected_value 21.485658 não está nos valores citados [55.8814324938738]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "El valor de Polonia en la producción de electricidad a partir del carbón (último año con datos coincidentes) es de 55.881 puntos porcentuales; la comparación con Sudáfrica no está disponible aquí.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      55.8814324938738
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_denominator",
+      "run_analysis",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "As emissões de gases com efeito de estufa da Polónia por cada milhão de dólares de PIB, no ano mais recente com dados compatíveis (2024), foram 0.000379 Mt CO2e por milhão de USD de PIB.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.00037939363665134433
+    ],
+    "notas": [
+      "expected_value: mesma quantidade a 1e-6 da esperada"
+    ],
+    "traceback": null
+  }
+]

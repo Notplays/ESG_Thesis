@@ -131,7 +131,7 @@ MAX_FRUITLESS_CORPUS_SEARCHES = 2
 _CORPUS_TOOL_NAME = "search_esg_documents"
 
 
-def _fruitless_corpus_searches(tool_call_results: dict[str, dict]) -> int:
+def _fruitless_corpus_searches(state: ESGQueryState) -> int:
     """How many corpus searches already came back with nothing usable.
 
     Counted from the RESULTS, not from signatures: the signature of each
@@ -147,11 +147,24 @@ def _fruitless_corpus_searches(tool_call_results: dict[str, dict]) -> int:
     `low_context` left this counter blind to the very case it was built for.
 
     `excerpt_count` is written only by the corpus tool, so its presence is what
-    identifies a search result here."""
+    identifies a search result here.
+
+    Scoped to THIS turn by reading the call ids out of `messages` (reset every
+    turn) rather than straight out of `tool_call_results` (which carries the
+    whole conversation) — the same scoping `tool_failures` documents. Without it,
+    two fruitless searches in turn 1 intercepted the FIRST search of turn 2, for
+    a different question the corpus may well cover."""
+    results = state["tool_call_results"] or {}
+    desta_vez = {
+        tool_call["id"]
+        for message in state.get("messages") or []
+        if message.get("role") == "assistant"
+        for tool_call in message.get("tool_calls") or []
+    }
     return sum(
         1
-        for result in tool_call_results.values()
-        if isinstance(result, dict)
+        for call_id in desta_vez
+        if isinstance(result := results.get(call_id), dict)
         and "excerpt_count" in result
         and (result.get("low_context") or not result.get("excerpt_count"))
     )
@@ -718,7 +731,7 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         survey_cap_reached = False
     elif (
         pending["name"] == _CORPUS_TOOL_NAME
-        and _fruitless_corpus_searches(state["tool_call_results"]) >= MAX_FRUITLESS_CORPUS_SEARCHES
+        and _fruitless_corpus_searches(state) >= MAX_FRUITLESS_CORPUS_SEARCHES
     ):
         # Intercepted before dispatch, like the survey cap: another embedding
         # call and another rerank would return the same nothing. What the model

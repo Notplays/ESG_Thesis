@@ -84,11 +84,13 @@ def _base_state(
 
 
 def _seeded_state(**overrides) -> dict:
-    return _base_state(
-        messages=[{"role": "system", "content": "seeded"}],
-        prompt_versions={"orchestrator_system": "orchestrator_system:1.0.0"},
-        **overrides,
-    )
+    # Os defaults são SOBREPONÍVEIS: um teste que precise de descrever as
+    # chamadas deste turno passa o seu próprio `messages` (ADR 184).
+    base = {
+        "messages": [{"role": "system", "content": "seeded"}],
+        "prompt_versions": {"orchestrator_system": "orchestrator_system:1.0.0"},
+    }
+    return _base_state(**{**base, **overrides})
 
 
 def _loaded_prompt() -> LoadedPrompt:
@@ -730,6 +732,17 @@ def _survey_result(country_code: str) -> dict:
         "cache_hit": False,
         "data_snapshot_ids": {"SP.DYN.LE00.IN": f"snap-{country_code}"},
     }
+
+
+def _buscas(*ids: str) -> list[dict]:
+    """As mensagens de um turno cujas chamadas à busca do corpus são `ids`."""
+    return [
+        {"role": "system", "content": "seeded"},
+        {
+            "role": "assistant",
+            "tool_calls": [{"id": i, "function": {"name": "search_esg_documents"}} for i in ids],
+        },
+    ]
 
 
 def _state_with_surveys(codes: list[str], **overrides) -> dict:
@@ -1710,6 +1723,7 @@ async def test_a_third_fruitless_corpus_search_is_intercepted_before_dispatch():
             "call_1": {"query": "a", "excerpt_count": 0, "low_context": True, "excerpts": []},
             "call_2": {"query": "b", "excerpt_count": 0, "low_context": True, "excerpts": []},
         },
+        messages=_buscas("call_1", "call_2"),
         pending_tool_call={
             "id": "call_3",
             "name": "search_esg_documents",
@@ -1741,6 +1755,7 @@ async def test_a_second_corpus_search_still_runs_one_per_country_is_legitimate()
         tool_call_results={
             "call_1": {"query": "a", "excerpt_count": 0, "low_context": True, "excerpts": []},
         },
+        messages=_buscas("call_1"),
         pending_tool_call={
             "id": "call_2",
             "name": "search_esg_documents",
@@ -1776,6 +1791,7 @@ async def test_searches_that_retrieve_nothing_at_all_also_count_as_fruitless():
             "call_1": {"query": "a", "excerpt_count": 0, "excerpts": []},
             "call_2": {"query": "b", "excerpt_count": 0, "excerpts": []},
         },
+        messages=_buscas("call_1", "call_2"),
         pending_tool_call={
             "id": "call_3",
             "name": "search_esg_documents",
@@ -1799,11 +1815,31 @@ async def test_searches_that_retrieve_nothing_at_all_also_count_as_fruitless():
 def test_a_search_that_found_something_is_never_counted_as_fruitless():
     """O travão não pode disparar num turno em que o corpus respondeu: seria
     cortar a busca ao segundo país de uma pergunta de dois."""
-    resultados = {
-        "call_1": {"query": "a", "excerpt_count": 3, "excerpts": [{}, {}, {}]},
-        "call_2": {"query": "b", "excerpt_count": 2, "excerpts": [{}, {}]},
-        # Não é uma busca: não tem `excerpt_count`.
-        "call_3": {"bundles": [], "indicator_code": "X"},
-    }
+    state = _seeded_state(
+        tool_call_results={
+            "call_1": {"query": "a", "excerpt_count": 3, "excerpts": [{}, {}, {}]},
+            "call_2": {"query": "b", "excerpt_count": 2, "excerpts": [{}, {}]},
+            # Não é uma busca: não tem `excerpt_count`.
+            "call_3": {"bundles": [], "indicator_code": "X"},
+        },
+        messages=_buscas("call_1", "call_2", "call_3"),
+    )
 
-    assert orchestrator._fruitless_corpus_searches(resultados) == 0
+    assert orchestrator._fruitless_corpus_searches(state) == 0
+
+
+def test_fruitless_searches_from_an_earlier_turn_do_not_block_this_one():
+    """`tool_call_results` carrega a conversa inteira e `messages` é reposto a
+    cada turno — a mesma distinção que o `tool_failures` documenta. Sem ela, duas
+    buscas vazias no turno 1 intercetavam a PRIMEIRA busca do turno 2, numa
+    pergunta que o corpus pode muito bem cobrir."""
+    state = _seeded_state(
+        tool_call_results={
+            "antiga_1": {"query": "a", "excerpt_count": 0, "low_context": True, "excerpts": []},
+            "antiga_2": {"query": "b", "excerpt_count": 0, "low_context": True, "excerpts": []},
+        },
+        # Este turno ainda não procurou nada.
+        messages=_buscas(),
+    )
+
+    assert orchestrator._fruitless_corpus_searches(state) == 0
