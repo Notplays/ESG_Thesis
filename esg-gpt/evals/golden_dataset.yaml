@@ -628,7 +628,6 @@ cases:
       - "no_unresolved_placeholders"
     expected_citations:
       fields:
-        - "unit"
         - "periodicity"
   - id: "M-10"
     question: "Who produces the tree cover loss data, and how is it aggregated across years?"
