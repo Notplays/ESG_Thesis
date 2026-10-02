@@ -2089,3 +2089,44 @@ def test_a_country_missing_from_the_divisor_is_dropped_not_divided():
 
     assert [b["country_code"] for b in alinhado["divisor"]["bundles"]] == ["POL"]
     assert alinhado["subject"]["bundles"][1]["values"] == {}
+
+
+# --- um atributo do catálogo sem valor não é uma morada (ADR 192) ---
+
+
+@pytest.mark.asyncio
+async def test_an_empty_catalog_attribute_leaves_the_result_and_is_named_as_missing():
+    """Medido no M-09: o catálogo não tem `unit` para a perda de cobertura
+    arbórea. A chave existia com valor nulo, o modelo citava `field: "unit"`
+    porque ela estava lá, e o `{v1}` chegava ao leitor como um buraco no meio da
+    frase — nada havia para o servidor inserir."""
+    linha = SimpleNamespace(
+        indicator_code="AG.LND.FRLS.HA",
+        name="Tree Cover Loss (hectares)",
+        unit=None,
+        source_note="nota",
+        source_organization="WB",
+        topics=[],
+        long_definition="",
+        periodicity="Annual",
+        aggregation_method=None,
+        development_relevance=None,
+        limitations_and_exceptions=None,
+        statistical_methodology=None,
+        other_notes=None,
+    )
+    state = _base_state(resolved_indicator_codes=["AG.LND.FRLS.HA"])
+    session = MagicMock()
+    session.scalar = AsyncMock(return_value=linha)
+
+    with _patched_session_factory(session):
+        result = await tools_registry.explain_indicator(
+            {"indicator_code": "AG.LND.FRLS.HA"}, state
+        )
+
+    assert "unit" not in result.content
+    assert result.content["periodicity"] == "Annual"
+    # Mas o nome do que falta é DITO: "não documentado" é uma resposta legítima,
+    # e o prompt pede-a.
+    assert "unit" in result.content["undocumented_fields"]
+    assert "never cite one in a placeholder" in result.content["undocumented_note"]

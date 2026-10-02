@@ -12868,3 +12868,38 @@ medida, e é a mesma armadilha das ADR 172/174 — máquina sem taxa base. Isto
 entra como **mecanismo com testes**, não como resultado medido. Se a frequência
 subir em uso, a medição torna-se possível; até lá, a alegação honesta é que o
 caminho existe e está verificado, não que melhorou um número.
+
+## ADR 192 — Um atributo do catálogo sem valor não é uma morada
+
+**Contexto.** O M-09 ("em que unidade e com que periodicidade é medida a perda de
+cobertura arbórea") falhava 0/3, e duas das corridas entregavam isto ao leitor:
+
+> *"é medida em **{v1}** e reportada com periodicidade Annual"*
+
+Medido na base de dados: `AG.LND.FRLS.HA` tem `unit = None` e
+`periodicity = 'Annual'`. O `explain_indicator` devolvia a chave `unit` com valor
+nulo, o modelo citava `field: "unit"` porque a chave estava lá, e o servidor não
+tinha nada para inserir — o marcador chegava como um buraco no meio da frase.
+
+**Decisão.** Um atributo vazio sai do resultado. Os nomes do que falta vão numa
+lista `undocumented_fields`, com a instrução de dizer que não estão documentados
+e de nunca os citar num marcador. É a ADR 189 vista do outro lado: **não se
+oferece uma morada que o servidor não pode preencher** — ali o problema foi
+oferecer um escalar que convidava à operação errada, aqui é oferecer uma chave
+vazia que convida a uma citação impossível.
+
+A lista fica, e não é detalhe: *"não documentado"* é uma resposta legítima e o
+prompt pede-a. Omitir a chave em silêncio tirava ao modelo a forma de o dizer, e
+foi isso que produziu a resposta evasiva da v8 — *"medida na unidade indicada no
+catálogo"*, que não diz nada a ninguém.
+
+**E uma fraqueza do arnês, descoberta ao comparar as corridas.** Na v7 este caso
+PASSOU: o modelo declarou `field: "unit"`, a asserção `expected_citations.fields`
+verifica se o campo foi **declarado** e não se foi **resolvido**, e a palavra
+"hectares" na resposta veio da cabeça do modelo — exactamente o que o comentário
+do caso proíbe. Parte do 63/66 da v7 era inflação desta asserção, não qualidade
+do sistema.
+
+**A expectativa do caso também estava errada:** exigia que a unidade fosse citada
+do catálogo, que não a tem. Passa a exigir só `periodicity`; a unidade está no
+NOME do indicador e pode ir em prosa.

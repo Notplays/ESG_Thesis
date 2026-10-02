@@ -354,9 +354,17 @@ cases:
   expected_tools: [explain_indicator]
   forbidden_tools: [fetch_indicator_data]
   expected_regime: none
-  # A unidade e a periodicidade têm de vir do catálogo, não da cabeça do modelo.
+  # A periodicidade tem de vir do catálogo, não da cabeça do modelo.
+  #
+  # A UNIDADE sai desta asserção, e por um facto medido: o catálogo do Banco
+  # Mundial tem `unit = None` para este indicador (ADR 192). Exigir que ela seja
+  # citada era exigir que o servidor inserisse um valor que não existe — a minha
+  # expectativa a pedir mais do que os dados têm, pela quinta vez nesta sessão.
+  # A unidade está no NOME do indicador ("Tree Cover Loss (hectares)"), pelo que
+  # a resposta pode dizê-la em prosa; o que não pode é citá-la como se fosse um
+  # valor do catálogo.
   expects: [no_unresolved_placeholders]
-  expected_citations: {fields: [unit, periodicity]}
+  expected_citations: {fields: [periodicity]}
 
 - id: M-10
   question: "Who produces the tree cover loss data, and how is it aggregated across years?"

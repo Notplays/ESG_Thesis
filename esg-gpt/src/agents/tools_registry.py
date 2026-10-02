@@ -808,21 +808,46 @@ async def explain_indicator(arguments: dict, state: ESGQueryState) -> ToolResult
             state_updates={},
         )
 
+    atributos = {
+        "name": row.name,
+        "unit": row.unit,
+        "source_note": row.source_note,
+        "source_organization": row.source_organization,
+        "topics": row.topics,
+        "long_definition": row.long_definition,
+        "periodicity": row.periodicity,
+        "aggregation_method": row.aggregation_method,
+        "development_relevance": row.development_relevance,
+        "limitations_and_exceptions": row.limitations_and_exceptions,
+        "statistical_methodology": row.statistical_methodology,
+        "other_notes": row.other_notes,
+    }
+    # Um atributo VAZIO sai do resultado, e os seus nomes vão numa lista à parte
+    # (ADR 192). Medido no M-09: o catálogo não tem `unit` para a perda de
+    # cobertura arbórea, o modelo citava `field: "unit"` porque a chave existia
+    # com valor nulo, e o `{v1}` chegava ao leitor como um buraco no meio da
+    # frase. Não se oferece uma morada que o servidor não pode preencher — é a
+    # mesma regra da ADR 189 vista do outro lado.
+    #
+    # A lista fica porque "não documentado" é uma resposta legítima e o prompt
+    # pede-a; sem ela, omitir a chave tiraria ao modelo a forma de o dizer.
+    em_falta = sorted(nome for nome, valor in atributos.items() if valor in (None, "", []))
     return ToolResult(
         content={
             "indicator_code": row.indicator_code,
-            "name": row.name,
-            "unit": row.unit,
-            "source_note": row.source_note,
-            "source_organization": row.source_organization,
-            "topics": row.topics,
-            "long_definition": row.long_definition,
-            "periodicity": row.periodicity,
-            "aggregation_method": row.aggregation_method,
-            "development_relevance": row.development_relevance,
-            "limitations_and_exceptions": row.limitations_and_exceptions,
-            "statistical_methodology": row.statistical_methodology,
-            "other_notes": row.other_notes,
+            **{nome: valor for nome, valor in atributos.items() if nome not in em_falta},
+            **(
+                {
+                    "undocumented_fields": em_falta,
+                    "undocumented_note": (
+                        "The catalog has no value for these fields. Say they are not documented "
+                        "if the question asks about them; never cite one in a placeholder, "
+                        "because there is nothing for the server to insert."
+                    ),
+                }
+                if em_falta
+                else {}
+            ),
         },
         state_updates={},
     )
