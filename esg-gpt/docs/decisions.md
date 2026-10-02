@@ -13297,3 +13297,61 @@ contrário ("a resposta submetida fica em estado, logo a recusa só pode
 melhorar"). A garantia só vale enquanto a recusa deixa iterações suficientes para
 a segunda tentativa — e o F-01, com duas clarificações antes, não as tinha. O
 custo de uma recusa não é zero, e os seus guardas têm de ser estreitos.
+
+## ADR 208 — H2 passa a ser o uso agentic das ferramentas (decisão do utilizador)
+
+**Decisão do utilizador (2026-10-02):** *"o h2 devia ser algo mais geral como o
+tipo de acerto e se chama as tools certas, e quantas vezes repete e na tool dá
+erro, os tipos de erros dos casos que tivemos a falar e que dá visibilidade aos
+problemas que há."*
+
+**O problema com a H2 anterior.** "A recuperação como ferramenta que o agente
+invoca por decisão própria" é uma pergunta sobre **uma** ferramenta de catorze.
+Tudo o que esta sessão mediu sobre o USO das ferramentas — a escolha entre duas
+buscas que davam respostas diferentes, nove chamadas ao corpus num turno, os
+quatro nós de recusa, a taxonomia de falhas — não cabia em nenhuma das três
+hipóteses: não é verificação (H1) nem pipeline de recuperação (H3). Era
+engenharia sem lugar no capítulo 7.
+
+**A objeção que a reformulação teve de resolver.** "Dar visibilidade aos
+problemas" é um INSTRUMENTO, não uma hipótese. Uma hipótese tem de ser
+falsificável, e cada sub-hipótese abaixo diz como.
+
+**H2 — uso agentic das ferramentas:** o agente usa bem a superfície de
+ferramentas que tem, e o sistema detecta e recupera quando não usa?
+
+  H2a  ESCOLHA DA FERRAMENTA. Taxa de escolha correcta por família de pergunta,
+       com n repetições e variabilidade.
+       Falsifica-se se a taxa for quase determinista — então a decisão podia ser
+       do servidor e a liberdade do agente não acrescenta nada.
+       Já medido: D-04, D-06 e M-07 oscilaram entre `fetch_indicator_data` e
+       `fetch_indicator_across_countries`, que davam respostas DIFERENTES. A
+       ADR 206 resolveu-o fazendo as duas concordar, não escolhendo por ele.
+
+  H2b  RECUPERAÇÃO SELECTIVA. Inalterada: escolhida pelo agente vs forçada em
+       todas as perguntas, no mesmo grafo com uma só variável.
+
+  H2c  REPETIÇÃO E DESCONTROLO. Distribuição de chamadas por turno, chamadas
+       repetidas ou infrutíferas, e o efeito dos travões do servidor.
+       Falsifica-se se os travões nunca dispararem (são desnecessários) ou se
+       dispararem e o turno falhar mesmo assim (não ajudam).
+       Já medido: nove buscas num turno até estourar o orçamento (ADR 184).
+
+  H2d  TAXONOMIA DE ERROS E RECUPERAÇÃO. Distribuição dos códigos de erro pelos
+       quatro eixos (`capability` | `cost_guard` | `infrastructure` |
+       `agent_protocol`) e a taxa de recuperação APÓS uma recusa do servidor.
+       Falsifica-se se uma recusa não melhorar o resultado mais vezes do que o
+       piora.
+       Já medido, e é uma FALSIFICAÇÃO: o F-01 saiu `degraded` por causa de uma
+       recusa (ADR 207) — ela consumiu as iterações que faltavam para a segunda
+       tentativa. Uma hipótese com um contra-exemplo real no primeiro dia é uma
+       hipótese a sério.
+
+**Custo de instrumentação: ZERO.** Já está tudo registado: `tools_invoked`,
+`tool_failures`, `iteration_count` e `terminal_reason` por pergunta, mais quinze
+eventos de auditoria, incluindo os quatro `*_retry_triggered` e os travões de
+custo. O que muda é o que a §7.2 declara medir, não o que o sistema recolhe.
+
+**Secções da proposta afetadas:** §1 (enunciado da H2), §7.2 (métricas). A
+proposta v10.1 está congelada e esta ADR é a atribuição explícita que a sua
+alteração exige.
