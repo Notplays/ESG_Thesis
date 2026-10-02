@@ -407,6 +407,13 @@ class VerificationReport(BaseModel):
     # sustentar.
     cross_country_claims: list[dict] = Field(default_factory=list)
 
+    # Normalizações que o servidor CALCULOU e a resposta não citou (ADR 193):
+    # o turno pediu um rácio, o sandbox produziu-o, e o número que chegou ao
+    # leitor foi o valor bruto do numerador. Aqui — ao contrário da ADR 190 — o
+    # servidor SABE o valor certo, e é isso que torna a reescrita da ADR 191
+    # capaz de o corrigir em vez de apenas estreitar a frase.
+    uncited_normalisations: list[dict] = Field(default_factory=list)
+
     # Citações cujo país veio da FRASE e não da morada: o modelo escreveu o
     # nome de um país e endereçou o valor de outro, e o servidor completou a
     # morada a partir do texto (ADR 170). Reparação, não aviso.

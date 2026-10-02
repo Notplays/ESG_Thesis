@@ -480,6 +480,37 @@ def _e_ponto_de_dados_bruto(resultado) -> bool:
     return ("bundles" in resultado or "values" in resultado) and "output" not in resultado
 
 
+def _uncited_normalisations(cited_values: list[dict], results: dict) -> list[dict]:
+    """Rácios que o sandbox calculou e que a resposta não cita.
+
+    Estrutural, como a ADR 190: existe um resultado marcado `normalised` neste
+    turno, e nenhuma citação o endereça. Medido no D-09 — "348.195 Mt CO2e por
+    milhão de US$", onde 348.195 são as emissões totais da Polónia e o rácio
+    calculado era 0.000379. Número real, unidade falsa, e o desvio material
+    cego porque o valor declarado coincide com o endereçado.
+
+    A diferença face à ADR 190 é decisiva: ali o servidor não sabe o número
+    certo, aqui sabe-o — está no `output` do resultado que ficou por citar.
+    """
+    enderecados = {c.get("source_tool_call_id") for c in cited_values}
+    esquecidas = []
+    for call_id, resultado in (results or {}).items():
+        if not isinstance(resultado, dict) or not resultado.get("normalised"):
+            continue
+        if resultado.get("error") or resultado.get("output") is None:
+            continue
+        if call_id in enderecados:
+            continue
+        esquecidas.append(
+            {
+                "source_tool_call_id": call_id,
+                "output": resultado.get("output"),
+                "formula": resultado.get("formula_with_values") or resultado.get("formula") or "",
+            }
+        )
+    return esquecidas
+
+
 def _cross_country_claims(
     answer: str,
     cited_values: list[dict],
@@ -559,7 +590,8 @@ async def _rephrase_if_the_wording_failed(state: ESGQueryState) -> ESGQueryState
         return state
     desvios = [d for d in relatorio.reference_mismatches if not d.get("rounding")]
     relacoes = list(relatorio.cross_country_claims)
-    if not desvios and not relacoes:
+    normalizacoes = list(relatorio.uncited_normalisations)
+    if not desvios and not relacoes and not normalizacoes:
         return state
 
     resultado = await rephrase.rephrase_once(
@@ -567,6 +599,7 @@ async def _rephrase_if_the_wording_failed(state: ESGQueryState) -> ESGQueryState
         cited_values=state["cited_values"] or [],
         desvios=desvios,
         relacoes=relacoes,
+        normalizacoes=normalizacoes,
         trace_id=state["trace_id"],
     )
     if resultado is None:
@@ -581,12 +614,20 @@ async def _rephrase_if_the_wording_failed(state: ESGQueryState) -> ESGQueryState
     novo = candidato["verification"]
     materiais_antes = len(desvios)
     materiais_depois = len([d for d in novo.reference_mismatches if not d.get("rounding")])
-    if materiais_depois > materiais_antes or len(novo.cross_country_claims) > len(relacoes):
+    if (
+        materiais_depois > materiais_antes
+        or len(novo.cross_country_claims) > len(relacoes)
+        or len(novo.uncited_normalisations) > len(normalizacoes)
+    ):
         logger.warning(
             "rephrase_rejected_not_an_improvement", extra={"trace_id": state["trace_id"]}
         )
         return state
-    if materiais_depois == materiais_antes and len(novo.cross_country_claims) == len(relacoes):
+    if (
+        materiais_depois == materiais_antes
+        and len(novo.cross_country_claims) == len(relacoes)
+        and len(novo.uncited_normalisations) == len(normalizacoes)
+    ):
         logger.info("rephrase_changed_nothing", extra={"trace_id": state["trace_id"]})
         return state
 
@@ -849,6 +890,9 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
         reference_mismatch_count=reference_mismatch_count,
         reference_unresolved_count=reference_unresolved_count,
         reference_mismatches=desvios,
+        uncited_normalisations=_uncited_normalisations(
+            corrected_cited_values, state["tool_call_results"]
+        ),
         cross_country_claims=_cross_country_claims(
             state["final_answer"] or "",
             corrected_cited_values,

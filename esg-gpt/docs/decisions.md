@@ -12903,3 +12903,41 @@ do sistema.
 **A expectativa do caso também estava errada:** exigia que a unidade fosse citada
 do catálogo, que não a tem. Passa a exigir só `periodicity`; a unidade está no
 NOME do indicador e pode ir em prosa.
+
+## ADR 193 — Um rácio calculado e não citado
+
+**Contexto.** O D-09 falhava de duas formas distintas, e a segunda é de
+invariante. Corrida medida:
+
+> *"As emissões da Polónia por cada milhão de dólares de PIB são **348.195** Mt
+> CO2e por US$1 milhão de PIB."*
+
+348.195 são as **emissões totais** da Polónia em Mt. O rácio existia — o
+`run_analysis` calculou-o com o divisor e devolveu 0.000379 — e a resposta citou
+o numerador bruto com a unidade da normalização em volta. Número real, unidade
+falsa.
+
+O desvio material é cego a isto por desenho: o valor declarado coincide com o
+endereçado, logo a citação está CORRECTA. É a mesma assinatura da ADR 190.
+
+**Decisão.** O `run_analysis` marca `normalised: True` quando correu com divisor.
+O verificador compara: existe um resultado normalizado neste turno, com `output`,
+que nenhuma citação endereça? Então a resposta afirma uma quantidade normalizada
+e aponta para outro lado. Estrutural, sem ler a prosa.
+
+**A diferença face à ADR 190, e é ela que muda o que se pode fazer.** Ali o
+servidor não sabe o número certo — a comparação nunca foi calculada — e por isso
+a reescrita só pode estreitar a frase. **Aqui o servidor sabe-o**, está no
+`output` que ficou por citar. A reescrita da ADR 191 recebe o valor e o
+`source_tool_call_id`, e a instrução é citá-lo: deixa de ser "não afirmes isso" e
+passa a ser "afirma isso com este número".
+
+**O que não dispara:** a normalização citada (o caso normal) e a normalização que
+FALHOU, sem `output` — essa é um pedido por servir (ADR 112), e mandar citar um
+valor que não existe seria pior do que o silêncio.
+
+**A outra metade do D-09 fica aberta e por medir:** numa corrida o sandbox
+reportou 2022 em vez de 2024. A interseção da ADR 188 garante que qualquer ano
+escolhido é divisível, e oferece `latest_shared_year`, mas não força a escolha —
+o código do sandbox continua a decidir. Fica declarado em vez de corrigido às
+cegas.

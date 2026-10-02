@@ -22,7 +22,9 @@ logger = logging.getLogger(__name__)
 PROMPT_NAME = "rephrase_claim"
 
 
-def _findings_text(desvios: list[dict], relacoes: list[dict]) -> str:
+def _findings_text(
+    desvios: list[dict], relacoes: list[dict], normalizacoes: list[dict] | None = None
+) -> str:
     """O que o servidor encontrou, em texto, para entrar no prompt.
 
     Escrito do lado do servidor a partir dos sinais, nunca pedido ao modelo: é
@@ -40,6 +42,18 @@ def _findings_text(desvios: list[dict], relacoes: list[dict]) -> str:
             f"- Placeholder {{{relacao['placeholder']}}}: the sentence names "
             f"{paises} but the number is {relacao.get('addressed_country')}'s own "
             "value, not a comparison between them. No comparison was computed."
+        )
+    for norma in normalizacoes or []:
+        # Aqui o servidor SABE o número certo, ao contrário da ADR 190: está no
+        # resultado que ficou por citar. Por isso a instrução é dar-lho, e não
+        # pedir-lhe que estreite a frase (ADR 193).
+        linhas.append(
+            f"- A normalisation WAS computed in this turn and its result is "
+            f"{norma['output']}"
+            + (f" ({norma['formula']})" if norma.get("formula") else "")
+            + ". Your answer states a normalised quantity but cites the raw value "
+            "instead. Cite that computed result, with source_tool_call_id "
+            f'"{norma["source_tool_call_id"]}", and write the sentence for it.'
         )
     return "\n".join(linhas)
 
@@ -69,14 +83,15 @@ async def rephrase_once(
     cited_values: list[dict],
     desvios: list[dict],
     relacoes: list[dict],
-    trace_id: str | None,
+    normalizacoes: list[dict] | None = None,
+    trace_id: str | None = None,
 ) -> tuple[str, list[dict], str] | None:
     """(answer_text, cited_values, prompt_version) reescritos, ou None.
 
     None em TODAS as falhas — timeout, esquema recusado, marcadores alterados.
     Uma reescrita que não se pode usar não é um erro do turno: é o turno a
     continuar com o que já tinha."""
-    if not desvios and not relacoes:
+    if not desvios and not relacoes and not normalizacoes:
         return None
 
     marcadores = _placeholders_in(answer_text)
@@ -90,7 +105,8 @@ async def rephrase_once(
     try:
         loaded = await prompts.get_active_prompt(PROMPT_NAME)
         prompt = loaded.template.format(
-            findings=_findings_text(desvios, relacoes), answer_text=answer_text
+            findings=_findings_text(desvios, relacoes, normalizacoes),
+            answer_text=answer_text,
         )
         prompt_version = f"{loaded.name}:{loaded.version}"
         completion = await llm.complete(

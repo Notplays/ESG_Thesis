@@ -995,7 +995,7 @@ def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
     correção (ADR 156)."""
     fundamentacao = _low_grounding(state)
     desvios = _material_mismatches(state)
-    relacoes = _cross_country_claims(state)
+    relacoes = _cross_country_claims(state) + _uncited_normalisations(state)
     if not unresolved and fundamentacao is None and not desvios and not relacoes:
         return None
     locale = _locale(state)
@@ -1125,6 +1125,18 @@ def _answer_regime(state: ESGQueryState, *, knowledge_mode: bool) -> str:
 # --------------------------------------------------------------------------
 # Fundamentação (§5.2, §6.6, Fase 4.5)
 # --------------------------------------------------------------------------
+
+
+def _uncited_normalisations(state: ESGQueryState) -> int:
+    """Rácios calculados que a resposta não citou (ADR 193).
+
+    Entra na MESMA nota da ADR 190 e não numa nova: o que o leitor precisa de
+    saber é idêntico — o número é real e a afirmação que o usa não está
+    suportada. Ali é uma comparação, aqui é uma normalização."""
+    verification = state.get("verification")
+    if verification is None or not verification.enabled:
+        return 0
+    return len(verification.uncited_normalisations)
 
 
 def _cross_country_claims(state: ESGQueryState) -> int:
@@ -1262,6 +1274,7 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         or _low_grounding(state) is not None
         or _material_mismatches(state)
         or _cross_country_claims(state)
+        or _uncited_normalisations(state)
     ):
         # A placeholder the model never cited leaves a visible gap in the
         # answer — never "verified", whatever the verifier says about the

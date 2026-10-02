@@ -1455,3 +1455,105 @@ def test_both_countries_are_still_found_when_one_name_nests_in_the_other():
     )
 
     assert nomeados == {"NGA", "NER"}
+
+
+# --- um rácio calculado e não citado (ADR 193) ---
+
+
+_COM_NORMALIZACAO = {
+    "call_fetch": {
+        "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+        "bundles": [
+            {
+                "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+                "country_code": "POL",
+                "values": {"2024": 348.195},
+            }
+        ],
+    },
+    "call_calc": {
+        "code": "result = 348.195 / 917767.106",
+        "output": 0.00037939363665134433,
+        "stdout": "",
+        "error": None,
+        "method_description": "",
+        "formula": "GHG / GDP",
+        "formula_with_values": "348.195 / 917767.106",
+        "normalised": True,
+    },
+}
+
+
+@pytest.mark.asyncio
+async def test_citing_the_raw_numerator_of_a_computed_ratio_is_flagged():
+    """Medido no D-09: "348.195 Mt CO2e por milhão de US$", onde 348.195 são as
+    emissões TOTAIS e o rácio calculado era 0.000379. O desvio material é cego
+    aqui porque o valor declarado coincide com o endereçado — a citação está
+    correcta e é a unidade na frase que é falsa."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        final_answer="As emissões por milhão de dólares de PIB foram {v1} Mt CO2e.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 348.195,
+                "source_tool_call_id": "call_fetch",
+                "country_code": "POL",
+                "year": "2024",
+            }
+        ],
+        tool_call_results=_COM_NORMALIZACAO,
+        locale="pt",
+    )
+
+    report = (await verifier.run(state))["verification"]
+
+    assert len(report.uncited_normalisations) == 1
+    # O servidor SABE o número certo — está no resultado que ficou por citar.
+    assert report.uncited_normalisations[0]["output"] == 0.00037939363665134433
+
+
+@pytest.mark.asyncio
+async def test_citing_the_computed_ratio_is_not_flagged():
+    verifier._verify_enabled = True
+    state = _base_state(
+        final_answer="As emissões por milhão de dólares de PIB foram {v1} Mt CO2e.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 0.00037939363665134433,
+                "source_tool_call_id": "call_calc",
+            }
+        ],
+        tool_call_results=_COM_NORMALIZACAO,
+        locale="pt",
+    )
+
+    assert (await verifier.run(state))["verification"].uncited_normalisations == []
+
+
+@pytest.mark.asyncio
+async def test_a_normalisation_that_failed_is_not_something_to_cite():
+    """Um cálculo sem valor é um pedido por servir (ADR 112), não uma citação
+    esquecida — avisar aqui mandaria citar um `output` que não existe."""
+    verifier._verify_enabled = True
+    resultados = {
+        **_COM_NORMALIZACAO,
+        "call_calc": {**_COM_NORMALIZACAO["call_calc"], "output": None, "error": "sandbox_error"},
+    }
+    state = _base_state(
+        final_answer="Não foi possível calcular; as emissões totais foram {v1} Mt.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 348.195,
+                "source_tool_call_id": "call_fetch",
+                "country_code": "POL",
+                "year": "2024",
+            }
+        ],
+        tool_call_results=resultados,
+        locale="pt",
+    )
+
+    assert (await verifier.run(state))["verification"].uncited_normalisations == []

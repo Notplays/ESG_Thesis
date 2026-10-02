@@ -1497,7 +1497,19 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
             },
         )
 
-    return ToolResult(content=result.model_dump(), state_updates=state_updates)
+    return ToolResult(
+        content={
+            **result.model_dump(),
+            # Marca a NORMALIZAÇÃO no resultado (ADR 193). Sem ela, o servidor
+            # não consegue notar que calculou um rácio e a resposta citou o valor
+            # bruto do numerador — medido no D-09: "348.195 Mt CO2e por milhão de
+            # US$", onde 348.195 são as emissões totais e nada por milhão de
+            # nada. O número é real, a unidade na frase é falsa, e o desvio
+            # material não o apanha porque o declarado e o endereçado coincidem.
+            **({"normalised": True} if divisor_id else {}),
+        },
+        state_updates=state_updates,
+    )
 
 
 # --------------------------------------------------------------------------
