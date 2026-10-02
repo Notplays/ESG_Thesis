@@ -2250,3 +2250,111 @@ async def test_an_unfiltered_search_does_not_cover_a_country_the_corpus_lacks():
 
     assert result.content["excerpt_count"] == 0
     assert result.content["countries_not_in_corpus"] == ["PRT"]
+
+
+# --- as duas buscas passam a concordar no ano (ADR 206) ---
+
+
+@pytest.mark.asyncio
+async def test_two_countries_get_the_latest_year_they_both_have():
+    """Até aqui só o across_countries alinhava anos, e a resposta a "quanto
+    separa A de B" dependia de QUAL ferramenta o modelo escolhia — três casos
+    medidos falharam por essa escolha (D-04, D-06, M-07)."""
+    cached = [
+        {
+            "indicator_code": "EG.ELC.COAL.ZS",
+            "country_code": "ZAF",
+            "values": {"2023": 81.6, "2024": None},
+            "coverage_ratio": 1.0,
+            "first_year": 2000,
+            "last_year": 2024,
+            "cache_hit": False,
+            "data_snapshot_id": "s1",
+        },
+        {
+            "indicator_code": "EG.ELC.COAL.ZS",
+            "country_code": "POL",
+            "values": {"2023": 60.1, "2024": 55.9},
+            "coverage_ratio": 1.0,
+            "first_year": 2000,
+            "last_year": 2024,
+            "cache_hit": False,
+            "data_snapshot_id": "s2",
+        },
+    ]
+    state = _base_state(resolved_indicator_codes=["EG.ELC.COAL.ZS"])
+
+    with patch.object(
+        tools_registry.worldbank, "get_cached_or_fetch_many", AsyncMock(return_value=cached)
+    ):
+        result = await tools_registry.fetch_indicator_data(
+            {"indicator_code": "EG.ELC.COAL.ZS", "country_codes": ["ZAF", "POL"]}, state
+        )
+
+    assert result.content["shared_year"] == "2023"
+    assert "does not answer a question about both" in result.content["shared_year_note"]
+
+
+@pytest.mark.asyncio
+async def test_one_country_gets_no_shared_year():
+    """Com um país não há nada a partilhar, e oferecer o campo convidaria a
+    citá-lo como se fosse uma escolha."""
+    cached = [
+        {
+            "indicator_code": "EG.ELC.COAL.ZS",
+            "country_code": "POL",
+            "values": {"2024": 55.9},
+            "coverage_ratio": 1.0,
+            "first_year": 2000,
+            "last_year": 2024,
+            "cache_hit": False,
+            "data_snapshot_id": "s2",
+        }
+    ]
+    state = _base_state(resolved_indicator_codes=["EG.ELC.COAL.ZS"])
+
+    with patch.object(
+        tools_registry.worldbank, "get_cached_or_fetch_many", AsyncMock(return_value=cached)
+    ):
+        result = await tools_registry.fetch_indicator_data(
+            {"indicator_code": "EG.ELC.COAL.ZS", "country_codes": ["POL"]}, state
+        )
+
+    assert "shared_year" not in result.content
+
+
+@pytest.mark.asyncio
+async def test_no_year_in_common_is_said_plainly():
+    cached = [
+        {
+            "indicator_code": "EG.ELC.COAL.ZS",
+            "country_code": "ZAF",
+            "values": {"2023": 1.0},
+            "coverage_ratio": 1.0,
+            "first_year": 2000,
+            "last_year": 2023,
+            "cache_hit": False,
+            "data_snapshot_id": None,
+        },
+        {
+            "indicator_code": "EG.ELC.COAL.ZS",
+            "country_code": "POL",
+            "values": {"2019": 2.0},
+            "coverage_ratio": 1.0,
+            "first_year": 2000,
+            "last_year": 2019,
+            "cache_hit": False,
+            "data_snapshot_id": None,
+        },
+    ]
+    state = _base_state(resolved_indicator_codes=["EG.ELC.COAL.ZS"])
+
+    with patch.object(
+        tools_registry.worldbank, "get_cached_or_fetch_many", AsyncMock(return_value=cached)
+    ):
+        result = await tools_registry.fetch_indicator_data(
+            {"indicator_code": "EG.ELC.COAL.ZS", "country_codes": ["ZAF", "POL"]}, state
+        )
+
+    assert result.content["shared_year"] is None
+    assert "there is none" in result.content["shared_year_note"]

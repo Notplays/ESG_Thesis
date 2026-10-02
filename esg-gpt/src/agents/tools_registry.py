@@ -517,6 +517,35 @@ async def fetch_indicator_data(arguments: dict, state: ESGQueryState) -> ToolRes
         "bundles": [b.model_dump() for b in bundles],
         "coverage_ratio": worst.coverage_ratio,
     }
+    # O ANO PARTILHADO, quando há mais de um país: o último em que TODOS têm
+    # dados. É um facto sobre os dados que acabaram de ser buscados, como o
+    # `coverage_ratio` — não um parâmetro nem um juízo (ADR 206).
+    #
+    # Fecha a razão pela qual as duas ferramentas de busca divergiam: até aqui
+    # só o `fetch_indicator_across_countries` alinhava anos, pelo que a resposta
+    # a "quanto separa A de B" dependia de QUAL ferramenta o modelo escolhia —
+    # e três casos medidos (D-04, D-06, M-07) falharam por essa escolha. Com as
+    # duas a reportar o mesmo ano, a escolha deixa de ter consequência.
+    if len(bundles) > 1:
+        partilhados = sorted(
+            set.intersection(
+                *(
+                    {ano for ano, valor in (b.values or {}).items() if valor is not None}
+                    for b in bundles
+                )
+            ),
+            key=int,
+        )
+        content["shared_year"] = partilhados[-1] if partilhados else None
+        content["shared_year_note"] = (
+            "The latest year EVERY country above has data for"
+            + (
+                ". Compare and subtract on this year: a year where only one of them "
+                "reported does not answer a question about both."
+                if partilhados
+                else " — there is none, so no single year compares these countries."
+            )
+        )
     if warning is not None:
         content["warning"] = warning
     return ToolResult(content=content, state_updates={})

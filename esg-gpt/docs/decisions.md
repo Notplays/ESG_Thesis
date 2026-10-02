@@ -13240,3 +13240,28 @@ usam o canal a que ele já reage: o resultado da sua própria chamada
 
 **Se funcionar, o ganho não é um caso: é poder medir.** Enquanto esta
 intermitência existir, qualquer alteração avaliada a n=3 confunde-se com ela.
+
+## ADR 206 — As duas buscas passam a concordar no ano
+
+**O problema que isto fecha.** Até aqui só o `fetch_indicator_across_countries`
+alinhava anos entre países. O `fetch_indicator_data` devolvia as séries e deixava
+a escolha ao modelo. Consequência medida: a resposta a "quanto separa A de B"
+dependia de QUAL das duas ferramentas o modelo escolhia, e **três casos falharam
+por essa escolha** — D-04 (citou a diferença numa pergunta de razão), D-06 (o ano
+de um país só) e M-07 (asserção de caminho).
+
+**Decisão.** Com mais de um país, o `fetch_indicator_data` reporta `shared_year`:
+o último ano em que TODOS os países pedidos têm dados. É um facto sobre os dados
+que acabaram de ser buscados, como o `coverage_ratio` — não um parâmetro, não um
+juízo. Com um só país o campo não aparece: não há nada a partilhar, e oferecê-lo
+convidaria a citá-lo como se fosse uma escolha (a lição da ADR 189). Sem ano em
+comum, `shared_year: null` e a ausência é dita.
+
+**O que NÃO fiz, e porquê.** Propus antes retirar o `country_codes` do
+`fetch_indicator_across_countries`, para a superfície encolher e a fronteira
+voltar a ser nítida ("estes países" contra "todos os países"). Não o fiz: com as
+duas ferramentas a reportar o mesmo ano, **a escolha entre elas deixa de ter
+consequência**, que era o único motivo pelo qual a sobreposição importava. E
+mexer no esquema das buscas foi o que, hoje, quebrou o D-04 e o M-07 — duas vezes
+por minha conta. A remoção fica como dívida de desenho declarada, com a razão
+registada, em vez de uma alteração grande medida uma vez.
