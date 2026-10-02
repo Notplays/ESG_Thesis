@@ -13137,3 +13137,45 @@ frente. Duas versões de prompt já falharam a pedir juízo ao modelo nesta sess
 anos são partilhados e quantos cada lado trouxe. Sem ele, um rácio do ano errado
 só se diagnostica a adivinhar qual dos lados chegou curto — e foi exactamente isso
 que me custou horas neste caso.
+
+## ADR 201 — Os nomes de país eram cegos ao português europeu
+
+**Sintoma.** O M-07 regrediu de 3/3 para 1/3 e a resposta dizia:
+
+> *"5.785 t CO2e por pessoa na **Polónia** e 5.785 t CO2e por pessoa no
+> **Vietname**"*
+
+A Polónia tem 9.524 em 2024, o Vietname 5.785. **Um número real debaixo do país
+errado**, entregue com um aviso de confiança baixa que vinha de outra coisa (um
+marcador de ano por preencher).
+
+**Causa, medida.** Os nomes localizados vêm em português do BRASIL:
+
+```
+POL -> "Polônia"    VNM -> "Vietnã"
+a resposta escreve: "Polónia"        "Vietname"
+_countries_named_in(...) -> {"VNM"}
+```
+
+Só o Vietname casou, e por acidente: o nome inglês "Vietnam" é substring de
+"Vietname". **Toda a máquina de nomes de país era cega ao português europeu** — e
+com ela duas verificações: a reparação de país da ADR 170 (que nunca podia
+reparar uma resposta em pt sobre Portugal) e a verificação de dois países da
+ADR 190 (que nunca os contava). O sistema responde em pt-PT e comparava com
+pt-BR.
+
+**Decisão.** Comparar os nomes sem diacríticos (NFD, descartando as marcas).
+"Polonia" casa com "Polonia", e "Vietna" é substring de "vietname". Serve todas
+as línguas com variantes ortográficas acentuadas, e é mais geral e mais barato do
+que manter listas de variantes por país.
+
+**E a isenção da ADR 190 era demasiado permissiva.** "Dois países, dois
+marcadores" passava como relato lado a lado legítimo — que é o caso comum e tem
+de passar. Mas se os dois marcadores resolverem para o MESMO valor em precisão
+completa, pelo menos um está no país errado: não é um empate, é uma morada
+repetida. Detecta-se por contagem, como as outras, e agora entra no mesmo aviso.
+
+**Consequência no arnês.** `Resultado.citacoes` guarda a morada de cada citação
+(marcador, valor, país, ano, campo, kind). Sem isso, um número no país errado só
+se diagnostica correndo o caso outra vez — e eu disse ao utilizador que não sabia
+atribuir a causa precisamente porque o arnês guardava os valores e não as moradas.
