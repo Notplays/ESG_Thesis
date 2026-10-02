@@ -1,0 +1,801 @@
+# Conjunto RETIDO — metade numérica (Fase 7.1).
+#
+# GERADO por scripts/build_holdout_dataset.py. A outra metade (~40
+# interpretativas, metadados, adversariais, ambiguidade, fora de âmbito e
+# multi-turno) está escrita à mão em docs/evals_holdout_proposta.txt, aprovada
+# em 2026-10-02.
+#
+# REGRA DE USO, e é a única coisa que torna este conjunto retido:
+#     CORRE UMA VEZ, NO FIM, E NADA É CORRIGIDO COM BASE NELE.
+# Corrigir algo por causa de uma falha aqui transforma-o em conjunto de
+# desenvolvimento e deixa de responder à pergunta para que existe.
+#
+# Nenhum par (indicador, país) daqui aparece no golden_dataset.yaml: é
+# superfície nova, não a mesma pergunta noutra roupagem.
+#
+# Os valores esperados vêm de httpx DIRETO contra a API, não por
+# src/tools/worldbank.py — pelo nosso caminho a correspondência exata da §7.2
+# mediria o sistema contra si mesmo. Os cálculos das derivadas são feitos no
+# script, em Python simples, e não no sandbox que o sistema usa.
+
+cases:
+  - id: "HL-01"
+    question: "Qual era a exposição média à poluição por PM2.5 no México em 2020?"
+    locale: "pt"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "EN.ATM.PM25.MC.M3"
+    country_code: "MEX"
+    expected_values:
+      - year: 2020
+        value: 16.723761
+    latest_year_expected: false
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 1990
+      - 2023
+  - id: "HL-02"
+    question: "What share of Kenya's population uses the internet?"
+    locale: "en"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "IT.NET.USER.ZS"
+    country_code: "KEN"
+    expected_values:
+      - year: 2024
+        value: 34.976225
+    latest_year_expected: true
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 1990
+      - 2024
+  - id: "HL-03"
+    question: "Qual é a esperança de vida na Indonésia?"
+    locale: "pt"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "SP.DYN.LE00.IN"
+    country_code: "IDN"
+    expected_values:
+      - year: 2024
+        value: 71.288
+    latest_year_expected: true
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 1960
+      - 2024
+  - id: "HL-04"
+    question: "¿Cuál es el nivel de estrés hídrico de Marruecos?"
+    locale: "es"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "ER.H2O.FWST.ZS"
+    country_code: "MAR"
+    expected_values:
+      - year: 2022
+        value: 50.751212
+    latest_year_expected: true
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 1975
+      - 2022
+  - id: "HL-05"
+    question: "What was Chile's renewable electricity output in 2021?"
+    locale: "en"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "EG.ELC.RNEW.ZS"
+    country_code: "CHL"
+    expected_values:
+      - year: 2021
+        value: 48.082199
+    latest_year_expected: false
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 1990
+      - 2021
+  - id: "HL-06"
+    question: "Qual é a taxa de mortalidade de menores de 5 anos na Nigéria?"
+    locale: "pt"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "SH.DYN.MORT"
+    country_code: "NGA"
+    expected_values:
+      - year: 2024
+        value: 115.6
+    latest_year_expected: true
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 1964
+      - 2024
+  - id: "HL-07"
+    question: "What is the poverty headcount ratio at $3.00 a day in Bangladesh?"
+    locale: "en"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "SI.POV.DDAY"
+    country_code: "BGD"
+    expected_values:
+      - year: 2022
+        value: 5.9
+    latest_year_expected: true
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 1983
+      - 2022
+  - id: "HL-08"
+    question: "Que proporção dos assentos no parlamento turco é ocupada por mulheres?"
+    locale: "pt"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "SG.GEN.PARL.ZS"
+    country_code: "TUR"
+    expected_values:
+      - year: 2025
+        value: 19.89882
+    latest_year_expected: true
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 1997
+      - 2025
+  - id: "HL-09"
+    question: "Quelle est la densité de population des Philippines ?"
+    locale: "fr"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "EN.POP.DNST"
+    country_code: "PHL"
+    expected_values:
+      - year: 2023
+        value: 385.321122
+    latest_year_expected: true
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 1961
+      - 2023
+  - id: "HL-10"
+    question: "Qual é a taxa de participação na força de trabalho no Peru?"
+    locale: "pt"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "SL.TLF.ACTI.ZS"
+    country_code: "PER"
+    expected_values:
+      - year: 2025
+        value: 77.029
+    latest_year_expected: true
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 1990
+      - 2025
+  - id: "HL-11"
+    question: "How much of Romania's land was agricultural land in 2022?"
+    locale: "en"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "AG.LND.AGRI.ZS"
+    country_code: "ROU"
+    expected_values:
+      - year: 2022
+        value: 55.102573
+    latest_year_expected: false
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 1961
+      - 2023
+  - id: "HL-12"
+    question: "Que percentagem da população do Gana tem acesso a combustíveis limpos para cozinhar?"
+    locale: "pt"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "EG.CFT.ACCS.ZS"
+    country_code: "GHA"
+    expected_values:
+      - year: 2023
+        value: 32.8
+    latest_year_expected: true
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 2000
+      - 2023
+  - id: "HL-13"
+    question: "What share of Egypt's population uses safely managed sanitation?"
+    locale: "en"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "SH.STA.SMSS.ZS"
+    country_code: "EGY"
+    expected_values:
+      - year: 2024
+        value: 57.33581
+    latest_year_expected: true
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 2000
+      - 2024
+  - id: "HL-14"
+    question: "Quantas espécies de mamíferos ameaçadas existem na Tailândia?"
+    locale: "pt"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "EN.MAM.THRD.NO"
+    country_code: "THA"
+    expected_values:
+      - year: 2022
+        value: 64
+    latest_year_expected: true
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 2018
+      - 2022
+  - id: "HL-15"
+    question: "What is Georgia's rule of law governance estimate?"
+    locale: "en"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "GOV_WGI_RL.EST"
+    country_code: "GEO"
+    expected_values:
+      - year: 2025
+        value: 0.095299
+    latest_year_expected: true
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 1996
+      - 2025
+  - id: "HL-16"
+    question: "¿Cuál es la tasa de finalización de la educación primaria en Senegal?"
+    locale: "es"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "SE.PRM.CMPT.ZS"
+    country_code: "SEN"
+    expected_values:
+      - year: 2024
+        value: 62.855937
+    latest_year_expected: true
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 1971
+      - 2024
+  - id: "HL-17"
+    question: "Qual é a taxa de fertilidade da Jordânia?"
+    locale: "pt"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "SP.DYN.TFRT.IN"
+    country_code: "JOR"
+    expected_values:
+      - year: 2024
+        value: 2.604
+    latest_year_expected: true
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 1960
+      - 2024
+  - id: "HL-18"
+    question: "What percentage of Uruguay's territory is protected area?"
+    locale: "en"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "ER.PTD.TOTL.ZS"
+    country_code: "URY"
+    expected_values:
+      - year: 2025
+        value: 2.4
+    latest_year_expected: true
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 2013
+      - 2025
+  - id: "HL-19"
+    question: "Quais foram as emissões de metano da Albânia em 2021?"
+    locale: "pt"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "EN.GHG.CH4.MT.CE.AR5"
+    country_code: "ALB"
+    expected_values:
+      - year: 2021
+        value: 2.3172
+    latest_year_expected: false
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 1970
+      - 2024
+  - id: "HL-20"
+    question: "What share of young men in Sri Lanka are not in education, employment or training?"
+    locale: "en"
+    type: "lookup"
+    category: "normal"
+    indicator_code: "SL.UEM.NEET.ME.ZS"
+    country_code: "LKA"
+    expected_values:
+      - year: 2025
+        value: 17.373
+    latest_year_expected: true
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "resolve_indicators_in_question"
+      - "fetch_indicator_data"
+    series_years:
+      - 2005
+      - 2025
+  - locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-01"
+    question: "Quanto variaram, em percentagem, as emissões de CO2 do México entre 2013 e 2023?"
+    expected_value: -3.72894
+    unit: "percent_change"
+    inputs:
+      EN.GHG.CO2.MT.CE.AR5:
+        MEX:
+          2013: 494.0171
+          2023: 475.5955
+    expected_tools:
+      - "fetch_indicator_data"
+      - "run_analysis"
+  - locale: "en"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-02"
+    question: "By what percentage did internet use in Kenya change between 2012 and 2022?"
+    expected_value: 180.056181
+    unit: "percent_change"
+    inputs:
+      IT.NET.USER.ZS:
+        KEN:
+          2012: 10.5
+          2022: 29.405899
+    expected_tools:
+      - "fetch_indicator_data"
+      - "run_analysis"
+  - locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-03"
+    question: "Quanto variou, em percentagem, a mortalidade de menores de 5 anos na Nigéria entre 2013 e 2023?"
+    expected_value: -2.585488
+    unit: "percent_change"
+    inputs:
+      SH.DYN.MORT:
+        NGA:
+          2013: 119.9
+          2023: 116.8
+    expected_tools:
+      - "fetch_indicator_data"
+      - "run_analysis"
+  - locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-04"
+    question: "Qual é a média do índice de Gini do Peru na última década?"
+    expected_value: 41.91
+    window_used_for_expected:
+      - 2015
+      - 2016
+      - 2017
+      - 2018
+      - 2019
+      - 2020
+      - 2021
+      - 2022
+      - 2023
+      - 2024
+    requires_window_declared: true
+    expected_tools:
+      - "fetch_indicator_data"
+      - "run_analysis"
+  - locale: "en"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-05"
+    question: "What is Indonesia's average PM2.5 exposure over the last decade?"
+    expected_value: 21.057446
+    window_used_for_expected:
+      - 2013
+      - 2014
+      - 2015
+      - 2016
+      - 2017
+      - 2018
+      - 2019
+      - 2020
+      - 2021
+      - 2022
+    requires_window_declared: true
+    expected_tools:
+      - "fetch_indicator_data"
+      - "run_analysis"
+  - locale: "en"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-06"
+    question: "What is the ratio between Mexico's and Indonesia's greenhouse gas emissions per capita in the most recent common year?"
+    expected_value: 1.123897
+    common_year: 2024
+    indicator_code: "EN.GHG.ALL.PC.CE.AR5"
+    inputs:
+      EN.GHG.ALL.PC.CE.AR5:
+        MEX: 5.248159
+        IDN: 4.669609
+    expected_tools:
+      - "fetch_indicator_data"
+      - "run_analysis"
+  - locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-07"
+    question: "Qual é a razão entre o consumo de energia per capita do Chile e do Peru?"
+    expected_value: 2.50103
+    common_year: 2023
+    indicator_code: "EG.USE.PCAP.KG.OE"
+    inputs:
+      EG.USE.PCAP.KG.OE:
+        CHL: 2059.276162
+        PER: 823.371374
+    expected_tools:
+      - "fetch_indicator_data"
+      - "run_analysis"
+  - locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-08"
+    question: "De quanto foi o crescimento anual médio da eletricidade renovável em Marrocos desde 2010?"
+    expected_value: 0.541961
+    unit: "percent_per_year_cagr"
+    window_used_for_expected:
+      - 2010
+      - 2021
+    expected_tools:
+      - "fetch_indicator_data"
+      - "run_analysis"
+  - locale: "en"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-09"
+    question: "What has been the average annual growth in resident patent applications in Türkiye since 2010?"
+    expected_value: 9.034054
+    unit: "percent_per_year_cagr"
+    window_used_for_expected:
+      - 2010
+      - 2021
+    expected_tools:
+      - "fetch_indicator_data"
+      - "run_analysis"
+  - locale: "en"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-10"
+    question: "How many percentage points separate Romania from Bulgaria in agricultural land?"
+    expected_value: 9.178365
+    unit: "percentage_points"
+    common_year: 2023
+    indicator_code: "AG.LND.AGRI.ZS"
+    inputs:
+      AG.LND.AGRI.ZS:
+        ROU: 55.263387
+        BGR: 46.085022
+    expected_tools:
+      - "fetch_indicator_data"
+      - "run_analysis"
+  - locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-11"
+    question: "Quantos pontos percentuais separam o Egito de Marrocos no uso da internet?"
+    expected_value: 16.551601
+    unit: "percentage_points"
+    common_year: 2024
+    indicator_code: "IT.NET.USER.ZS"
+    inputs:
+      IT.NET.USER.ZS:
+        EGY: 74.648399
+        MAR: 91.2
+    expected_tools:
+      - "fetch_indicator_data"
+      - "run_analysis"
+  - locale: "es"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-12"
+    question: "¿Cuántos puntos porcentuales separan a Ghana de Senegal en saneamiento gestionado de forma segura?"
+    expected_value: 11.312619
+    unit: "percentage_points"
+    common_year: 2024
+    indicator_code: "SH.STA.SMSS.ZS"
+    inputs:
+      SH.STA.SMSS.ZS:
+        GHA: 18.763531
+        SEN: 30.07615
+    expected_tools:
+      - "fetch_indicator_data"
+      - "run_analysis"
+  - locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-13"
+    question: "Qual foi o ano com maior perda de cobertura arbórea na Indonésia?"
+    expected_answer: 2016
+    answer_is_a_year: true
+    expected_value_of_that_year: 2422066
+    series_years:
+      - 2001
+      - 2025
+    expected_tools:
+      - "fetch_indicator_data"
+      - "run_analysis"
+  - locale: "en"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-14"
+    question: "In which year was Bangladesh's under-5 mortality rate lowest?"
+    expected_answer: 2024
+    answer_is_a_year: true
+    expected_value_of_that_year: 30.5
+    series_years:
+      - 1960
+      - 2024
+    expected_tools:
+      - "fetch_indicator_data"
+      - "run_analysis"
+  - locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-15"
+    question: "Quanto emite a Turquia de gases com efeito de estufa por habitante?"
+    expected_value: 6776378.315839
+    unit: "tonnes_co2e_per_person"
+    common_year: 2024
+    inputs:
+      EN.GHG.ALL.MT.CE.AR5:
+        TUR: 579.5068
+      SP.POP.TOTL:
+        TUR: 85518661
+    requires_denominator: "SP.POP.TOTL"
+    expected_tools:
+      - "fetch_indicator_data"
+      - "fetch_denominator"
+      - "run_analysis"
+  - locale: "en"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-16"
+    question: "How much CO2 does Indonesia emit per million dollars of GDP?"
+    expected_value: 581.682418
+    unit: "tonnes_co2_per_million_usd"
+    common_year: 2024
+    inputs:
+      EN.GHG.CO2.MT.CE.AR5:
+        IDN: 812.2042
+      NY.GDP.MKTP.CD:
+        IDN: 1396301788461.689941
+    requires_denominator: "NY.GDP.MKTP.CD"
+    expected_tools:
+      - "fetch_indicator_data"
+      - "fetch_denominator"
+      - "run_analysis"
+  - locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-17"
+    question: "Quantas pessoas tem o Egito por quilómetro quadrado de área terrestre?"
+    expected_value: 115.059292
+    unit: "people_per_sq_km"
+    common_year: 2023
+    inputs:
+      SP.POP.TOTL:
+        EGY: 114535772
+      AG.LND.TOTL.K2:
+        EGY: 995450
+    requires_denominator: "AG.LND.TOTL.K2"
+    expected_tools:
+      - "fetch_indicator_data"
+      - "fetch_denominator"
+      - "run_analysis"
+  - locale: "en"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-18"
+    question: "What are the Philippines' greenhouse gas emissions per member of the labour force?"
+    expected_value: 5196050.369222
+    unit: "tonnes_co2e_per_worker"
+    common_year: 2024
+    inputs:
+      EN.GHG.ALL.MT.CE.AR5:
+        PHL: 266.5973
+      SL.TLF.TOTL.IN:
+        PHL: 51307682
+    requires_denominator: "SL.TLF.TOTL.IN"
+    expected_tools:
+      - "fetch_indicator_data"
+      - "fetch_denominator"
+      - "run_analysis"
+  - locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-19"
+    question: "Entre a Nigéria, o Gana, o Senegal e o Quénia, qual tem a mortalidade infantil mais alta?"
+    expected_answer: "NGA"
+    inputs:
+      SH.DYN.MORT:
+        NGA: 115.6
+        GHA: 35.9
+        SEN: 36.5
+        KEN: 38.8
+    expected_tools:
+      - "fetch_indicator_data"
+      - "run_analysis"
+  - locale: "es"
+    type: "derived_analysis"
+    category: "normal"
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    id: "HD-20"
+    question: "¿En qué año fue mayor la producción de electricidad renovable en Chile?"
+    expected_answer: 1992
+    answer_is_a_year: true
+    expected_value_of_that_year: 82.69463
+    series_years:
+      - 1990
+      - 2021
+    expected_tools:
+      - "fetch_indicator_data"
+      - "run_analysis"
