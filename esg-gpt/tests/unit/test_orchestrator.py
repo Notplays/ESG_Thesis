@@ -2081,3 +2081,28 @@ def test_the_citations_are_demanded_at_most_once():
     state["placeholder_retry_done"] = True
 
     assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+def test_a_request_declared_unservable_is_not_sent_to_the_corpus():
+    """Medido no F-01 (ADR 207): "qual é o PIB per capita da Polónia?", que o
+    catálogo não tem. A resposta honesta declara afirmações sem fonte, o guarda
+    mandava procurar nos relatórios — que também não servem um valor numérico —
+    e o turno estourava o orçamento, saindo `degraded`. Pior do que a resposta
+    que ele já tinha."""
+    state = _submetida_sem_busca(unservable_requests=["PIB per capita"])
+
+    assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+def test_an_answer_with_cited_numbers_is_not_sent_to_the_corpus():
+    """Uma resposta com valores citados não é de conhecimento próprio: as suas
+    `unsupported_parts` são a prosa à volta de dados reais."""
+    state = _submetida_sem_busca(cited_values=[{"placeholder": "v1", "value": 1.0}])
+
+    assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+def test_a_fully_out_of_scope_answer_is_not_sent_to_the_corpus():
+    state = _submetida_sem_busca(out_of_scope=["taxa de câmbio"])
+
+    assert orchestrator.route_after_agent_step(state) == "verify"

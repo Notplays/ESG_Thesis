@@ -1243,7 +1243,22 @@ def _answered_without_searching(state: ESGQueryState) -> bool:
     única busca, e o turno saía `delivered_unverified_content` com zero
     documentos — quando o corpus tem o relatório do Vietname (ADR 202).
     """
-    return bool(state.get("unsupported_parts")) and report._corpus_outcome(state) == "not_searched"
+    if report._corpus_outcome(state) != "not_searched":
+        return False
+    if not state.get("unsupported_parts"):
+        return False
+    # Não se exige o corpus a quem já disse que NENHUMA ferramenta aqui serve o
+    # pedido (ADR 207). Medido no F-01 ("qual é o PIB per capita da Polónia?",
+    # que o catálogo não tem): a resposta honesta declara afirmações sem fonte, o
+    # guarda mandava procurar nos relatórios — que também não servem um valor
+    # numérico — e as idas e voltas extra estouravam o orçamento de iterações. O
+    # turno saía `degraded`, que é PIOR do que a resposta que ele já tinha.
+    if state.get("unservable_requests") or state.get("out_of_scope"):
+        return False
+    # Nem a quem já trouxe números: uma resposta com valores citados não é uma
+    # resposta de conhecimento próprio, e as `unsupported_parts` dela são a prosa
+    # à volta de dados reais.
+    return not state.get("cited_values")
 
 
 def _should_demand_a_search(state: ESGQueryState) -> bool:

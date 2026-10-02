@@ -27,11 +27,13 @@ import pathlib
 import sys
 
 import httpx
+import yaml
 
 from src.api.logging_config import configure_logging
 
 RAIZ = pathlib.Path(__file__).resolve().parent
 OUT = pathlib.Path("evals/holdout_dataset.yaml")
+COMPORTAMENTO = pathlib.Path("evals/holdout_behaviour.yaml")
 
 logger = logging.getLogger(__name__)
 
@@ -613,13 +615,17 @@ async def main() -> None:
     async with httpx.AsyncClient(timeout=60.0) as cliente:
         lookups = await casos_lookup(cliente)
         derivados = await casos_derivados(cliente)
+    # A metade de comportamento é EDITÁVEL e não gerada — as perguntas foram
+    # aprovadas pelo utilizador, e o que este script lhes faz é só juntá-las às
+    # numéricas num ficheiro só, como o gerador do conjunto de desenvolvimento
+    # faz com `cases_behaviour.yaml`.
+    comportamento = yaml.safe_load(COMPORTAMENTO.read_text())["cases"]
 
     cabecalho = """# Conjunto RETIDO — metade numérica (Fase 7.1).
 #
-# GERADO por scripts/build_holdout_dataset.py. A outra metade (~40
-# interpretativas, metadados, adversariais, ambiguidade, fora de âmbito e
-# multi-turno) está escrita à mão em docs/evals_holdout_proposta.txt, aprovada
-# em 2026-10-02.
+# GERADO por scripts/build_holdout_dataset.py: a metade numérica é obtida da API
+# a cada corrida; a de comportamento vem de evals/holdout_behaviour.yaml, que É
+# editável e cujas perguntas foram aprovadas em 2026-10-02.
 #
 # REGRA DE USO, e é a única coisa que torna este conjunto retido:
 #     CORRE UMA VEZ, NO FIM, E NADA É CORRIGIDO COM BASE NELE.
@@ -636,7 +642,7 @@ async def main() -> None:
 
 cases:
 """
-    corpo = _G._yaml(lookups + derivados, 1)
+    corpo = _G._yaml(lookups + derivados + comportamento, 1)
     OUT.write_text(cabecalho + corpo + "\n")
     logger.info(
         "holdout_written",

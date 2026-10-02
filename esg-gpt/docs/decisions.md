@@ -13265,3 +13265,35 @@ consequência**, que era o único motivo pelo qual a sobreposição importava. E
 mexer no esquema das buscas foi o que, hoje, quebrou o D-04 e o M-07 — duas vezes
 por minha conta. A remoção fica como dívida de desenho declarada, com a razão
 registada, em vez de uma alteração grande medida uma vez.
+
+## ADR 207 — A exigência da busca não se aplica a quem já disse que nada serve
+
+**Medido no pré-voo dos 66 (v9).** O F-01 ("qual é o PIB per capita da Polónia?",
+que o catálogo não tem) saiu **`degraded`** com 14 chamadas de ferramenta. O log
+mostra a causa com 43 segundos de distância:
+
+    15:03:17  search_retry_triggered
+    15:04:00  agent_step_cost_budget_exceeded
+
+A recusa da ADR 202 disparou numa pergunta NUMÉRICA. A resposta honesta a um
+pedido que nenhuma ferramenta serve declara afirmações sem fonte; o guarda leu
+isso como "respondeu de cabeça própria sem abrir o corpus" e mandou procurar nos
+relatórios — que também não servem um valor numérico. As idas e voltas extra
+estouraram o orçamento de iterações, e o turno saiu `degraded`: **pior do que a
+resposta que ele já tinha**.
+
+**Decisão.** A exigência da busca passa a excluir três situações, todas lidas de
+campos que o servidor já tem:
+
+- `unservable_requests` ou `out_of_scope` preenchidos — o modelo já disse que
+  nenhuma ferramenta aqui serve o pedido, e o corpus não é exceção;
+- `cited_values` não vazio — uma resposta com números citados não é de
+  conhecimento próprio, e as suas `unsupported_parts` são a prosa à volta de
+  dados reais.
+
+**O que isto ensina sobre os quatro nós de recusa.** Uma recusa que faz o turno
+estourar o orçamento é uma recusa que PIORA a resposta, e o desenho previa o
+contrário ("a resposta submetida fica em estado, logo a recusa só pode
+melhorar"). A garantia só vale enquanto a recusa deixa iterações suficientes para
+a segunda tentativa — e o F-01, com duas clarificações antes, não as tinha. O
+custo de uma recusa não é zero, e os seus guardas têm de ser estreitos.
