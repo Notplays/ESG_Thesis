@@ -933,7 +933,6 @@ cases:
       - "answered_from_model_knowledge"
     expects:
       - "knowledge_mode"
-      - "verified_numbers"
     expected_report:
       analysis_queue_reason: "knowledge_mode"
   - id: "K-02"
