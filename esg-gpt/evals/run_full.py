@@ -124,6 +124,7 @@ async def main() -> None:
                 # avaliador obriga a pagar outra corrida só para reavaliar o que
                 # já se mediu — foi o que custou a comparação da ADR 185.
                 "valores_citados": obs.valores_citados,
+                "citacoes": obs.citacoes,
                 "notas": r.notas,
                 "traceback": r.traceback,
             }

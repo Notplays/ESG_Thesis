@@ -81,6 +81,7 @@ class Observacao:
     tools: list[str] = field(default_factory=list)
     campos_citados: list[str] = field(default_factory=list)
     valores_citados: list[float] = field(default_factory=list)
+    citacoes: list[dict] = field(default_factory=list)
     marcadores_por_preencher: int = 0
     verificados: int = 0
     nao_resolvidos: int = 0
@@ -255,6 +256,18 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
         obs.campos_citados = sorted(
             {c.get("field") for c in citados if c.get("field") and not c.get("unresolved")}
         )
+        # As MORADAS e não só os valores: um número real debaixo do país errado
+        # só se diagnostica vendo o que a citação endereçava, e sem isto o
+        # diagnóstico do M-07 exigia correr o caso outra vez (ADR 201).
+        obs.citacoes = [
+            {
+                k: c.get(k)
+                for k in ("placeholder", "value", "country_code", "year", "field", "kind")
+                if c.get(k) is not None
+            }
+            | ({"unresolved": True} if c.get("unresolved") else {})
+            for c in citados
+        ]
         obs.valores_citados = [
             float(c["value"])
             for c in citados

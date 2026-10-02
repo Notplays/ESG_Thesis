@@ -24,6 +24,7 @@ Grounding (RAG citation matching) is out of scope — not implemented yet.
 import logging
 import os
 import re
+import unicodedata
 
 from src.agents import grounding, rephrase, value_refs
 from src.models.contracts import GroundingReport, RankedChunk, VerificationReport
@@ -432,6 +433,23 @@ def _country_named_in_sentence(
 _MARCADOR = re.compile(r"\{v\d+\}")
 
 
+def _sem_acentos(texto: str) -> str:
+    """O texto sem diacríticos, para comparar nomes de país.
+
+    Os nomes localizados vêm em português do BRASIL — "Polônia", "Vietnã" — e o
+    sistema responde em português europeu: "Polónia", "Vietname". A comparação
+    por substring falhava em silêncio, e com ela a reparação de país da ADR 170 e
+    a verificação da ADR 190: nenhuma das duas via Portugal numa resposta em pt
+    (ADR 201). Sem acentos, "Polonia" casa com "Polonia" e "Vietna" é substring
+    de "vietname".
+
+    Serve todas as línguas com variantes ortográficas acentuadas, não só o
+    português — é mais barato e mais geral do que manter listas de variantes."""
+    return "".join(
+        c for c in unicodedata.normalize("NFD", texto) if unicodedata.category(c) != "Mn"
+    )
+
+
 def _countries_named_in(frase: str, candidatos: set[str], locale: str | None) -> set[str]:
     """Os países que esta frase nomeia, dos que existem nos resultados do turno.
 
@@ -446,7 +464,7 @@ def _countries_named_in(frase: str, candidatos: set[str], locale: str | None) ->
     aninhamento serve as duas."""
     from src.tools import resolution
 
-    frase = (frase or "").lower()
+    frase = _sem_acentos((frase or "").lower())
     if not frase:
         return set()
     pares: list[tuple[str, str]] = []
@@ -454,7 +472,7 @@ def _countries_named_in(frase: str, candidatos: set[str], locale: str | None) ->
         nomes = {resolution.localized_country_name(codigo, locale).lower()}
         if locale != "en":
             nomes.add(resolution.localized_country_name(codigo, "en").lower())
-        pares.extend((nome, codigo) for nome in nomes if nome)
+        pares.extend((_sem_acentos(nome), codigo) for nome in nomes if nome)
     pares.sort(key=lambda par: len(par[0]), reverse=True)
 
     restante = frase
@@ -580,14 +598,43 @@ def _cross_country_claims(
     este não serve.
     """
     suspeitas = []
+    por_marcador = {
+        f"{{{c.get('placeholder')}}}": c.get("value")
+        for c in cited_values
+        if c.get("placeholder") and not c.get("unresolved")
+    }
     for cited in cited_values:
         placeholder = cited.get("placeholder")
         if not placeholder:
             continue
         frase = _sentence_with(answer, placeholder)
-        if len(_MARCADOR.findall(frase)) != 1:
+        marcadores_na_frase = _MARCADOR.findall(frase)
+        if len(marcadores_na_frase) != 1:
             # Dois países e dois números é um relato lado a lado, que é legítimo
             # — e é o caso comum, por isso tem de passar sem aviso.
+            #
+            # MAS: se os números forem IDÊNTICOS, pelo menos um está no país
+            # errado (ADR 201). Medido no M-07: "5.785 na Polónia e 5.785 no
+            # Vietname", com a Polónia a ter 9.524 — um número real debaixo do
+            # país errado, e a isenção acima deixava-o passar. Dois países
+            # distintos com exactamente o mesmo valor em precisão completa não é
+            # um empate, é uma morada repetida.
+            valores = [por_marcador.get(m) for m in marcadores_na_frase]
+            numericos = [v for v in valores if isinstance(v, int | float)]
+            if (
+                len(marcadores_na_frase) >= 2
+                and len(numericos) == len(marcadores_na_frase)
+                and len(set(numericos)) == 1
+                and len(_countries_named_in(frase, candidatos, locale)) >= 2
+            ):
+                suspeitas.append(
+                    {
+                        "placeholder": placeholder,
+                        "countries_named": sorted(_countries_named_in(frase, candidatos, locale)),
+                        "addressed_country": cited.get("country_code"),
+                        "identical_value": numericos[0],
+                    }
+                )
             continue
         nomeados = _countries_named_in(frase, candidatos, locale)
         if len(nomeados) < 2:

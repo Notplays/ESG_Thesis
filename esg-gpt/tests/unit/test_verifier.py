@@ -1668,3 +1668,109 @@ async def test_with_two_calculations_the_address_is_not_guessed():
 
     assert resultado["verification"].computed_address_repaired_count == 0
     assert resultado["cited_values"][0].get("computed_but_raw") is True
+
+
+# --- dois países, o MESMO número: uma morada repetida (ADR 201) ---
+
+
+_DOIS_PER_CAPITA = {
+    "call_1": {
+        "indicator_code": "EN.GHG.ALL.PC.CE.AR5",
+        "bundles": [
+            {
+                "indicator_code": "EN.GHG.ALL.PC.CE.AR5",
+                "country_code": "POL",
+                "values": {"2024": 9.52413306920307},
+            },
+            {
+                "indicator_code": "EN.GHG.ALL.PC.CE.AR5",
+                "country_code": "VNM",
+                "values": {"2024": 5.78543407757655},
+            },
+        ],
+    }
+}
+
+
+@pytest.mark.asyncio
+async def test_the_same_value_for_two_countries_is_a_repeated_address():
+    """Medido no M-07: "5.785 na Polónia e 5.785 no Vietname", com a Polónia a
+    ter 9.524. Um número real debaixo do país errado. Dois países distintos com
+    exactamente o mesmo valor em precisão completa não é um empate."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        final_answer="Emissões per capita: {v1} na Polónia e {v2} no Vietname.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 5.78543407757655,
+                "source_tool_call_id": "call_1",
+                "country_code": "VNM",
+                "year": "2024",
+            },
+            {
+                "placeholder": "v2",
+                "value": 5.78543407757655,
+                "source_tool_call_id": "call_1",
+                "country_code": "VNM",
+                "year": "2024",
+            },
+        ],
+        tool_call_results=_DOIS_PER_CAPITA,
+        locale="pt",
+    )
+
+    report = (await verifier.run(state))["verification"]
+
+    assert len(report.cross_country_claims) >= 1
+    assert report.cross_country_claims[0]["identical_value"] == 5.78543407757655
+
+
+@pytest.mark.asyncio
+async def test_two_countries_with_their_own_values_stay_silent():
+    """O relato lado a lado legítimo não pode ganhar aviso: é o caso comum."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        final_answer="Emissões per capita: {v1} na Polónia e {v2} no Vietname.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 9.52413306920307,
+                "source_tool_call_id": "call_1",
+                "country_code": "POL",
+                "year": "2024",
+            },
+            {
+                "placeholder": "v2",
+                "value": 5.78543407757655,
+                "source_tool_call_id": "call_1",
+                "country_code": "VNM",
+                "year": "2024",
+            },
+        ],
+        tool_call_results=_DOIS_PER_CAPITA,
+        locale="pt",
+    )
+
+    assert (await verifier.run(state))["verification"].cross_country_claims == []
+
+
+def test_european_portuguese_country_names_are_matched():
+    """Os nomes localizados vêm em português do BRASIL ("Polônia", "Vietnã") e o
+    sistema responde em português europeu ("Polónia", "Vietname"). A comparação
+    falhava em silêncio, e com ela a reparação de país da ADR 170 e a verificação
+    da ADR 190 — nenhuma via Portugal numa resposta em pt (ADR 201)."""
+    frase = "Emissões per capita: 9.5 na Polónia e 5.8 no Vietname."
+
+    assert verifier._countries_named_in(frase, {"POL", "VNM"}, "pt") == {"POL", "VNM"}
+
+
+def test_the_single_country_repair_also_sees_the_european_spelling():
+    """A ADR 170 lê o país da FRASE para completar a morada. Sem acentos
+    normalizados, uma resposta em pt sobre Portugal nunca era reparável."""
+    assert (
+        verifier._country_named_in_sentence(
+            "Em Portugal o valor foi {v1}%.", "v1", {"PRT", "BRA"}, "pt"
+        )
+        == "PRT"
+    )
