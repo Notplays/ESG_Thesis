@@ -2130,3 +2130,50 @@ async def test_an_empty_catalog_attribute_leaves_the_result_and_is_named_as_miss
     # e o prompt pede-a.
     assert "unit" in result.content["undocumented_fields"]
     assert "never cite one in a placeholder" in result.content["undocumented_note"]
+
+
+# --- o corpus cobre este país, ou não cobre (ADR 198) ---
+
+
+@pytest.mark.asyncio
+async def test_a_country_the_corpus_does_not_cover_is_said_to_be_absent():
+    """Medido: com filtro de Portugal a recuperação devolve ZERO candidatos em
+    todas as formulações. Reformular não encontra o que não existe, e dizê-lo é
+    o que leva ao Knowledge Mode em vez de a mais três buscas."""
+    state = _base_state()
+    with (
+        patch.object(
+            tools_registry.context_rag, "retrieve", AsyncMock(return_value=([], False))
+        ),
+        patch.object(
+            tools_registry.qdrant, "corpus_countries", AsyncMock(return_value=frozenset({"AGO"}))
+        ),
+    ):
+        result = await tools_registry.search_esg_documents(
+            {"query": "desflorestação", "countries": ["PRT"]}, state
+        )
+
+    assert result.content["countries_not_in_corpus"] == ["PRT"]
+    assert "no rewording will find material that is not there" in result.content["coverage_note"]
+
+
+@pytest.mark.asyncio
+async def test_a_country_the_corpus_covers_is_told_to_try_other_wording():
+    """Medido no K-02: o mesmo documento é recuperado nas quatro formulações e o
+    top-1 do reranker vai de 0.38 a 0.99 só pela redação, com o limiar a 0.55 no
+    meio. Desistir aqui perde material que existe."""
+    state = _base_state()
+    with (
+        patch.object(
+            tools_registry.context_rag, "retrieve", AsyncMock(return_value=([], True))
+        ),
+        patch.object(
+            tools_registry.qdrant, "corpus_countries", AsyncMock(return_value=frozenset({"AGO"}))
+        ),
+    ):
+        result = await tools_registry.search_esg_documents(
+            {"query": "regimes políticos", "countries": ["AGO"]}, state
+        )
+
+    assert result.content["countries_in_corpus"] == ["AGO"]
+    assert "The material exists" in result.content["coverage_note"]

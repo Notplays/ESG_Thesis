@@ -515,6 +515,7 @@ def _pick_common_year(
     requested_codes: list[str],
     *,
     requested_year: int | None = None,
+    require_all: bool = False,
 ) -> tuple[int | None, dict[str, float | None], float]:
     """The requested year if given, otherwise the single most recent year
     present in `by_year` — never a search across the window for whichever
@@ -541,7 +542,17 @@ def _pick_common_year(
 
     A garantia do parágrafo anterior fica intacta: entre os anos que são anos
     com dados, toma-se o mais RECENTE e reporta-se a sua cobertura real, por
-    baixa que seja — nunca se procura o de melhor cobertura."""
+    baixa que seja — nunca se procura o de melhor cobertura.
+
+    `require_all` é a exceção, e só para países NOMEADOS na pergunta (ADR 197).
+    Nomear dois países é pedir DOIS valores: o último ano em que só um deles
+    reportou não responde a nada, e foi exactamente o que o D-06 produziu —
+    "não se pode calcular a diferença porque falta o dado da África do Sul", com
+    a Polónia a ter 2024 e a África do Sul não, e 2023 presente para ambos. Não
+    é recuar pela cobertura: é escolher o ano em que a comparação pedida EXISTE,
+    e continua a reportar-se a cobertura real desse ano. Para uma região ou para
+    o universo a regra não muda — ali a cobertura parcial é o retrato honesto, e
+    exigir que os 27 da UE tenham todos reportado recuaria anos."""
     if requested_year is not None:
         year = requested_year
     else:
@@ -550,7 +561,15 @@ def _pick_common_year(
             for ano, valores in by_year.items()
             if any(valores.get(code) is not None for code in requested_codes)
         ]
-        year = max(com_dados) if com_dados else None
+        completos = [
+            ano
+            for ano in com_dados
+            if all(by_year[ano].get(code) is not None for code in requested_codes)
+        ]
+        if require_all and completos:
+            year = max(completos)
+        else:
+            year = max(com_dados) if com_dados else None
     if year is None:
         return None, {}, 0.0
     year_values = by_year.get(year, {})
@@ -564,6 +583,7 @@ async def get_cached_or_fetch_bulk(
     country_codes: list[str] | None,
     *,
     requested_year: int | None = None,
+    require_all: bool = False,
 ) -> tuple[dict[str, float | None], int | None, float, bool, str | None]:
     """Redis (hot, 24h) -> Postgres bulk_api_cache (durable read tier, 7d,
     mirrors the per-country get_cached_or_fetch cascade) -> real API.
@@ -581,7 +601,13 @@ async def get_cached_or_fetch_bulk(
     key, so a request for 2030 never serves or pollutes the default
     "latest year" cache entry, or vice versa."""
     country_selector = _bulk_country_selector(country_codes)
-    cache_key = f"worldbank:bulk:{country_selector}:{indicator_code}:{requested_year or 'latest'}"
+    # `require_all` entra na CHAVE: muda o ano devolvido, pelo que servir uma
+    # entrada da outra regra daria o ano errado a partir do cache (ADR 197).
+    sufixo = ":all" if require_all else ""
+    cache_key = (
+        f"worldbank:bulk:{country_selector}:{indicator_code}:"
+        f"{requested_year or 'latest'}{sufixo}"
+    )
 
     cached_raw = await get_redis().get(cache_key) if cache_enabled() else None
     if cached_raw is not None:
@@ -627,7 +653,7 @@ async def get_cached_or_fetch_bulk(
         else:
             requested_codes = sorted({code for values in by_year.values() for code in values})
         year, values, coverage_ratio = _pick_common_year(
-            by_year, requested_codes, requested_year=requested_year
+            by_year, requested_codes, requested_year=requested_year, require_all=require_all
         )
 
         # year is None only when by_year is entirely empty (no data at all

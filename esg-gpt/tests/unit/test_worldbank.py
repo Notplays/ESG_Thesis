@@ -1391,3 +1391,53 @@ async def test_with_the_cache_off_a_stored_entry_is_ignored_and_rewritten(monkey
     assert valores == {"BRA": 6.13}
     # E reescreveu: a entrada envenenada deixa de o estar.
     assert redis.set.await_count >= 1
+
+
+# --- países NOMEADOS pedem um ano em que a comparação exista (ADR 197) ---
+
+
+def test_named_countries_get_the_latest_year_they_all_have():
+    """Medido no D-06: a Polónia tem 2024, a África do Sul não, e 2023 está
+    presente para ambas. Com `any` o ano era 2024, o modelo recebia uma série sem
+    o valor da África do Sul e respondia — corretamente — que não podia calcular
+    a diferença. Nomear dois países é pedir DOIS valores."""
+    by_year = {
+        2023: {"ZAF": 81.6, "POL": 60.1},
+        2024: {"ZAF": None, "POL": 55.88},
+    }
+
+    year, values, coverage_ratio = _pick_common_year(by_year, ["ZAF", "POL"], require_all=True)
+
+    assert year == 2023
+    assert values == {"ZAF": 81.6, "POL": 60.1}
+    assert coverage_ratio == 1.0
+
+
+def test_a_region_keeps_the_latest_year_with_its_real_coverage():
+    """Sem `require_all` nada muda: para uma região ou para o universo, a
+    cobertura parcial do ano mais recente é o retrato honesto, e exigir que todos
+    tenham reportado recuaria anos (invariante #4)."""
+    by_year = {
+        2023: {"ZAF": 81.6, "POL": 60.1},
+        2024: {"ZAF": None, "POL": 55.88},
+    }
+
+    year, _, coverage_ratio = _pick_common_year(by_year, ["ZAF", "POL"])
+
+    assert year == 2024
+    assert coverage_ratio == 0.5
+
+
+def test_named_countries_with_no_complete_year_still_get_an_answer():
+    """Se nenhum ano serve os dois, não se devolve nada: volta-se à regra geral e
+    reporta-se a cobertura real. Melhor um retrato incompleto e marcado como tal
+    do que um silêncio."""
+    by_year = {
+        2023: {"ZAF": 81.6, "POL": None},
+        2024: {"ZAF": None, "POL": 55.88},
+    }
+
+    year, _, coverage_ratio = _pick_common_year(by_year, ["ZAF", "POL"], require_all=True)
+
+    assert year == 2024
+    assert coverage_ratio == 0.5

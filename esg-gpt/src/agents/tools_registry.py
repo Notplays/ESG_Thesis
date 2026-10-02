@@ -542,7 +542,13 @@ async def fetch_indicator_across_countries(arguments: dict, state: ESGQueryState
             cache_hit,
             data_snapshot_id,
         ) = await worldbank.get_cached_or_fetch_bulk(
-            indicator_code, country_codes, requested_year=year
+            indicator_code,
+            country_codes,
+            requested_year=year,
+            # Países NOMEADOS pedem uma comparação DAQUELES: o último ano em que
+            # só um deles reportou não responde a nada (ADR 197). Para uma região
+            # ou para o universo a cobertura parcial é o retrato honesto.
+            require_all=bool(nomeados),
         )
     except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error(
@@ -1020,6 +1026,18 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
             {"count": len(frases_removidas), "spans": frases_removidas[:10], "query": query},
         )
 
+    # O FACTO sobre o corpus, não um juízo sobre a pergunta (ADR 198): o corpus
+    # cobre estes países, ou não cobre. Medido: com filtro de Portugal a
+    # recuperação devolve ZERO candidatos em todas as formulações (não há
+    # documento), enquanto para Angola devolve sempre o `ccdr_angola_2022.pdf` e
+    # o top-1 do reranker varia entre 0.38 e 0.99 só pela redação da query, com o
+    # limiar a 0.55 no meio. São duas situações opostas que o sistema tratava
+    # igual, e distingui-las é o que decide entre Knowledge Mode e tentar outra
+    # vez.
+    cobertos = await qdrant.corpus_countries()
+    sem_documento = sorted(c for c in paises if cobertos and c not in cobertos)
+    com_documento = sorted(c for c in paises if c in cobertos)
+
     if low_context:
         # §6.8: nenhum candidato passou o limiar de relevância. Entregar
         # excertos irrelevantes com um aviso de que são fracos foi o desenho
@@ -1038,6 +1056,38 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
             "query": query,
             "excerpt_count": len(documentos),
             **({"low_context": True} if low_context else {}),
+            # Dois factos opostos, e o modelo precisa de os distinguir para saber
+            # se vale a pena reformular (ADR 198).
+            **(
+                {
+                    "countries_not_in_corpus": sem_documento,
+                    "coverage_note": (
+                        "The reports this system holds do not cover "
+                        + ", ".join(sem_documento)
+                        + " at all. This is a fact about the corpus, not about your wording: "
+                        "no rewording will find material that is not there. Answer from your "
+                        "own knowledge and list those claims in unsupported_parts."
+                    ),
+                }
+                if sem_documento and not documentos
+                else {}
+            ),
+            **(
+                {
+                    "countries_in_corpus": com_documento,
+                    "coverage_note": (
+                        "The corpus DOES hold a report for "
+                        + ", ".join(com_documento)
+                        + ", but nothing in it cleared the relevance bar for this query. "
+                        "Measured: the same question scores far higher as a short list of "
+                        "topic terms than as a full sentence — try the country name plus the "
+                        "key nouns of the topic, once. The material exists; this phrasing "
+                        "did not reach it."
+                    ),
+                }
+                if com_documento and not documentos
+                else {}
+            ),
             # Dito ao modelo, e não só registado: um excerto com um buraco
             # explicado é menos convidativo a preencher do que um buraco sem
             # explicação.

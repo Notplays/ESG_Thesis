@@ -1,0 +1,115 @@
+[
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']",
+      "regime 'none' != 'numeric'",
+      "expected_value 21.485658 não está nos valores citados [55.8814324938738]"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "No se puede calcular la diferencia en puntos porcentuales porque falta el dato de Sudáfrica en la serie comparada; el último valor disponible para Polonia es 55.881 y la comparación con Sudáfrica no está disponible. Nota de verificación: - 1 frase(s) comparan países pero se apoyan en el valor de uno solo: la cifra es real, la comparación que sostiene no está respaldada. Trata esa comparación como no verificada.",
+    "escolhas": [],
+    "citados": [
+      "year"
+    ],
+    "valores_citados": [
+      55.8814324938738
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_unverified_content' não está em ['verified']",
+      "expected_value 21.485658 não está nos valores citados [55.8814324938738]"
+    ],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "No es posible calcular la diferencia en puntos porcentuales porque el dato más reciente para Sudáfrica sobre producción de electricidad a partir del carbón está ausente en la base; Polonia tiene 55.881 (% del total) en 2024. Lo siguiente proviene del conocimiento propio del modelo, no de una fuente consultada: - Que la diferencia no puede calcularse porque falta el dato de Sudáfrica.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      55.8814324938738
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 21.485658 não está nos valores citados [55.8814324938738]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "No puedo calcular puntos porcentuales porque la serie más reciente disponible para Sudáfrica está ausente; Polonia tiene 55.881 en 2024 y aquí no hay un cálculo que compare ambos países. Los datos disponibles son los siguientes: Polonia 55.881 (2024); Sudáfrica: sin dato en el año compartido más reciente.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      55.8814324938738
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 21.485658 não está nos valores citados [55.8814324938738]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "No se puede calcular la diferencia en puntos porcentuales porque falta el valor disponible para Sudáfrica en la serie consultada; solo tenemos el valor de Polonia (55.881) para 2024.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      55.8814324938738
+    ],
+    "notas": [],
+    "traceback": null
+  }
+]

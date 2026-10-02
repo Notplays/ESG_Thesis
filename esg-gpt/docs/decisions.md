@@ -13008,3 +13008,67 @@ D-09.
 invalidou esta expectativa, pelo que mudá-la por minha iniciativa seria reescrever
 o alvo depois do tiro. Levei a evidência e a decisão foi do utilizador — a mesma
 divisão da ADR 174.
+
+## ADR 197 — Países nomeados pedem um ano em que a comparação exista
+
+**Contexto.** O D-06 falhava 0/4 mesmo depois das ADR 194 e 196, e a resposta
+dizia a verdade:
+
+> *"Não se pode calcular a diferença em pontos percentuais porque falta o dado da
+> África do Sul; a Polónia tem 55.881 em 2024."*
+
+A Polónia tem 2024, a África do Sul não, e 2023 está presente para ambas. O
+modelo chamava o `run_analysis` e recusava-se — corretamente — a calcular uma
+diferença com um dos valores em falta. **O defeito era meu**, na ADR 186: escrevi
+na descrição da ferramenta que "o ano partilhado é o último que os países PEDIDOS
+todos têm" e o código usava `any`, não `all`.
+
+**Porque o `any` existia, e não foi um descuido.** O docstring do
+`_pick_common_year` proíbe explicitamente procurar o ano de melhor cobertura: para
+o universo ou uma região, recuar até um ano completo encobriria países que ainda
+não reportaram (invariante #4 — dados em falta reportam-se, nunca se inferem).
+
+**Decisão.** `require_all`, e **só** para países nomeados na pergunta. Nomear dois
+países é pedir dois valores: o último ano em que só um deles reportou não responde
+a nada. Não é recuar pela cobertura — é escolher o ano em que a comparação pedida
+EXISTE, e a cobertura real desse ano continua a ser reportada. Para uma região ou
+o universo nada muda.
+
+Se nenhum ano servir todos, volta-se à regra geral e reporta-se a cobertura
+parcial: melhor um retrato incompleto e marcado como tal do que um silêncio.
+
+`require_all` entra na CHAVE do cache — muda o ano devolvido, e servir a entrada
+da outra regra daria o ano errado a partir do cache.
+
+## ADR 198 — O corpus cobre este país, ou não cobre
+
+**Medido, e são duas situações opostas que o sistema tratava igual.**
+
+| | K-01 (Portugal) | K-02 (Angola) |
+|---|---|---|
+| candidatos com filtro de país | **0** em 3 formulações | **3** em 4 formulações |
+| documento | nenhum | `ccdr_angola_2022.pdf` sempre |
+| top-1 do reranker | — | **0.3779 a 0.9998** |
+
+O limiar é 0.55. Para o K-02, a MESMA pergunta e o MESMO documento ficam dos dois
+lados da barra só pela redação da query: a pergunta em linguagem natural pontua
+0.3779, a mesma em inglês 0.5354 (falha por 0.015), e uma lista de termos do tema
+0.9891. O regime — `grounded` ou `knowledge_mode` — era decidido pela forma como o
+modelo escreveu a query, não por o corpus cobrir o tema.
+
+**Decisão.** `qdrant.corpus_countries()` lê dos payloads quais países o corpus
+cobre, uma vez por processo. É um FACTO sobre o corpus, não um juízo sobre a
+pergunta, e é isso que o torna utilizável para decidir regime. A busca sem
+excertos passa a dizer qual das duas situações é:
+
+- **sem documento** (K-01): "nenhuma reformulação encontra o que não está lá" —
+  responde do teu conhecimento e declara-o. Leva ao Knowledge Mode, que é a
+  resposta certa.
+- **com documento** (K-02): "o material existe, esta redação não chegou a ele" —
+  tenta o nome do país mais os substantivos do tema, uma vez. O orçamento de duas
+  buscas da ADR 184 já permite a tentativa.
+
+**O que NÃO se mexeu, deliberadamente:** o limiar de 0.55 (nenhum valor separa
+0.38 de 0.99 para a mesma pergunta — o problema não é onde a barra está) e a
+regra da ADR 158 de não entregar excertos fracos. Uma falha a ler o facto devolve
+o conjunto vazio e o comportamento anterior.

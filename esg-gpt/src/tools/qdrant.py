@@ -13,6 +13,7 @@ Qdrant points require an integer or UUID id, not an arbitrary string like
 makes re-ingestion an idempotent upsert instead of a duplicate.
 """
 
+import logging
 import os
 import uuid
 
@@ -53,6 +54,8 @@ def _point_id(indicator_code: str) -> str:
 
 
 CORPUS_COLLECTION_PREFIX = "esg_corpus_v"
+logger = logging.getLogger(__name__)
+
 CORPUS_ALIAS = "esg_corpus"
 DENSE_VECTOR = "dense"
 SPARSE_VECTOR = "sparse"
@@ -343,3 +346,44 @@ def _as_chunks(points) -> list[dict]:
 async def hybrid_search(collection: str, query: str, top_k: int = 10) -> list[dict]:
     """Compatibilidade com a assinatura antiga do stub."""
     return await search_corpus(query, top_k=top_k, hybrid=True, collection=collection)
+
+
+_corpus_countries: frozenset[str] | None = None
+
+
+async def corpus_countries(collection: str | None = None) -> frozenset[str]:
+    """Os países que o corpus COBRE, lidos dos payloads uma vez por processo.
+
+    É um FACTO sobre o corpus, não um juízo sobre uma pergunta, e é isso que o
+    torna utilizável para decidir regime (ADR 198). Sem ele o sistema não
+    distinguia duas coisas opostas: "não há documento sobre este país" — onde o
+    Knowledge Mode é a resposta certa — de "há documento e a query não passou a
+    barra de relevância", onde desistir é perder material que existe.
+
+    Em cache no processo porque o corpus só muda por uma ingestão nova, que
+    reinicia o serviço. Uma falha devolve o conjunto VAZIO e nunca levanta: quem
+    chama trata "não sei" como "não afirmo nada", que é o comportamento que já
+    tinha antes de esta função existir.
+    """
+    global _corpus_countries
+    if _corpus_countries is not None:
+        return _corpus_countries
+    nome = collection or CORPUS_ALIAS
+    paises: set[str] = set()
+    try:
+        client = get_client()
+        offset = None
+        while True:
+            points, offset = await client.scroll(
+                nome, with_payload=["countries"], limit=256, offset=offset
+            )
+            for point in points:
+                for codigo in (point.payload or {}).get("countries") or []:
+                    paises.add(codigo)
+            if offset is None:
+                break
+    except Exception:  # noqa: BLE001 - um facto indisponível não é um erro do turno
+        logger.exception("corpus_countries_unavailable")
+        return frozenset()
+    _corpus_countries = frozenset(paises)
+    return _corpus_countries
