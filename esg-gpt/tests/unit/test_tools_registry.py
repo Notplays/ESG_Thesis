@@ -2334,7 +2334,7 @@ async def test_no_year_in_common_is_said_plainly():
             "first_year": 2000,
             "last_year": 2023,
             "cache_hit": False,
-            "data_snapshot_id": None,
+            "data_snapshot_id": "s1",
         },
         {
             "indicator_code": "EG.ELC.COAL.ZS",
@@ -2344,7 +2344,7 @@ async def test_no_year_in_common_is_said_plainly():
             "first_year": 2000,
             "last_year": 2019,
             "cache_hit": False,
-            "data_snapshot_id": None,
+            "data_snapshot_id": "s2",
         },
     ]
     state = _base_state(resolved_indicator_codes=["EG.ELC.COAL.ZS"])
