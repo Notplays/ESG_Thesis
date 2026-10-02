@@ -2025,7 +2025,9 @@ _RESULTADO_ENDERECAVEL = {
             {
                 "indicator_code": "EG.ELC.COAL.ZS",
                 "country_code": "POL",
-                "values": {"2023": 21.5},
+                # DOIS anos de propósito: com um valor só, qualquer citação
+                # resolve para ele (ADR 107), e não haveria órfão possível.
+                "values": {"2022": 19.8, "2023": 21.5},
             }
         ],
     }
