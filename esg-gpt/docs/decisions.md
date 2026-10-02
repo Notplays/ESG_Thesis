@@ -13400,3 +13400,32 @@ dizer "62247 hectares" quando o input esperado para a África do Sul é 7910: o
 campo estava em `_GERADOS` e nunca era verificado — a mesma lacuna do
 `expected_value` (ADR 185), no mesmo grupo. Agora é: um código de país conta pelo
 código ou pelo nome localizado, e um ano em prosa ou citado.
+
+## ADR 210 — Uma recusa do servidor devolve a iteração que custou
+
+**Medido.** O F-01 e o D-02 saíram `degraded` em 1 de 3 corridas cada, depois das
+ADR 207 e 209. Os dois gastam uma clarificação no início e uma recusa a meio.
+
+**O número não acompanhou o sistema.** O cap de 12 tem a sua calibração escrita
+no código: *"o caso mais complexo observado ao vivo levou 6 iterações; 12 deixa
+margem confortável"*. Essa calibração é de antes dos QUATRO nós de recusa
+existirem — todos adicionados hoje. Cada recusa custa pelo menos uma iteração
+extra (o `submit_final_answer` rejeitado, mais a nova tentativa), pelo que a
+margem que a calibração deixava passou a ser consumida pelas correções do próprio
+servidor.
+
+**E é um defeito de desenho, não só um número desactualizado.** O orçamento
+existe para travar o MODELO que não converge. Uma recusa é o SERVIDOR a mandá-lo
+para trás; contá-la contra ele faz a correção consumir o orçamento de que ela
+precisa para ser atendida. O guarda de cada recusa também o usava, pelo que no
+limite recusava-se a agir exactamente quando a margem acabava.
+
+**Decisão.** O orçamento passa a ser `12 + uma iteração por recusa já feita neste
+turno`. Limitado a **+4 por construção** — uma recusa de cada tipo por turno —
+logo o pior caso vai de 12 para 16 e o travão de descontrolo continua a existir.
+
+**O que fica declarado.** O D-02 melhorou de 1/3 para 2/3 com a ADR 209 e a sua
+falha restante é o ciclo de `capability_gap`: a pista nomeia a ferramenta certa e
+o modelo nem sempre a segue. Informar não é forçar, e esta é a diferença entre as
+duas correções de hoje nesta família — a 207 remove uma causa e não pode falhar;
+a 209 informa e depende de ser usada.

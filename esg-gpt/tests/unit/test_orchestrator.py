@@ -2106,3 +2106,28 @@ def test_a_fully_out_of_scope_answer_is_not_sent_to_the_corpus():
     state = _submetida_sem_busca(out_of_scope=["taxa de câmbio"])
 
     assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+# --- o orçamento devolve uma iteração por recusa do servidor (ADR 210) ---
+
+
+def test_the_budget_is_the_cap_when_no_refusal_has_fired():
+    assert orchestrator._orcamento(_seeded_state()) == orchestrator.MAX_TOOL_ITERATIONS
+
+
+def test_each_refusal_gives_one_iteration_back():
+    """O cap foi calibrado sobre um turno de 6 iterações, ANTES dos quatro nós de
+    recusa existirem. Cada recusa custa pelo menos uma iteração extra, e contá-la
+    contra o modelo faz a correção do servidor consumir o orçamento de que ela
+    precisa para ser atendida — medido no F-01 e no D-02, `degraded` em 1 de 3."""
+    state = _seeded_state(search_retry_done=True, placeholder_retry_done=True)
+
+    assert orchestrator._orcamento(state) == orchestrator.MAX_TOOL_ITERATIONS + 2
+
+
+def test_the_extra_budget_is_bounded_by_construction():
+    """Uma recusa de cada tipo por turno, logo o pior caso é +4: o travão de
+    descontrolo continua a existir."""
+    state = _seeded_state(**dict.fromkeys(orchestrator._RECUSAS, True))
+
+    assert orchestrator._orcamento(state) == orchestrator.MAX_TOOL_ITERATIONS + 4

@@ -70,6 +70,34 @@ ORCHESTRATOR_PROMPT_NAME = "orchestrator_system"
 # cost_budget_exceeded, never to an unhandled runtime error.
 MAX_TOOL_ITERATIONS = 12
 
+# Os quatro nós de recusa, e o orçamento que cada um devolve (ADR 210).
+#
+# O cap de 12 foi calibrado ANTES de eles existirem, sobre um turno de 6
+# iterações. Cada recusa custa pelo menos uma iteração extra — o
+# `submit_final_answer` rejeitado mais a nova tentativa — pelo que a margem que
+# a calibração deixava passou a ser consumida pelas correções do próprio
+# servidor.
+#
+# E isso é um defeito de desenho, não só de número: o orçamento existe para
+# travar o MODELO que não converge. Uma recusa é o SERVIDOR a mandá-lo para trás;
+# contá-la contra ele faz a correção consumir o orçamento de que ela precisa para
+# ser atendida. Medido: o F-01 e o D-02 saíram `degraded` em 1 de 3 corridas por
+# esta razão, depois de gastarem uma clarificação e uma recusa.
+#
+# Limitado a +4 por construção (uma recusa de cada tipo por turno), pelo que o
+# travão de descontrolo continua a existir — o pior caso passa de 12 para 16.
+_RECUSAS = (
+    "coverage_retry_done",
+    "calculation_retry_done",
+    "search_retry_done",
+    "placeholder_retry_done",
+)
+
+
+def _orcamento(state: ESGQueryState) -> int:
+    """O cap, mais uma iteração por recusa que o SERVIDOR já fez neste turno."""
+    return MAX_TOOL_ITERATIONS + sum(1 for chave in _RECUSAS if state.get(chave))
+
 # Shared content for both ways a clarification can end without a real pick:
 # the user explicitly declined (NONE_OF_THESE_VALUE), or the resume didn't
 # match anything offered at all (see ask_user_to_clarify). Same tool-result
@@ -517,7 +545,7 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         messages = state["messages"]
 
     iteration_count = state["iteration_count"] + 1
-    if iteration_count > MAX_TOOL_ITERATIONS:
+    if iteration_count > _orcamento(state):
         logger.error("agent_step_cost_budget_exceeded", extra={"trace_id": state["trace_id"]})
         await _record_audit_event(
             state["trace_id"], "cost_budget_exceeded", {"iterations": iteration_count}
@@ -1066,7 +1094,7 @@ def _should_demand_a_calculation(state: ESGQueryState) -> bool:
         return False
     if not state.get("final_answer"):
         return False
-    if state["iteration_count"] >= MAX_TOOL_ITERATIONS:
+    if state["iteration_count"] >= _orcamento(state):
         return False
     return bool(_computed_without_a_calculation(state))
 
@@ -1171,7 +1199,7 @@ def _should_demand_the_missing_citations(state: ESGQueryState) -> bool:
         return False
     if not state.get("final_answer"):
         return False
-    if state["iteration_count"] >= MAX_TOOL_ITERATIONS:
+    if state["iteration_count"] >= _orcamento(state):
         return False
     return bool(_orphan_placeholders(state))
 
@@ -1268,7 +1296,7 @@ def _should_demand_a_search(state: ESGQueryState) -> bool:
         return False
     if not state.get("final_answer"):
         return False
-    if state["iteration_count"] >= MAX_TOOL_ITERATIONS:
+    if state["iteration_count"] >= _orcamento(state):
         return False
     return _answered_without_searching(state)
 
@@ -1335,7 +1363,7 @@ def _should_retry_for_coverage(state: ESGQueryState) -> bool:
         return False
     if not state.get("final_answer"):
         return False
-    if state["iteration_count"] >= MAX_TOOL_ITERATIONS:
+    if state["iteration_count"] >= _orcamento(state):
         return False
     return bool(report.recoverable_uncovered(state))
 
