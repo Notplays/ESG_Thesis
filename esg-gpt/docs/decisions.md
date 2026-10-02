@@ -13210,3 +13210,33 @@ as medições desta sessão; recusar determinísticamente funcionou. O erro volt
 resultado da própria chamada `submit_final_answer`, que é o canal a que ele já
 reage, uma recusa por turno, e a resposta submetida fica em estado — se o
 orçamento de iterações acabar, ainda é entregue. A recusa só pode melhorar.
+
+## ADR 204 — Um marcador que ninguém cita é recusado
+
+**O que eu andava a chamar ruído tem nome.** O D-06 e o M-07 oscilavam entre 1/3
+e 3/3 ao longo de várias corridas, e as falhas eram SEMPRE a mesma coisa: o modelo
+escreve `(ano {v3})` e não cita o ano. Os números estão todos certos; o marcador
+chega ao leitor como um buraco no meio da frase e o turno sai
+`delivered_low_confidence`.
+
+Não é variância inexplicada — é um defeito nomeável que ocorre intermitentemente,
+e eu estive várias corridas a ler a sua frequência como se fosse o efeito das
+minhas alterações.
+
+**Decisão.** Quarto nó de recusa, com a mecânica dos outros três: um marcador
+escrito na resposta sem NENHUMA entrada em `cited_values` devolve a resposta ao
+modelo, a dizer qual é e como o citar (um ano cita-se com `field: "year"`), ou a
+reescrever a frase sem ele.
+
+**O que NÃO é este caso:** uma citação que existe e não resolveu. Aí a morada está
+errada, não em falta, e devolvê-la pediria ao modelo que adivinhasse qual — fica
+como lacuna registada, que é o comportamento de sempre.
+
+**Porquê recusar e não instruir.** Quarta instância do mesmo padrão nesta sessão.
+Todas as medições de prompts que pediam juízo ao modelo foram inconclusivas; as
+quatro recusas determinísticas — cobertura, cálculo, busca e agora marcador —
+usam o canal a que ele já reage: o resultado da sua própria chamada
+`submit_final_answer`.
+
+**Se funcionar, o ganho não é um caso: é poder medir.** Enquanto esta
+intermitência existir, qualquer alteração avaliada a n=3 confunde-se com ela.

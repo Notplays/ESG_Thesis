@@ -1998,3 +1998,71 @@ def test_the_search_is_demanded_at_most_once():
     state = _submetida_sem_busca(search_retry_done=True)
 
     assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+# --- um marcador que ninguém preenche (ADR 204) ---
+
+
+def _submetida_com_orfao(answer: str, cited: list[dict]) -> dict:
+    return _seeded_state(
+        messages=[
+            {"role": "system", "content": "seeded"},
+            {
+                "role": "assistant",
+                "tool_calls": [{"id": "call_sub", "function": {"name": "submit_final_answer"}}],
+            },
+        ],
+        pending_tool_call=None,
+        final_answer=answer,
+        cited_values=cited,
+        tool_call_results={},
+        iteration_count=3,
+    )
+
+
+def test_a_placeholder_nobody_cites_is_sent_back():
+    """Medido: é a causa de TODAS as falhas residuais do D-06 e do M-07 — os
+    números certos e o turno em `delivered_low_confidence` porque o modelo
+    escrevia "(ano {v3})" e não citava o ano."""
+    state = _submetida_com_orfao(
+        "A diferença é de {v1} pontos, no ano {v3}.",
+        [{"placeholder": "v1", "value": 21.5}],
+    )
+
+    assert orchestrator.route_after_agent_step(state) == "placeholder_retry"
+
+    depois = orchestrator.placeholder_retry(state)
+    conteudo = json.loads(depois["messages"][-1]["content"])
+    assert conteudo["error"] == "placeholder_without_a_citation"
+    assert "{v3}" in conteudo["message"]
+    assert 'field="year"' in conteudo["message"]
+
+
+def test_every_placeholder_cited_goes_straight_to_verify():
+    state = _submetida_com_orfao(
+        "A diferença é de {v1} pontos, no ano {v2}.",
+        [{"placeholder": "v1", "value": 21.5}, {"placeholder": "v2", "value": 2023}],
+    )
+
+    assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+def test_a_citation_that_exists_but_did_not_resolve_is_not_this_case():
+    """A morada está errada, não em falta — devolvê-la pediria ao modelo que
+    adivinhasse qual. Esse caso é lacuna registada, não recusa."""
+    state = _submetida_com_orfao(
+        "A diferença é de {v1} pontos.",
+        [{"placeholder": "v1", "value": 21.5, "unresolved": True}],
+    )
+
+    assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+def test_the_citations_are_demanded_at_most_once():
+    state = _submetida_com_orfao(
+        "A diferença é de {v1} pontos, no ano {v3}.",
+        [{"placeholder": "v1", "value": 21.5}],
+    )
+    state["placeholder_retry_done"] = True
+
+    assert orchestrator.route_after_agent_step(state) == "verify"

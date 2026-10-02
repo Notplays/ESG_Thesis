@@ -365,6 +365,8 @@ async def corpus_countries(collection: str | None = None) -> frozenset[str]:
     chama trata "não sei" como "não afirmo nada", que é o comportamento que já
     tinha antes de esta função existir.
     """
+    from src.ingestion import vocab
+
     global _corpus_countries
     if _corpus_countries is not None:
         return _corpus_countries
@@ -379,7 +381,12 @@ async def corpus_countries(collection: str | None = None) -> frozenset[str]:
             )
             for point in points:
                 for codigo in (point.payload or {}).get("countries") or []:
-                    paises.add(codigo)
+                    # `"multi"` é a sentinela dos documentos transversais (um
+                    # relatório de síntese sobre dezenas de economias) e NÃO é um
+                    # país: incluí-la punha um pseudo-país no conjunto de
+                    # cobertura (ADR 203). Só códigos ISO3 contam.
+                    if codigo != vocab.MULTI and len(codigo) == 3 and codigo.isupper():
+                        paises.add(codigo)
             if offset is None:
                 break
     except Exception:  # noqa: BLE001 - um facto indisponível não é um erro do turno

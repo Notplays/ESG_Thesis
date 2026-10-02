@@ -63,6 +63,7 @@ def test_build_graph_wires_the_expected_nodes():
         "coverage_retry",
         "calculation_retry",
         "search_retry",
+        "placeholder_retry",
         "verify",
         "report",
     }

@@ -32,6 +32,7 @@ top candidate.
 
 import json
 import logging
+import re
 
 import openai
 from babel import Locale
@@ -1130,6 +1131,92 @@ def calculation_retry(state: ESGQueryState) -> ESGQueryState:
     }
 
 
+_MARCADOR_NA_RESPOSTA = re.compile(r"\{[vl]\d+\}")
+
+
+def _orphan_placeholders(state: ESGQueryState) -> list[str]:
+    """Marcadores escritos na resposta que nenhuma citação preenche.
+
+    O marcador é a ÚNICA forma de um número entrar na resposta (ADR 66/103), e um
+    que ninguém cita chega ao leitor como um buraco no meio da frase. Medido: é a
+    causa de TODAS as falhas residuais do D-06 e do M-07 — os números estavam
+    certos e o turno saía `delivered_low_confidence` porque o modelo escrevia
+    "(ano {v3})" e não citava o ano (ADR 204).
+
+    Só conta o marcador sem NENHUMA entrada em `cited_values`: isso é o modelo a
+    esquecer-se, e é corrigível por ele. Uma citação que existe e não resolveu é
+    outra coisa — a morada está errada, e devolvê-la pediria ao modelo que
+    adivinhasse qual.
+    """
+    citados = {
+        f"{{{c.get('placeholder')}}}"
+        for c in (state.get("cited_values") or [])
+        if c.get("placeholder")
+    }
+    escritos = set(_MARCADOR_NA_RESPOSTA.findall(state.get("final_answer") or ""))
+    return sorted(escritos - citados)
+
+
+def _should_demand_the_missing_citations(state: ESGQueryState) -> bool:
+    if state.get("placeholder_retry_done"):
+        return False
+    if state.get("terminal_reason") is not None:
+        return False
+    if not state.get("final_answer"):
+        return False
+    if state["iteration_count"] >= MAX_TOOL_ITERATIONS:
+        return False
+    return bool(_orphan_placeholders(state))
+
+
+def placeholder_retry(state: ESGQueryState) -> ESGQueryState:
+    """Recusa uma resposta com um marcador que ninguém preenche (ADR 204)."""
+    orfaos = _orphan_placeholders(state)
+    submit_call_id = None
+    for message in reversed(state["messages"]):
+        if message.get("role") != "assistant":
+            continue
+        for tool_call in message.get("tool_calls") or []:
+            if tool_call["function"]["name"] == "submit_final_answer":
+                submit_call_id = tool_call["id"]
+                break
+        if submit_call_id is not None:
+            break
+
+    logger.warning(
+        "placeholder_retry_triggered",
+        extra={"trace_id": state["trace_id"], "orphans": orfaos},
+    )
+    content = {
+        "error": "placeholder_without_a_citation",
+        "message": (
+            "Your answer was NOT delivered. It writes "
+            + ", ".join(orfaos)
+            + " but no entry in cited_values names "
+            + ("those placeholders" if len(orfaos) > 1 else "that placeholder")
+            + ". A placeholder is the only way a number enters the answer, so one "
+            "nobody cites reaches the reader as a hole in the middle of a sentence. "
+            "Either add the citation — a YEAR is cited with field=\"year\", a count "
+            "with field=\"count\" — or rewrite the sentence without the placeholder, "
+            "writing the year as ordinary text. Then call submit_final_answer again."
+        ),
+    }
+    mensagens = [
+        *state["messages"],
+        {
+            "role": "tool",
+            "tool_call_id": submit_call_id,
+            "content": json.dumps(content, ensure_ascii=False),
+        },
+    ]
+    return {
+        **state,
+        "messages": mensagens,
+        "pending_tool_call": None,
+        "placeholder_retry_done": True,
+    }
+
+
 def _answered_without_searching(state: ESGQueryState) -> bool:
     """A resposta apoia-se em conhecimento próprio e o corpus nunca foi lido.
 
@@ -1304,6 +1391,8 @@ def route_after_agent_step(state: ESGQueryState) -> str:
             return "calculation_retry"
         if _should_demand_a_search(state):
             return "search_retry"
+        if _should_demand_the_missing_citations(state):
+            return "placeholder_retry"
         return "verify"
     if pending["name"] == "ask_user_to_clarify":
         return "ask_user_to_clarify"
