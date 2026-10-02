@@ -13099,3 +13099,41 @@ poder segmentar as que trazem números das que não trazem.
 corrida sai `grounded` porque o modelo procurou SEM filtro de país e aterrou em
 excertos de outro relatório — fica declarado, e é o mesmo eixo que a ADR 198
 estreitou sem fechar.
+
+## ADR 200 — O `year` só vale se a pergunta nomear um ano
+
+**Como se chegou aqui.** O D-09 citava sempre `0.000436` — o rácio de 2023 — com
+2024 presente nas duas séries. Três hipóteses e nenhuma evidência, até acrescentar
+um log no ponto do alinhamento:
+
+```
+latest_shared_year: "2023"  shared_years: 1  subject_years: [1]  divisor_years: [1]
+```
+
+**Cada lado chega ao sandbox com UM ano.** O modelo fixa o ano na busca, por sua
+conta, antes de saber qual é o ano que as duas séries partilham. A interseção da
+ADR 188 só pode alinhar o que lhe chega, e o código gerado pelo sandbox estava
+correcto — lia `data['latest_shared_year']` como instruído.
+
+Antes disto testei a interseção com os dados reais das ferramentas e ela devolvia
+2024. Era a prova de que o defeito não estava onde eu procurava.
+
+**Decisão.** O parâmetro `year` diz de si mesmo *"a single explicit year named in
+the question, if any"*. Passá-lo quando a pergunta não nomeia ano **viola o seu
+próprio contrato**, e o servidor pode verificá-lo sem ler intenções: quatro
+dígitos na pergunta, ou na reescrita do contextualizador (um seguimento como "e em
+2020?" tem o ano só na reescrita). Sem ano na pergunta, o filtro é ignorado e a
+série inteira segue.
+
+Aplicado nos três sítios que aceitam `year`: `fetch_indicator_data`,
+`fetch_indicator_across_countries` e `fetch_denominator`.
+
+**Porque é do servidor e não do prompt.** Escolher o ano antes de saber qual é
+partilhado é uma decisão de DADOS, e é a mesma classe de erro das ADR 194 e 197:
+o modelo a decidir algo que o servidor pode decidir melhor porque tem os dados à
+frente. Duas versões de prompt já falharam a pedir juízo ao modelo nesta sessão.
+
+**O log fica.** `normalisation_years_aligned` registra o ano escolhido, quantos
+anos são partilhados e quantos cada lado trouxe. Sem ele, um rácio do ano errado
+só se diagnostica a adivinhar qual dos lados chegou curto — e foi exactamente isso
+que me custou horas neste caso.
