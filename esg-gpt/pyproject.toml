@@ -65,6 +65,9 @@ select = ["E", "F", "I", "UP", "B", "SIM", "S"]  # S = flake8-bandit (security)
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"]  # assert + test fixture "secrets" are expected
 "scripts/**" = ["S101"]
+# `evals/ci/**` são testes pytest (correm em `make evals`), só não vivem em
+# `tests/` porque tocam no modelo a sério e não devem correr com os unitários.
+"evals/ci/**" = ["S101"]
 "src/api/**" = ["B008"]  # Depends(...)/Query(...) as a default IS the FastAPI pattern
 # A string table, not code: 47 locales x 21 keys of user-facing text, where
 # the sentence is the unit and wrapping it hurts more than the long line.

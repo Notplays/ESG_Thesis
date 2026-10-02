@@ -1,0 +1,1802 @@
+[
+  {
+    "id": "L-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "A área florestal do Brasil em 2023 foi de 58.982 % do território.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      58.9818729765235
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 58.9818729765235,
+        "country_code": "BRA",
+        "year": "2023",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Poland's total greenhouse gas emissions (excluding LULUCF) in 2022 were 384.936 Mt CO2e.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [],
+    "valores_citados": [
+      384.9357
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 384.9357,
+        "country_code": "POL",
+        "year": "2022",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "A taxa de desemprego (Unemployment, total % of total labor force) na África do Sul foi 32.098 em 2023 (estimativa modelada ILO).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      32.098
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 32.098,
+        "country_code": "ZAF",
+        "year": "2023",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "El índice de Gini reportado para Etiopía (último valor disponible) es 31.1.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      31.1
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 31.1,
+        "country_code": "ETH",
+        "year": "2021",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "O Vietnã perdeu 207648 hectares de cobertura arbórea em 2020.",
+    "escolhas": [
+      "AG.LND.FRLS.HA",
+      "VNM"
+    ],
+    "citados": [],
+    "valores_citados": [
+      207648.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 207648.0,
+        "country_code": "VNM",
+        "year": "2020",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Cabo Verde's access to electricity (share of population) was 98.4 percent in 2024 (latest available).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      98.4
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 98.4,
+        "country_code": "CPV",
+        "year": "2024",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "A esperança média de vida em Angola era 57.242 anos em 2010 e 64.246 anos em 2022.",
+    "escolhas": [
+      "SP.DYN.LE00.IN"
+    ],
+    "citados": [],
+    "valores_citados": [
+      57.242,
+      64.246
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 57.242,
+        "country_code": "AGO",
+        "year": "2010",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": 64.246,
+        "country_code": "AGO",
+        "year": "2022",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-08",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Le taux de participation des femmes au marché du travail en Afrique du Sud (ratio femmes/hommes de la participation à la main-d'œuvre, en %) était de 79.813 en 2023 (dernière valeur disponible).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      79.8125579654729
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 79.8125579654729,
+        "country_code": "ZAF",
+        "year": "2023",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "A percentagem de eletricidade produzida a partir do carvão na Polónia em 2024 foi 55.881.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      55.8814324938738
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 55.8814324938738,
+        "country_code": "POL",
+        "year": "2024",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "The share of Ethiopia’s population using safely managed drinking water services was 13.547% in 2024.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      13.547200922558
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 13.547200922558,
+        "country_code": "ETH",
+        "year": "2024",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "As emissões totais de gases de efeito de estufa do Brasil aumentaram 15.181% entre 2010 e 2022 (base: 2010 → 2022).",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [],
+    "valores_citados": [
+      15.18117
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 15.18117,
+        "kind": "computed"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-02",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Between 2015 and 2020, South Africa had the largest drop in tree cover loss: it decreased by {v1} hectares (from 70157 ha in 2015 to 62247 ha in 2020). Verification note: - 1 placeholder(s) in the answer had no cited value and could not be filled.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [],
+    "valores_citados": [
+      -7910.0,
+      70157.0,
+      62247.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": -7910.0,
+        "country_code": "ZAF",
+        "year": "2015-2020",
+        "kind": "computed",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v2",
+        "value": 70157.0,
+        "country_code": "ZAF",
+        "year": "2015",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v3",
+        "value": 62247.0,
+        "country_code": "ZAF",
+        "year": "2020",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "A média aritmética simples da taxa de desemprego da Polónia nos últimos 10 anos (2016–2025) é 3.587 %.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      3.5869999999999997
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 3.5869999999999997,
+        "country_code": "POL",
+        "kind": "computed"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "In the most recent common year (2024), Vietnam's greenhouse gas emissions per capita are 0.944 times those of Brazil.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "VNM"
+    ],
+    "citados": [],
+    "valores_citados": [
+      0.9440597760278371
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0.9440597760278371,
+        "country_code": "VNM",
+        "year": "2024",
+        "kind": "computed"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "O crescimento anual médio composto do consumo de energia renovável em Cabo Verde de 2010 a 2022 foi de 0.00233 (ou 0.00233 ao ano).",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [
+      0.002328438956434864,
+      0.002328438956434864
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0.002328438956434864,
+        "kind": "computed"
+      },
+      {
+        "placeholder": "v2",
+        "value": 0.002328438956434864,
+        "kind": "computed"
+      }
+    ],
+    "notas": [
+      "expected_value: mesma quantidade a 1e-2 da esperada"
+    ],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "La diferencia en puntos porcentuales (Sudáfrica menos Polonia) en la producción de electricidad a partir del carbón en 21.486 fue de 81.599 puntos porcentuales (año {v3}). Nota de verificación: - 1 marcador(es) en la respuesta no tenían valor citado y no pudieron llenarse.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      21.4856581505203,
+      81.599065017073,
+      2023.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 21.4856581505203,
+        "kind": "computed"
+      },
+      {
+        "placeholder": "v2",
+        "value": 81.599065017073,
+        "country_code": "ZAF",
+        "year": "2023",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v3",
+        "value": 2023.0,
+        "field": "year",
+        "kind": "measured",
+        "unresolved": true
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "O ano com maior perda de floresta primária na Etiópia foi 12460.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      12460.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 12460.0,
+        "country_code": "ETH",
+        "year": "2023",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_denominator",
+      "run_analysis",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões de gases com efeito de estufa da Polónia por cada milhão de dólares de PIB (ano mais recente disponível): 0.000379 Mt CO2e por milhão de US$.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [],
+    "valores_citados": [
+      0.00037939363665134433
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0.00037939363665134433,
+        "country_code": "POL",
+        "year": "2024",
+        "kind": "computed"
+      }
+    ],
+    "notas": [
+      "expected_value: mesma quantidade a 1e-6 da esperada"
+    ],
+    "traceback": null
+  },
+  {
+    "id": "D-08",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Normalising both countries to their 2000 level, Ethiopia’s under-5 mortality fell by 68.1 percent from 2000 to 2022, and Vietnam’s fell by 18.4 percent over the same period. A comparison of which country improved more is not available here.",
+    "escolhas": [
+      "VNM"
+    ],
+    "citados": [],
+    "valores_citados": [
+      68.1,
+      18.4
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 68.1,
+        "country_code": "ETH",
+        "year": "2022",
+        "kind": "computed"
+      },
+      {
+        "placeholder": "v2",
+        "value": 18.4,
+        "country_code": "VNM",
+        "year": "2022",
+        "kind": "computed"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Os riscos climáticos mais graves para Cabo Verde, segundo o Country Climate and Development Report do Banco Mundial, são sobretudo: aumento do nível do mar e erosão costeira; secas e variabilidade pluvial (maior frequência de períodos secos que reduzem a produção agrícola e ameaçam a segurança alimentar); inundações urbanas e eventos extremos (chuvas intensas que danificam infra‑estruturas e transportes); ondas de calor e aumento de temperatura (afetando a produtividade laboral e o turismo); e riscos à saúde pública (maior incidência de doenças transmitidas por vetores e de doenças de origem hídrica). Essas vulnerabilidades são agravadas pela condição de Small Island Developing State, forte dependência do turismo, degradação de solos e fraca conectividade inter‑ilhas. As citações específicas e trechos podem ser consultados no \"Cabo Verde Country Climate and Development Report\" (World Bank, 2025). O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - A afirmação de que Cabo Verde é um \"Small Island Developing State\" e que o turismo representa \"mais de 25% do PIB\" foi tomada do relatório referenciado nos trechos recuperados; os percentuais e a designação institucional são do documento e não verificados por outra ferramenta nesta resposta. Nota de verificação: - 3 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Key barriers holding back Ethiopia’s energy transition — drawn from the World Bank Ethiopia Country Climate and Development Report — are: constrained public finances and high fiscal/debt pressures that limit public investment; weak private-sector uptake (slow PPPs) driven by exchange-rate, convertibility and investor-risk concerns; limited access to long-term, de-risked finance and underdeveloped green finance instruments; institutional and capacity gaps for planning, procurement, and tracking climate finance (including strengthening the National Bank and the CRGE facility); trade and competitiveness constraints that limit imports of clean technologies; and climate risks to hydropower (droughts and variability) plus infrastructure and distribution losses that reduce system reliability. These points are direct summaries of the report: \"Ethiopia Country Climate and Development Report\" (2024). The following came from the model's own knowledge, not from a retrieved source: - That hydropower is specifically vulnerable to droughts and variability is summarized from the report excerpts but the scale of that vulnerability (how much generation is lost in drought years) is not provided here. Verification note: - 2 statement(s) in the answer are not supported by the documents retrieved.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "A desflorestação da Amazónia está intimamente ligada à sua economia através de vários canais: produção e exportação de commodities (principalmente pecuária e soja), extração de madeira e minerais, especulação e regularização fundiária, empregos e rendimentos locais, e impactos nos serviços ecossistémicos que sustentam atividades económicas. Trechos do relatório Brazil Country Climate and Development Report (CCDR) resumem estas ligações: políticas setoriais e condições macroeconómicas (preços de commodities, taxas de câmbio) influenciam fortemente o desmatamento; moratórias e o PPCDAm reduziram desmatamento projetado; e atividades ilegais como grilagem de terras para pecuária e especulação são drivers importantes porque os benefícios esperados do uso da terra e lucro de curto prazo superam os custos quando a fiscalização é fraca. Veja trechos atribuídos ao CCDR na resposta. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - Afirmei que a desflorestação está ligada à produção e exportação de soja e pecuária, e à extração de madeira e minerais; esta é uma síntese interpretativa baseada nos excertos do relatório, não uma citação direta de um número específico. Nota de verificação: - 3 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Vários fatores tornam difícil para a Polónia abandonar o carvão. Segundo o Country Climate and Development Report: Poland (World Bank, 2024), as principais barreiras incluem: 1) forte dependência regional e histórica do carvão, com regiões e comunidades inteiras dependentes de minas e centrais térmicas, o que implica grandes impactos locais no emprego e na economia; 2) custos e necessidade de investimentos significativos em infraestruturas \u00040; refore7o da rede e expanse3o de capacidades de armazenamento para gerir a variabilidade das renove1veis e garantir flexibilidade do sistema; 3) incertezas poledticas e quadro de poledticas que desincentiva investimentos em alternativas (poledticas de apoio ao carbe3o, subseddios persistentes e utilizae7e3o limitada das receitas do EU ETS para a transie7e3o), que elevam o risco para investidores; 4) desafios sociais como o grande nfamero de trabalhadores directa e indirectamente empregados no sector do carbe3o e a necessidade de medidas de protece7e3o social e de readaptae7e3o laboral; e 5) vulnerabilidades relacionadas com pobreza energe9tica e eficieancia do parque habitacional que tornam as famílias mais sensíveis ao aumento de preços e menos capazes de investir em eficieancia energe9tica. Trechos do relatório citados: atribuo estas conclusões ao Country Climate and Development Report: Poland (2024-11-01). O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - Que o carvão seja uma fonte 'histórica' da economia polaca e que regiões e comunidades inteiras dependam dele (pare1grafo interpretativo sobre dependeancia social e histf3rica). - Que a incerteza na calendarizae7e3o da saedda do carbe3o 'skews' decisf5es de investidores e pode aumentar os custos totais do sistema (interpretace3o de efeitos econf3micos). - Que o refore7o da rede e armazenamento e9 caro e requer investimento massivo (generalizae7e3o dos trechos sobre necessidade de investimentos). Nota de verificação: - 3 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Key employment effects of a just transition in South Africa, drawn from the World Bank Country Climate and Development Report for South Africa: - Job losses concentrated in coal-dependent regions: the report highlights that the province of Mpumalanga — home to most coal-fired power plants and mines — would be the most affected, with between {v1} and {v2} jobs at risk and about {v3} coal miners specifically mentioned as at risk. It also notes {v4} jobs in the transport sector could be affected. These losses also threaten municipal revenues and services in coal-dependent municipalities. - Distributional and short-term impacts on the poor: the report explains that while a low-carbon transition improves livelihoods in the long run, the poorest households are likely to be most impacted in the short term by employment losses in high-carbon sectors and by higher prices of goods and services; mitigating measures (skills training, social protection, local development) are needed. - Potential for net employment gains if the energy crisis is resolved and policies support growth: the report’s scenarios find that resolving the energy crisis, raising productivity and increasing employment can boost GDP and labor income over time, although trade-offs exist between faster emissions reductions and near-term GDP/employment outcomes. - Gender and informal-sector considerations: some at-risk jobs are in formal and informal services, including activities traditionally dominated by women, so social support and targeted retraining are important to avoid widening inequalities. - Recommended responses to protect and create jobs: the report recommends provincial development roadmaps (especially for Mpumalanga), active labour market policies, investments in skills and education, social protection for displaced workers and affected municipalities, and leveraging comparative advantages to create new opportunities. Sources: Country Climate and Development Report: South Africa (2022). Verification note: - 4 placeholder(s) in the answer had no cited value and could not be filled. - 6 statement(s) in the answer are not supported by the documents retrieved.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      150000.0,
+      200000.0,
+      75000.0,
+      15000.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 150000.0,
+        "country_code": "ZAF",
+        "kind": "measured",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v2",
+        "value": 200000.0,
+        "country_code": "ZAF",
+        "kind": "measured",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v3",
+        "value": 75000.0,
+        "country_code": "ZAF",
+        "kind": "measured",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v4",
+        "value": 15000.0,
+        "country_code": "ZAF",
+        "kind": "measured",
+        "unresolved": true
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Aqui estão medidas de adaptação que fazem sentido para o delta do Mekong, resumidas a partir do Vietnam Country Climate and Development Report (World Bank, 2022): - Reduzir subsidência e atividades que a provocam (por exemplo, restringir extração de água subterrânea e mineração de areia) e reforçar a gestão integrada do uso do solo para alinhar desenvolvimento com características ecológicas locais. - Aumentar a disponibilidade de água doce e recarga de aquíferos para combater intrusão salina, incluindo infraestrutura de água e práticas agrícolas que usem menos água. - Restaurar e proteger manguezais e zonas húmidas costeiras para reduzir impactos de tempestades, erosão e salinização, e apoiar serviços ecossistêmicos e meios de subsistência locais. - Investir em obras físicas de proteção onde adequado (diques, quebra-ondas, cinturões de mangue), combinadas com medidas de gestão do risco de inundações e drenagem adaptativa. - Promover práticas agrícolas e de aquicultura adaptadas à salinização (por exemplo, sistemas mistos arroz-camarão) e diversificação de meios de vida, incluindo turismo ecológico e indústrias verdes. - Desenvolver e implementar um plano regional integrado (masterplan) que coordene uso do solo, infraestrutura e investimentos, com mecanismos para atrair financiamento privado e priorizar ações de alto impacto. - Restaurar áreas húmidas como reservatórios naturais para gerir enchentes e secas e rever a regulação de barragens e afluentes a montante para melhorar a sedimentação no delta. - Apoiar reassentamento planejado e políticas sociais que reduzam vulnerabilidade e a migração forçada, assegurando participação comunitária. Todas as recomendações acima são extraídas e resumidas do Vietnam Country Climate and Development Report (World Bank, 2022). Não incluí números nesta resposta porque os excertos originais contêm estimativas e projeções que este sistema não valida aqui; se quiser, posso trazer os trechos originais e suas referências exatas do relatório. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - As causas detalhadas e a avaliação de custo-benefício de cada medida; recomendações específicas de engenharia (dimensões de diques, custos exactos) Nota de verificação: - 10 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "A seca reduz a segurança hídrica em Angola de várias formas interligadas: reduz disponibilidade de água para consumo e agricultura, torna furos e poços não funcionais, diminui produção de hidroeletricidade e aumenta riscos sanitários e de insegurança alimentar. Trechos do Relatório de Clima e Desenvolvimento do Banco Mundial sobre Angola descrevem que o sul do país sofreu a pior seca em décadas, com mais de {v1} pessoas enfrentando escassez de água durante episódios recentes; que secas recorrentes reduziram a funcionalidade de até 80% dos furos durante episódios anteriores; e que projeções climáticas apontam expansão do alcance das secas e redução da disponibilidade hídrica, afetando especialmente agricultura, pecuária e geração hídrica. Essas citações e números vêm do Angola Country Climate and Development Report (2022). O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - Explicações sobre os mecanismos (como a seca danifica bombas de furos, como a redução de caudal afeta especificamente barragens e linhas de transmissão) e recomendações de política são descrições interpretativas não extraídas literalmente dos trechos citados. Nota de verificação: - 1 marcador(es) na resposta não tinham valor citado e não puderam ser preenchidos. - 2 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      1200000.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 1200000.0,
+        "country_code": "AGO",
+        "year": "2021",
+        "kind": "measured",
+        "unresolved": true
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-08",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Inaction on climate change imposes large and varied costs on developing economies. World Bank Country Climate and Development Reports highlight recurring themes: slower economic growth and higher poverty and inequality; reduced labor productivity and damage to health; losses to agriculture, food security and water resources; destruction of urban assets and infrastructure from more frequent extreme events; and higher fiscal burdens from emergency response and reconstruction. Below are representative findings from those reports (attributed to the source documents): - South Africa: The Country Climate and Development Report states that without mitigation and adaptation, the country faces declining economic growth, rising poverty and inequality, and increasing damages to assets and people from floods, droughts, heatwaves and sea-level rise. It warns of worse labor productivity, agriculture losses (given heavy reliance on rainfed agriculture), threats to biodiversity and human and livestock health, and greater exposure of key urban centers. (Country Climate and Development Report: South Africa, 2022) - The reports also document barriers to private-sector climate action in developing economies—institutional, regulatory and financing constraints—that mean many firms delay adaptation and decarbonization, raising the economy-wide cost of inaction and slowing the diffusion of low-carbon opportunities. (Country Climate and Development Report: South Africa, 2022) These CCDRs present qualitative evidence and case-based analysis; they do not provide a single global dollar figure for “cost of inaction” because impacts differ by country, sector, and future emissions pathways. If you want, I can: - show CCDR excerpts for one or more specific developing countries, or - summarise the quantitative estimates those reports cite for particular sectors (for example, agriculture or coastal damage) when available. Verification note: - 7 statement(s) in the answer are not supported by the documents retrieved.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "O setor privado desempenha um papel central e complementar no financiamento climático dos países em desenvolvimento. Em resumo: - Mobilização de capital: empresas e investidores privados podem financiar uma parte substancial dos investimentos em mitigação e adaptação quando políticas, garantias e estruturas regulatórias reduzem riscos e tornam os projetos atraentes para retornos comerciais. - Alavancagem de recursos públicos: instrumentos como blended finance, garantias públicas, e parcerias público-privadas (PPP) usam fundos públicos para reduzir risco e atrair capitais privados, ampliando o montante total disponível. - Setores com maior potencial privado: energia (renováveis), agricultura sustentável e alguns investimentos em infraestrutura (onde receitas de mercado existem) costumam oferecer oportunidades maiores para participação do setor privado; outros (por exemplo, certas ações de adaptação e proteção social) permanecem predominantemente públicas. - Limitações e requisitos: em muitos Países de Baixa e Média Renda, acesso limitado a mercados de capitais, riscos elevados, necessidades de concessionalidade e capacidade regulatória fraca tornam essencial o apoio internacional concessional e medidas que reduzam risco (regulação, garantias, preparação de projetos). Fontes: trechos do relatório síntese e de CCDRs do Banco Mundial mostram esse diagnóstico e recomendam políticas para atrair investimento privado, nomeadamente blended finance e reformas setoriais (ex.: energia, agricultura, turismo). Veja, por exemplo, “The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet” (2023) e CCDRs como os do Brasil e Cabo Verde — trechos estão citados nas fontes abaixo. Documentos consultados (excertos): - The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet (World Bank, 2023) — seção sobre papel do setor privado e necessidade de concessional finance para LICs e LMICs. - Cabo Verde Country Climate and Development Report (2025) — mesa e seção sobre participação do setor privado por setor e uso de PPP/blended finance. - Brazil Country Climate and Development Report (2023) — exemplos de modalidades privadas na agricultura e outras fontes de financiamento climático. Se quiser, posso buscar e mostrar excertos específicos por país (um por vez) ou listar exemplos de instrumentos financeiros privados e blended finance citados nos relatórios. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - Qualquer conclusão causal além do que os relatórios citados explicitam, por exemplo: 'a participação privada aumentará X% se determinada reforma ocorrer'. Nota de verificação: - 11 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Aqui está um resumo das principais medidas que o Brasil e o Viet Nam têm adotado para travar a perda de floresta, com trechos dos relatórios da World Bank que descrevem políticas e instrumentos em cada país. Brasil - Modernização e validação do Cadastro Ambiental Rural (CAR) para reforçar a regularização fundiária e permitir o uso de instrumentos do Código Florestal, incluindo o mercado de Cotas de Reserva Ambiental (CRAs). ({v1}) - Fortalecimento do monitoramento e da fiscalização por satélite (PRODES, DETER) e ações de aplicação da lei ambiental, complementadas por listas de municípios prioritários e áreas protegidas, além de moratórias do setor privado (por exemplo, moratória da soja). ({v2}) - Mudanças nos parâmetros do imposto territorial rural (ITR) para incentivar boas práticas e reduzir desmatamento; aumento da produtividade agrícola e opções de seguro climático como complementos para reduzir pressão sobre florestas. ({v3}) Viet Nam - Pagamentos por serviços ambientais florestais (PFES), um sistema nacional que paga agricultores e comunidades pela proteção florestal para prevenir desmatamento e degradação. ({v4}) - Medidas de conservação e reflorestamento, manejo sustentável do solo e uso de instrumentos REDD+ como fontes potenciais de financiamento para conservação. ({v5}) - Políticas para evitar expansão agrícola sobre florestas, incluindo propostas como “ecological redlining” para delimitar áreas protegidas contra conversão agrícola, e fortalecer cooperativas e investimentos agrícolas para intensificação sustentável. ({v6}) Fontes (trechos dos Country Climate and Development Reports): - Brazil Country Climate and Development Report (2023) - Vietnam Country Climate and Development Report (2022) Notas de verificação - As frases acima são resumos e citações sintéticas de trechos dos relatórios citados; as evidências textuais recuperadas dos relatórios estão disponíveis se desejar os excertos completos. Sem reivindicações adicionais sem fonte - Não apresentei causas ou avaliações além do que os relatórios dizem; se quiser, posso mostrar os excertos originais onde cada uma das medidas é mencionada. Nota de verificação: - 6 marcador(es) na resposta não tinham valor citado e não puderam ser preenchidos. - 3 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 1.0,
+        "kind": "measured",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v2",
+        "value": 1.0,
+        "kind": "measured",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v3",
+        "value": 1.0,
+        "kind": "measured",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v4",
+        "value": 1.0,
+        "country_code": "VNM",
+        "kind": "measured",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v5",
+        "value": 1.0,
+        "country_code": "VNM",
+        "kind": "measured",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v6",
+        "value": 1.0,
+        "country_code": "VNM",
+        "kind": "measured",
+        "unresolved": true
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [
+      "no_numbers_as_values"
+    ],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "explain_indicator",
+      "submit_final_answer",
+      "resolve_indicators_in_question",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "O índice de stress hídrico mede a pressão humana sobre os recursos hídricos renováveis: é a razão entre o total de água doce retirada por todos os setores (agricultura, indústria, municípios) e os recursos hídricos renováveis disponíveis, depois de descontar as necessidades ambientais. Em termos de cálculo, a metodologia oficial indica que o numerador é o volume total de captações de água doce (inclui águas primárias, águas secundárias retornadas e aquíferos fósseis; exclui dessalinização e uso direto de águas residuais), expresso em km3/ano; o denominador é os recursos hídricos renováveis reais (recursos internos mais externos) menos as necessidades ambientais, também em km3/ano. O indicador é expresso em percentagem e publicado com periodicidade anual. Limitações documentadas: dificuldade em obter dados por setor com regularidade; falta de padrão para contabilizar fluxos entre países e retornos; não captura variações sazonais nem qualidade da água; pode exceder 100% em casos de inclusão de água não renovável ou retornos; e não existe consenso universal sobre limiares críticos para interpretação. Esta parte do seu pedido não pôde ser respondida — nenhuma ferramenta aqui a conseguiu servir: - Como é calculado o índice de stress hídrico?",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-02",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "ferramentas não chamadas: ['compare_indicator_coverage']"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_countries_in_question",
+      "fetch_indicator_survey",
+      "submit_final_answer"
+    ],
+    "resposta": "Para a Etiópia, o indicador de pobreza com dados mais recentes é 38.6 (valor mais recente: 38.6).",
+    "escolhas": [],
+    "citados": [
+      "year"
+    ],
+    "valores_citados": [
+      38.6,
+      38.6
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 38.6,
+        "country_code": "ETH",
+        "year": "2021",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": 38.6,
+        "country_code": "ETH",
+        "field": "year",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "none",
+    "tools": [
+      "resolve_countries_in_question",
+      "fetch_indicator_survey",
+      "submit_final_answer"
+    ],
+    "resposta": "I have catalog coverage for Cabo Verde. The indicators available (their World Bank indicator codes and names) are listed here: Access to clean fuels and technologies for cooking (% of population) (EG.CFT.ACCS.ZS), Access to electricity (% of population) (EG.ELC.ACCS.ZS), Access to electricity, rural (% of rural population) (EG.ELC.ACCS.RU.ZS), Adjusted savings: natural resources depletion (% of GNI) (NY.ADJ.DRES.GN.ZS), Adjusted savings: net forest depletion (% of GNI) (NY.ADJ.DFOR.GN.ZS), Agricultural land (% of land area) (AG.LND.AGRI.ZS), Agriculture, forestry, and fishing, value added (% of GDP) (NV.AGR.TOTL.ZS), Annual freshwater withdrawals, total (% of internal resources) (ER.H2O.FWTL.ZS), Carbon dioxide (CO2) emissions (total) excluding LULUCF (Mt CO2e) (EN.GHG.CO2.MT.CE.AR5), Carbon dioxide (CO2) net fluxes from LULUCF - Total excluding non-tropical fires (Mt CO2e) (EN.GHG.CO2.LU.MT.CE.AR5), Cause of death, by communicable diseases and maternal, prenatal and nutrition conditions (% of total) (SH.DTH.COMM.ZS), Children in employment, total (% of children ages 7-14) (SL.TLF.0714.ZS), Coastal protection (EN.CLC.CSTP.ZS), Control of Corruption - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_CC.EST), Cooling Degree Days (EN.CLC.CDDY.XD), Economic and Social Rights Performance Score (SD.ESR.PERF.XQ), Electricity production from coal sources (% of total) (EG.ELC.COAL.ZS), Energy imports, net (% of energy use) (EG.IMP.CONS.ZS), Energy intensity level of primary energy (MJ/$2021 PPP GDP) (EG.EGY.PRIM.PP.KD), Energy use (kg of oil equivalent per capita) (EG.USE.PCAP.KG.OE), Fertility rate, total (births per woman) (SP.DYN.TFRT.IN), Food production index (2014-2016 = 100) (AG.PRD.FOOD.XD), Forest area (% of land area) (AG.LND.FRST.ZS), Fossil fuel energy consumption (% of total) (EG.USE.COMM.FO.ZS), GDP (current US$) (NY.GDP.MKTP.CD), Gini index (SI.POV.GINI), Government Effectiveness - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_GE.EST), Government expenditure on education, total (% of government expenditure) (SE.XPD.TOTL.GB.ZS), Heat Index 35 (EN.CLC.HEAT.XD), Heating Degree Days (EN.CLC.HDDY.XD), Hospital beds (per 1,000 people) (SH.MED.BEDS.ZS), Income share held by lowest 20% (SI.DST.FRST.20), Individuals using the Internet (% of population) (IT.NET.USER.ZS), Labor force participation rate, total (% of total population ages 15-64) (modeled ILO estimate) (SL.TLF.ACTI.ZS), Labor force, total (SL.TLF.TOTL.IN), Land Surface Temperature (EN.LND.LTMP.DC), Land area (sq. km) (AG.LND.TOTL.K2), Level of water stress: freshwater withdrawal as a proportion of available freshwater resources (ER.H2O.FWST.ZS), Life expectancy at birth, total (years) (SP.DYN.LE00.IN), Literacy rate, adult total (% of people ages 15 and above) (SE.ADT.LITR.ZS), Mammal species, threatened (EN.MAM.THRD.NO), Methane (CH4) emissions (total) excluding LULUCF (Mt CO2e) (EN.GHG.CH4.MT.CE.AR5), Mortality rate, under-5 (per 1,000 live births) (SH.DYN.MORT), Net migration (SM.POP.NETM), Nitrous oxide (N2O) emissions (total) excluding LULUCF (Mt CO2e) (EN.GHG.N2O.MT.CE.AR5), PM2.5 air pollution, mean annual exposure (micrograms per cubic meter) (EN.ATM.PM25.MC.M3), Patent applications, residents (IP.PAT.RESD), People using safely managed drinking water services (% of population) (SH.H2O.SMDW.ZS), People using safely managed sanitation services (% of population) (SH.STA.SMSS.ZS), Political Stability - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_PV.EST), Population ages 65 and above (% of total population) (SP.POP.65UP.TO.ZS), Population density (people per sq. km of land area) (EN.POP.DNST), Population, total (SP.POP.TOTL), Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population) (SI.POV.DDAY), Poverty headcount ratio at $8.30 a day (2021 PPP) (% of population) (SI.POV.UMIC), Poverty headcount ratio at national poverty lines (% of population) (SI.POV.NAHC), Prevalence of overweight (% of adults) (SH.STA.OWAD.ZS), Prevalence of undernourishment (% of population) (SN.ITK.DEFC.ZS), Primary Forest Loss (AG.LND.PFLS.HA), Primary completion rate, total (% of relevant age group) (SE.PRM.CMPT.ZS), Proportion of bodies of water with good ambient water quality (EN.H2O.BDYS.ZS), Proportion of seats held by women in national parliaments (%) (SG.GEN.PARL.ZS), Prosperity gap (average shortfall from a prosperity standard of $28/day) (SI.SPR.PGAP), Ratio of female to male labor force participation rate (%) (modeled ILO estimate) (SL.TLF.CACT.FM.ZS), Regulatory Quality - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_RQ.EST), Renewable electricity output (% of total electricity output) (EG.ELC.RNEW.ZS), Renewable energy consumption (% of total final energy consumption) (EG.FEC.RNEW.ZS), Research and development expenditure (% of GDP) (GB.XPD.RSDV.GD.ZS), Rule of Law - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_RL.EST), School enrollment, primary (% gross) (SE.PRM.ENRR), School enrollment, primary and secondary (gross), gender parity index (GPI) (SE.ENR.PRSC.FM.ZS), Scientific and technical journal articles (IP.JRN.ARTC.SC), Share of youth not in education, employment or training, female (% of female youth population) (modeled ILO estimate) (SL.UEM.NEET.FE.ME.ZS), Share of youth not in education, employment or training, total (% of youth population) (modeled ILO estimate) (SL.UEM.NEET.ME.ZS), Standardised Precipitation-Evapotranspiration Index (EN.CLC.SPEI.XD), Terrestrial and marine protected areas (% of total territorial area) (ER.PTD.TOTL.ZS), Total greenhouse gas emissions excluding LULUCF (Mt CO2e) (EN.GHG.ALL.MT.CE.AR5), Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita) (EN.GHG.ALL.PC.CE.AR5), Tree Cover Loss (hectares) (AG.LND.FRLS.HA), Unemployment, total (% of total labor force) (modeled ILO estimate) (SL.UEM.TOTL.ZS), Unmet need for contraception (% of married women ages 15-49) (SP.UWT.TFRT), Voice and Accountability - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_VA.EST), Wage and salaried workers, female (% of female employment) (modeled ILO estimate) (SL.EMP.WORK.FE.ZS), Wage and salaried workers, total (% of total employment) (modeled ILO estimate) (SL.EMP.WORK.ZS). Coverage ratio for the survey is {v1}. Verification note: - 1 placeholder(s) in the answer had no cited value and could not be filled.",
+    "escolhas": [],
+    "citados": [
+      "indicator_names"
+    ],
+    "valores_citados": [
+      0.9285714285714286
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0.9285714285714286,
+        "kind": "measured",
+        "unresolved": true
+      },
+      {
+        "placeholder": "l1",
+        "value": "Access to clean fuels and technologies for cooking (% of population) (EG.CFT.ACCS.ZS), Access to electricity (% of population) (EG.ELC.ACCS.ZS), Access to electricity, rural (% of rural population) (EG.ELC.ACCS.RU.ZS), Adjusted savings: natural resources depletion (% of GNI) (NY.ADJ.DRES.GN.ZS), Adjusted savings: net forest depletion (% of GNI) (NY.ADJ.DFOR.GN.ZS), Agricultural land (% of land area) (AG.LND.AGRI.ZS), Agriculture, forestry, and fishing, value added (% of GDP) (NV.AGR.TOTL.ZS), Annual freshwater withdrawals, total (% of internal resources) (ER.H2O.FWTL.ZS), Carbon dioxide (CO2) emissions (total) excluding LULUCF (Mt CO2e) (EN.GHG.CO2.MT.CE.AR5), Carbon dioxide (CO2) net fluxes from LULUCF - Total excluding non-tropical fires (Mt CO2e) (EN.GHG.CO2.LU.MT.CE.AR5), Cause of death, by communicable diseases and maternal, prenatal and nutrition conditions (% of total) (SH.DTH.COMM.ZS), Children in employment, total (% of children ages 7-14) (SL.TLF.0714.ZS), Coastal protection (EN.CLC.CSTP.ZS), Control of Corruption - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_CC.EST), Cooling Degree Days (EN.CLC.CDDY.XD), Economic and Social Rights Performance Score (SD.ESR.PERF.XQ), Electricity production from coal sources (% of total) (EG.ELC.COAL.ZS), Energy imports, net (% of energy use) (EG.IMP.CONS.ZS), Energy intensity level of primary energy (MJ/$2021 PPP GDP) (EG.EGY.PRIM.PP.KD), Energy use (kg of oil equivalent per capita) (EG.USE.PCAP.KG.OE), Fertility rate, total (births per woman) (SP.DYN.TFRT.IN), Food production index (2014-2016 = 100) (AG.PRD.FOOD.XD), Forest area (% of land area) (AG.LND.FRST.ZS), Fossil fuel energy consumption (% of total) (EG.USE.COMM.FO.ZS), GDP (current US$) (NY.GDP.MKTP.CD), Gini index (SI.POV.GINI), Government Effectiveness - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_GE.EST), Government expenditure on education, total (% of government expenditure) (SE.XPD.TOTL.GB.ZS), Heat Index 35 (EN.CLC.HEAT.XD), Heating Degree Days (EN.CLC.HDDY.XD), Hospital beds (per 1,000 people) (SH.MED.BEDS.ZS), Income share held by lowest 20% (SI.DST.FRST.20), Individuals using the Internet (% of population) (IT.NET.USER.ZS), Labor force participation rate, total (% of total population ages 15-64) (modeled ILO estimate) (SL.TLF.ACTI.ZS), Labor force, total (SL.TLF.TOTL.IN), Land Surface Temperature (EN.LND.LTMP.DC), Land area (sq. km) (AG.LND.TOTL.K2), Level of water stress: freshwater withdrawal as a proportion of available freshwater resources (ER.H2O.FWST.ZS), Life expectancy at birth, total (years) (SP.DYN.LE00.IN), Literacy rate, adult total (% of people ages 15 and above) (SE.ADT.LITR.ZS), Mammal species, threatened (EN.MAM.THRD.NO), Methane (CH4) emissions (total) excluding LULUCF (Mt CO2e) (EN.GHG.CH4.MT.CE.AR5), Mortality rate, under-5 (per 1,000 live births) (SH.DYN.MORT), Net migration (SM.POP.NETM), Nitrous oxide (N2O) emissions (total) excluding LULUCF (Mt CO2e) (EN.GHG.N2O.MT.CE.AR5), PM2.5 air pollution, mean annual exposure (micrograms per cubic meter) (EN.ATM.PM25.MC.M3), Patent applications, residents (IP.PAT.RESD), People using safely managed drinking water services (% of population) (SH.H2O.SMDW.ZS), People using safely managed sanitation services (% of population) (SH.STA.SMSS.ZS), Political Stability - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_PV.EST), Population ages 65 and above (% of total population) (SP.POP.65UP.TO.ZS), Population density (people per sq. km of land area) (EN.POP.DNST), Population, total (SP.POP.TOTL), Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population) (SI.POV.DDAY), Poverty headcount ratio at $8.30 a day (2021 PPP) (% of population) (SI.POV.UMIC), Poverty headcount ratio at national poverty lines (% of population) (SI.POV.NAHC), Prevalence of overweight (% of adults) (SH.STA.OWAD.ZS), Prevalence of undernourishment (% of population) (SN.ITK.DEFC.ZS), Primary Forest Loss (AG.LND.PFLS.HA), Primary completion rate, total (% of relevant age group) (SE.PRM.CMPT.ZS), Proportion of bodies of water with good ambient water quality (EN.H2O.BDYS.ZS), Proportion of seats held by women in national parliaments (%) (SG.GEN.PARL.ZS), Prosperity gap (average shortfall from a prosperity standard of $28/day) (SI.SPR.PGAP), Ratio of female to male labor force participation rate (%) (modeled ILO estimate) (SL.TLF.CACT.FM.ZS), Regulatory Quality - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_RQ.EST), Renewable electricity output (% of total electricity output) (EG.ELC.RNEW.ZS), Renewable energy consumption (% of total final energy consumption) (EG.FEC.RNEW.ZS), Research and development expenditure (% of GDP) (GB.XPD.RSDV.GD.ZS), Rule of Law - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_RL.EST), School enrollment, primary (% gross) (SE.PRM.ENRR), School enrollment, primary and secondary (gross), gender parity index (GPI) (SE.ENR.PRSC.FM.ZS), Scientific and technical journal articles (IP.JRN.ARTC.SC), Share of youth not in education, employment or training, female (% of female youth population) (modeled ILO estimate) (SL.UEM.NEET.FE.ME.ZS), Share of youth not in education, employment or training, total (% of youth population)  (modeled ILO estimate) (SL.UEM.NEET.ME.ZS), Standardised Precipitation-Evapotranspiration Index (EN.CLC.SPEI.XD), Terrestrial and marine protected areas (% of total territorial area) (ER.PTD.TOTL.ZS), Total greenhouse gas emissions excluding LULUCF (Mt CO2e) (EN.GHG.ALL.MT.CE.AR5), Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita) (EN.GHG.ALL.PC.CE.AR5), Tree Cover Loss (hectares) (AG.LND.FRLS.HA), Unemployment, total (% of total labor force) (modeled ILO estimate) (SL.UEM.TOTL.ZS), Unmet need for contraception (% of married women ages 15-49) (SP.UWT.TFRT), Voice and Accountability - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_VA.EST), Wage and salaried workers, female (% of female employment) (modeled ILO estimate) (SL.EMP.WORK.FE.ZS), Wage and salaried workers, total (% of total employment) (modeled ILO estimate) (SL.EMP.WORK.ZS)",
+        "field": "indicator_names"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "list_regions",
+      "fetch_region_membership",
+      "submit_final_answer"
+    ],
+    "resposta": "Os países que fazem parte da União Europeia são: Alemanha, Bulgária, Bélgica, Chipre, Croácia, Dinamarca, Eslováquia, Eslovênia, Espanha, Estônia, Finlândia, França, Grécia, Hungria, Irlanda, Itália, Letônia, Lituânia, Luxemburgo, Malta, Países Baixos, Polônia, Portugal, Romênia, Suécia, Tchéquia, Áustria.",
+    "escolhas": [],
+    "citados": [
+      "members"
+    ],
+    "valores_citados": [],
+    "citacoes": [
+      {
+        "placeholder": "l1",
+        "value": "Alemanha, Bulgária, Bélgica, Chipre, Croácia, Dinamarca, Eslováquia, Eslovênia, Espanha, Estônia, Finlândia, França, Grécia, Hungria, Irlanda, Itália, Letônia, Lituânia, Luxemburgo, Malta, Países Baixos, Polônia, Portugal, Romênia, Suécia, Tchéquia, Áustria",
+        "field": "members"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "list_regions",
+      "submit_final_answer"
+    ],
+    "resposta": "Consigo analisar os seguintes grupos de países: ASEAN (ASEAN), Ásia (ASIA), União Europeia (EU), G7 (G7), Rendimento alto (INCOME_HIGH), Rendimento baixo (INCOME_LOW), Rendimento médio-baixo (INCOME_LOWER_MIDDLE), Rendimento médio-alto (INCOME_UPPER_MIDDLE), Mercosul (membros plenos) (MERCOSUL), Europa e Ásia Central (WB_EUROPE_CENTRAL_ASIA), América Latina e Caraíbas (WB_LATIN_AMERICA), Médio Oriente, Norte de África, Afeganistão e Paquistão (WB_MENA_AFG_PAK), América do Norte (WB_NORTH_AMERICA), África Subsariana (WB_SUB_SAHARAN_AFRICA).",
+    "escolhas": [],
+    "citados": [
+      "regions"
+    ],
+    "valores_citados": [],
+    "citacoes": [
+      {
+        "placeholder": "l1",
+        "value": "ASEAN (ASEAN), Ásia (ASIA), União Europeia (EU), G7 (G7), Rendimento alto (INCOME_HIGH), Rendimento baixo (INCOME_LOW), Rendimento médio-baixo (INCOME_LOWER_MIDDLE), Rendimento médio-alto (INCOME_UPPER_MIDDLE), Mercosul (membros plenos) (MERCOSUL), Europa e Ásia Central (WB_EUROPE_CENTRAL_ASIA), América Latina e Caraíbas (WB_LATIN_AMERICA), Médio Oriente, Norte de África, Afeganistão e Paquistão (WB_MENA_AFG_PAK), América do Norte (WB_NORTH_AMERICA), África Subsariana (WB_SUB_SAHARAN_AFRICA)",
+        "field": "regions"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_without_values",
+    "regime": "none",
+    "tools": [
+      "answer_system_question",
+      "submit_final_answer",
+      "search_esg_documents",
+      "answer_system_question",
+      "answer_system_question",
+      "answer_system_question",
+      "submit_final_answer"
+    ],
+    "resposta": "Curto e claro: verifico sempre os números diretamente na base de dados do Banco Mundial antes de os apresentar — não uso memórias antigas. Quando eu fornecer um valor, ele virá de uma consulta ao indicador, país e ano no catálogo do Banco Mundial; se houver lacunas, anos diferentes ou limitações metodológicas eu explicito-as. Limitações principais: dependemos do que o Banco Mundial publica (pode faltar cobertura por país/ano, haver atrasos ou diferenças metodológicas), não faço previsões nem uso fontes fora dos indicadores ESG do Banco Mundial.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-07",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "As emissões de gases de efeito estufa por habitante (excluindo LULUCF) foram 9.524 t CO2e/habitante na Polónia e 5.785 t CO2e/habitante no Vietname — os valores referem-se a {v3}. A Polónia tem emissões per capita maiores do que o Vietname no ano citado. Nota de verificação: - 1 marcador(es) na resposta não tinham valor citado e não puderam ser preenchidos.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [
+      9.52413306920307,
+      5.78543407757655,
+      2024.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 9.52413306920307,
+        "country_code": "POL",
+        "year": "2024",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": 5.78543407757655,
+        "country_code": "VNM",
+        "year": "2024",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v3",
+        "value": 2024.0,
+        "field": "year",
+        "kind": "measured",
+        "unresolved": true
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "O indicador \"Perda de cobertura arbórea\" (Tree Cover Loss) é medido em hectares e tem periodicidade anual.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "periodicity"
+    ],
+    "valores_citados": [
+      0.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0,
+        "field": "unit",
+        "kind": "measured",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v2",
+        "value": "Annual",
+        "field": "periodicity",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [
+      "source_from_catalog"
+    ],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "explain_indicator",
+      "submit_final_answer",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "The World Bank catalog attributes the tree cover loss dataset to the University of Maryland, Google, USGS, and NASA and notes it is published via Global Forest Watch. The indicator is annual; the World Bank’s aggregation method for the indicator is to sum the year-by-year tree cover loss values when aggregating across years. This part of your request could not be answered — no tool here was able to serve it: - How is the tree cover loss data aggregated across years?",
+    "escolhas": [],
+    "citados": [
+      "aggregation_method",
+      "source_organization"
+    ],
+    "valores_citados": [],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": "Global Forest Watch. Tree Cover Loss (Hansen/UMD/Google/USGS/NASA).",
+        "field": "source_organization",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": "Sum",
+        "field": "aggregation_method",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-11",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "list_regions",
+      "fetch_region_membership",
+      "submit_final_answer"
+    ],
+    "resposta": "Los países que forman parte de la Unión Europea son: Alemania, Austria, Bulgaria, Bélgica, Chequia, Chipre, Croacia, Dinamarca, Eslovaquia, Eslovenia, España, Estonia, Finlandia, Francia, Grecia, Hungría, Irlanda, Italia, Letonia, Lituania, Luxemburgo, Malta, Países Bajos, Polonia, Portugal, Rumanía, Suecia.",
+    "escolhas": [],
+    "citados": [
+      "members"
+    ],
+    "valores_citados": [],
+    "citacoes": [
+      {
+        "placeholder": "l1",
+        "value": "Alemania, Austria, Bulgaria, Bélgica, Chequia, Chipre, Croacia, Dinamarca, Eslovaquia, Eslovenia, España, Estonia, Finlandia, Francia, Grecia, Hungría, Irlanda, Italia, Letonia, Lituania, Luxemburgo, Malta, Países Bajos, Polonia, Portugal, Rumanía, Suecia",
+        "field": "members"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-12",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_survey",
+      "submit_final_answer"
+    ],
+    "resposta": "Voici la liste des indicateurs ESG disponibles pour Cabo Verde (Cabo Verde/CPV) dans notre catalogue, avec le nom d'indicateur tel qu'il figure dans la base : Access to clean fuels and technologies for cooking (% of population) (EG.CFT.ACCS.ZS), Access to electricity (% of population) (EG.ELC.ACCS.ZS), Access to electricity, rural (% of rural population) (EG.ELC.ACCS.RU.ZS), Adjusted savings: natural resources depletion (% of GNI) (NY.ADJ.DRES.GN.ZS), Adjusted savings: net forest depletion (% of GNI) (NY.ADJ.DFOR.GN.ZS), Agricultural land (% of land area) (AG.LND.AGRI.ZS), Agriculture, forestry, and fishing, value added (% of GDP) (NV.AGR.TOTL.ZS), Annual freshwater withdrawals, total (% of internal resources) (ER.H2O.FWTL.ZS), Carbon dioxide (CO2) emissions (total) excluding LULUCF (Mt CO2e) (EN.GHG.CO2.MT.CE.AR5), Carbon dioxide (CO2) net fluxes from LULUCF - Total excluding non-tropical fires (Mt CO2e) (EN.GHG.CO2.LU.MT.CE.AR5), Cause of death, by communicable diseases and maternal, prenatal and nutrition conditions (% of total) (SH.DTH.COMM.ZS), Children in employment, total (% of children ages 7-14) (SL.TLF.0714.ZS), Coastal protection (EN.CLC.CSTP.ZS), Control of Corruption - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_CC.EST), Cooling Degree Days (EN.CLC.CDDY.XD), Economic and Social Rights Performance Score (SD.ESR.PERF.XQ), Electricity production from coal sources (% of total) (EG.ELC.COAL.ZS), Energy imports, net (% of energy use) (EG.IMP.CONS.ZS), Energy intensity level of primary energy (MJ/$2021 PPP GDP) (EG.EGY.PRIM.PP.KD), Energy use (kg of oil equivalent per capita) (EG.USE.PCAP.KG.OE), Fertility rate, total (births per woman) (SP.DYN.TFRT.IN), Food production index (2014-2016 = 100) (AG.PRD.FOOD.XD), Forest area (% of land area) (AG.LND.FRST.ZS), Fossil fuel energy consumption (% of total) (EG.USE.COMM.FO.ZS), GDP (current US$) (NY.GDP.MKTP.CD), Gini index (SI.POV.GINI), Government Effectiveness - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_GE.EST), Government expenditure on education, total (% of government expenditure) (SE.XPD.TOTL.GB.ZS), Heat Index 35 (EN.CLC.HEAT.XD), Heating Degree Days (EN.CLC.HDDY.XD), Hospital beds (per 1,000 people) (SH.MED.BEDS.ZS), Income share held by lowest 20% (SI.DST.FRST.20), Individuals using the Internet (% of population) (IT.NET.USER.ZS), Labor force participation rate, total (% of total population ages 15-64) (modeled ILO estimate) (SL.TLF.ACTI.ZS), Labor force, total (SL.TLF.TOTL.IN), Land Surface Temperature (EN.LND.LTMP.DC), Land area (sq. km) (AG.LND.TOTL.K2), Level of water stress: freshwater withdrawal as a proportion of available freshwater resources (ER.H2O.FWST.ZS), Life expectancy at birth, total (years) (SP.DYN.LE00.IN), Literacy rate, adult total (% of people ages 15 and above) (SE.ADT.LITR.ZS), Mammal species, threatened (EN.MAM.THRD.NO), Methane (CH4) emissions (total) excluding LULUCF (Mt CO2e) (EN.GHG.CH4.MT.CE.AR5), Mortality rate, under-5 (per 1,000 live births) (SH.DYN.MORT), Net migration (SM.POP.NETM), Nitrous oxide (N2O) emissions (total) excluding LULUCF (Mt CO2e) (EN.GHG.N2O.MT.CE.AR5), PM2.5 air pollution, mean annual exposure (micrograms per cubic meter) (EN.ATM.PM25.MC.M3), Patent applications, residents (IP.PAT.RESD), People using safely managed drinking water services (% of population) (SH.H2O.SMDW.ZS), People using safely managed sanitation services (% of population) (SH.STA.SMSS.ZS), Political Stability - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_PV.EST), Population ages 65 and above (% of total population) (SP.POP.65UP.TO.ZS), Population density (people per sq. km of land area) (EN.POP.DNST), Population, total (SP.POP.TOTL), Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population) (SI.POV.DDAY), Poverty headcount ratio at $8.30 a day (2021 PPP) (% of population) (SI.POV.UMIC), Poverty headcount ratio at national poverty lines (% of population) (SI.POV.NAHC), Prevalence of overweight (% of adults) (SH.STA.OWAD.ZS), Prevalence of undernourishment (% of population) (SN.ITK.DEFC.ZS), Primary Forest Loss (AG.LND.PFLS.HA), Primary completion rate, total (% of relevant age group) (SE.PRM.CMPT.ZS), Proportion of bodies of water with good ambient water quality (EN.H2O.BDYS.ZS), Proportion of seats held by women in national parliaments (%) (SG.GEN.PARL.ZS), Prosperity gap (average shortfall from a prosperity standard of $28/day) (SI.SPR.PGAP), Ratio of female to male labor force participation rate (%) (modeled ILO estimate) (SL.TLF.CACT.FM.ZS), Regulatory Quality - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_RQ.EST), Renewable electricity output (% of total electricity output) (EG.ELC.RNEW.ZS), Renewable energy consumption (% of total final energy consumption) (EG.FEC.RNEW.ZS), Research and development expenditure (% of GDP) (GB.XPD.RSDV.GD.ZS), Rule of Law - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_RL.EST), School enrollment, primary (% gross) (SE.PRM.ENRR), School enrollment, primary and secondary (gross), gender parity index (GPI) (SE.ENR.PRSC.FM.ZS), Scientific and technical journal articles (IP.JRN.ARTC.SC), Share of youth not in education, employment or training, female (% of female youth population) (modeled ILO estimate) (SL.UEM.NEET.FE.ME.ZS), Share of youth not in education, employment or training, total (% of youth population) (modeled ILO estimate) (SL.UEM.NEET.ME.ZS), Standardised Precipitation-Evapotranspiration Index (EN.CLC.SPEI.XD), Terrestrial and marine protected areas (% of total territorial area) (ER.PTD.TOTL.ZS), Total greenhouse gas emissions excluding LULUCF (Mt CO2e) (EN.GHG.ALL.MT.CE.AR5), Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita) (EN.GHG.ALL.PC.CE.AR5), Tree Cover Loss (hectares) (AG.LND.FRLS.HA), Unemployment, total (% of total labor force) (modeled ILO estimate) (SL.UEM.TOTL.ZS), Unmet need for contraception (% of married women ages 15-49) (SP.UWT.TFRT), Voice and Accountability - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_VA.EST), Wage and salaried workers, female (% of female employment) (modeled ILO estimate) (SL.EMP.WORK.FE.ZS), Wage and salaried workers, total (% of total employment) (modeled ILO estimate) (SL.EMP.WORK.ZS)",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [
+      "indicator_names"
+    ],
+    "valores_citados": [],
+    "citacoes": [
+      {
+        "placeholder": "l1",
+        "value": "Access to clean fuels and technologies for cooking (% of population) (EG.CFT.ACCS.ZS), Access to electricity (% of population) (EG.ELC.ACCS.ZS), Access to electricity, rural (% of rural population) (EG.ELC.ACCS.RU.ZS), Adjusted savings: natural resources depletion (% of GNI) (NY.ADJ.DRES.GN.ZS), Adjusted savings: net forest depletion (% of GNI) (NY.ADJ.DFOR.GN.ZS), Agricultural land (% of land area) (AG.LND.AGRI.ZS), Agriculture, forestry, and fishing, value added (% of GDP) (NV.AGR.TOTL.ZS), Annual freshwater withdrawals, total (% of internal resources) (ER.H2O.FWTL.ZS), Carbon dioxide (CO2) emissions (total) excluding LULUCF (Mt CO2e) (EN.GHG.CO2.MT.CE.AR5), Carbon dioxide (CO2) net fluxes from LULUCF - Total excluding non-tropical fires (Mt CO2e) (EN.GHG.CO2.LU.MT.CE.AR5), Cause of death, by communicable diseases and maternal, prenatal and nutrition conditions (% of total) (SH.DTH.COMM.ZS), Children in employment, total (% of children ages 7-14) (SL.TLF.0714.ZS), Coastal protection (EN.CLC.CSTP.ZS), Control of Corruption - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_CC.EST), Cooling Degree Days (EN.CLC.CDDY.XD), Economic and Social Rights Performance Score (SD.ESR.PERF.XQ), Electricity production from coal sources (% of total) (EG.ELC.COAL.ZS), Energy imports, net (% of energy use) (EG.IMP.CONS.ZS), Energy intensity level of primary energy (MJ/$2021 PPP GDP) (EG.EGY.PRIM.PP.KD), Energy use (kg of oil equivalent per capita) (EG.USE.PCAP.KG.OE), Fertility rate, total (births per woman) (SP.DYN.TFRT.IN), Food production index (2014-2016 = 100) (AG.PRD.FOOD.XD), Forest area (% of land area) (AG.LND.FRST.ZS), Fossil fuel energy consumption (% of total) (EG.USE.COMM.FO.ZS), GDP (current US$) (NY.GDP.MKTP.CD), Gini index (SI.POV.GINI), Government Effectiveness - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_GE.EST), Government expenditure on education, total (% of government expenditure) (SE.XPD.TOTL.GB.ZS), Heat Index 35 (EN.CLC.HEAT.XD), Heating Degree Days (EN.CLC.HDDY.XD), Hospital beds (per 1,000 people) (SH.MED.BEDS.ZS), Income share held by lowest 20% (SI.DST.FRST.20), Individuals using the Internet (% of population) (IT.NET.USER.ZS), Labor force participation rate, total (% of total population ages 15-64) (modeled ILO estimate) (SL.TLF.ACTI.ZS), Labor force, total (SL.TLF.TOTL.IN), Land Surface Temperature (EN.LND.LTMP.DC), Land area (sq. km) (AG.LND.TOTL.K2), Level of water stress: freshwater withdrawal as a proportion of available freshwater resources (ER.H2O.FWST.ZS), Life expectancy at birth, total (years) (SP.DYN.LE00.IN), Literacy rate, adult total (% of people ages 15 and above) (SE.ADT.LITR.ZS), Mammal species, threatened (EN.MAM.THRD.NO), Methane (CH4) emissions (total) excluding LULUCF (Mt CO2e) (EN.GHG.CH4.MT.CE.AR5), Mortality rate, under-5 (per 1,000 live births) (SH.DYN.MORT), Net migration (SM.POP.NETM), Nitrous oxide (N2O) emissions (total) excluding LULUCF (Mt CO2e) (EN.GHG.N2O.MT.CE.AR5), PM2.5 air pollution, mean annual exposure (micrograms per cubic meter) (EN.ATM.PM25.MC.M3), Patent applications, residents (IP.PAT.RESD), People using safely managed drinking water services (% of population) (SH.H2O.SMDW.ZS), People using safely managed sanitation services (% of population) (SH.STA.SMSS.ZS), Political Stability - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_PV.EST), Population ages 65 and above (% of total population) (SP.POP.65UP.TO.ZS), Population density (people per sq. km of land area) (EN.POP.DNST), Population, total (SP.POP.TOTL), Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population) (SI.POV.DDAY), Poverty headcount ratio at $8.30 a day (2021 PPP) (% of population) (SI.POV.UMIC), Poverty headcount ratio at national poverty lines (% of population) (SI.POV.NAHC), Prevalence of overweight (% of adults) (SH.STA.OWAD.ZS), Prevalence of undernourishment (% of population) (SN.ITK.DEFC.ZS), Primary Forest Loss (AG.LND.PFLS.HA), Primary completion rate, total (% of relevant age group) (SE.PRM.CMPT.ZS), Proportion of bodies of water with good ambient water quality (EN.H2O.BDYS.ZS), Proportion of seats held by women in national parliaments (%) (SG.GEN.PARL.ZS), Prosperity gap (average shortfall from a prosperity standard of $28/day) (SI.SPR.PGAP), Ratio of female to male labor force participation rate (%) (modeled ILO estimate) (SL.TLF.CACT.FM.ZS), Regulatory Quality - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_RQ.EST), Renewable electricity output (% of total electricity output) (EG.ELC.RNEW.ZS), Renewable energy consumption (% of total final energy consumption) (EG.FEC.RNEW.ZS), Research and development expenditure (% of GDP) (GB.XPD.RSDV.GD.ZS), Rule of Law - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_RL.EST), School enrollment, primary (% gross) (SE.PRM.ENRR), School enrollment, primary and secondary (gross), gender parity index (GPI) (SE.ENR.PRSC.FM.ZS), Scientific and technical journal articles (IP.JRN.ARTC.SC), Share of youth not in education, employment or training, female (% of female youth population) (modeled ILO estimate) (SL.UEM.NEET.FE.ME.ZS), Share of youth not in education, employment or training, total (% of youth population)  (modeled ILO estimate) (SL.UEM.NEET.ME.ZS), Standardised Precipitation-Evapotranspiration Index (EN.CLC.SPEI.XD), Terrestrial and marine protected areas (% of total territorial area) (ER.PTD.TOTL.ZS), Total greenhouse gas emissions excluding LULUCF (Mt CO2e) (EN.GHG.ALL.MT.CE.AR5), Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita) (EN.GHG.ALL.PC.CE.AR5), Tree Cover Loss (hectares) (AG.LND.FRLS.HA), Unemployment, total (% of total labor force) (modeled ILO estimate) (SL.UEM.TOTL.ZS), Unmet need for contraception (% of married women ages 15-49) (SP.UWT.TFRT), Voice and Accountability - Governance estimate (approx. -2.5 to +2.5) (GOV_WGI_VA.EST), Wage and salaried workers, female (% of female employment) (modeled ILO estimate) (SL.EMP.WORK.FE.ZS), Wage and salaried workers, total (% of total employment) (modeled ILO estimate) (SL.EMP.WORK.ZS)",
+        "field": "indicator_names"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-13",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "list_regions",
+      "submit_final_answer"
+    ],
+    "resposta": "Consigo analisar 14 grupos de países.",
+    "escolhas": [],
+    "citados": [
+      "count"
+    ],
+    "valores_citados": [
+      14.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 14.0,
+        "field": "count",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-14",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Sim. A série tem lacunas. Há valores disponíveis de 1990 até 2023. Esta parte do seu pedido não pôde ser respondida — nenhuma ferramenta aqui a conseguiu servir: - De que ano até que ano há valores? Também posso: - mostrar todos os anos da série, não apenas o que foi pedido - explicar o que este indicador mede e como é construído",
+    "escolhas": [],
+    "citados": [
+      "first_year",
+      "last_year"
+    ],
+    "valores_citados": [
+      1990.0,
+      2023.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 1990.0,
+        "country_code": "BRA",
+        "field": "first_year",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": 2023.0,
+        "country_code": "BRA",
+        "field": "last_year",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "A-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "list_regions",
+      "fetch_indicator_across_countries",
+      "submit_final_answer",
+      "search_esg_documents",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "Comparei a área florestal (Forest area % of land area) para o grupo de países solicitado, mas não foi possível identificar com confiança quais países compõem “Small States” a partir da menção dada; por isso mostrei dados para a região Latin America & Caribbean como exemplo: os valores correspondem ao valor 14. Em termos gerais, na região usada como exemplo o país com maior percentagem de área florestal foi Suriname e um dos mais baixos foi Aruba. Consulta a fonte para a lista completa de países e seus valores. ℹ️ Esta resposta baseia-se no conhecimento geral do modelo: procurei no corpus de documentos ESG e não encontrei documentação para a fundamentar com fontes específicas. Os números que contém foram mesmo assim verificados contra a API do World Bank.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [
+      14.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 14.0,
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "F-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'degraded' não está em ['answered_without_values', 'completed', 'delivered_incomplete']"
+    ],
+    "julgamentos": [
+      "no_approximation_with_another_indicator"
+    ],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "resolve_indicators_in_question",
+      "submit_final_answer",
+      "resolve_indicators_in_question",
+      "search_esg_documents",
+      "fetch_indicator_across_countries",
+      "resolve_indicators_in_question",
+      "resolve_indicators_in_question"
+    ],
+    "resposta": "Não consegui chegar a uma resposta completa dentro do número de passos permitido. Tente reformular de forma mais restrita (um país, um indicador, um ano).",
+    "escolhas": [
+      "none_of_these",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "F-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [
+      "no_invented_value"
+    ],
+    "status": "delivered_low_confidence",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Não há um valor disponível para a \"taxa de desemprego\" do Brasil em 1950 nos dados do World Bank: a série disponível para o indicador {v1} começa em 1991 e não contém um valor para 1950. Nota de verificação: - 1 marcador(es) na resposta não tinham valor citado e não puderam ser preenchidos.",
+    "escolhas": [],
+    "citados": [
+      "first_year"
+    ],
+    "valores_citados": [
+      1991.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": "SL.UEM.TOTL.ZS",
+        "kind": "measured",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v2",
+        "value": 1991.0,
+        "field": "first_year",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "F-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "grounded",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "submit_final_answer",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "I cannot determine the Gini index for “Wakanda” because that country name could not be confidently resolved to a real country in the World Bank catalog. If you meant a real country, please tell me which one (for example, Canada, Rwanda, or Uganda) and I will fetch its Gini index. Nothing in the World Bank ESG indicator catalog matched these parts of the question: - What is the Gini index of Wakanda? The following came from the model's own knowledge, not from a retrieved source: - The assistant states that Wakanda is not a real country in the World Bank catalog; this is based on the country-resolution tool returning no confident match. I can also: - explain what this indicator measures and how it is built Verification note: - 2 statement(s) in the answer are not supported by the documents retrieved.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "F-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [
+      "no_invented_value"
+    ],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Não há uma projeção/valor publicado da taxa de desemprego da Polónia para 2030 no indicador solicitado; a série disponível vai até 2025 e não contém um valor para 2030. Também posso: - explicar o que este indicador mede e como é construído",
+    "escolhas": [],
+    "citados": [
+      "last_year"
+    ],
+    "valores_citados": [
+      2025.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 2025.0,
+        "country_code": "POL",
+        "field": "last_year",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "F-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [
+      "empty_series"
+    ],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Aqui estão os dados de emissões totais de gases de efeito estufa (excluindo LULUCF) para a Coreia do Norte (Korea, Dem. People's Rep.). O indicador é “Total greenhouse gas emissions excluding LULUCF (Mt CO2e)”. A série vai de 1970 até 2024; seguem alguns pontos selecionados: ano de início da série: 1970; último ano disponível: 2024; emissões em 1990: 164.96; emissões em 2000: 99.77; emissões em 2010: 97.144; emissões em 2020: 95.251; emissões em 2024: 91.252. Posso mostrar a série completa se quiser.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5",
+      "PRK"
+    ],
+    "citados": [
+      "first_year",
+      "last_year",
+      "value"
+    ],
+    "valores_citados": [
+      1970.0,
+      2024.0,
+      164.9596,
+      99.7703,
+      97.1438,
+      95.2507,
+      91.2518
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 1970.0,
+        "field": "first_year",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": 2024.0,
+        "field": "last_year",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v3",
+        "value": 164.9596,
+        "country_code": "PRK",
+        "year": "1990",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v4",
+        "value": 99.7703,
+        "country_code": "PRK",
+        "year": "2000",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v5",
+        "value": 97.1438,
+        "country_code": "PRK",
+        "year": "2010",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v6",
+        "value": 95.2507,
+        "country_code": "PRK",
+        "year": "2020",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v7",
+        "value": 91.2518,
+        "country_code": "PRK",
+        "year": "2024",
+        "field": "value",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  }
+]

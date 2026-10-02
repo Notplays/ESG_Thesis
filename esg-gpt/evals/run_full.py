@@ -51,6 +51,15 @@ def _selecionar(casos: list[dict], args) -> list[dict]:
 
 async def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--dataset",
+        default=str(DATASET),
+        help=(
+            "O ficheiro de casos. Por omissão o golden dataset (desenvolvimento); "
+            "`evals/holdout_dataset.yaml` para o conjunto RETIDO, que corre uma vez "
+            "e no fim (docs/evals_holdout_proposta.txt)."
+        ),
+    )
     parser.add_argument("--ids")
     parser.add_argument("--types")
     parser.add_argument("--categories")
@@ -95,8 +104,9 @@ async def main() -> None:
     os.environ["CACHE_ENABLED"] = "true" if args.cache else "false"
 
     configure_logging()
-    casos = _selecionar(yaml.safe_load(DATASET.read_text())["cases"], args)
-    print(f"{len(casos)} casos\n")
+    caminho = pathlib.Path(args.dataset)
+    casos = _selecionar(yaml.safe_load(caminho.read_text())["cases"], args)
+    print(f"{len(casos)} casos de {caminho}\n")
 
     checkpointer = await get_checkpointer()
     resultados = []
