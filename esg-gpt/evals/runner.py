@@ -424,6 +424,30 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
             continue
         r.falhas.append(f"{campo} {esperado!r} não está nos valores citados {obs.valores_citados}")
 
+    # `expected_answer` é a resposta NÃO numérica de uma derivada: um código de
+    # país ("ZAF") ou um ano. Estava em `_GERADOS` e nunca era lido (ADR 209),
+    # pela mesma razão que o `expected_value` — e com a mesma consequência: o
+    # D-02 passou como `verified` a dizer 62247 hectares quando o input esperado
+    # para a África do Sul é 7910.
+    esperada = caso.get("expected_answer")
+    if esperada is not None:
+        if caso.get("answer_is_a_year"):
+            # Um ano pode chegar como texto ou como valor citado.
+            presente = str(esperada) in obs.resposta or any(
+                _mesmo_numero(v, float(esperada)) for v in obs.valores_citados
+            )
+        else:
+            # Um código de país: aceita-se o código OU o nome localizado, porque
+            # a resposta é prosa e escrever "ZAF" ao leitor seria pior.
+            from src.tools import resolution
+
+            nomes = {str(esperada).lower()}
+            for lingua in (caso.get("locale") or "en", "en"):
+                nomes.add(resolution.localized_country_name(str(esperada), lingua).lower())
+            presente = any(n and n in obs.resposta.lower() for n in nomes)
+        if not presente:
+            r.falhas.append(f"expected_answer {esperada!r} não aparece na resposta")
+
     citacoes = caso.get("expected_citations") or {}
     for campo in citacoes.get("fields") or []:
         if campo not in obs.campos_citados:

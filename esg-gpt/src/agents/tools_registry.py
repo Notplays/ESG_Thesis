@@ -1439,6 +1439,39 @@ def _alinhar_para_normalizacao(subject: dict, divisor: dict) -> dict:
     }
 
 
+def _pista_de_um_ano_so(source_result: dict, missing: list[str]) -> str:
+    """A pista que falta quando o gap é de ANOS e a fonte só tem um (ADR 209).
+
+    Medido no D-02 ("qual dos três países teve a maior queda entre 2015 e 2020"):
+    o modelo buscava por `fetch_indicator_across_countries`, que devolve UM ano
+    partilhado, e pedia `values_2015` e `values_2020` à análise. O
+    `capability_gap` estava certo — os dados não estavam lá — e a mensagem não
+    dizia porquê, pelo que ele voltava a buscar pela MESMA ferramenta. Quatro
+    gaps por turno, até o orçamento de iterações acabar.
+
+    O servidor sabe as duas metades: a forma do que entregou e os campos que lhe
+    pediram. Dizê-lo é um facto sobre as ferramentas, não um palpite — a mesma
+    classe de correção das versões 1.21.0 e 1.22.0 do prompt.
+    """
+    if not isinstance(source_result, dict):
+        return ""
+    # A assinatura do resultado de across_countries: um mapa país -> valor e um
+    # único `year` ao lado, em vez de `bundles` com séries.
+    um_ano_so = "bundles" not in source_result and "year" in source_result
+    pede_anos = any(any(c.isdigit() for c in campo) for campo in missing)
+    if not (um_ano_so and pede_anos):
+        return ""
+    return (
+        " NOTE: the result you pointed at holds ONE shared year "
+        f"({source_result.get('year')}), because that is what "
+        "fetch_indicator_across_countries returns — fetching it again will give "
+        "the same single year. For a calculation over TWO years, call "
+        "fetch_indicator_data with every country in country_codes and the range "
+        "in year_range_start/year_range_end; its result carries the full series "
+        "per country."
+    )
+
+
 def _sourced_data_shape(source_result: dict) -> tuple[dict, str]:
     """Identifies which of the three data shapes a prior tool result has,
     by its own shape (not an explicit `type` field — the fetch_* results
@@ -1621,6 +1654,7 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
                     "if a tool can provide it, otherwise say plainly via "
                     "submit_final_answer that this cannot be computed with the "
                     "available data — never estimate the missing values."
+                    + _pista_de_um_ano_so(source_result, missing)
                 ),
             },
             state_updates=state_updates_on_gap,

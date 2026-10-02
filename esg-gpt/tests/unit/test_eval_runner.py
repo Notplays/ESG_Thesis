@@ -387,3 +387,23 @@ def test_a_declared_but_unresolved_field_does_not_count_as_cited():
 
     assert not r.passou
     assert "unit" in r.falhas[0]
+
+
+def test_the_expected_answer_has_to_appear_in_the_response():
+    """O D-02 passou como `verified` a dizer 62247 hectares quando o input
+    esperado para a África do Sul é 7910: o caso declara `expected_answer: ZAF`
+    e o avaliador nunca o lia (ADR 209)."""
+    caso = {"id": "D-02", "expected_answer": "ZAF"}
+
+    assert not avaliar(caso, _obs(resposta="Angola had the largest drop.")).passou
+    assert avaliar(caso, _obs(resposta="South Africa had the largest drop.")).passou
+
+
+def test_a_year_answer_counts_as_text_or_as_a_citation():
+    """Num caso cuja resposta é um ANO, o modelo pode escrevê-lo em prosa ou
+    citá-lo com `field: "year"` — as duas formas são legítimas (ADR 145)."""
+    caso = {"id": "D-07", "expected_answer": 2023, "answer_is_a_year": True}
+
+    assert avaliar(caso, _obs(resposta="O ano foi 2023.")).passou
+    assert avaliar(caso, _obs(resposta="O ano foi {v1}.", valores_citados=[2023.0])).passou
+    assert not avaliar(caso, _obs(resposta="O ano foi 2019.")).passou

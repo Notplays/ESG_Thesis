@@ -13355,3 +13355,48 @@ custo. O que muda é o que a §7.2 declara medir, não o que o sistema recolhe.
 **Secções da proposta afetadas:** §1 (enunciado da H2), §7.2 (métricas). A
 proposta v10.1 está congelada e esta ADR é a atribuição explícita que a sua
 alteração exige.
+
+## ADR 209 — O gap de capacidade diz qual ferramenta serve o que falta
+
+**Contexto.** O D-02 ("qual dos três países teve a maior queda na perda de
+cobertura arbórea entre 2015 e 2020?") saía `degraded` em 2 de 3 corridas, com 13
+chamadas de ferramenta e seis `run_analysis` seguidos. A leitura fácil era
+"repete sem sentido"; os dados dizem outra coisa.
+
+**Medido no log de auditoria:**
+
+    "missing_fields": ["values_2015", "values_2020"]   x6
+    "missing_fields": ["values_2020"]                  x3
+    analysis_completed                                  x2
+
+**As análises falhavam COM RAZÃO.** A pergunta precisa de dois anos para três
+países; o `fetch_indicator_across_countries` devolve UM ano — o partilhado. O
+`capability_gap` da ADR 46a estava certo todas as vezes: os dados não estavam lá.
+O que faltava era a mensagem dizer **porquê**, pelo que o modelo voltava a buscar
+pela mesma ferramenta e recebia outra vez um ano.
+
+**Decisão.** Quando o gap é de ANOS e o resultado endereçado só tem um (a
+assinatura do `across_countries`: um mapa país→valor e um `year` ao lado, sem
+`bundles`), a mensagem acrescenta que buscar outra vez dará o mesmo ano, e nomeia
+`fetch_indicator_data` com `country_codes` e `year_range_start/end`.
+
+O servidor sabe as duas metades — a forma do que entregou e os campos que lhe
+pediram — pelo que isto é um FACTO sobre as ferramentas, não um palpite. É a
+mesma classe das versões 1.21.0 e 1.22.0, que corrigiram prompts que descreviam
+mal a caixa de ferramentas; não é orientar juízo.
+
+**O que NÃO se fez, e porquê.** A primeira ideia foi um travão às chamadas de
+`run_analysis`, como o dos surveys e das buscas. Teria mascarado o problema:
+cortar a quinta tentativa de um ciclo cuja causa é uma mensagem incompleta deixa
+o turno a falhar mais depressa, não a acertar.
+
+**Efeito secundário descoberto:** num turno que estoura o orçamento, NENHUM dos
+quatro nós de recusa dispara — todos têm `iteration_count >= MAX_TOOL_ITERATIONS`
+como guarda. Foi por isso que um `{v1}` órfão chegou ao leitor apesar da ADR 205.
+A recusa protege o turno normal, não o turno que já se perdeu.
+
+**E o avaliador não lia o `expected_answer`.** O D-02 passou como `verified` a
+dizer "62247 hectares" quando o input esperado para a África do Sul é 7910: o
+campo estava em `_GERADOS` e nunca era verificado — a mesma lacuna do
+`expected_value` (ADR 185), no mesmo grupo. Agora é: um código de país conta pelo
+código ou pelo nome localizado, e um ano em prosa ou citado.

@@ -2358,3 +2358,34 @@ async def test_no_year_in_common_is_said_plainly():
 
     assert result.content["shared_year"] is None
     assert "there is none" in result.content["shared_year_note"]
+
+
+# --- o gap de ANOS diz qual ferramenta serve dois anos (ADR 209) ---
+
+
+def test_a_year_gap_over_a_single_year_result_names_the_right_tool():
+    """Medido no D-02: o modelo buscava por `across_countries` (um ano só),
+    pedia `values_2015` e `values_2020`, o gap estava certo e a mensagem não
+    dizia porquê — então ele voltava a buscar pela MESMA ferramenta. Quatro gaps
+    por turno até o orçamento acabar."""
+    resultado = {"values": {"AGO": 1.0, "ETH": 2.0, "ZAF": 3.0}, "year": 2020}
+
+    pista = tools_registry._pista_de_um_ano_so(resultado, ["values_2015", "values_2020"])
+
+    assert "ONE shared year" in pista
+    assert "fetch_indicator_data" in pista
+    assert "year_range_start" in pista
+
+
+def test_a_gap_over_a_full_series_gets_no_such_hint():
+    """Com `bundles` o modelo já tem a série inteira: a pista seria falsa e
+    mandaria-o buscar o que já tem."""
+    resultado = {"bundles": [{"country_code": "AGO", "values": {"2015": 1.0, "2020": 2.0}}]}
+
+    assert tools_registry._pista_de_um_ano_so(resultado, ["values_2015"]) == ""
+
+
+def test_a_gap_that_is_not_about_years_gets_no_hint():
+    resultado = {"values": {"AGO": 1.0}, "year": 2020}
+
+    assert tools_registry._pista_de_um_ano_so(resultado, ["population"]) == ""
