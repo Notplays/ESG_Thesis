@@ -376,3 +376,14 @@ def test_the_scale_tolerance_applies_to_the_value_not_to_the_exponent():
 
     assert r.passou
     assert r.notas == ["expected_value: mesma quantidade a 1e-2 da esperada"]
+
+
+def test_a_declared_but_unresolved_field_does_not_count_as_cited():
+    """O M-09 passava com `field: "unit"` enquanto o catálogo tem `unit = None`:
+    o campo era DECLARADO, nunca resolvido, e "hectares" na resposta vinha da
+    cabeça do modelo — o que o caso proíbe explicitamente."""
+    caso = {"id": "M-09", "expected_citations": {"fields": ["unit"]}}
+    r = avaliar(caso, _obs(campos_citados=[]))
+
+    assert not r.passou
+    assert "unit" in r.falhas[0]

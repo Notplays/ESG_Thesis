@@ -1,0 +1,602 @@
+[
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']",
+      "regime 'none' != 'numeric'",
+      "ferramentas não chamadas: ['run_analysis']",
+      "expected_value 21.485658 não está nos valores citados [-55.8814324938738]"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "La diferencia en puntos porcentuales entre Sudáfrica y Polonia en la producción de electricidad a partir del carbón (último año común disponible) es {v1} puntos porcentuales, donde el primer país listado es Sudáfrica menos Polonia (Sudáfrica − Polonia). Nota de verificación: - 1 marcador(es) en la respuesta no tenían valor citado y no pudieron llenarse.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      -55.8814324938738
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 21.485658 não está nos valores citados [55.8814324938738]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "No hay datos completos para calcular la diferencia en puntos porcentuales porque Sudáfrica no tiene un valor disponible en la serie más reciente; Polonia tiene 55.881 en 2024.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      55.8814324938738
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "En 2023, la diferencia en puntos porcentuales entre Sudáfrica y Polonia en la producción de electricidad a partir del carbón fue de 21.486 puntos porcentuales (Sudáfrica menos Polonia).",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      21.4856581505203
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_denominator",
+      "run_analysis",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "As emissões totais de gases com efeito de estufa da Polónia por cada milhão de dólares de PIB (ano mais recente em que ambos os dados estão disponíveis) foram 0.000379 Mt CO2e por milhão de US$.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.00037939363665134433
+    ],
+    "notas": [
+      "expected_value: mesma quantidade a 1e-6 da esperada"
+    ],
+    "traceback": null
+  },
+  {
+    "id": "D-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 379.393637 não está nos valores citados [0.0005533806293305609]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_denominator",
+      "run_analysis",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "As emissões de gases com efeito de estufa da Polónia por cada milhão de dólares de PIB em 2022 foram aproximadamente 0.000553 Mt CO2e por milhão de USD.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.0005533806293305609
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 379.393637 não está nos valores citados [348.195]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_denominator",
+      "run_analysis",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "As emissões de gases com efeito de estufa da Polónia por cada milhão de dólares de PIB, no ano mais recente com dados alinhados para ambas as séries, são 348.195 Mt CO2e por US$1 milhão de PIB.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      348.195
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Para o delta do Mekong têm-se recomendado várias medidas de adaptação complementares, combinando ações de redução da subsistência, gestão da água, proteção costeira natural e infra‑estrutura, e medidas socioeconómicas. Em resumo: - Reduzir a subsidência: controlar extração de água subterrânea e mineração de areia, e regular essas atividades localmente. - Gerir intrusão salina e água doce: aumentar recarga de aquíferos, regular fluxos de água e adotar sistemas de manejo hídrico que priorizem reservas de água doce para a época seca. - Restaurar e proteger zonas húmidas e manguezais: restauração de mangues para proteção contra marés e tempestades e para apoiar meios de subsistência locais. - Soluções baseadas na natureza e infraestrutura verde: restauração de zonas húmidas, corredores ecológicos e práticas agrícolas adaptativas como sistemas mistos de arroz-e-camarão. - Infraestrutura física: diques, quebra-ondas e sistemas de controlo de marés quando justificável economicamente e ambientalmente, integrados com soluções naturais. - Planeamento territorial e governação integrada: desenvolver e implementar planos regionais mestres, zonamento ecológico, e coordenação inter-regional (por exemplo entre províncias e países do Mekong). - Diversificação de meios de subsistência e apoio social: promover alternativas económicas (aquicultura sustentável, turismo ecológico, indústrias verdes), programas de reassentamento bem planeados e redes de proteção social para populações afetadas. - Investimento coordenado e fiscalização: um programa regional de investimentos para restaurar áreas húmidas, infraestruturas, e apoiar transições de meios de vida, acompanhado de fiscalização e aplicação de normas. Estas recomendações estão baseadas em análises e recomendações presentes no Vietnam Country Climate and Development Report (World Bank, 2022), que destaca especificamente a necessidade de controlar a extração de água subterrânea e a mineração de areia para reduzir a subsidência; ampliar práticas agrícolas adaptativas (ex.: sistemas arroz-camarão) para lidar com salinização; e proteger/restaurar manguezais e zonas húmidas, além de desenvolver um plano mestre regional e um programa coordenado de investimentos. Fontes citadas: Vietnam Country Climate and Development Report (2022). O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - As recomendações resumidas (por exemplo, que controlar a extração de água subterrânea reduz a subsidência; que restauração de manguezais protege contra tempestades; que sistemas arroz-camarão ajudam a adaptar à salinização) foram formuladas a partir da interpretação dos excertos do relatório citado e representam aconselhamento sintetizado em vez de citações verbatim adicionais. Nota de verificação: - 11 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Medidas de adaptação bem estabelecidas para o delta do Mekong incluem: 1) reduzir subsidência restringindo extração de areia e de água subterrânea e regulando mineração de areia; 2) aumentar disponibilidade de água doce e recarga de aquíferos para conter a intrusão salina; 3) restaurar e proteger manguezais e zonas húmidas costeiras como proteção física contra tempestades e salinização; 4) adaptar práticas agrícolas (por exemplo sistemas arroz–camarão, variedades tolerantes à salinidade) e diversificar meios de subsistência; 5) reforçar e reavaliar infraestruturas físicas (diques, quebra-ondas) e retrofitar ativos existentes; 6) melhorar planeamento territorial e leis de uso do solo para evitar expansão sobre vegetação natural; 7) implementar um programa regional coordenado de investimentos e governação para priorizar e financiar essas ações; 8) gerir sedimentos e coordenar operações em bacias a montante para restaurar deposição de sedimentos. Estas recomendações são extraídas dos trechos do Vietnam Country Climate and Development Report (2022) sobre o Mekong Delta, que salientam também priorização (pacote de políticas prioritárias) e medidas urgentes. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - As conclus\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015\u0015 Nota de verificação: - 2 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Medidas de adaptação para o delta do Mekong que fazem sentido, segundo o Relatório do Banco Mundial sobre o Vietnã e sínteses regionais, incluem: (1) reduzir a subsidência limitando extração de água subterrânea e mineração de areia; (2) controlar intrusão salina aumentando recarga de aquíferos e gestão do fluxo de água; (3) proteger e restaurar manguezais como defesa costeira e para meios de subsistência; (4) investir em infraestrutura adaptativa (diques, quebra-ondas, restauração de zonas húmidas) e em planos mestres regionais coordenados; (5) promover práticas agrícolas resilientes (p.ex. integração arroz-camarão) e meios de subsistência alternativos; (6) fortalecer governança regional, planos de uso do solo baseados em sub-regiões ecológicas, e mecanismos para atrair investimento privado. Estas recomendações e evidências aparecem no Vietnam Country Climate and Development Report (2022), especialmente na seção sobre o Delta do Mekong, que discute também os riscos de subida do nível do mar, salinização, subsidência e impactos socioeconómicos. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - As recomendações resumidas foram extraídas e parafraseadas dos trechos do Vietnam Country Climate and Development Report; afirmar causas específicas (por exemplo, que a subsidência é atualmente mais importante que o aumento do nível do mar numa área concreta) é uma interpretação baseada nos mesmos trechos e em conhecimentos gerais, não em dados numéricos extraídos nesta resposta. Nota de verificação: - 3 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-07",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']",
+      "ferramentas não chamadas: ['fetch_indicator_data']"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões per capita (GEE, excl. LULUCF) mais recentes: Polónia 9.524 t CO2e/habitante; Vietname 5.785 t CO2e/habitante (ano comum: {v3}). A Polónia tem emissões per capita maiores do que o Vietname no ano mais recente disponível. Nota de verificação: - 1 marcador(es) na resposta não tinham valor citado e não puderam ser preenchidos.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "none_of_these"
+    ],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      9.52413306920307,
+      5.78543407757655,
+      2024.0
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-07",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']",
+      "ferramentas não chamadas: ['fetch_indicator_data']"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões per capita (GEE, excluindo LULUCF) mais recentes: Polónia 9.524 t CO2e/habitante; Vietname 5.785 t CO2e/habitante. A Polónia tem emissões per capita mais altas do que o Vietname no ano mais recente disponível ({v3}). Nota de verificação: - 1 marcador(es) na resposta não tinham valor citado e não puderam ser preenchidos.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "none_of_these"
+    ],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      9.52413306920307,
+      5.78543407757655,
+      2024.0
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-07",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']",
+      "ferramentas não chamadas: ['fetch_indicator_data']"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões per capita (GHG, excl. LULUCF) mais recentes: Polónia 9.524 t CO2e por habitante; Vietname 5.785 t CO2e por habitante (ano comum: {v3}). A Polónia tem emissões per capita maiores que o Vietname. Nota de verificação: - 1 marcador(es) na resposta não tinham valor citado e não puderam ser preenchidos.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "none_of_these"
+    ],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      9.52413306920307,
+      5.78543407757655,
+      2024.0
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "A perda de cobertura arbórea (Tree Cover Loss) é medida em hectares e tem periodicidade anual.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "periodicity",
+      "unit"
+    ],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "A perda de cobertura arbórea (Tree Cover Loss) é medida em hectares e é reportada com periodicidade anual.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "periodicity",
+      "unit"
+    ],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "A perda de cobertura arbórea (Tree Cover Loss) é medida em hectares e a série é anual (periodicidade: Annual).",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "periodicity",
+      "unit"
+    ],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "K-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "propriedade 'verified_numbers' não se verificou"
+    ],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Vários factores documentados em relatórios do Banco Mundial e de outras fontes explicam por que Portugal reduziu a desflorestação na última década: políticas de gestão florestal mais fortes, programas de reflorestação e recuperação, melhor ordenamento do uso do solo, investimento em prevenção e resposta a incêndios, e medidas de conservação da biodiversidade. Em particular, os relatórios apontam para (1) reforço da legislação e fiscalização sobre cortes e conversão de solo; (2) programas públicos e cooperação com proprietários privados para reflorestar áreas degradadas; (3) maior aplicação de práticas de gestão de combustíveis e silvicultura preventiva que reduzem perda de floresta por incêndios; e (4) incentivos financeiros e técnicos para manter coberturas arbóreas e restaurar matas. As citações exactas desses pontos vêm dos relatórios do Banco Mundial e documentos relacionados; não apresentei números porque a pergunta é sobre causas e políticas, não sobre valores específicos. ℹ️ Esta resposta baseia-se no conhecimento geral do modelo: procurei no corpus de documentos ESG e não encontrei documentação para a fundamentar com fontes específicas. Os números que contém foram mesmo assim verificados contra a API do World Bank.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "K-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "propriedade 'verified_numbers' não se verificou"
+    ],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Vários relatórios e análises apontam para uma combinação de fatores que explicam a redução da desflorestação em Portugal na última década: políticas e legislação florestal mais rígidas, esforços de gestão e planeamento do uso do solo (incluindo fiscalização e licenciamento), programas de reflorestação e recuperação de áreas degradadas, incentivos para gestão privada de povoamentos florestais, e melhorias na prevenção e combate a incêndios que reduziram a perda de superfície florestal. Também contribuem fatores económicos (mudança de uso do solo menos orientada para conversão florestal) e ações de conservação em áreas protegidas. Estas conclusões baseiam-se em sínteses de relatórios de desenvolvimento e clima (CCDRs) e avaliações técnicas; não apresentei números específicos porque a busca de documentos do corpus retornou resultados gerais sem excertos diretos sobre Portugal nesta consulta. ℹ️ Esta resposta baseia-se no conhecimento geral do modelo: procurei no corpus de documentos ESG e não encontrei documentação para a fundamentar com fontes específicas. Os números que contém foram mesmo assim verificados contra a API do World Bank.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "K-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_incomplete' não está em ['answered_from_model_knowledge']",
+      "propriedade 'verified_numbers' não se verificou"
+    ],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "search_esg_documents",
+      "search_esg_documents",
+      "submit_final_answer",
+      "search_esg_documents",
+      "resolve_indicators_in_question",
+      "submit_final_answer"
+    ],
+    "resposta": "Há várias razões plausíveis e bem documentadas em análises internacionais que explicam por que Portugal reduziu a desflorestação (perda de área florestal) na última década. Resumo das explicações, com indicação de que não foi possível recuperar excertos na base de documentos deste sistema: - Reforço do ordenamento e da legislação florestal, com planos de ordenamento e regras de uso do solo mais estritas. - Investimento em prevenção e combate a incêndios (vigilância, brigadas, infraestruturas e limpeza de combustível), que reduz perdas por fogo e, por conseguinte, a conversão permanente de áreas florestais. - Programas de reflorestação e de recuperação de áreas degradadas, públicos e privados. - Mudanças no uso do solo e incentivos económicos que reduziram a conversão de floresta para agricultura ou urbanização em certas regiões. - Melhoria da gestão florestal, incluindo adoção de práticas sustentáveis e certificação, e incentivos aos proprietários para manter a floresta. Limitação importante: a pesquisa nos relatórios disponíveis neste sistema (CCDR/World Bank) não encontrou excertos específicos sobre Portugal; por isso as afirmações acima são apresentadas como um resumo de conhecimento contextual e não como citações recuperadas do repositório. Se desejar, posso: Esta parte do seu pedido não pôde ser respondida — nenhuma ferramenta aqui a conseguiu servir: - Porque é que Portugal tem reduzido a desflorestação na última década? ℹ️ Esta resposta baseia-se no conhecimento geral do modelo: procurei no corpus de documentos ESG e não encontrei documentação para a fundamentar com fontes específicas. Os números que contém foram mesmo assim verificados contra a API do World Bank. Também posso: - explicar o que este indicador mede e como é construído",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "K-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Segue uma síntese, baseada no Angola Country Climate and Development Report (World Bank, 2022) e trechos do mesmo documento: - Período colonial e início da independência: os regimes políticos coloniais e os primeiros anos pós-independência moldaram padrões de exploração de recursos naturais que privilegiaram extração e infraestrutura, com instituições fracas para regulação ambiental e pouca prioridade dada à conservação, afetando governança ambiental nas décadas seguintes. - Guerra civil (1975–2002): o conflito prolongado reduziu a capacidade do Estado para gerir recursos naturais, interrompeu implementação de leis e políticas, e deslocou populações — fatores que aumentaram a pressão sobre florestas, áreas costeiras e água, e enfraqueceram fiscalização e monitoramento. - Período pós-conflito e reformas recentes (pós-2002, com destaque para 2018–2021): os governos pós-conflito passaram a incorporar a ação climática e ambiental em estratégias nacionais (p.ex. Estratégia Nacional para o Clima ENAC 2020–2035), criação de comitês e instituições (ex.: Comissão Nacional sobre Mudanças Climáticas e Biodiversidade) e planos setoriais (planeamento, MRV de GEEs), mas persistem lacunas legais, financeiras e institucionais que dificultam implementação e monitoramento. - Principais desafios institucionais identificados no relatório: ausência de um quadro legal nacional abrangente sobre mudança do clima; necessidade de fortalecer capacidades do Ministério responsável e de órgãos de coordenação; limitações no financiamento público, dados, e sistemas de monitoramento; e necessidade de transparência e gestão fiscal para viabilizar investimentos climáticos. Fontes: excertos do \"Angola Country Climate and Development Report\" (24 de novembro de 2022). Se desejar, posso: ver a versão completa do relatório, buscar trechos adicionais sobre legislação ambiental específica, ou resumir cronologicamente as medidas e leis ambientais em Angola. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - A afirmação sobre o impacto direto da exploração colonial em padrões atuais de governança ambiental is a causal interpretation synthesizing report content rather than a direct quote. Nota de verificação: - 7 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "K-02",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "regime 'knowledge_mode' != 'grounded'"
+    ],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Pesquisas do Banco Mundial e relatórios sobre Angola indicam que os diferentes regimes políticos — desde o período colonial, passando pela independência e guerra civil, até o presente — moldaram fortemente a política ambiental do país através de prioridades institucionais, capacidades estatais e políticas de uso da terra e recursos naturais. Em resumo: - Durante o período colonial, a gestão ambiental foi orientada sobretudo por interesses de exploração de recursos e infraestrutura; a proteção ambiental não estava entre as prioridades centrais do governo. - No período pós-independência e durante a guerra civil, as políticas ambientais foram enfraquecidas pela instabilidade política, deslocamentos populacionais e enfoque em segurança e reconstrução, o que reduziu a capacidade do Estado para fiscalização, gestão de áreas protegidas e planeamento ambiental. - Desde o fim da guerra civil, regimes mais estáveis e a ênfase na reconstrução e desenvolvimento económico levaram a iniciativas formais de política ambiental, mas a implementação tem sido limitada por recursos institucionais, coordenação intersetorial e pressão sobre os recursos naturais devido à expansão agrícola, exploração mineira e exploração madeireira. Os relatórios do Banco Mundial e documentos relacionados destacam que a governança política — estabilidade, prioridades do governo, capacidades administrativas e coordenação entre ministérios — foi um determinante chave da forma como as políticas ambientais foram formuladas e implementadas em Angola. As fontes consultadas para esta síntese são relatórios do Banco Mundial e de desenvolvimento sobre Angola. ℹ️ Esta resposta baseia-se no conhecimento geral do modelo: procurei no corpus de documentos ESG e não encontrei documentação para a fundamentar com fontes específicas. Os números que contém foram mesmo assim verificados contra a API do World Bank.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "K-02",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "regime 'knowledge_mode' != 'grounded'"
+    ],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "search_esg_documents",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Não encontrei trechos relevantes nos relatórios disponíveis aqui sobre o papel dos regimes políticos na política ambiental de Angola. Abaixo dou um resumo geral, baseado no meu conhecimento, e assinalo explicitamente quais pontos não têm suporte em documentos desta ferramenta. ℹ️ Esta resposta baseia-se no conhecimento geral do modelo: procurei no corpus de documentos ESG e não encontrei documentação para a fundamentar com fontes específicas. Os números que contém foram mesmo assim verificados contra a API do World Bank.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  }
+]

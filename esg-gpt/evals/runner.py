@@ -246,7 +246,15 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
             i.get("in_scope") for i in intencoes
         )
         citados = final.get("cited_values") or []
-        obs.campos_citados = sorted({c.get("field") for c in citados if c.get("field")})
+        # Só os campos que RESOLVERAM contra o resultado da ferramenta. A versão
+        # anterior listava o que o modelo DECLARAVA, e por isso o M-09 passava
+        # com `field: "unit"` enquanto o catálogo tem `unit = None`: a palavra
+        # "hectares" na resposta vinha da cabeça do modelo, que é precisamente o
+        # que o caso proíbe. Uma asserção que aceita a declaração em vez da
+        # resolução mede a intenção do modelo, não o sistema (ADR 192).
+        obs.campos_citados = sorted(
+            {c.get("field") for c in citados if c.get("field") and not c.get("unresolved")}
+        )
         obs.valores_citados = [
             float(c["value"])
             for c in citados
