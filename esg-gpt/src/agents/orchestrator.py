@@ -1131,30 +1131,37 @@ def calculation_retry(state: ESGQueryState) -> ESGQueryState:
     }
 
 
-_MARCADOR_NA_RESPOSTA = re.compile(r"\{[vl]\d+\}")
+# Qualquer NOME entre chaves, não só `v1`: o modelo inventa `{v1_year}` e um
+# regex que só aceitasse `v\d+` deixava-o chegar ao leitor como texto literal —
+# medido numa resposta que saiu `verified` (ADR 205).
+_MARCADOR_NA_RESPOSTA = re.compile(r"\{[A-Za-z][A-Za-z0-9_]*\}")
 
 
 def _orphan_placeholders(state: ESGQueryState) -> list[str]:
-    """Marcadores escritos na resposta que nenhuma citação preenche.
+    """Marcadores escritos na resposta que o servidor não vai preencher.
 
     O marcador é a ÚNICA forma de um número entrar na resposta (ADR 66/103), e um
-    que ninguém cita chega ao leitor como um buraco no meio da frase. Medido: é a
-    causa de TODAS as falhas residuais do D-06 e do M-07 — os números estavam
-    certos e o turno saía `delivered_low_confidence` porque o modelo escrevia
-    "(ano {v3})" e não citava o ano (ADR 204).
+    que o servidor não preenche chega ao leitor como um buraco no meio da frase.
 
-    Só conta o marcador sem NENHUMA entrada em `cited_values`: isso é o modelo a
-    esquecer-se, e é corrigível por ele. Uma citação que existe e não resolveu é
-    outra coisa — a morada está errada, e devolvê-la pediria ao modelo que
-    adivinhasse qual.
+    DUAS formas, e a primeira versão desta função só contava uma (ADR 205):
+
+    - sem NENHUMA entrada em `cited_values` — o modelo esqueceu-se;
+    - com uma entrada que NÃO RESOLVEU — a morada está errada.
+
+    Eu tinha excluído a segunda com o argumento de que a morada está errada e não
+    em falta, e que devolvê-la pediria ao modelo que adivinhasse qual. Errado na
+    consequência: o buraco chega igual ao leitor, e é esta a forma em 100% das
+    falhas residuais medidas do D-06, do M-07 e do K-01 — `field: "year"` que não
+    resolve, ou um `year: "2013-2023"` onde a morada pede UM ano. E o modelo tem
+    sempre uma saída que não exige adivinhar: reescrever a frase sem o marcador.
     """
-    citados = {
+    preenchidos = {
         f"{{{c.get('placeholder')}}}"
         for c in (state.get("cited_values") or [])
-        if c.get("placeholder")
+        if c.get("placeholder") and not c.get("unresolved")
     }
     escritos = set(_MARCADOR_NA_RESPOSTA.findall(state.get("final_answer") or ""))
-    return sorted(escritos - citados)
+    return sorted(escritos - preenchidos)
 
 
 def _should_demand_the_missing_citations(state: ESGQueryState) -> bool:
@@ -1192,13 +1199,18 @@ def placeholder_retry(state: ESGQueryState) -> ESGQueryState:
         "message": (
             "Your answer was NOT delivered. It writes "
             + ", ".join(orfaos)
-            + " but no entry in cited_values names "
+            + " but the server has no value to put "
+            + ("there" if len(orfaos) > 1 else "there")
+            + " — either no entry in cited_values names "
             + ("those placeholders" if len(orfaos) > 1 else "that placeholder")
-            + ". A placeholder is the only way a number enters the answer, so one "
-            "nobody cites reaches the reader as a hole in the middle of a sentence. "
-            "Either add the citation — a YEAR is cited with field=\"year\", a count "
+            + ", or the address it gives does not resolve. A placeholder is the only "
+            "way a number enters the answer, so one the server cannot fill reaches "
+            "the reader as a hole in the middle of a sentence. "
+            "Either make the citation resolve — a YEAR is cited with field=\"year\" "
+            "AND a single year in `year` (never a range like \"2013-2023\"), a count "
             "with field=\"count\" — or rewrite the sentence without the placeholder, "
-            "writing the year as ordinary text. Then call submit_final_answer again."
+            "writing the year as ordinary text. Years you did not read from a tool "
+            "result are ordinary text anyway. Then call submit_final_answer again."
         ),
     }
     mensagens = [

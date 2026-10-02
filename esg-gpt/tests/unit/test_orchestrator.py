@@ -2047,15 +2047,30 @@ def test_every_placeholder_cited_goes_straight_to_verify():
     assert orchestrator.route_after_agent_step(state) == "verify"
 
 
-def test_a_citation_that_exists_but_did_not_resolve_is_not_this_case():
-    """A morada está errada, não em falta — devolvê-la pediria ao modelo que
-    adivinhasse qual. Esse caso é lacuna registada, não recusa."""
+def test_a_citation_that_did_not_resolve_is_also_sent_back():
+    """A primeira versão desta recusa excluía este caso, com o argumento de que a
+    morada está errada e não em falta. Errado na CONSEQUÊNCIA: o buraco chega
+    igual ao leitor — e é esta a forma em 100% das falhas residuais medidas do
+    D-06, do M-07 e do K-01 (ADR 205). O modelo tem sempre uma saída que não
+    exige adivinhar: reescrever a frase sem o marcador."""
     state = _submetida_com_orfao(
         "A diferença é de {v1} pontos.",
         [{"placeholder": "v1", "value": 21.5, "unresolved": True}],
     )
 
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.route_after_agent_step(state) == "placeholder_retry"
+
+
+def test_an_invented_placeholder_name_is_caught_too():
+    """Medido numa resposta que saiu `verified`: o modelo escreveu `{v1_year}` e o
+    regex antigo só aceitava `v\\d+`, pelo que o texto literal chegou ao
+    leitor."""
+    state = _submetida_com_orfao(
+        "A diferença é de {v1} pontos (ano {v1_year}).",
+        [{"placeholder": "v1", "value": 21.5}],
+    )
+
+    assert orchestrator._orphan_placeholders(state) == ["{v1_year}"]
 
 
 def test_the_citations_are_demanded_at_most_once():
