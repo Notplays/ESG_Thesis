@@ -2217,3 +2217,36 @@ def test_no_year_requested_stays_no_year():
     state = _base_state(raw_message="Quanto emite a Polónia?")
 
     assert tools_registry._ano_pedido_pela_pergunta(state, None) is None
+
+
+@pytest.mark.asyncio
+async def test_an_unfiltered_search_does_not_cover_a_country_the_corpus_lacks():
+    """Medido no K-01: a pergunta nomeia Portugal, o corpus não o cobre, e o
+    modelo procurava SEM filtro — aterrava em excertos de outros relatórios e o
+    turno saía `grounded`, com a resposta a falar de Portugal apoiada em
+    documentos que não são sobre Portugal (ADR 202)."""
+    excerto = SimpleNamespace(
+        text="Angola faces droughts.",
+        metadata={"title": "CCDR Angola", "context": "cap. 2", "source_file": "ccdr_angola.pdf"},
+    )
+    state = _base_state(
+        tool_call_results={
+            "call_r": {
+                "mentions": [
+                    {"phrase": "Portugal", "confident": True, "candidates": [{"code": "PRT"}]}
+                ]
+            }
+        }
+    )
+    with (
+        patch.object(
+            tools_registry.context_rag, "retrieve", AsyncMock(return_value=([excerto], False))
+        ),
+        patch.object(
+            tools_registry.qdrant, "corpus_countries", AsyncMock(return_value=frozenset({"AGO"}))
+        ),
+    ):
+        result = await tools_registry.search_esg_documents({"query": "desflorestação"}, state)
+
+    assert result.content["excerpt_count"] == 0
+    assert result.content["countries_not_in_corpus"] == ["PRT"]

@@ -1,0 +1,612 @@
+[
+  {
+    "id": "D-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "In the most recent common year (2024), Vietnam's greenhouse gas emissions per capita were 0.944 times those of Brazil.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "VNM"
+    ],
+    "citados": [],
+    "valores_citados": [
+      0.94405977603
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0.94405977603,
+        "country_code": "VNM",
+        "year": "2024",
+        "kind": "computed"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "In the most recent common year (2024), Vietnam's greenhouse gas emissions per capita were 0.944 times Brazil's.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "VNM"
+    ],
+    "citados": [],
+    "valores_citados": [
+      0.944059776028
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0.944059776028,
+        "country_code": "VNM",
+        "year": "2024",
+        "kind": "computed"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "In the most recent common year (2024), Vietnam's greenhouse gas emissions per capita were 0.944 times those of Brazil.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "VNM"
+    ],
+    "citados": [],
+    "valores_citados": [
+      0.9440597760278371
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0.9440597760278371,
+        "kind": "computed"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "En 2023, la producción de electricidad a partir del carbón fue 21.486 puntos porcentuales mayor en Sudáfrica que en Polonia.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      21.4856581505203
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 21.4856581505203,
+        "country_code": "ZAF",
+        "year": "2023",
+        "kind": "computed"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "En 2023, Sudáfrica produjo una mayor proporción de electricidad a partir del carbón que Polonia por 21.486 puntos porcentuales.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      21.4856581505203
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 21.4856581505203,
+        "country_code": "ZAF",
+        "year": "2023",
+        "kind": "computed"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "La diferencia en puntos porcentuales entre Sudáfrica y Polonia en la producción de electricidad a partir del carbón (último año con datos comunes) es de 21.486 puntos porcentuales, con Sudáfrica por encima de Polonia.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      21.4856581505203
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 21.4856581505203,
+        "country_code": "ZAF",
+        "year": "2023",
+        "kind": "computed"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões médias de gases de efeito estufa excluindo LULUCF per capita em 2024: Polónia 9.524 t CO2e por habitante; Vietname 5.785 t CO2e por habitante. A Polónia tem emissões per capita maiores do que o Vietname em 2024.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [
+      9.52413306920307,
+      5.78543407757655
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 9.52413306920307,
+        "country_code": "POL",
+        "year": "2024",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": 5.78543407757655,
+        "country_code": "VNM",
+        "year": "2024",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "submit_final_answer",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões per capita mais recentes (t CO2e por habitante), ano disponível: Polónia 9.524, Vietname 5.785. A diferença (Polónia menos Vietname) é 3.739 t CO2e por habitante — ou seja, a Polónia emite mais por habitante no ano disponível.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [
+      9.52413306920307,
+      5.78543407757655,
+      3.7386989916265208
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 9.52413306920307,
+        "country_code": "POL",
+        "year": "2024",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": 5.78543407757655,
+        "country_code": "VNM",
+        "year": "2024",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v3",
+        "value": 3.7386989916265208,
+        "kind": "computed"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "submit_final_answer",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões per capita (GEE excl. LULUCF) mais recentes: Polónia 9.524 t CO2e/hab (2024) e Vietname 5.785 t CO2e/hab (2024). A Polónia tem emissões per capita mais altas que o Vietname — a diferença (Polónia menos Vietname) é 3.739 t CO2e/hab.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [
+      9.52413306920307,
+      5.78543407757655,
+      3.7386989916265208
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 9.52413306920307,
+        "country_code": "POL",
+        "year": "2024",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": 5.78543407757655,
+        "country_code": "VNM",
+        "year": "2024",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v3",
+        "value": 3.7386989916265208,
+        "country_code": "POL",
+        "year": "2024",
+        "kind": "computed"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "A perda de cobertura arbórea (Tree Cover Loss) é medida em hectares e reportada com periodicidade anual.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "periodicity"
+    ],
+    "valores_citados": [
+      0.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0,
+        "field": "unit",
+        "kind": "measured",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v2",
+        "value": "Annual",
+        "field": "periodicity",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "A perda de cobertura arbórea (Tree Cover Loss) é medida em hectares e é publicada com periodicidade anual.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "periodicity"
+    ],
+    "valores_citados": [],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "field": "unit",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v2",
+        "value": "Annual",
+        "field": "periodicity"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "A perda de cobertura arbórea (Tree Cover Loss) é medida em hectares e tem periodicidade anual.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "periodicity"
+    ],
+    "valores_citados": [
+      0.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0,
+        "field": "unit",
+        "kind": "measured",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v2",
+        "value": "Annual",
+        "field": "periodicity",
+        "kind": "measured"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "K-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['answered_from_model_knowledge']",
+      "regime 'grounded' != 'knowledge_mode'",
+      "propriedade 'knowledge_mode' não se verificou",
+      "analysis_queue_reason: 'low_confidence_grounding' != 'knowledge_mode'"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "As causas da redução da desflorestação em Portugal na última década são complexas e multicausais. Relendo a literatura do Banco Mundial e relatórios relacionados, os factores que aparecem com mais frequência são: maior aplicação de políticas de conservação e gestão florestal (incluindo áreas protegidas e gestão comunitária), reforço da fiscalização e ordenamento do uso do solo, incentivos económicos e remoção de incentivos perversos à conversão de terras, e iniciativas de prevenção e resposta a incêndios florestais acompanhadas de investimento em monitorização e gestão do território. Cito trechos de relatórios que discutem estas medidas e como uma combinação de políticas geralmente é necessária para reduzir a perda de floresta — ver os excertos de documentos do Banco Mundial que acompanham esta resposta para exemplos e explicações mais detalhadas. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - Que estas medidas específicas (políticas de conservação, fiscalização, incentivos económicos e prevenção de incêndios) foram as causas da redução da desflorestação em Portugal na última década — a evidência directa para Portugal não apareceu nos excertos retornados; os excertos são de relatórios mais gerais ou de outros países e mostram que uma combinação de políticas funciona em geral. Nota de verificação: - 3 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "K-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['answered_from_model_knowledge']"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Portugal mostra uma ligeira expansão da área florestal como percentagem da área terrestre entre 2013 e 2023: a área florestal passou de 35.893 % em 2013 para 36.155 % em 2023, uma diferença absoluta de {v3} pontos percentuais (um aumento de {v4} % relativo a 2013). As razões possíveis para a redução da desflorestação incluem políticas e regulação florestal mais rigorosas, programas públicos e privados de reflorestação e conservação, melhores práticas de gestão florestal entre proprietários privados e ações de prevenção e combate a incêndios. Aviso: a explicação causal combina interpretação geral com os dados; a ligação directa entre cada medida e a redução observada não está documentada nos relatórios que tenho aqui. ℹ️ Esta resposta baseia-se no conhecimento geral do modelo: procurei no corpus de documentos ESG e não encontrei documentação para a fundamentar com fontes específicas. Os números que contém foram mesmo assim verificados contra a API do World Bank. Nota de verificação: - 2 marcador(es) na resposta não tinham valor citado e não puderam ser preenchidos.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      35.893158903643,
+      36.154994891142,
+      0.26183598749900483,
+      0.7294871655122828
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 35.893158903643,
+        "country_code": "PRT",
+        "year": "2013",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": 36.154994891142,
+        "country_code": "PRT",
+        "year": "2023",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v3",
+        "value": 0.26183598749900483,
+        "country_code": "PRT",
+        "year": "2013-2023",
+        "kind": "computed",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v4",
+        "value": 0.7294871655122828,
+        "country_code": "PRT",
+        "year": "2013-2023",
+        "kind": "computed",
+        "unresolved": true
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "K-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Não encontrei relatórios do World Bank na nossa coleção que expliquem a redução da desflorestação em Portugal na última década; por isso vou responder com base em conhecimentos gerais sobre os fatores que tipicamente levam a essa redução e que plausivelmente se aplicam ao contexto português. Principais causas plausíveis: - Fortalecimento das políticas e da governação florestal, incluindo fiscalização mais rigorosa e planos de ordenamento florestal. - Adoção de práticas de manejo florestal sustentável e certificação que reduziram corte ilegal e conversão para outros usos. - Incentivos económicos e programas de pagamento por serviços ambientais que tornaram a conservação mais atrativa que o desmatamento. - Reflorestação e programas de restauração que aumentaram a cobertura florestal líquida. - Mudanças no uso do solo e abandono de actividades agrícolas extensivas em zonas rurais, levando à regeneração natural. - Maior consciencialização pública e investimento em prevenção de incêndios e gestão de combustíveis, que ajudam a proteger as florestas existentes. Limitações desta resposta: não foram encontradas fontes do World Bank na colecção para Portugal, portanto as causas acima são explicações gerais e plausíveis, não citações diretas de relatórios. Se quiser, posso: - Procurar outras fontes públicas (ex.: relatórios nacionais, da UE ou da FAO) e extrair trechos que expliquem as tendências em Portugal; - Ou resumir políticas específicas portuguesas conhecidas por afectar a gestão florestal (se aceitar que isso baseia-se em fontes fora desta colecção). ℹ️ Esta resposta baseia-se no conhecimento geral do modelo: procurei no corpus de documentos ESG e não encontrei documentação para a fundamentar com fontes específicas. Os números que contém foram mesmo assim verificados contra a API do World Bank.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "notas": [],
+    "traceback": null
+  }
+]

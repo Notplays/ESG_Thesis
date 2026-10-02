@@ -156,6 +156,8 @@ class ESGQueryState(TypedDict):
     coverage_retry_done: bool
     # Uma recusa só por turno, como a de cobertura (ADR 196).
     calculation_retry_done: bool
+    # Uma recusa só por turno, como as outras duas (ADR 202).
+    search_retry_done: bool
 
     # operational
     fallback_level: Literal["none", "partial", "no_answer"]

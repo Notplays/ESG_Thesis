@@ -1928,3 +1928,73 @@ def test_a_failed_calculation_does_not_count_as_one_that_ran():
     )
 
     assert orchestrator.route_after_agent_step(state) == "calculation_retry"
+
+
+# --- respondeu de cabeça própria sem abrir o corpus (ADR 202) ---
+
+
+def _submetida_sem_busca(**overrides) -> dict:
+    base = _seeded_state(
+        messages=[
+            {"role": "system", "content": "seeded"},
+            {
+                "role": "assistant",
+                "tool_calls": [{"id": "call_sub", "function": {"name": "submit_final_answer"}}],
+            },
+        ],
+        pending_tool_call=None,
+        final_answer="As medidas que fazem sentido são A, B e C.",
+        unsupported_parts=["as medidas listadas vêm do meu conhecimento"],
+        cited_values=[],
+        tool_call_results={},
+        iteration_count=3,
+    )
+    base.update(overrides)
+    return base
+
+
+def test_an_own_knowledge_answer_that_never_searched_is_sent_back():
+    """Medido no I-06: o modelo respondia de cabeça própria sem uma única busca e
+    o turno saía com zero documentos, quando o corpus tem o relatório do
+    Vietname. Não ter procurado não é o mesmo que ter procurado e não haver."""
+    state = _submetida_sem_busca()
+
+    assert orchestrator.route_after_agent_step(state) == "search_retry"
+
+    depois = orchestrator.search_retry(state)
+    conteudo = json.loads(depois["messages"][-1]["content"])
+    assert conteudo["error"] == "answered_without_searching"
+    assert "not having looked is not the same" in conteudo["message"]
+    assert depois["final_answer"] == "As medidas que fazem sentido são A, B e C."
+
+
+def test_an_answer_that_did_search_is_never_sent_back():
+    """Procurou e não encontrou é uma resposta honesta, e é aceite."""
+    state = _submetida_sem_busca(
+        messages=[
+            {"role": "system", "content": "seeded"},
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {"id": "call_s", "function": {"name": "search_esg_documents"}},
+                    {"id": "call_sub", "function": {"name": "submit_final_answer"}},
+                ],
+            },
+        ],
+        tool_call_results={"call_s": {"query": "q", "excerpt_count": 0, "excerpts": []}},
+    )
+
+    assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+def test_an_answer_with_no_unsupported_claims_is_never_sent_back():
+    """Uma resposta cujos factos todos vêm de ferramentas não precisa do corpus."""
+    state = _submetida_sem_busca(unsupported_parts=[])
+
+    assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+def test_the_search_is_demanded_at_most_once():
+    state = _submetida_sem_busca(search_retry_done=True)
+
+    assert orchestrator.route_after_agent_step(state) == "verify"

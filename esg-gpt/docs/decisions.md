@@ -13179,3 +13179,34 @@ repetida. Detecta-se por contagem, como as outras, e agora entra no mesmo aviso.
 (marcador, valor, país, ano, campo, kind). Sem isso, um número no país errado só
 se diagnostica correndo o caso outra vez — e eu disse ao utilizador que não sabia
 atribuir a causa precisamente porque o arnês guardava os valores e não as moradas.
+
+## ADR 202 — Procurar sem filtro não cobre um país que o corpus não tem; e não ter procurado não é um regime
+
+**Duas correções, os dois casos que sobravam.**
+
+**K-01.** A ADR 198 deu ao sistema o facto "o corpus não cobre Portugal", mas só
+o consultava para os países que o FILTRO da busca nomeava. O modelo procurava sem
+filtro, aterrava em excertos de outros relatórios, e o turno saía `grounded` — com
+a resposta a falar de Portugal apoiada em documentos que não são sobre Portugal.
+
+Agora o alvo é o país que o TURNO resolveu, não o que o filtro nomeia. Quando
+nenhum dos países da pergunta está no corpus, os excertos não são entregues: são
+sobre outros países e não sustentam uma afirmação sobre estes. É a regra da
+ADR 158 vista pelo lado do país em vez do limiar.
+
+**I-06.** "Que medidas de adaptação fazem sentido para o delta do Mekong" — em 1
+de 3 corridas o modelo respondia de cabeça própria, sem uma única busca, e o turno
+saía com zero documentos quando o corpus tem o relatório do Vietname.
+
+`_corpus_outcome` já distinguia `not_searched` de `no_coverage` precisamente para
+isto (§7.2): não ter procurado não é o mesmo que ter procurado e não haver nada, e
+só o segundo é um regime. O terceiro nó de recusa — irmão do `coverage_retry` e do
+`calculation_retry` — devolve a resposta quando ela declara afirmações sem fonte E
+o corpus nunca foi aberto. Procurar e não encontrar continua a ser aceite, com o
+flag que diz em que a resposta se apoia.
+
+**O padrão, agora com três instâncias.** Pedir ao modelo no prompt falhou em todas
+as medições desta sessão; recusar determinísticamente funcionou. O erro volta como
+resultado da própria chamada `submit_final_answer`, que é o canal a que ele já
+reage, uma recusa por turno, e a resposta submetida fica em estado — se o
+orçamento de iterações acabar, ainda é entregue. A recusa só pode melhorar.

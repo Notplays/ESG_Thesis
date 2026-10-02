@@ -962,6 +962,25 @@ def _without_embedded_instructions(
     return limpos, removidas
 
 
+def _paises_resolvidos(state: ESGQueryState) -> set[str]:
+    """Os países que este turno resolveu, lidos dos resultados do `resolve_*`.
+
+    O candidato de topo de cada menção confiante — é o que o agente usaria para
+    buscar dados. Serve para saber de QUE país a pergunta fala, mesmo quando a
+    busca ao corpus foi feita sem filtro (ADR 202)."""
+    codigos: set[str] = set()
+    for resultado in (state.get("tool_call_results") or {}).values():
+        if not isinstance(resultado, dict):
+            continue
+        for mencao in resultado.get("mentions") or []:
+            candidatos = mencao.get("candidates") or []
+            if mencao.get("confident") and candidatos:
+                codigo = candidatos[0].get("code")
+                if isinstance(codigo, str) and len(codigo) == 3:
+                    codigos.add(codigo)
+    return codigos
+
+
 async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolResult:
     """Excertos do corpus para uma pergunta interpretativa.
 
@@ -1072,8 +1091,23 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
     # igual, e distingui-las é o que decide entre Knowledge Mode e tentar outra
     # vez.
     cobertos = await qdrant.corpus_countries()
-    sem_documento = sorted(c for c in paises if cobertos and c not in cobertos)
-    com_documento = sorted(c for c in paises if c in cobertos)
+    # Os países que o TURNO resolveu, e não só os que este filtro nomeia: uma
+    # busca SEM filtro não pode servir de cobertura para um país que o corpus não
+    # tem (ADR 202). Medido no K-01: a pergunta nomeia Portugal, o corpus não o
+    # cobre, e o modelo procurava sem filtro — aterrava em excertos de outros
+    # relatórios e o turno saía `grounded`, com a resposta a falar de Portugal
+    # apoiada em documentos que não são sobre Portugal.
+    do_turno = _paises_resolvidos(state)
+    alvo_da_pergunta = paises or sorted(do_turno)
+    sem_documento = sorted(c for c in alvo_da_pergunta if cobertos and c not in cobertos)
+    com_documento = sorted(c for c in alvo_da_pergunta if c in cobertos)
+    # Nenhum dos países pedidos está no corpus: os excertos que vierem são sobre
+    # OUTROS países e não sustentam uma afirmação sobre estes. Não se entregam —
+    # é a mesma regra da ADR 158 vista pelo lado do país em vez do limiar.
+    if cobertos and alvo_da_pergunta and not com_documento:
+        excertos = []
+        documentos = []
+        low_context = True
 
     if low_context:
         # §6.8: nenhum candidato passou o limiar de relevância. Entregar

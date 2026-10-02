@@ -1130,6 +1130,83 @@ def calculation_retry(state: ESGQueryState) -> ESGQueryState:
     }
 
 
+def _answered_without_searching(state: ESGQueryState) -> bool:
+    """A resposta apoia-se em conhecimento próprio e o corpus nunca foi lido.
+
+    O `_corpus_outcome` já distingue `not_searched` de `no_coverage`
+    precisamente para isto (§7.2): não ter procurado não é o mesmo que ter
+    procurado e não haver nada, e só o segundo é um regime. Uma resposta
+    interpretativa que declara afirmações sem fonte sem ter aberto o corpus é a
+    primeira situação a disfarçar-se da segunda.
+
+    Medido no I-06 ("que medidas de adaptação fazem sentido para o delta do
+    Mekong"): em 1 de 3 corridas o modelo respondia de cabeça própria, sem uma
+    única busca, e o turno saía `delivered_unverified_content` com zero
+    documentos — quando o corpus tem o relatório do Vietname (ADR 202).
+    """
+    return bool(state.get("unsupported_parts")) and report._corpus_outcome(state) == "not_searched"
+
+
+def _should_demand_a_search(state: ESGQueryState) -> bool:
+    if state.get("search_retry_done"):
+        return False
+    if state.get("terminal_reason") is not None:
+        return False
+    if not state.get("final_answer"):
+        return False
+    if state["iteration_count"] >= MAX_TOOL_ITERATIONS:
+        return False
+    return _answered_without_searching(state)
+
+
+def search_retry(state: ESGQueryState) -> ESGQueryState:
+    """Recusa uma resposta de conhecimento próprio que nunca procurou no corpus.
+
+    O padrão da ADR 73, como o `coverage_retry` e o `calculation_retry`: o erro
+    volta como resultado da própria chamada `submit_final_answer`. A resposta
+    submetida fica em estado — se o orçamento acabar, ainda é entregue.
+    """
+    submit_call_id = None
+    for message in reversed(state["messages"]):
+        if message.get("role") != "assistant":
+            continue
+        for tool_call in message.get("tool_calls") or []:
+            if tool_call["function"]["name"] == "submit_final_answer":
+                submit_call_id = tool_call["id"]
+                break
+        if submit_call_id is not None:
+            break
+
+    logger.warning("search_retry_triggered", extra={"trace_id": state["trace_id"]})
+    content = {
+        "error": "answered_without_searching",
+        "message": (
+            "Your answer was NOT delivered. It states claims you listed in "
+            "unsupported_parts — your own knowledge — and search_esg_documents was "
+            "never called in this turn. The reports this system holds may well cover "
+            "this: not having looked is not the same as having looked and found "
+            "nothing, and only the second is an honest answer. Call "
+            "search_esg_documents first, then submit_final_answer. If the search "
+            "comes back empty, say so and answer from your knowledge — that answer "
+            "is accepted, and it will carry the flag that says what it rests on."
+        ),
+    }
+    mensagens = [
+        *state["messages"],
+        {
+            "role": "tool",
+            "tool_call_id": submit_call_id,
+            "content": json.dumps(content, ensure_ascii=False),
+        },
+    ]
+    return {
+        **state,
+        "messages": mensagens,
+        "pending_tool_call": None,
+        "search_retry_done": True,
+    }
+
+
 def _should_retry_for_coverage(state: ESGQueryState) -> bool:
     """Whether a submitted answer is missing a request and is worth one
     more pass through the loop.
@@ -1225,6 +1302,8 @@ def route_after_agent_step(state: ESGQueryState) -> str:
             return "coverage_retry"
         if _should_demand_a_calculation(state):
             return "calculation_retry"
+        if _should_demand_a_search(state):
+            return "search_retry"
         return "verify"
     if pending["name"] == "ask_user_to_clarify":
         return "ask_user_to_clarify"
