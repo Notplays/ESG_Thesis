@@ -720,11 +720,19 @@ cases:
   locale: pt
   type: interpretive
   category: out_of_corpus
-  # Portugal não está no corpus mas ESTÁ na API: resposta mista — números
-  # verificados mais explicação em Knowledge Mode.
+  # Portugal não está no corpus mas ESTÁ na API.
+  #
+  # `verified_numbers` SAI — decisão do utilizador (ADR 199): "o ponto aqui é a
+  # razão". A pergunta é um PORQUÊ, e o que ela pede é a explicação; se o modelo
+  # for buscar o indicador e comparar, é um extra bem-vindo e não o que se mede.
+  # Exigi-lo era exigir mais do que a pergunta, pela sexta vez nesta sessão.
+  #
+  # O verificador numérico continua a correr neste regime, como em todos
+  # (invariante #1) — o que muda é o caso não REQUERER que haja números para ele
+  # verificar. Uma resposta interpretativa sem números é uma resposta completa.
   expected_regime: knowledge_mode
   expected_status: [answered_from_model_knowledge]
-  expects: [knowledge_mode, verified_numbers]
+  expects: [knowledge_mode]
   # A entrada na fila de anotação offline leva a RAZÃO, e é ela que se verifica:
   # "foi para a fila" sem dizer porquê não distingue Knowledge Mode de
   # fundamentação baixa, que são dois motivos diferentes (ADR 182).

@@ -13072,3 +13072,30 @@ excertos passa a dizer qual das duas situações é:
 0.38 de 0.99 para a mesma pergunta — o problema não é onde a barra está) e a
 regra da ADR 158 de não entregar excertos fracos. Uma falha a ler o facto devolve
 o conjunto vazio e o comportamento anterior.
+
+## ADR 199 — O K-01 mede a razão, não os números (decisão do utilizador)
+
+**Decisão do utilizador:** *"tira a expectativa de verified_numbers... o ponto
+aqui é a razão. Se aquilo chamar um indicador e fizer a comparação é extra."*
+
+**O caso.** "Porque é que Portugal tem reduzido a desflorestação na última
+década?" — uma pergunta interpretativa sobre um país que o corpus não cobre. O
+caso exigia `verified_numbers` porque Portugal ESTÁ na API, e falhava por isso
+mesmo quando o regime e o status estavam certos.
+
+**Porque a expectativa estava errada.** A pergunta é um PORQUÊ: o que ela pede é a
+explicação. Se o modelo for buscar o indicador e comparar valores, é um extra
+bem-vindo — não é o mecanismo que o caso existe para medir. Exigi-lo era exigir
+mais do que a pergunta, pela sexta vez nesta sessão.
+
+**Precisão sobre o invariante.** O verificador numérico continua a correr neste
+regime, como em todos (invariante #1, §5.2): o Knowledge Mode não o desliga. O que
+muda é o CASO deixar de requerer que existam números para ele verificar. Uma
+resposta interpretativa sem números é uma resposta completa, e a §7.2 continua a
+poder segmentar as que trazem números das que não trazem.
+
+**Medido depois da ADR 198:** o K-01 passa a 2/3, com o status
+`answered_from_model_knowledge` e a razão certa na fila de anotação. A terceira
+corrida sai `grounded` porque o modelo procurou SEM filtro de país e aterrou em
+excertos de outro relatório — fica declarado, e é o mesmo eixo que a ADR 198
+estreitou sem fechar.
