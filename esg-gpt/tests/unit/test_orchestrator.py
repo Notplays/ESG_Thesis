@@ -1843,3 +1843,88 @@ def test_fruitless_searches_from_an_earlier_turn_do_not_block_this_one():
     )
 
     assert orchestrator._fruitless_corpus_searches(state) == 0
+
+
+# --- uma quantidade calculada que ninguém calculou (ADR 196) ---
+
+
+def _submetida(cited: list[dict], resultados: dict) -> dict:
+    return _seeded_state(
+        messages=[
+            {"role": "system", "content": "seeded"},
+            {
+                "role": "assistant",
+                "tool_calls": [{"id": "call_sub", "function": {"name": "submit_final_answer"}}],
+            },
+        ],
+        pending_tool_call=None,
+        final_answer="A diferença é de {v1} pontos percentuais.",
+        cited_values=cited,
+        tool_call_results=resultados,
+        iteration_count=3,
+    )
+
+
+def test_a_computed_citation_with_no_calculation_is_sent_back():
+    """O D-06: o modelo declara uma diferença e aponta para o valor de um dos
+    países, sem nunca chamar o run_analysis. A ADR 194 repara a morada quando há
+    um cálculo; aqui não há nenhum, e pedir no prompt falhou 0/9 em duas
+    versões. Recusa-se, que é o canal a que ele já reage."""
+    state = _submetida(
+        [{"placeholder": "v1", "value": 60.1, "kind": "computed", "source_tool_call_id": "call_f"}],
+        {"call_f": {"bundles": [{"country_code": "POL", "values": {"2023": 60.1}}]}},
+    )
+
+    assert orchestrator.route_after_agent_step(state) == "calculation_retry"
+
+    depois = orchestrator.calculation_retry(state)
+    conteudo = json.loads(depois["messages"][-1]["content"])
+    assert conteudo["error"] == "computed_value_was_never_computed"
+    assert "{v1}" in conteudo["message"]
+    # A resposta submetida FICA: se o orçamento acabar, ainda é entregue.
+    assert depois["final_answer"] == "A diferença é de {v1} pontos percentuais."
+
+
+def test_a_computed_citation_with_a_calculation_present_goes_to_verify():
+    """Com um cálculo no turno não há nada a exigir — a ADR 194 trata a morada."""
+    state = _submetida(
+        [{"placeholder": "v1", "value": 21.5, "kind": "computed", "source_tool_call_id": "call_c"}],
+        {"call_c": {"output": 21.5, "error": None}},
+    )
+
+    assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+def test_a_measured_citation_is_never_sent_back():
+    state = _submetida(
+        [{"placeholder": "v1", "value": 60.1, "kind": "measured", "source_tool_call_id": "call_f"}],
+        {"call_f": {"bundles": [{"country_code": "POL", "values": {"2023": 60.1}}]}},
+    )
+
+    assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+def test_the_calculation_is_demanded_at_most_once():
+    """Uma recusa só por turno: a segunda deixaria o modelo em ciclo contra uma
+    exigência que ele já mostrou não conseguir cumprir."""
+    state = _submetida(
+        [{"placeholder": "v1", "value": 60.1, "kind": "computed", "source_tool_call_id": "call_f"}],
+        {"call_f": {"bundles": [{"country_code": "POL", "values": {"2023": 60.1}}]}},
+    )
+    state["calculation_retry_done"] = True
+
+    assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+def test_a_failed_calculation_does_not_count_as_one_that_ran():
+    """Um run_analysis que estourou não dá uma morada para citar — a exigência
+    mantém-se, e é ela que dá ao modelo a chance de tentar outra vez."""
+    state = _submetida(
+        [{"placeholder": "v1", "value": 60.1, "kind": "computed", "source_tool_call_id": "call_f"}],
+        {
+            "call_f": {"bundles": [{"country_code": "POL", "values": {"2023": 60.1}}]},
+            "call_c": {"output": None, "error": "sandbox_error"},
+        },
+    )
+
+    assert orchestrator.route_after_agent_step(state) == "calculation_retry"

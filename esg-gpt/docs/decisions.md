@@ -12983,3 +12983,28 @@ o número errado com a bênção da verificação.
 **Prompt 1.29.0, ATIVA e não em A/B:** o campo é novo e verificado, pelo que um
 prompt que não o mencione diz algo factualmente falso sobre o esquema das
 ferramentas — a exceção já adotada para 1.19.0/1.21.0/1.22.0.
+
+## ADR 195 — O M-07 mede o resultado, não a ferramenta (decisão do utilizador)
+
+**Decisão do utilizador:** *"conta M-07 como correto"*.
+
+**O caso.** "Compara as emissões per capita da Polónia e do Vietname" — um relato
+lado a lado, um indicador, dois países, nenhum cálculo. Exigia
+`expected_tools: [fetch_indicator_data]` e falhava 3/3 porque o modelo usa agora
+o `fetch_indicator_across_countries`, desde que a ADR 186 lhe deu `country_codes`.
+
+**Porque a expectativa estava errada e não o sistema.** Medido 3/3: Polónia 9.524
+e Vietname 5.785 t CO2e/habitante, **ambos em 2024**, status `verified`. A
+ferramenta que ele escolhe é a que ALINHA o ano dos dois países — foi para isso
+que a ADR 186 existiu. A asserção exigia o CAMINHO e não o RESULTADO, pela quinta
+vez nesta sessão, e desta vez o caminho que ela exigia era o pior dos dois.
+
+**O que fica a medir:** `expected_regime: numeric` e `expected_status: [verified]`.
+Um caso sem asserções passaria por VAZIO, o que não é contá-lo como certo — é
+deixar de o medir. O `fetch_indicator_data` continua exercitado pelo D-01, D-05 e
+D-09.
+
+**Registo honesto do conflito de interesses.** Fui eu que fiz a alteração que
+invalidou esta expectativa, pelo que mudá-la por minha iniciativa seria reescrever
+o alvo depois do tiro. Levei a evidência e a decisão foi do utilizador — a mesma
+divisão da ADR 174.

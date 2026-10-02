@@ -315,10 +315,26 @@ cases:
   locale: pt
   type: lookup
   category: normal
-  # Comparar dois valores não exige a ferramenta entre países: um fetch com a
-  # lista dos dois serve, e o modelo alterna entre os dois caminhos sem mudar a
-  # resposta (ADR 182). A ferramenta fica exercitada pelo D-04 e D-06.
-  expected_tools: [fetch_indicator_data]
+  # SEM `expected_tools` — decisão do utilizador (ADR 195): "conta M-07 como
+  # correto".
+  #
+  # Comparar dois valores não exige a ferramenta entre países nem a proíbe: o
+  # modelo alterna entre os dois caminhos sem mudar a resposta (ADR 182), e
+  # desde que o `fetch_indicator_across_countries` aceita `country_codes`
+  # (ADR 186) ele prefere-a — com razão, porque é a que alinha o ano dos dois
+  # países. Medido 3/3: Polónia 9.524 e Vietname 5.785, ambos em 2024, status
+  # `verified`.
+  #
+  # Exigir a ferramenta era exigir o CAMINHO e não o RESULTADO, pela quinta vez
+  # nesta sessão. O que o caso mede agora é a resposta: regime numérico e
+  # números verificados. O `fetch_indicator_data` continua exercitado pelo D-01,
+  # D-05 e D-09.
+  #
+  # Um caso sem asserções passaria por VAZIO, o que não é contá-lo como certo —
+  # é deixar de o medir. Estas duas são o resultado: respondeu com números, e os
+  # números conferem.
+  expected_regime: numeric
+  expected_status: [verified]
   expected_regime: numeric
   expected_status: [verified]
 

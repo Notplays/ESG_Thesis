@@ -1,0 +1,363 @@
+[
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_unverified_content' não está em ['verified']",
+      "expected_value 21.485658 não está nos valores citados [55.8814324938738]"
+    ],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "En 2024, la diferencia en puntos porcentuales entre Polonia y Sudáfrica en producción de electricidad a partir del carbón (Polonia menos Sudáfrica) no puede calcularse porque falta el dato para Sudáfrica en la misma año; Polonia tenía 55.881 % en 2024. Lo siguiente proviene del conocimiento propio del modelo, no de una fuente consultada: - La afirmación de cuántos puntos porcentuales les separan (la diferencia exacta) — no se pudo calcular porque faltan datos para Sudáfrica en el año alineado.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      55.8814324938738
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']",
+      "expected_value 21.485658 não está nos valores citados [55.8814324938738, 55.8814324938738]"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "No puedo calcular la diferencia en puntos porcentuales porque falta el dato de Sudáfrica en la serie más reciente: Polonia tiene 55.881% de electricidad proveniente del carbón en 55.881, pero Sudáfrica no tiene valor disponible en ese año. Nota de verificación: - 1 cifra(s) provienen de la fuente tal como aparecen, pero el texto que las rodea pudo redactarse para otro número: lee esas frases con atención.",
+    "escolhas": [],
+    "citados": [
+      "year"
+    ],
+    "valores_citados": [
+      55.8814324938738,
+      55.8814324938738
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']",
+      "expected_value 21.485658 não está nos valores citados [55.8814324938738]"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_across_countries",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "No es posible calcular la diferencia en puntos porcentuales porque falta el dato para Sudáfrica en la serie más reciente; Polonia tiene 55.881 en 2024 en \"Electricity production from coal sources (% of total)\" y Sudáfrica no tiene valor disponible en ese año. Nota de verificación: - 1 frase(s) comparan países pero se apoyan en el valor de uno solo: la cifra es real, la comparación que sostiene no está respaldada. Trata esa comparación como no verificada.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      55.8814324938738
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 379.393637 não está nos valores citados [0.00043610115029671896]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_denominator",
+      "run_analysis",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões de gases com efeito de estufa por cada milhão de dólares de PIB na Polónia em 2023: 0.000436 Mt CO2e por milhão de USD.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [],
+    "valores_citados": [
+      0.00043610115029671896
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 379.393637 não está nos valores citados [0.00043610115029671896]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_denominator",
+      "run_analysis",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões de gases com efeito de estufa da Polónia por cada milhão de dólares de PIB (ano mais recente disponível): 0.000436 Mt CO2e por milhão de US$.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [],
+    "valores_citados": [
+      0.00043610115029671896
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']",
+      "expected_value 379.393637 não está nos valores citados [0.00043610115029671896, 2023.0]"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_denominator",
+      "run_analysis",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões de gases de efeito de estufa da Polónia por cada milhão de dólares de PIB (ano mais recente com dados partilhados): 0.000436 Mt CO2e por milhão USD de PIB (ano {v2}). Nota de verificação: - 1 marcador(es) na resposta não tinham valor citado e não puderam ser preenchidos.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [],
+    "valores_citados": [
+      0.00043610115029671896,
+      2023.0
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-07",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "ferramentas não chamadas: ['fetch_indicator_data']"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões per capita mais recentes (t CO2e per capita): Polónia 5.785, Vietname 5.785. A Polónia tem emissões per capita mais altas que o Vietname no ano reportado.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [
+      5.78543407757655,
+      5.78543407757655
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-07",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "ferramentas não chamadas: ['fetch_indicator_data']"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões de gases de efeito estufa (excluindo LULUCF) por pessoa em 2024: Polónia 9.524 t CO2e per capita; Vietname 5.785 t CO2e per capita. A Polónia tem emissões per capita mais elevadas do que o Vietname.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [
+      9.52413306920307,
+      5.78543407757655
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-07",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "ferramentas não chamadas: ['fetch_indicator_data']"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_across_countries",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões per capita (total de GEE excluindo LULUCF) em 2024: Polónia 9.524 t CO2e/habitante; Vietname 5.785 t CO2e/habitante. A Polónia tem emissões per capita mais altas do que o Vietname.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [
+      9.52413306920307,
+      5.78543407757655
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "A perda de cobertura arbórea (Tree Cover Loss) é medida em hectares e é publicada com periodicidade anual.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "periodicity"
+    ],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "A perda de cobertura arbórea (Tree Cover Loss) é medida em hectares e é reportada com periodicidade anual.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "periodicity"
+    ],
+    "valores_citados": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "M-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "A perda de cobertura arbórea (Tree Cover Loss) é medida em hectares e é reportada com periodicidade anual. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - A afirmação de que a unidade é hectares e a periodicidade é anual baseia-se no catálogo; o campo 'unit' não está documentado no resultado da ferramenta e portanto foi inferido da descrição, não de um campo explícito. - A periodicidade 'Annual' foi retirada do campo 'periodicity' do explain_indicator result, que está documentado como 'Annual'.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "periodicity"
+    ],
+    "valores_citados": [
+      0.0
+    ],
+    "notas": [],
+    "traceback": null
+  }
+]

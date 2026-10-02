@@ -44,6 +44,7 @@ def build_graph(checkpointer):
         .add_node("execute_tool", orchestrator.execute_tool)
         .add_node("ask_user_to_clarify", orchestrator.ask_user_to_clarify)
         .add_node("coverage_retry", orchestrator.coverage_retry)
+        .add_node("calculation_retry", orchestrator.calculation_retry)
         .add_node("verify", verifier.run)
         .add_node("report", report.run)
         .set_entry_point("contextualize")
@@ -64,6 +65,7 @@ def build_graph(checkpointer):
                 "execute_tool": "execute_tool",
                 "ask_user_to_clarify": "ask_user_to_clarify",
                 "coverage_retry": "coverage_retry",
+                "calculation_retry": "calculation_retry",
                 "verify": "verify",
             },
         )
@@ -74,6 +76,7 @@ def build_graph(checkpointer):
         )
         .add_edge("ask_user_to_clarify", "agent_step")
         .add_edge("coverage_retry", "agent_step")
+        .add_edge("calculation_retry", "agent_step")
         .add_edge("verify", "report")
         .add_edge("report", END)
         .compile(checkpointer=checkpointer)

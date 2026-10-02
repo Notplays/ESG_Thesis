@@ -1041,6 +1041,95 @@ async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
     }
 
 
+def _computed_without_a_calculation(state: ESGQueryState) -> list[dict]:
+    """Citações declaradas `computed` sem nenhum `run_analysis` no turno.
+
+    A ADR 194 fecha "endereçou o número errado": com um cálculo no turno, a
+    morada repara-se para ele. O D-06 é a OUTRA lacuna — o modelo não calcula
+    nada e aponta a diferença para o valor de um dos países, pelo que não há
+    nada para onde reparar. Medido 0/9 com as duas versões de prompt que lhe
+    pediam o cálculo (ADR 196): pedir não resolve, recusar resolve.
+    """
+    results = state.get("tool_call_results") or {}
+    if any(isinstance(r, dict) and "output" in r and not r.get("error") for r in results.values()):
+        return []
+    return [c for c in (state.get("cited_values") or []) if c.get("kind") == "computed"]
+
+
+def _should_demand_a_calculation(state: ESGQueryState) -> bool:
+    """As mesmas guardas do retry de cobertura: só uma resposta REALMENTE
+    submetida, uma vez só, e com orçamento de iterações para a corrigir."""
+    if state.get("calculation_retry_done"):
+        return False
+    if state.get("terminal_reason") is not None:
+        return False
+    if not state.get("final_answer"):
+        return False
+    if state["iteration_count"] >= MAX_TOOL_ITERATIONS:
+        return False
+    return bool(_computed_without_a_calculation(state))
+
+
+def calculation_retry(state: ESGQueryState) -> ESGQueryState:
+    """Recusa uma resposta que afirma uma quantidade calculada sem a calcular.
+
+    O padrão da ADR 73, igual ao `coverage_retry`: o erro é devolvido como
+    resultado da própria chamada `submit_final_answer` do modelo, que é o canal
+    a que ele já reage. A resposta submetida fica EM ESTADO — se a segunda
+    tentativa for melhor, o `agent_step` sobrepõe-se; se o orçamento acabar, a
+    anterior ainda é entregue, com o aviso que já tinha.
+    """
+    pedidos = _computed_without_a_calculation(state)
+    submit_call_id = None
+    for message in reversed(state["messages"]):
+        if message.get("role") != "assistant":
+            continue
+        for tool_call in message.get("tool_calls") or []:
+            if tool_call["function"]["name"] == "submit_final_answer":
+                submit_call_id = tool_call["id"]
+                break
+        if submit_call_id is not None:
+            break
+
+    logger.warning(
+        "calculation_retry_triggered",
+        extra={
+            "trace_id": state["trace_id"],
+            "placeholders": [c.get("placeholder") for c in pedidos],
+        },
+    )
+    content = {
+        "error": "computed_value_was_never_computed",
+        "message": (
+            "Your answer was NOT delivered. You declared "
+            + ", ".join(f"{{{c.get('placeholder')}}}" for c in pedidos)
+            + " as kind=\"computed\" — a quantity that had to be calculated — but no "
+            "run_analysis ran in this turn, so there is no computed number to point at. "
+            "A raw data point is never the difference, ratio or per-capita figure "
+            "between others, however close it looks: pointing at one puts a real number "
+            "under a false sentence. Call run_analysis over the data you already "
+            "fetched (pass divisor_tool_call_id too if the question asks per capita or "
+            "per unit of GDP), then submit_final_answer again addressing its result. "
+            "If the calculation genuinely cannot be done with these tools, say so in "
+            "the answer and list it in unservable_requests instead."
+        ),
+    }
+    mensagens = [
+        *state["messages"],
+        {
+            "role": "tool",
+            "tool_call_id": submit_call_id,
+            "content": json.dumps(content, ensure_ascii=False),
+        },
+    ]
+    return {
+        **state,
+        "messages": mensagens,
+        "pending_tool_call": None,
+        "calculation_retry_done": True,
+    }
+
+
 def _should_retry_for_coverage(state: ESGQueryState) -> bool:
     """Whether a submitted answer is missing a request and is worth one
     more pass through the loop.
@@ -1134,6 +1223,8 @@ def route_after_agent_step(state: ESGQueryState) -> str:
     if pending is None:
         if _should_retry_for_coverage(state):
             return "coverage_retry"
+        if _should_demand_a_calculation(state):
+            return "calculation_retry"
         return "verify"
     if pending["name"] == "ask_user_to_clarify":
         return "ask_user_to_clarify"

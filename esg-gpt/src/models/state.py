@@ -154,6 +154,8 @@ class ESGQueryState(TypedDict):
     # the model cannot cover twice is not going to be covered on a third
     # pass, and each pass costs a full agent iteration.
     coverage_retry_done: bool
+    # Uma recusa só por turno, como a de cobertura (ADR 196).
+    calculation_retry_done: bool
 
     # operational
     fallback_level: Literal["none", "partial", "no_answer"]
