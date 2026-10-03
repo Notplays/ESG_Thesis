@@ -22,14 +22,17 @@ datasets.
   (1) LLM alone → (2) same graph, verifier **off** → (3) full system. **H1a** = (1)→(2), the effect
   of real data; **H1b** = model arithmetic vs sandboxed computation; **H1c** = (2)→(3), the effect
   of verification itself.
-- **H2 — does the agent use its tools well, and does the system notice when it does not?**
-  **H2a** tool selection: the rate of correct choice per question family, with its variability — a
-  near-deterministic rate means the decision belonged to the server, not to the agent. **H2b**
-  selective retrieval: corpus search chosen by the agent versus forced on every question. **H2c**
-  repetition and runaway: tool calls per turn, fruitless repeats, and whether the server's caps
-  help or merely truncate. **H2d** error taxonomy and recovery: the distribution of failures across
-  four axes (capability, cost guard, infrastructure, agent protocol) and the rate at which a
-  server-side refusal **improves** the answer rather than costing the turn its remaining budget.
+- **H2 — how does the agent use its tools, and in what way is an answer right or wrong?**
+  The unit of reporting is the *kind* of outcome, not a single pass rate, because the kinds are
+  not interchangeable: a right value under a false claim, a right value for the wrong year, a
+  right answer reached by the wrong tool, and a right citation the server cannot fill are four
+  different defects that one percentage hides. **H2a** tool selection: rate of correct choice per
+  question family, with its variability — a near-deterministic rate means the decision belonged to
+  the server, not the agent. **H2b** selective retrieval: corpus search chosen by the agent versus
+  forced on every question. **H2c** repetition: tool calls per turn, fruitless repeats, and whether
+  the server's caps help or merely truncate. **H2d** errors and recovery: failures across four axes
+  (capability, cost guard, infrastructure, agent protocol), and how often a server-side refusal
+  **improves** the answer rather than costing the turn its remaining budget.
 - **H3 — retrieval pipeline.** Four-condition ablation: dense → + reranker → + hybrid (RRF) → + HyDE.
 
 ### 3. System as implemented
@@ -49,22 +52,21 @@ counts and addresses, never prose semantics.
 
 ### 4. Design decisions taken during implementation
 
-Four choices departed from the initial plan. **The Supervisor and Query-Planning agents were
-removed**: one tool-calling loop subsumes routing and parameter extraction, and the deleted nodes
-were a fixed pipeline the agent had to fit. **Kubernetes was excluded** — one node, no HA or
-scaling requirement — leaving Compose in every phase, the migration documented as future work.
-**PII guardrails were closed by measurement**, not implementation: zero personal identifiers in
-870 real questions, so the dependency was removed rather than configured. And **retrieval became
-a tool the agent invokes** instead of a stage every interpretive question passes through — which
-is what makes H2b a comparison rather than an assumption.
+**The Supervisor and Query-Planning agents were removed**: one tool-calling loop subsumes routing
+and parameter extraction, and the deleted nodes were a fixed pipeline the agent had to fit.
+**Kubernetes was excluded** — one node, no HA or scaling need — leaving Compose in every phase.
+**PII guardrails were closed by measurement**: zero personal identifiers in 870 real questions, so
+the dependency was removed rather than configured. And **retrieval became a tool the agent
+invokes** instead of a stage every interpretive question passes through — which is what makes H2b
+a comparison rather than an assumption.
 
 ### 5. Data and evaluation
 
-84 indicators via the free World Bank API, two-tier cache (Redis 24 h, Postgres 7 d) with immutable
-snapshots; 8 Country Climate and Development Reports (1 795 chunks) in Qdrant; 47 locales. Two
-disjoint sets: a **development set** (79 cases) used to build the system, and a **held-out set**
-(83 cases, new country–indicator–year tuples) run **once, at the end, with nothing corrected from
-it** — the gap between them estimates how far the engineering generalises.
+84 indicators via the free World Bank API, two-tier cache (Redis 24 h, Postgres 7 d) with
+immutable snapshots; 8 Country Climate and Development Reports (1 795 chunks) in Qdrant; 47
+locales. Two disjoint sets: a **development set** (79 cases) used to build the system, and a
+**held-out set** (83 cases, new tuples) run **once, with nothing corrected from it** — the gap
+between them estimates how far the engineering generalises.
 Metrics: exact match; fabricated values; groundedness; Recall@10/@3 and MRR per H3 condition;
 Knowledge Mode activation; latency and tokens. Statistics: McNemar, bootstrap CI95%, and effect
 sizes with explicit discussion of power.
