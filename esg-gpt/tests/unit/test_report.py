@@ -6,7 +6,7 @@ src/agents/graph.py). First real implementation of this agent.
 import json
 from datetime import UTC, datetime
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -2441,3 +2441,31 @@ def test_every_refusal_of_a_turn_is_recorded_not_just_the_last():
         "answered_without_searching",
         "placeholder_without_a_citation",
     ]
+
+
+@pytest.mark.asyncio
+async def test_a_degraded_turn_still_records_its_refusals():
+    """O caminho `degraded` tinha um retorno ANTECIPADO em `report.run`, pelo que
+    o único resultado que a H2b precisava de contar — `cost_the_turn` — era o
+    único que nunca era registado. Medido no F-01: duas corridas com
+    `search_retry` disparado e zero recusas gravadas (ADR 215)."""
+    estado = _base_state(
+        final_answer=None,
+        refusals=[{"reason": "answered_without_searching", "rejected_answer": "A velha."}],
+        terminal_reason="cost_budget_exceeded",
+        fallback_level="no_answer",
+    )
+    eventos: list[tuple] = []
+
+    async def _apanhar(trace_id, event_type, details, **_):
+        eventos.append((event_type, details))
+
+    with (
+        patch.object(report.audit, "record_event", _apanhar),
+        patch.object(report, "_record_question_trace", AsyncMock()),
+    ):
+        await report.run(estado)
+
+    recusas = [d for t, d in eventos if t == "refusal_outcomes"]
+    assert recusas, "um turno degradado tem de registar as recusas que o antecederam"
+    assert recusas[0]["refusals"][0]["outcome"] == "cost_the_turn"

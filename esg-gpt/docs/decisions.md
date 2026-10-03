@@ -13571,3 +13571,42 @@ recuperação.
 **Para onde foi a evidência órfã.** Os três casos que oscilavam entre duas buscas
 com respostas diferentes passam a justificar a ADR 206 (fazer as duas
 concordarem). É engenharia com uma razão medida, e está no lugar certo.
+
+## ADR 215 — O par (resposta rejeitada, resultado) torna a H2b mensurável
+
+**O que a H2b precisa.** Quando o servidor devolve uma resposta para ser refeita,
+a segunda tentativa melhora, fica igual, ou custa o turno? Sem o par
+(antes, depois) a hipótese só tinha anedotas.
+
+**Porque é mensurável sem segunda configuração.** A resposta rejeitada **fica em
+estado** — era a garantia da ADR 73 de que uma recusa nunca piora o resultado.
+Isso faz de cada recusa um **antes-e-depois dentro do mesmo turno**: nenhum braço
+alternativo, nenhuma segunda corrida.
+
+**Decisão.** Os quatro nós de recusa anotam em `state["refusals"]` a resposta que
+rejeitaram, o motivo e a iteração. O `report` fecha o par com o status final e
+classifica:
+
+    rewritten       a resposta final difere da rejeitada — o modelo atendeu
+    unchanged       voltou a submeter o mesmo texto
+    cost_the_turn   o turno acabou em `degraded`/`terminal_reason`
+
+O campo diz `rewritten` e NÃO "melhorou", deliberadamente: se a reescrita ficou
+melhor é o avaliador que o diz, com a asserção do caso. Misturá-los seria o
+servidor a classificar a qualidade do seu próprio efeito.
+
+A persistência vive no `report` porque os nós de recusa são síncronos e não
+escrevem na auditoria; e é a auditoria que sobrevive ao fim do turno, que é onde
+a §7.2 vai buscar números.
+
+**O defeito que o primeiro teste ao vivo revelou.** `report.run` tem um retorno
+ANTECIPADO quando `final_answer is None` — o caminho `degraded`. O registo que
+acrescentei vinha depois dele, pelo que **o único resultado que a hipótese
+precisava de contar era o único que nunca aparecia**: medido no F-01, duas
+corridas com `search_retry` disparado e zero recusas gravadas. Corrigido, com um
+teste que fixa o caminho degradado.
+
+**Primeira medição (6 turnos, 3 casos):** 3 recusas registadas, todas
+`rewritten`, uma delas num turno com DUAS recusas (marcador e busca, às iterações
+5 e 6). O denominador da H2b são os turnos com recusa, e um turno limpo não entra
+nele.

@@ -1457,6 +1457,16 @@ def _folded_history(state: ESGQueryState) -> dict:
 
 async def run(state: ESGQueryState) -> ESGQueryState:
     if state["final_answer"] is None:
+        # O par da H2b TEM de ser registado aqui também, e este é o caso que
+        # mais importa: um turno `degraded` depois de uma recusa é o
+        # `cost_the_turn` (ADR 215). O retorno antecipado deste caminho fazia-o
+        # perder-se, pelo que o único resultado que a hipótese precisava de
+        # contar era o único que nunca aparecia — medido no F-01, duas corridas
+        # com `search_retry` disparado e zero recusas registadas.
+        if recusas := refusal_outcomes(state, "degraded"):
+            await _record_audit_event(
+                state["trace_id"], "refusal_outcomes", {"refusals": recusas}
+            )
         await _record_audit_event(
             state["trace_id"],
             "report_degraded",
