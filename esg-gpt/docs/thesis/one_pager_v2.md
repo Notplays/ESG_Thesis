@@ -85,6 +85,5 @@ of hallucination in natural language generation. *ACM Computing Surveys*, 55(12)
 ### 8. Feasibility and Work Plan
 
 The data source is free and needs no authentication; the stack is self-hosted on a single VPS with
-Docker Compose in every phase. 
-evaluation on `gpt-5-mini` via Azure AI Foundry credits and observability are the remaining work,
-followed by writing.
+Docker Compose in every phase. Evaluation on `gpt-5-mini` via Azure AI Foundry credits and
+observability are the remaining work, followed by writing.
