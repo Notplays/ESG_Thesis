@@ -30,11 +30,11 @@ architecture remains underexplored for structured indicator datasets.
 the effect of real data; **H1b** = model arithmetic versus sandboxed computation; **H1c** = (2)→(3),
 the effect of verification itself.
 
-**H2 — how does the agent use its tools, and in what way is an answer right or wrong?** The unit
-of reporting is the *kind* of outcome, not one pass rate, because the kinds are not
-interchangeable: a right value under a false claim, a right value for the wrong year, a right
-answer reached by the wrong tool, and a right citation the server cannot fill are four different
-defects that a single percentage hides. **H2a** tool selection, with its variability — a
+**H2 — how does the agent use its tools, and in what way is an answer right or wrong?** One
+percentage hides very different problems, so results are reported by TYPE of failure. A right
+number under a wrong sentence, a right number for the wrong year, a right answer reached with the
+wrong tool, and a citation the server cannot fill are four separate defects, and each needs a
+different fix. **H2a** tool selection, with its variability — a
 near-deterministic rate means the decision belonged to the server, not the agent; **H2b** corpus
 search chosen by the agent versus forced on every question; **H2c** repetition, and whether the
 server's caps help or merely truncate; **H2d** failures across four axes (capability, cost guard,
@@ -58,19 +58,10 @@ analysis) → **Verifier** → **Report** with per-number lineage. Three regimes
 where grounding below threshold is delivered **with** a warning and never blocked; and *Knowledge
 Mode*, where absent corpus coverage carries a mandatory flag.
 
-**The central mechanism is verification by construction.** The model never writes a number: it
-writes a placeholder and an *address* (tool call, country, year, field), and the server reads the
-value from its own copy of the result — so a fabricated value is impossible by design. What
-remains possible, a *false claim built on a true number*, is caught by structural checks over
-counts and addresses, never prose semantics.
-
-**Four decisions departed from the initial plan.** The Supervisor and Query-Planning agents were
-**removed**: one tool-calling loop subsumes routing and parameter extraction, and the deleted
-nodes were a fixed pipeline the agent had to fit. **Kubernetes was excluded** — one node, no HA or
-scaling need. **PII guardrails were closed by measurement**: zero personal identifiers in 870 real
-questions, so the dependency was removed rather than configured. And **retrieval became a tool the
-agent invokes** instead of a stage every interpretive question passes through — which is what makes
-H2b a comparison rather than an assumption.
+The model never writes a number. It writes a placeholder and an address — tool call, country,
+year, field — and the server fills it from its own copy of the result, so an invented value cannot
+reach the reader. A true number under a false sentence still can, and that is what the structural
+checks look for.
 
 **Evaluation.** Two disjoint sets: a **development set** (79 cases) used to build the system, and a
 **held-out set** (83 cases, new tuples) run **once, with nothing corrected from it** — the gap
