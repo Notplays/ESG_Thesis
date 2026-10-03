@@ -1168,6 +1168,7 @@ def calculation_retry(state: ESGQueryState) -> ESGQueryState:
         "messages": mensagens,
         "pending_tool_call": None,
         "calculation_retry_done": True,
+        "refusals": _com_recusa(state, "computed_value_was_never_computed"),
     }
 
 
@@ -1175,6 +1176,24 @@ def calculation_retry(state: ESGQueryState) -> ESGQueryState:
 # regex que só aceitasse `v\d+` deixava-o chegar ao leitor como texto literal —
 # medido numa resposta que saiu `verified` (ADR 205).
 _MARCADOR_NA_RESPOSTA = re.compile(r"\{[A-Za-z][A-Za-z0-9_]*\}")
+
+
+def _com_recusa(state: ESGQueryState, motivo: str) -> list[dict]:
+    """A lista de recusas deste turno, com esta acrescentada (ADR 215).
+
+    Guarda a RESPOSTA REJEITADA, não só o facto de ter havido recusa: é ela o
+    "antes" do par que a H2b mede. O "depois" é o `status` final, que o relatório
+    conhece — e é por isso que a persistência vive lá e não aqui, onde os nós de
+    recusa são síncronos e não podem escrever na auditoria.
+    """
+    return [
+        *(state.get("refusals") or []),
+        {
+            "reason": motivo,
+            "rejected_answer": state.get("final_answer") or "",
+            "at_iteration": state.get("iteration_count"),
+        },
+    ]
 
 
 def _orphan_placeholders(state: ESGQueryState) -> list[str]:
@@ -1273,6 +1292,7 @@ def placeholder_retry(state: ESGQueryState) -> ESGQueryState:
         "messages": mensagens,
         "pending_tool_call": None,
         "placeholder_retry_done": True,
+        "refusals": _com_recusa(state, "placeholder_without_a_citation"),
     }
 
 
@@ -1365,6 +1385,7 @@ def search_retry(state: ESGQueryState) -> ESGQueryState:
         "messages": mensagens,
         "pending_tool_call": None,
         "search_retry_done": True,
+        "refusals": _com_recusa(state, "answered_without_searching"),
     }
 
 
@@ -1451,6 +1472,7 @@ def coverage_retry(state: ESGQueryState) -> ESGQueryState:
         **state,
         "messages": [*state["messages"], llm_agent.tool_result_message(submit_call_id, content)],
         "coverage_retry_done": True,
+        "refusals": _com_recusa(state, "incomplete_coverage"),
     }
 
 

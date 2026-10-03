@@ -135,6 +135,8 @@ async def main() -> None:
                 # já se mediu — foi o que custou a comparação da ADR 185.
                 "valores_citados": obs.valores_citados,
                 "citacoes": obs.citacoes,
+                # O par da H2b: que recusas dispararam e o que lhes aconteceu.
+                "recusas": obs.recusas,
                 "notas": r.notas,
                 "traceback": r.traceback,
             }

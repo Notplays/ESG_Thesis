@@ -2372,3 +2372,72 @@ def test_a_plain_data_point_is_marked_as_read_from_the_source():
     state["cited_values"] = [{"value": 81.6, "source_tool_call_id": chamada, "verified": True}]
 
     assert report._build_lineage(state)[0].computed_by == "source"
+
+
+# --- o par (resposta rejeitada, resultado final) da H2b (ADR 215) ---
+
+
+def _com_recusas(recusas: list[dict], **overrides) -> dict:
+    estado = _base_state(refusals=recusas, final_answer="A resposta final.")
+    estado.update(overrides)
+    return estado
+
+
+def test_a_refusal_the_model_acted_on_is_marked_rewritten():
+    """A resposta final difere da rejeitada: o modelo atendeu. Se ficou MELHOR é
+    o avaliador que o diz, com a asserção do caso — não este campo."""
+    estado = _com_recusas([{"reason": "answered_without_searching", "rejected_answer": "A velha."}])
+
+    assert report.refusal_outcomes(estado, "verified") == [
+        {
+            "reason": "answered_without_searching",
+            "at_iteration": None,
+            "outcome": "rewritten",
+            "final_status": "verified",
+        }
+    ]
+
+
+def test_a_refusal_that_killed_the_turn_is_marked_as_costing_it():
+    """Medido no F-01 (ADR 207): a recusa consumiu as iterações que faltavam e
+    uma resposta honesta virou `degraded`. É o contra-exemplo que derruba o "a
+    recusa só pode melhorar" que escrevi em três ADRs."""
+    estado = _com_recusas(
+        [{"reason": "answered_without_searching", "rejected_answer": "A velha."}],
+        terminal_reason="cost_budget_exceeded",
+    )
+
+    assert report.refusal_outcomes(estado, "degraded")[0]["outcome"] == "cost_the_turn"
+
+
+def test_a_refusal_the_model_ignored_is_marked_unchanged():
+    """Voltou a submeter o mesmo texto: a recusa foi lida e não produziu efeito."""
+    estado = _com_recusas(
+        [{"reason": "placeholder_without_a_citation", "rejected_answer": "A resposta final."}]
+    )
+
+    assert report.refusal_outcomes(estado, "delivered_low_confidence")[0]["outcome"] == "unchanged"
+
+
+def test_a_turn_with_no_refusal_records_nothing():
+    """O denominador da H2b são os turnos em que houve recusa, e um turno limpo
+    não entra nele."""
+    assert report.refusal_outcomes(_base_state(), "verified") == []
+
+
+def test_every_refusal_of_a_turn_is_recorded_not_just_the_last():
+    """Um turno pode levar até quatro recusas, uma de cada tipo, e cada uma tem o
+    seu resultado."""
+    estado = _com_recusas(
+        [
+            {"reason": "answered_without_searching", "rejected_answer": "A."},
+            {"reason": "placeholder_without_a_citation", "rejected_answer": "B."},
+        ]
+    )
+
+    resultados = report.refusal_outcomes(estado, "verified")
+
+    assert [r["reason"] for r in resultados] == [
+        "answered_without_searching",
+        "placeholder_without_a_citation",
+    ]

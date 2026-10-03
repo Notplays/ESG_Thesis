@@ -317,6 +317,49 @@ def _computed_by(state: ESGQueryState, cited: dict) -> str:
     return "source"
 
 
+def refusal_outcomes(state: ESGQueryState, status: str) -> list[dict]:
+    """O resultado de cada recusa deste turno: melhorou, ficou igual, ou custou.
+
+    É a medição da H2b, e só é possível por um detalhe de desenho: a resposta
+    rejeitada fica em estado (ADR 73), pelo que cada recusa é um antes-e-depois
+    DENTRO do mesmo turno — sem segunda configuração, sem segunda corrida.
+
+    Três resultados, decididos por factos e não por juízo:
+
+      `cost_the_turn`  o turno acabou em `degraded`/`terminal_reason`. A recusa
+                       consumiu as iterações que faltavam — medido no F-01
+                       (ADR 207), e é o contra-exemplo que derruba o "a recusa
+                       só pode melhorar" que escrevi em três ADRs.
+      `rewritten`      a resposta final é DIFERENTE da rejeitada: o modelo
+                       atendeu. Se ficou melhor é o avaliador que o diz, com a
+                       asserção do caso — não este campo.
+      `unchanged`      voltou a submeter o mesmo texto. A recusa foi lida e não
+                       produziu efeito.
+    """
+    recusas = state.get("refusals") or []
+    if not recusas:
+        return []
+    final = state.get("final_answer") or ""
+    terminou_mal = state.get("terminal_reason") is not None or status == "degraded"
+    resultados = []
+    for recusa in recusas:
+        if terminou_mal:
+            efeito = "cost_the_turn"
+        elif final.strip() and final.strip() != (recusa.get("rejected_answer") or "").strip():
+            efeito = "rewritten"
+        else:
+            efeito = "unchanged"
+        resultados.append(
+            {
+                "reason": recusa.get("reason"),
+                "at_iteration": recusa.get("at_iteration"),
+                "outcome": efeito,
+                "final_status": status,
+            }
+        )
+    return resultados
+
+
 def _tool_name_for(state: ESGQueryState, tool_call_id: str) -> str | None:
     """tool_call_results only stores id -> result, never the tool name —
     looked up here from the assistant message that generated the call
@@ -1473,6 +1516,11 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     # §7.2 pede-a, e sem ela a comparação de preço entre modelos é palpite
     # (ADR 127).
     custo = token_meter.summary()
+    # A H2b precisa do PAR (resposta rejeitada, resultado final) e é aqui que ele
+    # fecha: os nós de recusa são síncronos e não escrevem na auditoria (ADR 215).
+    recusas = refusal_outcomes(state, status)
+    if recusas:
+        await _record_audit_event(state["trace_id"], "refusal_outcomes", {"refusals": recusas})
     await _record_audit_event(
         state["trace_id"],
         "report_completed",

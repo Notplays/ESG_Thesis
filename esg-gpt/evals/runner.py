@@ -34,7 +34,7 @@ from src.agents.graph import RECURSION_LIMIT, build_graph
 from src.api import chat
 from src.api.db import get_session_factory
 from src.models.contracts import Turn
-from src.models.db import AnalysisQueueEntry, QuestionTrace
+from src.models.db import AnalysisQueueEntry, AuditLog, QuestionTrace
 
 MARCADOR = re.compile(r"\{[vl]\d+\}")
 
@@ -82,6 +82,7 @@ class Observacao:
     campos_citados: list[str] = field(default_factory=list)
     valores_citados: list[float] = field(default_factory=list)
     citacoes: list[dict] = field(default_factory=list)
+    recusas: list[dict] = field(default_factory=list)
     marcadores_por_preencher: int = 0
     verificados: int = 0
     nao_resolvidos: int = 0
@@ -163,6 +164,22 @@ def escolha_de(caso: dict, opcoes: list[str]) -> str:
 async def _trace(trace_id: str) -> QuestionTrace | None:
     async with get_session_factory()() as sessao:
         return await sessao.scalar(select(QuestionTrace).where(QuestionTrace.trace_id == trace_id))
+
+
+async def _recusas(trace_id: str) -> list[dict]:
+    """Os resultados das recusas deste turno, do log de auditoria (ADR 215).
+
+    Lido da auditoria e não do estado porque é o relatório que fecha o par
+    (resposta rejeitada, status final) — e é a auditoria que sobrevive ao fim do
+    turno, que é onde a §7.2 vai buscar os números."""
+    async with get_session_factory()() as sessao:
+        detalhes = await sessao.scalar(
+            select(AuditLog.details)
+            .where(AuditLog.trace_id == trace_id, AuditLog.event_type == "refusal_outcomes")
+            .order_by(AuditLog.created_at.desc())
+            .limit(1)
+        )
+    return (detalhes or {}).get("refusals") or []
 
 
 async def _fila(trace_id: str) -> str | None:
@@ -279,6 +296,7 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
         obs.nao_resolvidos = getattr(verificacao, "reference_unresolved_count", 0) or 0
         obs.documentos |= documentos_de(final.get("retrieved_chunks") or [])
         obs.analysis_queue_reason = await _fila(trace_id)
+        obs.recusas = await _recusas(trace_id)
         # O rodapé é escrito pela API, não pelo relatório: pedimo-lo à mesma
         # função que serve o utilizador, para não haver uma segunda verdade.
         obs.status_note = chat._response_payload(
