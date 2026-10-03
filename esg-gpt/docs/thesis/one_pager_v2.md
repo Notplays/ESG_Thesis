@@ -21,7 +21,7 @@ query without technical expertise. LLMs offer a natural interface yet fabricate 
 stale parametric knowledge (Ji et al., 2023). Tool-augmented models and Retrieval-Augmented
 Generation (Lewis et al., 2020) each address part of this, but are treated separately: combining
 exact tool-calling, retrieval for qualitative context, and **explicit verification** in a single
-architecture remains underexplored for structured indicator datasets.
+architecture remains underexplored for ESG indicators.
 
 ### 3. Research Question and Objectives
 
