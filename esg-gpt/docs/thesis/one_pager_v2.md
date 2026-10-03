@@ -32,12 +32,12 @@ the effect of real data; **H1b** = model arithmetic versus sandboxed computation
 the effect of verification itself.
 
 **H2 — how does the agent use its tools, and in what way is an answer right or wrong?** One
-percentage hides very different problems, so results are reported by TYPE of failure. A right
-number under a wrong sentence, a right number for the wrong year, a right answer reached with the
-wrong tool, and a citation the server cannot fill are four separate defects, and each needs a
-different fix. **H2a** tool selection, with its variability — a
-near-deterministic rate means the decision belonged to the server, not the agent; **H2b** corpus
-search chosen by the agent versus forced on every question; **H2c** repetition, and whether the
+percentage hides very different problems, so results are reported by TYPE of failure. A right number
+under a wrong sentence, a right number for the wrong year, and a citation the server cannot fill
+are three separate defects, and each needs a different fix. **H2a** does the answer depend on which tool the
+agent picks? Two tools that serve the same question differently make the answer a coin toss, and
+the fix is to make them agree, not to teach the choice; **H2b** corpus search chosen by the agent
+versus forced on every question; **H2c** repetition, and whether the
 server's caps help or merely truncate; **H2d** failures across four axes (capability, cost guard,
 infrastructure, agent protocol), and how often a server-side refusal **improves** the answer
 rather than costing the turn its remaining budget.
