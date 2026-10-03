@@ -31,16 +31,12 @@ one variable at a time:
 the effect of real data; **H1b** = model arithmetic versus sandboxed computation; **H1c** = (2)→(3),
 the effect of verification itself.
 
-**H2 — do server-side constraints improve agent tool use?** Two symmetric costs, with evidence
-pointing both ways. **H2a** the cost of delegating: when the corpus holds material on the country
-asked about, how often does the agent not look for it? Letting it decide saves the retrieval it
-does not need and risks the one it does. **H2b** the cost of constraining: when the server caps a
-loop or rejects an answer and hands it back, does the turn end better or worse? A cap can rescue a
-runaway or truncate a turn that was converging; a rejection can improve an answer or consume the
-iterations the correction itself needs. Failures are reported across four axes — capability, cost
-guard, infrastructure, agent protocol — and by TYPE, because one percentage hides very different
-problems: a right number under a wrong sentence, a right number for the wrong year, and a citation
-the server cannot fill each need a different fix.
+**H2 — do server-side constraints improve agent tool use?** Two costs, measured in both
+directions: **H2a** delegating — with material in the corpus for the country asked about, how often
+does the agent not look? **H2b** constraining — when the server caps a loop or rejects an answer,
+does the turn end better or worse? Failures are counted by type, not as one rate: a wrong sentence
+over a right number, a right number for the wrong year, and an unfillable citation need different
+fixes.
 
 **H3 — retrieval pipeline.** Four-condition comparison: dense → + reranker → + hybrid (RRF) → + HyDE.
 
