@@ -220,3 +220,47 @@ quantidade ausente de uma chave mal escrita.
 
 PARA A §7.2: a distribuição por eixo é o retrato do que falha; a contagem total
 não diz nada.
+
+
+9. H2b — O PAR (RESPOSTA REJEITADA, RESULTADO) E COMO SE JULGA
+---------------------------------------------------------------
+O instrumento (ADR 215) classifica cada recusa em três resultados, por factos:
+
+    rewritten       a resposta final difere da rejeitada — o modelo atendeu
+    unchanged       voltou a submeter o mesmo texto
+    cost_the_turn   o turno acabou em `degraded`/`terminal_reason`
+
+O campo diz `rewritten` e NÃO "melhorou", deliberadamente: se a reescrita ficou
+melhor é o avaliador que o diz, com a asserção do caso. Chamar-lhe melhoria era o
+servidor a classificar a qualidade do seu próprio efeito.
+
+DECISÃO DO UTILIZADOR (2026-10-03): a melhoria é julgada CASO A CASO, por
+inspeção, com a prova registada — e não por um retrato automático do estado antes
+da recusa. Tem precedente: 11 dos 43 casos de comportamento do retido já são
+`judged` pela mesma razão (não há campo no servidor que os decida). O custo
+declarado: a taxa de melhoria da H2b é uma anotação com prova, não uma medição
+automática, e a tese tem de o dizer assim.
+
+PRIMEIRAS TRÊS OBSERVAÇÕES (6 turnos, 3 casos, 2026-10-03):
+
+  I-06   MELHOROU.   tools: submit → search_esg_documents → submit
+                     A primeira submissão não tinha busca nenhuma, e o caso
+                     exige `expected_documents: [ccdr_vietnam_2022.pdf]`: teria
+                     falhado por construção. A recusa converteu uma falha numa
+                     passagem.
+
+  F-01   PIOROU.     A recusa disparou numa pergunta numérica cujo pedido é
+                     genuinamente inservível. Consumiu as iterações que
+                     faltavam e trocou uma resposta honesta por `degraded`
+                     (ADR 207).
+
+  D-02   INÚTIL.     Duas recusas (marcador e busca, iterações 5 e 6), as duas
+                     atendidas com reescrita, e o caso continuou a falhar pelos
+                     mesmos motivos.
+
+A FORMA que o resultado vai ter, já visível: não "as recusas funcionam" nem "não
+funcionam", mas uma distribuição por mecanismo. E a leitura que se desenha, a
+confirmar ou desmentir no retido:
+
+    uma recusa AJUDA quando remove uma causa      (o I-06 não tinha procurado)
+    e PREJUDICA quando só gasta orçamento         (o F-01 não tinha nada a corrigir)

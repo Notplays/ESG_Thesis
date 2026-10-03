@@ -13610,3 +13610,9 @@ teste que fixa o caminho degradado.
 `rewritten`, uma delas num turno com DUAS recusas (marcador e busca, às iterações
 5 e 6). O denominador da H2b são os turnos com recusa, e um turno limpo não entra
 nele.
+
+**Emenda (2026-10-03, decisão do utilizador):** a melhoria de cada recusa é
+julgada CASO A CASO por inspeção, com a prova registada, e não por um retrato
+automático do estado antes da recusa. Precedente: 11 dos 43 casos de
+comportamento do retido já são `judged` pela mesma razão. Custo declarado: a taxa
+de melhoria da H2b é uma anotação com prova, não uma medição automática.
