@@ -67,3 +67,25 @@ def test_build_graph_wires_the_expected_nodes():
         "verify",
         "report",
     }
+
+
+def test_the_orchestrator_cap_always_trips_before_the_graph_limit():
+    """A promessa do cap é degradar, não estourar: "fails to
+    cost_budget_exceeded, never to an unhandled runtime error". Ela só se cumpre
+    se o travão do orquestrador bater ANTES do limite do grafo.
+
+    Os dois eram números escritos à mão e andaram a par enquanto ninguém mexeu
+    em nenhum. Ao subir o cap de 12 para 16 sem mexer no outro, o grafo passou a
+    bater primeiro e o turno morreu com `GraphRecursionError` — medido no F-01
+    (ADR 213)."""
+    from src.agents import orchestrator
+
+    # Pior caso do ciclo: o cap, mais uma volta por cada uma das quatro recusas,
+    # a dois nós por volta.
+    pior_caso = (orchestrator.MAX_TOOL_ITERATIONS + graph._NOS_DE_RECUSA) * (
+        graph._NOS_POR_ITERACAO
+    )
+
+    assert pior_caso < graph.RECURSION_LIMIT, (
+        "o limite do grafo tem de deixar o cap do orquestrador bater primeiro"
+    )

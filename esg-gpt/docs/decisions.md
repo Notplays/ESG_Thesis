@@ -13495,3 +13495,46 @@ consultar a análise ali é a continuação natural, não um caminho novo.
 **A porta continua estreita:** o valor declarado escolhe QUAL análise, nunca cria
 uma. Sem análise cujo output lhe corresponda, continua a ser lacuna — e há um
 teste para cada um dos dois lados.
+
+## ADR 213 — O tecto de iterações recalibrado, e o limite do grafo derivado dele
+
+**Medido sobre 22 corridas do D-02 e do F-01:**
+
+    chamadas <= 12  ->  passa, ou falha por outra razão
+    chamadas >= 13  ->  SEMPRE `degraded`
+
+As corridas que passam vão até 12; as truncadas param em 13-14, exactamente no
+limite. Não estavam perdidas — estavam **cortadas**.
+
+**Porque o número tinha deixado de servir.** A calibração estava escrita no
+código: *"o caso mais complexo observado ao vivo levou 6 iterações; 12 deixa
+margem confortável"*. Desde então o sistema ganhou quatro nós de recusa, o travão
+das buscas infrutíferas e o ciclo de `capability_gap` — todos adicionados hoje, e
+todos a consumir voltas. A margem que a calibração deixava passou a ser gasta por
+mecanismos meus.
+
+`MAX_TOOL_ITERATIONS`: 12 -> 16. Resultado: **o D-02 passou de 0/4 a 4/4**.
+
+**O risco, dito antes de medir e mantido depois:** mais chamadas não é
+convergência. Um turno que precisava de 13 pode dar uma resposta errada à 15.ª em
+vez de `degraded` à 13.ª. O custo não depende deste número sozinho — há o
+orçamento de tokens por pergunta, o cap de 3 surveys (~80 chamadas à API cada) e
+o de 2 buscas infrutíferas.
+
+**E o defeito que a subida revelou — esse foi meu.** Com o cap a 16, o F-01
+passou a morrer assim:
+
+    GraphRecursionError: Recursion limit of 32 reached
+
+O `RECURSION_LIMIT` do grafo era um segundo número escrito à mão, calculado para
+12 iterações. Os dois andaram a par enquanto ninguém mexeu em nenhum; ao subir um
+só, o grafo passou a bater primeiro — e o grafo **não degrada**, levanta exceção.
+O docstring do cap promete o contrário: *"fails to cost_budget_exceeded, never to
+an unhandled runtime error"*, e a promessa só se cumpre se o travão do
+orquestrador bater ANTES.
+
+**Decisão.** O `RECURSION_LIMIT` passa a ser DERIVADO do cap: dois nós por
+iteração, mais os quatro nós de recusa, mais os de fora do ciclo, mais folga
+(52 com o cap a 16). Mexer no cap volta a ajustá-lo sozinho, e um teste fixa a
+desigualdade — um número que tem de acompanhar outro não devia ter sido escrito à
+mão duas vezes.

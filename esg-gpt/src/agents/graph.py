@@ -13,9 +13,29 @@ from langgraph.graph import END, StateGraph
 from src.agents import contextualizer, orchestrator, report, verifier
 from src.models.state import ESGQueryState
 
-# 12 tool iterations x (agent_step + execute_tool) plus contextualize,
-# an optional coverage_retry pass, verify and report.
-RECURSION_LIMIT = 32
+# DERIVADO do cap do orquestrador, e não um número à parte (ADR 213).
+#
+# Os dois estavam escritos à mão e andaram a par enquanto ninguém mexeu em
+# nenhum: 12 iterações x (agent_step + execute_tool) + contextualize + um passo
+# de recusa + verify + report = 32. Ao subir o cap para 16 sem mexer aqui, o
+# grafo passou a bater primeiro — e NÃO degrada: levanta
+# `GraphRecursionError`, que mata o turno com exceção. O docstring do cap
+# promete o contrário ("fails to cost_budget_exceeded, never to an unhandled
+# runtime error"), e a promessa só se cumpre se o travão do orquestrador bater
+# ANTES deste.
+#
+# Daí a derivação: dois nós por iteração, mais os quatro nós de recusa (uma vez
+# cada), mais contextualize/confirm/verify/report, mais folga. Mexer no cap
+# volta a ajustar isto sozinho, e um teste fixa a desigualdade.
+_NOS_POR_ITERACAO = 2
+_NOS_FORA_DO_CICLO = 4  # contextualize, confirm_context, verify, report
+_NOS_DE_RECUSA = 4  # coverage, calculation, search, placeholder — uma vez cada
+RECURSION_LIMIT = (
+    (orchestrator.MAX_TOOL_ITERATIONS + _NOS_DE_RECUSA) * _NOS_POR_ITERACAO
+    + _NOS_FORA_DO_CICLO
+    + _NOS_DE_RECUSA
+    + 4
+)
 
 
 def _needs_context_confirmation(state: ESGQueryState) -> str:

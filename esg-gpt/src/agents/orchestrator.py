@@ -62,13 +62,25 @@ logger = logging.getLogger(__name__)
 ORCHESTRATOR_PROMPT_NAME = "orchestrator_system"
 
 # Hard cap on tool-call loop iterations, guarding against the model never
-# converging on submit_final_answer. Calibrated from real usage: the most
-# complex case observed live (ambiguous indicator -> clarify -> country ->
-# fetch -> run_analysis -> submit, including one retried fetch after a
-# transient API timeout) took 6 iterations; 12 leaves comfortable headroom
-# while still bounding a genuinely runaway loop. Fails to "no_answer" /
+# converging on submit_final_answer. Fails to "no_answer" /
 # cost_budget_exceeded, never to an unhandled runtime error.
-MAX_TOOL_ITERATIONS = 12
+#
+# RECALIBRADO de 12 para 16 em 2026-10-02 (ADR 213). A calibração anterior era
+# de um turno de 6 iterações, e o sistema ganhou desde então quatro nós de
+# recusa, o travão das buscas e o ciclo de `capability_gap`. Medido sobre 22
+# corridas do D-02 e do F-01:
+#
+#     chamadas <= 12  ->  passa, ou falha por outra razão
+#     chamadas >= 13  ->  SEMPRE `degraded`
+#
+# As corridas que passam vão até 12; as truncadas param em 13-14, isto é,
+# exactamente no limite. O cap era a restrição que as matava.
+#
+# O RISCO, dito: mais chamadas não é convergência. Um turno que precisava de 13
+# pode dar uma resposta errada à 15.ª em vez de `degraded` à 13.ª. O que limita
+# o custo não é este número sozinho — é também o orçamento de tokens por
+# pergunta, o cap de 3 surveys e o de 2 buscas infrutíferas por conversa.
+MAX_TOOL_ITERATIONS = 16
 
 # Os quatro nós de recusa, e o orçamento que cada um devolve (ADR 210).
 #
