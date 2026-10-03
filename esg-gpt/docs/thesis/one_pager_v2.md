@@ -32,8 +32,8 @@ the effect of real data; **H1b** = model arithmetic versus sandboxed computation
 the effect of verification itself.
 
 **H2 — do server-side constraints improve agent tool use?** Two costs, measured in both
-directions: **H2a** delegating — with material in the corpus for the country asked about, how often
-does the agent not look? **H2b** constraining — when the server caps a loop or rejects an answer,
+directions: **H2a** when to use RAG: the agent decides per question — how often
+does it skip a search the corpus would have answered? **H2b** constraining — when the server caps a loop or rejects an answer,
 does the turn end better or worse? Failures are counted by type, not as one rate: a wrong sentence
 over a right number, a right number for the wrong year, and an unfillable citation need different
 fixes.
