@@ -3,7 +3,8 @@
 # Agentic ESG-GPT: Verified Tool-Calling and Retrieval for World Bank ESG Indicators
 
 **Does an agentic architecture combining verified tool-calling and retrieval outperform a
-single-LLM baseline for ESG question answering?**
+single-LLM baseline for ESG question answering — and which part does the work: fetching real
+data, computing in a sandbox, or verifying each number against its source?**
 
 David Duarte (20221899) · Supervisor: Fátima Trindade Neves · *updated 03/10/2026*
 
@@ -62,9 +63,8 @@ a comparison rather than an assumption.
 
 ### 5. Data and evaluation
 
-84 indicators via the free World Bank API, two-tier cache (Redis 24 h, Postgres 7 d) with
-immutable snapshots; 8 Country Climate and Development Reports (1 795 chunks) in Qdrant; 47
-locales. Two disjoint sets: a **development set** (79 cases) used to build the system, and a
+84 indicators via the free World Bank API, two-tier cache with immutable snapshots; 8 Country
+Climate and Development Reports (1 795 chunks) in Qdrant; 47 locales. Two disjoint sets: a **development set** (79 cases) used to build the system, and a
 **held-out set** (83 cases, new tuples) run **once, with nothing corrected from it** — the gap
 between them estimates how far the engineering generalises.
 Metrics: exact match; fabricated values; groundedness; Recall@10/@3 and MRR per H3 condition;
