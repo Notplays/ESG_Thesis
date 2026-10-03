@@ -25,7 +25,8 @@ architecture remains underexplored for structured indicator datasets.
 
 ### 3. Research Question and Objectives
 
-**H1 — does verification pay off?** A three-condition ladder isolating one variable at a time:
+**H1 — does the architecture pay off, and which part of it?** A three-condition ladder isolating
+one variable at a time:
 (1) LLM alone → (2) the same graph with the verifier **off** → (3) the full system. **H1a** = (1)→(2),
 the effect of real data; **H1b** = model arithmetic versus sandboxed computation; **H1c** = (2)→(3),
 the effect of verification itself.
