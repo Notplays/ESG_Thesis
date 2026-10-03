@@ -1,22 +1,39 @@
-H2 — Uso agentic das ferramentas
-=================================
-Reformulada em 2026-10-02 por decisão do utilizador (ADR 208). A versão anterior
-era "a recuperação como ferramenta que o agente invoca", que é uma pergunta sobre
-UMA ferramenta de catorze — e deixava sem lugar tudo o que esta sessão mediu
-sobre o uso das restantes.
+H2 — O servidor consegue corrigir o uso das ferramentas pelo agente?
+===================================================================
+Reformulada DUAS vezes em 2026-10-02/03 (ADR 208, 214). A primeira versão era "a
+recuperação como ferramenta que o agente invoca" — uma pergunta sobre UMA
+ferramenta de catorze. A segunda acrescentou "taxa de escolha correcta da
+ferramenta", e o utilizador recusou-a com o argumento certo:
 
-    H2a  escolha da ferramenta        a taxa de acerto, e a sua variabilidade
-    H2b  recuperação selectiva        escolhida pelo agente vs forçada
-    H2c  repetição e descontrolo      chamadas por turno, travões do servidor
-    H2d  taxonomia de erros           os eixos, e a recuperação após uma recusa
+    O que é que isso falsifica? Se a resposta depende da ferramenta escolhida, é
+    um defeito do nosso desenho a corrigir; se não depende, está bem. Nenhum dos
+    dois resultados diz nada sobre arquitecturas agentic — mede se NÓS
+    desenhámos bem a superfície, e isso já tem resposta na proposta.
+
+O que sobrevive ao teste tem um fio comum: as três são sobre CONTROLO DO LADO DO
+SERVIDOR sobre um ciclo agentic. O agente decide que ferramentas chama e quantas
+vezes; o servidor pode constrangê-lo, e a pergunta é se constranger ajuda ou só
+trunca.
+
+    H2a  recuperação escolhida pelo agente vs forçada  (a única comparação de
+         configuração; era a H2b)
+    H2b  ciclos limitados: chamadas por turno, repetições infrutíferas, e se um
+         travão salva o turno ou o corta antes de convergir
+    H2c  recusa e recuperação: quando o servidor devolve a resposta, quantas
+         vezes a tentativa seguinte melhora em vez de gastar o orçamento que a
+         própria correção precisa
 
 Instrumentação: JÁ EXISTE. `tools_invoked`, `tool_failures`, `iteration_count` e
-`terminal_reason` por pergunta, mais quinze eventos de auditoria. O que mudou é o
-que se declara medir, não o que se recolhe.
+`terminal_reason` por pergunta, mais quinze eventos de auditoria.
 
-Estado: H2b nunca correu (exige as duas configurações do mesmo grafo). As
-evidências abaixo são de H2a, H2c e H2d, todas do conjunto de DESENVOLVIMENTO.
+O que SAIU, e para onde foi: a taxa de escolha de ferramenta deixa de ser
+hipótese. A evidência que lhe pertencia — três casos a oscilar entre duas buscas
+que davam respostas diferentes — passa a ser o que justifica a ADR 206 (fazer as
+duas concordar), que é engenharia e está no lugar certo.
 
+
+0. O QUE A ESCOLHA DE FERRAMENTA CUSTOU (contexto da ADR 206, já não hipótese)
+------------------------------------------------------------------------------
 
 0. H2a — A ESCOLHA DA FERRAMENTA, E O QUE ELA CUSTOU
 -----------------------------------------------------

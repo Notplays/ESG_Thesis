@@ -13538,3 +13538,36 @@ iteração, mais os quatro nós de recusa, mais os de fora do ciclo, mais folga
 (52 com o cap a 16). Mexer no cap volta a ajustá-lo sozinho, e um teste fixa a
 desigualdade — um número que tem de acompanhar outro não devia ter sido escrito à
 mão duas vezes.
+
+## ADR 214 — A taxa de escolha de ferramenta sai da H2 (decisão do utilizador)
+
+**Objeção do utilizador (2026-10-03):** *"o H2a parece inútil, não contribui para
+nada academicamente, no sentido que já tem uma resposta na proposta."*
+
+**Concordo, e o teste é curto.** O que é que "a resposta depende da ferramenta
+escolhida" falsifica? Se depende, é um defeito do nosso desenho a corrigir; se não
+depende, está bem. Nenhum dos dois resultados diz algo sobre arquitecturas
+agentic — mede se NÓS desenhámos bem a superfície de ferramentas.
+
+Pior: na versão anterior media-se a "taxa de escolha correcta", que é uma asserção
+de CAMINHO promovida a hipótese — exactamente o que se passou o dia a remover do
+dataset (ADR 195, 209).
+
+**O fio comum das três que sobram**, e que eu não tinha visto: são todas sobre
+CONTROLO DO LADO DO SERVIDOR sobre um ciclo agentic. O agente decide que
+ferramentas chama e quantas vezes; o servidor pode constrangê-lo, e a pergunta é
+se constranger **ajuda ou só trunca**. Isso é um padrão de desenho que outros
+sistemas podem adoptar, e tem contra-exemplos medidos nos dois sentidos:
+
+- a favor: o travão da ADR 184 cortou um ciclo de nove buscas infrutíferas;
+- contra: a recusa da ADR 202 matou o F-01 por lhe consumir as iterações que
+  faltavam (ADR 207), e o cap de 12 truncava turnos que convergiam à 13.ª
+  (ADR 213).
+
+**H2 passa a:** o servidor consegue corrigir o uso das ferramentas, e corrigir
+ajuda? H2a recuperação escolhida vs forçada · H2b ciclos limitados · H2c recusa e
+recuperação.
+
+**Para onde foi a evidência órfã.** Os três casos que oscilavam entre duas buscas
+com respostas diferentes passam a justificar a ADR 206 (fazer as duas
+concordarem). É engenharia com uma razão medida, e está no lugar certo.

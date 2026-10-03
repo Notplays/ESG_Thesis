@@ -31,18 +31,18 @@ one variable at a time:
 the effect of real data; **H1b** = model arithmetic versus sandboxed computation; **H1c** = (2)→(3),
 the effect of verification itself.
 
-**H2 — how does the agent use its tools, and in what way is an answer right or wrong?** One
-percentage hides very different problems, so results are reported by TYPE of failure. A right number
-under a wrong sentence, a right number for the wrong year, and a citation the server cannot fill
-are three separate defects, and each needs a different fix. **H2a** does the answer depend on which tool the
-agent picks? Two tools that serve the same question differently make the answer a coin toss, and
-the fix is to make them agree, not to teach the choice; **H2b** corpus search chosen by the agent
-versus forced on every question; **H2c** repetition, and whether the
-server's caps help or merely truncate; **H2d** failures across four axes (capability, cost guard,
-infrastructure, agent protocol), and how often a server-side refusal **improves** the answer
-rather than costing the turn its remaining budget.
+**H2 — can the server correct an agent's tool use, and does correcting it help?** The agent
+decides which tools to call and how often; the server can constrain that, and the question is
+whether constraining helps or merely truncates. **H2a** retrieval chosen by the agent versus forced
+on every question — the only configuration comparison here. **H2b** bounded loops: calls per turn,
+fruitless repeats, and whether a cap rescues the turn or cuts it off before it converges. **H2c**
+refusal and recovery: when the server rejects an answer and hands it back, how often does the next
+attempt improve it rather than spend the budget the correction itself needs? Failures are reported
+across four axes — capability, cost guard, infrastructure, agent protocol — and by TYPE, because
+one percentage hides very different problems: a right number under a wrong sentence, a right
+number for the wrong year, and a citation the server cannot fill each need a different fix.
 
-**H3 — retrieval pipeline.** Four-condition ablation: dense → + reranker → + hybrid (RRF) → + HyDE.
+**H3 — retrieval pipeline.** Four-condition comparison: dense → + reranker → + hybrid (RRF) → + HyDE.
 
 ### 4. Data
 
@@ -87,6 +87,6 @@ of hallucination in natural language generation. *ACM Computing Surveys*, 55(12)
 ### 8. Feasibility and Work Plan
 
 The data source is free and needs no authentication; the stack is self-hosted on a single VPS with
-Docker Compose in every phase. Phases 0–5 (data layer, agents, RAG, verification) are implemented;
+Docker Compose in every phase. 
 evaluation on `gpt-5-mini` via Azure AI Foundry credits and observability are the remaining work,
 followed by writing.
