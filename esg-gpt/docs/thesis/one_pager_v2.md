@@ -31,12 +31,11 @@ one variable at a time:
 the effect of real data; **H1b** = model arithmetic versus sandboxed computation; **H1c** = (2)→(3),
 the effect of verification itself.
 
-**H2 — do server-side constraints improve agent tool use?** Two costs, measured in both
-directions: **H2a** when to use RAG: the agent decides per question — how often
-does it skip a search the corpus would have answered? **H2b** constraining — when the server caps a loop or rejects an answer,
-does the turn end better or worse? Failures are counted by type, not as one rate: a wrong sentence
-over a right number, a right number for the wrong year, and an unfillable citation need different
-fixes.
+**H2 — do server-side constraints improve agent tool use?** **H2a** when to use RAG: the agent
+decides per question — how often does it skip a search the corpus would have answered? **H2b** when
+the server steps in: a loop capped, or an answer rejected and handed back — does the turn end
+better or worse? Failures are counted by type, not as one rate: a wrong sentence over a right
+number, a right number for the wrong year, and an unfillable citation need different fixes.
 
 **H3 — retrieval pipeline.** Four-condition comparison: dense → + reranker → + hybrid (RRF) → + HyDE.
 
