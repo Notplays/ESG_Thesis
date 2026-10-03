@@ -1,6 +1,6 @@
 **MSc Thesis Proposal in Risk Management**
 
-# ESG-GPT: An Agentic Retrieval and Tool-Calling System for World Bank ESG Indicators
+# ESG-GPT
 
 Does an agentic architecture combining verified tool-calling and retrieval outperform a single-LLM
 baseline for ESG question answering — and which part does the work: fetching real data, computing
@@ -11,8 +11,8 @@ Supervisor: Fátima Trindade Neves · Date: 03/10/2026
 
 ### 1. Tentative Title
 
-Agentic ESG-GPT: Improving ESG Data Interpretation through Verified Tool-Calling and
-Retrieval-Augmented Context
+Evaluating Agentic Architectures for ESG Question Answering: The Role of Tool-Calling,
+Retrieval, Computation, and Verification
 
 ### 2. Background and Motivation
 
