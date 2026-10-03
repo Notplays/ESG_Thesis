@@ -33,9 +33,9 @@ the effect of verification itself.
 
 **H2 — do server-side constraints improve agent tool use?** **H2a** when to use RAG: the agent
 decides per question — how often does it skip a search the corpus would have answered? **H2b** when
-the server steps in: a loop capped, or an answer rejected and handed back — does the turn end
-better or worse? Failures are counted by type, not as one rate: a wrong sentence over a right
-number, a right number for the wrong year, and an unfillable citation need different fixes.
+the server sends an answer back to be redone — because a claim has no source, a computed value was
+never computed, or a placeholder cannot be filled — does the second attempt improve it? The first
+answer is kept, so each rejection is a before-and-after inside one turn.
 
 **H3 — retrieval pipeline.** Four-condition comparison: dense → + reranker → + hybrid (RRF) → + HyDE.
 
@@ -59,7 +59,9 @@ year, field — and the server fills it from its own copy of the result, so an i
 reach the reader. A true number under a false sentence still can, and that is what the structural
 checks look for.
 
-**Evaluation.** Two disjoint sets: a **development set** (79 cases) used to build the system, and a
+**Evaluation.** Failures are counted by type, not as one rate: a wrong sentence over a right
+number, a right number for the wrong year, and an unfillable citation need different fixes. Two
+disjoint sets: a **development set** (79 cases) used to build the system, and a
 **held-out set** (83 cases, new tuples) run **once, with nothing corrected from it** — the gap
 between them estimates how far the engineering generalises. Metrics: exact match; fabricated
 values; groundedness; Recall@10/@3 and MRR per H3 condition; Knowledge Mode activation; latency
