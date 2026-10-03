@@ -31,11 +31,13 @@ one variable at a time:
 the effect of real data; **H1b** = model arithmetic versus sandboxed computation; **H1c** = (2)→(3),
 the effect of verification itself.
 
-**H2 — do server-side constraints improve agent tool use?** **H2a** when to use RAG: the agent
-decides per question — how often does it skip a search the corpus would have answered? **H2b** when
-the server sends an answer back to be redone — because a claim has no source, a computed value was
-never computed, or a placeholder cannot be filled — does the second attempt improve it? The first
-answer is kept, so each rejection is a before-and-after inside one turn.
+**H2 — when an answer is wrong in a way the numbers alone cannot show, can the server catch it and
+have it corrected?** The defects are specific: a true number under a false sentence, the right
+number for the wrong year, a citation the server cannot fill. **H2a** detection — can these be
+caught structurally, by comparing counts and addresses rather than reading the prose? **H2b**
+correction — the answer is sent back to be redone, and the first one is kept, so each rejection is
+a before-and-after inside one turn: does the second attempt fix it, leave it unchanged, or cost the
+turn its remaining budget?
 
 **H3 — retrieval pipeline.** Four-condition comparison: dense → + reranker → + hybrid (RRF) → + HyDE.
 
@@ -59,13 +61,12 @@ year, field — and the server fills it from its own copy of the result, so an i
 reach the reader. A true number under a false sentence still can, and that is what the structural
 checks look for.
 
-**Evaluation.** Failures are counted by type, not as one rate: a wrong sentence over a right
-number, a right number for the wrong year, and an unfillable citation need different fixes. Two
-disjoint sets: a **development set** (79 cases) used to build the system, and a
+**Evaluation.** Failures are counted by type, not as one rate, because each type needs a different
+fix. Two disjoint sets: a **development set** (79 cases) used to build the system, and a
 **held-out set** (83 cases, new tuples) run **once, with nothing corrected from it** — the gap
 between them estimates how far the engineering generalises. Metrics: exact match; fabricated
-values; groundedness; Recall@10/@3 and MRR per H3 condition; Knowledge Mode activation; latency
-and tokens. Statistics: McNemar, bootstrap CI95%, effect sizes with explicit discussion of power.
+values; groundedness; Recall@10/@3 and MRR per H3 condition; Knowledge Mode activation and how often the agent
+searches the corpus when it holds material on the question; latency and tokens. Statistics: McNemar, bootstrap CI95%, effect sizes with explicit discussion of power.
 
 ### 6. Expected Contribution
 
