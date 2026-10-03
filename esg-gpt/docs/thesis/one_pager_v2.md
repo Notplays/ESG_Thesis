@@ -31,16 +31,16 @@ one variable at a time:
 the effect of real data; **H1b** = model arithmetic versus sandboxed computation; **H1c** = (2)→(3),
 the effect of verification itself.
 
-**H2 — can the server correct an agent's tool use, and does correcting it help?** The agent
-decides which tools to call and how often; the server can constrain that, and the question is
-whether constraining helps or merely truncates. **H2a** retrieval chosen by the agent versus forced
-on every question — the only configuration comparison here. **H2b** bounded loops: calls per turn,
-fruitless repeats, and whether a cap rescues the turn or cuts it off before it converges. **H2c**
-refusal and recovery: when the server rejects an answer and hands it back, how often does the next
-attempt improve it rather than spend the budget the correction itself needs? Failures are reported
-across four axes — capability, cost guard, infrastructure, agent protocol — and by TYPE, because
-one percentage hides very different problems: a right number under a wrong sentence, a right
-number for the wrong year, and a citation the server cannot fill each need a different fix.
+**H2 — do server-side constraints improve agent tool use?** Two symmetric costs, with evidence
+pointing both ways. **H2a** the cost of delegating: when the corpus holds material on the country
+asked about, how often does the agent not look for it? Letting it decide saves the retrieval it
+does not need and risks the one it does. **H2b** the cost of constraining: when the server caps a
+loop or rejects an answer and hands it back, does the turn end better or worse? A cap can rescue a
+runaway or truncate a turn that was converging; a rejection can improve an answer or consume the
+iterations the correction itself needs. Failures are reported across four axes — capability, cost
+guard, infrastructure, agent protocol — and by TYPE, because one percentage hides very different
+problems: a right number under a wrong sentence, a right number for the wrong year, and a citation
+the server cannot fill each need a different fix.
 
 **H3 — retrieval pipeline.** Four-condition comparison: dense → + reranker → + hybrid (RRF) → + HyDE.
 
