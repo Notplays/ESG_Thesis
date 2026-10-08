@@ -90,3 +90,18 @@ def test_the_orchestrator_cap_always_trips_before_the_graph_limit():
     assert pior_caso < graph.RECURSION_LIMIT, (
         "o limite do grafo tem de deixar o cap do orquestrador bater primeiro"
     )
+
+
+def test_every_refusal_node_is_counted_in_both_budgets():
+    """Ao acrescentar a quinta recusa (ADR 216), o `_NOS_DE_RECUSA` do grafo e o
+    `_RECUSAS` do orquestrador ficaram para trás — a mesma falha que a ADR 213
+    documentou com o par cap/recursion_limit. Este teste conta os NÓS do grafo
+    contra a lista, para que a próxima recusa não possa ser esquecida."""
+    from src.agents import orchestrator
+
+    compiled = graph.build_graph(None)
+    nos = set(compiled.get_graph().nodes)
+    nos_de_recusa = {nome for nome in nos if nome.endswith("_retry")}
+
+    assert len(nos_de_recusa) == len(orchestrator._RECUSAS)
+    assert {f"{nome}_done" for nome in nos_de_recusa} == set(orchestrator._RECUSAS)

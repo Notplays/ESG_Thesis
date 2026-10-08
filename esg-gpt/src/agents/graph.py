@@ -29,7 +29,11 @@ from src.models.state import ESGQueryState
 # volta a ajustar isto sozinho, e um teste fixa a desigualdade.
 _NOS_POR_ITERACAO = 2
 _NOS_FORA_DO_CICLO = 4  # contextualize, confirm_context, verify, report
-_NOS_DE_RECUSA = 4  # coverage, calculation, search, placeholder — uma vez cada
+# coverage, calculation, search, placeholder, year_field — uma vez cada.
+# DERIVADO e não escrito à mão: ao acrescentar a quinta recusa (ADR 216) este
+# número ficou para trás, e é exactamente a falha que a ADR 213 documentou com o
+# par cap/recursion_limit. Um `len()` não se esquece.
+_NOS_DE_RECUSA = len(orchestrator._RECUSAS)
 RECURSION_LIMIT = (
     (orchestrator.MAX_TOOL_ITERATIONS + _NOS_DE_RECUSA) * _NOS_POR_ITERACAO
     + _NOS_FORA_DO_CICLO

@@ -2176,11 +2176,17 @@ def test_each_refusal_gives_one_iteration_back():
 
 
 def test_the_extra_budget_is_bounded_by_construction():
-    """Uma recusa de cada tipo por turno, logo o pior caso é +4: o travão de
-    descontrolo continua a existir."""
+    """Uma recusa de cada tipo por turno, logo o pior caso é +len(_RECUSAS): o
+    travão de descontrolo continua a existir.
+
+    Contra a LISTA e não contra um literal: escrito `+4`, este teste falhou ao
+    acrescentar a quinta recusa — e falhar por aritmética de um número que mudou
+    de propósito não é apanhar nada."""
     state = _seeded_state(**dict.fromkeys(orchestrator._RECUSAS, True))
 
-    assert orchestrator._orcamento(state) == orchestrator.MAX_TOOL_ITERATIONS + 4
+    assert orchestrator._orcamento(state) == orchestrator.MAX_TOOL_ITERATIONS + len(
+        orchestrator._RECUSAS
+    )
 
 
 def test_a_value_that_is_prose_is_diagnosed_as_such():

@@ -104,6 +104,7 @@ _RECUSAS = (
     "calculation_retry_done",
     "search_retry_done",
     "placeholder_retry_done",
+    "year_field_retry_done",
 )
 
 
