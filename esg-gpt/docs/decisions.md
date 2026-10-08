@@ -13765,17 +13765,71 @@ argumento, pelo que não pode ser a linha de corte. São duas perguntas:
    conversa e sobre o próprio sistema — o servidor estaria a falar de um sistema
    que não é ele.
 
-**A divisão que o critério produz: 11 fora, 5 dentro.**
+**A divisão que o critério produz: 11 candidatas, 5 em processo.**
 
-- **MCP (dados de fora do turno):** as duas `resolve_*`, `list_regions`, as
-  quatro `fetch_*`, `fetch_region_membership`, `explain_indicator`,
-  `compare_indicator_coverage`, `search_esg_documents`.
+- **Candidatas a MCP (dados de fora do turno):** as duas `resolve_*`,
+  `list_regions`, as quatro `fetch_*`, `fetch_region_membership`,
+  `explain_indicator`, `compare_indicator_coverage`, `search_esg_documents`.
 - **Em processo:** `submit_final_answer` e `ask_user_to_clarify` (controlo),
   `answer_system_question` e `explain_previous_answer` (o estado é a resposta), e
   o `run_analysis` — tecnicamente podia ir, mas a morada
   (`source_tool_call_id`) existe precisamente para os dados NÃO viajarem;
   mandá-los ao servidor para ele os devolver calculados paga duas serializações
   para nada.
+
+**Revisão: das 11 candidatas, o produto coerente são 6** (observação do
+utilizador, 2026-10-08). O critério acima diz o que PODE sair; não diz o que VALE
+a pena sair, e são perguntas diferentes.
+
+O que não é argumento, e foi considerado e rejeitado: "depende da nossa
+infraestrutura". Um servidor MCP não é uma biblioteca que alguém embute — é um
+serviço que se corre, e quem corre o nosso corre o Postgres e o Qdrant com ele. A
+infra viaja.
+
+O argumento que decide é outro: **um servidor só de `fetch_*` é inútil.** Um
+consumidor externo não tem de onde tirar um `indicator_code`, e inventá-lo é
+exactamente o que a guarda da ADR 218 existe para impedir. Logo a unidade mínima
+que funciona é "encontra o indicador, traz o dado, percebe a unidade":
+
+| tool | porque está |
+|---|---|
+| `resolve_indicators_in_question` | sem ela nada do resto é chamável |
+| `resolve_countries_in_question` | idem, para países |
+| `fetch_indicator_data` | o dado, por país e ano |
+| `fetch_indicator_across_countries` | o dado, em corte transversal |
+| `fetch_denominator` | per capita / por PIB / por km² |
+| `explain_indicator` | a UNIDADE e a metodologia — sem isto o número é ambíguo |
+
+As cinco que saem da lista, e porquê:
+
+| tool | porque sai |
+|---|---|
+| `list_regions`, `fetch_region_membership` | listas estáticas que um consumidor copia uma vez |
+| `compare_indicator_coverage` | nicho, e a resposta deriva de dois `fetch_*` |
+| `fetch_indicator_survey` | ~80 chamadas à API por invocação; há um tecto por boas razões, e expô-la é convidar a abusá-lo |
+| `search_esg_documents` | **outro produto, e outra questão** — abaixo |
+
+**A `search_esg_documents` não sai por ser pouco útil.** Sai por servir excertos
+verbatim de um corpus que nós ingerimos: CCDRs do Banco Mundial, estratégias
+nacionais, relatórios de sustentabilidade. Expô-la por MCP a terceiros é
+**redistribuir esse corpus**. Os documentos do Banco Mundial são em geral CC-BY;
+as estratégias nacionais não têm todas a mesma licença, e essa verificação nunca
+foi feita. Num servidor interno é indiferente; num exposto, não.
+
+**E a revisão reforça a decisão de não adotar:** quanto mais pequeno e coerente
+fica o produto, mais claro é que o seu único consumidor hoje é este sistema.
+
+**Nota sobre o `interrupt`, verificada e não assumida.** A
+`resolve_indicators_in_question` parecia um problema por estar na origem de uma
+clarificação. Não está: a tool devolve candidatos e confiança, e é o HOST que
+inspeciona o resultado, constrói o `ask_user_to_clarify` pelo
+`_forced_clarification_call` e chama `interrupt()`. A separação já é a correta, e
+a tool sai sem mudança nenhuma.
+
+A regra geral que isto dá, e que serve qualquer tool futura: **uma tool MCP pode
+dizer "isto é ambíguo"; não pode dizer "espera pelo utilizador".** A primeira é
+um valor na resposta, a segunda é controlo de fluxo — e controlo de fluxo não
+atravessa o protocolo.
 
 **Decisão: não adotar, pela mesma disciplina com que se excluiu o Kubernetes.**
 Não existe consumidor externo — nem um. O valor do MCP é interoperabilidade, e
@@ -13805,10 +13859,9 @@ dentro de ferramentas de DADOS:
 
 - a guarda do código resolvido, em quatro tools e já divergida em duas
   mensagens — corrigida na ADR 218;
-- o `_ano_pedido_pela_pergunta` (ADR 200), que lê a pergunta do estado dentro de
-  três `fetch_*` para ignorar um ano que a pergunta não nomeia. **Em aberto**: é
-  o mesmo padrão e o mesmo tratamento, e seria pré-requisito para essas três
-  saírem.
+- o `_ano_pedido_pela_pergunta` (ADR 200), que lia a pergunta do estado dentro de
+  três `fetch_*` para ignorar um ano que a pergunta não nomeia — **tratado na ADR
+  220**, e com ele as três `fetch_*` ficam a receber `year` e a servir `year`.
 
 É o teste de limpeza de desenho mais barato que este projeto encontrou, e rende
 mesmo quando a resposta à pergunta original é "não".
