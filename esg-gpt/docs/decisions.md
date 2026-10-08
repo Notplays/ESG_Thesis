@@ -13745,3 +13745,70 @@ certo — em produção a tool recusava igual.
 **Saldo:** +45 linhas no orquestrador, −52 nas tools, mensagem unificada na
 versão que explica porquê. Um teste parametrizado pelas quatro tools, mais um que
 fixa que só os códigos NÃO resolvidos são nomeados numa chamada de lista.
+
+## ADR 219 — MCP avaliado e excluído, com a divisão que o critério produz (2026-10-08)
+
+**Contexto.** Avaliada a hipótese de servir as ferramentas por Model Context
+Protocol em vez de as despachar em processo. O MCP não substitui o
+*tool-calling*: o modelo continua a receber esquemas e a emitir chamadas, e o
+protocolo só muda **quem hospeda** a execução.
+
+**O critério, que não é "precisa de estado".** O estado é passável como
+argumento, pelo que não pode ser a linha de corte. São duas perguntas:
+
+1. **a ferramenta devolve DADOS ou muda o CONTROLO?** O contrato MCP é
+   pedido→resposta. Uma ferramenta que termina o ciclo (`submit_final_answer`) ou
+   o suspende (`ask_user_to_clarify`, via `interrupt()` e o checkpointer) não tem
+   resposta para dar: não é um valor, é um salto.
+2. **se devolve dados, o estado é a ENTRADA ou é a RESPOSTA?** O
+   `explain_previous_answer` e o `answer_system_question` respondem SOBRE a
+   conversa e sobre o próprio sistema — o servidor estaria a falar de um sistema
+   que não é ele.
+
+**A divisão que o critério produz: 11 fora, 5 dentro.**
+
+- **MCP (dados de fora do turno):** as duas `resolve_*`, `list_regions`, as
+  quatro `fetch_*`, `fetch_region_membership`, `explain_indicator`,
+  `compare_indicator_coverage`, `search_esg_documents`.
+- **Em processo:** `submit_final_answer` e `ask_user_to_clarify` (controlo),
+  `answer_system_question` e `explain_previous_answer` (o estado é a resposta), e
+  o `run_analysis` — tecnicamente podia ir, mas a morada
+  (`source_tool_call_id`) existe precisamente para os dados NÃO viajarem;
+  mandá-los ao servidor para ele os devolver calculados paga duas serializações
+  para nada.
+
+**Decisão: não adotar, pela mesma disciplina com que se excluiu o Kubernetes.**
+Não existe consumidor externo — nem um. O valor do MCP é interoperabilidade, e
+interoperabilidade sem a outra parte é um processo a mais para manter de pé. Além
+disso, o MCP toca na camada que produz os números das hipóteses: adotá-lo antes
+de medir faria o salto de rede entrar em toda a tabela de latência, por uma
+capacidade que ninguém pediu.
+
+**O que NÃO é argumento, e foi retirado.** Uma primeira versão deste raciocínio
+dizia que o MCP enfraquecia a verificação por construção, por o número passar a
+chegar pela rede. Está errado. A ferramenta é código determinístico nos dois
+casos, nenhum LLM entra no caminho, e o verificador fica em processo e resolve
+contra `state["tool_call_results"]` — que é preenchido venha o resultado de uma
+chamada de função ou de stdio. A garantia é idêntica. O que muda é a fronteira de
+confiança operacional (um processo a mais a autenticar e monitorizar), não a
+afirmação epistémica. A única diferença no caminho do número é uma ida-e-volta
+JSON dos floats, irrelevante à tolerância de 1e-6.
+
+**Se vier a ser feito: como adaptador, depois de as medições congelarem.**
+`src/mcp/server.py` expõe as 11 chamando `src/tools/*` directamente, e o
+`tools_registry.py` fica intocado. Mesmas funções, dois invólucros: zero efeito
+no grafo e nas hipóteses, ~1–2 dias.
+
+**O que a pergunta já pagou.** Perguntar "o que é que esta função precisaria de
+saber se corresse noutra máquina?" encontrou duas regras do AGENTE escondidas
+dentro de ferramentas de DADOS:
+
+- a guarda do código resolvido, em quatro tools e já divergida em duas
+  mensagens — corrigida na ADR 218;
+- o `_ano_pedido_pela_pergunta` (ADR 200), que lê a pergunta do estado dentro de
+  três `fetch_*` para ignorar um ano que a pergunta não nomeia. **Em aberto**: é
+  o mesmo padrão e o mesmo tratamento, e seria pré-requisito para essas três
+  saírem.
+
+É o teste de limpeza de desenho mais barato que este projeto encontrou, e rende
+mesmo quando a resposta à pergunta original é "não".
