@@ -748,6 +748,42 @@ def _stored_result(state: ESGQueryState, tool_call_id: str) -> dict | None:
     return None
 
 
+# As tools que só aceitam um código de indicador que o turno RESOLVEU. Dado a
+# oportunidade, um modelo inventa com confiança códigos plausíveis-mas-errados
+# da memória de treino.
+#
+# A guarda vive AQUI e não dentro das tools, por duas razões (ADR 218):
+#
+# - a pergunta que ela faz é sobre o AGENTE ("este modelo resolveu antes de
+#   buscar?"), não sobre os dados, e o estado que a responde é do orquestrador,
+#   que já é dono do seu ciclo de vida — o `_codes_after_clarification` estreita
+#   a lista quando o utilizador escolhe;
+# - estava copiada palavra por palavra em TRÊS tools, que é o sítio exacto onde
+#   uma quarta se esquece dela.
+#
+# São QUATRO, e o `compare_indicator_coverage` pede uma LISTA — o que é parte do
+# argumento: as quatro cópias tinham-se separado em duas mensagens diferentes
+# ("Call that tool first." contra a versão que explica porquê), e a divergência
+# não era decisão de ninguém.
+_PRECISAM_DE_CODIGO_RESOLVIDO: dict[str, str] = {
+    "fetch_indicator_data": "indicator_code",
+    "fetch_indicator_across_countries": "indicator_code",
+    "explain_indicator": "indicator_code",
+    "compare_indicator_coverage": "indicator_codes",
+}
+
+
+def _codigos_nao_resolvidos(state: ESGQueryState, pending: dict) -> list[str]:
+    """Os códigos de indicador pedidos que o turno nunca resolveu."""
+    argumento = _PRECISAM_DE_CODIGO_RESOLVIDO.get(pending["name"])
+    if argumento is None:
+        return []
+    pedido = pending["arguments"].get(argumento)
+    pedidos = pedido if isinstance(pedido, list) else [pedido]
+    resolvidos = set(state.get("resolved_indicator_codes", []))
+    return [str(c) for c in pedidos if c and c not in resolvidos]
+
+
 async def execute_tool(state: ESGQueryState) -> ESGQueryState:
     pending = state["pending_tool_call"]
     if pending is None:
@@ -802,6 +838,24 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
                 "Call submit_final_answer now: answer from your own knowledge if you "
                 "have it, and list those claims in unsupported_parts so the reader is "
                 "told the answer rests on no source here."
+            ),
+        }
+        updates = {}
+        signatures = {**signatures, signature: pending["id"]}
+        survey_cap_reached = False
+    elif nao_resolvidos := _codigos_nao_resolvidos(state, pending):
+        # Interceptado antes do despacho, como os outros dois tectos: a chamada
+        # nunca sai do processo. A mensagem é a que as três tools davam.
+        logger.warning(
+            "execute_tool_unresolved_indicator_code",
+            extra={"trace_id": state["trace_id"], "tool_name": pending["name"]},
+        )
+        content = {
+            "error": "unresolved_indicator_code",
+            "message": (
+                f"{nao_resolvidos!r} was not returned by resolve_indicators_in_question "
+                "in this conversation. Call that tool first and use one of its candidate "
+                "codes verbatim — never type an indicator code from memory."
             ),
         }
         updates = {}

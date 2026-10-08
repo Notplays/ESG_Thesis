@@ -13712,3 +13712,36 @@ ANTES de o retido correr, que é a única altura em que se pode fazer. O caso em
 que a quantidade É a resposta usa `expected_value`, que continua exigido.
 
 Com a emenda, o D-07 fica **3/3**.
+
+## ADR 218 — A guarda do código resolvido sobe para antes do despacho (2026-10-08)
+
+**Contexto.** Quatro tools aceitam um `indicator_code` e as quatro verificavam,
+cada uma por sua conta, que o código tinha saído de um
+`resolve_indicators_in_question` deste turno — a guarda anti-alucinação, porque
+um modelo inventa com confiança códigos plausíveis-mas-errados da memória de
+treino.
+
+Encontrado ao tentar responder o que seria preciso para servir as tools de dados
+por MCP: as cópias **já tinham divergido** em duas mensagens diferentes, uma que
+explica porquê ("never type an indicator code from memory") e outra que só diz
+"Call that tool first.". Ninguém decidiu isso.
+
+**Decisão.** Uma guarda em `execute_tool`, antes do despacho, com a tabela
+`_PRECISAM_DE_CODIGO_RESOLVIDO` a dizer qual é o argumento de cada tool
+(`indicator_code` nas três, `indicator_codes` no `compare_indicator_coverage`).
+A chamada nunca sai do processo.
+
+**Porque é este o lugar certo, independentemente do MCP.** A pergunta que a
+guarda faz é sobre o AGENTE — *"este modelo resolveu antes de buscar?"* — e não
+sobre os dados. O estado que a responde é do orquestrador, que já era dono do seu
+ciclo de vida: o `_codes_after_clarification` estreita a lista quando o
+utilizador escolhe uma opção, porque as não escolhidas foram activamente
+rejeitadas. Metade da regra estava de um lado e metade do outro.
+
+Efeito colateral de desenho: a guarda passa a valer mesmo quando a tool é um
+mock, o que apanhou um teste que dependia de a contornar. É o comportamento
+certo — em produção a tool recusava igual.
+
+**Saldo:** +45 linhas no orquestrador, −52 nas tools, mensagem unificada na
+versão que explica porquê. Um teste parametrizado pelas quatro tools, mais um que
+fixa que só os códigos NÃO resolvidos são nomeados numa chamada de lista.

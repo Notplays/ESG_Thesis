@@ -441,23 +441,6 @@ async def fetch_indicator_data(arguments: dict, state: ESGQueryState) -> ToolRes
     year_range_start = arguments.get("year_range_start")
     year_range_end = arguments.get("year_range_end")
 
-    resolved_codes = set(state.get("resolved_indicator_codes", []))
-    if indicator_code not in resolved_codes:
-        # Models will confidently invent plausible-but-wrong indicator codes
-        # from training memory given the chance — only accept a code that
-        # came from a real resolve_indicators_in_question call this turn.
-        return ToolResult(
-            content={
-                "error": "unresolved_indicator_code",
-                "message": (
-                    f"{indicator_code!r} was not returned by resolve_indicators_in_question "
-                    "in this conversation. Call that tool first and use one of its candidate "
-                    "codes verbatim — never type an indicator code from memory."
-                ),
-            },
-            state_updates={},
-        )
-
     try:
         cached_list = await worldbank.get_cached_or_fetch_many(indicator_code, country_codes)
         bundles = [
@@ -537,14 +520,11 @@ async def fetch_indicator_data(arguments: dict, state: ESGQueryState) -> ToolRes
             key=int,
         )
         content["shared_year"] = partilhados[-1] if partilhados else None
-        content["shared_year_note"] = (
-            "The latest year EVERY country above has data for"
-            + (
-                ". Compare and subtract on this year: a year where only one of them "
-                "reported does not answer a question about both."
-                if partilhados
-                else " — there is none, so no single year compares these countries."
-            )
+        content["shared_year_note"] = "The latest year EVERY country above has data for" + (
+            ". Compare and subtract on this year: a year where only one of them "
+            "reported does not answer a question about both."
+            if partilhados
+            else " — there is none, so no single year compares these countries."
         )
     if warning is not None:
         content["warning"] = warning
@@ -553,19 +533,6 @@ async def fetch_indicator_data(arguments: dict, state: ESGQueryState) -> ToolRes
 
 async def fetch_indicator_across_countries(arguments: dict, state: ESGQueryState) -> ToolResult:
     indicator_code = arguments["indicator_code"]
-    resolved_codes = set(state.get("resolved_indicator_codes", []))
-    if indicator_code not in resolved_codes:
-        return ToolResult(
-            content={
-                "error": "unresolved_indicator_code",
-                "message": (
-                    f"{indicator_code!r} was not returned by resolve_indicators_in_question "
-                    "in this conversation. Call that tool first."
-                ),
-            },
-            state_updates={},
-        )
-
     region_code = arguments.get("region_code")
     # O `get_region_members` levanta KeyError para um código que não exista, e o
     # seu docstring manda validar antes — o `fetch_region_membership` valida,
@@ -852,19 +819,6 @@ async def fetch_region_membership(arguments: dict, state: ESGQueryState) -> Tool
 
 async def explain_indicator(arguments: dict, state: ESGQueryState) -> ToolResult:
     indicator_code = arguments["indicator_code"]
-    resolved_codes = set(state.get("resolved_indicator_codes", []))
-    if indicator_code not in resolved_codes:
-        return ToolResult(
-            content={
-                "error": "unresolved_indicator_code",
-                "message": (
-                    f"{indicator_code!r} was not returned by resolve_indicators_in_question "
-                    "in this conversation. Call that tool first."
-                ),
-            },
-            state_updates={},
-        )
-
     session_factory = get_session_factory()
     async with session_factory() as session:
         row = await session.scalar(
@@ -1268,20 +1222,6 @@ def _coverage_of(values: dict[str, float | None]) -> dict:
 async def compare_indicator_coverage(arguments: dict, state: ESGQueryState) -> ToolResult:
     codes = arguments["indicator_codes"]
     country_code = arguments["country_code"]
-
-    resolved = set(state.get("resolved_indicator_codes", []))
-    desconhecidos = [code for code in codes if code not in resolved]
-    if desconhecidos:
-        return ToolResult(
-            content={
-                "error": "unresolved_indicator_code",
-                "message": (
-                    f"{desconhecidos!r} were not returned by "
-                    "resolve_indicators_in_question in this conversation. Call that tool first."
-                ),
-            },
-            state_updates={},
-        )
 
     semaphore = asyncio.Semaphore(COVERAGE_FETCH_CONCURRENCY)
 

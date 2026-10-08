@@ -937,7 +937,11 @@ async def test_snapshot_ids_are_stripped_from_the_model_copy_but_kept_in_state()
             "id": "call_1",
             "name": "fetch_indicator_data",
             "arguments": {"indicator_code": "SP.DYN.LE00.IN", "country_codes": ["BRA"]},
-        }
+        },
+        # A guarda do código resolvido corre ANTES do despacho (ADR 218), pelo
+        # que nem um mock a contorna — e é o comportamento certo: em produção a
+        # tool também recusaria. Este teste é sobre o stripping, não a guarda.
+        resolved_indicator_codes=["SP.DYN.LE00.IN"],
     )
     content = {
         "bundles": [
@@ -2303,3 +2307,78 @@ def test_only_one_year_field_refusal_per_turn():
     state["year_field_retry_done"] = True
 
     assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+# --- A guarda do código resolvido, agora antes do despacho (ADR 218) ----------
+@pytest.mark.parametrize(
+    ("tool", "arguments"),
+    [
+        ("fetch_indicator_data", {"indicator_code": "INVENTADO", "country_codes": ["PRT"]}),
+        ("fetch_indicator_across_countries", {"indicator_code": "INVENTADO"}),
+        ("explain_indicator", {"indicator_code": "INVENTADO"}),
+        ("compare_indicator_coverage", {"indicator_codes": ["INVENTADO"], "country_code": "PRT"}),
+    ],
+)
+async def test_an_invented_indicator_code_never_leaves_the_process(tool, arguments):
+    """As quatro tools que aceitam um código: a guarda era copiada em cada uma,
+    com DUAS mensagens já divergentes. Uma só, antes do despacho — que é também
+    o que a torna independente de onde a tool corre."""
+    state = _seeded_state(
+        pending_tool_call={"id": "call_1", "name": tool, "arguments": arguments},
+        resolved_indicator_codes=["AG.LND.FRST.ZS"],
+    )
+
+    async def _nunca(arguments, tool_state):  # pragma: no cover - não deve correr
+        raise AssertionError("a tool foi despachada com um código inventado")
+
+    with patch.dict("src.agents.tools_registry.TOOL_DISPATCH", {tool: _nunca}):
+        result = await orchestrator.execute_tool(state)
+
+    conteudo = json.loads(result["messages"][-1]["content"])
+    assert conteudo["error"] == "unresolved_indicator_code"
+    assert "INVENTADO" in conteudo["message"]
+
+
+async def test_a_resolved_code_is_dispatched_normally():
+    state = _seeded_state(
+        pending_tool_call={
+            "id": "call_1",
+            "name": "explain_indicator",
+            "arguments": {"indicator_code": "AG.LND.FRST.ZS"},
+        },
+        resolved_indicator_codes=["AG.LND.FRST.ZS"],
+    )
+
+    async def _ok(arguments, tool_state):
+        from src.agents.tools_registry import ToolResult
+
+        return ToolResult(content={"unit": "%"}, state_updates={})
+
+    with patch.dict("src.agents.tools_registry.TOOL_DISPATCH", {"explain_indicator": _ok}):
+        result = await orchestrator.execute_tool(state)
+
+    assert json.loads(result["messages"][-1]["content"])["unit"] == "%"
+
+
+async def test_only_the_unresolved_codes_of_a_list_are_named():
+    """O `compare_indicator_coverage` pede uma lista: a mensagem tem de dizer
+    QUAL código é que o modelo inventou, não que a chamada toda está errada."""
+    state = _seeded_state(
+        pending_tool_call={
+            "id": "call_1",
+            "name": "compare_indicator_coverage",
+            "arguments": {
+                "indicator_codes": ["AG.LND.FRST.ZS", "INVENTADO"],
+                "country_code": "PRT",
+            },
+        },
+        resolved_indicator_codes=["AG.LND.FRST.ZS"],
+    )
+
+    with patch.dict(
+        "src.agents.tools_registry.TOOL_DISPATCH", {"compare_indicator_coverage": None}
+    ):
+        conteudo = json.loads((await orchestrator.execute_tool(state))["messages"][-1]["content"])
+
+    assert "INVENTADO" in conteudo["message"]
+    assert "AG.LND.FRST.ZS" not in conteudo["message"]

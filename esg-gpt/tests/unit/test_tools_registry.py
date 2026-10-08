@@ -250,17 +250,6 @@ async def test_resolve_countries_uses_wider_margin_than_the_module_default():
 
 
 @pytest.mark.asyncio
-async def test_fetch_indicator_data_rejects_code_never_resolved_this_conversation():
-    state = _base_state(resolved_indicator_codes=[])
-
-    result = await tools_registry.fetch_indicator_data(
-        {"indicator_code": "EN.ATM.CO2E.KT", "country_codes": ["PRT"]}, state
-    )
-
-    assert result.content["error"] == "unresolved_indicator_code"
-
-
-@pytest.mark.asyncio
 async def test_fetch_indicator_data_accepts_previously_resolved_code():
     state = _base_state(resolved_indicator_codes=["EN.ATM.CO2E.PC"])
     cached = {
@@ -352,15 +341,6 @@ def _catalog_row(**overrides) -> IndicatorCatalog:
     }
     defaults.update(overrides)
     return IndicatorCatalog(**defaults)
-
-
-@pytest.mark.asyncio
-async def test_explain_indicator_rejects_code_never_resolved_this_conversation():
-    state = _base_state(resolved_indicator_codes=[])
-
-    result = await tools_registry.explain_indicator({"indicator_code": "EN.ATM.CO2E.PC"}, state)
-
-    assert result.content["error"] == "unresolved_indicator_code"
 
 
 @pytest.mark.asyncio
@@ -1493,19 +1473,6 @@ async def test_an_indicator_with_no_data_is_named_not_ranked_last():
 
     assert result.content["most_recent_indicator_code"] == "A"
     assert result.content["indicators_without_data"] == ["B"]
-
-
-@pytest.mark.asyncio
-async def test_coverage_refuses_an_indicator_the_conversation_never_resolved():
-    """Mesmo portão do explain_indicator: um código que a resolução não
-    devolveu é um código que o modelo inventou."""
-    state = {"trace_id": "t", "resolved_indicator_codes": ["AG.LND.FRST.ZS"]}
-
-    result = await tools_registry.compare_indicator_coverage(
-        {"indicator_codes": ["AG.LND.FRST.ZS", "INVENTADO"], "country_code": "PRT"}, state
-    )
-
-    assert result.content["error"] == "unresolved_indicator_code"
 
 
 @pytest.mark.asyncio
