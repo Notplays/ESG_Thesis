@@ -17,7 +17,7 @@ test-integration:
 	uv run --env-file .env pytest tests/integration -q -m integration
 
 evals:
-	uv run --env-file .env pytest evals/ci -q
+	PYTHONPATH=. uv run --env-file .env pytest evals/ci -q
 
 lint:
 	uv run ruff check src tests && uv run ruff format --check src tests

@@ -16,6 +16,7 @@ Um caso por teste, parametrizado, para a falha NOMEAR o caso em vez de dizer
 import pathlib
 
 import pytest
+import pytest_asyncio
 import yaml
 
 from evals.ci.subset import CASOS
@@ -31,12 +32,18 @@ def casos_por_id() -> dict:
         return {c["id"]: c for c in yaml.safe_load(f)["cases"]}
 
 
-@pytest.fixture(scope="module")
+# `loop_scope="module"` nos DOIS, e não é estilo: o `get_checkpointer()` é um
+# singleton de PROCESSO e o `AsyncPostgresSaver` guarda um `asyncio.Lock`. Com o
+# loop por omissão (um por teste), o primeiro caso amarra o lock ao seu loop e
+# todos os seguintes morrem em `Lock is bound to a different event loop` — medido:
+# 1 passou, 11 morreram, e o último pendurou-se à espera de um lock que ninguém
+# largava. O `evals/run_full` escapava porque é um só `asyncio.run`.
+@pytest_asyncio.fixture(scope="module", loop_scope="module")
 async def checkpointer():
     return await get_checkpointer()
 
 
-@pytest.mark.asyncio
+@pytest.mark.asyncio(loop_scope="module")
 @pytest.mark.parametrize(
     ("ident", "mecanismo"),
     [(ident, mecanismo) for ident, mecanismo, _ in CASOS],
