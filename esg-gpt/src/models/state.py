@@ -159,6 +159,8 @@ class ESGQueryState(TypedDict):
     # Uma recusa só por turno, como as outras duas (ADR 202).
     search_retry_done: bool
     placeholder_retry_done: bool
+    # Uma recusa só por turno, como as outras (ADR 216).
+    year_field_retry_done: bool
     # As recusas DESTE turno, com a resposta que cada uma rejeitou (ADR 215).
     # É o antes; o `status` final do relatório é o depois, e sem o par não se
     # pode dizer se uma recusa melhorou, deixou igual, ou custou o turno.

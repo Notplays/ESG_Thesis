@@ -33,6 +33,7 @@ top candidate.
 import json
 import logging
 import re
+import unicodedata
 
 import openai
 from babel import Locale
@@ -1509,6 +1510,162 @@ def coverage_retry(state: ESGQueryState) -> ESGQueryState:
     }
 
 
+# Palavras que anunciam um ANO, nas quatro línguas do sistema. Sem acentos e em
+# minúsculas: o texto é normalizado antes de comparar.
+_PALAVRA_ANO = ("ano", "anos", "year", "years", "ano de", "ano com", "ejercicio")
+# O intervalo em que um número pode ser um ano desta série. O limite de baixo é o
+# início dos dados do Banco Mundial; o de cima deixa folga para o ano corrente.
+_ANO_MINIMO, _ANO_MAXIMO = 1960, 2030
+
+
+def _sem_acentos(texto: str) -> str:
+    return "".join(
+        c for c in unicodedata.normalize("NFD", texto) if unicodedata.category(c) != "Mn"
+    )
+
+
+def _parece_um_ano(valor: float | None) -> bool:
+    return valor is not None and _ANO_MINIMO <= valor <= _ANO_MAXIMO and float(valor).is_integer()
+
+
+def _governa_o_marcador(texto: str, marcador: str) -> bool:
+    """Se uma palavra-"ano" governa o marcador, SEM dígitos pelo meio.
+
+    O "sem dígitos pelo meio" é a condição que separa os dois casos, e sem ela a
+    deteção apanharia a frase legítima:
+
+        "O ano com maior perda foi {v1}."          → dispara (nada pelo meio)
+        "No ano de 2023 perderam-se {v1} ha."      → NÃO dispara (o 2023 está lá)
+
+    Na segunda, quem governa o marcador é "hectares"; a palavra-"ano" pertence ao
+    2023 que a antecede. É só por isso que a regra é segura.
+    """
+    posicao = texto.find(marcador)
+    if posicao < 0:
+        return False
+    # A oração: do início da frase até ao marcador.
+    inicio = max(texto.rfind(sinal, 0, posicao) for sinal in (".", "!", "?", "\n", ":"))
+    oracao = _sem_acentos(texto[inicio + 1 : posicao]).lower()
+    if any(c.isdigit() for c in oracao):
+        return False
+    return any(re.search(rf"\b{palavra}\b", oracao) for palavra in _PALAVRA_ANO)
+
+
+def _year_claims(state: ESGQueryState) -> list[str]:
+    """Marcadores que a frase anuncia como ANOS e que resolvem para a quantidade.
+
+    O defeito que a verificação por construção NÃO pode apanhar, porque o número
+    é verdadeiro: ele veio de uma ferramenta. Medido no D-07, 3 em 3 e idêntico
+    byte a byte (ADR 216):
+
+        pergunta:  "Qual foi o ano com maior perda de floresta primária na Etiópia?"
+        citação:   {"placeholder": "v1", "value": 12460, "year": "2023"}
+        resposta:  "O ano com maior perda de floresta primária na Etiópia foi 12460."
+        status:    verified
+
+    O modelo SABE o ano — escreveu-o na morada. O que não fez foi pedir o campo
+    `year`, e a omissão do `field` significa, em silêncio, "a quantidade". Um
+    ponto de dados tem dois números e o marcador não dizia qual.
+
+    Cinco condições, e nenhuma basta sozinha: a morada tem de trazer um ano
+    plausível, o valor resolvido NÃO pode ser um ano, o `field` tem de estar
+    ausente, e a frase tem de anunciar um ano antes do marcador sem dígitos pelo
+    meio.
+    """
+    from src.agents import value_refs
+
+    resultados = state.get("tool_call_results") or {}
+    texto = state.get("final_answer") or ""
+    suspeitos = []
+    for cited in state.get("cited_values") or []:
+        marcador = cited.get("placeholder")
+        if not marcador or cited.get("field") not in (None, "", "value"):
+            continue
+        if not _parece_um_ano(_ano_citado(cited)):
+            continue
+        _, resolvido = value_refs.resolve_across(resultados, cited)
+        if resolvido is None or _parece_um_ano(resolvido):
+            continue
+        if _governa_o_marcador(texto, f"{{{marcador}}}"):
+            suspeitos.append(f"{{{marcador}}}")
+    return sorted(set(suspeitos))
+
+
+def _ano_citado(cited: dict) -> float | None:
+    """O `year` da morada como número, ou None. Um intervalo ("2013-2023") não é
+    um ano e não serve de prova nenhuma aqui."""
+    try:
+        return float(str(cited.get("year")).strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def _should_demand_the_year_field(state: ESGQueryState) -> bool:
+    if state.get("year_field_retry_done"):
+        return False
+    if state.get("terminal_reason") is not None:
+        return False
+    if not state.get("final_answer"):
+        return False
+    if state["iteration_count"] >= _orcamento(state):
+        return False
+    return bool(_year_claims(state))
+
+
+def year_field_retry(state: ESGQueryState) -> ESGQueryState:
+    """Recusa uma frase que anuncia um ano e cita a quantidade (ADR 216).
+
+    O padrão da ADR 73, como as outras quatro: o erro volta como resultado da
+    própria chamada `submit_final_answer`.
+    """
+    suspeitos = _year_claims(state)
+    submit_call_id = None
+    for message in reversed(state["messages"]):
+        if message.get("role") != "assistant":
+            continue
+        for tool_call in message.get("tool_calls") or []:
+            if tool_call["function"]["name"] == "submit_final_answer":
+                submit_call_id = tool_call["id"]
+                break
+        if submit_call_id is not None:
+            break
+
+    logger.warning(
+        "year_field_retry_triggered",
+        extra={"trace_id": state["trace_id"], "placeholders": suspeitos},
+    )
+    content = {
+        "error": "year_claimed_but_value_cited",
+        "message": (
+            "Your answer was NOT delivered. Your sentence announces "
+            + ", ".join(suspeitos)
+            + " as a YEAR, but the citation addresses the measured QUANTITY, so the "
+            "server would write the amount where the year belongs. A data point "
+            "carries TWO numbers — the year and the amount — and a citation without "
+            'a `field` means the amount. Add field="year" to '
+            + ("those citations" if len(suspeitos) > 1 else "that citation")
+            + ": the year then comes from the `year` you already put in the address, "
+            "which you got right. Keep the rest of the citation as it is. Then call "
+            "submit_final_answer again."
+        ),
+    }
+    mensagens = [
+        *state["messages"],
+        {
+            "role": "tool",
+            "tool_call_id": submit_call_id,
+            "content": json.dumps(content, ensure_ascii=False),
+        },
+    ]
+    return {
+        **state,
+        "messages": mensagens,
+        "pending_tool_call": None,
+        "year_field_retry_done": True,
+        "refusals": _com_recusa(state, "year_claimed_but_value_cited"),
+    }
+
+
 def route_after_agent_step(state: ESGQueryState) -> str:
     # submit_final_answer never appears here — agent_step already clears
     # pending_tool_call to None in that case before returning.
@@ -1522,6 +1679,8 @@ def route_after_agent_step(state: ESGQueryState) -> str:
             return "search_retry"
         if _should_demand_the_missing_citations(state):
             return "placeholder_retry"
+        if _should_demand_the_year_field(state):
+            return "year_field_retry"
         return "verify"
     if pending["name"] == "ask_user_to_clarify":
         return "ask_user_to_clarify"

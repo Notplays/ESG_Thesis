@@ -13616,3 +13616,85 @@ julgada CASO A CASO por inspeção, com a prova registada, e não por um retrato
 automático do estado antes da recusa. Precedente: 11 dos 43 casos de
 comportamento do retido já são `judged` pela mesma razão. Custo declarado: a taxa
 de melhoria da H2b é uma anotação com prova, não uma medição automática.
+
+## ADR 216 — A frase anuncia um ano e a citação aponta para a quantidade (2026-10-08)
+
+**Contexto.** A primeira corrida verde do subconjunto de CI (ver ADR 217) deixou
+uma falha: o D-07. Reproduzido três vezes, idêntico byte a byte.
+
+```
+pergunta:  "Qual foi o ano com maior perda de floresta primária na Etiópia?"
+citação:   {"placeholder": "v1", "value": 12460, "year": "2023"}
+resposta:  "O ano com maior perda de floresta primária na Etiópia foi 12460."
+status:    verified
+tools:     [resolve_indicators, resolve_countries, fetch_indicator_data, submit]
+```
+
+O `run_analysis` nunca foi chamado: o modelo leu a série, encontrou o máximo
+sozinho — e **acertou**, 2023 é a resposta certa. Escreveu `year: "2023"` na
+morada. O que não fez foi pedir o campo `year`.
+
+**O defeito.** Um ponto de dados tem DOIS números, o ano e a quantidade, e o
+`field` é opcional: ausente significa, em silêncio, "a quantidade". O servidor
+fez exactamente o que lhe foi pedido.
+
+É o princípio da ADR 189 ao contrário. Se um campo OFERECIDO é um convite a
+usá-lo, um campo OPCIONAL com omissão silenciosa é um convite a não pensar nele.
+
+**E é a fronteira exacta da verificação por construção.** O 12460 veio de uma
+ferramenta. O mecanismo prova a ORIGEM do número, não a VERDADE da frase — daí
+`verified`. Um número certo sob uma frase errada é, por construção, invisível
+para ele. É a classe de defeito da H2, demonstrada de forma determinística.
+
+**Decisão.** Uma quinta recusa, no padrão da ADR 73, com deteção determinística:
+cinco condições, e nenhuma basta sozinha.
+
+1. o marcador resolve;
+2. `field` ausente ou `"value"`;
+3. a morada traz um ano plausível (1960–2030, inteiro);
+4. o número RESOLVIDO não é um ano plausível;
+5. uma palavra-"ano" governa o marcador na mesma oração, SEM dígitos pelo meio.
+
+A quinta é a que torna a regra segura, e é por isso que a morada sozinha nunca
+serviria de prova — ela é idêntica nos dois casos:
+
+| frase | dispara | porque |
+|---|---|---|
+| `O ano com maior perda foi {v1}.` | sim | "ano" governa `{v1}`, nada pelo meio |
+| `No ano de 2023 perderam-se {v1} ha.` | não | o `2023` está pelo meio; quem governa `{v1}` é "hectares" |
+
+O julgamento é sobre o número RESOLVIDO, não sobre o declarado: é o resolvido que
+entra na frase, e o declarado nunca é o número escrito (ADR 66/103).
+
+**Medição (D-07, 3 corridas antes e 3 depois).** Resposta certa 0/3 → **3/3**.
+As três passaram a nomear 2023. Pelo avaliador conta 2/3: uma respondeu só
+*"foi 2023."* e o caso exige também o `expected_value_of_that_year` nas
+citações. Fica declarado e não corrigido — é a asserção do CAMINHO em vez do
+RESULTADO, o padrão já corrigido cinco vezes no dataset, e mexer no caso para
+melhorar o número do próprio fix seria medir outra coisa.
+
+Numa das três o modelo manteve `field: "value"` e escreveu o ano como texto
+normal (`"foi 2023, com 12460 hectares perdidos"`). A deteção não disparou, por
+dígitos pelo meio — a saída que a recusa oferece explicitamente.
+
+## ADR 217 — O subconjunto de CI nunca tinha corrido (2026-10-08)
+
+Dois bugs em série, ambos invisíveis porque o alvo nunca foi executado:
+
+1. faltava `PYTHONPATH=.` no `make evals` — falhava na COLEÇÃO, com
+   `ModuleNotFoundError: No module named 'evals'`;
+2. o `pytest-asyncio` em `asyncio_mode = "auto"` dá um event loop a CADA teste,
+   e o `get_checkpointer()` é um singleton de PROCESSO cujo `AsyncPostgresSaver`
+   guarda um `asyncio.Lock`. O primeiro caso amarrava o lock ao seu loop e os
+   seguintes morriam em `Lock is bound to a different event loop` — medido: 1
+   passou, 11 morreram, o último pendurou-se à espera de um lock que ninguém
+   largava.
+
+Corrigido com `loop_scope="module"` na fixture E no teste — escopo local, para
+não mexer no loop dos 871 unitários. O `evals/run_full` escapava a ambos por ser
+um só `asyncio.run` lançado com `PYTHONPATH`, que é porque nunca se notou.
+
+**Primeira corrida verde: 11/12 em 11m19s.** A única falha foi o D-07, um defeito
+real (ADR 216). O `subset.py` diz que "um CI que pisca deixa de ser lido — é pior
+do que não ter CI"; este não piscava, estava vermelho por inteiro e pela razão
+errada.

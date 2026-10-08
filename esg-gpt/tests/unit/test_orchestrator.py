@@ -2206,3 +2206,100 @@ def test_a_numeric_value_is_never_diagnosed_as_prose():
 
     conteudo = json.loads(orchestrator.placeholder_retry(state)["messages"][-1]["content"])
     assert "is not a number" not in conteudo["message"]
+
+
+# --- A frase que anuncia um ano e cita a quantidade (ADR 216) ------------------
+def _citacao_de_ponto(placeholder: str, **extra) -> dict:
+    """Uma citação sem `field`: a omissão significa, em silêncio, "a quantidade"."""
+    return {
+        "placeholder": placeholder,
+        "value": 21.5,
+        "source_tool_call_id": "call_f",
+        "country_code": "POL",
+        "year": "2023",
+        **extra,
+    }
+
+
+def test_a_sentence_that_announces_a_year_and_cites_the_amount_is_sent_back():
+    """O D-07, medido 3 em 3 e idêntico byte a byte: "O ano com maior perda ... foi
+    12460." O 12460 VEIO de uma ferramenta, logo a verificação por construção
+    não tem nada a dizer — e o turno saía `verified`."""
+    state = _submetida_com_orfao(
+        "O ano com maior perda de floresta primária na Etiópia foi {v1}.",
+        [_citacao_de_ponto("v1")],
+    )
+
+    assert orchestrator.route_after_agent_step(state) == "year_field_retry"
+
+    conteudo = json.loads(orchestrator.year_field_retry(state)["messages"][-1]["content"])
+    assert conteudo["error"] == "year_claimed_but_value_cited"
+    assert 'field="year"' in conteudo["message"]
+    assert "{v1}" in conteudo["message"]
+
+
+def test_a_year_word_with_a_digit_in_between_is_not_a_year_claim():
+    """A condição que torna a regra segura: aqui quem governa o marcador é
+    "hectares", e a palavra-"ano" pertence ao 2023 que a antecede. Sem o "sem
+    dígitos pelo meio", esta frase legítima seria recusada."""
+    state = _submetida_com_orfao(
+        "No ano de 2023 perderam-se {v1} hectares de floresta.",
+        [_citacao_de_ponto("v1")],
+    )
+
+    assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+def test_what_counts_is_the_resolved_number_not_the_declared_one():
+    """Declarar 2023 no `value` não isenta: o que vai para a frase é o número que
+    a MORADA resolve (21.5 contra este resultado), e é esse que tem de ser
+    julgado. O valor declarado nunca é o número escrito — é só o que se confronta."""
+    state = _submetida_com_orfao(
+        "O ano com maior perda foi {v1}.",
+        [_citacao_de_ponto("v1", value=2023.0)],
+    )
+
+    assert orchestrator.route_after_agent_step(state) == "year_field_retry"
+
+
+def test_a_resolved_number_that_is_itself_a_year_is_left_alone():
+    """Quando a morada já resolve para um ano, não há nada a corrigir — a frase e
+    o número concordam. Recusar aqui mandaria o modelo estragar uma citação boa."""
+    resultado = {
+        "call_f": {
+            "indicator_code": "EG.ELC.COAL.ZS",
+            "bundles": [
+                {
+                    "indicator_code": "EG.ELC.COAL.ZS",
+                    "country_code": "POL",
+                    "values": {"2022": 2019.0, "2023": 2023.0},
+                }
+            ],
+        }
+    }
+    state = _submetida_com_orfao(
+        "O ano com maior perda foi {v1}.",
+        [_citacao_de_ponto("v1")],
+    )
+    state["tool_call_results"] = resultado
+
+    assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+def test_a_citation_that_already_asks_for_the_year_is_left_alone():
+    state = _submetida_com_orfao(
+        "O ano com maior perda foi {v1}.",
+        [_citacao_de_ponto("v1", field="year")],
+    )
+
+    assert orchestrator.route_after_agent_step(state) == "verify"
+
+
+def test_only_one_year_field_refusal_per_turn():
+    state = _submetida_com_orfao(
+        "O ano com maior perda foi {v1}.",
+        [_citacao_de_ponto("v1")],
+    )
+    state["year_field_retry_done"] = True
+
+    assert orchestrator.route_after_agent_step(state) == "verify"
