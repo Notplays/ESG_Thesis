@@ -110,6 +110,7 @@ def _orcamento(state: ESGQueryState) -> int:
     """O cap, mais uma iteração por recusa que o SERVIDOR já fez neste turno."""
     return MAX_TOOL_ITERATIONS + sum(1 for chave in _RECUSAS if state.get(chave))
 
+
 # Shared content for both ways a clarification can end without a real pick:
 # the user explicitly declined (NONE_OF_THESE_VALUE), or the resume didn't
 # match anything offered at all (see ask_user_to_clarify). Same tool-result
@@ -1144,7 +1145,7 @@ def calculation_retry(state: ESGQueryState) -> ESGQueryState:
         "message": (
             "Your answer was NOT delivered. You declared "
             + ", ".join(f"{{{c.get('placeholder')}}}" for c in pedidos)
-            + " as kind=\"computed\" — a quantity that had to be calculated — but no "
+            + ' as kind="computed" — a quantity that had to be calculated — but no '
             "run_analysis ran in this turn, so there is no computed number to point at. "
             "A raw data point is never the difference, ratio or per-capita figure "
             "between others, however close it looks: pointing at one puts a real number "
@@ -1230,6 +1231,25 @@ def _orphan_placeholders(state: ESGQueryState) -> list[str]:
     return sorted(escritos - preenchidos)
 
 
+def _non_numeric_declarations(state: ESGQueryState) -> list[str]:
+    """Citações cujo `value` declarado não é um número.
+
+    O esquema diz `type: "number"` e um esquema não é uma validação: o valor
+    chega no JSON dos argumentos do modelo e já chegou como texto (ADR 183). A
+    consequência é a mesma de um marcador órfão — `will_resolve` devolve False e
+    o buraco chega ao leitor — mas a CAUSA é outra, e a mensagem do
+    `placeholder_retry` diagnosticava-a como morada errada. A morada pode estar
+    perfeita: o que falta é o número onde o modelo escreveu prosa.
+    """
+    from src.agents import verifier
+
+    return [
+        f"{{{c.get('placeholder')}}}"
+        for c in (state.get("cited_values") or [])
+        if c.get("placeholder") and verifier._declared_number(c.get("value")) is None
+    ]
+
+
 def _should_demand_the_missing_citations(state: ESGQueryState) -> bool:
     if state.get("placeholder_retry_done"):
         return False
@@ -1272,13 +1292,26 @@ def placeholder_retry(state: ESGQueryState) -> ESGQueryState:
             + ", or the address it gives does not resolve. A placeholder is the only "
             "way a number enters the answer, so one the server cannot fill reaches "
             "the reader as a hole in the middle of a sentence. "
-            "Either make the citation resolve — a YEAR is cited with field=\"year\" "
-            "AND a single year in `year` (never a range like \"2013-2023\"), a count "
-            "with field=\"count\" — or rewrite the sentence without the placeholder, "
+            'Either make the citation resolve — a YEAR is cited with field="year" '
+            'AND a single year in `year` (never a range like "2013-2023"), a count '
+            'with field="count" — or rewrite the sentence without the placeholder, '
             "writing the year as ordinary text. Years you did not read from a tool "
             "result are ordinary text anyway. Then call submit_final_answer again."
         ),
     }
+    # A causa mais comum NÃO é a morada: é o `value` declarado não ser um
+    # número. Dizê-lo poupa ao modelo corrigir o campo certo pelo motivo
+    # errado — ou apagar uma frase que estava boa.
+    nao_numericos = _non_numeric_declarations(state)
+    if nao_numericos:
+        content["message"] += (
+            " Note: the `value` you declared for "
+            + ", ".join(nao_numericos)
+            + " is not a number. `value` takes the bare figure (4.2), never prose "
+            '("about 4.2", "4,2 million") and never a unit — the server reads the '
+            "real number from the address anyway, so the figure you write there is "
+            "only what it is checked against. The address itself may well be right."
+        )
     mensagens = [
         *state["messages"],
         {

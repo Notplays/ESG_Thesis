@@ -2177,3 +2177,32 @@ def test_the_extra_budget_is_bounded_by_construction():
     state = _seeded_state(**dict.fromkeys(orchestrator._RECUSAS, True))
 
     assert orchestrator._orcamento(state) == orchestrator.MAX_TOOL_ITERATIONS + 4
+
+
+def test_a_value_that_is_prose_is_diagnosed_as_such():
+    """O esquema diz `type: "number"` e não valida nada: o `value` chega como o
+    modelo o escreveu (ADR 183). O `will_resolve` já recusava a citação, mas a
+    mensagem culpava a morada — que aqui está COMPLETA e correta. Corrigir o
+    campo certo exige que a recusa nomeie o campo certo."""
+    state = _submetida_com_orfao(
+        "A emissão é de {v1} toneladas.",
+        [_citacao("v1", value="cerca de 21,5")],
+    )
+
+    assert orchestrator.route_after_agent_step(state) == "placeholder_retry"
+
+    conteudo = json.loads(orchestrator.placeholder_retry(state)["messages"][-1]["content"])
+    assert "is not a number" in conteudo["message"]
+    assert "{v1}" in conteudo["message"]
+
+
+def test_a_numeric_value_is_never_diagnosed_as_prose():
+    """A nota nova não deve aparecer quando a causa é mesmo a morada: um
+    diagnóstico a mais manda o modelo mexer num campo que está bom."""
+    state = _submetida_com_orfao(
+        "A diferença é de {v1} pontos, no ano {v3}.",
+        [_citacao("v1")],
+    )
+
+    conteudo = json.loads(orchestrator.placeholder_retry(state)["messages"][-1]["content"])
+    assert "is not a number" not in conteudo["message"]
