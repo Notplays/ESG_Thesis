@@ -13698,3 +13698,17 @@ um só `asyncio.run` lançado com `PYTHONPATH`, que é porque nunca se notou.
 real (ADR 216). O `subset.py` diz que "um CI que pisca deixa de ser lido — é pior
 do que não ter CI"; este não piscava, estava vermelho por inteiro e pela razão
 errada.
+
+**Emenda à ADR 216 (2026-10-08, decisão do utilizador).** O
+`expected_value_of_that_year` passa a ser PERMITIDO e não exigido quando o caso
+declara `answer_is_a_year: true`. A pergunta pede o ano e o `expected_answer` já
+o exige; a quantidade desse ano é informação extra que a pergunta não pediu.
+Medido no D-07: *"O ano com maior perda foi 2023."* respondia por inteiro e
+falhava por não acrescentar os 12460 hectares — asserção do CAMINHO e não do
+RESULTADO, o mesmo padrão já corrigido no D-04, D-06, M-07, Q-03 e M-02.
+
+Afecta 4 casos: o D-07 e, no retido, o HD-13, o HD-14 e o HD-20 — corrigido
+ANTES de o retido correr, que é a única altura em que se pode fazer. O caso em
+que a quantidade É a resposta usa `expected_value`, que continua exigido.
+
+Com a emenda, o D-07 fica **3/3**.

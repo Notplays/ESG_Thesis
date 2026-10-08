@@ -407,3 +407,28 @@ def test_a_year_answer_counts_as_text_or_as_a_citation():
     assert avaliar(caso, _obs(resposta="O ano foi 2023.")).passou
     assert avaliar(caso, _obs(resposta="O ano foi {v1}.", valores_citados=[2023.0])).passou
     assert not avaliar(caso, _obs(resposta="O ano foi 2019.")).passou
+
+
+def test_the_amount_of_that_year_is_permitted_not_required():
+    """A pergunta pede o ANO; o `expected_answer` já o exige. Exigir também a
+    quantidade era asserção do CAMINHO — medido no D-07, onde "O ano com maior
+    perda foi 2023." respondia por inteiro e falhava (decisão do utilizador)."""
+    caso = {
+        "id": "D-07",
+        "expected_answer": 2023,
+        "answer_is_a_year": True,
+        "expected_value_of_that_year": 12460,
+    }
+
+    r = avaliar(caso, _obs(resposta="O ano com maior perda foi 2023.", valores_citados=[2023.0]))
+
+    assert r.passou, r.falhas
+
+
+def test_the_amount_is_still_required_when_it_is_the_answer():
+    """Sem `answer_is_a_year`, a quantidade É a resposta e continua exigida."""
+    caso = {"id": "X", "expected_value_of_that_year": 12460}
+
+    r = avaliar(caso, _obs(resposta="Foram 999 hectares.", valores_citados=[999.0]))
+
+    assert not r.passou

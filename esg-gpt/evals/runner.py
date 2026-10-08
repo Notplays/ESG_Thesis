@@ -429,6 +429,18 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
             # O gerador escreve None quando a API não tinha ano comum. Não há
             # expectativa para verificar; inventar uma seria pior.
             continue
+        if campo == "expected_value_of_that_year" and caso.get("answer_is_a_year"):
+            # A pergunta pede o ANO ("qual foi o ano com maior perda?"), e o
+            # `expected_answer` já o exige. A quantidade desse ano é informação
+            # extra, útil mas NÃO pedida — exigi-la era asserção do CAMINHO e não
+            # do RESULTADO (decisão do utilizador, 2026-10-08). Medido no D-07:
+            # "O ano com maior perda foi 2023." respondia à pergunta por inteiro
+            # e falhava por não acrescentar os 12460 hectares.
+            #
+            # Permitida, não exigida: se o valor APARECER citado, continua a ser
+            # confrontado — abaixo, por `expected_value`, que é o campo que o
+            # caso usa quando a quantidade É a resposta.
+            continue
         if any(_mesmo_numero(v, esperado) for v in obs.valores_citados):
             continue
         escalas = [
