@@ -784,10 +784,72 @@ def _codigos_nao_resolvidos(state: ESGQueryState, pending: dict) -> list[str]:
     return [str(c) for c in pedidos if c and c not in resolvidos]
 
 
+# Quatro dígitos que são um ano, na pergunta do utilizador.
+_ANO_NA_PERGUNTA = re.compile(r"\b(19|20)\d{2}\b")
+# As tools cujo `year` só vale se a PERGUNTA nomear um ano (ADR 200).
+_ANO_DECIDIDO_PELO_SERVIDOR = frozenset(
+    {"fetch_indicator_data", "fetch_indicator_across_countries", "fetch_denominator"}
+)
+
+
+def _pergunta_do_turno(state: ESGQueryState) -> str:
+    rewritten = state.get("rewritten")
+    return " ".join(
+        filter(
+            None,
+            [getattr(rewritten, "standalone_question", None), state.get("raw_message")],
+        )
+    )
+
+
+def _sem_o_ano_que_a_pergunta_nao_nomeia(state: ESGQueryState, pending: dict) -> dict:
+    """Os argumentos da chamada, menos um `year` que a pergunta nunca pediu.
+
+    O parâmetro diz de si mesmo "a single explicit year named in the question, if
+    any": passá-lo quando a pergunta não nomeia ano viola o seu próprio contrato,
+    e o servidor verifica-o sem ler intenções — basta procurar quatro dígitos.
+
+    Medido no D-09 (ADR 200): "quanto emite a Polónia por cada milhão de dólares
+    de PIB" não nomeia ano, o modelo pedia 2023 por sua conta, as duas séries
+    chegavam ao sandbox com UM ano cada, e a normalização saía sobre 2023 quando
+    2024 existia para ambas. Escolher o ano antes de saber qual é partilhado é uma
+    decisão de DADOS, e essa é do servidor.
+
+    Vive aqui e não nas tools, pela razão da ADR 218: a pergunta que faz é sobre
+    o que o MODELO pediu, não sobre os dados. É o par da guarda do código — uma
+    RECUSA e uma NORMALIZAÇÃO — e deixa as três `fetch_*` a receber `year` e a
+    servir `year`, sem opinião sobre a pergunta.
+
+    Descartar em silêncio é a semântica medida: dizer ao modelo pelo prompt para
+    não o passar falhou duas vezes. O que muda é ficar REGISTADO — sem isso o
+    `year` desaparecia sem rasto, e foi o que tornou o D-09 difícil de ler.
+    """
+    arguments = pending["arguments"]
+    if pending["name"] not in _ANO_DECIDIDO_PELO_SERVIDOR:
+        return arguments
+    if arguments.get("year") is None:
+        return arguments
+    if _ANO_NA_PERGUNTA.search(_pergunta_do_turno(state)):
+        return arguments
+    logger.info(
+        "execute_tool_year_dropped",
+        extra={
+            "trace_id": state["trace_id"],
+            "tool_name": pending["name"],
+            "year": arguments.get("year"),
+        },
+    )
+    return {**arguments, "year": None}
+
+
 async def execute_tool(state: ESGQueryState) -> ESGQueryState:
     pending = state["pending_tool_call"]
     if pending is None:
         raise ValueError("execute_tool called without a pending_tool_call")
+
+    # Normalizado ANTES da assinatura: duas chamadas que só diferem num `year`
+    # que vai ser descartado são a MESMA chamada, e a deduplicação deve vê-lo.
+    pending = {**pending, "arguments": _sem_o_ano_que_a_pergunta_nao_nomeia(state, pending)}
 
     signature = _tool_call_signature(pending["name"], pending["arguments"])
     signatures = state["tool_call_signatures"]

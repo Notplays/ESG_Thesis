@@ -30,7 +30,6 @@ import json
 import logging
 import pathlib
 import random
-import re
 from collections.abc import Awaitable, Callable
 from typing import Any, NamedTuple
 
@@ -345,41 +344,6 @@ async def list_regions(arguments: dict, state: ESGQueryState) -> ToolResult:
 # --------------------------------------------------------------------------
 
 
-_ANO_NA_PERGUNTA = re.compile(r"\b(19|20)\d{2}\b")
-
-
-def _ano_pedido_pela_pergunta(state: ESGQueryState, year: int | None) -> int | None:
-    """O `year` do modelo, ou None quando a pergunta não nomeia ano nenhum.
-
-    O parâmetro diz de si mesmo "a single explicit year named in the question, if
-    any" — passá-lo quando a pergunta não nomeia ano viola o seu próprio
-    contrato, e o servidor pode verificá-lo sem ler intenções: basta procurar
-    quatro dígitos na pergunta.
-
-    Medido no D-09 (ADR 200): a pergunta "quanto emite a Polónia por cada milhão
-    de dólares de PIB" não nomeia ano, o modelo pedia 2023 por sua conta, as duas
-    séries chegavam ao sandbox com UM ano cada (`shared_years: 1`), e a
-    normalização saía sobre 2023 quando 2024 existia para ambas. Escolher o ano
-    antes de saber qual é partilhado é uma decisão de dados, e essa é do
-    servidor — a interseção da ADR 188 só pode alinhar o que lhe chega.
-    """
-    if year is None:
-        return None
-    rewritten = state.get("rewritten")
-    pergunta = " ".join(
-        filter(
-            None,
-            [
-                getattr(rewritten, "standalone_question", None),
-                state.get("raw_message"),
-            ],
-        )
-    )
-    if pergunta and not _ANO_NA_PERGUNTA.search(pergunta):
-        return None
-    return year
-
-
 def _filtered_values(
     values: dict[str, float | None],
     *,
@@ -436,8 +400,9 @@ def _bundle_year_warning(
 async def fetch_indicator_data(arguments: dict, state: ESGQueryState) -> ToolResult:
     indicator_code = arguments["indicator_code"]
     country_codes: list[str] = arguments["country_codes"]
-    # O `year` só vale se a PERGUNTA nomear um ano (ADR 200).
-    year = _ano_pedido_pela_pergunta(state, arguments.get("year"))
+    # O `year` chega já normalizado: o orquestrador descarta um ano que a
+    # pergunta não nomeia, antes do despacho (ADR 200, movido pela ADR 220).
+    year = arguments.get("year")
     year_range_start = arguments.get("year_range_start")
     year_range_end = arguments.get("year_range_end")
 
@@ -550,7 +515,7 @@ async def fetch_indicator_across_countries(arguments: dict, state: ESGQueryState
             state_updates={},
         )
     exclude_country_codes = set(arguments.get("exclude_country_codes", []))
-    year = _ano_pedido_pela_pergunta(state, arguments.get("year"))
+    year = arguments.get("year")
     # Países NOMEADOS ganham à região e ao universo (ADR 186). Sem este
     # parâmetro, uma pergunta sobre dois países só tinha duas formas de ser
     # servida: por esta ferramenta sem filtro — e então o ano partilhado é o
@@ -742,7 +707,7 @@ async def fetch_denominator(arguments: dict, state: ESGQueryState) -> ToolResult
                 country_code=cached["country_code"],
                 values=_filtered_values(
                     cached["values"],
-                    year=_ano_pedido_pela_pergunta(state, arguments.get("year")),
+                    year=arguments.get("year"),
                     year_range_start=arguments.get("year_range_start"),
                     year_range_end=arguments.get("year_range_end"),
                 ),

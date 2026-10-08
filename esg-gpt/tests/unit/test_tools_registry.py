@@ -2146,46 +2146,6 @@ async def test_a_country_the_corpus_covers_is_told_to_try_other_wording():
     assert "The material exists" in result.content["coverage_note"]
 
 
-# --- o `year` só vale se a PERGUNTA nomear um ano (ADR 200) ---
-
-
-def test_a_year_the_question_never_named_is_ignored():
-    """Medido no D-09: "quanto emite a Polónia por cada milhão de dólares de PIB"
-    não nomeia ano, o modelo pedia 2023 por sua conta, e as duas séries chegavam
-    ao sandbox com UM ano cada — a interseção da ADR 188 só pode alinhar o que lhe
-    chega, e a normalização saía sobre 2023 com 2024 presente para ambas."""
-    state = _base_state(raw_message="Quanto emite a Polónia por cada milhão de dólares de PIB?")
-
-    assert tools_registry._ano_pedido_pela_pergunta(state, 2023) is None
-
-
-def test_a_year_the_question_does_name_is_honoured():
-    state = _base_state(raw_message="Quanto emitiu a Polónia em 2021?")
-
-    assert tools_registry._ano_pedido_pela_pergunta(state, 2021) == 2021
-
-
-def test_the_year_is_read_from_the_standalone_question_too():
-    """Num seguimento ("e em 2020?") o ano vive na reescrita do contextualizador,
-    não na mensagem crua — ignorá-lo ali quebrava o multi-turno."""
-    state = _base_state(
-        raw_message="e em 2020?",
-        rewritten=SimpleNamespace(
-            standalone_question="Quanto emitiu a Polónia em 2020?",
-            used_history=True,
-            interpretation_note="",
-        ),
-    )
-
-    assert tools_registry._ano_pedido_pela_pergunta(state, 2020) == 2020
-
-
-def test_no_year_requested_stays_no_year():
-    state = _base_state(raw_message="Quanto emite a Polónia?")
-
-    assert tools_registry._ano_pedido_pela_pergunta(state, None) is None
-
-
 @pytest.mark.asyncio
 async def test_an_unfiltered_search_does_not_cover_a_country_the_corpus_lacks():
     """Medido no K-01: a pergunta nomeia Portugal, o corpus não o cobre, e o

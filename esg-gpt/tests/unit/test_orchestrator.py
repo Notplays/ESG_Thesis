@@ -2382,3 +2382,90 @@ async def test_only_the_unresolved_codes_of_a_list_are_named():
 
     assert "INVENTADO" in conteudo["message"]
     assert "AG.LND.FRST.ZS" not in conteudo["message"]
+
+
+# --- O `year` só vale se a PERGUNTA nomear um ano (ADR 200, movido pela 220) ---
+def _chamada_com_ano(tool: str, ano, **estado) -> dict:
+    return _seeded_state(
+        pending_tool_call={
+            "id": "call_1",
+            "name": tool,
+            "arguments": {
+                "indicator_code": "AG.LND.FRST.ZS",
+                "country_codes": ["POL"],
+                "year": ano,
+            },
+        },
+        resolved_indicator_codes=["AG.LND.FRST.ZS"],
+        **estado,
+    )
+
+
+async def _ano_servido(state) -> int | None:
+    visto = {}
+
+    async def _captura(arguments, tool_state):
+        from src.agents.tools_registry import ToolResult
+
+        visto["year"] = arguments.get("year")
+        return ToolResult(content={"bundles": []}, state_updates={})
+
+    with patch.dict(
+        "src.agents.tools_registry.TOOL_DISPATCH", {state["pending_tool_call"]["name"]: _captura}
+    ):
+        await orchestrator.execute_tool(state)
+    return visto["year"]
+
+
+async def test_a_year_the_question_never_named_never_reaches_the_tool():
+    """Medido no D-09: "quanto emite a Polónia por cada milhão de dólares de PIB"
+    não nomeia ano, o modelo pedia 2023 por sua conta, e as duas séries chegavam
+    ao sandbox com UM ano cada — a normalização saía sobre 2023 com 2024 presente
+    para ambas. A tool já não tem opinião sobre isto: recebe `year` e serve."""
+    state = _chamada_com_ano(
+        "fetch_indicator_data",
+        2023,
+        question="Quanto emite a Polónia por cada milhão de dólares de PIB?",
+    )
+
+    assert await _ano_servido(state) is None
+
+
+async def test_a_year_the_question_does_name_is_honoured():
+    state = _chamada_com_ano(
+        "fetch_indicator_data", 2021, question="Quanto emitiu a Polónia em 2021?"
+    )
+
+    assert await _ano_servido(state) == 2021
+
+
+async def test_the_year_is_read_from_the_standalone_question_too():
+    """Num seguimento ("e em 2020?") o ano vive na reescrita do contextualizador,
+    não na mensagem crua — ignorá-lo ali quebrava o multi-turno."""
+    state = _chamada_com_ano(
+        "fetch_indicator_data",
+        2020,
+        raw_message="e em 2020?",
+        rewritten=SimpleNamespace(
+            standalone_question="Quanto emitiu a Polónia em 2020?",
+            used_history=True,
+            interpretation_note="",
+        ),
+    )
+
+    assert await _ano_servido(state) == 2020
+
+
+async def test_a_tool_outside_the_set_keeps_its_year():
+    """A regra vale para as três `fetch_*` cujo ano o servidor decide. Uma tool
+    fora do conjunto não é tocada — normalizar tudo era mais fácil e errado."""
+    state = _seeded_state(
+        pending_tool_call={
+            "id": "call_1",
+            "name": "fetch_indicator_survey",
+            "arguments": {"country_code": "POL", "year": 2023},
+        },
+        question="Que indicadores existem para a Polónia?",
+    )
+
+    assert await _ano_servido(state) == 2023

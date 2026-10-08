@@ -13812,3 +13812,34 @@ dentro de ferramentas de DADOS:
 
 É o teste de limpeza de desenho mais barato que este projeto encontrou, e rende
 mesmo quando a resposta à pergunta original é "não".
+
+## ADR 220 — O ano que a pergunta não nomeia é descartado antes do despacho (2026-10-08)
+
+Segundo caso do padrão da ADR 218, encontrado pela mesma pergunta ("o que é que
+esta função precisaria de saber se corresse noutra máquina?"). Três `fetch_*`
+chamavam `_ano_pedido_pela_pergunta(state, arguments.get("year"))`, que lê a
+PERGUNTA do estado para ignorar um `year` que ela nunca nomeou (ADR 200, o D-09).
+
+É uma regra sobre o que o MODELO pediu, não sobre os dados, pelo que sobe para o
+`execute_tool`. Agora há dois passos antes do despacho, e são de naturezas
+diferentes — vale a pena dizê-lo em voz alta:
+
+| passo | natureza | o que faz |
+|---|---|---|
+| guarda do código (ADR 218) | **recusa** | a chamada não acontece |
+| ano da pergunta (esta) | **normaliza** | a chamada acontece com `year: None` |
+
+A normalização corre ANTES do cálculo da assinatura: duas chamadas que só diferem
+num `year` que vai ser descartado são a MESMA chamada, e a deduplicação tem de o
+ver — doutro modo o modelo gastava duas iterações a pedir o mesmo.
+
+Semântica preservada (descartar em silêncio: dizer ao modelo pelo prompt falhou
+duas vezes, ADR 200), com uma adição — passa a ficar REGISTADO
+(`execute_tool_year_dropped`). Antes o `year` desaparecia sem rasto, e foi isso
+que tornou o D-09 difícil de diagnosticar.
+
+**Saldo:** as três `fetch_*` recebem `year` e servem `year`, sem opinião sobre a
+pergunta. O regex e a função saem do `tools_registry`. Quatro testes mudam de
+nível — passam a medir o que chega à ferramenta em vez de chamar um privado — e
+junta-se um que fixa que uma tool FORA do conjunto mantém o seu ano, porque
+normalizar tudo era mais fácil e errado.
