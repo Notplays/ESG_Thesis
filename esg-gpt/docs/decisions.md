@@ -13992,3 +13992,51 @@ D-07 — e era a omissão que era determinística (3/3, byte a byte). O
 `year_field_retry` fica como REDE, com a expectativa declarada de nunca disparar;
 se disparar, é um defeito que a garantia estrutural não cobre, e vale a pena
 saber. No D-07 com strict o modelo declarou `field: "year"` sem precisar dela.
+
+## ADR 222 — Os unitários estavam a usar a base de dados de desenvolvimento (2026-10-12)
+
+**Como apareceu.** O CI estava vermelho desde 14 de setembro. Duas causas no
+`lint` e no `security`, ambas simples. Ao corrigi-las apareceu uma terceira que
+estava escondida por trás delas: o trabalho `unit` tem `needs: lint`, pelo que
+**nunca chegou a correr durante um mês**. Quando correu, 25 testes falharam.
+
+**A causa.** O `deepeval` é um plugin do pytest e carrega o `.env` no import.
+`pytest tests/unit` na máquina de desenvolvimento corria portanto com
+`DATABASE_URL` e `REDIS_URL` definidos — e 25 testes que se chamam unitários
+estavam a ler o Postgres e o Redis de dev **a sério**, passando por isso. No CI
+não há `.env`: `KeyError: 'DATABASE_URL'` em 18 e `ConnectionError: localhost:6379`
+em 7.
+
+Nenhum deles pedia infraestrutura de propósito. O caminho era involuntário —
+`fetch_indicator_data` chama `resolution.names_for()` para a UNIDADE do
+indicador, e isso é uma consulta ao catálogo. O teste mockava
+`get_cached_or_fetch_many` e deixava esta passar.
+
+A convenção do projeto (CLAUDE.md) é que unitários mockam e a integração usa
+testcontainers. Um unitário que depende de um serviço de pé não é unitário: o seu
+resultado depende da máquina, e é por isso que isto durou um mês.
+
+**Decisão, em duas partes.**
+
+1. `tests/unit/conftest.py` substitui as duas portas de saída
+   (`get_session_factory`, `get_redis`) por duplos vazios: uma consulta devolve
+   zero linhas, uma leitura de cache devolve None. Não é para esconder a falta de
+   dados — é para a tornar DETERMINÍSTICA e igual em todas as máquinas. Um teste
+   que precise de linhas mocka o que quer, e o seu `with patch(...)` corre depois
+   e ganha.
+
+2. O `Limiter` do slowapi é construído no IMPORT, com o Redis no `storage_uri`,
+   pelo que nenhum duplo instalado numa fixture o alcança. Ganhou
+   `in_memory_fallback_enabled=True` — e isso é uma melhoria de PRODUÇÃO antes de
+   ser de teste: uma falha do Redis passaria a 500 em todos os pedidos, e o
+   limite de pedidos é uma proteção, não uma dependência crítica. Contar por
+   processo durante a falha é pior do que contar bem e muito melhor do que não
+   servir.
+
+**Verificado em três ambientes, 888 a passar em todos:** serviços normais;
+`DATABASE_URL` e `REDIS_URL` a apontar para portas mortas; e com o `.env`
+escondido num ambiente limpo — a réplica exacta do CI.
+
+**A lição operacional.** Um trabalho de CI atrás de um `needs:` que falha sempre
+é um trabalho que não existe. O `lint` vermelho não estava a atrasar o `unit` —
+estava a esconder que ele falhava.

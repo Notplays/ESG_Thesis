@@ -36,4 +36,17 @@ def rate_limit_key(request: Request) -> str:
 limiter = Limiter(
     key_func=rate_limit_key,
     storage_uri=os.environ.get("REDIS_URL", "redis://localhost:6379/0"),
+    # Degradar para contagem em memória quando o Redis não responde, em vez de
+    # levantar e derrubar o pedido. Duas razões, e a segunda é a que o apanhou:
+    #
+    # - em produção, uma falha do Redis passaria a 500 em TODOS os pedidos, e o
+    #   limite de pedidos é uma proteção, não uma dependência crítica: contar por
+    #   processo durante a falha é pior do que contar bem e melhor do que não
+    #   servir;
+    # - o Limiter é construído no IMPORT, com o Redis no `storage_uri`, pelo que
+    #   qualquer teste que exercite o endpoint abria uma ligação real. Sem `.env`
+    #   — o caso do CI — eram sete falhas em `ConnectionError`, e com `.env` os
+    #   testes passavam a bater no Redis de desenvolvimento sem ninguém saber
+    #   (ADR 222).
+    in_memory_fallback_enabled=True,
 )
