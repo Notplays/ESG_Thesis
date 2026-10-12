@@ -1289,13 +1289,24 @@ def _knowledge_mode(state: ESGQueryState) -> bool:
     return bool(_unsupported_claims(state)) and _corpus_outcome(state) == "no_coverage"
 
 
-def _knowledge_mode_note(state: ESGQueryState) -> str:
-    """O flag OBRIGATÓRIO da §5.2. Uma frase, não a lista das partes.
+def _knowledge_mode_note(state: ESGQueryState, status: str) -> str:
+    """O flag OBRIGATÓRIO da §5.2 — mas só quando o rodapé não o diz já.
 
     A lista do `note_unsupported` responde "o quê"; aqui o que importa é o
     "porquê", e é isso que muda o que o utilizador deve fazer com a resposta.
-    Acumular as duas notas é o defeito que já foi reportado em uso real —
-    parágrafos de aviso a seguir a uma resposta correta só confundem."""
+    Acumular notas é o defeito que já foi reportado em uso real — parágrafos de
+    aviso a seguir a uma resposta correta só confundem.
+
+    E voltou a acontecer, por outro par: o rodapé do cliente
+    (`status_answered_from_model_knowledge`, ADR 153) diz EXACTAMENTE o mesmo
+    que esta nota, e foi acrescentado depois sem que a sobreposição se notasse.
+    Observado em uso real a 2026-10-12, dois parágrafos seguidos com o mesmo ℹ️.
+
+    A nota não desaparece, porque o rodapé nem sempre a diz: o estado mais grave
+    ganha, e um pedido por servir ou fundamentação fraca empurram o rodapé para
+    outra frase. Nesses casos o aviso da §5.2 tem de vir aqui, ou perde-se."""
+    if status == "answered_from_model_knowledge":
+        return ""
     return catalog.get("note_knowledge_mode", _locale(state))
 
 
@@ -1501,10 +1512,19 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     uncovered = uncovered_intent_entries(state)
     knowledge_mode = _knowledge_mode(state)
     regime = _answer_regime(state, knowledge_mode=knowledge_mode)
+    # O estado é calculado ANTES do texto porque o texto depende dele: a nota do
+    # Knowledge Mode só se escreve quando o rodapé do cliente NÃO a vai dizer.
+    # Nada em `_status_for` depende da resposta final, pelo que subir a chamada
+    # não muda o que ela devolve.
+    status = _status_for(state, unresolved, uncovered)
     final_answer = (
         filled_answer
         + (_uncovered_note(state) or "")
-        + (_knowledge_mode_note(state) if knowledge_mode else (_unsupported_note(state) or ""))
+        + (
+            _knowledge_mode_note(state, status)
+            if knowledge_mode
+            else (_unsupported_note(state) or "")
+        )
         + (_out_of_scope_note(state) or "")
         + (
             _follow_up_note(
@@ -1517,7 +1537,6 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         )
         + (caveat or "")
     )
-    status = _status_for(state, unresolved, uncovered)
     fallback_level = _fallback_level_for(state, uncovered)
 
     # A decomposição por passo é o que permite dizer QUAL passo custa — a

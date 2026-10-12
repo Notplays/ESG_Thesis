@@ -1546,9 +1546,12 @@ async def test_knowledge_mode_when_the_corpus_was_searched_and_had_nothing():
         result = await report.run(state)
 
     assert result["status"] == "answered_from_model_knowledge"
-    assert catalog.get("note_knowledge_mode", None) in result["final_answer"]
-    # O flag substitui a lista de partes: duas notas a dizer o mesmo foi o
-    # defeito reportado em uso real.
+    # O flag vive no RODAPÉ do cliente, que este estado carrega
+    # (`status_answered_from_model_knowledge`): repeti-lo no corpo da resposta
+    # dava dois parágrafos seguidos com o mesmo ℹ️, observado em uso real.
+    assert catalog.get("note_knowledge_mode", None) not in result["final_answer"]
+    # E não cai na lista de partes: duas notas a dizer o mesmo foi o defeito
+    # reportado em uso real da primeira vez.
     assert catalog.get("note_unsupported", None) not in result["final_answer"]
 
 
@@ -2469,3 +2472,23 @@ async def test_a_degraded_turn_still_records_its_refusals():
     recusas = [d for t, d in eventos if t == "refusal_outcomes"]
     assert recusas, "um turno degradado tem de registar as recusas que o antecederam"
     assert recusas[0]["refusals"][0]["outcome"] == "cost_the_turn"
+
+
+@pytest.mark.asyncio
+async def test_the_flag_survives_when_the_footer_says_something_else():
+    """O estado mais grave ganha: fundamentação fraca empurra o rodapé para
+    `delivered_low_confidence`, e aí o aviso obrigatório da §5.2 tem de vir no
+    corpo da resposta — ou perde-se, que é o oposto de obrigatório."""
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="As emissões caíram por causa do mix energético.",
+        unsupported_parts=["a explicação causal da queda"],
+        **_searched_the_corpus(excerpt_count=0),
+    )
+    state["grounding"] = _grounding(0.41, unsupported=2)
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["status"] != "answered_from_model_knowledge"
+    assert catalog.get("note_knowledge_mode", None) in result["final_answer"]

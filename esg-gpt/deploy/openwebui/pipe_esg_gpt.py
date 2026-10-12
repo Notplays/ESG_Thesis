@@ -163,7 +163,27 @@ class Pipe:
         # preso.
         self._awaiting: set[str] = set()
 
-    async def pipe(self, body: dict, __user__: dict) -> str:
+    # `__chat_id__` e `__task__` vêm como PARÂMETROS, não dentro do `body`:
+    # o OpenWebUI faz `metadata = form_data.pop("metadata", {})` antes de chamar
+    # o pipe, e só depois distribui os seus campos como argumentos nomeados
+    # (open_webui/functions.py). Ler `body["chat_id"]` e `body["metadata"]`
+    # devolvia sempre vazio, com duas consequências medidas em uso real a
+    # 2026-10-12:
+    #
+    # - cada mensagem gerava um `thread_id` novo pelo `uuid4()` de reserva, pelo
+    #   que NENHUMA clarificação foi alguma vez retomada — o grafo interrompido
+    #   ficava órfão no checkpointer até ao TTL, e a conversa continuava só
+    #   porque a janela de histórico viaja à parte;
+    # - a deteção de tarefas internas nunca disparava: 46 corridas completas do
+    #   grafo gastas a responder a pedidos de título e de seguimentos do próprio
+    #   OpenWebUI.
+    async def pipe(
+        self,
+        body: dict,
+        __user__: dict,
+        __chat_id__: str | None = None,
+        __task__: str | None = None,
+    ) -> str:
         user_valves = __user__.get("valves") or self.UserValves()
         api_key = getattr(user_valves, "api_key", "")
         if not api_key:
@@ -173,7 +193,7 @@ class Pipe:
                 "não há login federado — cada papel tem a sua key própria)."
             )
 
-        tarefa = (body.get("metadata") or {}).get("task")
+        tarefa = __task__ or (body.get("metadata") or {}).get("task")
         if tarefa:
             # Uma tarefa interna do OpenWebUI, não uma pergunta. Responder
             # localmente evita três turnos do grafo por mensagem.
@@ -188,7 +208,7 @@ class Pipe:
 
         # O chat_id do OpenWebUI é o que liga os turnos ao checkpoint. Sem
         # ele cada pergunta seria uma conversa nova.
-        thread_id = str(body.get("chat_id") or uuid.uuid4())[:64]
+        thread_id = str(__chat_id__ or body.get("chat_id") or uuid.uuid4())[:64]
         request_id = str(uuid.uuid4())
 
         if thread_id in self._awaiting:

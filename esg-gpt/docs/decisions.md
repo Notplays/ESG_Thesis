@@ -14040,3 +14040,47 @@ escondido num ambiente limpo — a réplica exacta do CI.
 **A lição operacional.** Um trabalho de CI atrás de um `needs:` que falha sempre
 é um trabalho que não existe. O `lint` vermelho não estava a atrasar o `unit` —
 estava a esconder que ele falhava.
+
+## ADR 223 — O Pipe lia o `body` onde o OpenWebUI passa parâmetros (2026-10-12)
+
+**Como apareceu.** Numa conversa real, uma clarificação foi oferecida e o
+utilizador respondeu *"o terceiro"*. Funcionou — mas não pelo caminho que eu
+tinha acabado de descrever. A auditoria não tinha `clarification_chosen` nenhum
+depois dela, e o `question_trace` mostrou `raw_message: "o terceiro"` com
+`used_history: true` e uma reescrita completa. Foi o **contextualizador**, não a
+retoma.
+
+**A causa.** `open_webui/functions.py` faz
+`metadata = form_data.pop("metadata", {})` **antes** de chamar o pipe, e depois
+distribui os seus campos como argumentos nomeados — `__chat_id__`, `__task__`,
+`__metadata__`. O nosso Pipe lia `body.get("chat_id")` e
+`body.get("metadata", {}).get("task")`: ambos sempre vazios.
+
+Duas consequências, as duas medidas:
+
+1. **O checkpointer nunca foi exercitado em multi-turno.** Sem `chat_id`, o
+   `thread_id` caía no `uuid.uuid4()` de reserva — um por mensagem. Quatro
+   mensagens seguidas de uma conversa real, quatro threads diferentes. Nenhuma
+   clarificação foi alguma vez retomada; o grafo interrompido ficava órfão no
+   Postgres até ao TTL. A conversa continuava apesar disso porque a janela de
+   histórico viaja no corpo do pedido, à parte do thread — o que mascarou o
+   defeito por completo.
+2. **46 corridas completas do grafo** gastas a responder a tarefas internas do
+   OpenWebUI (título, etiquetas, seguimentos), que o `_TAREFAS_LOCAIS` devia ter
+   interceptado. Era exactamente o defeito que a ADR 148 já tinha corrigido uma
+   vez — e a correcção lia o sítio errado.
+
+**O teste que estava verde.** Existia um teste para as tarefas internas, e
+passava: punha o `task` em `body["metadata"]`, um caminho que a produção nunca
+usa. Um teste que descreve uma interface que o outro lado não tem é pior do que
+nenhum, porque dá confiança.
+
+**Decisão.** O `pipe()` aceita `__chat_id__` e `__task__` como parâmetros
+nomeados, com o `body` como reserva. Dois testes novos passam pelos parâmetros,
+que é por onde a produção passa.
+
+**A lição, e é a terceira vez hoje.** Um mecanismo que nunca correu em condições
+reais não está implementado — está escrito. O `make evals` (ADR 217), os
+unitários a tocar na base de dados (ADR 222) e agora a clarificação retomável:
+todos tinham testes verdes e nenhum tinha sido exercitado pelo caminho que a
+realidade usa.

@@ -190,3 +190,74 @@ async def test_a_real_question_is_not_mistaken_for_a_task():
         )
 
     assert cliente.return_value.__aenter__.return_value.post.await_count == 1
+
+
+# --- O que o OpenWebUI passa POR PARÂMETRO, e não no body --------------------
+class _ValvesComKey:
+    api_key = "k"
+
+
+@pytest.mark.asyncio
+async def test_the_thread_comes_from_the_named_parameter_not_the_body():
+    """O OpenWebUI faz `metadata = form_data.pop("metadata", {})` ANTES de chamar
+    o pipe e distribui os seus campos como argumentos nomeados. `body["chat_id"]`
+    está sempre vazio, e o `uuid4()` de reserva dava um thread novo por mensagem.
+
+    Medido em uso real a 2026-10-12: quatro mensagens seguidas, quatro threads
+    diferentes, e NENHUMA clarificação alguma vez retomada — o grafo interrompido
+    ficava órfão no checkpointer, e a conversa só continuava porque a janela de
+    histórico viaja à parte."""
+    pipe = pipe_mod.Pipe()
+    visto = {}
+
+    class _Cliente:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_):
+            return False
+
+        async def post(self, _url, json, headers):  # noqa: ARG002
+            visto["thread_id"] = json["thread_id"]
+            return SimpleNamespace(
+                status_code=200,
+                json=lambda: {
+                    "thread_id": json["thread_id"],
+                    "trace_id": "t",
+                    "status": "verified",
+                    "answer": "ok",
+                },
+            )
+
+    with patch.object(pipe_mod.httpx, "AsyncClient", lambda **_: _Cliente()):
+        await pipe.pipe(
+            {"messages": [_msg("user", "qual e a area florestal do Brasil?")]},
+            {"valves": _ValvesComKey()},
+            __chat_id__="chat-abc",
+        )
+
+    assert visto["thread_id"] == "chat-abc"
+
+
+@pytest.mark.asyncio
+async def test_an_internal_task_is_recognised_from_the_named_parameter():
+    """Mesma causa. O teste que já existia passava o `task` dentro do
+    `body["metadata"]` — um caminho que a produção nunca usa, pelo que estava
+    verde enquanto 46 corridas completas do grafo eram gastas a responder a
+    pedidos de título e de seguimentos do próprio OpenWebUI."""
+    pipe = pipe_mod.Pipe()
+    chamou = False
+
+    async def _nunca(*_a, **_k):  # pragma: no cover - falha se for chamado
+        nonlocal chamou
+        chamou = True
+
+    with patch.object(pipe_mod.httpx, "AsyncClient", _nunca):
+        saida = await pipe.pipe(
+            {"messages": [_msg("user", "### Task: suggest follow-ups")]},
+            {"valves": _ValvesComKey()},
+            __task__="follow_up_generation",
+        )
+
+    assert not chamou
+    assert saida == '{"follow_ups": []}'
