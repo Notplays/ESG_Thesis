@@ -111,12 +111,15 @@ def _render(data: dict, request_id: str) -> str:
 
     clarification = data.get("clarification")
     if clarification:
-        linhas = ["❓ " + (clarification.get("question") or "Preciso de uma clarificação.")]
+        # `prompt` e `hint` vêm traduzidos do servidor, como o rodapé: estiveram
+        # fixos em português e uma clarificação noutra língua saía com as opções
+        # traduzidas e a moldura não (ADR 226).
+        linhas = ["❓ " + (clarification.get("prompt") or "Preciso de esclarecer uma coisa.")]
         for opcao in clarification.get("options") or []:
             etiqueta = opcao.get("label") or opcao.get("value")
             linhas.append(f"- `{opcao.get('value')}` — {etiqueta}")
         linhas.append("")
-        linhas.append("_Responde com uma das opções acima._")
+        linhas.append(f"_{clarification.get('hint') or 'Responde com uma das opções acima.'}_")
         return "\n".join(linhas)
 
     # Um {vN} que sobra é uma LACUNA deliberada: o servidor preferiu o espaço

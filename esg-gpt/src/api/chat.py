@@ -248,7 +248,16 @@ def _response_payload(result: dict, *, thread_id: str, trace_id: str) -> ChatRes
             thread_id=thread_id,
             trace_id=trace_id,
             status="awaiting_clarification",
-            clarification=interrupts[0].value,
+            # A moldura vai JÁ TRADUZIDA, como o rodapé e o rótulo de lacuna:
+            # estava fixa em português no Pipe, e uma clarificação em italiano
+            # saía com a instrução em português (ADR 226). O cliente é um
+            # ficheiro colado à mão numa base de dados e não é sítio para uma
+            # tabela de 47 línguas — a redação é nossa, aqui.
+            clarification={
+                **interrupts[0].value,
+                "prompt": catalog.get("clarification_prompt", result.get("locale")),
+                "hint": catalog.get("clarification_hint", result.get("locale")),
+            },
             locale=result.get("locale"),
             status_note=catalog.get("status_pending", result.get("locale")),
         )

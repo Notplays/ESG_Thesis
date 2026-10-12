@@ -14111,3 +14111,29 @@ verificados", não é sobre nada, e o que sobra dela é o regime, que o rodapé 
 **O teste é sobre a REGRA, não sobre o caso:** conta os blocos de aviso de uma
 resposta e falha se forem mais do que um, para o estado que motivou isto. Uma
 nota nova que volte a acumular falha-o sem ninguém ter de se lembrar desta ADR.
+
+## ADR 226 — A resposta saía em duas línguas (2026-10-12)
+
+Observado em uso real: as opções de uma clarificação em italiano, a moldura em
+português; e noutra resposta, a prosa em português e o rodapé em italiano. Duas
+causas independentes.
+
+**1. Um ciclo de realimentação na deteção.** O detetor junta a janela de
+histórico quando a mensagem tem menos de 20 caracteres (ADR 139), e a janela
+levava os turnos do ASSISTENTE. Uma deteção errada escrevia as opções nessa
+língua, elas entravam no histórico, e a mensagem curta seguinte era detetada a
+partir do NOSSO output em vez do do utilizador. Medido: `"o segundo"` dá `pt`
+sozinho e `it` com duas opções nossas em italiano atrás. Corrigido: só os turnos
+do utilizador contam como prova da língua dele.
+
+**2. A moldura nunca foi traduzida.** O `ClarificationRequest` não tem campo para
+a pergunta, pelo que o `clarification.get("question")` do Pipe era sempre `None`
+e caía num texto fixo em português — sempre, em qualquer língua. Duas chaves
+novas (`clarification_prompt`, `clarification_hint`) nas 47 línguas, enviadas
+pelo servidor como o rodapé e o rótulo de lacuna já eram (ADR 153): o cliente é
+um ficheiro colado à mão numa base de dados e não é sítio para uma tabela de
+traduções.
+
+**O teste que estava verde.** Pedia um campo `question` que o payload real nunca
+teve — a terceira vez hoje que um teste descreve uma interface que o outro lado
+não tem (as outras: `__task__` no body, ADR 223; o `task` em `body["metadata"]`).

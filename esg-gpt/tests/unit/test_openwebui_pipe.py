@@ -124,20 +124,27 @@ def test_the_lineage_stays_out_of_the_rendered_answer():
     assert "<details>" not in saida
 
 
-def test_a_clarification_is_rendered_with_its_options():
+def test_a_clarification_is_rendered_in_the_language_the_server_chose():
+    """A moldura vinha FIXA em português enquanto as opções chegavam traduzidas,
+    e uma clarificação em italiano saía meio numa língua, meio noutra. Este
+    teste pedia um campo `question` que o payload real nunca teve — o mesmo
+    padrão do `__task__`: verde a descrever uma interface que não existia."""
     saida = pipe_mod._render(
         {
             "status": "pending",
             "clarification": {
-                "question": "Qual indicador?",
-                "options": [{"value": "EN.GHG.ALL.PC.CE.AR5", "label": "GHG per capita"}],
+                "prompt": "Ho bisogno di un chiarimento.",
+                "hint": "Rispondi con una delle opzioni sopra.",
+                "options": [{"value": "EN.GHG.ALL.PC.CE.AR5", "label": "GHG pro capite"}],
             },
         },
         "trace-1",
     )
 
-    assert "Qual indicador?" in saida
+    assert "Ho bisogno di un chiarimento." in saida
+    assert "Rispondi con una delle opzioni sopra." in saida
     assert "EN.GHG.ALL.PC.CE.AR5" in saida
+    assert "Preciso" not in saida and "Responde" not in saida
 
 
 @pytest.mark.asyncio
