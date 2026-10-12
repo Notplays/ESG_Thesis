@@ -1,316 +1,280 @@
-# Arquitetura: quem é responsável por quê
+# Nota de arquitetura
 
-Referência para a defesa. Cada secção diz **de que é que o componente é dono**,
-**como** o faz, e o **detalhe que um júri pode picar**. Os números estão todos
-no código — a secção final diz onde.
+O que este sistema é, o que cada peça faz, e como se encaixam. Pensada para quem
+chega ao repositório pela primeira vez.
+
+---
+
+## O que faz
+
+Responde a perguntas em linguagem natural sobre indicadores ESG do Banco Mundial
+— *"qual foi a área florestal do Brasil em 2023?"*, *"quanto cresceram as
+emissões da Polónia desde 2010?"*, *"o que dizem os relatórios sobre as causas da
+seca em Angola?"* — em português, inglês, espanhol, francês e italiano.
+
+Três tipos de pergunta, três caminhos:
+
+| tipo | exemplo | como é servido |
+|---|---|---|
+| **consulta** | "área florestal do Brasil em 2023" | API do Banco Mundial |
+| **derivada** | "quanto cresceu desde 2010" | API + cálculo em sandbox |
+| **interpretativa** | "o que dizem os relatórios sobre..." | busca nos relatórios (RAG) |
+
+## A ideia central: nenhum número é escrito pelo modelo
+
+Esta é a decisão que explica quase todo o resto do desenho.
+
+O modelo de linguagem **nunca escreve um número na resposta**. Escreve um
+marcador e uma *morada*:
+
+```
+resposta do modelo:  "A área florestal do Brasil foi {v1}% do território."
+morada que dá:       {placeholder: "v1", source_tool_call_id: "call_abc",
+                      country_code: "BRA", year: "2023", field: "value"}
+                            ↓
+o servidor vai ao resultado da ferramenta, lê o número, e preenche o marcador
+```
+
+Consequência: **um número inventado é impossível por construção.** Não é
+detectado depois — não há por onde entrar. Se a morada não resolver, o marcador
+fica vazio e isso é visível, em vez de sair um número plausível e errado.
+
+O que isto **não** garante: um número verdadeiro debaixo de uma frase errada. O
+sistema tem verificações próprias para isso, descritas mais abaixo.
 
 ---
 
 ## O caminho de um pedido
 
 ```
-OpenWebUI (login local, histórico só display)
-   │  Pipe Function: mensagem + thread_id + janela de histórico + API key do utilizador
+OpenWebUI (interface, login local)
+   │  envia: mensagem + thread_id + janela de histórico + a API key do utilizador
    ▼
-FastAPI ─── valida a API key · rate-limit por user_id · gera trace_id
+FastAPI ─── valida a key · limita a 60 pedidos/min por utilizador · gera trace_id
    │
    ▼
-LangGraph  ← Postgres (checkpointer: o estado inteiro, por thread_id)
+LangGraph  ← Postgres guarda o estado completo, por conversa
    │
-   ├─ contextualize ── reescreve para pergunta autónoma (só este nó vê histórico)
+   ├─ reescreve a pergunta para forma autónoma (só aqui o histórico é lido)
    │
-   ├─ agent_step ⇄ execute_tool ──┬── World Bank API ← Redis (24h) ← Postgres (7d)
-   │       (até 16 iterações)     ├── Postgres: indicator_catalog
-   │                              ├── Qdrant: 2 coleções (denso + esparso, RRF)
-   │                              └── Docker: container efémero (sandbox)
-   ├─ 5 nós de recusa ── devolvem o erro como resultado do submit_final_answer
+   ├─ ciclo do agente, até 16 voltas ──┬── API do Banco Mundial ← Redis ← Postgres
+   │   o modelo escolhe uma ferramenta ├── Postgres: catálogo de indicadores
+   │   de cada vez, de entre 16        ├── Qdrant: busca vetorial
+   │                                   └── Docker: contentor efémero (cálculo)
    │
-   ├─ verify ── verificação numérica + fundamentação
-   └─ report ── linhagem por número + nota de estado + auditoria
+   ├─ cinco verificações que podem devolver a resposta ao modelo
+   │
+   └─ verifica os números · escreve a proveniência de cada um · registra tudo
 ```
 
 ---
 
-## FastAPI — a fronteira de confiança
+## Cada peça, e o seu trabalho
 
-**Dono de:** autenticação, limite de pedidos, identidade do pedido.
+### FastAPI — a porta de entrada
 
-A confiança é **posse do segredo**, não um token federado. A API key é validada
-contra `.env`/Key Vault; o rate-limit tem por chave o `user_id`, não o IP, porque
-o IP é o do contentor do OpenWebUI e seria partilhado por todos. **60 pedidos por
-minuto** (`DEFAULT_RATE_LIMIT`).
+Valida a chave de acesso, limita os pedidos e dá a cada pergunta um `trace_id`
+que a segue até ao fim (logs, auditoria, proveniência).
 
-**Para a defesa:** o Entra ID / OAuth2 foi excluído com justificação (ADR 3) — o
-tenant institucional bloqueia App Registrations e a identidade federada está fora
-do âmbito de investigação, pelo mesmo critério que excluiu o Kubernetes. Não é
-uma simplificação por conveniência; é uma decisão registada com alternativa
-avaliada.
+A confiança é **posse do segredo**: quem tem a chave, entra. Não há identidade
+federada — o tenant institucional não a permite, e está fora do âmbito do
+trabalho.
 
----
+### LangGraph — o ciclo de decisão
 
-## LangGraph — o ciclo do agente
+Um grafo de 12 nós. O coração é um ciclo: o modelo escolhe uma ferramenta, o
+servidor executa-a, o resultado volta ao modelo, e repete — até ele chamar
+"submeter resposta".
 
-**Dono de:** a ordem das operações e as condições de saída.
+**Uma ferramenta por volta, no máximo 16 voltas.** Se esgotar, a pergunta
+degrada para "não sei" com motivo registado, nunca para um erro.
 
-Um grafo de 12 nós. O ciclo é `agent_step ⇄ execute_tool`, e sai por
-`submit_final_answer` ou por um dos travões. **Dois números protegem-no**, e o
-segundo é derivado do primeiro de propósito:
+### Postgres — tudo o que sobrevive ao fim da pergunta
 
-- `MAX_TOOL_ITERATIONS = 16` — o travão do orquestrador, calibrado pela
-  distribuição medida de iterações por turno;
-- `RECURSION_LIMIT = 55` — o travão do LangGraph, **derivado** (ADR 213). Eram
-  dois números à mão e andaram a par até alguém subir um só: o grafo passou a
-  bater primeiro e o turno morria com `GraphRecursionError` em vez de degradar
-  para `cost_budget_exceeded`.
+Quatro papéis distintos, em dez tabelas:
 
-**Cinco nós de recusa** (coverage, calculation, search, placeholder, year_field).
-Todos usam o mesmo padrão (ADR 73): o erro volta **como resultado da própria
-chamada `submit_final_answer` do modelo**, que é o canal a que ele já reage. Cada
-recusa dá +1 iteração de orçamento, uma vez por tipo e por turno.
+| papel | o que guarda |
+|---|---|
+| **identidade e prova** | quem perguntou, o que o sistema fez, em que se apoiou |
+| **catálogo** | os códigos de indicador reais e os seus metadados (unidade, metodologia, notas) |
+| **cache durável + snapshots** | a segunda camada de cache, e um registo imutável de cada chamada à API |
+| **configuração** | que versão de cada prompt está activa |
 
-**Para a defesa:** o grafo não "tenta outra vez" — ele **recusa com o motivo
-nomeado**. A diferença importa: duas tentativas de corrigir comportamento pelo
-prompt deram 2/3 e 1/3 contra uma base de 0/6 (inconclusivo); as recusas
-determinísticas funcionaram.
+Mais as tabelas do *checkpointer* — ver abaixo.
 
----
+Os **snapshots** são o que torna uma resposta auditável meses depois: o número
+que alguém viu em Janeiro pode ser reconstruído, mesmo que o Banco Mundial tenha
+revisto a série desde então.
 
-## Postgres — quatro papéis, não um
+### O checkpointer — como uma pergunta pode ficar a meio
 
-**Dono de:** tudo o que tem de sobreviver ao fim do turno. Dez tabelas, em
-quatro grupos com naturezas diferentes:
-
-| grupo | tabelas | papel |
-|---|---|---|
-| identidade e prova | `users`, `audit_log`, `question_trace` | quem perguntou, o que o sistema fez, com que fundamentação |
-| catálogo | `indicator_catalog` | os códigos de indicador REAIS + metadados ricos (unidade, metodologia, notas) |
-| cache durável + imutável | `api_cache`, `bulk_api_cache`, `data_snapshots`, `bulk_data_snapshots` | camada 2 do cache (7 dias) e os snapshots que dão linhagem |
-| configuração e fila | `prompt_versions`, `analysis_queue` | que versão de prompt está ativa; respostas com fundamentação fraca para análise posterior |
-
-**Mais as tabelas do checkpointer** (`checkpoints`, `checkpoint_blobs`,
-`checkpoint_writes`, `checkpoint_migrations`), que **não** são geridas pelo
-Alembic: são infraestrutura da biblioteca, criadas pelo `.setup()` do
-`AsyncPostgresSaver` na primeira vez que o processo pede o checkpointer.
-
-**O detalhe do `api_cache` que não é óbvio:** o Postgres não tem TTL nativo. O
-`expires_at` é verificado à mão, e a linha fica lá depois de expirar — de
-propósito, porque é preciso saber se a linha EXISTE para decidir `UPDATE` contra
-`INSERT` (o `cache_key` é PK, e um `INSERT` cego sobre uma linha expirada levanta
-`IntegrityError`).
-
-**Para a defesa:** `data_snapshots` é o que torna a linhagem auditável meses
-depois. O número que o leitor viu em Janeiro pode ser reconstruído, mesmo que o
-Banco Mundial tenha revisto a série.
-
----
-
-## Redis — cache quente e nada mais
-
-**Dono de:** a camada 1 do cache, com TTL nativo de **24 horas**.
-
-**O erro comum é tratar as duas camadas como a mesma coisa com tempos
-diferentes.** Não são:
-
-| | Redis | Postgres `api_cache` |
-|---|---|---|
-| TTL | 24h | 7 dias |
-| porquê | rotação diária, absorve rajadas | **a cadência real a que os indicadores WDI mudam** |
-| garantia | nenhuma — é um acelerador | é esta a garantia de frescura |
-
-Quando o Postgres tem a linha válida e o Redis não, o TTL do Redis é **limitado
-ao que resta** do Postgres, nunca os 24h cheios: doutro modo a camada rápida
-prometia frescura que a durável já não tinha.
-
----
-
-## Qdrant — duas coleções, e a razão de serem duas
-
-**Dono de:** toda a busca vetorial.
-
-| coleção | o que indexa | quem a usa |
-|---|---|---|
-| `indicator_metadata` | nomes e descrições dos indicadores do catálogo | `resolve_indicators_in_question`, no patamar semântico da cascata |
-| `esg_corpus_v{N}` | os chunks dos relatórios | `search_esg_documents` |
-
-**O mesmo modelo de embedding nas duas** (`text-embedding-3-small`, 1536
-dimensões). Misturar modelos torna os vetores incomparáveis — e o modelo é
-**simétrico**, pelo que não há prefixos de query/passage nem `task_type`. Há um
-teste dedicado a confirmar a **ausência** desses prefixos, porque uma versão
-anterior da proposta usava E5 e a regra ficou obsoleta.
-
-**A coleção do corpus é versionada no nome.** A configuração de serviço aponta
-para a versão ativa, o que faz da re-ingestão um **blue/green** e nunca uma
-mutação no sítio.
-
-**Cada chunk tem DOIS vetores:** denso (semântico) e esparso (BM25 via
-fastembed). É isso que permite busca híbrida com **fusão RRF do lado do
-servidor** — e é também a condição C2 da ablação do H3.
-
----
-
-## LlamaIndex — só a ingestão, e está fora do caminho de serviço
-
-**Dono de:** construir o índice do Qdrant. Corre como `make ingest`, um serviço
-one-shot. **Nada em `src/agents/` pode importar daqui** — o único artefacto
-partilhado é a coleção do Qdrant e o seu esquema.
-
-Cinco fases, e as três do meio são onde está a substância.
-
-### Chunking: small-to-big, não corte fixo
-
-`HierarchicalNodeParser` + `AutoMergingRetriever` (ADR 52). O corpus mistura
-artigos, livros e relatórios técnicos, cada um com estrutura natural diferente —
-um só tamanho de chunk não se adapta a todos. O `SentenceWindowNodeParser` foi
-considerado e rejeitado como mecanismo primário pela mesma razão.
-
-**Três regras de tamanho das folhas, e nenhuma perde conteúdo em silêncio:**
-
-| regra | o que faz | consequência |
-|---|---|---|
-| `MAX_LEAF_TOKENS` | guarda de regressão | um parágrafo longo é **partido**, nunca rejeitado |
-| `MIN_LEAF_TOKENS` | **funde** com um vizinho da mesma secção | para trás ou para a frente, nunca a atravessar a fronteira da secção |
-| `MIN_LEAF_WORDS` | a **única** regra de rejeição | o comprimento não distingue uma frase curta real de restos de tabela; a prosa distingue |
-
-A contagem de tokens usa o tokenizer **do próprio splitter**: a heurística
-`chars/4` sobrestima texto de PDF em ~20% e descartava conteúdo real. As
-rejeições vão para `ingestion_report.json` com motivo, e as fusões contam-se em
-separado — para a contagem de perdas continuar a ser uma contagem de perdas.
-
-### Contextualize: cada chunk ganha o seu contexto, antes de ser embebido
-
-*Contextual retrieval.* Uma chamada ao `gpt-5-mini` por chunk, que gera uma frase
-curta a situar o chunk no documento, **prependida ao texto** antes do embedding.
-
-O detalhe de engenharia que paga esta fase: o prompt leva o **documento inteiro
-primeiro** (estável) e o **chunk no fim** (variável), para explorar o *prompt
-caching* automático. E os chunks são processados **agrupados por documento, de
-seguida** — a cache limpa após 5–10 min de inatividade e nunca sobrevive a 1h,
-pelo que intercalar documentos derrotava a própria cache de que a fase depende
-para ser viável em custo.
-
-### Enrich: os países são por DOCUMENTO, não por chunk
-
-Metadados por chunk: `{countries, themes, pillars, publication_date, title,
-source_url, source_file, position, parent_id, section_position}`.
-
-**`countries` e `themes` são LISTAS anotadas por documento** (ADR 124), não por
-chunk. Um relatório cobre vários de cada, e o Qdrant casa um campo de lista em
-**qualquer** elemento — o que dá "documentos sobre o Brasil" sem uma segunda
-tabela. O `["multi"]` é a fuga explícita para uma publicação transversal.
-
-Três consequências práticas:
-
-- **`pillars` é derivado de `themes`, nunca declarado** — um campo derivado que
-  alguém pode declarar é um campo que vai divergir;
-- **país e tema vêm de vocabulário controlado** (`src/ingestion/vocab.py`), nunca
-  texto livre: é isso que torna o filtro do Qdrant fiável;
-- **todo o campo do manifesto é obrigatório** — um que falte **rejeita o
-  documento** para o relatório, em vez de o fazer desaparecer.
-
-O `parent_id` + `section_position` localizam a folha dentro da secção, e são o
-que torna a expansão para vizinhos segura (ADR 122): o
-`qdrant.fetch_section_neighbours` filtra por `source_file` **E** `parent_id`
-internamente, pelo que atravessar a fronteira de um documento ou de uma secção
-**não é algo em que um chamador possa optar**.
-
-**Não produzidos ainda:** `section_title` e `page`. Ambos dependem de extração de
-PDF que não tem corpus real contra o qual ser calibrada — declarado, não
-escondido.
-
-### Invariantes da ingestão
-
-**Idempotente:** reprocessar o mesmo corpus produz o mesmo índice (IDs de chunk
-determinísticos = hash da fonte + posição). Cada corrida escreve
-`ingestion_report.json` com documentos, chunks, rejeições com motivo, e os
-modelos de embedding **denso e esparso** com versão. Mudar qualquer um deles
-exige **nova versão de coleção**.
-
----
-
-## Docker — duas responsabilidades distintas
-
-**1. Orquestração dos serviços.** Compose em **todas** as fases, produção
-incluída (VPS Hetzner, 8GB). Os serviços de dados **não publicam portas** — rede
-interna apenas. O Kubernetes foi excluído com justificação (nó único, sem HA nem
-escala).
-
-**2. O sandbox de execução de código** — e aqui o Docker não é deployment, é
-**isolamento de segurança**:
+Quando a pergunta é ambígua (*"qual é o CO2 de Portugal?"* — há três indicadores
+possíveis), o sistema **pára e pergunta**. O estado inteiro vai para o Postgres,
+indexado pelo `thread_id`:
 
 ```
-docker run --rm --network none --memory 512m --cpus 1   # timeout 30s
-           utilizador sem privilégios · filesystem read-only exceto /tmp
+pedido 1:  "qual é o CO2 de Portugal?"
+           → o grafo pára e devolve três opções
+           → o estado completo fica guardado
+           ... o processo pode até reiniciar aqui ...
+pedido 2:  o utilizador escolhe uma
+           → o estado é recuperado e o grafo continua de onde parou
 ```
 
-`--network none` impede **qualquer** instalação em runtime — por isso a imagem já
-traz o pandas, e nunca há `pip install` lá dentro.
+### Redis e Postgres — duas camadas de cache, com propósitos diferentes
 
-**O detalhe que foi apanhado ao vivo:** matar o cliente `docker run` do lado do
-asyncio **não para o contentor** — o daemon continua. Daí um `--name` fixo por
-execução e um `docker rm -f` explícito no timeout. E `rm -f` e não `kill`, porque
-é síncrono até à remoção completa; o `--rm` sozinho remove em segundo plano e
-deixa uma janela de corrida em que o contentor ainda aparece no `docker ps -a`.
+É tentador vê-las como a mesma coisa com tempos diferentes. Não são:
 
-**Para a defesa:** o sandbox é o único sítio onde corre código gerado por um LLM,
-e o código gerado vai para o audit log com o `trace_id`. Uma falha do sandbox
-**nunca** é promovida a `capability_gap` — de dentro, um `KeyError` não distingue
-uma quantidade ausente de uma chave mal escrita (ADR 46a).
-
----
-
-## Modelos: onde corre cada um
-
-| papel | modelo | onde |
+| | Redis (24h) | Postgres (7 dias) |
 |---|---|---|
-| agente, análise, contextualização | `gpt-5-mini-2025-08-07` | Azure AI Foundry (deployment fixado) |
-| embeddings (densos) | `text-embedding-3-small`, 1536d | Azure AI Foundry |
-| embeddings (esparsos) | BM25 via fastembed | local |
-| reranker | CrossEncoder, `max_length=512` | **local, CPU** |
+| a pergunta que responde | *quanto tempo guardo isto em memória?* | *quanto tempo isto ainda é verdade?* |
+| porquê esse prazo | rotação de memória — a VPS tem 8GB, e uma cache que não expira enche-a | é a cadência real a que os indicadores do Banco Mundial mudam |
+| se falhar | fica mais lento | fica **errado** |
 
-Dev nas fases 1–6 em Groq `llama-3.3-70b-versatile` (grátis). **Todos os
-resultados H1–H4 reportados vêm do `gpt-5-mini`** — o Groq nunca aparece em
-resultados. A troca de provider são variáveis de ambiente atrás de
-`src/tools/llm.py`, e o modelo exacto é registado por chamada.
+O Redis não tem volume persistente: um reinício apaga-o. Por isso não pode ser
+garantia de nada — é um acelerador. Quando o Postgres tem o dado válido e o Redis
+não, o Redis recebe **o tempo que resta** ao Postgres, nunca as 24h cheias: a
+camada que não é garantia nunca promete mais do que a que é.
+
+### Qdrant — duas colecções
+
+| colecção | o que indexa | quem a usa |
+|---|---|---|
+| `indicator_metadata` | nomes e descrições dos indicadores | a resolução de "emissões de CO2" → código real |
+| `esg_corpus_v{N}` | os pedaços dos relatórios | as perguntas interpretativas |
+
+O **mesmo** modelo de embedding nas duas — misturar modelos torna os vectores
+incomparáveis.
+
+Cada pedaço de relatório tem **dois** vectores: um semântico (significado
+próximo) e um lexical (palavras exactas). A busca usa os dois e funde os
+resultados — é o que faz uma pergunta encontrar tanto o parágrafo que *diz* o
+mesmo como o que *usa* os mesmos termos.
+
+A colecção do corpus tem a versão no nome. A configuração aponta para a versão
+activa, o que faz de uma reindexação uma **troca**, nunca uma alteração no sítio.
+
+### LlamaIndex — a ingestão dos relatórios
+
+Constrói o índice do Qdrant. Corre **separado** do sistema que serve perguntas:
+nada no código do agente importa daqui, e o único artefacto partilhado é a
+colecção.
+
+Cinco fases. As três do meio são onde está a substância:
+
+**Partir os documentos.** Não em pedaços de tamanho fixo — o corpus mistura
+artigos, livros e relatórios técnicos, cada um com estrutura natural diferente. A
+hierarquia do documento é que manda. Três regras de tamanho, e **nenhuma perde
+conteúdo em silêncio**:
+
+- um parágrafo longo é **partido**, nunca descartado;
+- um pedaço curto **funde** com o vizinho da mesma secção, nunca a atravessar a
+  fronteira;
+- a única regra que rejeita olha às palavras, não ao tamanho — porque o
+  comprimento não distingue uma frase curta real de restos de uma tabela.
+
+Tudo o que é rejeitado vai para um relatório com o motivo.
+
+**Dar contexto a cada pedaço.** Antes de ser indexado, cada pedaço recebe uma
+frase curta, gerada por um modelo, que o situa no documento. Sem isto, um
+parágrafo que diz *"as emissões subiram 12%"* não diz de que país é.
+
+O detalhe que torna esta fase viável: o documento inteiro vai primeiro no pedido
+ao modelo e o pedaço no fim, e os pedaços são processados **agrupados por
+documento** — o que permite reaproveitar a parte estável do pedido e pagar só
+pela variável.
+
+**Anotar de que fala cada documento.** Países e temas são **listas por
+documento**, não por pedaço:
+
+```
+metadados: {countries: ["BRA", "IDN"], themes: [...], ...}
+```
+
+Um relatório cobre vários países, e o Qdrant casa um campo de lista em
+**qualquer** elemento — o que dá "documentos sobre o Brasil" sem precisar de uma
+segunda tabela. Países e temas vêm de um vocabulário fechado, nunca texto livre:
+é isso que torna o filtro fiável.
+
+Reprocessar o mesmo corpus produz o mesmo índice — os identificadores dos pedaços
+são derivados da fonte e da posição.
+
+### Docker — duas responsabilidades diferentes
+
+**Os serviços.** Compose em todas as fases, produção incluída (uma VPS de 8GB).
+As bases de dados **não publicam portas** — só rede interna. Kubernetes foi
+deliberadamente excluído: um nó só, sem necessidade de escala nem alta
+disponibilidade.
+
+**O sandbox.** Aqui o Docker não é deployment, é **isolamento**. Quando uma
+pergunta exige cálculo, um modelo escreve código Python e esse código corre num
+contentor descartável:
+
+```
+--network none · 512MB · 1 CPU · 30s · utilizador sem privilégios · disco só-leitura
+```
+
+Sem rede significa que nada se pode instalar durante a execução — a imagem já traz
+o que precisa. É o único sítio onde corre código gerado por um modelo, e esse
+código vai para o registo de auditoria.
+
+### Os modelos
+
+| papel | modelo | onde corre |
+|---|---|---|
+| agente, cálculo, reescrita de perguntas | `gpt-5-mini` | Azure AI Foundry |
+| embeddings semânticos | `text-embedding-3-small` | Azure AI Foundry |
+| embeddings lexicais | BM25 | local |
+| reordenação dos resultados | CrossEncoder | **local, CPU** |
 
 ---
 
-## Limites e tectos: o número, e porque é esse
+## As verificações: o que o servidor recusa
 
-| limite | valor | onde | a razão |
-|---|---|---|---|
-| pool do Postgres | **10 + 15 = 25** | `src/api/db.py` | o Postgres tem `max_connections=100`, **partilhado com a base do OpenWebUI**. 25 cobre o pico interno conhecido (`SURVEY_FETCH_CONCURRENCY=20`) sem fila ao nível do pool, e deixa a maioria dos 100 livre para o OpenWebUI e ligações manuais. O default da SQLAlchemy (5+10) foi escolhido pela biblioteca, não por nós. |
-| concorrência do survey | 20 | `tools_registry.py` | um survey é um país × todos os indicadores do catálogo |
-| concorrência da cobertura | 5 | `tools_registry.py` | poucos indicadores por chamada; 20 era desnecessário |
-| iterações por turno | 16 | `orchestrator.py` | calibrado pela distribuição medida |
-| recursão do grafo | 55 | `graph.py` | **derivado** das iterações + nós de recusa |
-| surveys por conversa | 3 | `tools_registry.py` | ~80 chamadas à API cada |
-| buscas infrutíferas no corpus | 2 | `orchestrator.py` | reformular devolve o mesmo nada (ADR 184) |
-| folhas por secção | 64 | `qdrant.py` | tecto da expansão para vizinhos |
-| sandbox | 512MB · 1 CPU · 30s | `sandbox.py` | isolamento, não desempenho |
-| reranker | 512 tokens | `reranker.py` | janela do CrossEncoder |
-| pedidos por minuto | 60 | `rate_limit.py` | por `user_id`, não por IP |
-| retries de rate-limit | 5, backoff ≤ 65s | `llm.py` | respeita o cabeçalho do provider quando existe |
+Depois de o modelo submeter uma resposta, o servidor pode **devolvê-la** com o
+motivo. Cinco situações, e o erro chega ao modelo como resultado da sua própria
+chamada — o canal a que ele já reage:
 
-### A limitação que o pool revela, e que vale dizer na defesa
+| situação | exemplo |
+|---|---|
+| ficou um pedido por servir | perguntaram pelo Brasil **e** pela Índia, a resposta só traz o Brasil |
+| disse que calculou e não calculou | declarou uma taxa de crescimento e citou um valor bruto |
+| respondeu de memória sem procurar | afirmou algo sobre um relatório sem ter lido nenhum |
+| escreveu um marcador que ninguém preenche | *"no ano {v3}"* sem citar o `v3` — o leitor veria um buraco |
+| a frase anuncia um ano e a citação dá a quantidade | *"o ano com maior perda foi 12460"* |
 
-**O pool de 25 não é um limite de desempenho — é uma partilha negociada.** O
-Postgres desta VPS serve dois clientes: o sistema e a base do OpenWebUI. Um pool
-generoso teria estrangulado a interface pela qual o utilizador fala com o
-sistema.
+Uma recusa por tipo e por pergunta, e cada uma dá uma volta extra de orçamento.
+**Nenhuma bloqueia**: se o orçamento acabar, a resposta recusada é entregue —
+fica guardada precisamente para isso.
 
-E o `SURVEY_FETCH_CONCURRENCY = 20` é o que define o pico: **o pool foi
-dimensionado a partir do pico conhecido da aplicação**, não ao contrário. Se
-alguém subir a concorrência do survey sem olhar para o pool, o sintoma aparece
-como latência inexplicada na interface, não como erro no sistema — e é por isso
-que os dois números estão comentados um em função do outro.
+E no fim, cada número da resposta leva a sua **proveniência**: de que país, de que
+ano, de que indicador, de que chamada, de que snapshot.
 
 ---
 
-## O que NÃO está feito, e é declarado
+## Limites, e porque são esses
 
-- **Observabilidade** (Prometheus/Grafana, LangSmith) — Fase 6, não começada.
-  Hoje há logs JSON em stdout com `trace_id` desde o dia 1.
-- **`compose.prod.yml`**, nginx/TLS, backups com restauro testado — Fase 6.
-- **`section_title` e `page`** nos metadados dos chunks — dependem de extração de
-  PDF sem corpus de calibração.
-- **MCP** — avaliado e excluído com critério registado (ADR 219).
+| limite | valor | a razão |
+|---|---|---|
+| ligações ao Postgres | 10 + 15 | o Postgres aceita 100 e é **partilhado com a base da interface** — 25 cobre o pico conhecido do sistema e deixa o resto livre |
+| pedidos simultâneos ao Banco Mundial | 20 | um levantamento completo é um país × todos os indicadores |
+| voltas por pergunta | 16 | calibrado pela distribuição observada |
+| levantamentos completos por conversa | 3 | cada um são ~80 chamadas à API |
+| buscas infrutíferas no corpus | 2 | reformular a pergunta devolve o mesmo nada |
+| sandbox | 512MB · 1 CPU · 30s | isolamento, não desempenho |
+| pedidos por minuto | 60 | por utilizador, não por endereço IP — uma rede partilhada não deve contar como um só |
+
+O detalhe do primeiro vale ser explicado, porque a direcção da dependência não é
+óbvia: **as ligações foram dimensionadas a partir do pico da aplicação**, não ao
+contrário. Quem subir a concorrência das chamadas à API sem olhar às ligações vê
+o sintoma aparecer como lentidão **na interface**, não como erro no sistema.
+
+---
+
+## O que ainda não está feito
+
+- **Observabilidade** — métricas e painéis. Hoje há logs estruturados com
+  `trace_id` desde o primeiro dia, mas nada que os agregue.
+- **Produção a sério** — TLS, backups com restauro testado.
+- **Dois metadados dos pedaços** (título da secção, página) — dependem de
+  extracção de PDF que ainda não tem corpus real para ser calibrada.
