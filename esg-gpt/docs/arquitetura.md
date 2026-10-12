@@ -182,13 +182,21 @@ conteúdo em silêncio**:
 Tudo o que é rejeitado vai para um relatório com o motivo.
 
 **Dar contexto a cada pedaço.** Antes de ser indexado, cada pedaço recebe uma
-frase curta, gerada por um modelo, que o situa no documento. Sem isto, um
+frase curta, gerada por um modelo, que o situa no relatório. Sem isto, um
 parágrafo que diz *"as emissões subiram 12%"* não diz de que país é.
 
-O detalhe que torna esta fase viável: o documento inteiro vai primeiro no pedido
-ao modelo e o pedaço no fim, e os pedaços são processados **agrupados por
-documento** — o que permite reaproveitar a parte estável do pedido e pagar só
-pela variável.
+O modelo vê três coisas, e não o relatório inteiro:
+
+| o que recebe | o que isso dá |
+|---|---|
+| o cabeçalho do documento — título, países, temas | *de que país e de que assunto é isto* |
+| **a secção** onde o pedaço vive, reconstruída das suas folhas por ordem de leitura | *onde no argumento isto cai* |
+| o pedaço | — |
+
+A secção, e não o relatório, por uma razão de escala: o deployment tem uma quota
+de 50 mil tokens por minuto, e o relatório da Polónia tem 126 mil tokens num só
+pedido. Mandar o documento a cada pedaço custava 47 vezes mais tokens e tornava
+os relatórios grandes impossíveis de ingerir.
 
 **Anotar de que fala cada documento.** Países e temas são **listas por
 documento**, não por pedaço:

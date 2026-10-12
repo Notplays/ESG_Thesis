@@ -30,14 +30,21 @@ from here; the only shared artifact is the Qdrant collection + its schema.
 
 3. **Contextualize** — ADR 52: before embedding, each chunk gets a short
    LLM-generated situating context (contextual retrieval) prepended to its
-   text — one call per chunk, `gpt-5-mini` via Azure AI Foundry, whole
-   document first/stable in the prompt + chunk last/variable, to exploit
-   automatic prompt caching (confirmed: no cache-write surcharge on this
-   model). Process chunks GROUPED BY DOCUMENT, back-to-back — the cache
-   clears after 5–10 min of inactivity, never survives past 1h, so
-   interleaving documents defeats the caching this stage relies on for cost.
-   Pilot on 1 document and inspect `usage.prompt_tokens_details.cached_tokens`
-   before running the full corpus.
+   text — one call per chunk, `gpt-5-mini` via Azure AI Foundry.
+   `descrever(header, section, chunk)` receives THREE things: the manifest
+   header (title, countries, themes), the chunk's own SECTION reconstructed
+   from its leaves in reading order, and the chunk. The SECTION replaced the
+   whole document here (ADR 129) and this file described the superseded
+   design until 2026-10-12: against the deployment's measured 50k
+   tokens/minute quota, sending the document per chunk cost 47x the tokens
+   and made large reports literally impossible to ingest — the Poland report
+   is 126k tokens in a single prompt. The header is what carries the country
+   a bare paragraph lacks; it is not the document that does.
+   Chunks are still processed GROUPED BY DOCUMENT, back-to-back: the header
+   is the stable prefix the prompt cache can reuse, and that cache clears
+   after 5–10 min of inactivity and never survives past 1h, so interleaving
+   documents defeats it. Pilot on 1 document and inspect
+   `usage.prompt_tokens_details.cached_tokens` before running the full corpus.
 4. **Enrich** — metadata per chunk: `{countries, themes, pillars,
    publication_date, title, source_url, source_file, position, parent_id,
    section_position}`. `countries` and `themes` are LISTS annotated per
