@@ -80,7 +80,7 @@ _TRADUCAO_PROMPT = (
 )
 
 
-async def _english(query: str) -> str:
+async def in_english(query: str) -> str:
     """A pergunta em inglês, ou ela mesma se já o for ou se a tradução falhar.
 
     Literal de propósito: medido que acrescentar termos técnicos ("drivers",
@@ -214,7 +214,7 @@ async def retrieve(
     # conteúdo novo (ADR 168).
     try:
         pontuacoes = await reranker.score(
-            await _english(query), [bruto.get("text", "") for bruto in brutos]
+            await in_english(query), [bruto.get("text", "") for bruto in brutos]
         )
     except Exception:  # noqa: BLE001 - sem rerank a ordem do estágio 1 ainda serve
         logger.exception("rerank_failed")

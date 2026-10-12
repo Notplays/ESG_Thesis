@@ -14194,3 +14194,53 @@ indicador de mamíferos ameaçados. A cascata só funciona noutras línguas porq
 patamar semântico a apanha a seguir. É uma propriedade a declarar, não um defeito
 a esconder: a H4 (multilingue) foi retirada da proposta, e estes números são o
 que o sistema realmente faz.
+
+## ADR 228 — A menção vai em inglês, e o patamar semântico traduz como rede (2026-10-12)
+
+**Contexto.** A ADR 227 baixou o limiar semântico porque a pontuação do mesmo
+acerto cai fora do inglês. Essa medição usava SEIS línguas escolhidas à mão e
+concluía que "a ponte semântica funciona". Alargada a **3 indicadores × 47
+línguas** (`scripts/eval_semantic_bridge.py`), a conclusão não se aguenta:
+
+    76/141 (54%) resolvem para o indicador certo
+    10 línguas 3/3 · 9 línguas 0/3 (bn el ga hi is mr ta te ur)
+    escrita latina 54/87 (62%) · não-latina 22/54 (41%)
+    pontuação média dos CERTOS: 0.41 — ABAIXO do limiar de 0.45
+
+Com o limiar, só 30 das 141 eram servidas sem perguntar. Os outros 49 acertos
+iam todos a clarificação.
+
+**O que resolve, medido sobre as mesmas 141.** Traduzir a frase para inglês antes
+de embeber:
+
+    |                       | sem tradução | com tradução |
+    | acertos               | 76 (54%)     | 136 (96%)    |
+    | pontuação média       | 0.41         | 0.646        |
+    | serve a 0.45          | 30           | 141          |
+    | ERRADOS servidos      | 3            | 5            |
+
+É a mesma correção que o reranker já faz pela mesma razão (ADR 168): um modelo
+calibrado em inglês recebe a entrada em inglês, e o limiar volta a aplicar-se.
+
+**Custo declarado:** três casos que acertavam passaram a errar (`ro`, `sl`, `sq`),
+e os errados servidos subiram de 3 para 5 em 141. Sessenta acertos novos por dois
+erros novos, com a clarificação como rede.
+
+**Mas a tradução não é o caminho principal.** Quem escreve a menção é o modelo do
+orquestrador, que já leu a pergunta e é multilingue — pedir-lhe a frase em inglês
+custa ZERO chamadas. Medido em doze línguas, com e sem a instrução no esquema:
+
+    SEM instrução:  4/11 em inglês
+    COM instrução: 11/11 — e todas exactamente "forest area"
+
+Inclui japonês, árabe, chinês, grego, hindi, tâmil, islandês e urdu.
+
+**Decisão: as duas, em camadas.** A instrução no esquema é o caminho normal e não
+custa nada; a tradução no `_semantic_fallback` é a rede para quando o modelo não
+cumpre. O `_english` do `context_rag` passou a `in_english`, público, porque
+deixou de ter um só consumidor.
+
+**O que isto NÃO resolve.** O patamar lexical continua inútil fora do inglês
+(0.000 em japonês, 0.564 num indicador de mamíferos ameaçados para uma pergunta
+sobre florestas). Passa a importar menos, porque a menção chega em inglês — mas a
+propriedade mantém-se e está registada em `docs/hipoteses/multilingue.md`.

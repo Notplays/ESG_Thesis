@@ -1,0 +1,1271 @@
+[
+  {
+    "locale": "ar",
+    "phrase": "مساحة الغابات",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.3358,
+    "correct": true
+  },
+  {
+    "locale": "ar",
+    "phrase": "الوصول إلى الكهرباء",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.3931,
+    "correct": true
+  },
+  {
+    "locale": "ar",
+    "phrase": "انبعاثات غازات الدفيئة للفرد",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "SH.STA.SMSS.ZS",
+    "top1_name": "People using safely managed sanitation services (% of population)",
+    "score": 0.2607,
+    "correct": false
+  },
+  {
+    "locale": "be",
+    "phrase": "плошча лясоў",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.PFLS.HA",
+    "top1_name": "Primary Forest Loss",
+    "score": 0.3202,
+    "correct": false
+  },
+  {
+    "locale": "be",
+    "phrase": "доступ да электрычнасці",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.4916,
+    "correct": true
+  },
+  {
+    "locale": "be",
+    "phrase": "выкіды парніковых газаў на душу насельніцтва",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "SH.STA.SMSS.ZS",
+    "top1_name": "People using safely managed sanitation services (% of population)",
+    "score": 0.2502,
+    "correct": false
+  },
+  {
+    "locale": "bg",
+    "phrase": "горска площ",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "EN.CLC.CSTP.ZS",
+    "top1_name": "Coastal protection",
+    "score": 0.2499,
+    "correct": false
+  },
+  {
+    "locale": "bg",
+    "phrase": "достъп до електричество",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.4894,
+    "correct": true
+  },
+  {
+    "locale": "bg",
+    "phrase": "емисии на парникови газове на глава от населението",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.ATM.PM25.MC.M3",
+    "top1_name": "PM2.5 air pollution, mean annual exposure (micrograms per cubic meter)",
+    "score": 0.3356,
+    "correct": false
+  },
+  {
+    "locale": "bn",
+    "phrase": "বনাঞ্চল",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "EN.MAM.THRD.NO",
+    "top1_name": "Mammal species, threatened",
+    "score": 0.165,
+    "correct": false
+  },
+  {
+    "locale": "bn",
+    "phrase": "বিদ্যুৎ সংযোগ",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "SD.ESR.PERF.XQ",
+    "top1_name": "Economic and Social Rights Performance Score",
+    "score": 0.1853,
+    "correct": false
+  },
+  {
+    "locale": "bn",
+    "phrase": "প্রতি ব্যক্তি গ্রিনহাউস গ্যাস নির্গমন",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "SE.ENR.PRSC.FM.ZS",
+    "top1_name": "School enrollment, primary and secondary (gross), gender parity index (GPI)",
+    "score": 0.143,
+    "correct": false
+  },
+  {
+    "locale": "bs",
+    "phrase": "površina šuma",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.3721,
+    "correct": true
+  },
+  {
+    "locale": "bs",
+    "phrase": "pristup električnoj energiji",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.408,
+    "correct": true
+  },
+  {
+    "locale": "bs",
+    "phrase": "emisije stakleničkih plinova po stanovniku",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.206,
+    "correct": true
+  },
+  {
+    "locale": "cs",
+    "phrase": "lesní plocha",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "EN.LND.LTMP.DC",
+    "top1_name": "Land Surface Temperature",
+    "score": 0.387,
+    "correct": false
+  },
+  {
+    "locale": "cs",
+    "phrase": "přístup k elektřině",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.4771,
+    "correct": true
+  },
+  {
+    "locale": "cs",
+    "phrase": "emise skleníkových plynů na obyvatele",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "SH.H2O.SMDW.ZS",
+    "top1_name": "People using safely managed drinking water services (% of population)",
+    "score": 0.276,
+    "correct": false
+  },
+  {
+    "locale": "da",
+    "phrase": "skovareal",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.3137,
+    "correct": true
+  },
+  {
+    "locale": "da",
+    "phrase": "adgang til elektricitet",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.4828,
+    "correct": true
+  },
+  {
+    "locale": "da",
+    "phrase": "drivhusgasudledninger pr. indbygger",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EG.CFT.ACCS.ZS",
+    "top1_name": "Access to clean fuels and technologies for cooking (% of population)",
+    "score": 0.246,
+    "correct": false
+  },
+  {
+    "locale": "de",
+    "phrase": "Waldfläche",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.447,
+    "correct": true
+  },
+  {
+    "locale": "de",
+    "phrase": "Zugang zu Strom",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.4314,
+    "correct": true
+  },
+  {
+    "locale": "de",
+    "phrase": "Treibhausgasemissionen pro Kopf",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.4613,
+    "correct": true
+  },
+  {
+    "locale": "el",
+    "phrase": "δασική έκταση",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "EN.CLC.SPEI.XD",
+    "top1_name": "Standardised Precipitation-Evapotranspiration Index",
+    "score": 0.1661,
+    "correct": false
+  },
+  {
+    "locale": "el",
+    "phrase": "πρόσβαση στην ηλεκτρική ενέργεια",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.RNEW.ZS",
+    "top1_name": "Renewable electricity output (% of total electricity output)",
+    "score": 0.2188,
+    "correct": false
+  },
+  {
+    "locale": "el",
+    "phrase": "εκπομπές αερίων του θερμοκηπίου ανά κάτοικο",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.ATM.PM25.MC.M3",
+    "top1_name": "PM2.5 air pollution, mean annual exposure (micrograms per cubic meter)",
+    "score": 0.2094,
+    "correct": false
+  },
+  {
+    "locale": "en",
+    "phrase": "forest area",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.6602,
+    "correct": true
+  },
+  {
+    "locale": "en",
+    "phrase": "access to electricity",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.6748,
+    "correct": true
+  },
+  {
+    "locale": "en",
+    "phrase": "greenhouse gas emissions per capita",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.6511,
+    "correct": true
+  },
+  {
+    "locale": "es",
+    "phrase": "superficie forestal",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.5349,
+    "correct": true
+  },
+  {
+    "locale": "es",
+    "phrase": "acceso a la electricidad",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.5137,
+    "correct": true
+  },
+  {
+    "locale": "es",
+    "phrase": "emisiones de gases de efecto invernadero per cápita",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.5376,
+    "correct": true
+  },
+  {
+    "locale": "et",
+    "phrase": "metsamaa pindala",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "ER.PTD.TOTL.ZS",
+    "top1_name": "Terrestrial and marine protected areas (% of total territorial area)",
+    "score": 0.2067,
+    "correct": false
+  },
+  {
+    "locale": "et",
+    "phrase": "juurdepääs elektrile",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.3786,
+    "correct": true
+  },
+  {
+    "locale": "et",
+    "phrase": "kasvuhoonegaaside heitmed elaniku kohta",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "AG.LND.PFLS.HA",
+    "top1_name": "Primary Forest Loss",
+    "score": 0.1755,
+    "correct": false
+  },
+  {
+    "locale": "fi",
+    "phrase": "metsäala",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.AGRI.ZS",
+    "top1_name": "Agricultural land (% of land area)",
+    "score": 0.249,
+    "correct": false
+  },
+  {
+    "locale": "fi",
+    "phrase": "sähköön pääsy",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.RU.ZS",
+    "top1_name": "Access to electricity, rural (% of rural population)",
+    "score": 0.329,
+    "correct": false
+  },
+  {
+    "locale": "fi",
+    "phrase": "kasvihuonekaasupäästöt asukasta kohti",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.361,
+    "correct": true
+  },
+  {
+    "locale": "fr",
+    "phrase": "surface forestière",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.PFLS.HA",
+    "top1_name": "Primary Forest Loss",
+    "score": 0.5963,
+    "correct": false
+  },
+  {
+    "locale": "fr",
+    "phrase": "accès à l'électricité",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.5843,
+    "correct": true
+  },
+  {
+    "locale": "fr",
+    "phrase": "émissions de gaz à effet de serre par habitant",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.5394,
+    "correct": true
+  },
+  {
+    "locale": "ga",
+    "phrase": "limistéar foraoise",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "EN.GHG.CO2.MT.CE.AR5",
+    "top1_name": "Carbon dioxide (CO2) emissions (total) excluding LULUCF (Mt CO2e)",
+    "score": 0.3143,
+    "correct": false
+  },
+  {
+    "locale": "ga",
+    "phrase": "rochtain ar leictreachas",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "GB.XPD.RSDV.GD.ZS",
+    "top1_name": "Research and development expenditure (% of GDP)",
+    "score": 0.1827,
+    "correct": false
+  },
+  {
+    "locale": "ga",
+    "phrase": "astaíochtaí gáis cheaptha teasa in aghaidh an duine",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "SI.POV.DDAY",
+    "top1_name": "Poverty headcount ratio at $3.00 a day (2021 PPP) (% of population)",
+    "score": 0.1978,
+    "correct": false
+  },
+  {
+    "locale": "hi",
+    "phrase": "वन क्षेत्र",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "EN.LND.LTMP.DC",
+    "top1_name": "Land Surface Temperature",
+    "score": 0.175,
+    "correct": false
+  },
+  {
+    "locale": "hi",
+    "phrase": "बिजली तक पहुंच",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "AG.LND.PFLS.HA",
+    "top1_name": "Primary Forest Loss",
+    "score": 0.1473,
+    "correct": false
+  },
+  {
+    "locale": "hi",
+    "phrase": "प्रति व्यक्ति हरितगृह गैसों का उत्सर्जन",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "ER.H2O.FWTL.ZS",
+    "top1_name": "Annual freshwater withdrawals, total (% of internal resources)",
+    "score": 0.1946,
+    "correct": false
+  },
+  {
+    "locale": "hr",
+    "phrase": "površina šume",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.3822,
+    "correct": true
+  },
+  {
+    "locale": "hr",
+    "phrase": "pristup električnoj energiji",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.408,
+    "correct": true
+  },
+  {
+    "locale": "hr",
+    "phrase": "emisije stakleničkih plinova po stanovniku",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.206,
+    "correct": true
+  },
+  {
+    "locale": "hu",
+    "phrase": "erdőterület",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.3903,
+    "correct": true
+  },
+  {
+    "locale": "hu",
+    "phrase": "áramhoz való hozzáférés",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.RU.ZS",
+    "top1_name": "Access to electricity, rural (% of rural population)",
+    "score": 0.2029,
+    "correct": false
+  },
+  {
+    "locale": "hu",
+    "phrase": "főre jutó üvegházhatású gázkibocsátás",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.MT.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF (Mt CO2e)",
+    "score": 0.3143,
+    "correct": false
+  },
+  {
+    "locale": "id",
+    "phrase": "luas hutan",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.PFLS.HA",
+    "top1_name": "Primary Forest Loss",
+    "score": 0.3632,
+    "correct": false
+  },
+  {
+    "locale": "id",
+    "phrase": "akses listrik",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.4172,
+    "correct": true
+  },
+  {
+    "locale": "id",
+    "phrase": "emisi gas rumah kaca per kapita",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.2751,
+    "correct": true
+  },
+  {
+    "locale": "is",
+    "phrase": "skógarsvæði",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "EN.CLC.CSTP.ZS",
+    "top1_name": "Coastal protection",
+    "score": 0.1454,
+    "correct": false
+  },
+  {
+    "locale": "is",
+    "phrase": "aðgengi að rafmagni",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "GOV_WGI_RQ.EST",
+    "top1_name": "Regulatory Quality - Governance estimate (approx. -2.5 to +2.5)",
+    "score": 0.1366,
+    "correct": false
+  },
+  {
+    "locale": "is",
+    "phrase": "losun gróðurhúsalofttegunda á hvern íbúa",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "SH.MED.BEDS.ZS",
+    "top1_name": "Hospital beds (per 1,000 people)",
+    "score": 0.1433,
+    "correct": false
+  },
+  {
+    "locale": "it",
+    "phrase": "area forestale",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.PFLS.HA",
+    "top1_name": "Primary Forest Loss",
+    "score": 0.5558,
+    "correct": false
+  },
+  {
+    "locale": "it",
+    "phrase": "accesso all'elettricità",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.4822,
+    "correct": true
+  },
+  {
+    "locale": "it",
+    "phrase": "emissioni di gas serra pro capite",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.4396,
+    "correct": true
+  },
+  {
+    "locale": "ja",
+    "phrase": "森林面積",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.5177,
+    "correct": true
+  },
+  {
+    "locale": "ja",
+    "phrase": "電力へのアクセス",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.491,
+    "correct": true
+  },
+  {
+    "locale": "ja",
+    "phrase": "一人当たりの温室効果ガス排出量",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.449,
+    "correct": true
+  },
+  {
+    "locale": "ko",
+    "phrase": "산림 면적",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "EN.CLC.CSTP.ZS",
+    "top1_name": "Coastal protection",
+    "score": 0.2643,
+    "correct": false
+  },
+  {
+    "locale": "ko",
+    "phrase": "전기 접근",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.1925,
+    "correct": true
+  },
+  {
+    "locale": "ko",
+    "phrase": "1인당 온실가스 배출량",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.317,
+    "correct": true
+  },
+  {
+    "locale": "lt",
+    "phrase": "miškų plotas",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.PFLS.HA",
+    "top1_name": "Primary Forest Loss",
+    "score": 0.1806,
+    "correct": false
+  },
+  {
+    "locale": "lt",
+    "phrase": "prieiga prie elektros",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.2085,
+    "correct": true
+  },
+  {
+    "locale": "lt",
+    "phrase": "šiltnamio dujų išmetimai vienam gyventojui",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "SH.STA.SMSS.ZS",
+    "top1_name": "People using safely managed sanitation services (% of population)",
+    "score": 0.2051,
+    "correct": false
+  },
+  {
+    "locale": "lv",
+    "phrase": "meža platība",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "EN.GHG.CH4.MT.CE.AR5",
+    "top1_name": "Methane (CH4) emissions (total) excluding LULUCF (Mt CO2e)",
+    "score": 0.1548,
+    "correct": false
+  },
+  {
+    "locale": "lv",
+    "phrase": "pieeja elektrībai",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.2529,
+    "correct": true
+  },
+  {
+    "locale": "lv",
+    "phrase": "siltumnīcefekta gāzu emisijas uz vienu iedzīvotāju",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.N2O.MT.CE.AR5",
+    "top1_name": "Nitrous oxide (N2O) emissions (total) excluding LULUCF (Mt CO2e)",
+    "score": 0.2669,
+    "correct": false
+  },
+  {
+    "locale": "mk",
+    "phrase": "површина на шума",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "EN.CLC.CSTP.ZS",
+    "top1_name": "Coastal protection",
+    "score": 0.1617,
+    "correct": false
+  },
+  {
+    "locale": "mk",
+    "phrase": "пристап до електрична енергија",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.3272,
+    "correct": true
+  },
+  {
+    "locale": "mk",
+    "phrase": "емисии на стакленички гасови по глава на жител",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.2783,
+    "correct": true
+  },
+  {
+    "locale": "mr",
+    "phrase": "वन क्षेत्र",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "EN.LND.LTMP.DC",
+    "top1_name": "Land Surface Temperature",
+    "score": 0.175,
+    "correct": false
+  },
+  {
+    "locale": "mr",
+    "phrase": "वीज उपलब्धता",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "GOV_WGI_VA.EST",
+    "top1_name": "Voice and Accountability - Governance estimate (approx. -2.5 to +2.5)",
+    "score": 0.1923,
+    "correct": false
+  },
+  {
+    "locale": "mr",
+    "phrase": "प्रति नागरिक हरितगृह वायू उत्सर्जन",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "ER.H2O.FWTL.ZS",
+    "top1_name": "Annual freshwater withdrawals, total (% of internal resources)",
+    "score": 0.1227,
+    "correct": false
+  },
+  {
+    "locale": "mt",
+    "phrase": "erja forestali",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.PFLS.HA",
+    "top1_name": "Primary Forest Loss",
+    "score": 0.4694,
+    "correct": false
+  },
+  {
+    "locale": "mt",
+    "phrase": "aċċess għall-elettriku",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.3847,
+    "correct": true
+  },
+  {
+    "locale": "mt",
+    "phrase": "emissjonijiet ta' gassijiet tas-serra għal kull persuna",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.3236,
+    "correct": true
+  },
+  {
+    "locale": "nl",
+    "phrase": "bosoppervlakte",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "EN.LND.LTMP.DC",
+    "top1_name": "Land Surface Temperature",
+    "score": 0.3408,
+    "correct": false
+  },
+  {
+    "locale": "nl",
+    "phrase": "toegang tot elektriciteit",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.4757,
+    "correct": true
+  },
+  {
+    "locale": "nl",
+    "phrase": "broeikasgasemissies per persoon",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.4413,
+    "correct": true
+  },
+  {
+    "locale": "no",
+    "phrase": "skogsareal",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.4377,
+    "correct": true
+  },
+  {
+    "locale": "no",
+    "phrase": "tilgang til elektrisitet",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.4892,
+    "correct": true
+  },
+  {
+    "locale": "no",
+    "phrase": "klimagassutslipp per innbygger",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.3441,
+    "correct": true
+  },
+  {
+    "locale": "pl",
+    "phrase": "powierzchnia lasów",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.415,
+    "correct": true
+  },
+  {
+    "locale": "pl",
+    "phrase": "dostęp do energii elektrycznej",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.4232,
+    "correct": true
+  },
+  {
+    "locale": "pl",
+    "phrase": "emisje gazów cieplarnianych na mieszkańca",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.CH4.MT.CE.AR5",
+    "top1_name": "Methane (CH4) emissions (total) excluding LULUCF (Mt CO2e)",
+    "score": 0.2942,
+    "correct": false
+  },
+  {
+    "locale": "pt",
+    "phrase": "área florestal",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.5472,
+    "correct": true
+  },
+  {
+    "locale": "pt",
+    "phrase": "acesso à eletricidade",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.4843,
+    "correct": true
+  },
+  {
+    "locale": "pt",
+    "phrase": "emissões de gases de efeito estufa per capita",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.5477,
+    "correct": true
+  },
+  {
+    "locale": "ro",
+    "phrase": "suprafață forestieră",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.4521,
+    "correct": true
+  },
+  {
+    "locale": "ro",
+    "phrase": "acces la electricitate",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.46,
+    "correct": true
+  },
+  {
+    "locale": "ro",
+    "phrase": "emisii de gaze cu efect de seră pe cap de locuitor",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.ATM.PM25.MC.M3",
+    "top1_name": "PM2.5 air pollution, mean annual exposure (micrograms per cubic meter)",
+    "score": 0.2559,
+    "correct": false
+  },
+  {
+    "locale": "ru",
+    "phrase": "площадь лесов",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.3603,
+    "correct": true
+  },
+  {
+    "locale": "ru",
+    "phrase": "доступ к электроэнергии",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.5137,
+    "correct": true
+  },
+  {
+    "locale": "ru",
+    "phrase": "выбросы парниковых газов на душу населения",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.ATM.PM25.MC.M3",
+    "top1_name": "PM2.5 air pollution, mean annual exposure (micrograms per cubic meter)",
+    "score": 0.325,
+    "correct": false
+  },
+  {
+    "locale": "sk",
+    "phrase": "lesná plocha",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "EN.LND.LTMP.DC",
+    "top1_name": "Land Surface Temperature",
+    "score": 0.3031,
+    "correct": false
+  },
+  {
+    "locale": "sk",
+    "phrase": "prístup k elektrine",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.4176,
+    "correct": true
+  },
+  {
+    "locale": "sk",
+    "phrase": "emisie skleníkových plynov na obyvateľa",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.ATM.PM25.MC.M3",
+    "top1_name": "PM2.5 air pollution, mean annual exposure (micrograms per cubic meter)",
+    "score": 0.303,
+    "correct": false
+  },
+  {
+    "locale": "sl",
+    "phrase": "površina gozdov",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.3673,
+    "correct": true
+  },
+  {
+    "locale": "sl",
+    "phrase": "dostop do električne energije",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.391,
+    "correct": true
+  },
+  {
+    "locale": "sl",
+    "phrase": "emisije toplogrednih plinov na prebivalca",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.ATM.PM25.MC.M3",
+    "top1_name": "PM2.5 air pollution, mean annual exposure (micrograms per cubic meter)",
+    "score": 0.3304,
+    "correct": false
+  },
+  {
+    "locale": "sq",
+    "phrase": "sipërfaqe pyjore",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "SE.ENR.PRSC.FM.ZS",
+    "top1_name": "School enrollment, primary and secondary (gross), gender parity index (GPI)",
+    "score": 0.2192,
+    "correct": false
+  },
+  {
+    "locale": "sq",
+    "phrase": "akses në energji elektrike",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.3598,
+    "correct": true
+  },
+  {
+    "locale": "sq",
+    "phrase": "emisionet e gazrave serrë për frymë",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.3214,
+    "correct": true
+  },
+  {
+    "locale": "sr",
+    "phrase": "površina šuma",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.3721,
+    "correct": true
+  },
+  {
+    "locale": "sr",
+    "phrase": "pristup električnoj energiji",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.408,
+    "correct": true
+  },
+  {
+    "locale": "sr",
+    "phrase": "emisije stakleničkih gasova po stanovniku",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.2492,
+    "correct": true
+  },
+  {
+    "locale": "sv",
+    "phrase": "skogsyta",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.PFLS.HA",
+    "top1_name": "Primary Forest Loss",
+    "score": 0.2635,
+    "correct": false
+  },
+  {
+    "locale": "sv",
+    "phrase": "tillgång till el",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.3559,
+    "correct": true
+  },
+  {
+    "locale": "sv",
+    "phrase": "växthusgasutsläpp per invånare",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.3805,
+    "correct": true
+  },
+  {
+    "locale": "sw",
+    "phrase": "eneo la msitu",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "EN.GHG.N2O.MT.CE.AR5",
+    "top1_name": "Nitrous oxide (N2O) emissions (total) excluding LULUCF (Mt CO2e)",
+    "score": 0.1879,
+    "correct": false
+  },
+  {
+    "locale": "sw",
+    "phrase": "upatikanaji wa umeme",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.194,
+    "correct": true
+  },
+  {
+    "locale": "sw",
+    "phrase": "utoaji wa gesi za chafu kwa kila mtu",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.CH4.MT.CE.AR5",
+    "top1_name": "Methane (CH4) emissions (total) excluding LULUCF (Mt CO2e)",
+    "score": 0.2269,
+    "correct": false
+  },
+  {
+    "locale": "ta",
+    "phrase": "காடு பரப்பளவு",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "SM.POP.NETM",
+    "top1_name": "Net migration",
+    "score": 0.1351,
+    "correct": false
+  },
+  {
+    "locale": "ta",
+    "phrase": "மின்சார அணுகல்",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EN.MAM.THRD.NO",
+    "top1_name": "Mammal species, threatened",
+    "score": 0.1029,
+    "correct": false
+  },
+  {
+    "locale": "ta",
+    "phrase": "ஒரு நபருக்கு பசுமை வாயு வெளியீடுகள்",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "SI.POV.UMIC",
+    "top1_name": "Poverty headcount ratio at $8.30 a day (2021 PPP) (% of population)",
+    "score": 0.1223,
+    "correct": false
+  },
+  {
+    "locale": "te",
+    "phrase": "వన విస్తీర్ణం",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "IT.NET.USER.ZS",
+    "top1_name": "Individuals using the Internet (% of population)",
+    "score": 0.1428,
+    "correct": false
+  },
+  {
+    "locale": "te",
+    "phrase": "విడ్యుత్ ప్రాప్తి",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "SD.ESR.PERF.XQ",
+    "top1_name": "Economic and Social Rights Performance Score",
+    "score": 0.1506,
+    "correct": false
+  },
+  {
+    "locale": "te",
+    "phrase": "ప్రతి వ్యక్తికి గ్రీన్హౌస్ వాయు ఉద్గారాలు",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "SD.ESR.PERF.XQ",
+    "top1_name": "Economic and Social Rights Performance Score",
+    "score": 0.1105,
+    "correct": false
+  },
+  {
+    "locale": "tr",
+    "phrase": "orman alanı",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "GOV_WGI_VA.EST",
+    "top1_name": "Voice and Accountability - Governance estimate (approx. -2.5 to +2.5)",
+    "score": 0.1521,
+    "correct": false
+  },
+  {
+    "locale": "tr",
+    "phrase": "elektriğe erişim",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.4666,
+    "correct": true
+  },
+  {
+    "locale": "tr",
+    "phrase": "kişi başına sera gazı emisyonları",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.3402,
+    "correct": true
+  },
+  {
+    "locale": "uk",
+    "phrase": "площа лісів",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.2926,
+    "correct": true
+  },
+  {
+    "locale": "uk",
+    "phrase": "доступ до електроенергії",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.4408,
+    "correct": true
+  },
+  {
+    "locale": "uk",
+    "phrase": "викиди парникових газів на душу населення",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.ATM.PM25.MC.M3",
+    "top1_name": "PM2.5 air pollution, mean annual exposure (micrograms per cubic meter)",
+    "score": 0.2974,
+    "correct": false
+  },
+  {
+    "locale": "ur",
+    "phrase": "جنگلاتی رقبہ",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "EN.CLC.CSTP.ZS",
+    "top1_name": "Coastal protection",
+    "score": 0.2505,
+    "correct": false
+  },
+  {
+    "locale": "ur",
+    "phrase": "بجلی تک رسائی",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "GOV_WGI_VA.EST",
+    "top1_name": "Voice and Accountability - Governance estimate (approx. -2.5 to +2.5)",
+    "score": 0.1537,
+    "correct": false
+  },
+  {
+    "locale": "ur",
+    "phrase": "فی کس گرین ہاؤس گیسوں کا اخراج",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "NY.ADJ.DFOR.GN.ZS",
+    "top1_name": "Adjusted savings: net forest depletion (% of GNI)",
+    "score": 0.1674,
+    "correct": false
+  },
+  {
+    "locale": "vi",
+    "phrase": "diện tích rừng",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.31,
+    "correct": true
+  },
+  {
+    "locale": "vi",
+    "phrase": "tiếp cận điện năng",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.2734,
+    "correct": true
+  },
+  {
+    "locale": "vi",
+    "phrase": "phát thải khí nhà kính bình quân đầu người",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.ATM.PM25.MC.M3",
+    "top1_name": "PM2.5 air pollution, mean annual exposure (micrograms per cubic meter)",
+    "score": 0.1628,
+    "correct": false
+  },
+  {
+    "locale": "zh",
+    "phrase": "森林面积",
+    "expected": "AG.LND.FRST.ZS",
+    "top1": "AG.LND.FRST.ZS",
+    "top1_name": "Forest area (% of land area)",
+    "score": 0.517,
+    "correct": true
+  },
+  {
+    "locale": "zh",
+    "phrase": "电力可及性",
+    "expected": "EG.ELC.ACCS.ZS",
+    "top1": "EG.ELC.ACCS.ZS",
+    "top1_name": "Access to electricity (% of population)",
+    "score": 0.372,
+    "correct": true
+  },
+  {
+    "locale": "zh",
+    "phrase": "人均温室气体排放",
+    "expected": "EN.GHG.ALL.PC.CE.AR5",
+    "top1": "EN.GHG.ALL.PC.CE.AR5",
+    "top1_name": "Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)",
+    "score": 0.4883,
+    "correct": true
+  }
+]

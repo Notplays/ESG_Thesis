@@ -155,10 +155,38 @@ def _is_low_confidence_semantic(matches: list[resolution.ScoredMatch]) -> bool:
 async def _semantic_fallback(
     question: str, fuzzy_matches: list[resolution.ScoredMatch], trace_id: str
 ) -> list[resolution.ScoredMatch]:
+    """O patamar semântico da cascata, com a menção traduzida para inglês.
+
+    PORQUE A TRADUÇÃO. O catálogo está inteiramente em inglês, e a pontuação do
+    MESMO acerto não vive na mesma escala quando a pergunta vem noutra língua: o
+    `forest area` → AG.LND.FRST.ZS dá 0.660 em inglês e 0.336 em árabe, com o
+    indicador certo nos dois. Medido sobre 3 indicadores × 47 línguas
+    (`scripts/eval_semantic_bridge.py`, ADR 228):
+
+                               sem tradução   com tradução
+        acertos                 76/141 (54%)  136/141 (96%)
+        pontuação média         0.41          0.646
+        resolve sem perguntar   30            141
+
+    É a mesma correção que o reranker já faz pela mesma razão (ADR 168): um
+    modelo calibrado em inglês recebe a pergunta em inglês, e o limiar volta a
+    aplicar-se. Reutiliza-se o `in_english` do `context_rag` — tradução LITERAL,
+    com o prompt a proibir melhorar a frase, porque uma tradução que acrescenta
+    termos técnicos mede outra pergunta.
+
+    O CUSTO, declarado: uma tradução má passa a ser uma resolução má. Medido —
+    três casos que acertavam passaram a errar, e os errados servidos subiram de
+    3 para 5 em 141. Compra-se 60 acertos novos com 2 erros novos, e a rede de
+    segurança continua a ser a clarificação.
+
+    Degrada para a frase original: uma falha de tradução não pode custar a
+    resolução, pela mesma regra do reranker.
+    """
     if not question.strip():
         return fuzzy_matches
     try:
-        query_vectors = await embeddings.embed([question])
+        pesquisa = await context_rag.in_english(question)
+        query_vectors = await embeddings.embed([pesquisa])
         semantic_results = await qdrant.search_indicators(query_vectors[0], top_k=TOP_K)
     except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error("resolve_indicators_semantic_timeout", extra={"trace_id": trace_id})
@@ -1890,7 +1918,16 @@ TOOL_SCHEMAS: list[dict] = [
                             "split multi-indicator questions yourself, e.g. "
                             '["CO2 emissions", "population"] for two indicators, not one '
                             "combined string. A single-indicator question is still a "
-                            "one-element list."
+                            "one-element list. "
+                            # O catálogo está em inglês, e a pontuação semântica do
+                            # MESMO acerto cai fora dele: 0.660 para "forest area",
+                            # 0.336 para a mesma coisa em árabe. Pedir a frase em
+                            # inglês custa ZERO chamadas — o modelo já leu a
+                            # pergunta — e foi medido a 11/11 contra 4/11 sem o
+                            # pedir, em doze línguas (ADR 228).
+                            "Write every phrase IN ENGLISH, whatever language the "
+                            "question is in: the indicator catalog is in English, "
+                            "and an English phrase resolves far better."
                         ),
                     }
                 },

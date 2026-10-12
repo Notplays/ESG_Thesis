@@ -1,0 +1,237 @@
+{
+  "en": [
+    "forest area",
+    "access to electricity",
+    "greenhouse gas emissions per capita"
+  ],
+  "ar": [
+    "مساحة الغابات",
+    "الوصول إلى الكهرباء",
+    "انبعاثات غازات الدفيئة للفرد"
+  ],
+  "be": [
+    "плошча лясоў",
+    "доступ да электрычнасці",
+    "выкіды парніковых газаў на душу насельніцтва"
+  ],
+  "bg": [
+    "горска площ",
+    "достъп до електричество",
+    "емисии на парникови газове на глава от населението"
+  ],
+  "bn": [
+    "বনাঞ্চল",
+    "বিদ্যুৎ সংযোগ",
+    "প্রতি ব্যক্তি গ্রিনহাউস গ্যাস নির্গমন"
+  ],
+  "bs": [
+    "površina šuma",
+    "pristup električnoj energiji",
+    "emisije stakleničkih plinova po stanovniku"
+  ],
+  "cs": [
+    "lesní plocha",
+    "přístup k elektřině",
+    "emise skleníkových plynů na obyvatele"
+  ],
+  "da": [
+    "skovareal",
+    "adgang til elektricitet",
+    "drivhusgasudledninger pr. indbygger"
+  ],
+  "de": [
+    "Waldfläche",
+    "Zugang zu Strom",
+    "Treibhausgasemissionen pro Kopf"
+  ],
+  "el": [
+    "δασική έκταση",
+    "πρόσβαση στην ηλεκτρική ενέργεια",
+    "εκπομπές αερίων του θερμοκηπίου ανά κάτοικο"
+  ],
+  "es": [
+    "superficie forestal",
+    "acceso a la electricidad",
+    "emisiones de gases de efecto invernadero per cápita"
+  ],
+  "et": [
+    "metsamaa pindala",
+    "juurdepääs elektrile",
+    "kasvuhoonegaaside heitmed elaniku kohta"
+  ],
+  "fi": [
+    "metsäala",
+    "sähköön pääsy",
+    "kasvihuonekaasupäästöt asukasta kohti"
+  ],
+  "fr": [
+    "surface forestière",
+    "accès à l'électricité",
+    "émissions de gaz à effet de serre par habitant"
+  ],
+  "ga": [
+    "limistéar foraoise",
+    "rochtain ar leictreachas",
+    "astaíochtaí gáis cheaptha teasa in aghaidh an duine"
+  ],
+  "hi": [
+    "वन क्षेत्र",
+    "बिजली तक पहुंच",
+    "प्रति व्यक्ति हरितगृह गैसों का उत्सर्जन"
+  ],
+  "hr": [
+    "površina šume",
+    "pristup električnoj energiji",
+    "emisije stakleničkih plinova po stanovniku"
+  ],
+  "hu": [
+    "erdőterület",
+    "áramhoz való hozzáférés",
+    "főre jutó üvegházhatású gázkibocsátás"
+  ],
+  "id": [
+    "luas hutan",
+    "akses listrik",
+    "emisi gas rumah kaca per kapita"
+  ],
+  "is": [
+    "skógarsvæði",
+    "aðgengi að rafmagni",
+    "losun gróðurhúsalofttegunda á hvern íbúa"
+  ],
+  "it": [
+    "area forestale",
+    "accesso all'elettricità",
+    "emissioni di gas serra pro capite"
+  ],
+  "ja": [
+    "森林面積",
+    "電力へのアクセス",
+    "一人当たりの温室効果ガス排出量"
+  ],
+  "ko": [
+    "산림 면적",
+    "전기 접근",
+    "1인당 온실가스 배출량"
+  ],
+  "lt": [
+    "miškų plotas",
+    "prieiga prie elektros",
+    "šiltnamio dujų išmetimai vienam gyventojui"
+  ],
+  "lv": [
+    "meža platība",
+    "pieeja elektrībai",
+    "siltumnīcefekta gāzu emisijas uz vienu iedzīvotāju"
+  ],
+  "mk": [
+    "површина на шума",
+    "пристап до електрична енергија",
+    "емисии на стакленички гасови по глава на жител"
+  ],
+  "mr": [
+    "वन क्षेत्र",
+    "वीज उपलब्धता",
+    "प्रति नागरिक हरितगृह वायू उत्सर्जन"
+  ],
+  "mt": [
+    "erja forestali",
+    "aċċess għall-elettriku",
+    "emissjonijiet ta' gassijiet tas-serra għal kull persuna"
+  ],
+  "nl": [
+    "bosoppervlakte",
+    "toegang tot elektriciteit",
+    "broeikasgasemissies per persoon"
+  ],
+  "no": [
+    "skogsareal",
+    "tilgang til elektrisitet",
+    "klimagassutslipp per innbygger"
+  ],
+  "pl": [
+    "powierzchnia lasów",
+    "dostęp do energii elektrycznej",
+    "emisje gazów cieplarnianych na mieszkańca"
+  ],
+  "pt": [
+    "área florestal",
+    "acesso à eletricidade",
+    "emissões de gases de efeito estufa per capita"
+  ],
+  "ro": [
+    "suprafață forestieră",
+    "acces la electricitate",
+    "emisii de gaze cu efect de seră pe cap de locuitor"
+  ],
+  "ru": [
+    "площадь лесов",
+    "доступ к электроэнергии",
+    "выбросы парниковых газов на душу населения"
+  ],
+  "sk": [
+    "lesná plocha",
+    "prístup k elektrine",
+    "emisie skleníkových plynov na obyvateľa"
+  ],
+  "sl": [
+    "površina gozdov",
+    "dostop do električne energije",
+    "emisije toplogrednih plinov na prebivalca"
+  ],
+  "sq": [
+    "sipërfaqe pyjore",
+    "akses në energji elektrike",
+    "emisionet e gazrave serrë për frymë"
+  ],
+  "sr": [
+    "površina šuma",
+    "pristup električnoj energiji",
+    "emisije stakleničkih gasova po stanovniku"
+  ],
+  "sv": [
+    "skogsyta",
+    "tillgång till el",
+    "växthusgasutsläpp per invånare"
+  ],
+  "sw": [
+    "eneo la msitu",
+    "upatikanaji wa umeme",
+    "utoaji wa gesi za chafu kwa kila mtu"
+  ],
+  "ta": [
+    "காடு பரப்பளவு",
+    "மின்சார அணுகல்",
+    "ஒரு நபருக்கு பசுமை வாயு வெளியீடுகள்"
+  ],
+  "te": [
+    "వన విస్తీర్ణం",
+    "విడ్యుత్ ప్రాప్తి",
+    "ప్రతి వ్యక్తికి గ్రీన్హౌస్ వాయు ఉద్గారాలు"
+  ],
+  "tr": [
+    "orman alanı",
+    "elektriğe erişim",
+    "kişi başına sera gazı emisyonları"
+  ],
+  "uk": [
+    "площа лісів",
+    "доступ до електроенергії",
+    "викиди парникових газів на душу населення"
+  ],
+  "ur": [
+    "جنگلاتی رقبہ",
+    "بجلی تک رسائی",
+    "فی کس گرین ہاؤس گیسوں کا اخراج"
+  ],
+  "vi": [
+    "diện tích rừng",
+    "tiếp cận điện năng",
+    "phát thải khí nhà kính bình quân đầu người"
+  ],
+  "zh": [
+    "森林面积",
+    "电力可及性",
+    "人均温室气体排放"
+  ]
+}
