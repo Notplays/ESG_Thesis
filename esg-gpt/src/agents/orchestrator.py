@@ -44,7 +44,7 @@ from src.agents.clarification import (
     NONE_OF_THESE_VALUE,
     record_clarification_chosen,
     record_clarification_offered,
-    validate_resumed_choice,
+    resolve_resumed_choice,
 )
 from src.agents.tools_registry import (
     TOOL_DISPATCH,
@@ -1166,7 +1166,12 @@ async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
     # The raw resumed_value is never echoed into the LLM's context unvalidated.
     declined_everything = False
     chosen_value: str | None = None
-    if not validate_resumed_choice(clarification, resumed_value):
+    # O VALOR CANÓNICO, não o texto cru: o utilizador pode ter escrito a
+    # etiqueta ou a posição ("o segundo"), e o que segue daqui para a frente —
+    # a auditoria, o portão dos códigos, o resultado que o modelo lê — tem de
+    # ser sempre o valor (ADR 224).
+    escolhido = resolve_resumed_choice(clarification, resumed_value)
+    if escolhido is None:
         logger.warning(
             "clarification_resume_value_invalid",
             extra={"trace_id": state["trace_id"], "thread_id": state["thread_id"]},
@@ -1174,13 +1179,13 @@ async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
         declined_everything = True
         content = _DECLINED_CLARIFICATION_CONTENT
     else:
-        await record_clarification_chosen(state["trace_id"], state["thread_id"], resumed_value)
-        if resumed_value == NONE_OF_THESE_VALUE:
+        await record_clarification_chosen(state["trace_id"], state["thread_id"], escolhido)
+        if escolhido == NONE_OF_THESE_VALUE:
             declined_everything = True
             content = _DECLINED_CLARIFICATION_CONTENT
         else:
-            chosen_value = resumed_value
-            content = {"chosen_value": resumed_value}
+            chosen_value = escolhido
+            content = {"chosen_value": escolhido}
 
     messages = [
         *state["messages"],

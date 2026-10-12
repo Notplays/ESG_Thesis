@@ -192,3 +192,49 @@ async def test_offering_the_same_clarification_twice_records_one_row():
 
     rows = [c[0][0] for c in session.add.call_args_list if isinstance(c[0][0], AuditLog)]
     assert len(rows) == 1
+
+
+def _clarificacao() -> ClarificationRequest:
+    return ClarificationRequest(
+        trace_id="t",
+        type="indicator_ambiguous",
+        options=[
+            ClarificationOption(value="EG.USE.PCAP.KG.OE", label="Uso de energia (kg/pessoa)"),
+            ClarificationOption(value="EG.IMP.CONS.ZS", label="Importações de energia, líquidas"),
+            ClarificationOption(value="none_of_these", label="Nenhuma destas opções"),
+        ],
+    )
+
+
+@pytest.mark.parametrize(
+    ("resposta", "esperado"),
+    [
+        ("EG.IMP.CONS.ZS", "EG.IMP.CONS.ZS"),
+        ("Importações de energia, líquidas", "EG.IMP.CONS.ZS"),
+        ("IMPORTACOES DE ENERGIA, LIQUIDAS", "EG.IMP.CONS.ZS"),
+        ("o segundo", "EG.IMP.CONS.ZS"),
+        ("2", "EG.IMP.CONS.ZS"),
+        ("the second", "EG.IMP.CONS.ZS"),
+        ("nenhuma destas opções", "none_of_these"),
+    ],
+)
+def test_a_choice_is_recognised_by_value_label_or_position(resposta, esperado):
+    """A interface mostra o código em letra pequena ao lado de uma etiqueta
+    legível e diz "responde com uma das opções" — e as pessoas respondem pela
+    etiqueta ou pela ordem. Antes isso contava como "nenhuma destas", o que
+    apagava os candidatos todos (ADR 224)."""
+    assert clarification.resolve_resumed_choice(_clarificacao(), resposta) == esperado
+
+
+@pytest.mark.parametrize(
+    "resposta",
+    [
+        "o quinto",  # fora do intervalo não é escolha, é engano
+        "entre o primeiro e o segundo",  # dois ordinais são uma pergunta
+        "qual é o PIB de Angola?",
+        "",
+        "energia",  # parcial: nada de correspondência aproximada
+    ],
+)
+def test_anything_else_is_a_new_question_not_a_resume(resposta):
+    assert clarification.resolve_resumed_choice(_clarificacao(), resposta) is None
