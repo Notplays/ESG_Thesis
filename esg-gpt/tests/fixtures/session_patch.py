@@ -29,7 +29,5 @@ def patched_session_factory(module, session):
     with ExitStack() as stack:
         for alvo in {module, audit}:
             if hasattr(alvo, "get_session_factory"):
-                stack.enter_context(
-                    patch.object(alvo, "get_session_factory", return_value=factory)
-                )
+                stack.enter_context(patch.object(alvo, "get_session_factory", return_value=factory))
         yield

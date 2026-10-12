@@ -141,6 +141,7 @@ def test_the_threshold_is_the_one_the_measurement_supports():
     em 28; de 20 para cima, 5 em 5."""
     assert detect_locale_module.MIN_RELIABLE_CHARS == 20
 
+
 def test_a_declared_locale_wins_over_a_confident_but_wrong_detection():
     """Medido (ADR 182): "Que papel tiveram os regimes políticos na política
     ambiental de Angola?" dá es:0.857 / pt:0.143 — português inequívoco para um

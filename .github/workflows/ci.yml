@@ -68,6 +68,16 @@ jobs:
       #   release): SSRF in the multi_modal_faithfulness metric — this
       #   project's RAGAS usage is text-only citation matching (proposta
       #   §5.2); that code path is never invoked.
+      # - PYSEC-2026-3740 (nltk, transitive via llama-index, NO fix released):
+      #   file-sandbox bypass in the model-artifact APIs — TransitionParser.
+      #   train/parse, AveragedPerceptron.save/load, PerceptronTagger.
+      #   save_to_json, save_maxent_params. Checked 2026-10-12: nothing in this
+      #   codebase imports nltk, llama-index uses it ONLY as the sentence
+      #   tokenizer, and none of those six symbols appears anywhere in the
+      #   installed llama_index tree. The bypass also needs a caller-controlled
+      #   model path, which no reachable call site has. Drop this ignore as soon
+      #   as nltk ships a fix.
+      #
       # Re-check periodically: `uv run --with pip-audit pip-audit` locally.
       - name: pip-audit (dependency vulnerabilities)
         run: >
@@ -75,6 +85,7 @@ jobs:
           --ignore-vuln PYSEC-2026-2132
           --ignore-vuln PYSEC-2026-2447
           --ignore-vuln PYSEC-2026-3046
+          --ignore-vuln PYSEC-2026-3740
       # Catches committed secrets — relevant since .env.example documents the
       # Entra/Groq/Azure Foundry key names an accidental .env commit would leak.
       # Runs from repo root (not esg-gpt/) so it covers the whole monorepo.

@@ -681,9 +681,7 @@ def will_resolve(cited: dict, results: dict) -> bool:
     if addressed is not None:
         return True
     # Rede da ADR 145: o modelo cita o RÓTULO do ano, e o ano vem da morada.
-    return _year_as_number(cited.get("year")) is not None and (
-        cited.get("field") == "year"
-    )
+    return _year_as_number(cited.get("year")) is not None and (cited.get("field") == "year")
 
 
 async def run(state: ESGQueryState) -> ESGQueryState:

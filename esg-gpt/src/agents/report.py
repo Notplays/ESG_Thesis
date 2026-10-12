@@ -1464,9 +1464,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         # contar era o único que nunca aparecia — medido no F-01, duas corridas
         # com `search_retry` disparado e zero recusas registadas.
         if recusas := refusal_outcomes(state, "degraded"):
-            await _record_audit_event(
-                state["trace_id"], "refusal_outcomes", {"refusals": recusas}
-            )
+            await _record_audit_event(state["trace_id"], "refusal_outcomes", {"refusals": recusas})
         await _record_audit_event(
             state["trace_id"],
             "report_degraded",

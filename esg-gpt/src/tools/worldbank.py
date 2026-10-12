@@ -605,8 +605,7 @@ async def get_cached_or_fetch_bulk(
     # entrada da outra regra daria o ano errado a partir do cache (ADR 197).
     sufixo = ":all" if require_all else ""
     cache_key = (
-        f"worldbank:bulk:{country_selector}:{indicator_code}:"
-        f"{requested_year or 'latest'}{sufixo}"
+        f"worldbank:bulk:{country_selector}:{indicator_code}:{requested_year or 'latest'}{sufixo}"
     )
 
     cached_raw = await get_redis().get(cache_key) if cache_enabled() else None
