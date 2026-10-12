@@ -7,9 +7,13 @@ key falls back to the client's IP: unauthenticated requests still get
 throttled (each source separately), rather than either being exempt or all
 sharing one bucket that a single bad actor could exhaust for everyone.
 
-Limit itself (60/minute) is provisional — SLOs get calibrated for real in
-Fase 2 (proposta §5.14), same as every other threshold in this project
-(0.85/0.10 resolution cascade, 0.75 confidence, etc.).
+Limit: 5/minute, lowered from 60 once the real cost of a question was known.
+A question takes ~30s or more end to end (up to 16 tool iterations, each one
+an LLM call, plus retrieval and sometimes a sandboxed calculation), so one
+user cannot reach 60 in a minute even trying — a limit nobody can hit
+protects nothing. At 5 it bites: it is roughly 2.5x what a single person can
+actually consume while reading the answers, which leaves room for a genuine
+burst and still caps a loop or a script.
 """
 
 import os
@@ -20,7 +24,7 @@ from slowapi.util import get_remote_address
 
 from src.api.auth import resolve_user_sync
 
-DEFAULT_RATE_LIMIT = "60/minute"
+DEFAULT_RATE_LIMIT = "5/minute"
 
 
 def rate_limit_key(request: Request) -> str:

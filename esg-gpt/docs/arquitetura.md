@@ -276,7 +276,7 @@ ano, de que indicador, de que chamada, de que snapshot.
 | levantamentos completos por conversa | 3 | cada um são ~80 chamadas à API |
 | buscas infrutíferas no corpus | 2 | reformular a pergunta devolve o mesmo nada |
 | sandbox | 512MB · 1 CPU · 30s | isolamento, não desempenho |
-| pedidos por minuto | 60 | por utilizador, não por endereço IP — uma rede partilhada não deve contar como um só |
+| pedidos por minuto | 5 | por utilizador, não por endereço IP — uma rede partilhada não deve contar como um só. São 5 e não 60 porque uma pergunta leva ~30s: um limite que ninguém consegue atingir não protege nada |
 
 O detalhe do primeiro vale ser explicado, porque a direcção da dependência não é
 óbvia: **as ligações foram dimensionadas a partir do pico da aplicação**, não ao

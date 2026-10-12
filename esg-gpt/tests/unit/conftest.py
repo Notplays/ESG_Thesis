@@ -66,3 +66,13 @@ def _sem_infraestrutura(monkeypatch):
     for modulo in ("src.api.db", "src.tools.resolution", "src.tools.worldbank"):
         monkeypatch.setattr(f"{modulo}.get_session_factory", _fabrica, raising=False)
         monkeypatch.setattr(f"{modulo}.get_redis", lambda: redis, raising=False)
+
+    # O contador de pedidos fica DESLIGADO nos unitários. Ele é por natureza
+    # estado partilhado entre pedidos, e num processo de testes isso significa
+    # partilhado entre TESTES: ao baixar o limite de 60 para 5 por minuto, dois
+    # testes do endpoint passaram a falhar por terem esgotado a quota uns dos
+    # outros. Nenhum deles é sobre o limite de pedidos — e um que o fosse tinha
+    # de controlar o contador ele mesmo, não herdá-lo do teste anterior.
+    from src.api import rate_limit
+
+    monkeypatch.setattr(rate_limit.limiter, "enabled", False)
