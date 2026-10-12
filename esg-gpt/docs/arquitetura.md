@@ -1,7 +1,6 @@
 # Nota de arquitetura
 
-O que este sistema é, o que cada peça faz, e como se encaixam. Pensada para quem
-chega ao repositório pela primeira vez.
+O que este sistema é, o que cada peça faz, e como se encaixam. 
 
 ---
 
@@ -10,7 +9,14 @@ chega ao repositório pela primeira vez.
 Responde a perguntas em linguagem natural sobre indicadores ESG do Banco Mundial
 — *"qual foi a área florestal do Brasil em 2023?"*, *"quanto cresceram as
 emissões da Polónia desde 2010?"*, *"o que dizem os relatórios sobre as causas da
-seca em Angola?"* — em português, inglês, espanhol, francês e italiano.
+seca em Angola?"* — em **47 línguas**.
+
+A língua da resposta é o modelo a espelhar a pergunta. As 47 são as línguas em
+que o *sistema* fala: a detecção da língua, as opções de clarificação que o
+utilizador tem de escolher, e as notas que dizem o que aconteceu aos números.
+Uma língua só conta como suportada quando **todas** as mensagens têm tradução
+para ela — uma língua a meio renderizaria algumas etiquetas nela e outras em
+inglês, uma mistura pior do que ficar em inglês do princípio ao fim.
 
 Três tipos de pergunta, três caminhos:
 
