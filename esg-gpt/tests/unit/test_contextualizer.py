@@ -228,3 +228,53 @@ async def test_a_refused_schema_degrades_instead_of_killing_the_turn():
     assert result["rewritten"].used_history is False
     assert result["rewritten"].intents == []
     assert auditoria.await_args.args[1] == "schema_refused"
+
+
+@pytest.mark.asyncio
+async def test_our_own_output_is_not_evidence_of_the_users_language():
+    """Um ciclo de realimentação, observado em uso real: uma deteção errada
+    escreve as opções de clarificação nessa língua, elas entram na janela de
+    histórico, e a mensagem curta seguinte é detetada a partir do NOSSO texto em
+    vez do dele. "o segundo" dá `pt` sozinho e `it` com duas opções nossas em
+    italiano atrás."""
+    vistos = {}
+
+    def _espiar(texto, *, context=None, preferred=None):  # noqa: ARG001
+        vistos["context"] = context
+        return "pt"
+
+    state = _base_state(
+        raw_message="o segundo",
+        history_window=[
+            Turn(role="user", content="qual o consumo de energia", timestamp=datetime.now(UTC)),
+            Turn(
+                role="assistant",
+                content="Consumo di energia (kg di petrolio equivalente pro capite)",
+                timestamp=datetime.now(UTC),
+            ),
+        ],
+    )
+
+    with (
+        patch.object(contextualizer, "detect_locale", _espiar),
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_loaded_prompt())),
+        patch.object(
+            contextualizer.llm,
+            "complete",
+            AsyncMock(
+                return_value=MagicMock(
+                    parsed=RewrittenQuestion(
+                        standalone_question="o segundo",
+                        used_history=True,
+                        confidence=1.0,
+                        interpretation_note=None,
+                        intents=[QuestionIntent(text="o segundo", in_scope=True)],
+                    ),
+                    token_usage={"total_tokens": 10},
+                )
+            ),
+        ),
+    ):
+        await contextualizer.run(state)
+
+    assert vistos["context"] == ["qual o consumo de energia"]

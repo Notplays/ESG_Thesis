@@ -71,7 +71,18 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     # tool-calling; serve aqui para saber em que língua falar.
     locale = detect_locale(
         state["raw_message"],
-        context=[turn.content for turn in (state.get("history_window") or [])],
+        # Só os turnos do UTILIZADOR. O nosso próprio texto não é prova da
+        # língua dele, e incluí-lo fecha um ciclo: uma deteção errada escreve as
+        # opções de clarificação nessa língua, elas entram na janela de
+        # histórico, e a mensagem curta seguinte é detetada a partir do nosso
+        # output em vez do dele. Observado em uso real a 2026-10-12 — "o
+        # segundo" dá `pt` sozinho e `it` com duas opções nossas em italiano
+        # atrás (ADR 226).
+        context=[
+            turn.content
+            for turn in (state.get("history_window") or [])
+            if getattr(turn, "role", None) == "user"
+        ],
         # O que o pedido declarou, quando declarou: o detetor decide entre
         # línguas próximas com confiança espúria, e o cliente sabe uma coisa que
         # ele não sabe (ADR 182).
