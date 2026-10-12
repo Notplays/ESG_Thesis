@@ -1307,6 +1307,13 @@ def _knowledge_mode_note(state: ESGQueryState, status: str) -> str:
     outra frase. Nesses casos o aviso da §5.2 tem de vir aqui, ou perde-se."""
     if status == "answered_from_model_knowledge":
         return ""
+    # Sem UM número citado, a frase que distingue esta nota — "os números que
+    # contém foram mesmo assim verificados" — não é sobre nada. O que sobra dela
+    # é o regime, e o regime é o que o rodapé já diz. Observado numa resposta que
+    # era inteira um pedido de clarificação, com quatro blocos de aviso e zero
+    # números (ADR 225).
+    if not (state.get("cited_values") or []):
+        return ""
     return catalog.get("note_knowledge_mode", _locale(state))
 
 

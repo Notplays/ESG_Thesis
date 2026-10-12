@@ -2492,3 +2492,52 @@ async def test_the_flag_survives_when_the_footer_says_something_else():
 
     assert result["status"] != "answered_from_model_knowledge"
     assert catalog.get("note_knowledge_mode", None) in result["final_answer"]
+
+
+# --- Quantas notas uma resposta pode acumular (ADR 225) ----------------------
+def _blocos_de_aviso(texto: str) -> list[str]:
+    """As linhas que abrem um bloco de aviso — cada marcador é um emissor."""
+    return [linha for linha in texto.splitlines() if linha.lstrip().startswith(("ℹ️", "⚠️", "✅"))]
+
+
+@pytest.mark.asyncio
+async def test_a_clarifying_answer_with_no_numbers_carries_at_most_one_warning():
+    """O caso que motivou a regra: uma resposta que era inteira um pedido de
+    clarificação saiu com QUATRO blocos a dizer variações do mesmo, e zero
+    números. Cada nota é decidida por uma condição própria e nenhuma sabe o que
+    as outras vão dizer — o acumular é estrutural, não um caso isolado.
+
+    A regra: o CORPO leva especificidades (que partes ficaram por servir, que
+    frases não têm fonte), o RODAPÉ leva a linha de estado. Uma nota que só
+    repete o estado não entra."""
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="Preciso que escolhas um indicador para comparar.",
+        unsupported_parts=["a comparação do uso de energia nuclear"],
+        cited_values=[],
+        **_searched_the_corpus(excerpt_count=0),
+    )
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert len(_blocos_de_aviso(result["final_answer"])) <= 1, result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_the_note_stays_when_there_are_numbers_to_speak_about():
+    """A nota só sai quando a sua frase distintiva — "os números que contém
+    foram mesmo assim verificados" — não é sobre nada. Com números citados e um
+    estado que o rodapé não cobre, ela continua a ser o flag da §5.2."""
+    session = MagicMock()
+    state = _com_valor_verificado(
+        final_answer="A queda deveu-se ao mix energético.",
+        unsupported_parts=["a explicação causal da queda"],
+        **_searched_the_corpus(excerpt_count=0),
+    )
+    state["grounding"] = _grounding(0.41, unsupported=2)
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert catalog.get("note_knowledge_mode", None) in result["final_answer"]

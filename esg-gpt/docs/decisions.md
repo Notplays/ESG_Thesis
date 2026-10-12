@@ -14084,3 +14084,30 @@ reais não está implementado — está escrito. O `make evals` (ADR 217), os
 unitários a tocar na base de dados (ADR 222) e agora a clarificação retomável:
 todos tinham testes verdes e nenhum tinha sido exercitado pelo caminho que a
 realidade usa.
+
+## ADR 225 — O corpo leva especificidades, o rodapé leva o estado (2026-10-12)
+
+**Observado em uso real.** Uma resposta que era inteira um pedido de clarificação
+— sem um número — saiu com QUATRO blocos de aviso a dizer variações do mesmo:
+a lista das partes sem correspondência, a nota do Knowledge Mode, a oferta de
+seguimentos, e o rodapé "Resposta incompleta". A prosa do modelo já dizia as duas
+primeiras coisas.
+
+**A causa é estrutural, não um caso isolado.** São seis emissores — cinco notas e
+o rodapé — e cada um decide pela sua própria condição, sem saber o que os outros
+vão dizer. Corrigir o par que aparecer é voltar aqui à terceira vez (as duas
+anteriores: `note_unsupported` contra `note_knowledge_mode`, e depois
+`note_knowledge_mode` contra o rodapé, ADR 221).
+
+**A regra.** O CORPO leva o que é específico — que partes ficaram por servir, que
+frases não têm fonte, que marcadores ficaram vazios. O RODAPÉ leva a linha de
+estado. **Uma nota que só repete o estado não entra.**
+
+Aplicada à `note_knowledge_mode`, que é a única sem conteúdo específico: sai
+quando o rodapé já a diz (ADR 221) e sai também quando a resposta não cita número
+nenhum — porque a frase que a distingue, "os números que contém foram mesmo assim
+verificados", não é sobre nada, e o que sobra dela é o regime, que o rodapé diz.
+
+**O teste é sobre a REGRA, não sobre o caso:** conta os blocos de aviso de uma
+resposta e falha se forem mais do que um, para o estado que motivou isto. Uma
+nota nova que volte a acumular falha-o sem ninguém ter de se lembrar desta ADR.
