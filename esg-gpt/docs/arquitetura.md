@@ -267,8 +267,11 @@ Uma recusa por tipo e por pergunta, e cada uma dá uma volta extra de orçamento
 **Nenhuma bloqueia**: se o orçamento acabar, a resposta recusada é entregue —
 fica guardada precisamente para isso.
 
-E no fim, cada número da resposta leva a sua **proveniência**: de que país, de que
-ano, de que indicador, de que chamada, de que snapshot.
+E no fim, cada número da resposta leva a sua **proveniência**: de que ferramenta
+veio, de que leitura da API (o *snapshot*), se foi confirmado contra a fonte, e —
+quando é um valor calculado — de que cálculo saiu. O endereço do ponto de dados
+(país, ano, indicador) fica do lado do servidor, no registo de auditoria: é o que
+permite reconstruir a resposta, mas não é o que o leitor precisa de ver.
 
 ---
 
