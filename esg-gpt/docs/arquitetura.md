@@ -290,5 +290,15 @@ o sintoma aparecer como lentidão **na interface**, não como erro no sistema.
 - **Observabilidade** — métricas e painéis. Hoje há logs estruturados com
   `trace_id` desde o primeiro dia, mas nada que os agregue.
 - **Produção a sério** — TLS, backups com restauro testado.
-- **Dois metadados dos pedaços** (título da secção, página) — dependem de
-  extracção de PDF que ainda não tem corpus real para ser calibrada.
+- **O número de página de cada excerto.** Hoje a proveniência de um excerto é o
+  título do documento mais uma frase que diz onde dentro dele — quem quiser
+  confirmar tem de procurar no PDF. A página é a diferença entre uma citação que
+  se verifica e uma em que se acredita, e exige extracção de PDF ainda não
+  calibrada contra os 8 relatórios do corpus.
+
+Já **não** está em falta, e vale dizer porquê para não voltar à lista: um *título
+de secção* extraído do PDF. O trabalho dele está feito por dois sítios melhores —
+o leitor recebe a frase situacional escrita na ingestão, e a contextualização lê
+o texto inteiro da secção, de que um título seria apenas um subconjunto. Somado a
+que cabeçalhos de PDF vêm sujos, numerados e repetidos de página para página,
+seria um campo menos fiável a dizer menos.

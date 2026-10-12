@@ -57,9 +57,13 @@ from here; the only shared artifact is the Qdrant collection + its schema.
    `section_position` locate the leaf inside its section and are what makes
    neighbour expansion safe (ADR 122) — `qdrant.fetch_section_neighbours`
    filters on `source_file` AND `parent_id` internally, so crossing a document
-   or section boundary is not something a caller can opt into. `section_title`
-   and `page` are NOT produced yet: both depend on PDF extraction that has no
-   real corpus to be calibrated against. Country/theme come from a controlled
+   or section boundary is not something a caller can opt into. `page` is NOT
+   produced yet: it depends on PDF extraction that has not been calibrated
+   against the 8 CCDRs in `data/corpus/` (the corpus EXISTS — this file said
+   "no real corpus" until 2026-10-12, which was wrong). `section_title` is not
+   coming: the reader already gets the situating sentence written at ingestion
+   time, the contextualize stage already reads the section's whole text, and a
+   PDF heading is a less reliable field saying less than both. Country/theme come from a controlled
    vocabulary in `src/ingestion/vocab.py` — never free-text metadata.
 5. **Index** — upsert to Qdrant collection `esg_corpus_v{N}` with BOTH vectors
    per chunk: dense (semantic embedding) and sparse (BM25-style via fastembed) —
