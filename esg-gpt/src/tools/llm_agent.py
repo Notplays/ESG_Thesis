@@ -187,7 +187,13 @@ async def agent_step(
             # `\u0000` em coluna nenhuma. Observado na primeira corrida completa
             # do arnês (ADR 182): o caso M-06 morreu com
             # `UntranslatableCharacter` DEPOIS de a resposta estar escrita.
-            arguments=sanitize.without_nuls(json.loads(raw.function.arguments)),
+            # `without_nulls` por causa do strict mode (ADR 221): o esquema
+            # obriga toda a propriedade a estar em `required`, logo o modelo
+            # escreve `null` onde antes omitia. Descartar aqui mantém
+            # "ausente" == "não pedido" nas 16 ferramentas, sem as tocar.
+            arguments=sanitize.without_nulls(
+                sanitize.without_nuls(json.loads(raw.function.arguments))
+            ),
         )
     else:
         # Never observed live with tool_choice="required", but there's no

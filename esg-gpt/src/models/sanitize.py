@@ -29,3 +29,26 @@ def without_nuls(value: Any) -> Any:
     if isinstance(value, (list, tuple)):
         return [without_nuls(v) for v in value]
     return value
+
+
+def without_nulls(value: Any) -> Any:
+    """`value` sem as chaves cujo valor é `None`, percorrido a fundo.
+
+    O *strict mode* do function calling (ADR 221) exige que TODA a propriedade
+    esteja em `required`, pelo que a opcionalidade se expressa por tipo nulo — e
+    o modelo passa a escrever `"year": null` onde antes omitia a chave. Sem esta
+    limpeza, `arguments.get("exclude_country_codes", [])` devolveria `None` em
+    vez de `[]` e sete sítios quebravam.
+
+    Limpo AQUI e não em cada consumidor, pela mesma razão do `without_nuls`:
+    "ausente" continua a significar "não pedido" em todo o código a jusante, e a
+    garantia do esquema é uma propriedade da fronteira, não de cada função.
+
+    Uma lista NÃO é filtrada: um `None` dentro de uma lista é um elemento, e
+    descartá-lo mudaria o comprimento de algo que o modelo escreveu.
+    """
+    if isinstance(value, dict):
+        return {k: without_nulls(v) for k, v in value.items() if v is not None}
+    if isinstance(value, (list, tuple)):
+        return [without_nulls(v) for v in value]
+    return value

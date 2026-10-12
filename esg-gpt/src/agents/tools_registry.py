@@ -1958,7 +1958,7 @@ TOOL_SCHEMAS: list[dict] = [
                         "items": {"type": "string"},
                         "description": (
                             "The specific countries to compare, when the question names them. "
-                            "Leave empty for a region or for every country."
+                            "null for a region or for every country."
                         ),
                     },
                     "region_code": {"type": ["string", "null"]},
@@ -2079,7 +2079,9 @@ TOOL_SCHEMAS: list[dict] = [
                     "countries": {
                         "type": "array",
                         "items": {"type": "string"},
-                        "description": "Optional ISO3 filter, already-resolved codes only.",
+                        "description": (
+                            "ISO3 filter, already-resolved codes only — null for no filter."
+                        ),
                     },
                 },
                 "required": ["query"],
@@ -2137,7 +2139,7 @@ TOOL_SCHEMAS: list[dict] = [
                     "divisor_tool_call_id": {
                         "type": "string",
                         "description": (
-                            "Optional: the id of a second result to divide BY — per capita, per "
+                            "The id of a second result to divide BY — per capita, per "
                             "unit of GDP, per km2. Usually a fetch_denominator call. Pass it "
                             "instead of asking for the divisor inside `question`: the code only "
                             "sees the data it is given, and a divisor that is not passed here "
@@ -2296,8 +2298,14 @@ TOOL_SCHEMAS: list[dict] = [
                                 "year": {
                                     "type": "string",
                                     "description": (
-                                        "Which year's number. Copy the key from the result's "
-                                        "values; omit only when the series holds a single value."
+                                        "Which year's number: ONE year, copied from a key of "
+                                        "the result's values — never a range like "
+                                        '"2010-2022", which addresses nothing and cannot be '
+                                        "checked. null when there is no single year: a computed "
+                                        "value over a window (a growth rate, an average) has "
+                                        "none, and the window belongs in your sentence as "
+                                        "ordinary text, not here. null too when the series "
+                                        "holds a single value."
                                     ),
                                 },
                                 "field": {
@@ -2329,7 +2337,7 @@ TOOL_SCHEMAS: list[dict] = [
                                     ],
                                     "description": (
                                         "WHICH PART of the data point you are citing. "
-                                        '"value" (the default) is the number itself. "year" '
+                                        '"value" is the number itself. "year" '
                                         "is the year that number belongs to — use it when "
                                         'your sentence says WHEN, as in "the latest data is '
                                         'from {v1}". Address the same data point either way: '
@@ -2510,6 +2518,103 @@ TOOL_SCHEMAS: list[dict] = [
         },
     },
 ]
+
+
+_TIPOS_NULAVEIS = ("string", "integer", "number", "boolean", "array", "object")
+
+
+def _nulavel(esquema: dict) -> dict:
+    """O mesmo esquema, a aceitar `null`.
+
+    Em strict mode a opcionalidade NÃO se expressa deixando a propriedade fora de
+    `required` — toda ela tem de estar lá. Expressa-se no TIPO. Um enum ganha
+    `None` entre os seus valores pela mesma razão: o enum restringe o valor, e
+    `null` é um valor que a propriedade opcional precisa de poder tomar.
+    """
+    tipo = esquema.get("type")
+    if isinstance(tipo, str) and tipo in _TIPOS_NULAVEIS:
+        esquema = {**esquema, "type": [tipo, "null"]}
+    elif isinstance(tipo, list) and "null" not in tipo:
+        esquema = {**esquema, "type": [*tipo, "null"]}
+    if "enum" in esquema and None not in esquema["enum"]:
+        esquema = {**esquema, "enum": [*esquema["enum"], None]}
+    # E DIZ-LHE o que escrever quando não se aplica. Com strict, "omitir" deixou
+    # de ser uma opção, e uma descrição que ainda a oferece empurra o modelo a
+    # inventar um valor plausível: observado no D-01, onde o `year` de um valor
+    # CALCULADO passou a vir como "2010-2022" — um intervalo, que não endereça
+    # nada e não há como verificar (ADR 205). Acrescentado a todos e não só aos
+    # que mentiam, porque metade dos vinte campos nuláveis não tinha descrição.
+    nota = "Write null when this does not apply."
+    descricao = esquema.get("description")
+    if not descricao:
+        return {**esquema, "description": nota}
+    if nota not in descricao:
+        return {**esquema, "description": f"{descricao} {nota}"}
+    return esquema
+
+
+def _e_do_tipo(esquema: dict, tipo: str) -> bool:
+    """Se o esquema é deste tipo, incluindo já nulável.
+
+    A comparação `== "array"` falhava depois do `_nulavel`, que torna o tipo
+    `["array", "null"]` — e a recursão para dentro do `items` não acontecia. Foi
+    o que deixou o `cited_collections[]` sem as regras do strict mode."""
+    declarado = esquema.get("type")
+    return declarado == tipo or (isinstance(declarado, list) and tipo in declarado)
+
+
+def _estrito(esquema: dict) -> dict:
+    """O mesmo esquema, válido para `strict: true`, a fundo.
+
+    Três regras do Structured Outputs, e as três são sobre o esquema INTEIRO e
+    não só o nível de topo: `additionalProperties: false` em cada objeto, toda a
+    propriedade em `required`, e a opcionalidade movida para o tipo.
+
+    DERIVADO e não escrito à mão: eram 28 ajustes em 16 ferramentas, e uma
+    ferramenta nova esquecer-se de um deles não dava erro visível — dava um
+    esquema que o provider recusa, ou pior, aceita sem a garantia. Esta função
+    não se esquece, e é a lição que o projeto já aprendeu três vezes com números
+    escritos duas vezes (ADR 213, 218, 220).
+    """
+    if _e_do_tipo(esquema, "object"):
+        propriedades = esquema.get("properties") or {}
+        obrigatorias = set(esquema.get("required") or [])
+        esquema = {
+            **esquema,
+            "additionalProperties": False,
+            "required": sorted(propriedades),
+            "properties": {
+                nome: _estrito(sub if nome in obrigatorias else _nulavel(sub))
+                for nome, sub in propriedades.items()
+            },
+        }
+    if _e_do_tipo(esquema, "array") and isinstance(esquema.get("items"), dict):
+        esquema = {**esquema, "items": _estrito(esquema["items"])}
+    return esquema
+
+
+# `strict: true` é a ÚNICA garantia real que o esquema dá (ADR 221). Medido: com
+# `field` em `required` e sem strict, o modelo continuou a omiti-lo em 8 de 12
+# casos — o `required` não é cumprido, exactamente como o `type: "number"` não
+# era (ADR 183). Em strict mode a restrição é gramatical na descodificação: o
+# argumento fora do esquema deixa de ser emitível.
+#
+# Exige `parallel_tool_calls=False`, que o grafo já faz desde o início: uma
+# chamada por iteração (llm_agent.py).
+TOOL_SCHEMAS = [
+    {**entrada, "function": {**entrada["function"], "strict": True}}
+    if "parameters" not in entrada["function"]
+    else {
+        **entrada,
+        "function": {
+            **entrada["function"],
+            "strict": True,
+            "parameters": _estrito(entrada["function"]["parameters"]),
+        },
+    }
+    for entrada in TOOL_SCHEMAS
+]
+
 
 # ask_user_to_clarify and submit_final_answer never appear here — routed
 # separately by the orchestrator (see module docstring).

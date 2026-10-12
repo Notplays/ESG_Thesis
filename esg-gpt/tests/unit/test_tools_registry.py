@@ -1650,7 +1650,14 @@ def test_search_esg_documents_is_registered_and_dispatchable():
     schema = next(
         s for s in tools_registry.TOOL_SCHEMAS if s["function"]["name"] == "search_esg_documents"
     )
-    assert schema["function"]["parameters"]["required"] == ["query"]
+    # Em strict mode TODA a propriedade está em `required` (ADR 221): a
+    # opcionalidade do `countries` mudou de lugar, não desapareceu — vive agora
+    # no tipo, e é isso que este teste tem de fixar.
+    assert sorted(schema["function"]["parameters"]["required"]) == ["countries", "query"]
+    assert schema["function"]["parameters"]["properties"]["countries"]["type"] == [
+        "array",
+        "null",
+    ]
     assert "search_esg_documents" in tools_registry.TOOL_DISPATCH
 
 
@@ -2087,9 +2094,7 @@ async def test_an_empty_catalog_attribute_leaves_the_result_and_is_named_as_miss
     session.scalar = AsyncMock(return_value=linha)
 
     with _patched_session_factory(session):
-        result = await tools_registry.explain_indicator(
-            {"indicator_code": "AG.LND.FRLS.HA"}, state
-        )
+        result = await tools_registry.explain_indicator({"indicator_code": "AG.LND.FRLS.HA"}, state)
 
     assert "unit" not in result.content
     assert result.content["periodicity"] == "Annual"
@@ -2109,9 +2114,7 @@ async def test_a_country_the_corpus_does_not_cover_is_said_to_be_absent():
     o que leva ao Knowledge Mode em vez de a mais três buscas."""
     state = _base_state()
     with (
-        patch.object(
-            tools_registry.context_rag, "retrieve", AsyncMock(return_value=([], False))
-        ),
+        patch.object(tools_registry.context_rag, "retrieve", AsyncMock(return_value=([], False))),
         patch.object(
             tools_registry.qdrant, "corpus_countries", AsyncMock(return_value=frozenset({"AGO"}))
         ),
@@ -2131,9 +2134,7 @@ async def test_a_country_the_corpus_covers_is_told_to_try_other_wording():
     meio. Desistir aqui perde material que existe."""
     state = _base_state()
     with (
-        patch.object(
-            tools_registry.context_rag, "retrieve", AsyncMock(return_value=([], True))
-        ),
+        patch.object(tools_registry.context_rag, "retrieve", AsyncMock(return_value=([], True))),
         patch.object(
             tools_registry.qdrant, "corpus_countries", AsyncMock(return_value=frozenset({"AGO"}))
         ),
@@ -2316,3 +2317,43 @@ def test_a_gap_that_is_not_about_years_gets_no_hint():
     resultado = {"values": {"AGO": 1.0}, "year": 2020}
 
     assert tools_registry._pista_de_um_ano_so(resultado, ["population"]) == ""
+
+
+# --- strict mode: a unica garantia real do esquema (ADR 221) ------------------
+def _objetos(esquema: dict):
+    """Todo o sub-esquema de tipo objeto, a qualquer profundidade."""
+    if esquema.get("type") == "object":
+        yield esquema
+        for sub in (esquema.get("properties") or {}).values():
+            yield from _objetos(sub)
+    if isinstance(esquema.get("items"), dict):
+        yield from _objetos(esquema["items"])
+
+
+def test_every_tool_is_strict_at_every_level():
+    """Medido antes de o fazer: com `field` em `required` e SEM strict, o modelo
+    continuou a omiti-lo em 8 de 12 casos — o `required` não é cumprido, como o
+    `type: "number"` não era (ADR 183). Em strict mode a restrição é gramatical.
+
+    A fundo e não só no topo: as três regras do Structured Outputs valem para
+    cada objeto aninhado, e o `cited_values[]` é onde a garantia importa."""
+    for esquema in tools_registry.TOOL_SCHEMAS:
+        funcao = esquema["function"]
+        assert funcao.get("strict") is True, funcao["name"]
+        for objeto in _objetos(funcao.get("parameters") or {}):
+            assert objeto["additionalProperties"] is False, funcao["name"]
+            assert set(objeto["required"]) == set(objeto["properties"]), funcao["name"]
+
+
+def test_an_optional_property_keeps_its_optionality_in_the_type():
+    """Em strict mode a opcionalidade não vive em `required` — vive no TIPO. Um
+    enum opcional ganha `None` entre os valores pela mesma razão."""
+    citada = next(
+        e["function"]["parameters"]["properties"]["cited_values"]["items"]
+        for e in tools_registry.TOOL_SCHEMAS
+        if e["function"]["name"] == "submit_final_answer"
+    )
+
+    assert citada["properties"]["value"]["type"] == "number"
+    assert citada["properties"]["field"]["type"] == ["string", "null"]
+    assert None in citada["properties"]["field"]["enum"]

@@ -13896,3 +13896,99 @@ pergunta. O regex e a função saem do `tools_registry`. Quatro testes mudam de
 nível — passam a medir o que chega à ferramenta em vez de chamar um privado — e
 junta-se um que fixa que uma tool FORA do conjunto mantém o seu ano, porque
 normalizar tudo era mais fácil e errado.
+
+## ADR 221 — `strict: true`: a única garantia que o esquema dá (2026-10-12)
+
+**Contexto.** A ADR 216 corrigiu o D-07 — *"O ano com maior perda ... foi 12460"* —
+com uma heurística sobre a PROSA: uma palavra-"ano" a governar o marcador sem
+dígitos pelo meio. O utilizador objetou, e com razão: *"isto é um problema devido
+às línguas e estamos a preferir dar abertura ao erro (...) estamos a complicar
+algo que consegue ser corrigido facilmente"*. Propôs dar a cada ponto de dados
+dois endereços — `v1a` para o valor, `v1b` para o ano — de modo a que nenhuma
+referência possa ficar subespecificada.
+
+A proposta é isomórfica a tornar o `field` obrigatório. Foi medida.
+
+**Medição, três braços sobre os 12 casos do CI.**
+
+| braço | esquema | passou | citações com `field` |
+|---|---|---|---|
+| A | `field` opcional (HEAD) | 12/12 | 2 de 10 |
+| B | `field` em `required` | 12/12 | 4 de 10 |
+| C | **`strict: true`** | 12/12 | **8 de 8** |
+
+**O braço B é inerte, e é o achado principal.** Com `field` dentro de
+`required`, o modelo continuou a omiti-lo. Prova, o mesmo caso nos dois braços:
+
+```
+B: {"placeholder": "v1", "value": 58.98, "country_code": "BRA", "year": "2023", "kind": "measured"}
+C: {"placeholder": "v1", "value": 58.98, "country_code": "BRA", "year": "2023", "field": "value", "kind": "measured"}
+```
+
+**O `required` do esquema não é cumprido** — exactamente como o `type: "number"`
+não era (ADR 183, o `value` a chegar como `"cerca de 4,2"`). O esquema de
+function calling é um CONSELHO ao modelo, não um contrato. É o argumento mais
+forte que esta tese tem a favor da verificação por construção, e não havia prova
+dele até agora.
+
+**Decisão: adotar `strict: true`.** Em Structured Outputs a restrição é
+gramatical na descodificação: o argumento fora do esquema deixa de ser emitível.
+Fecha duas classes de defeito de uma vez — o `field` omitido (D-07) e o `value`
+que não é um número (ADR 183) — e é independente de língua, o que era a objeção
+do utilizador.
+
+A limitação do modo (`parallel_tool_calls=False`) já estava satisfeita: o grafo
+sempre fez uma chamada por iteração.
+
+**Implementado como TRANSFORMAÇÃO e não 28 edições.** `_estrito()` aplica a fundo
+as três regras — `additionalProperties: false` em cada objeto, toda a propriedade
+em `required`, opcionalidade movida para o tipo por `_nulavel()`. Uma ferramenta
+nova fica estrita sozinha; a alternativa era 28 ajustes à mão num ficheiro onde
+esquecer um não dá erro visível. É a lição das ADRs 213, 218 e 220 aplicada antes
+de custar algo.
+
+Um bug próprio apanhado por teste: depois do `_nulavel` o tipo é
+`["array", "null"]`, e a comparação `== "array"` não recorria para dentro do
+`items` — o `cited_collections[]` ficava sem as regras. Daí o `_e_do_tipo`.
+
+**A coerção dos nulos, num só sítio.** Em strict mode o modelo escreve
+`"year": null` onde antes omitia a chave, e sete sítios no código faziam
+`arguments.get("exclude_country_codes", [])` — que devolveria `None` em vez de
+`[]`. `sanitize.without_nulls` descarta as chaves nulas na fronteira
+(`llm_agent`), pelo que "ausente" continua a significar "não pedido" nas 16
+ferramentas, sem tocar em nenhuma. Um `None` DENTRO de uma lista fica: é um
+elemento, e descartá-lo mudaria o comprimento de algo que o modelo escreveu.
+
+**O efeito colateral que o strict cria, e que não estava previsto.** Forçar um
+valor em todo o campo faz com que TODA a descrição que dizia "omite" passe a
+mentir. Observado no D-01: o `year` de um valor CALCULADO passou a vir como
+`"2010-2022"` — um intervalo, que não endereça nada (`values["2010-2022"]` é um
+KeyError) e não há como verificar. Resolveu por acidente, porque um
+`kind: "computed"` casa pelo output da análise e nesse caminho o ano é ignorado;
+num `measured` teria quebrado.
+
+**Um intervalo NÃO passa a ser aceite.** O `year` é parte da morada, não
+descrição: serve para escolher qual valor da série, e um intervalo não escolhe
+nada. A janela de um cálculo pertence à prosa — *"cresceram {v1}% entre 2010 e
+2022"* — porque esses anos não vieram de uma ferramenta como DADOS, foram a
+escolha do cálculo, e não são citáveis pelo critério que torna o `year` de um
+ponto de dados citável (ADR 145).
+
+Corrigido nas descrições: as três que diziam "omit"/"Leave empty"/"Optional" à
+mão, mais os vinte campos nuláveis por transformação (`"Write null when this does
+not apply."`), porque metade não tinha descrição nenhuma. E o `field` deixou de
+dizer `"value" (the default)` — com strict não há default.
+
+**Medição da correcção: 8/8**, nos 4 casos com janela temporal (D-01, D-02, D-03,
+D-05) e 4 de controlo (L-01, D-07, M-07, M-04). Os quatro de janela passaram a
+escrever `null` no `year`; os de controlo mantiveram o ano e o `field`.
+`nao_resolvidos: 0` nos oito — forçar `country_code` e `year` em todas as
+citações não criou moradas que não resolvem, que era o risco.
+
+**O que o strict NÃO resolve, e porque a ADR 216 fica.** Força a DECLARAÇÃO, não
+a escolha certa: o modelo continua a poder declarar `field: "value"` onde queria
+`"year"`. Mas essa é uma escolha errada, não a omissão silenciosa que causou o
+D-07 — e era a omissão que era determinística (3/3, byte a byte). O
+`year_field_retry` fica como REDE, com a expectativa declarada de nunca disparar;
+se disparar, é um defeito que a garantia estrutural não cobre, e vale a pena
+saber. No D-07 com strict o modelo declarou `field: "year"` sem precisar dela.
