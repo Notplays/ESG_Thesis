@@ -225,8 +225,14 @@ pergunta exige cálculo, um modelo escreve código Python e esse código corre n
 contentor descartável:
 
 ```
---network none · 512MB · 1 CPU · 30s · utilizador sem privilégios · disco só-leitura
+--network none · 128MB · 1 CPU · 30s · utilizador sem privilégios · disco só-leitura
 ```
+
+E **no máximo quatro ao mesmo tempo**. O tecto de memória é por contentor, não do
+conjunto: sem um limite global, dez perguntas simultâneas eram dez contentores a
+competir por memória com a base de dados — e quando o kernel mata por falta de
+memória, não escolhe o contentor. Quatro porque a máquina tem quatro núcleos e
+cada contentor leva um.
 
 Sem rede significa que nada se pode instalar durante a execução — a imagem já traz
 o que precisa. É o único sítio onde corre código gerado por um modelo, e esse
@@ -275,7 +281,7 @@ ano, de que indicador, de que chamada, de que snapshot.
 | voltas por pergunta | 16 | calibrado pela distribuição observada |
 | levantamentos completos por conversa | 3 | cada um são ~80 chamadas à API |
 | buscas infrutíferas no corpus | 2 | reformular a pergunta devolve o mesmo nada |
-| sandbox | 512MB · 1 CPU · 30s | isolamento, não desempenho |
+| sandbox | 128MB · 1 CPU · 30s, 4 em simultâneo | medido: importar o pandas custa 45MB de pico, e o pior caso realista — 200 países por 65 anos — ainda corre a 48MB. Os quatro lugares juntos cabem no que **um** contentor podia antes |
 | pedidos por minuto | 5 | por utilizador, não por endereço IP — uma rede partilhada não deve contar como um só. São 5 e não 60 porque uma pergunta leva ~30s: um limite que ninguém consegue atingir não protege nada |
 
 O detalhe do primeiro vale ser explicado, porque a direcção da dependência não é

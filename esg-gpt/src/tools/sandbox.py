@@ -40,13 +40,32 @@ logger = logging.getLogger(__name__)
 
 SANDBOX_IMAGE = "esg-gpt-sandbox:latest"
 
+# Quantos contentores podem correr ao mesmo tempo. NÃO havia tecto nenhum: N
+# perguntas derivadas simultâneas eram N contentores, e o `--memory` é um tecto
+# por contentor, não um orçamento global. Numa VPS de 8GB partilhada com o
+# Postgres, o Qdrant, o Redis e a interface, o pior caso competia por memória com
+# os serviços — e o OOM killer do kernel não escolhe o contentor, pode escolher
+# o Postgres.
+#
+# Quatro porque a máquina tem quatro núcleos e cada contentor leva `--cpus 1`:
+# o quinto não teria onde correr e só adiantava a disputa. Esperar 30s por um
+# cálculo é aceitável; perder a base de dados não é.
+MAX_SANDBOXES_SIMULTANEOS = 4
+_lugares = asyncio.Semaphore(MAX_SANDBOXES_SIMULTANEOS)
+
+# 128m e não os 512m iniciais, que eram um palpite. Medido: o pico real a
+# importar o pandas é 45.6 MB, e o pior caso realista — 200 países por 65 anos,
+# um ranking com normalização, 224 KB de entrada — ainda corre a 48 MB e só
+# morre a 32. 128 dá 2.8x o pico medido, e os quatro lugares juntos cabem no que
+# UM contentor podia antes.
+
 _DOCKER_RUN_ARGS = (
     "--rm",
     "-i",
     "--network",
     "none",
     "--memory",
-    "512m",
+    "128m",
     "--cpus",
     "1",
     "--read-only",
@@ -64,6 +83,11 @@ _DOCKER_RUN_ARGS = (
 
 
 async def run_in_sandbox(code: str, data: dict, timeout: float = 30.0) -> AnalysisResult:
+    async with _lugares:
+        return await _correr_no_sandbox(code, data, timeout)
+
+
+async def _correr_no_sandbox(code: str, data: dict, timeout: float) -> AnalysisResult:
     container_name = f"esg-gpt-sandbox-{uuid.uuid4().hex}"
     payload = json.dumps({"code": code, "data": data}).encode()
 
