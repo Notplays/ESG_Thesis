@@ -14137,3 +14137,60 @@ traduções.
 **O teste que estava verde.** Pedia um campo `question` que o payload real nunca
 teve — a terceira vez hoje que um teste descreve uma interface que o outro lado
 não tem (as outras: `__task__` no body, ADR 223; o `task` em `body["metadata"]`).
+
+## ADR 227 — O limiar semântico não vive na mesma escala em todas as línguas (2026-10-12)
+
+**Como apareceu.** Oito perguntas de *lookup* simples, uma por língua, corridas
+para ver se a resposta saía toda na mesma língua (ADR 226). A língua estava bem;
+o que apareceu foi outro defeito: só `pt` e `fr` deram `verified`. O `it` e o `ja`
+esgotaram as 16 iterações e saíram `degraded`; o `es` e o `de` não resolveram o
+indicador.
+
+**A causa, medida.** O mesmo acerto semântico pontua de forma diferente conforme a
+língua da pergunta. Para "forest area" → `AG.LND.FRST.ZS`:
+
+| pergunta | pontuação | indicador escolhido |
+|---|---|---|
+| `forest area` (en) | 0.660 | correcto |
+| `área florestal` (pt) | 0.547 | correcto |
+| `森林面積` (ja) | 0.518 | correcto |
+| `Waldfläche` (de) | 0.447 | correcto |
+| `مساحة الغابات` (ar) | 0.336 | correcto |
+
+**O catálogo NÃO precisa de ser traduzido e a ponte semântica funciona** — o
+`text-embedding-3-small` acerta o indicador em japonês e em árabe contra um
+catálogo inteiramente em inglês. O que varia é a CONFIANÇA, e o
+`SEMANTIC_FLOOR_THRESHOLD = 0.55` foi calibrado contra pontuações inglesas, onde
+o mesmo acerto vale 0.66. Tratar confiança baixa como ambiguidade fazia o sistema
+perguntar quando já sabia — e o árabe era descartado antes de ser candidato.
+
+**Calibração sobre os 80 casos de `scripts/multilingual_resolution_eval_results.json`:**
+
+| limiar | resolve sozinho | **indicadores ERRADOS servidos** | certos que perguntam à toa |
+|---|---|---|---|
+| 0.55 (antes) | 9 | 0 | **52** |
+| 0.50 | 32 | 0 | 29 |
+| **0.45 (adotado)** | **44** | **0** | 17 |
+| 0.40 | 57 | **1** | 5 |
+
+**Decisão: 0.45** — o último ponto com ZERO indicadores errados servidos em
+silêncio. O 0.40 serve mais treze e introduz um, e um indicador errado servido
+sem perguntar é precisamente o que o resto do desenho existe para impedir: treze
+clarificações poupadas não o compram.
+
+**O teste relê a medição em vez de afirmar o número.** Varre os 80 casos com o
+limiar que estiver no código e falha nomeando os indicadores errados que ele
+passaria a servir. Baixá-lo sem olhar deixa de ser possível em silêncio.
+
+**Verificação ao vivo, seis línguas pela API.** Todas responderam inteiramente
+numa só língua — prosa, moldura da clarificação, opções, dica e rodapé. O
+japonês, que antes esgotava as iterações, passou a resolver sozinho
+(`verified`, 68.353%); o árabe passou a oferecer o indicador certo como primeira
+opção, onde antes não era sequer candidato.
+
+**O que isto NÃO resolve.** O patamar lexical continua inútil fora do inglês —
+`森林面積` dá 0.000 contra tudo, e `superficie forestale` dá 0.564 contra um
+indicador de mamíferos ameaçados. A cascata só funciona noutras línguas porque o
+patamar semântico a apanha a seguir. É uma propriedade a declarar, não um defeito
+a esconder: a H4 (multilingue) foi retirada da proposta, e estes números são o
+que o sistema realmente faz.

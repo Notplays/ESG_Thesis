@@ -88,7 +88,29 @@ SEMANTIC_SCORE_THRESHOLD = 0.40
 INDICATOR_MARGIN_THRESHOLD = 0.05
 # Below this, a semantic match is still offered but flagged low_confidence
 # rather than rejected outright.
-SEMANTIC_FLOOR_THRESHOLD = 0.55
+#
+# BAIXADO de 0.55 para 0.45 em 2026-10-12 (ADR 227). O 0.55 foi calibrado
+# contra pontuações inglesas, e a pontuação semântica de um MESMO acerto não
+# vive na mesma escala em todas as línguas: medido para "forest area" →
+# AG.LND.FRST.ZS, 0.660 em inglês, 0.547 em português, 0.518 em japonês, 0.447
+# em alemão, 0.336 em árabe. O indicador está certo nas cinco; o que varia é a
+# confiança, e tratar confiança baixa como ambiguidade fazia o sistema perguntar
+# quando já sabia.
+#
+# Varrimento sobre os 80 casos de `scripts/multilingual_resolution_eval_results
+# .json`, com o erro que cada limiar produz:
+#
+#     limiar  serve  ERRADOS servidos  certos que perguntam à toa
+#      0.55      9          0                    52
+#      0.50     32          0                    29
+#      0.45     44          0                    17
+#      0.40     57          1                     5
+#
+# 0.45 é o último ponto com ZERO indicadores errados servidos em silêncio. O
+# 0.40 serve mais treze e introduz um — e um indicador errado servido sem
+# perguntar é precisamente o que o resto do desenho existe para impedir, pelo
+# que treze clarificações poupadas não o compram.
+SEMANTIC_FLOOR_THRESHOLD = 0.45
 # Wider than the default MARGIN_THRESHOLD (0.10) — compensates for country
 # resolution dropping the substring/topic-word protection (ADR 61 attempt
 # 2): that protection used to catch near-ties like COD/COG by accident

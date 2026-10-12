@@ -14,6 +14,7 @@ already-tested src/tools/worldbank.py|regions.py|resolution.py behavior
 
 import contextlib
 import json
+import pathlib
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -2357,3 +2358,26 @@ def test_an_optional_property_keeps_its_optionality_in_the_type():
     assert citada["properties"]["value"]["type"] == "number"
     assert citada["properties"]["field"]["type"] == ["string", "null"]
     assert None in citada["properties"]["field"]["enum"]
+
+
+def test_the_semantic_floor_is_the_last_point_with_no_wrong_indicator_served():
+    """O limiar não é um gosto: é o último ponto do varrimento sobre os 80 casos
+    medidos em que ZERO indicadores errados são servidos sem perguntar (ADR 227).
+
+    Este teste lê o ficheiro da medição e volta a varrer. Se alguém baixar o
+    limiar, falha com o número de indicadores errados que isso passaria a servir
+    — que é a conta que interessa, e não um literal a dizer 0.45."""
+    medicao = pathlib.Path("scripts/multilingual_resolution_eval_results.json")
+    casos = [c for c in json.loads(medicao.read_text()) if c.get("semantic_score") is not None]
+
+    servidos = [c for c in casos if c["semantic_score"] >= tools_registry.SEMANTIC_FLOOR_THRESHOLD]
+    errados = [c for c in servidos if c["semantic_code"] != c["expected"]]
+
+    assert not errados, (
+        f"limiar {tools_registry.SEMANTIC_FLOOR_THRESHOLD} serve {len(errados)} "
+        f"indicador(es) ERRADO(S) sem perguntar: "
+        f"{[(c['id'], c['semantic_code'], c['expected']) for c in errados]}"
+    )
+    # E serve alguma coisa: um limiar tão alto que nunca resolve também passaria
+    # na asserção acima.
+    assert len(servidos) >= 40, f"só {len(servidos)} de {len(casos)} resolvem sem perguntar"
