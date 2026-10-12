@@ -2381,3 +2381,84 @@ def test_the_semantic_floor_is_the_last_point_with_no_wrong_indicator_served():
     # E serve alguma coisa: um limiar tão alto que nunca resolve também passaria
     # na asserção acima.
     assert len(servidos) >= 40, f"só {len(servidos)} de {len(casos)} resolvem sem perguntar"
+
+
+# --- A tradução da menção dispara pela PONTUAÇÃO, não pela língua (ADR 228) ---
+def _busca(*resultados):
+    """Uma `search_indicators` que devolve estes resultados, por ordem de chamada."""
+    chamadas = list(resultados)
+
+    async def _fake(_vetor, top_k=5):  # noqa: ARG001
+        return chamadas.pop(0) if chamadas else []
+
+    return _fake
+
+
+@pytest.mark.asyncio
+async def test_a_mention_that_already_scores_well_is_never_translated():
+    """O detetor de língua não serve para uma frase de duas palavras — "forest
+    area", que já é inglês, é detetado como ROMENO. Traduzir por palpite pagava
+    uma chamada ao LLM em quase todas as resoluções, agora que o esquema pede as
+    menções em inglês. O gatilho é o sintoma: o top-1 não clarear o chão."""
+    traduziu = AsyncMock()
+
+    with (
+        patch.object(tools_registry.embeddings, "embed", AsyncMock(return_value=[[0.0]])),
+        patch.object(
+            tools_registry.qdrant,
+            "search_indicators",
+            _busca([("AG.LND.FRST.ZS", "Forest area", 0.72)]),
+        ),
+        patch.object(tools_registry.context_rag, "in_english", traduziu),
+    ):
+        matches = await tools_registry._semantic_fallback("forest area", [], "t")
+
+    traduziu.assert_not_awaited()
+    assert matches[0].code == "AG.LND.FRST.ZS"
+
+
+@pytest.mark.asyncio
+async def test_a_low_scoring_mention_is_retried_in_english():
+    """Medido sobre 3 indicadores × 47 línguas: sem tradução 76/141 resolvem,
+    com tradução 136/141, e a pontuação média dos certos sobe de 0.41 para
+    0.646 — para a escala em que o limiar foi calibrado."""
+    with (
+        patch.object(tools_registry.embeddings, "embed", AsyncMock(return_value=[[0.0]])),
+        patch.object(
+            tools_registry.qdrant,
+            "search_indicators",
+            _busca(
+                [("EN.MAM.THRD.NO", "Threatened mammals", 0.33)],
+                [("AG.LND.FRST.ZS", "Forest area", 0.66)],
+            ),
+        ),
+        patch.object(
+            tools_registry.context_rag, "in_english", AsyncMock(return_value="forest area")
+        ),
+    ):
+        matches = await tools_registry._semantic_fallback("مساحة الغابات", [], "t")
+
+    assert matches[0].code == "AG.LND.FRST.ZS"
+    assert matches[0].score == pytest.approx(0.66)
+
+
+@pytest.mark.asyncio
+async def test_a_translation_that_scores_worse_is_discarded():
+    """Medido: três casos que acertavam passaram a errar com a tradução (`ro`,
+    `sl`, `sq`). Ficar com o melhor dos dois não os salva todos — o `ro` erra nos
+    dois —, mas impede que uma tradução má deite fora uma resolução boa."""
+    with (
+        patch.object(tools_registry.embeddings, "embed", AsyncMock(return_value=[[0.0]])),
+        patch.object(
+            tools_registry.qdrant,
+            "search_indicators",
+            _busca(
+                [("AG.LND.FRST.ZS", "Forest area", 0.44)],
+                [("EN.MAM.THRD.NO", "Threatened mammals", 0.30)],
+            ),
+        ),
+        patch.object(tools_registry.context_rag, "in_english", AsyncMock(return_value="woodland")),
+    ):
+        matches = await tools_registry._semantic_fallback("padure", [], "t")
+
+    assert matches[0].code == "AG.LND.FRST.ZS"

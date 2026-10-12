@@ -152,6 +152,13 @@ def _is_low_confidence_semantic(matches: list[resolution.ScoredMatch]) -> bool:
     )
 
 
+async def _buscar_indicadores(texto: str) -> list[tuple[str, str, float]]:
+    """Um embedding e uma busca. Isolado porque corre duas vezes quando a
+    tradução entra, e repetir as duas linhas escondia qual delas falhou."""
+    vetores = await embeddings.embed([texto])
+    return await qdrant.search_indicators(vetores[0], top_k=TOP_K)
+
+
 async def _semantic_fallback(
     question: str, fuzzy_matches: list[resolution.ScoredMatch], trace_id: str
 ) -> list[resolution.ScoredMatch]:
@@ -185,9 +192,25 @@ async def _semantic_fallback(
     if not question.strip():
         return fuzzy_matches
     try:
-        pesquisa = await context_rag.in_english(question)
-        query_vectors = await embeddings.embed([pesquisa])
-        semantic_results = await qdrant.search_indicators(query_vectors[0], top_k=TOP_K)
+        semantic_results = await _buscar_indicadores(question)
+        # A tradução dispara pela PONTUAÇÃO, não por adivinhar a língua. O
+        # detetor não serve aqui: numa frase de duas palavras ele erra, e
+        # "forest area" — já inglês — é detetado como romeno, o que faria pagar
+        # uma chamada ao LLM em quase todas as resoluções, agora que o esquema
+        # pede as menções em inglês. O sintoma que interessa é o top-1 não
+        # clarear o chão; é esse que a dispara.
+        if not semantic_results or semantic_results[0][2] < SEMANTIC_FLOOR_THRESHOLD:
+            em_ingles = await context_rag.in_english(question)
+            if em_ingles != question:
+                traduzidos = await _buscar_indicadores(em_ingles)
+                if traduzidos and (
+                    not semantic_results or traduzidos[0][2] > semantic_results[0][2]
+                ):
+                    logger.info(
+                        "resolve_indicators_translated",
+                        extra={"trace_id": trace_id, "english": em_ingles},
+                    )
+                    semantic_results = traduzidos
     except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error("resolve_indicators_semantic_timeout", extra={"trace_id": trace_id})
         await _record_audit_event(trace_id, "llm_timeout", {"error": str(exc)})

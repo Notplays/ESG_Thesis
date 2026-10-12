@@ -14244,3 +14244,25 @@ deixou de ter um só consumidor.
 (0.000 em japonês, 0.564 num indicador de mamíferos ameaçados para uma pergunta
 sobre florestas). Passa a importar menos, porque a menção chega em inglês — mas a
 propriedade mantém-se e está registada em `docs/hipoteses/multilingue.md`.
+
+**Emenda à ADR 228 (2026-10-12): o gatilho é a pontuação, não a língua.**
+A primeira versão traduzia sempre que o detetor dissesse que a frase não era
+inglesa. Não serve: numa frase de duas palavras o detetor erra, e `"forest area"`
+— já inglês — é detetado como ROMENO. Com a instrução do esquema a pôr as menções
+em inglês, isso pagaria uma chamada ao LLM em quase todas as resoluções, para
+traduzir inglês para inglês.
+
+Agora: procura-se com a menção tal como veio; só se o top-1 não clarear o
+`SEMANTIC_FLOOR_THRESHOLD` é que se traduz e se procura outra vez, ficando com o
+melhor dos dois. O gatilho passa a ser o sintoma que interessa.
+
+Medição final da cascata completa, sobre as mesmas 141 menções LOCALIZADAS (o
+pior caso — em produção o esquema faz chegarem já em inglês):
+
+    |                        | acertos    | servidos | ERRADOS servidos |
+    | sem tratamento         | 76 (54%)   |   30     |        3         |
+    | traduzir SEMPRE        | 136 (96%)  |  141     |        5         |
+    | cascata (esta)         | 131 (93%)  |  132     |        4         |
+
+Cinco acertos abaixo do "traduzir sempre", e em troca zero chamadas nos casos em
+que a menção já resolve — que com a instrução do esquema passam a ser a maioria.
