@@ -31,8 +31,11 @@ O indicador está CERTO em cinco das seis línguas, incluindo japonês e árabe,
 contra um catálogo que não tem uma palavra nessas línguas. O que varia não é o
 acerto — é a CONFIANÇA, e varia por língua de forma sistemática.
 
-Este é o resultado positivo da secção, e é forte: não é preciso traduzir o
-catálogo.
+CORRIGIDO EM 2026-10-12, NO MESMO DIA. Estas seis línguas foram escolhidas à mão,
+e a conclusão que daqui tirei — "a ponte semântica funciona" — não sobreviveu a
+ser medida a sério. Ver a secção 6: com 3 indicadores × 47 línguas, resolvem
+76/141 (54%), com nove línguas a zero em três. Não é preciso traduzir o catálogo,
+isso mantém-se; mas a ponte não se aguenta sozinha fora de um punhado de línguas.
 
 
 2. O PATAMAR LEXICAL É INÚTIL FORA DO INGLÊS — MEDIDO
@@ -132,8 +135,89 @@ catálogo, com o acerto a manter-se e a confiança a cair de forma sistemática;
 que o limiar único era a causa da degradação fora do inglês, com a calibração
 medida sobre 80 casos.
 
-NÃO PERMITE: afirmar taxas de sucesso por língua. O conjunto de 80 cobre cinco
-línguas latinas; o japonês e o árabe têm n=1 cada, e as outras 40 línguas
-suportadas não têm medição nenhuma. "47 línguas suportadas" é uma afirmação sobre
+NÃO PERMITE: afirmar taxas de sucesso por língua numa PERGUNTA REAL. As 141
+medições são sobre a RESOLUÇÃO DO INDICADOR com três frases curtas, não sobre
+responder a uma pergunta — não dizem nada sobre o resto do turno (a escolha de
+país, o cálculo, a prosa da resposta). Três indicadores também não são o
+catálogo: o melhor dos três resolve 36/47 e o pior 19/47 sem tratamento, pelo que
+a escolha de outros três daria outros números. "47 línguas suportadas" é uma afirmação sobre
 as MENSAGENS do sistema estarem traduzidas e a deteção as reconhecer — não sobre
 a qualidade das respostas nessas línguas.
+
+
+6. A MEDIÇÃO A SÉRIO: 3 INDICADORES × 47 LÍNGUAS
+--------------------------------------------------
+As secções 1 a 4 usaram línguas escolhidas à mão e um conjunto de 80 casos em
+cinco línguas latinas. Isto alarga a todas as línguas suportadas.
+
+MÉTODO: três indicadores com nomes muito diferentes entre si — `forest area`,
+`access to electricity`, `greenhouse gas emissions per capita` — com a frase
+traduzida para cada uma das 47 línguas por uma passagem de LLM, e o top-1 do
+patamar semântico comparado com o código esperado. 141 medições.
+Script: `scripts/eval_semantic_bridge.py`. Data: 2026-10-12.
+
+RESSALVA: as frases são traduzidas por `gpt-5-mini`, não por falantes nativos.
+Não é circular — quem traduz e quem resolve (`text-embedding-3-small`) são
+modelos diferentes — mas uma tradução má conta como falha de resolução, o que
+SOBRESTIMA o erro em vez de o esconder.
+
+SEM TRATAMENTO NENHUM:
+
+    76/141 (54%) resolvem para o indicador certo
+    10 línguas 3/3    bs de en es hr ja no pt sr zh
+     9 línguas 0/3    bn el ga hi is mr ta te ur
+    escrita latina    54/87 (62%)
+    escrita não-latina 22/54 (41%)
+    pontuação média dos CERTOS  0.410   <- ABAIXO do limiar de 0.45
+    pontuação média dos ERRADOS 0.234
+
+O número que mais diz é a média dos certos ficar abaixo do limiar: mesmo quando o
+sistema acerta, não tem confiança para o servir. Só 30 das 141 passavam sem
+clarificação.
+
+E depende do indicador, não só da língua: `access to electricity` resolve 36/47,
+`greenhouse gas emissions per capita` 21/47, `forest area` 19/47.
+
+
+7. DUAS CAMADAS, E QUAL APANHA MAIS — MEDIDO
+----------------------------------------------
+A correção (ADR 228) tem duas camadas que custam coisas diferentes.
+
+CAMADA 1 — o esquema pede a menção EM INGLÊS. Quem escreve a menção é o modelo
+do orquestrador, que já leu a pergunta e é multilingue: pedir-lhe a frase em
+inglês custa ZERO chamadas. Medido em doze línguas, com e sem a instrução:
+
+    SEM instrução   4/11 em inglês
+    COM instrução  11/11 — e todas exactamente "forest area"
+
+Inclui japonês, árabe, chinês, grego, hindi, tâmil, islandês e urdu.
+
+CAMADA 2 — a rede. Se o top-1 não clarear o limiar, traduz-se a menção para
+inglês e procura-se outra vez, ficando com o melhor dos dois. O gatilho é a
+PONTUAÇÃO e não a língua: o detetor erra numa frase de duas palavras — "forest
+area", já inglês, é detetado como ROMENO — e traduzir por palpite pagaria uma
+chamada em quase todas as resoluções.
+
+O EFEITO, sobre as mesmas 141 menções LOCALIZADAS (o pior caso: em produção a
+camada 1 faz chegarem já em inglês):
+
+    |                     | acertos    | servidos sem perguntar | ERRADOS servidos |
+    | sem tratamento      | 76 (54%)   |   30                   |        3         |
+    | traduzir SEMPRE     | 136 (96%)  |  141                   |        5         |
+    | as duas camadas     | 131 (93%)  |  132                   |        4         |
+
+QUAL APANHA MAIS, dada uma menção localizada:
+
+    resolve sem traduzir (camada 1 basta)   27
+    só com a tradução (camada 2 salva)     101
+    nenhuma das duas                        13
+
+A tradução faz quase todo o trabalho QUANDO a menção chega localizada. Em
+produção isso quase não acontece, porque a camada 1 mede 11/11 — as duas
+medições dizem coisas diferentes e as duas são verdadeiras: a camada 1 é a que
+mais apanha em uso normal e não custa nada; a camada 2 é a que mais apanha
+quando a primeira falha, e é por isso que vale mantê-la.
+
+CUSTO DECLARADO: três casos que acertavam passaram a errar (`ro`, `sl`, `sq`), e
+os errados servidos subiram de 3 para 4 em 141. Ficar com o melhor dos dois
+resultados limita o dano mas não o elimina — uma tradução má é uma resolução má.
