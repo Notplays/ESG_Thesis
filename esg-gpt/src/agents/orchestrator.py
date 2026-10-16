@@ -108,9 +108,38 @@ _RECUSAS = (
 )
 
 
+# Quanto cada PEDIDO além do primeiro acrescenta ao orçamento. Uma pergunta com
+# doze pedidos não é a mesma coisa que uma com um, e o tecto era um número só
+# (ADR 236): "compara três países nos seis WGI, explica cada um e diz as
+# limitações" decompõe-se em DOZE intenções em âmbito, e seis buscas mais seis
+# explicações mais a resolução não cabem em dezasseis iterações. O turno saía
+# `delivered_incomplete` por aritmética, não por não saber responder.
+#
+# Dois, e não mais: medido, um pedido servido custa tipicamente uma busca e uma
+# fracção da resolução, que é partilhada entre pedidos do mesmo indicador.
+ITERACOES_POR_PEDIDO_EXTRA = 2
+# E um tecto absoluto, porque o número de intenções vem de um LLM: uma
+# decomposição disparatada não pode comprar um turno sem fim.
+MAX_ITERACOES_ABSOLUTO = 40
+
+
+def _pedidos_em_ambito(state: ESGQueryState) -> int:
+    intents = getattr(state.get("rewritten"), "intents", None) or []
+    return max(1, sum(1 for intent in intents if intent.in_scope))
+
+
 def _orcamento(state: ESGQueryState) -> int:
-    """O cap, mais uma iteração por recusa que o SERVIDOR já fez neste turno."""
-    return MAX_TOOL_ITERATIONS + sum(1 for chave in _RECUSAS if state.get(chave))
+    """O cap, escalado pelo número de PEDIDOS, mais uma iteração por recusa.
+
+    O cap base foi calibrado sobre turnos de um pedido; o que o escala é a
+    decomposição que o contextualizador já faz, e que o orçamento ignorava.
+    """
+    por_pedidos = MAX_TOOL_ITERATIONS + (_pedidos_em_ambito(state) - 1) * (
+        ITERACOES_POR_PEDIDO_EXTRA
+    )
+    return min(por_pedidos, MAX_ITERACOES_ABSOLUTO) + sum(
+        1 for chave in _RECUSAS if state.get(chave)
+    )
 
 
 # Shared content for both ways a clarification can end without a real pick:

@@ -14561,3 +14561,42 @@ quem perguntou.
 como os países, que têm 47 línguas. Uma pergunta em japonês sobre "países de
 rendimento alto" não casa aqui. A rede é o `list_regions`, que o modelo pode
 sempre chamar.
+
+## ADR 236 — O orçamento escala com o número de pedidos (2026-10-16)
+
+**Observado em uso real.** *"Compara Portugal, Singapura e a Argentina nos seis
+Worldwide Governance Indicators, explica o significado de cada um e identifica as
+limitações."* Duas corridas, as duas `delivered_incomplete`, com 15 e 17
+chamadas. E o cliente nem chegou a mostrá-las: desistia aos 180 segundos.
+
+**A causa é aritmética.** O contextualizador decompõe essa pergunta em **doze
+intenções em âmbito** — seis comparações e seis explicações. Seis buscas, seis
+`explain_indicator`, a resolução e a submissão não cabem em dezasseis iterações.
+O turno não falhava por não saber responder; falhava por o tecto ser um número
+só, calibrado sobre turnos de UM pedido.
+
+**Decisão.** O orçamento passa a escalar com o que o servidor já sabe:
+
+    orçamento = min(16 + (pedidos_em_âmbito - 1) * 2, 40) + uma por recusa
+
+Dois por pedido extra, medido: um pedido servido custa tipicamente uma busca e
+uma fracção da resolução, que é partilhada entre pedidos do mesmo indicador.
+
+**Só os pedidos EM ÂMBITO contam** — um pedido que o sistema não serve não
+precisa de iterações para não ser servido.
+
+**E um tecto absoluto de 40**, porque o número de intenções vem de um LLM: uma
+decomposição disparatada não pode comprar um turno sem fim.
+
+**O `RECURSION_LIMIT` deriva agora do tecto ABSOLUTO** e não do cap base. Derivar
+do base punha o limite do grafo a bater primeiro numa pergunta decomposta — a
+mesma falha que a ADR 213 documentou, e que só não voltou a acontecer porque
+este ADR a procurou.
+
+**O cliente também desistia cedo.** O Pipe tinha 180 segundos, e a mesma
+pergunta, resolvida, leva 182. Passa a 420 — o servidor tem travões próprios
+(o orçamento, o orçamento de tokens), pelo que um cliente paciente não compra
+descontrolo, só deixa de deitar fora trabalho terminado.
+
+**Medição: a mesma pergunta, depois.** `verified` em 182 segundos, com **treze**
+chamadas. O orçamento maior não a fez gastar mais — deixou-a acabar.

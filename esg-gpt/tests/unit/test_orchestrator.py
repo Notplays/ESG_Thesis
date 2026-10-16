@@ -1315,7 +1315,12 @@ def test_a_turn_that_failed_for_another_reason_is_not_retried_for_coverage():
 
 
 def test_coverage_retry_is_not_attempted_with_no_iterations_left():
-    state = _coverage_state(iteration_count=orchestrator.MAX_TOOL_ITERATIONS)
+    # Contra o ORÇAMENTO e não contra o cap base: desde a ADR 236 o orçamento
+    # escala com o número de pedidos, e uma pergunta decomposta tem mais do que
+    # `MAX_TOOL_ITERATIONS` por gastar.
+    state = _coverage_state()
+    state["iteration_count"] = orchestrator._orcamento(state)
+
     assert orchestrator.route_after_agent_step(state) == "verify"
 
 
@@ -2520,3 +2525,37 @@ async def test_a_repeated_call_gives_the_model_an_address_not_the_data_again():
     lido = json.loads(result["messages"][-1]["content"])
     assert lido["already_fetched_in"] == "call_1"
     assert "members" not in lido
+
+
+def test_the_budget_scales_with_the_number_of_requests():
+    """Medido (ADR 236): "compara três países nos seis WGI, explica cada um e
+    diz as limitações" decompõe-se em DOZE intenções em âmbito. Seis buscas,
+    seis explicações, a resolução e a submissão não cabem em dezasseis
+    iterações, e o turno saía `delivered_incomplete` por aritmética."""
+    um = _seeded_state(rewritten=SimpleNamespace(intents=[SimpleNamespace(in_scope=True)]))
+    doze = _seeded_state(rewritten=SimpleNamespace(intents=[SimpleNamespace(in_scope=True)] * 12))
+
+    assert orchestrator._orcamento(um) == orchestrator.MAX_TOOL_ITERATIONS
+    assert orchestrator._orcamento(doze) == orchestrator.MAX_TOOL_ITERATIONS + 11 * 2
+
+
+def test_an_absurd_decomposition_cannot_buy_an_endless_turn():
+    """O número de intenções vem de um LLM, pelo que o tecto absoluto não é
+    zelo: é o que impede uma decomposição disparatada de comprar iterações."""
+    muitas = _seeded_state(
+        rewritten=SimpleNamespace(intents=[SimpleNamespace(in_scope=True)] * 200)
+    )
+
+    assert orchestrator._orcamento(muitas) == orchestrator.MAX_ITERACOES_ABSOLUTO
+
+
+def test_out_of_scope_requests_do_not_buy_iterations():
+    """Só os pedidos EM ÂMBITO contam: um pedido que o sistema não serve não
+    precisa de iterações para não ser servido."""
+    state = _seeded_state(
+        rewritten=SimpleNamespace(
+            intents=[SimpleNamespace(in_scope=True)] + [SimpleNamespace(in_scope=False)] * 5
+        )
+    )
+
+    assert orchestrator._orcamento(state) == orchestrator.MAX_TOOL_ITERATIONS

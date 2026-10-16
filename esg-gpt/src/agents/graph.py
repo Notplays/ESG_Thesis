@@ -34,8 +34,11 @@ _NOS_FORA_DO_CICLO = 4  # contextualize, confirm_context, verify, report
 # número ficou para trás, e é exactamente a falha que a ADR 213 documentou com o
 # par cap/recursion_limit. Um `len()` não se esquece.
 _NOS_DE_RECUSA = len(orchestrator._RECUSAS)
+# Do tecto ABSOLUTO e não do cap base: o orçamento escala com o número de
+# pedidos (ADR 236), e derivar do base punha o limite do grafo a bater primeiro
+# numa pergunta decomposta — exactamente a falha que a ADR 213 documentou.
 RECURSION_LIMIT = (
-    (orchestrator.MAX_TOOL_ITERATIONS + _NOS_DE_RECUSA) * _NOS_POR_ITERACAO
+    (orchestrator.MAX_ITERACOES_ABSOLUTO + _NOS_DE_RECUSA) * _NOS_POR_ITERACAO
     + _NOS_FORA_DO_CICLO
     + _NOS_DE_RECUSA
     + 4

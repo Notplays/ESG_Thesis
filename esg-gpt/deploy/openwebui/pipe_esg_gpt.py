@@ -146,8 +146,12 @@ class Pipe:
             description="URL do FastAPI do ESG-GPT (rede interna do compose).",
         )
         timeout_seconds: float = Field(
-            default=180.0,
-            description="Uma pergunta derivada pode fazer 12 iterações — não é um lookup.",
+            default=420.0,
+            description=(
+                "Uma pergunta com vários pedidos pode fazer 40 iterações, cada uma "
+                "uma chamada ao modelo — não é um lookup. Era 180s, e o cliente "
+                "deitava fora turnos que o servidor tinha terminado (ADR 236)."
+            ),
         )
 
     class UserValves(BaseModel):
