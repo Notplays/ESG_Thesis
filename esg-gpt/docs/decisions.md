@@ -14412,3 +14412,42 @@ explicação da inversão entre totais e per capita — que era a parte difícil
 `MAX_FRUITLESS_CORPUS_SEARCHES`. Resolvia o sintoma — o modelo deixaria de gastar
 catorze iterações — e deixava a causa de pé: duas ferramentas sobrepostas, com a
 diferença escondida no nome.
+
+## ADR 232 — Uma repetição devolve uma morada, não os dados outra vez (2026-10-16)
+
+**Contexto.** A ADR 231 fundiu as duas ferramentas de dados e tirou ao modelo a
+escolha errada. A repetição manteve-se: na mesma pergunta, **três chamadas
+distintas repetidas doze vezes**, até esgotar as dezasseis iterações.
+
+**A causa.** A deduplicação já existia e funcionava — reutilizava o resultado e
+não gastava chamadas à API. Mas devolvia ao modelo o **resultado completo**, com
+o aviso como uma chave `note` no meio de um JSON grande. Enquanto repetir for
+recompensado com os dados, repetir é gratuito: o modelo não tinha razão nenhuma
+para parar, e cada repetição gastava uma iteração.
+
+**Decisão.** A repetição passa a devolver uma MORADA:
+
+    {"note": "duplicate_call_reused",
+     "already_fetched_in": "call_X",
+     "message": "Já chamaste ... o resultado está em call_X ... usa o que tens —
+                 cita-o por esse id, corre uma análise sobre ele, ou submete.
+                 Se falta mesmo alguma coisa, pede algo DIFERENTE."}
+
+Os DADOS continuam a entrar no estado sob o id deste turno, porque uma citação
+contra ele tem de resolver. O que muda é só o que o modelo lê — a mesma
+separação que o `_without_server_only_keys` já fazia por outra razão.
+
+É também a forma que o resto do sistema usa: o `run_analysis` aponta para uma
+morada em vez de receber números, e as citações endereçam em vez de reescrever.
+Aqui aplica-se ao caso em que o modelo pede o que já tem.
+
+**Medição: a mesma pergunta, antes e depois.**
+
+    |                    | antes | depois |
+    | chamadas fetch     |  14   |   5    |
+    | distintas          |   3   |   4    |
+    | REPETIÇÕES         |  11   |   1    |
+    | estado             | degraded (16) | verified (15) |
+
+As quinze iterações que restam não são repetições — são o trabalho real: três
+indicadores a resolver, os países, quatro buscas, a análise e a submissão.

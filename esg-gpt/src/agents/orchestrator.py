@@ -852,6 +852,10 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
     # que vai ser descartado são a MESMA chamada, e a deduplicação deve vê-lo.
     pending = {**pending, "arguments": _sem_o_ano_que_a_pergunta_nao_nomeia(state, pending)}
 
+    # Normalmente o modelo lê o mesmo que entra no estado. A repetição é a
+    # excepção: os dados ficam, e o que ele lê é uma morada para eles (ADR 232).
+    para_o_modelo: dict | None = None
+
     signature = _tool_call_signature(pending["name"], pending["arguments"])
     signatures = state["tool_call_signatures"]
     first_call_id = signatures.get(signature)
@@ -859,16 +863,38 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
     earlier_result = _stored_result(state, first_call_id) if first_call_id else None
 
     if earlier_result is not None:
-        # Same tool + arguments already called this conversation — reuse
-        # the real result instead of repeating the call, and tell the model
-        # explicitly so it stops repeating itself. Stored under THIS turn's
-        # call id below, so the verifier can still check anything cited
-        # from it against a result of this turn.
+        # Same tool + arguments already called this conversation. A repetição
+        # não devolve os DADOS outra vez — devolve uma morada para eles.
+        #
+        # Devolvia, e o aviso ia como uma chave `note` no meio de um JSON
+        # grande. Medido ao vivo (ADR 232): três chamadas distintas repetidas
+        # DOZE vezes num só turno, até esgotar as dezasseis iterações, com o
+        # modelo a receber `duplicate_call_reused` em cada uma e a insistir.
+        # Enquanto repetir for recompensado com os dados, repetir é gratuito.
+        #
+        # O resultado continua guardado sob o id DESTE turno (abaixo), pelo que
+        # uma citação contra ele continua a resolver — o que muda é só o que o
+        # modelo lê.
         logger.warning(
             "execute_tool_duplicate_call_reused",
             extra={"trace_id": state["trace_id"], "tool_name": pending["name"]},
         )
+        # Os DADOS para o estado (uma citação contra este id tem de resolver), o
+        # PONTEIRO para o modelo.
         content = {**earlier_result, "note": "duplicate_call_reused"}
+        para_o_modelo = {
+            "note": "duplicate_call_reused",
+            "already_fetched_in": first_call_id,
+            "message": (
+                f"You already called {pending['name']} with exactly these arguments in "
+                f"this conversation, and its result is in the tool result for "
+                f"{first_call_id} — scroll up, it has not changed and calling again "
+                "will not change it. Use what you already have: cite it by that id, "
+                "or run_analysis over it, or submit_final_answer. If what you need is "
+                "genuinely missing from it, ask for something DIFFERENT — a different "
+                "indicator, country or year range — not the same call again."
+            ),
+        }
         updates: dict = {}
         survey_cap_reached = False
     elif (
@@ -987,7 +1013,9 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
 
     messages = [
         *state["messages"],
-        llm_agent.tool_result_message(pending["id"], _without_server_only_keys(content)),
+        llm_agent.tool_result_message(
+            pending["id"], _without_server_only_keys(para_o_modelo or content)
+        ),
     ]
     pending_tool_call = None
     token_usage = state["token_usage"]

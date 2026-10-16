@@ -2475,3 +2475,39 @@ async def test_a_tool_outside_the_set_keeps_its_year():
     )
 
     assert await _ano_servido(state) == 2023
+
+
+async def test_a_repeated_call_gives_the_model_an_address_not_the_data_again():
+    """Medido ao vivo (ADR 232): três chamadas distintas repetidas DOZE vezes num
+    só turno, até esgotar as dezasseis iterações. O aviso ia como uma chave
+    `note` no meio de um JSON grande, e o modelo recebia os dados na mesma —
+    enquanto repetir for recompensado com os dados, repetir é gratuito.
+
+    Os dados ficam no ESTADO, porque uma citação contra este id tem de resolver;
+    o que muda é só o que o modelo lê."""
+    state = _seeded_state(
+        pending_tool_call={
+            "id": "call_2",
+            "name": "fetch_region_membership",
+            "arguments": {"region_code": "EUU"},
+        },
+        tool_call_results={"call_1": {"members": {"PRT": "Portugal"}}},
+        tool_call_signatures={
+            orchestrator._tool_call_signature(
+                "fetch_region_membership", {"region_code": "EUU"}
+            ): "call_1"
+        },
+    )
+
+    async def _nunca(arguments, tool_state):  # pragma: no cover - não deve correr
+        raise AssertionError("uma repetição não pode voltar a chamar a ferramenta")
+
+    with patch.dict("src.agents.tools_registry.TOOL_DISPATCH", {"fetch_region_membership": _nunca}):
+        result = await orchestrator.execute_tool(state)
+
+    # o ESTADO mantém os dados
+    assert result["tool_call_results"]["call_2"]["members"]["PRT"] == "Portugal"
+    # o MODELO recebe a morada
+    lido = json.loads(result["messages"][-1]["content"])
+    assert lido["already_fetched_in"] == "call_1"
+    assert "members" not in lido
