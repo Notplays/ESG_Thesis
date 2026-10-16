@@ -30,6 +30,8 @@ import json
 import logging
 import pathlib
 import random
+import re
+import unicodedata
 from collections.abc import Awaitable, Callable
 from typing import Any, NamedTuple
 
@@ -123,6 +125,60 @@ COUNTRY_MARGIN_THRESHOLD = 0.3
 # Caps concurrent per-indicator fetches so a full catalog survey doesn't
 # exhaust the Redis/Postgres connection pool.
 SURVEY_FETCH_CONCURRENCY = 20
+
+
+def _mesma_familia_de_nomes(
+    mencao: str, matches: list[resolution.ScoredMatch], exacto: resolution.ScoredMatch
+) -> bool:
+    """Se outro candidato CARREGA a menção no nome — "Congo, Dem. Rep." para
+    "Congo". Aí o exacto não resolve nada: os dois são o mesmo nome de família e
+    a escolha é do utilizador.
+
+    É a distinção que a pontuação não faz. `Egypt` dá EGY 1.0 contra ARE 0.75 e
+    o Congo assimétrico dá COG 1.0 contra COD 0.8 — números quase iguais, casos
+    opostos. O que os separa é "United Arab Emirates" não conter "Egypt" e
+    "Congo, Dem. Rep." conter "Congo".
+
+    Por PALAVRA INTEIRA e sem acentos: "Niger" não pode casar dentro de
+    "Nigeria", que seria o erro simétrico.
+    """
+    alvo = _sem_diacriticos(mencao).casefold().strip()
+    if not alvo:
+        return False
+    padrao = re.compile(rf"\b{re.escape(alvo)}\b")
+    return any(
+        m.code != exacto.code and padrao.search(_sem_diacriticos(m.name or "").casefold())
+        for m in matches
+    )
+
+
+def _sem_diacriticos(texto: str) -> str:
+    return "".join(
+        c for c in unicodedata.normalize("NFD", texto) if unicodedata.category(c) != "Mn"
+    )
+
+
+def _pais_e_confiante(mencao: str, matches: list[resolution.ScoredMatch]) -> bool:
+    """Uma correspondência EXACTA e única ganha, qualquer que seja a margem.
+
+    A margem de 0.3 estava a derrubar nomes escritos por extenso. Medido
+    (ADR 230): `Egypt`, em inglês simples, dá EGY 1.0 contra ARE 0.75 — margem
+    0.25 — e o utilizador que escreveu o nome do país recebia Egito, Emirados
+    Árabes Unidos e Reino Unido para escolher.
+
+    A protecção que a margem dava MANTÉM-SE, porque as ambiguidades reais dão
+    DOIS exactos e não um: medido contra os dados de hoje, `Congo` -> COD 1.0 e
+    COG 1.0, `Korea` -> KOR e PRK, `Dominican` -> DMA e DOM. Essas continuam a
+    perguntar, e é a contagem de exactos que as apanha, não a margem.
+
+    A assimetria que a ADR 61 encontrou — um exacto e um 0.8 na mesma família de
+    nomes — já não está nos dados do Babel. Se voltar, volta a ser apanhada aqui
+    e não pela margem: o sinal é a família, não a distância.
+    """
+    exactos = [m for m in matches if m.score >= 1.0]
+    if len(exactos) == 1 and not _mesma_familia_de_nomes(mencao, matches, exactos[0]):
+        return True
+    return resolution.is_confident(matches, margin_threshold=COUNTRY_MARGIN_THRESHOLD)
 
 
 async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:
@@ -381,9 +437,7 @@ async def resolve_countries_in_question(arguments: dict, state: ESGQueryState) -
             {
                 "phrase": phrase,
                 "request": _intent_index_for(state, phrase, as_country=True),
-                "confident": resolution.is_confident(
-                    matches, margin_threshold=COUNTRY_MARGIN_THRESHOLD
-                ),
+                "confident": _pais_e_confiante(phrase, matches),
                 "candidates": [
                     {"code": m.code, "name": m.name, "method": m.method} for m in matches
                 ],

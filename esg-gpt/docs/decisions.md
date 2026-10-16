@@ -14313,3 +14313,47 @@ passaram a concordar.
 
 **O caso comum continua a passar sem aviso**, com teste próprio: dois sujeitos,
 dois números DIFERENTES, uma só chamada que os trouxe aos dois.
+
+## ADR 230 — Um país nomeado por extenso não pode ser ambíguo (2026-10-16)
+
+**Observado em uso real.** Pergunta em francês: *"Dis-moi quel est l'impact des
+sécheresses en Égypte."* O sistema ofereceu uma clarificação de país com Egito,
+Emirados Árabes Unidos e Reino Unido. O utilizador tinha nomeado o país por
+extenso.
+
+**Duas causas somadas.**
+
+1. A comparação difusa não normalizava DIACRÍTICOS. O modelo escreveu a menção
+   sem o acento e as pontuações mudaram:
+
+       "Égypte"  ->  EGY 1.0, ARE 0.6   margem 0.4   resolvia
+       "Egypte"  ->  EGY 1.0, ARE 0.8   margem 0.2   perguntava
+
+2. E a causa de fundo, que a primeira escondia: o `COUNTRY_MARGIN_THRESHOLD` de
+   0.3 derrubava correspondências EXACTAS. Medido depois de normalizar os
+   acentos, `Egypt` — inglês simples, sem acento nenhum — dá EGY 1.0 contra ARE
+   0.75, margem 0.25, e continuava a perguntar.
+
+**O que NÃO separa os casos.** A pontuação. A assimetria que a ADR 61 encontrou
+no Congo — COG 1.0 contra COD 0.8 — é numericamente indistinguível do `Egypt`,
+e os dois casos são opostos: um é ambíguo de verdade, o outro não.
+
+**O que os separa é o NOME.** "Congo, Dem. Rep." carrega "Congo"; "United Arab
+Emirates" não carrega "Egypt". A regra passa a ser: **um exacto único ganha,
+salvo se outro candidato carregar a menção no nome, por palavra inteira**. O
+"palavra inteira" é o que impede o erro simétrico — "Niger" dentro de "Nigeria".
+
+Isto NÃO é a protecção por subcadeia que a ADR 61 retirou. Lá era um BÓNUS DE
+PONTUAÇÃO que distorcia a ordenação; aqui é um sinal de AMBIGUIDADE que não toca
+em pontuação nenhuma.
+
+**Medido depois:**
+
+    Égypte · Egypte · Egypt · Egito   resolve      (eram todos clarificação)
+    Congo · Korea · Dominican · Guinée  pergunta   (ambiguidade real)
+    Niger · Nigeria · Perú              resolve
+
+E os dados de hoje já nem produzem a assimetria da ADR 61: `Congo` dá COD 1.0 E
+COG 1.0, dois exactos, que é o que agora os apanha. O teste dessa assimetria fica
+com o mock e a nota de que a realidade deixou de a produzir — se voltar, é a
+margem que a apanha.

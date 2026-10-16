@@ -229,19 +229,25 @@ async def test_resolve_countries_genuine_ambiguity_is_not_confident():
 
 
 @pytest.mark.asyncio
-async def test_resolve_countries_uses_wider_margin_than_the_module_default():
-    """ADR 61 attempt 2: a live-found asymmetry in the Babel-sourced name
-    variants gives COG (which has a bare "Congo" variant from Spanish
-    CLDR) a real edge over COD (which doesn't) — a 0.2 margin that the
-    module's default MARGIN_THRESHOLD (0.10) would wrongly call
-    confident. COUNTRY_MARGIN_THRESHOLD (0.3) is what actually catches
-    this, not resolution.py's own default."""
+async def test_an_asymmetric_name_family_is_still_caught_by_the_margin():
+    """ADR 61 attempt 2: uma assimetria encontrada ao vivo nas variantes do
+    Babel dava a COG (que tem uma variante "Congo" simples do CLDR espanhol)
+    uma vantagem real sobre COD — um só exacto, e o outro a 0.8. Essa
+    assimetria já NÃO está nos dados de hoje (medido: `Congo` dá COD 1.0 e
+    COG 1.0), mas se voltar é a margem que a apanha, e é isso que este teste
+    fixa — com o mock, porque a realidade deixou de a produzir.
+
+    A regra do exacto único (ADR 230) não se aplica aqui de propósito: um só
+    exacto COM um 0.8 na mesma família de nomes continua ambíguo."""
     cog = ScoredMatch(code="COG", name="Congo, Rep.", score=1.0, method="fuzzy")
     cod = ScoredMatch(code="COD", name="Congo, Dem. Rep.", score=0.8, method="fuzzy")
 
     with patch("src.tools.resolution.resolve_country", return_value=[cog, cod]):
         result = await tools_registry.resolve_countries_in_question(
-            {"mentions": ["Qual é o valor para o Congo?"]}, _base_state()
+            # "Congo", não a frase toda: o esquema pede uma frase curta POR
+            # país, e é o que a produção envia.
+            {"mentions": ["Congo"]},
+            _base_state(),
         )
 
     assert result.content["mentions"][0]["confident"] is False
@@ -2462,3 +2468,48 @@ async def test_a_translation_that_scores_worse_is_discarded():
         matches = await tools_registry._semantic_fallback("padure", [], "t")
 
     assert matches[0].code == "AG.LND.FRST.ZS"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mencao", ["Égypte", "Egypte", "Egypt", "Egito"])
+async def test_a_country_named_in_full_is_never_ambiguous(mencao):
+    """Observado ao vivo (ADR 230): a pergunta dizia "Égypte" e o sistema
+    ofereceu Egito, Emirados Árabes Unidos e Reino Unido para escolher. A margem
+    de 0.3 derrubava uma correspondência EXACTA — `Egypt` dá EGY 1.0 contra ARE
+    0.75, margem 0.25 — e a escrita sem acento piorava-a ainda mais."""
+    resultado = await tools_registry.resolve_countries_in_question(
+        {"mentions": [mencao]}, _base_state()
+    )
+
+    mention = resultado.content["mentions"][0]
+    assert mention["confident"] is True, mention["candidates"][:3]
+    assert mention["candidates"][0]["code"] == "EGY"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("mencao", "esperados"),
+    [("Congo", {"COD", "COG"}), ("Korea", {"KOR", "PRK"}), ("Guinée", {"GIN", "GNB"})],
+)
+async def test_a_real_name_family_still_asks(mencao, esperados):
+    """A protecção não vem da margem — vem de a família de nomes dar DOIS
+    exactos. É o que mantém o COD/COG do Congo a perguntar depois de a ADR 230
+    deixar o exacto único passar."""
+    resultado = await tools_registry.resolve_countries_in_question(
+        {"mentions": [mencao]}, _base_state()
+    )
+
+    mention = resultado.content["mentions"][0]
+    assert mention["confident"] is False
+    assert esperados <= {c["code"] for c in mention["candidates"]}
+
+
+@pytest.mark.asyncio
+async def test_a_shorter_name_inside_a_longer_one_is_not_a_family():
+    """Por palavra inteira: "Niger" dentro de "Nigeria" seria o erro simétrico —
+    tornar ambíguo o que não é."""
+    resultado = await tools_registry.resolve_countries_in_question(
+        {"mentions": ["Niger"]}, _base_state()
+    )
+
+    assert resultado.content["mentions"][0]["confident"] is True

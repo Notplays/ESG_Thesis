@@ -51,6 +51,7 @@ margin), no clustering needed for that case either.
 
 import json
 import re
+import unicodedata
 from pathlib import Path
 from typing import Literal, NamedTuple
 
@@ -227,6 +228,14 @@ def _best_variant_score(
     return score
 
 
+def _sem_acentos(texto: str) -> str:
+    """O texto sem diacríticos — "Égypte" e "Egypte" passam a ser a mesma
+    cadeia para efeitos de comparação."""
+    return "".join(
+        c for c in unicodedata.normalize("NFD", texto) if unicodedata.category(c) != "Mn"
+    )
+
+
 def _rank(
     query: str,
     variants_by_code: dict[str, list[str]],
@@ -243,20 +252,37 @@ def _rank(
     to catch near-ties like COD/COG that the removed machinery used to
     catch by accident (see ADR 61 for the Babel-variant asymmetry that
     caused the first attempt to regress)."""
-    normalized_query = query.strip().upper()
+    # SEM ACENTOS nos dois lados, e não só em maiúsculas. Observado ao vivo
+    # (ADR 230): a pergunta dizia "Égypte", o modelo escreveu a menção sem o
+    # acento, e a semelhança difusa comparou cadeias diferentes —
+    #
+    #     "Égypte"  ->  EGY 1.0, ARE 0.6   margem 0.4   resolve
+    #     "Egypte"  ->  EGY 1.0, ARE 0.8   margem 0.2   PERGUNTA
+    #
+    # — pelo que o utilizador, que tinha nomeado o país por extenso, recebeu
+    # Egito, Emirados Árabes Unidos e Reino Unido para escolher. Um acento a
+    # menos não pode tornar um país ambíguo.
+    #
+    # Isto NÃO é a protecção por subcadeia que a ADR 61 retirou: não se procura
+    # o nome dentro de outro, normaliza-se a mesma escrita dos dois lados antes
+    # de comparar. O COD/COG do Congo não tem acentos e não muda — medido.
+    normalized_query = _sem_acentos(query.strip()).upper()
 
     hit = exact_aliases.get(normalized_query)
     if hit is not None:
         code, name = hit
         return [ScoredMatch(code=code, name=name, score=1.0, method="exact")]
 
-    query_lower = query.lower()
+    query_lower = _sem_acentos(query).lower()
     scored = [
         ScoredMatch(
             code=code,
-            name=variants[0],
+            name=variants[0],  # o nome MOSTRADO mantém os acentos
             score=_best_variant_score(
-                query, query_lower, variants, use_significant_word_logic=use_significant_word_logic
+                _sem_acentos(query),
+                query_lower,
+                [_sem_acentos(v) for v in variants],
+                use_significant_word_logic=use_significant_word_logic,
             ),
             method="fuzzy",
         )
