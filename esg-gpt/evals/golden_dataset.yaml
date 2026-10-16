@@ -296,7 +296,7 @@ cases:
       - "verified"
     expected_regime: "numeric"
     expected_tools:
-      - "fetch_indicator_across_countries"
+      - "fetch_indicator_data"
       - "run_analysis"
   - id: "D-05"
     question: "De quanto foi o crescimento anual médio do consumo de energia renovável em Cabo Verde desde 2010?"

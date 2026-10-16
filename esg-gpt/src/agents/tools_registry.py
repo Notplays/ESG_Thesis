@@ -525,8 +525,38 @@ def _bundle_year_warning(
 
 
 async def fetch_indicator_data(arguments: dict, state: ESGQueryState) -> ToolResult:
+    """Uma só ferramenta de dados, e o SERVIDOR escolhe a forma (ADR 231).
+
+    Eram duas, e com `country_codes` + `year` faziam exactamente o mesmo — o que
+    a outra tinha de próprio era escolher países por REGIÃO e alinhar a um ano
+    partilhado. A diferença que importava, série contra corte transversal, não
+    estava no nome nem era forçada pelos argumentos.
+
+    Medido ao vivo: numa pergunta sobre três países e a VARIAÇÃO ao longo do
+    tempo, o modelo escolheu a que se chamava "across countries" — a que devolve
+    UM ano — e chamou-a catorze vezes com argumentos idênticos à espera de uma
+    série, até esgotar as dezasseis iterações. A deduplicação reutilizava o
+    resultado mas cada repetição gastava uma iteração.
+
+    Não há ferramenta errada para escolher se só houver uma. A regra do
+    encaminhamento é a mesma que o resto do sistema segue: a decisão de DADOS é
+    do servidor, não do modelo.
+    """
+    # Uma região, ou nenhum país nomeado, é um corte transversal: devolver a
+    # série inteira de cinquenta países seria ilegível e caro. Com países
+    # nomeados devolve-se a SÉRIE, que já reporta o `shared_year` (ADR 206) e
+    # portanto contém a resposta transversal.
+    if arguments.get("region_code") or not arguments.get("country_codes"):
+        return await _fetch_corte_transversal(arguments, state)
+    return await _fetch_serie(arguments, state)
+
+
+async def _fetch_serie(arguments: dict, state: ESGQueryState) -> ToolResult:
     indicator_code = arguments["indicator_code"]
-    country_codes: list[str] = arguments["country_codes"]
+    # O `exclude_country_codes` vale nos DOIS caminhos (ADR 231): nomear três
+    # países e excluir um é tão legítimo como excluir um de uma região.
+    excluidos = set(arguments.get("exclude_country_codes") or [])
+    country_codes: list[str] = [c for c in arguments["country_codes"] if c not in excluidos]
     # O `year` chega já normalizado: o orquestrador descarta um ano que a
     # pergunta não nomeia, antes do despacho (ADR 200, movido pela ADR 220).
     year = arguments.get("year")
@@ -623,7 +653,7 @@ async def fetch_indicator_data(arguments: dict, state: ESGQueryState) -> ToolRes
     return ToolResult(content=content, state_updates={})
 
 
-async def fetch_indicator_across_countries(arguments: dict, state: ESGQueryState) -> ToolResult:
+async def _fetch_corte_transversal(arguments: dict, state: ESGQueryState) -> ToolResult:
     indicator_code = arguments["indicator_code"]
     region_code = arguments.get("region_code")
     # O `get_region_members` levanta KeyError para um código que não exista, e o
@@ -2050,7 +2080,13 @@ TOOL_SCHEMAS: list[dict] = [
         "function": {
             "name": "fetch_indicator_data",
             "description": (
-                "Fetch a single indicator's yearly time series for one or more countries. "
+                "Fetch one indicator for one or more countries. Name the countries in "
+                "country_codes to get their yearly SERIES; pass region_code for a group, "
+                "or neither for every country, and you get one shared year across them "
+                "instead — a series for fifty countries is not readable. The shared year "
+                "is the latest one the countries you ASKED FOR all have data in. "
+                "This is the only data tool: there is no separate one for comparing "
+                "countries, because the series already carries the comparison. "
                 "indicator_code MUST be a code previously returned by "
                 "resolve_indicators_in_question in this conversation."
             ),
@@ -2065,41 +2101,14 @@ TOOL_SCHEMAS: list[dict] = [
                     },
                     "year_range_start": {"type": ["integer", "null"]},
                     "year_range_end": {"type": ["integer", "null"]},
-                },
-                "required": ["indicator_code", "country_codes"],
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "fetch_indicator_across_countries",
-            "description": (
-                "Fetch one indicator's value across SEVERAL countries for a single shared "
-                "year (e.g. 'which country has the highest X', 'EU average excluding Spain', "
-                "'how many points separate South Africa from Poland'). Name the countries in "
-                "country_codes when the question names them; pass region_code for a group; "
-                "pass neither for ALL countries. The shared year is the latest one that the "
-                "countries you ASKED FOR all have data in, so naming two countries aligns "
-                "those two and is not the same as fetching every country and reading two of "
-                "them. The indicator is whatever you resolved — this tool is not tied to "
-                "population, despite what it used to be called."
-            ),
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "indicator_code": {"type": "string"},
-                    "country_codes": {
-                        "type": "array",
-                        "items": {"type": "string"},
+                    "region_code": {
+                        "type": ["string", "null"],
                         "description": (
-                            "The specific countries to compare, when the question names them. "
-                            "null for a region or for every country."
+                            "A group of countries instead of naming them — call list_regions "
+                            "for the codes. Gives one shared year, not a series."
                         ),
                     },
-                    "region_code": {"type": ["string", "null"]},
                     "exclude_country_codes": {"type": "array", "items": {"type": "string"}},
-                    "year": {"type": ["integer", "null"]},
                 },
                 "required": ["indicator_code"],
             },
@@ -2759,7 +2768,6 @@ TOOL_DISPATCH: dict[str, ToolFn] = {
     "resolve_countries_in_question": resolve_countries_in_question,
     "list_regions": list_regions,
     "fetch_indicator_data": fetch_indicator_data,
-    "fetch_indicator_across_countries": fetch_indicator_across_countries,
     "fetch_indicator_survey": fetch_indicator_survey,
     "fetch_denominator": fetch_denominator,
     "fetch_region_membership": fetch_region_membership,

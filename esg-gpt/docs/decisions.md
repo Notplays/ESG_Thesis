@@ -14357,3 +14357,58 @@ E os dados de hoje já nem produzem a assimetria da ADR 61: `Congo` dá COD 1.0 
 COG 1.0, dois exactos, que é o que agora os apanha. O teste dessa assimetria fica
 com o mock e a nota de que a realidade deixou de a produzir — se voltar, é a
 margem que a apanha.
+
+## ADR 231 — Uma só ferramenta de dados, e o servidor escolhe a forma (2026-10-16)
+
+**Observado em uso real.** Pergunta: *"Compara a China, os EUA e a Índia —
+emissões totais, per capita e variação ao longo do tempo."* O turno saiu
+`degraded`, e o traço mostra **catorze chamadas a `fetch_indicator_across_countries`
+com argumentos IDÊNTICOS** — nove delas ao mesmo indicador e aos mesmos três
+países.
+
+A deduplicação funcionou: reutilizou o resultado e não gastou chamadas à API.
+Mas cada repetição gastou uma ITERAÇÃO, e o modelo recebeu
+`duplicate_call_reused` nove vezes e insistiu.
+
+**Porque insistia.** A pergunta pede variação ao longo do tempo; o
+`fetch_indicator_across_countries` devolve UM ano. Ele voltava a chamá-lo à
+espera de uma série.
+
+**A causa não é o modelo, é a superfície.** As duas ferramentas eram:
+
+    fetch_indicator_data            (indicator_code, country_codes, year, year_range_start/end)
+    fetch_indicator_across_countries(indicator_code, country_codes, year, region_code, exclude_country_codes)
+
+Com `country_codes` + `year` faziam **exactamente o mesmo**. O que a segunda
+tinha de próprio era escolher países por REGIÃO e alinhar a um ano partilhado. A
+diferença que importava — série contra corte transversal — não estava no nome
+nem era forçada pelos argumentos, e o nome que tinha ("across countries") era o
+que mais se parecia com a pergunta.
+
+**Decisão: fundir, e a escolha passa para o servidor.** Uma só
+`fetch_indicator_data`, com o encaminhamento feito de dados e não de intenção:
+
+    region_code, ou nenhum país nomeado  ->  corte transversal, um ano partilhado
+    países nomeados                      ->  a SÉRIE desses países
+
+Não se perde nada: a série já reporta o `shared_year` (ADR 206), pelo que contém
+a resposta transversal. O corte transversal fica para o caso em que a série seria
+ilegível — cinquenta países.
+
+**Não há ferramenta errada para escolher se só houver uma**, e é a mesma regra
+que o resto do sistema segue: a decisão de DADOS é do servidor.
+
+**Saldo:** 16 ferramentas -> 15. O `exclude_country_codes` passa a valer nos dois
+caminhos, que é o que já se esperava dele. Prompt 1.30.0. Dois testes mudaram de
+afirmar o CAMINHO (que função interna foi chamada) para afirmar o RESULTADO (que
+ano partilhado sai, que países vêm) — a mesma correcção que o dataset já levou
+cinco vezes.
+
+**Medição: a mesma pergunta, depois.** `verified`, com os três países, totais,
+per capita, a variação, o ano de referência (2024, o de cobertura comum) e a
+explicação da inversão entre totais e per capita — que era a parte difícil.
+
+**O que se rejeitou.** Um tecto para chamadas repetidas idênticas, na família do
+`MAX_FRUITLESS_CORPUS_SEARCHES`. Resolvia o sintoma — o modelo deixaria de gastar
+catorze iterações — e deixava a causa de pé: duas ferramentas sobrepostas, com a
+diferença escondida no nome.

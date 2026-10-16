@@ -160,6 +160,7 @@ PROMPT_REGISTRY = [
     # não menciona um campo obrigatório do esquema diz algo falso sobre as
     # ferramentas, que é a exceção já adotada (ADR 194).
     ("orchestrator_system", "1.29.0", "orchestrator_system_v1.29.0.md"),
+    ("orchestrator_system", "1.30.0", "orchestrator_system_v1.30.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),

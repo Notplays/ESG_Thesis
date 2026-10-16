@@ -552,9 +552,7 @@ async def test_fetch_indicator_across_countries_forces_explicit_message_on_zero_
     with patch.object(
         tools_registry.worldbank, "get_cached_or_fetch_bulk", AsyncMock(return_value=bulk_result)
     ):
-        result = await tools_registry.fetch_indicator_across_countries(
-            {"indicator_code": "SP.POP.TOTL"}, state
-        )
+        result = await tools_registry.fetch_indicator_data({"indicator_code": "SP.POP.TOTL"}, state)
 
     assert result.content["coverage_ratio"] == 0.0
     assert "No real data" in result.content["warning"]
@@ -569,9 +567,7 @@ async def test_fetch_indicator_across_countries_surfaces_the_bulk_snapshot_id():
     with patch.object(
         tools_registry.worldbank, "get_cached_or_fetch_bulk", AsyncMock(return_value=bulk_result)
     ):
-        result = await tools_registry.fetch_indicator_across_countries(
-            {"indicator_code": "SP.POP.TOTL"}, state
-        )
+        result = await tools_registry.fetch_indicator_data({"indicator_code": "SP.POP.TOTL"}, state)
 
     assert result.content["data_snapshot_id"] == "snap-bulk-1"
 
@@ -584,15 +580,41 @@ async def test_named_countries_are_what_gets_fetched_not_every_country():
     Sul e a Polónia saía sobre 2021 em vez de 2023, com dois valores reais e a
     resposta errada. Nomear os países alinha esses dois e mais nenhum."""
     state = _base_state(resolved_indicator_codes=["EG.ELC.COAL.ZS"])
-    bulk = ({"ZAF": 81.6, "POL": 60.1}, 2023, 1.0, False, "snap-1")
-    espiao = AsyncMock(return_value=bulk)
+    # Com os países NOMEADOS, a fusão (ADR 231) devolve a série — que já reporta
+    # o ano partilhado desses países e mais nenhuns. A asserção é sobre o
+    # RESULTADO (que ano sai) e não sobre que função interna foi chamada.
+    cached = [
+        {
+            "indicator_code": "EG.ELC.COAL.ZS",
+            "country_code": "ZAF",
+            "values": {"2021": 85.0, "2023": 81.6},
+            "coverage_ratio": 1.0,
+            "first_year": 2021,
+            "last_year": 2023,
+            "cache_hit": False,
+            "data_snapshot_id": "s1",
+        },
+        {
+            "indicator_code": "EG.ELC.COAL.ZS",
+            "country_code": "POL",
+            "values": {"2021": 70.0, "2023": 60.1},
+            "coverage_ratio": 1.0,
+            "first_year": 2021,
+            "last_year": 2023,
+            "cache_hit": False,
+            "data_snapshot_id": "s2",
+        },
+    ]
 
-    with patch.object(tools_registry.worldbank, "get_cached_or_fetch_bulk", espiao):
-        await tools_registry.fetch_indicator_across_countries(
+    with patch.object(
+        tools_registry.worldbank, "get_cached_or_fetch_many", AsyncMock(return_value=cached)
+    ):
+        result = await tools_registry.fetch_indicator_data(
             {"indicator_code": "EG.ELC.COAL.ZS", "country_codes": ["ZAF", "POL"]}, state
         )
 
-    assert espiao.await_args.args[1] == ["ZAF", "POL"]
+    assert result.content["shared_year"] == "2023"
+    assert {b["country_code"] for b in result.content["bundles"]} == {"ZAF", "POL"}
 
 
 @pytest.mark.asyncio
@@ -603,9 +625,7 @@ async def test_naming_no_country_and_no_region_still_means_every_country():
     espiao = AsyncMock(return_value=({"PRT": 10.3}, 2021, 1.0, False, None))
 
     with patch.object(tools_registry.worldbank, "get_cached_or_fetch_bulk", espiao):
-        await tools_registry.fetch_indicator_across_countries(
-            {"indicator_code": "SP.POP.TOTL"}, state
-        )
+        await tools_registry.fetch_indicator_data({"indicator_code": "SP.POP.TOTL"}, state)
 
     assert espiao.await_args.args[1] is None
 
@@ -613,10 +633,26 @@ async def test_naming_no_country_and_no_region_still_means_every_country():
 @pytest.mark.asyncio
 async def test_an_excluded_country_is_dropped_even_when_it_was_named():
     state = _base_state(resolved_indicator_codes=["SP.POP.TOTL"])
-    espiao = AsyncMock(return_value=({"PRT": 10.3}, 2021, 1.0, False, None))
+    # Com países nomeados o caminho é o da SÉRIE (ADR 231), e o `exclude` vale
+    # lá também: nomear três e excluir um é tão legítimo como excluir um de uma
+    # região.
+    espiao = AsyncMock(
+        return_value=[
+            {
+                "indicator_code": "SP.POP.TOTL",
+                "country_code": "PRT",
+                "values": {"2021": 10.3},
+                "coverage_ratio": 1.0,
+                "first_year": 2021,
+                "last_year": 2021,
+                "cache_hit": False,
+                "data_snapshot_id": "s1",
+            }
+        ]
+    )
 
-    with patch.object(tools_registry.worldbank, "get_cached_or_fetch_bulk", espiao):
-        await tools_registry.fetch_indicator_across_countries(
+    with patch.object(tools_registry.worldbank, "get_cached_or_fetch_many", espiao):
+        await tools_registry.fetch_indicator_data(
             {
                 "indicator_code": "SP.POP.TOTL",
                 "country_codes": ["PRT", "ESP"],
@@ -1858,7 +1894,7 @@ async def test_an_unknown_region_code_is_a_tool_error_not_a_dead_turn():
     este caminho não."""
     state = _base_state(resolved_indicator_codes=["AG.LND.FRST.ZS"])
 
-    result = await tools_registry.fetch_indicator_across_countries(
+    result = await tools_registry.fetch_indicator_data(
         {"indicator_code": "AG.LND.FRST.ZS", "region_code": "SST"}, state
     )
 
