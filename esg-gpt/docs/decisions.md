@@ -14266,3 +14266,50 @@ pior caso — em produção o esquema faz chegarem já em inglês):
 
 Cinco acertos abaixo do "traduzir sempre", e em troca zero chamadas nos casos em
 que a menção já resolve — que com a instrução do esquema passam a ser a maioria.
+
+## ADR 229 — Um dado só a fazer dois trabalhos (2026-10-16)
+
+**Observado em uso real.** Pergunta: *"o acesso a electricidade nos países
+europeus é, em média, muito maior do que nos asiáticos?"*. O
+`fetch_indicator_across_countries` correu três vezes sem devolver valor
+utilizável, e o modelo citou o resultado do `list_regions` — a CONTAGEM de
+regiões, 14 — como se fosse a percentagem de acesso, para a UE e para a Ásia:
+
+    "La cobertura disponible para la UE ... indica que 14% de la población
+     tiene acceso a electricidad; para Asia ... es 14%."
+    status: delivered_low_confidence
+    lineage: [{value: 14.0, tool_name: "list_regions", verified: true} × 2]
+
+A frase contradiz-se — afirma que a Europa é muito maior e dá 14% nos dois — e o
+`verified: true` está tecnicamente certo: o 14 VEIO de uma ferramenta. É a
+fronteira da verificação por construção outra vez (ADR 216): ela garante a
+origem do número, não o significado da frase.
+
+**Porque a defesa que existia não disparou.** A ADR 201 já tinha a regra certa —
+dois marcadores na mesma frase com valor idêntico é uma morada repetida — mas
+exigia duas condições que aqui falharam:
+
+1. `len(_countries_named_in(frase)) >= 2`. "UE" e "Ásia" são REGIÕES; a função
+   procura países e devolveu zero.
+2. que TODOS os marcadores da frase fossem numéricos. A frase tinha também dois
+   marcadores de ANO que não resolveram, e isso desarmava a verificação dos que
+   resolveram.
+
+**Decisão, duas alterações pequenas.**
+
+Os marcadores por resolver passam a ser IGNORADOS em vez de desarmarem a regra:
+um ano que não resolveu não diz nada sobre os valores que resolveram.
+
+E a condição dos países ganha uma alternativa: **duas citações com o mesmo valor
+E o mesmo `source_tool_call_id`**. Isso não é um empate entre dois dados — é um
+dado só, citado duas vezes —, e vale quando os sujeitos não são países, que era
+precisamente o buraco. A regra continua estrutural e não semântica: não se tenta
+adivinhar que número a frase queria, afirma-se que este não a pode sustentar.
+
+**Medição: a mesma pergunta, depois.** `verified`, com os números certos e
+diferentes — Europa 100%, Ásia 98.56%, os dois do
+`fetch_indicator_across_countries` com `data_snapshot_id`. A frase e os números
+passaram a concordar.
+
+**O caso comum continua a passar sem aviso**, com teste próprio: dois sujeitos,
+dois números DIFERENTES, uma só chamada que os trouxe aos dois.

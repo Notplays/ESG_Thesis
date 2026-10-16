@@ -1774,3 +1774,65 @@ def test_the_single_country_repair_also_sees_the_european_spelling():
         )
         == "PRT"
     )
+
+
+@pytest.mark.asyncio
+async def test_one_datum_doing_two_jobs_is_caught_even_without_countries():
+    """Observado ao vivo (ADR 229): sem dados utilizáveis, o modelo citou a
+    CONTAGEM DE REGIÕES de `list_regions` como se fosse a percentagem de acesso
+    a electricidade — da UE e da Ásia, o mesmo 14. A regra da ADR 201 não
+    disparou por duas razões: "UE" e "Ásia" não são países, e a frase tinha
+    também marcadores por resolver.
+
+    Duas citações com o mesmo valor E a mesma chamada não são um empate entre
+    dois dados: são um dado só, citado duas vezes."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        final_answer="La cobertura para la UE es {v1}% y para Asia es {v2}%.",
+        cited_values=[
+            {"placeholder": "v1", "value": 14.0, "source_tool_call_id": "call_r", "field": "count"},
+            {"placeholder": "v2", "value": 14.0, "source_tool_call_id": "call_r", "field": "count"},
+        ],
+        tool_call_results={"call_r": {"regions": ["EUU", "ECS"], "count": 14}},
+        locale="es",
+    )
+
+    resultado = await verifier.run(state)
+
+    assert resultado["verification"].cross_country_claims
+
+
+@pytest.mark.asyncio
+async def test_two_different_values_from_one_call_are_a_normal_side_by_side():
+    """O caso comum tem de passar sem aviso: dois sujeitos, dois números
+    distintos, uma só chamada que os trouxe aos dois."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        final_answer="La cobertura para la UE es {v1}% y para Asia es {v2}%.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 99.8,
+                "source_tool_call_id": "call_f",
+                "country_code": "EUU",
+            },
+            {
+                "placeholder": "v2",
+                "value": 91.2,
+                "source_tool_call_id": "call_f",
+                "country_code": "ECS",
+            },
+        ],
+        tool_call_results={
+            "call_f": {
+                "indicator_code": "EG.ELC.ACCS.ZS",
+                "year": 2023,
+                "values": {"EUU": 99.8, "ECS": 91.2},
+            }
+        },
+        locale="es",
+    )
+
+    resultado = await verifier.run(state)
+
+    assert not resultado["verification"].cross_country_claims

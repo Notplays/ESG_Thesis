@@ -619,20 +619,45 @@ def _cross_country_claims(
             # país errado, e a isenção acima deixava-o passar. Dois países
             # distintos com exactamente o mesmo valor em precisão completa não é
             # um empate, é uma morada repetida.
-            valores = [por_marcador.get(m) for m in marcadores_na_frase]
-            numericos = [v for v in valores if isinstance(v, int | float)]
+            # Os marcadores POR RESOLVER são ignorados, não desarmam a regra.
+            # A versão anterior exigia que TODOS fossem numéricos, e uma frase
+            # com dois valores idênticos mais dois anos que não resolveram
+            # passava sem aviso — observado ao vivo (ADR 229).
+            resolvidos = [
+                por_marcador[m]
+                for m in marcadores_na_frase
+                if isinstance(por_marcador.get(m), int | float)
+            ]
+            # DUAS formas de o mesmo número estar a fazer dois trabalhos:
+            #
+            # - a frase nomeia dois PAÍSES (ADR 201, o M-07);
+            # - as duas citações apontam para a MESMA chamada com o mesmo valor.
+            #   Isso não é um empate entre dois dados — é um dado só, citado
+            #   duas vezes. E vale quando os sujeitos não são países: medido ao
+            #   vivo numa frase sobre "la UE" e "Asia", onde o número era a
+            #   CONTAGEM DE REGIÕES devolvida por `list_regions` e aparecia como
+            #   a percentagem de acesso a electricidade dos dois (ADR 229).
+            mesma_chamada = {
+                c.get("source_tool_call_id")
+                for c in cited_values
+                if f"{{{c.get('placeholder')}}}" in marcadores_na_frase
+                and isinstance(c.get("value"), int | float)
+                and not c.get("unresolved")
+            }
             if (
-                len(marcadores_na_frase) >= 2
-                and len(numericos) == len(marcadores_na_frase)
-                and len(set(numericos)) == 1
-                and len(_countries_named_in(frase, candidatos, locale)) >= 2
+                len(resolvidos) >= 2
+                and len(set(resolvidos)) == 1
+                and (
+                    len(_countries_named_in(frase, candidatos, locale)) >= 2
+                    or len(mesma_chamada) == 1
+                )
             ):
                 suspeitas.append(
                     {
                         "placeholder": placeholder,
                         "countries_named": sorted(_countries_named_in(frase, candidatos, locale)),
                         "addressed_country": cited.get("country_code"),
-                        "identical_value": numericos[0],
+                        "identical_value": resolvidos[0],
                     }
                 )
             continue
