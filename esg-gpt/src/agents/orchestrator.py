@@ -115,12 +115,18 @@ _RECUSAS = (
 # explicações mais a resolução não cabem em dezasseis iterações. O turno saía
 # `delivered_incomplete` por aritmética, não por não saber responder.
 #
-# Dois, e não mais: medido, um pedido servido custa tipicamente uma busca e uma
-# fracção da resolução, que é partilhada entre pedidos do mesmo indicador.
-ITERACOES_POR_PEDIDO_EXTRA = 2
-# E um tecto absoluto, porque o número de intenções vem de um LLM: uma
-# decomposição disparatada não pode comprar um turno sem fim.
-MAX_ITERACOES_ABSOLUTO = 40
+# UM, e o custo é sublinear: a resolução é partilhada entre pedidos do mesmo
+# indicador e as buscas amortizam. Medido — a pergunta de DOZE intenções que
+# motivou isto resolveu-se com TREZE chamadas, não com uma dúzia a mais.
+ITERACOES_POR_PEDIDO_EXTRA = 1
+# E um tecto, porque o número de intenções vem de um LLM e uma decomposição
+# disparatada não pode comprar um turno sem fim.
+#
+# 22 e não mais: o maior turno observado — em todas as medições deste projeto —
+# gastou DEZANOVE chamadas, e foi um caso patológico de repetições que a ADR 232
+# corrigiu. Um tecto muito acima do observado não é prudência: é deixar de
+# existir, e esconde o próximo defeito que fizer um turno inchar.
+MAX_ITERACOES_ABSOLUTO = 22
 
 
 def _pedidos_em_ambito(state: ESGQueryState) -> int:

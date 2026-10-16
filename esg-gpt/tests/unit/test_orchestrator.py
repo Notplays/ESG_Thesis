@@ -2536,7 +2536,7 @@ def test_the_budget_scales_with_the_number_of_requests():
     doze = _seeded_state(rewritten=SimpleNamespace(intents=[SimpleNamespace(in_scope=True)] * 12))
 
     assert orchestrator._orcamento(um) == orchestrator.MAX_TOOL_ITERATIONS
-    assert orchestrator._orcamento(doze) == orchestrator.MAX_TOOL_ITERATIONS + 11 * 2
+    assert orchestrator._orcamento(doze) == orchestrator.MAX_ITERACOES_ABSOLUTO
 
 
 def test_an_absurd_decomposition_cannot_buy_an_endless_turn():

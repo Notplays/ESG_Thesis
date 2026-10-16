@@ -14577,15 +14577,22 @@ só, calibrado sobre turnos de UM pedido.
 
 **Decisão.** O orçamento passa a escalar com o que o servidor já sabe:
 
-    orçamento = min(16 + (pedidos_em_âmbito - 1) * 2, 40) + uma por recusa
+    orçamento = min(16 + (pedidos_em_âmbito - 1) * 1, 22) + uma por recusa
 
-Dois por pedido extra, medido: um pedido servido custa tipicamente uma busca e
-uma fracção da resolução, que é partilhada entre pedidos do mesmo indicador.
+UM por pedido extra, e o custo é sublinear: a resolução é partilhada entre
+pedidos do mesmo indicador e as buscas amortizam. A própria pergunta que motivou
+isto, com doze intenções, resolveu-se com TREZE chamadas.
+
+A primeira versão desta ADR dava +2 com tecto 40 — margem sem evidência, e o
+utilizador apanhou-o: o maior turno alguma vez observado neste projeto gastou
+DEZANOVE chamadas, e foi um caso patológico de repetições que a ADR 232 já
+corrigiu. Um tecto muito acima do observado não é prudência: é deixar de existir,
+e esconde o próximo defeito que fizer um turno inchar.
 
 **Só os pedidos EM ÂMBITO contam** — um pedido que o sistema não serve não
 precisa de iterações para não ser servido.
 
-**E um tecto absoluto de 40**, porque o número de intenções vem de um LLM: uma
+**E um tecto de 22**, porque o número de intenções vem de um LLM: uma
 decomposição disparatada não pode comprar um turno sem fim.
 
 **O `RECURSION_LIMIT` deriva agora do tecto ABSOLUTO** e não do cap base. Derivar
