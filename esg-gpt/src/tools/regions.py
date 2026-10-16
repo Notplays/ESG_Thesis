@@ -7,6 +7,8 @@ Consumed by the agent's `list_regions`/`fetch_region_membership` tools
 """
 
 import json
+import unicodedata
+from difflib import SequenceMatcher
 from pathlib import Path
 
 REGIONS_PATH = Path(__file__).resolve().parent.parent.parent / "scripts" / "regions.json"
@@ -43,3 +45,41 @@ def is_valid_region_code(region_code: str | None) -> bool:
     before assuming the code exists, so an invented code becomes a
     clarification, never an unhandled KeyError."""
     return region_code is not None and region_code in _load_regions()
+
+
+def resolve_region(query: str, *, top_k: int = 3) -> list[tuple[str, str, float]]:
+    """As regiões que mais se parecem com `query`, por (código, nome, pontuação).
+
+    Existe porque o resolvedor de PAÍSES casa qualquer coisa contra 221 nomes e
+    nunca diz "isto não é um país". Medido ao vivo (ADR 235): "alto rendimento"
+    devolvia Índia 0.833, Arménia 0.75 e Malta — e o Banco Mundial tem
+    `INCOME_HIGH` precisamente para isso.
+
+    A separação é nítida: um país real pontua 0.92–1.0 contra os seus próprios
+    nomes, um grupo pontua 0.67–0.83 — ruído difuso. É essa distância que o
+    chamador usa, não um limiar sobre as regiões.
+
+    Só `name` e `name_pt`: as regiões não vêm do CLDR como os países, pelo que
+    uma pergunta noutra língua não casa aqui. Declarado, não escondido — a rede
+    é o `list_regions`, que o modelo pode sempre chamar.
+    """
+    alvo = _sem_acentos(query).lower().strip()
+    pontuadas = [
+        (
+            codigo,
+            dados["name"],
+            max(
+                SequenceMatcher(None, alvo, _sem_acentos(nome).lower()).ratio()
+                for nome in (dados["name"], dados.get("name_pt") or dados["name"])
+            ),
+        )
+        for codigo, dados in _load_regions().items()
+    ]
+    pontuadas.sort(key=lambda r: r[2], reverse=True)
+    return pontuadas[:top_k]
+
+
+def _sem_acentos(texto: str) -> str:
+    return "".join(
+        c for c in unicodedata.normalize("NFD", texto) if unicodedata.category(c) != "Mn"
+    )

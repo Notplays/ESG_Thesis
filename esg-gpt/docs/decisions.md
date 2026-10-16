@@ -14524,3 +14524,40 @@ não num ficheiro colado à mão.
 `test_execute_tool_forces_clarify_on_unconfident_indicator_mention` não tinha
 `phrase`, que a ferramenta real devolve sempre — mais um caso de um teste a
 descrever uma forma que a produção não tem.
+
+## ADR 235 — Um grupo de países não é um país (2026-10-16)
+
+**Observado em uso real.** Pergunta: *"Selecciona seis países, dois de rendimento
+elevado, dois de rendimento médio e dois de rendimento baixo, segundo a
+classificação do Banco Mundial."* A clarificação de país ofereceu, para
+*"alto rendimento"*: **Índia, Arménia, Malta**.
+
+O sistema tem `INCOME_HIGH`, `INCOME_LOW`, `INCOME_LOWER_MIDDLE` e
+`INCOME_UPPER_MIDDLE` na lista de regiões desde sempre.
+
+**A causa.** O `resolve_country` casa a frase contra 221 nomes e devolve sempre
+o top-3, por pior que seja. Não tem forma de dizer *"isto não é um país"*.
+
+**O sinal, medido.** A distância entre as duas famílias é nítida:
+
+    países reais   Portugal 1.0 · Brasil 1.0 · 日本 1.0 · Côte d'Ivoire 0.923
+    grupos         "alto rendimento" 0.833 (IND) · "high income" 0.75 (FIN)
+                   "G7" 0.667 (CPV) · "países da Ásia" 0.75 (ESP)
+
+Um país real casa a 0.92–1.0 contra os seus PRÓPRIOS nomes; um grupo casa a
+0.67–0.83 contra o nome de outra coisa qualquer.
+
+**Decisão.** Abaixo de 0.9, a menção é testada contra as regiões, e se se parecer
+com uma devolvem-se as REGIÕES com `is_region: true` e a instrução de passar o
+código como `region_code`.
+
+Como CANDIDATOS e não como escolha, de propósito: as margens entre os grupos de
+rendimento são finas — "alto rendimento" dá `INCOME_HIGH` 0.667 contra
+`INCOME_LOW` 0.645, porque partilham a palavra "rendimento". Adivinhar aqui seria
+trocar uma resposta absurda por uma resposta plausível e errada. Quem decide é
+quem perguntou.
+
+**Limitação declarada.** As regiões só têm `name` e `name_pt` — não vêm do CLDR
+como os países, que têm 47 línguas. Uma pergunta em japonês sobre "países de
+rendimento alto" não casa aqui. A rede é o `list_regions`, que o modelo pode
+sempre chamar.

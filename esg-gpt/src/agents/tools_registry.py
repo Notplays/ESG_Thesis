@@ -158,6 +158,51 @@ def _sem_diacriticos(texto: str) -> str:
     )
 
 
+# Abaixo disto, a menção não casa com país NENHUM: medido, um país real pontua
+# 0.92–1.0 contra os seus próprios nomes (Portugal 1.0, Côte d'Ivoire 0.923,
+# 日本 1.0) e um grupo pontua 0.67–0.83 — ruído difuso sobre 221 nomes.
+_PAIS_PLAUSIVEL = 0.9
+# E acima disto parece mesmo uma região. Não é um limiar fino: o que decide é a
+# menção não ser um país, e isto só evita oferecer regiões a uma frase que não
+# se parece com nenhuma.
+_REGIAO_PLAUSIVEL = 0.6
+
+
+def _parece_um_grupo(mencao: str, matches: list[resolution.ScoredMatch]) -> dict | None:
+    """A menção é um GRUPO de países, não um país.
+
+    Observado ao vivo (ADR 235): "alto rendimento" foi para o resolvedor de
+    países, que casa qualquer coisa contra 221 nomes e nunca diz "isto não é um
+    país" — ofereceu Índia, Arménia e Malta. O Banco Mundial tem `INCOME_HIGH`,
+    `INCOME_LOW` e os dois intermédios precisamente para isto, e o sistema
+    tinha-os na lista de regiões desde sempre.
+
+    O sinal é a DISTÂNCIA entre as duas famílias, não um limiar sobre as
+    regiões: um país real casa a 0.92–1.0 e um grupo a 0.67–0.83. Quando a
+    menção não chega a país e se parece com uma região, devolvem-se as REGIÕES —
+    e devolvem-se como candidatos, não como escolha, porque as margens entre
+    `INCOME_HIGH` e `INCOME_LOW` são finas (0.667 contra 0.645 para "alto
+    rendimento": partilham a palavra "rendimento"). Quem decide é quem perguntou.
+    """
+    if matches and matches[0].score >= _PAIS_PLAUSIVEL:
+        return None
+    regioes = [r for r in regions.resolve_region(mencao) if r[2] >= _REGIAO_PLAUSIVEL]
+    if not regioes:
+        return None
+    return {
+        "phrase": mencao,
+        "confident": False,
+        "is_region": True,
+        "message": (
+            f"{mencao!r} names a GROUP of countries, not a country. Pass the chosen "
+            "code as region_code to fetch_indicator_data — not as a country."
+        ),
+        "candidates": [
+            {"code": codigo, "name": nome, "method": "region"} for codigo, nome, _ in regioes
+        ],
+    }
+
+
 def _pais_e_confiante(mencao: str, matches: list[resolution.ScoredMatch]) -> bool:
     """Uma correspondência EXACTA e única ganha, qualquer que seja a margem.
 
@@ -433,6 +478,9 @@ async def resolve_countries_in_question(arguments: dict, state: ESGQueryState) -
     mention_results = []
     for phrase in arguments["mentions"]:
         matches = resolution.resolve_country(phrase, top_k=TOP_K)
+        if (grupo := _parece_um_grupo(phrase, matches)) is not None:
+            mention_results.append(grupo)
+            continue
         mention_results.append(
             {
                 "phrase": phrase,

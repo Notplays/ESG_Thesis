@@ -2549,3 +2549,41 @@ async def test_a_shorter_name_inside_a_longer_one_is_not_a_family():
     )
 
     assert resultado.content["mentions"][0]["confident"] is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("mencao", "esperado"),
+    [
+        ("alto rendimento", "INCOME_HIGH"),
+        ("high income", "INCOME_HIGH"),
+        ("rendimento baixo", "INCOME_LOW"),
+        ("G7", "G7"),
+    ],
+)
+async def test_a_group_of_countries_is_offered_as_a_region(mencao, esperado):
+    """Observado ao vivo (ADR 235): "alto rendimento" foi para o resolvedor de
+    PAÍSES, que casa qualquer coisa contra 221 nomes e nunca diz "isto não é um
+    país" — ofereceu Índia, Arménia e Malta. O Banco Mundial tem `INCOME_HIGH` e
+    os outros três grupos, e o sistema tinha-os na lista de regiões desde
+    sempre."""
+    resultado = await tools_registry.resolve_countries_in_question(
+        {"mentions": [mencao]}, _base_state()
+    )
+
+    mention = resultado.content["mentions"][0]
+    assert mention["is_region"] is True
+    assert esperado in {c["code"] for c in mention["candidates"]}
+    assert "region_code" in mention["message"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mencao", ["Portugal", "Égypte", "日本", "Brasil"])
+async def test_a_real_country_is_never_mistaken_for_a_group(mencao):
+    """O sinal é a DISTÂNCIA entre as duas famílias: um país real casa a
+    0.92–1.0 contra os seus próprios nomes e um grupo a 0.67–0.83."""
+    resultado = await tools_registry.resolve_countries_in_question(
+        {"mentions": [mencao]}, _base_state()
+    )
+
+    assert not resultado.content["mentions"][0].get("is_region")
