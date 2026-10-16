@@ -217,6 +217,30 @@ def _sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
+_PERGUNTA_POR_TIPO = {
+    "indicator_ambiguous": "clarification_prompt_indicator",
+    "country_ambiguous": "clarification_prompt_country",
+}
+
+
+def _pergunta_da_clarificacao(clarificacao: dict, locale: str | None) -> str:
+    """A pergunta, com a FRASE que ficou ambígua quando a há.
+
+    "Preciso de esclarecer uma coisa" não diz qual: o leitor via três
+    indicadores de água sem saber qual das suas palavras os motivou. A frase
+    existia no servidor e não saía de lá (ADR 234).
+
+    A moldura genérica fica para os tipos que não são sobre uma frase —
+    `topic_broad`, `low_coverage`, `incompatible`, `context_confirmation` — e
+    para uma clarificação que o próprio modelo peça sem nomear a menção.
+    """
+    chave = _PERGUNTA_POR_TIPO.get(clarificacao.get("type"))
+    mencao = (clarificacao.get("mention") or "").strip()
+    if chave and mencao:
+        return catalog.get(chave, locale, mention=mencao)
+    return catalog.get("clarification_prompt", locale)
+
+
 def _status_note(result: dict) -> str | None:
     """A frase do rodapé para este estado, na língua da resposta.
 
@@ -255,7 +279,7 @@ def _response_payload(result: dict, *, thread_id: str, trace_id: str) -> ChatRes
             # tabela de 47 línguas — a redação é nossa, aqui.
             clarification={
                 **interrupts[0].value,
-                "prompt": catalog.get("clarification_prompt", result.get("locale")),
+                "prompt": _pergunta_da_clarificacao(interrupts[0].value, result.get("locale")),
                 "hint": catalog.get("clarification_hint", result.get("locale")),
             },
             locale=result.get("locale"),

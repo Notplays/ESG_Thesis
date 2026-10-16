@@ -314,6 +314,9 @@ async def test_execute_tool_forces_clarify_on_unconfident_indicator_mention():
     content = {
         "mentions": [
             {
+                # A ferramenta real devolve SEMPRE a frase; o fixture não a
+                # tinha, e a clarificação precisa dela para dizer de que fala.
+                "phrase": "poverty rate",
                 "confident": False,
                 "low_confidence": True,
                 "candidates": [
@@ -344,6 +347,9 @@ async def test_execute_tool_forces_clarify_on_unconfident_indicator_mention():
         "id": "call_1-forced-clarify",
         "name": "ask_user_to_clarify",
         "arguments": {
+            # A FRASE que ficou ambígua viaja com a clarificação (ADR 234): sem
+            # ela a pergunta ao utilizador não diz de que fala.
+            "mention": "poverty rate",
             "clarification_type": "indicator_ambiguous",
             "options": [
                 {

@@ -1996,7 +1996,10 @@ def build_clarification_request(
         locale=locale,
     )
     return ClarificationRequest(
-        type=arguments["clarification_type"], options=options, trace_id=trace_id
+        type=arguments["clarification_type"],
+        options=options,
+        trace_id=trace_id,
+        mention=arguments.get("mention"),
     )
 
 
@@ -2343,6 +2346,15 @@ TOOL_SCHEMAS: list[dict] = [
             "parameters": {
                 "type": "object",
                 "properties": {
+                    "mention": {
+                        "type": ["string", "null"],
+                        "description": (
+                            "The exact phrase from the question that is ambiguous — "
+                            '"water", "energy use". The system asks "which X did you mean '
+                            'by <phrase>?", so without it the user sees options and not '
+                            "what prompted them."
+                        ),
+                    },
                     "clarification_type": {
                         "type": "string",
                         "enum": [

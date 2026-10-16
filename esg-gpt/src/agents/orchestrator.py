@@ -404,6 +404,7 @@ async def _forced_clarification_call(
         id=f"{original_call_id}-forced-clarify",
         name="ask_user_to_clarify",
         arguments={
+            "mention": mention.get("phrase"),
             "clarification_type": _CLARIFICATION_TYPE_BY_TOOL[tool_name],
             "options": options,
             # The language the option labels above are actually IN, which

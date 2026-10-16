@@ -112,6 +112,10 @@ class ClarificationRequest(BaseModel):
     ]
     options: list[ClarificationOption]
     trace_id: str
+    # A FRASE que ficou ambígua, para a pergunta a dizer de que fala. Sem ela a
+    # moldura dizia só "preciso de esclarecer uma coisa" e o leitor via três
+    # indicadores de água sem saber qual das suas palavras os motivou (ADR 234).
+    mention: str | None = None
     # True when the top semantic candidate scores below
     # SEMANTIC_FLOOR_THRESHOLD — options are still offered (rejecting
     # outright risks refusing indicators that genuinely exist; no fixed

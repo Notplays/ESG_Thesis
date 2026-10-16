@@ -5,7 +5,9 @@
   "caveat_low_grounding": "- {n} بيان(ات) في الإجابة غير مدعومة بالوثائق المسترجعة.",
   "caveat_reference_mismatch": "- {n} قيمة/قيم وردت من المصدر كما هو موضح، لكن الصياغة المحيطة بها قد كُتبت لعدد مختلف — اقرأ تلك الجمل بعناية.",
   "clarification_prompt": "أحتاج إلى توضيح شيء واحد.",
-  "clarification_hint": "أجب بإحدى الخيارات أعلاه — رمزها، أو تسميتها، أو موضعها."
+  "clarification_hint": "أجب بإحدى الخيارات أعلاه — رمزها، أو تسميتها، أو موضعها.",
+  "clarification_prompt_indicator": "أي مؤشر قصدت بـ “{mention}”؟",
+  "clarification_prompt_country": "أي دولة قصدت بـ “{mention}”؟"
  },
  "be": {
   "status_answered_from_model_knowledge": "ℹ️ **Веданне мадэлі** — у карпусе няма дакумента, які гэта ахоплівае, таму тлумачэнне — уласнае мадэлі. Лічбы ўсё ж правераныя праз World Bank.",
@@ -13,7 +15,9 @@
   "caveat_low_grounding": "- {n} заява(ы) у адказе не пацверджваюцца атрыманымі дакументамі.",
   "caveat_reference_mismatch": "- {n} лічба(ы) паходзяць з крыніцы як паказана, але фармулёўкі вакол іх маглі быць напісаныя для іншага ліку — уважліва прачытайце гэтыя сказы.",
   "clarification_prompt": "Мне трэба ўдакладніць адну рэч.",
-  "clarification_hint": "Адкажыце адным з варыянтаў вышэй — кодам, пазнакай або пазіцыяй."
+  "clarification_hint": "Адкажыце адным з варыянтаў вышэй — кодам, пазнакай або пазіцыяй.",
+  "clarification_prompt_indicator": "Які паказчык вы мелі на ўвазе пад «{mention}»?",
+  "clarification_prompt_country": "Якую краіну вы мелі на ўвазе пад «{mention}»?"
  },
  "bg": {
   "status_answered_from_model_knowledge": "ℹ️ **Model knowledge** — няма документ в корпуса, който да покрива това, така че обяснението е собствено на модела. Числата все пак бяха проверени спрямо World Bank.",
@@ -21,7 +25,9 @@
   "caveat_low_grounding": "- {n} твърдение(я) в отговора не са подкрепени от извлечените документи.",
   "caveat_reference_mismatch": "- {n} стойност(и) произхождат от източника, както е показано, но формулировката около тях може да е написана за различен брой — прочетете тези изречения внимателно.",
   "clarification_prompt": "Трябва да изясня едно нещо.",
-  "clarification_hint": "Отговорете с една от опциите по-горе — нейния код, етикет или позиция."
+  "clarification_hint": "Отговорете с една от опциите по-горе — нейния код, етикет или позиция.",
+  "clarification_prompt_indicator": "Кой индикатор имахте предвид с „{mention}”?",
+  "clarification_prompt_country": "Коя държава имахте предвид с „{mention}”?"
  },
  "bn": {
   "status_answered_from_model_knowledge": "ℹ️ **মডেল জ্ঞান** — কর্পাসে কোনো নথি এটি কভার করেনি, সুতরাং ব্যাখ্যাটি মডেলের নিজস্ব। সংখ্যাগুলো এখনও World Bank-এর বিরুদ্ধে যাচাই করা হয়েছে।",
@@ -29,7 +35,9 @@
   "caveat_low_grounding": "- উত্তরে প্রাপ্ত নথি দ্বারা সমর্থিত নয় এমন {n} বিবৃতি.",
   "caveat_reference_mismatch": "- {n} ফিগার(গুলি) দেখানো অনুযায়ী উৎস থেকে এসেছে, কিন্তু তাদের চারপাশের বর্ণনাটি সম্ভবত অন্য সংখ্যার জন্য লেখা ছিল — সেই বাক্যগুলো সতর্কতার সাথে পড়ুন।",
   "clarification_prompt": "আমাকে একটি বিষয় পরিষ্কার করতে হবে।",
-  "clarification_hint": "উপরের কোনো একটি বিকল্পের সাথে উত্তর দিন — তার কোড, তার লেবেল, বা তার অবস্থান।"
+  "clarification_hint": "উপরের কোনো একটি বিকল্পের সাথে উত্তর দিন — তার কোড, তার লেবেল, বা তার অবস্থান।",
+  "clarification_prompt_indicator": "“{mention}” দ্বারা আপনি কোন সূচকটি বোঝাতে চেয়েছিলেন?",
+  "clarification_prompt_country": "“{mention}” দ্বারা আপনি কোন দেশটি বোঝাতে চেয়েছিলেন?"
  },
  "bs": {
   "status_answered_from_model_knowledge": "ℹ️ **Znanje modela** — nijedan dokument u korpusu nije pokrivao ovo, pa je objašnjenje modelovo. Bilo koji brojevi su i dalje provjereni prema podacima World Bank.",
@@ -37,7 +45,9 @@
   "caveat_low_grounding": "- {n} izjave u odgovoru nisu podržane dohvaćenim dokumentima.",
   "caveat_reference_mismatch": "- {n} vrijednost(i) su preuzete iz izvora kako je prikazano, ali formulacija oko njih mogla je biti napisana za drugačiji broj — pažljivo pročitajte te rečenice.",
   "clarification_prompt": "Trebam razjasniti jednu stvar.",
-  "clarification_hint": "Odgovorite jednom od opcija iznad — njenim kodom, njenim nazivom ili njenom pozicijom."
+  "clarification_hint": "Odgovorite jednom od opcija iznad — njenim kodom, njenim nazivom ili njenom pozicijom.",
+  "clarification_prompt_indicator": "Koji indikator ste mislili pod “{mention}”?",
+  "clarification_prompt_country": "Koju državu ste mislili pod “{mention}”?"
  },
  "cs": {
   "status_answered_from_model_knowledge": "ℹ️ **Znalosti modelu** — žádný dokument v korpusu to nepokrýval, takže vysvětlení je dílem modelu. Jakákoli čísla byla přesto ověřena vůči World Bank.",
@@ -45,7 +55,9 @@
   "caveat_low_grounding": "- {n} tvrzení(í) v odpovědi nejsou podpořena získanými dokumenty.",
   "caveat_reference_mismatch": "- {n} údaj(ů) pochází ze zdroje, jak je uvedeno, ale text kolem nich mohl být napsán pro jiné množství — čtěte ty věty opatrně.",
   "clarification_prompt": "Potřebuji jednu věc vyjasnit.",
-  "clarification_hint": "Odpovězte jednou z výše uvedených možností — jejím kódem, jejím popiskem nebo jejím pořadím."
+  "clarification_hint": "Odpovězte jednou z výše uvedených možností — jejím kódem, jejím popiskem nebo jejím pořadím.",
+  "clarification_prompt_indicator": "Který ukazatel jste měl na mysli pod “{mention}”?",
+  "clarification_prompt_country": "Kterou zemi jste měl na mysli pod “{mention}”?"
  },
  "da": {
   "status_answered_from_model_knowledge": "ℹ️ **Modellens viden** — intet dokument i korpuset dækkede dette, så forklaringen er modellens egen. Eventuelle tal blev stadig kontrolleret mod World Bank.",
@@ -53,7 +65,9 @@
   "caveat_low_grounding": "- {n} udsagn(er) i svaret er ikke understøttet af de hentede dokumenter.",
   "caveat_reference_mismatch": "- {n} tal(er) kom fra kilden som vist, men formuleringen omkring dem kan være skrevet til et andet antal — læs disse sætninger med omtanke.",
   "clarification_prompt": "Jeg har brug for at få én ting afklaret.",
-  "clarification_hint": "Svar med en af mulighederne ovenfor — dens kode, dens etiket eller dens position."
+  "clarification_hint": "Svar med en af mulighederne ovenfor — dens kode, dens etiket eller dens position.",
+  "clarification_prompt_indicator": "Hvilken indikator mente du med “{mention}”?",
+  "clarification_prompt_country": "Hvilket land mente du med “{mention}”?"
  },
  "el": {
   "status_answered_from_model_knowledge": "ℹ️ **Γνώση μοντέλου** — κανένα έγγραφο στο corpus δεν κάλυπτε αυτό, οπότε η εξήγηση προέρχεται από το μοντέλο. Οι αριθμοί ελέγχθηκαν πάντως έναντι του World Bank.",
@@ -61,7 +75,9 @@
   "caveat_low_grounding": "- {n} δήλωση(εις) στην απάντηση δεν υποστηρίζονται από τα ανακτηθέντα έγγραφα.",
   "caveat_reference_mismatch": "- {n} στοιχεία προέρχονται από την πηγή όπως εμφανίζονται, αλλά οι διατυπώσεις γύρω τους ενδέχεται να έχουν γραφτεί για διαφορετικό αριθμό — διαβάστε αυτές τις προτάσεις με προσοχή.",
   "clarification_prompt": "Χρειάζομαι να διευκρινιστεί ένα πράγμα.",
-  "clarification_hint": "Απαντήστε με μία από τις επιλογές παραπάνω — τον κωδικό της, την ετικέτα της ή τη θέση της."
+  "clarification_hint": "Απαντήστε με μία από τις επιλογές παραπάνω — τον κωδικό της, την ετικέτα της ή τη θέση της.",
+  "clarification_prompt_indicator": "Ποιον δείκτη εννοούσατε με “{mention}”;",
+  "clarification_prompt_country": "Ποια χώρα εννοούσατε με “{mention}”;"
  },
  "et": {
   "status_answered_from_model_knowledge": "ℹ️ **Mudeli teadmised** — ükski dokument korpuses ei hõlmanud seda, seega on selgitus mudeli oma. Kõiki numbreid kontrolliti siiski World Bank andmetega.",
@@ -69,7 +85,9 @@
   "caveat_low_grounding": "- {n} väide(d) vastuses ei ole leitud dokumentide poolt toetatud.",
   "caveat_reference_mismatch": "- {n} arv(ud) pärinevad allikast nagu näidatud, kuid neid ümbritsev sõnastus võis olla kirjutatud teise arvu jaoks — loe neid lauseid tähelepanelikult.",
   "clarification_prompt": "Vajan ühe asja selgitamist.",
-  "clarification_hint": "Vasta ühega ülaltoodud valikutest — selle koodiga, sildiga või positsiooniga."
+  "clarification_hint": "Vasta ühega ülaltoodud valikutest — selle koodiga, sildiga või positsiooniga.",
+  "clarification_prompt_indicator": "Millist indikaatorit te mõtlesite sõnaga “{mention}”?",
+  "clarification_prompt_country": "Millist riiki te mõtlesite sõnaga “{mention}”?"
  },
  "fi": {
   "status_answered_from_model_knowledge": "ℹ️ **Mallin tieto** — korpuksessa ei ollut dokumenttia tästä, joten selitys on mallin oma. Numerot tarkistettiin silti World Bankista.",
@@ -77,7 +95,9 @@
   "caveat_low_grounding": "- {n} väite(t) vastauksessa eivät ole haettujen asiakirjojen tukemia.",
   "caveat_reference_mismatch": "- {n} lukema(t) on peräisin lähteestä sellaisenaan, mutta niitä koskeva sanamuoto on saattanut olla kirjoitettu eri lukua varten — lue nuo lauseet huolellisesti.",
   "clarification_prompt": "Tarvitsen yhden asian selvennystä.",
-  "clarification_hint": "Vastaa jollakin yllä olevista vaihtoehdoista — sen koodilla, sen nimikkeellä tai sen sijainnilla."
+  "clarification_hint": "Vastaa jollakin yllä olevista vaihtoehdoista — sen koodilla, sen nimikkeellä tai sen sijainnilla.",
+  "clarification_prompt_indicator": "Mitä indikaattoria tarkoitit “{mention}”?",
+  "clarification_prompt_country": "Mitä maata tarkoitit “{mention}”?"
  },
  "ga": {
   "status_answered_from_model_knowledge": "ℹ️ **Eolas an mhúnla** — níor chlúdaigh aon doiciméad sa chorpas é seo, mar sin is ón múnla féin an míniú. Rinneadh seiceáil fós ar na huimhreacha in aghaidh an World Bank.",
@@ -85,7 +105,9 @@
   "caveat_low_grounding": "- {n} ráiteas(anna) sa fhreagra nach bhfuil tacaithe ag na doiciméid a fuarthas.",
   "caveat_reference_mismatch": "- {n} figiúr(í) tháinig ón fhoinse mar atá léirithe, ach d'fhéadfadh go mbeadh an téacs thart orthu scríofa do líon difriúil — léigh na habairtí sin go cúramach.",
   "clarification_prompt": "Tá rud amháin le soiléiriú uaim.",
-  "clarification_hint": "Freagair le ceann de na roghanna thuas — a chód, a lipéad, nó a shuíomh."
+  "clarification_hint": "Freagair le ceann de na roghanna thuas — a chód, a lipéad, nó a shuíomh.",
+  "clarification_prompt_indicator": "Cén táscaire a chiallaigh tú le “{mention}”?",
+  "clarification_prompt_country": "Cén tír a chiallaigh tú le “{mention}”?"
  },
  "hi": {
   "status_answered_from_model_knowledge": "ℹ️ **मॉडल ज्ञान** — संग्रह में कोई दस्तावेज़ इस विषय को कवर नहीं करता, इसलिए यह व्याख्या मॉडल की अपनी है। किसी भी संख्याओं की जाँच अभी भी World Bank से की गई।",
@@ -93,7 +115,9 @@
   "caveat_low_grounding": "- उत्तर में {n} कथन(एं) प्राप्त दस्तावेज़ों द्वारा समर्थित नहीं हैं।",
   "caveat_reference_mismatch": "- {n} आंकड़ा(एं) स्रोत में जैसा दिखाया गया है वैसे ही आए हैं, लेकिन उनके आसपास लिखी भाषा संभवतः किसी अलग संख्या के लिए है — उन वाक्यों को सावधानी से पढ़ें।",
   "clarification_prompt": "मुझे एक बात स्पष्ट करनी है.",
-  "clarification_hint": "ऊपर दिए गए विकल्पों में से किसी एक का उत्तर दें — इसका कोड, इसका लेबल, या इसकी स्थिति."
+  "clarification_hint": "ऊपर दिए गए विकल्पों में से किसी एक का उत्तर दें — इसका कोड, इसका लेबल, या इसकी स्थिति.",
+  "clarification_prompt_indicator": "“{mention}” से आपका तात्पर्य किस संकेतक का था?",
+  "clarification_prompt_country": "“{mention}” से आपका तात्पर्य किस देश का था?"
  },
  "hr": {
   "status_answered_from_model_knowledge": "ℹ️ **Znanje modela** — nijedan dokument u korpusu to nije pokrivao, pa je objašnjenje modela. Brojevi su ipak provjereni prema World Bank.",
@@ -101,7 +125,9 @@
   "caveat_low_grounding": "- {n} izjava(s) u odgovoru nisu podržane dokumentima koji su dohvaćeni.",
   "caveat_reference_mismatch": "- {n} broj(ova) potječu iz izvora kako je prikazano, ali formulacije oko njih možda su napisane za drugačiji broj — pažljivo pročitajte te rečenice.",
   "clarification_prompt": "Trebam jedno pojašnjenje.",
-  "clarification_hint": "Odgovorite jednom od gornjih opcija — njezinim kodom, njezinom oznakom ili njezinim položajem."
+  "clarification_hint": "Odgovorite jednom od gornjih opcija — njezinim kodom, njezinom oznakom ili njezinim položajem.",
+  "clarification_prompt_indicator": "Koji indikator ste mislili pod “{mention}”?",
+  "clarification_prompt_country": "Koju ste zemlju mislili pod “{mention}”?"
  },
  "hu": {
   "status_answered_from_model_knowledge": "ℹ️ **A modell tudása** — a korpuszban nem volt olyan dokumentum, amely ezt lefedte, így a magyarázat a modell sajátja. A számokat továbbra is ellenőriztük a World Bank adataival.",
@@ -109,7 +135,9 @@
   "caveat_low_grounding": "- A válaszban szereplő {n} állítás(ok) nincsenek alátámasztva a lekért dokumentumok által.",
   "caveat_reference_mismatch": "- {n} szám(érték) a forrásból az eredeti formában származik, de a körülötte lévő megfogalmazás lehet, hogy egy másik számra vonatkozik — olvassa ezeket a mondatokat figyelmesen.",
   "clarification_prompt": "Tisztáznom kell egy dolgot.",
-  "clarification_hint": "Válasz a fenti lehetőségek egyikével — annak kódjával, címkéjével vagy pozíciójával."
+  "clarification_hint": "Válasz a fenti lehetőségek egyikével — annak kódjával, címkéjével vagy pozíciójával.",
+  "clarification_prompt_indicator": "A “{mention}” alatt melyik indikátorra gondolt?",
+  "clarification_prompt_country": "A “{mention}” alatt melyik országra gondolt?"
  },
  "id": {
   "status_answered_from_model_knowledge": "ℹ️ **Pengetahuan model** — tidak ada dokumen dalam korpus yang membahas ini, jadi penjelasan berasal dari model. Angka-angkanya tetap diperiksa terhadap World Bank.",
@@ -117,7 +145,9 @@
   "caveat_low_grounding": "- {n} pernyataan dalam jawaban tidak didukung oleh dokumen yang diambil.",
   "caveat_reference_mismatch": "- {n} angka berasal dari sumber seperti yang ditunjukkan, tetapi kata-kata di sekitarnya mungkin ditulis untuk jumlah yang berbeda — baca kalimat-kalimat itu dengan cermat.",
   "clarification_prompt": "Saya perlu satu hal diperjelas.",
-  "clarification_hint": "Balas dengan salah satu opsi di atas — kode, label, atau posisinya."
+  "clarification_hint": "Balas dengan salah satu opsi di atas — kode, label, atau posisinya.",
+  "clarification_prompt_indicator": "Indikator mana yang Anda maksud dengan “{mention}”?",
+  "clarification_prompt_country": "Negara mana yang Anda maksud dengan “{mention}”?"
  },
  "is": {
   "status_answered_from_model_knowledge": "ℹ️ **Þekking líkansins** — ekkert skjal í gagnasafninu fjallaði um þetta, svo útskýringin er frá sjálfu líkaninu. Öll tölur voru samt staðfestar hjá World Bank.",
@@ -125,7 +155,9 @@
   "caveat_low_grounding": "- {n} yfirlýsingar í svarinu eru ekki studdar af skjölunum sem sótt voru.",
   "caveat_reference_mismatch": "- {n} tala(ur) komu úr heimildinni eins og sýnt er, en orðalagið í kringum þær gæti hafa verið skrifað fyrir annan fjölda — lestu þær setningar vandlega.",
   "clarification_prompt": "Ég þarf að fá eitt atriði skýrt.",
-  "clarification_hint": "Svaraðu með einum af valkostunum hér að ofan — kóðann, merkinguna eða stöðuna."
+  "clarification_hint": "Svaraðu með einum af valkostunum hér að ofan — kóðann, merkinguna eða stöðuna.",
+  "clarification_prompt_indicator": "Hvaða vísir áttu við með „{mention}“?",
+  "clarification_prompt_country": "Hvaða land áttu við með „{mention}“?"
  },
  "ja": {
   "status_answered_from_model_knowledge": "ℹ️ **モデル知識** — コーパス内にこの件を扱う文書はありませんでした。したがって説明はモデル自身のものです。数値は引き続き World Bank で確認しました。",
@@ -133,7 +165,9 @@
   "caveat_low_grounding": "- {n} 件の記述は取得した文書で裏付けられていません。",
   "caveat_reference_mismatch": "- {n} 件の数値が出典に示されているとおりですが、それらを説明する文言は別の個数向けに書かれている可能性があります — その文を注意してお読みください。",
   "clarification_prompt": "一点だけ確認が必要です。",
-  "clarification_hint": "上の選択肢のいずれかで返信してください — コード、ラベル、または位置。"
+  "clarification_hint": "上の選択肢のいずれかで返信してください — コード、ラベル、または位置。",
+  "clarification_prompt_indicator": "“{mention}”とはどの指標を指しますか?",
+  "clarification_prompt_country": "“{mention}”とはどの国を指しますか?"
  },
  "ko": {
   "status_answered_from_model_knowledge": "ℹ️ **모델 지식** — 코퍼스의 어떤 문서도 이를 다루지 않았으므로 설명은 모델 자체의 것입니다. 수치는 여전히 World Bank를 기준으로 확인되었습니다.",
@@ -141,7 +175,9 @@
   "caveat_low_grounding": "- {n}개의 진술이 응답에서 검색된 문서로 뒷받침되지 않습니다.",
   "caveat_reference_mismatch": "- 출처에 표시된 대로 {n}개 수치가 제공되었으나, 이들을 둘러싼 문구는 다른 수량을 염두에 두고 작성되었을 수 있으니 — 해당 문장을 주의해서 읽으세요.",
   "clarification_prompt": "한 가지를 명확히 해야 합니다.",
-  "clarification_hint": "위의 옵션 중 하나로 응답하세요 — 코드, 레이블 또는 순서."
+  "clarification_hint": "위의 옵션 중 하나로 응답하세요 — 코드, 레이블 또는 순서.",
+  "clarification_prompt_indicator": "“{mention}”로 어떤 지표를 의미했나요?",
+  "clarification_prompt_country": "“{mention}”로 어떤 국가를 의미했나요?"
  },
  "lt": {
   "status_answered_from_model_knowledge": "ℹ️ **Modelio žinios** — korpuse nebuvo dokumento, kuris tai apimtų, todėl paaiškinimas yra modelio. Skaičiai vis tiek buvo patikrinti pagal World Bank.",
@@ -149,7 +185,9 @@
   "caveat_low_grounding": "- {n} teiginys(iai) atsakyme nėra paremtas gautais dokumentais.",
   "caveat_reference_mismatch": "- {n} skaičius(-iai) buvo paimtas(-i) iš šaltinio, kaip parodyta, tačiau aplink juos esantis tekstas galėjo būti parašytas kitam skaičiui — skaitykite tuos sakinius atidžiai.",
   "clarification_prompt": "Reikia patikslinti vieną dalyką.",
-  "clarification_hint": "Atsakykite vienu iš aukščiau pateiktų variantų — jo kodu, jo etikete arba jo pozicija."
+  "clarification_hint": "Atsakykite vienu iš aukščiau pateiktų variantų — jo kodu, jo etikete arba jo pozicija.",
+  "clarification_prompt_indicator": "Kurį rodiklį turėjote omenyje sakydami “{mention}”?",
+  "clarification_prompt_country": "Kurią šalį turėjote omenyje sakydami “{mention}”?"
  },
  "lv": {
   "status_answered_from_model_knowledge": "ℹ️ **Modeļa zināšanas** — korpusā nebija neviena dokumenta, kas to aptvertu, tāpēc skaidrojums ir modeļa paša. Jebkuri skaitļi tomēr tika pārbaudīti pret World Bank.",
@@ -157,7 +195,9 @@
   "caveat_low_grounding": "- {n} apgalvojums(i) atbildē nav pamatoti ar iegūtajiem dokumentiem.",
   "caveat_reference_mismatch": "- {n} skaitlis(-i) tika ņemti no avota, kā parādīts, bet to aprakstošie teikumi var būt uzrakstīti citam skaitam — lasiet šos teikumus uzmanīgi.",
   "clarification_prompt": "Man jāprecizē viena lieta.",
-  "clarification_hint": "Atbildiet ar vienu no iepriekšējām opcijām — tās kodu, tās nosaukumu vai tās pozīciju."
+  "clarification_hint": "Atbildiet ar vienu no iepriekšējām opcijām — tās kodu, tās nosaukumu vai tās pozīciju.",
+  "clarification_prompt_indicator": "Kuru indikatoru jūs domājāt ar “{mention}”?",
+  "clarification_prompt_country": "Kuru valsti jūs domājāt ar “{mention}”?"
  },
  "mk": {
   "status_answered_from_model_knowledge": "ℹ️ **Знаење на моделот** — ниту еден документ во корпусот не го опфати ова, така што објаснувањето е од моделот. Сепак, бројките беа проверени според World Bank.",
@@ -165,7 +205,9 @@
   "caveat_low_grounding": "- {n} тврдење(а) во одговорот не се поддржани од добиените документи.",
   "caveat_reference_mismatch": "- {n} вредност(и) дојдоа од изворот како што е прикажано, но формулирањето околу нив можеби е напишано за поинаков број — прочитајте ги тие реченици внимателно.",
   "clarification_prompt": "Треба да појасните една работа.",
-  "clarification_hint": "Одговорете со една од опциите погоре — нејзиниот код, нејзината етикета или нејзината позиција."
+  "clarification_hint": "Одговорете со една од опциите погоре — нејзиниот код, нејзината етикета или нејзината позиција.",
+  "clarification_prompt_indicator": "Кој индикатор мислевте со „{mention}”?",
+  "clarification_prompt_country": "Која земја мислевте со „{mention}”?"
  },
  "mr": {
   "status_answered_from_model_knowledge": "ℹ️ **मॉडेल ज्ञान** — या संग्रहातील कोणतेही दस्तऐवज यावर कव्हर करत नव्हते, त्यामुळे स्पष्टीकरण मॉडेलचे स्वतःचे आहे. सर्व संख्या अद्याप World Bank कडून तपासल्या गेल्या.",
@@ -173,7 +215,9 @@
   "caveat_low_grounding": "- उत्तरातील {n} विधान(े) प्राप्त केलेल्या दस्तऐवजांनी समर्थित नाहीत.",
   "caveat_reference_mismatch": "- {n} आकडा(आकडे) दर्शविल्याप्रमाणे स्त्रोताकडून आले, परंतु त्यांच्याभोवती असलेली वाक्यरचना कदाचित वेगळ्या संख्येसाठी लिहिलेली असू शकते — त्या वाक्यांना काळजीपूर्वक वाचा.",
   "clarification_prompt": "मला एक गोष्ट स्पष्ट करायची आहे.",
-  "clarification_hint": "वरील पर्यायांपैकी एक उत्तर द्या — त्याचा कोड, त्याचे लेबल किंवा त्याची स्थिती."
+  "clarification_hint": "वरील पर्यायांपैकी एक उत्तर द्या — त्याचा कोड, त्याचे लेबल किंवा त्याची स्थिती.",
+  "clarification_prompt_indicator": "तुम्ही “{mention}” म्हणताना कोणता संकेतक अभिप्रेत होता?",
+  "clarification_prompt_country": "तुम्ही “{mention}” म्हणताना कोणता देश अभिप्रेत होता?"
  },
  "mt": {
   "status_answered_from_model_knowledge": "ℹ️ **Għarfien tal-mudell** — l-ebda dokument fil-korpus ma kkopri dan, għalhekk l-ispjegazzjoni hija tal-mudell innifsu. In-numri ġew ivverifikati kontra l-World Bank.",
@@ -181,7 +225,9 @@
   "caveat_low_grounding": "- {n} dikjarazzjoni(jiet) fit-tweġiba mhux appoġġati mid-dokumenti miksuba.",
   "caveat_reference_mismatch": "- {n} figuri ġew mis-sors kif muri, imma t-test madwarhom jista' jkun miktub għal numru differenti — aqra dawk is-sentenzi b'attenzjoni.",
   "clarification_prompt": "Għandi bżonn ċarifikazzjoni fuq ħaġa waħda.",
-  "clarification_hint": "Irrispondi b'waħda mill-għażliet hawn fuq — il-kodiċi tagħha, il-etiketta tagħha, jew il-pożizzjoni tagħha."
+  "clarification_hint": "Irrispondi b'waħda mill-għażliet hawn fuq — il-kodiċi tagħha, il-etiketta tagħha, jew il-pożizzjoni tagħha.",
+  "clarification_prompt_indicator": "Liema indikatur kont qed tirreferi għal “{mention}”?",
+  "clarification_prompt_country": "Liema pajjiż kont qed tirreferi għal “{mention}”?"
  },
  "nl": {
   "status_answered_from_model_knowledge": "ℹ️ **Modelkennis** — geen document in het corpus behandelde dit, dus de uitleg is van het model zelf. Eventuele cijfers werden nog gecontroleerd aan de hand van de World Bank.",
@@ -189,7 +235,9 @@
   "caveat_low_grounding": "- {n} verklaring(en) in het antwoord worden niet ondersteund door de opgehaalde documenten.",
   "caveat_reference_mismatch": "- {n} cijfer(en) zijn afkomstig uit de bron zoals weergegeven, maar de formulering eromheen kan geschreven zijn voor een ander aantal — lees die zinnen met zorg.",
   "clarification_prompt": "Ik wil één ding verduidelijkt hebben.",
-  "clarification_hint": "Antwoord met een van de bovenstaande opties — de code, het label of de positie ervan."
+  "clarification_hint": "Antwoord met een van de bovenstaande opties — de code, het label of de positie ervan.",
+  "clarification_prompt_indicator": "Welke indicator bedoelde u met “{mention}”?",
+  "clarification_prompt_country": "Welk land bedoelde u met “{mention}”?"
  },
  "no": {
   "status_answered_from_model_knowledge": "ℹ️ **Modellkunnskap** — intet dokument i korpuset dekket dette, så forklaringen er modellens egen. Tallene ble likevel kontrollert mot World Bank.",
@@ -197,7 +245,9 @@
   "caveat_low_grounding": "- {n} påstand(er) i svaret støttes ikke av de hentede dokumentene.",
   "caveat_reference_mismatch": "- {n} figur(er) kom fra kilden som vist, men formuleringen rundt dem kan ha blitt skrevet for et annet antall — les de setningene nøye.",
   "clarification_prompt": "Jeg trenger én ting oppklart.",
-  "clarification_hint": "Svar med ett av alternativene over — dets kode, dets etikett, eller dets posisjon."
+  "clarification_hint": "Svar med ett av alternativene over — dets kode, dets etikett, eller dets posisjon.",
+  "clarification_prompt_indicator": "Hvilken indikator mente du med “{mention}”?",
+  "clarification_prompt_country": "Hvilket land mente du med “{mention}”?"
  },
  "pl": {
   "status_answered_from_model_knowledge": "ℹ️ **Wiedza modelu** — żaden dokument w korpusie nie obejmował tego, więc wyjaśnienie pochodzi od modelu. Wszelkie liczby mimo to zostały sprawdzone w World Bank.",
@@ -205,7 +255,9 @@
   "caveat_low_grounding": "- {n} stwierdzenie(s) w odpowiedzi nie są poparte pobranymi dokumentami.",
   "caveat_reference_mismatch": "- {n} liczba(-y) pochodziła(-y) ze źródła w pokazanej formie, ale sformułowania wokół nich mogły zostać napisane dla innej liczby — czytaj te zdania uważnie.",
   "clarification_prompt": "Potrzebuję wyjaśnienia jednej kwestii.",
-  "clarification_hint": "Odpowiedz jedną z powyższych opcji — jej kodem, jej etykietą lub jej pozycją."
+  "clarification_hint": "Odpowiedz jedną z powyższych opcji — jej kodem, jej etykietą lub jej pozycją.",
+  "clarification_prompt_indicator": "Który wskaźnik miałeś na myśli, mówiąc „{mention}”?",
+  "clarification_prompt_country": "Który kraj miałeś na myśli, mówiąc „{mention}”?"
  },
  "ro": {
   "status_answered_from_model_knowledge": "ℹ️ **Cunoștințele modelului** — niciun document din corpus nu a acoperit acest lucru, așa că explicația este proprie modelului. Orice cifre au fost totuși verificate în World Bank.",
@@ -213,7 +265,9 @@
   "caveat_low_grounding": "- {n} afirmație(i) din răspuns nu sunt susținute de documentele preluate.",
   "caveat_reference_mismatch": "- {n} cifră/cifre au fost preluate din sursă așa cum sunt afișate, dar formularea din jurul lor poate fi scrisă pentru un număr diferit — citiți acele propoziții cu atenție.",
   "clarification_prompt": "Am nevoie de o clarificare.",
-  "clarification_hint": "Răspunde cu una dintre opțiunile de mai sus — codul, eticheta sau poziția acesteia."
+  "clarification_hint": "Răspunde cu una dintre opțiunile de mai sus — codul, eticheta sau poziția acesteia.",
+  "clarification_prompt_indicator": "La ce indicator v-ați referit prin “{mention}”?",
+  "clarification_prompt_country": "La ce țară v-ați referit prin “{mention}”?"
  },
  "ru": {
   "status_answered_from_model_knowledge": "ℹ️ **Знания модели** — в корпусе не найден документ, который это покрывал, поэтому объяснение является собственным выводом модели. Любые числовые данные всё же проверялись по World Bank.",
@@ -221,7 +275,9 @@
   "caveat_low_grounding": "- {n} утверждений в ответе не подтверждены извлечёнными документами.",
   "caveat_reference_mismatch": "- В источнике указано {n} значение(й) как показано, но формулировки вокруг них могли быть написаны для другого количества — внимательно прочитайте эти предложения.",
   "clarification_prompt": "Мне нужно прояснить один момент.",
-  "clarification_hint": "Ответьте одним из вариантов выше — кодом, меткой или позицией."
+  "clarification_hint": "Ответьте одним из вариантов выше — кодом, меткой или позицией.",
+  "clarification_prompt_indicator": "Какой индикатор вы имели в виду под “{mention}”?",
+  "clarification_prompt_country": "Какую страну вы имели в виду под “{mention}”?"
  },
  "sk": {
   "status_answered_from_model_knowledge": "ℹ️ **Znalosti modelu** — v korpuse nebol žiadny dokument, ktorý by toto pokrýval, takže vysvetlenie je dielom modelu. Akékoľvek čísla boli stále overené prostredníctvom World Bank.",
@@ -229,7 +285,9 @@
   "caveat_low_grounding": "- {n} tvrdenie(á) v odpovedi nie je podporované načítanými dokumentmi.",
   "caveat_reference_mismatch": "- {n} číslo(á) pochádza zo zdroja, ako je uvedené, ale znenie okolo nich mohlo byť napísané pre iný počet — tieto vety čítajte opatrne.",
   "clarification_prompt": "Potrebujem objasniť jednu vec.",
-  "clarification_hint": "Odpovedzte jednou z vyššie uvedených možností — jej kódom, jej označením alebo jej pozíciou."
+  "clarification_hint": "Odpovedzte jednou z vyššie uvedených možností — jej kódom, jej označením alebo jej pozíciou.",
+  "clarification_prompt_indicator": "Ktorý ukazovateľ ste mali na mysli “{mention}”?",
+  "clarification_prompt_country": "Ktorú krajinu ste mali na mysli “{mention}”?"
  },
  "sl": {
   "status_answered_from_model_knowledge": "ℹ️ **Model knowledge** — noben dokument v korpusu tega ni pokrival, zato je razlaga modelova. Vsa števila so bila še vedno preverjena pri World Bank.",
@@ -237,7 +295,9 @@
   "caveat_low_grounding": "- {n} trditev(e) v odgovoru niso podprte z dokumenti, ki so bili pridobljeni.",
   "caveat_reference_mismatch": "- {n} vrednost(i) izvirajo iz vira, kot je prikazano, vendar je besedilo okoli njih morda napisano za drugo število — te stavke preberite previdno.",
   "clarification_prompt": "Potrebujem razjasnitev ene stvari.",
-  "clarification_hint": "Odgovorite z eno od zgornjih možnosti — z njeno kodo, oznako ali mestom."
+  "clarification_hint": "Odgovorite z eno od zgornjih možnosti — z njeno kodo, oznako ali mestom.",
+  "clarification_prompt_indicator": "Na kateri kazalnik ste mislili z “{mention}”?",
+  "clarification_prompt_country": "Katero državo ste mislili z “{mention}”?"
  },
  "sq": {
   "status_answered_from_model_knowledge": "ℹ️ **Njohuritë e modelit** — asnjë dokument në korpus nuk mbuloi këtë, kështu që shpjegimi është i modelit. Çdo numër u kontrollua ende kundrejt World Bank.",
@@ -245,7 +305,9 @@
   "caveat_low_grounding": "- {n} deklaratë(ra) në përgjigje nuk mbështeten nga dokumentet e marrë.",
   "caveat_reference_mismatch": "- {n} shifër(a) erdhën nga burimi siç tregohet, por formulimi rreth tyre mund të jetë shkruar për një numër tjetër — lexoni ato fjali me kujdes.",
   "clarification_prompt": "Më duhet të sqarohet një gjë.",
-  "clarification_hint": "Përgjigju me njërën nga opsionet më sipër — kodin, etiketën ose pozicionin e tij."
+  "clarification_hint": "Përgjigju me njërën nga opsionet më sipër — kodin, etiketën ose pozicionin e tij.",
+  "clarification_prompt_indicator": "Cilin tregues keni nënkuptuar me “{mention}”?",
+  "clarification_prompt_country": "Cilin vend keni nënkuptuar me “{mention}”?"
  },
  "sr": {
   "status_answered_from_model_knowledge": "ℹ️ **Znanje modela** — nijedan dokument u korpusu nije obuhvatao ovo, pa je objašnjenje delo modela. Brojke su ipak proverene u World Bank.",
@@ -253,7 +315,9 @@
   "caveat_low_grounding": "- {n} изјава(е) у одговору нису подржане документима који су преузети.",
   "caveat_reference_mismatch": "- {n} вредност(и) потичу из извора како је приказано, али формулације око њих могу бити написане за другачији број — пажљиво прочитајте те реченице.",
   "clarification_prompt": "Potrebno je razjasniti jednu stvar.",
-  "clarification_hint": "Odgovorite jednom od opcija iznad — njenim kodom, njenim nazivom ili njenim položajem."
+  "clarification_hint": "Odgovorite jednom od opcija iznad — njenim kodom, njenim nazivom ili njenim položajem.",
+  "clarification_prompt_indicator": "Koji indikator ste mislili pod “{mention}”?",
+  "clarification_prompt_country": "Koju zemlju ste mislili pod “{mention}”?"
  },
  "sv": {
   "status_answered_from_model_knowledge": "ℹ️ **Modellkunskap** — inget dokument i korpusen täckte detta, så förklaringen är modellens egen. Alla siffror kontrollerades fortfarande mot World Bank.",
@@ -261,7 +325,9 @@
   "caveat_low_grounding": "- {n} påstående(n) i svaret stöds inte av de hämtade dokumenten.",
   "caveat_reference_mismatch": "- {n} siffra(n) kom från källan som visas, men formuleringarna kring dem kan ha skrivits för ett annat antal — läs dessa meningar noggrant.",
   "clarification_prompt": "Jag behöver få en sak förtydligad.",
-  "clarification_hint": "Svara med ett av alternativen ovan — dess kod, dess etikett eller dess position."
+  "clarification_hint": "Svara med ett av alternativen ovan — dess kod, dess etikett eller dess position.",
+  "clarification_prompt_indicator": "Vilken indikator menade du med “{mention}”?",
+  "clarification_prompt_country": "Vilket land menade du med “{mention}”?"
  },
  "sw": {
   "status_answered_from_model_knowledge": "ℹ️ **Ujuzi wa modeli** — hakuna hati katika korpasi iliyofunika hili, hivyo maelezo ni ya modeli mwenyewe. Nambari zozote zilihakikiwa dhidi ya World Bank.",
@@ -269,7 +335,9 @@
   "caveat_low_grounding": "- {n} taarifa katika jibu hazithibitishwi na nyaraka zilizopatikana.",
   "caveat_reference_mismatch": "- {n} takwimu zilitoka chanzo kama ilivyoonyeshwa, lakini maneno yanayozizunguka huenda yaliandikwa kwa idadi tofauti — soma sentensi hizo kwa umakini.",
   "clarification_prompt": "Nahitaji jambo moja lifafanuliwe.",
-  "clarification_hint": "Jibu kwa moja ya chaguzi zilizo hapo juu — msimbo wake, lebo yake, au nafasi yake."
+  "clarification_hint": "Jibu kwa moja ya chaguzi zilizo hapo juu — msimbo wake, lebo yake, au nafasi yake.",
+  "clarification_prompt_indicator": "Unamaanisha kiashiria gani kwa “{mention}”?",
+  "clarification_prompt_country": "Unamaanisha nchi gani kwa “{mention}”?"
  },
  "ta": {
   "status_answered_from_model_knowledge": "ℹ️ **மாதிரி அறிவு** — காப்பகத்தில் எந்த ஆவணமும் இதை உள்ளடக்கவில்லை, ஆகவே விளக்கம் மாதிரியின் சொந்தமாகும். எண்கள் இன்னும் World Bank மூலம் சரிபார்க்கப்பட்டன.",
@@ -277,7 +345,9 @@
   "caveat_low_grounding": "- பதிலில் உள்ள {n} கூற்றுகள் பெறப்பட்ட ஆவணங்கள் மூலம் ஆதரிக்கப்படவில்லை.",
   "caveat_reference_mismatch": "- {n} எண்(கள்) மூலத்திலிருந்து காட்டப்பட்டபடி வந்துள்ளன, ஆனால் அவற்றைச் சுற்றியுள்ள வார்த்தைகள் வேறு எண்ணிற்காக எழுதப்பட்டிருக்கலாம் — அந்த வாக்கியங்களை கவனமாகப் படிக்கவும்.",
   "clarification_prompt": "ஒரு விஷயத்தை தெளிவுபடுத்த வேண்டும்.",
-  "clarification_hint": "மேலே உள்ள விருப்பங்களில் ஒன்றைத் தேர்ந்தெடுத்து பதில் அளிக்கவும் — அதன் குறியீடு, அதன் லேபிள், அல்லது அதன் இடம்."
+  "clarification_hint": "மேலே உள்ள விருப்பங்களில் ஒன்றைத் தேர்ந்தெடுத்து பதில் அளிக்கவும் — அதன் குறியீடு, அதன் லேபிள், அல்லது அதன் இடம்.",
+  "clarification_prompt_indicator": "“{mention}” என்றால் நீங்கள் எந்த குறியீட்டை குறிப்பிட விரும்பினீர்கள்?",
+  "clarification_prompt_country": "“{mention}” என்றால் நீங்கள் எந்த நாட்டை குறிப்பிட விரும்பினீர்கள்?"
  },
  "te": {
   "status_answered_from_model_knowledge": "ℹ️ **మోడల్ జ్ఞానం** — కార్పస్‌లో ఏ డాక్యుమెంట్ ఇది కవర్ చేయలేదు, కాబట్టి వివరణ మోడల్ స్వంతం. ఏ సంఖ్యలు ఉన్నా కూడా World Bank తో తనిఖీ చేయబడ్డాయి.",
@@ -285,7 +355,9 @@
   "caveat_low_grounding": "- సమాధానంలోని {n} ప్రకటన(లు) సేకరించిన పత్రాల ద్వారా మద్దతు పొందలేదు.",
   "caveat_reference_mismatch": "- {n} సంఖ్య(లు) మూలంలో చూపినట్లుగా వచ్చాయి, కానీ వాటి చుట్టూ ఉన్న వాక్య నిర్మాణం వేరే సంఖ్య కోసం రాయబడినదిగాను ఉండవచ్చు — ఆ వాక్యాలను జాగ్రత్తగా చదవండి.",
   "clarification_prompt": "నాకు ఒక విషయం స్పష్టం చేయాలి.",
-  "clarification_hint": "పై ఎంపికలలో ఒకదాన్ని జవాబుగా ఇవ్వండి — దాని కోడ్, దాని లేబుల్, లేదా దాని స్థానం."
+  "clarification_hint": "పై ఎంపికలలో ఒకదాన్ని జవాబుగా ఇవ్వండి — దాని కోడ్, దాని లేబుల్, లేదా దాని స్థానం.",
+  "clarification_prompt_indicator": "“{mention}” అని మీరు ఉద్దేశించిన సూచిక ఏది?",
+  "clarification_prompt_country": "“{mention}” అని మీరు ఉద్దేశించిన దేశం ఏది?"
  },
  "tr": {
   "status_answered_from_model_knowledge": "ℹ️ **Model bilgisi** — korpusta bu konuyu kapsayan hiçbir belge yoktu, bu yüzden açıklama modelin kendisine ait. Sayılar yine de World Bank verilerine göre kontrol edildi.",
@@ -293,7 +365,9 @@
   "caveat_low_grounding": "- Cevaptaki {n} ifade(ler) alınan belgelerle desteklenmiyor.",
   "caveat_reference_mismatch": "- {n} sayı(lar) kaynakta gösterildiği gibi alındı, ancak etraflarındaki ifadeler farklı bir sayı için yazılmış olabilir — bu cümleleri dikkatle okuyun.",
   "clarification_prompt": "Bir şeyi açıklığa kavuşturmam gerekiyor.",
-  "clarification_hint": "Yukarıdaki seçeneklerden biriyle yanıt verin — kodu, etiketi veya sırası."
+  "clarification_hint": "Yukarıdaki seçeneklerden biriyle yanıt verin — kodu, etiketi veya sırası.",
+  "clarification_prompt_indicator": "“{mention}” ile hangi göstergeden bahsetmek istediniz?",
+  "clarification_prompt_country": "“{mention}” ile hangi ülkeyi kastettiniz?"
  },
  "uk": {
   "status_answered_from_model_knowledge": "ℹ️ **Знання моделі** — жоден документ у корпусі не охоплював це, тож пояснення — власне моделі. Будь-які числа все одно були перевірені через World Bank.",
@@ -301,7 +375,9 @@
   "caveat_low_grounding": "- {n} тверджень у відповіді не підтверджено отриманими документами.",
   "caveat_reference_mismatch": "- {n} показник(и) надійшли від джерела як показано, але формулювання навколо них могло бути написане для іншої кількості — прочитайте ці речення уважно.",
   "clarification_prompt": "Мені потрібно уточнити одну річ.",
-  "clarification_hint": "Відповідайте одним із наведених вище варіантів — його кодом, його міткою або його позицією."
+  "clarification_hint": "Відповідайте одним із наведених вище варіантів — його кодом, його міткою або його позицією.",
+  "clarification_prompt_indicator": "Який показник ви мали на увазі під “{mention}”?",
+  "clarification_prompt_country": "Яку країну ви мали на увазі під “{mention}”?"
  },
  "ur": {
   "status_answered_from_model_knowledge": "ℹ️ **ماڈل کا علم** — کارپس میں کوئی دستاویز اس کا احاطہ نہیں کرتی، اس لیے یہ وضاحت ماڈل کی اپنی ہے۔ اعداد و شمار پھر بھی World Bank کے خلاف چیک کیے گئے۔",
@@ -309,7 +385,9 @@
   "caveat_low_grounding": "- جواب میں {n} بیان(ات) بازیافت شدہ دستاویزات کی طرف سے حمایت یافتہ نہیں ہیں.",
   "caveat_reference_mismatch": "- {n} عدد(ات) ماخذ کے مطابق دکھائے گئے ہیں، لیکن ان کے گرد لکھا متن ممکن ہے کسی مختلف تعداد کے لیے ہو — ان جملوں کو احتیاط سے پڑھیں۔",
   "clarification_prompt": "مجھے ایک چیز واضح کرنی ہے۔",
-  "clarification_hint": "اوپر کے اختیارات میں سے کسی ایک کے ساتھ جواب دیں — اس کا کوڈ، اس کا لیبل، یا اس کی پوزیشن۔"
+  "clarification_hint": "اوپر کے اختیارات میں سے کسی ایک کے ساتھ جواب دیں — اس کا کوڈ، اس کا لیبل، یا اس کی پوزیشن۔",
+  "clarification_prompt_indicator": "آپ نے “{mention}” سے کون سا اشاریہ مراد لیا؟",
+  "clarification_prompt_country": "آپ نے “{mention}” سے کون سا ملک مراد لیا؟"
  },
  "vi": {
   "status_answered_from_model_knowledge": "ℹ️ **Kiến thức của mô hình** — không có tài liệu nào trong kho tài liệu đề cập đến điều này, nên phần giải thích là của chính mô hình. Mọi con số vẫn được kiểm tra với World Bank.",
@@ -317,7 +395,9 @@
   "caveat_low_grounding": "- {n} khẳng định(s) trong câu trả lời không được hỗ trợ bởi các tài liệu đã truy xuất.",
   "caveat_reference_mismatch": "- {n} số liệu từ nguồn như hiển thị, nhưng phần văn bản xung quanh có thể đã được viết cho một số khác — đọc những câu đó cẩn thận.",
   "clarification_prompt": "Tôi cần làm rõ một điều.",
-  "clarification_hint": "Trả lời bằng một trong các tùy chọn ở trên — mã của nó, nhãn của nó, hoặc vị trí của nó."
+  "clarification_hint": "Trả lời bằng một trong các tùy chọn ở trên — mã của nó, nhãn của nó, hoặc vị trí của nó.",
+  "clarification_prompt_indicator": "Bạn muốn nói chỉ số nào với “{mention}”?",
+  "clarification_prompt_country": "Bạn muốn nói quốc gia nào với “{mention}”?"
  },
  "zh": {
   "status_answered_from_model_knowledge": "ℹ️ **模型知识** — 语料库中没有文档涵盖此内容，因此解释为模型自身的说明。任何数值仍已通过 World Bank 核实。",
@@ -325,6 +405,8 @@
   "caveat_low_grounding": "- 答案中有 {n} 条陈述未被检索到的文档支持。",
   "caveat_reference_mismatch": "- {n} 个数值来自来源所示，但围绕它们的措辞可能是为不同数量写的 — 请仔细阅读这些句子。",
   "clarification_prompt": "我需要澄清一件事。",
-  "clarification_hint": "请用上述选项之一回复 — 可使用其代码、标签或位置。"
+  "clarification_hint": "请用上述选项之一回复 — 可使用其代码、标签或位置。",
+  "clarification_prompt_indicator": "您指的“{mention}”是哪个指标？",
+  "clarification_prompt_country": "您指的“{mention}”是哪个国家？"
  }
 }

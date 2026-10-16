@@ -14489,3 +14489,38 @@ faltava a metade óbvia: a morada tem de estar à vista para ser apontada.
 A variância mantém-se alta e fica declarada — n=2 não afirma efeito (a regra do
 n>=8). O que se pode afirmar é que os `unknown_*_tool_call_id` desapareceram das
 duas corridas.
+
+## ADR 234 — A clarificação diz de QUE frase fala (2026-10-16)
+
+**Observado em uso real.** Uma clarificação abria com *"Preciso de esclarecer
+uma coisa"* e oferecia três indicadores de água — proporção de corpos de água,
+stress hídrico, poupança ajustada. O leitor não sabia qual das SUAS palavras os
+motivou.
+
+**A frase existia e não saía do servidor.** O `_first_unconfident_mention`
+devolve a menção inteira, com `phrase`, e o `_forced_clarification_call`
+recebia-a — mas só usava os candidatos. O `ClarificationRequest` nem tinha campo
+para ela.
+
+**Decisão.** A frase viaja no contrato (`mention`), e a pergunta passa a
+nomeá-la:
+
+    indicator_ambiguous  ->  "Qual indicador querias dizer com «água»?"
+    country_ambiguous    ->  "Que país querias dizer com «Égypte»?"
+
+Nas 47 línguas, com o marcador `{mention}` preservado e verificado na fusão — uma
+tradução que o perdesse daria uma pergunta sem a palavra.
+
+A moldura genérica fica para os tipos que NÃO são sobre uma frase —
+`topic_broad`, `low_coverage`, `incompatible`, `context_confirmation` — e para
+uma clarificação que o próprio modelo peça sem nomear a menção. O campo é
+opcional no esquema por isso mesmo.
+
+**O cliente não muda.** Já lê `clarification.prompt` desde a ADR 226; muda só o
+que o servidor lá põe — a mesma razão por que as 47 línguas vivem no catálogo e
+não num ficheiro colado à mão.
+
+**Um teste ganhou realismo pelo caminho.** O fixture do
+`test_execute_tool_forces_clarify_on_unconfident_indicator_mention` não tinha
+`phrase`, que a ferramenta real devolve sempre — mais um caso de um teste a
+descrever uma forma que a produção não tem.
