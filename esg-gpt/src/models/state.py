@@ -76,6 +76,10 @@ class ESGQueryState(TypedDict):
     # time that exact call was made this conversation — detects repetition
     # without relying on the model noticing it asked the same thing twice.
     tool_call_signatures: dict[str, str]
+    # Quantas chamadas deste turno foram REPETIÇÕES exactas. Uma repetição não
+    # produz trabalho, pelo que não deve gastar orçamento de iterações — devolve
+    # o lugar em vez de o consumir (ADR 237).
+    duplicate_calls: int
     # Indicator codes returned by a REAL resolve_indicators_in_question
     # call this conversation — fetch_indicator_data rejects any code
     # outside this set (models will invent plausible-but-wrong codes from

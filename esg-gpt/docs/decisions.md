@@ -14607,3 +14607,56 @@ descontrolo, só deixa de deitar fora trabalho terminado.
 
 **Medição: a mesma pergunta, depois.** `verified` em 182 segundos, com **treze**
 chamadas. O orçamento maior não a fez gastar mais — deixou-a acabar.
+
+## ADR 237/238 — O orçamento e a cobertura de uma pergunta com muitos pedidos (2026-10-16)
+
+Duas correcções sobre a mesma pergunta — *"compara Portugal, Singapura e a
+Argentina nos seis WGI, explica o significado de cada um e identifica as
+limitações"* —, depois de a ADR 236 escalar o orçamento e o turno continuar a
+sair `delivered_incomplete` com o tecto esgotado.
+
+### 237 — Uma repetição devolve o lugar em vez de o consumir
+
+O turno gastava 22 chamadas, e nelas **onze `explain_indicator` para SEIS
+indicadores**. As cinco repetições comiam o orçamento de que as explicações
+precisavam.
+
+A ADR 232 fez a repetição devolver uma morada em vez dos dados; não a fez deixar
+de custar. Uma repetição não produz trabalho nenhum — o resultado já estava em
+estado —, pelo que passa a devolver a iteração:
+
+    orçamento += min(repetições_deste_turno, 6)
+
+Limitado, porque um ciclo de repetições não pode comprar um turno sem fim: o
+aviso da ADR 232 já lhe diz para parar, isto só evita que insistir lhe custe a
+resposta. E reiniciado a cada TURNO, ao contrário das assinaturas que o
+acompanham — uma repetição do turno anterior não compra orçamento neste.
+
+### 238 — Um indicador pode servir mais do que um pedido
+
+Mesmo com orçamento, o turno saía `delivered_incomplete`, e os pedidos por
+cobrir eram as SEIS explicações — com o `explain_indicator` chamado para as
+seis.
+
+A causa: o `_intent_index_for` atribui cada frase resolvida a UM pedido. A
+pergunta decompõe-se em doze intenções sobre seis indicadores, pelo que "Voice
+and Accountability" conta para o pedido 1 (comparar) e os pedidos 7–12
+(explicar) ficam sem candidatos — a regra lê isso como "a resolução nunca correu
+para este pedido", que é o caso grave.
+
+A cobertura passa a casar também pela FRASE: um indicador resolvido serve
+qualquer intenção que o nomeie. Comparação exacta depois de normalizar acentos e
+maiúsculas — nada de aproximação, o que se quer é reconhecer a mesma frase
+escrita duas vezes.
+
+**A alternativa, rejeitada:** fazer o contextualizador não separar as
+explicações por indicador. Não resolvia — a intenção única continuaria invisível
+à cobertura —, só tornava o sintoma menor: um pedido por cobrir em vez de seis,
+provavelmente a passar despercebido. E mexer na decomposição afecta todas as
+perguntas, a dias de congelar as medições.
+
+### Medição, a mesma pergunta
+
+    |              | chamadas | tempo | por cobrir | estado               |
+    | ADR 236      |    22    | 442s  |     6      | delivered_incomplete |
+    | ADR 237+238  |    10    | 110s  |     0      | verified             |

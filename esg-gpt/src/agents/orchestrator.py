@@ -127,6 +127,9 @@ ITERACOES_POR_PEDIDO_EXTRA = 1
 # corrigiu. Um tecto muito acima do observado não é prudência: é deixar de
 # existir, e esconde o próximo defeito que fizer um turno inchar.
 MAX_ITERACOES_ABSOLUTO = 22
+# Quantas repetições exactas são perdoadas antes de passarem a custar como as
+# outras. Seis chega para o pior caso medido (cinco) e deixa o ciclo limitado.
+MAX_REPETICOES_PERDOADAS = 6
 
 
 def _pedidos_em_ambito(state: ESGQueryState) -> int:
@@ -143,9 +146,18 @@ def _orcamento(state: ESGQueryState) -> int:
     por_pedidos = MAX_TOOL_ITERATIONS + (_pedidos_em_ambito(state) - 1) * (
         ITERACOES_POR_PEDIDO_EXTRA
     )
-    return min(por_pedidos, MAX_ITERACOES_ABSOLUTO) + sum(
-        1 for chave in _RECUSAS if state.get(chave)
-    )
+    recusas = sum(1 for chave in _RECUSAS if state.get(chave))
+    # Uma REPETIÇÃO exacta devolve o lugar em vez de o consumir: não produziu
+    # trabalho nenhum, e o resultado já estava em estado. Medido (ADR 237): na
+    # pergunta dos seis WGI, ONZE `explain_indicator` para SEIS indicadores —
+    # cinco repetições que comiam o orçamento de que as explicações precisavam,
+    # e o turno saía `delivered_incomplete` com o tecto esgotado.
+    #
+    # Limitado, porque um ciclo de repetições não pode comprar um turno sem fim:
+    # o aviso da ADR 232 já lhe diz para parar, isto só evita que insistir
+    # custe a resposta.
+    repeticoes = min(state.get("duplicate_calls") or 0, MAX_REPETICOES_PERDOADAS)
+    return min(por_pedidos, MAX_ITERACOES_ABSOLUTO) + recusas + repeticoes
 
 
 # Shared content for both ways a clarification can end without a real pick:
@@ -931,7 +943,7 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
                 "indicator, country or year range — not the same call again."
             ),
         }
-        updates: dict = {}
+        updates: dict = {"duplicate_calls": (state.get("duplicate_calls") or 0) + 1}
         survey_cap_reached = False
     elif (
         pending["name"] == _CORPUS_TOOL_NAME

@@ -32,6 +32,7 @@ prose."""
 import json
 import logging
 import re
+import unicodedata
 from typing import Any
 
 from sqlalchemy.exc import IntegrityError
@@ -549,6 +550,18 @@ def _tool_calls_named(state: ESGQueryState, name: str) -> list[dict]:
     ]
 
 
+def _frase_normalizada(texto: str | None) -> str | None:
+    """A frase sem acentos nem maiúsculas, para casar a menção resolvida com a
+    intenção que a nomeia. Comparação exacta depois de normalizar — nada de
+    aproximação: o que se quer é reconhecer a MESMA frase escrita duas vezes."""
+    if not texto:
+        return None
+    sem_acentos = "".join(
+        c for c in unicodedata.normalize("NFD", texto) if unicodedata.category(c) != "Mn"
+    )
+    return sem_acentos.casefold().strip() or None
+
+
 def uncovered_intent_entries(state: ESGQueryState) -> list[tuple[int, QuestionIntent]]:
     """In-scope requests that named an indicator and never got a value.
 
@@ -574,6 +587,7 @@ def uncovered_intent_entries(state: ESGQueryState) -> list[tuple[int, QuestionIn
         return []
 
     codes_by_request: dict[int, set[str]] = {}
+    codes_by_phrase: dict[str, set[str]] = {}
     for turn_results in [state["tool_call_results"], *(state.get("history_call_results") or [])]:
         for result in turn_results.values():
             for mention in result.get("mentions") or []:
@@ -582,6 +596,17 @@ def uncovered_intent_entries(state: ESGQueryState) -> list[tuple[int, QuestionIn
                     continue
                 codes = {c["code"] for c in mention.get("candidates") or []}
                 codes_by_request.setdefault(request, set()).update(codes)
+                # E pela FRASE, porque um indicador serve mais do que um pedido.
+                # O `_intent_index_for` atribui cada frase resolvida a UM
+                # pedido, e "compara os seis WGI e explica o significado de cada
+                # um" decompõe-se em doze intenções sobre SEIS indicadores:
+                # "Voice and Accountability" conta para o pedido 1 e os pedidos
+                # 7-12 ficam sem candidatos, como se a resolução nunca tivesse
+                # corrido para eles. Observado ao vivo (ADR 238): as seis
+                # explicações reportadas por servir com o `explain_indicator`
+                # chamado para as seis.
+                if frase := _frase_normalizada(mention.get("phrase")):
+                    codes_by_phrase.setdefault(frase, set()).update(codes)
 
     # "Servido" não é "tem valores": uma pergunta explicativa ("qual a
     # diferença entre estes três indicadores") é servida pelo
@@ -617,7 +642,9 @@ def uncovered_intent_entries(state: ESGQueryState) -> list[tuple[int, QuestionIn
     for index, intent in enumerate(intents, start=1):
         if not intent.in_scope or not intent.indicator:
             continue
-        candidates = codes_by_request.get(index)
+        candidates = codes_by_request.get(index) or codes_by_phrase.get(
+            _frase_normalizada(intent.indicator) or ""
+        )
         # No candidates at all means resolution never ran for this request
         # — also uncovered, and the more serious case.
         if not candidates or not (candidates & servidos):

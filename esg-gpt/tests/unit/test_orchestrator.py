@@ -2559,3 +2559,32 @@ def test_out_of_scope_requests_do_not_buy_iterations():
     )
 
     assert orchestrator._orcamento(state) == orchestrator.MAX_TOOL_ITERATIONS
+
+
+def test_a_repeated_call_gives_its_iteration_back():
+    """Medido (ADR 237): na pergunta dos seis WGI, ONZE `explain_indicator` para
+    SEIS indicadores — cinco repetições que comiam o orçamento de que as
+    explicações precisavam, e o turno saía `delivered_incomplete` com o tecto
+    esgotado. Uma repetição não produz trabalho: devolve o lugar."""
+    base = _seeded_state(rewritten=SimpleNamespace(intents=[SimpleNamespace(in_scope=True)] * 6))
+    com_repeticoes = _seeded_state(
+        rewritten=SimpleNamespace(intents=[SimpleNamespace(in_scope=True)] * 6),
+        duplicate_calls=5,
+    )
+
+    assert orchestrator._orcamento(com_repeticoes) == orchestrator._orcamento(base) + 5
+
+
+def test_a_loop_of_repeats_cannot_buy_an_endless_turn():
+    """O aviso da ADR 232 já diz ao modelo para parar; isto só evita que
+    insistir lhe custe a resposta — não lhe compra iterações sem fim."""
+    muitas = _seeded_state(
+        rewritten=SimpleNamespace(intents=[SimpleNamespace(in_scope=True)] * 6),
+        duplicate_calls=99,
+    )
+    base = _seeded_state(rewritten=SimpleNamespace(intents=[SimpleNamespace(in_scope=True)] * 6))
+
+    assert (
+        orchestrator._orcamento(muitas)
+        == orchestrator._orcamento(base) + orchestrator.MAX_REPETICOES_PERDOADAS
+    )

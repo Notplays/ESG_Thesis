@@ -2541,3 +2541,72 @@ async def test_the_note_stays_when_there_are_numbers_to_speak_about():
         result = await report.run(state)
 
     assert catalog.get("note_knowledge_mode", None) in result["final_answer"]
+
+
+def test_one_indicator_can_serve_more_than_one_request():
+    """Medido ao vivo (ADR 238): "compara os seis WGI e explica o significado de
+    cada um" decompõe-se em doze intenções sobre SEIS indicadores. O
+    `_intent_index_for` atribui cada frase resolvida a UM pedido, pelo que as
+    seis intenções de EXPLICAÇÃO ficavam sem candidatos — como se a resolução
+    nunca tivesse corrido para elas — e o turno saía `delivered_incomplete` com
+    o `explain_indicator` chamado para as seis."""
+    state = _base_state(
+        rewritten=SimpleNamespace(
+            intents=[
+                QuestionIntent(text="compara X", in_scope=True, indicator="Rule of Law"),
+                QuestionIntent(text="explica X", in_scope=True, indicator="Rule of Law"),
+            ]
+        ),
+        tool_call_results={
+            "call_r": {
+                "mentions": [
+                    {
+                        "phrase": "Rule of Law",
+                        "request": 1,
+                        "candidates": [{"code": "GOV_WGI_RL.EST"}],
+                    }
+                ]
+            }
+        },
+        messages=[
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "id": "call_e",
+                        "function": {
+                            "name": "explain_indicator",
+                            "arguments": '{"indicator_code": "GOV_WGI_RL.EST"}',
+                        },
+                    }
+                ],
+            }
+        ],
+    )
+
+    assert report.uncovered_intent_entries(state) == []
+
+
+def test_an_indicator_that_was_never_resolved_is_still_uncovered():
+    """A correcção não pode apagar a regra: um pedido cujo indicador nunca foi
+    resolvido continua por cobrir, que é o caso sério."""
+    state = _base_state(
+        rewritten=SimpleNamespace(
+            intents=[
+                QuestionIntent(text="explica Y", in_scope=True, indicator="Control of Corruption")
+            ]
+        ),
+        tool_call_results={
+            "call_r": {
+                "mentions": [
+                    {
+                        "phrase": "Rule of Law",
+                        "request": 1,
+                        "candidates": [{"code": "GOV_WGI_RL.EST"}],
+                    }
+                ]
+            }
+        },
+    )
+
+    assert len(report.uncovered_intent_entries(state)) == 1
