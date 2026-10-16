@@ -252,4 +252,21 @@ def assistant_tool_call_message(tool_call: ToolCallRequest) -> dict:
 
 
 def tool_result_message(tool_call_id: str, result: dict) -> dict:
-    return {"role": "tool", "tool_call_id": tool_call_id, "content": json.dumps(result)}
+    """O resultado que o modelo lê, com o SEU PRÓPRIO id lá dentro.
+
+    O id já vai no envelope da mensagem, que é onde o protocolo o põe. Mas o
+    `run_analysis` exige um `source_tool_call_id`, e para o escrever o modelo
+    tinha de o RECORDAR das suas próprias mensagens anteriores em vez de o ler.
+    Medido ao vivo (ADR 233): três ids inventados num só turno — um deles,
+    `call_q5wI6Y2sK8R1Zl6u`, nem tem o comprimento dos reais — e cinco iterações
+    gastas em `unknown_source_tool_call_id` e `unknown_divisor_tool_call_id`.
+
+    Pô-lo no CONTEÚDO transforma a referência numa cópia. É a mesma troca que o
+    sistema faz em todo o lado: o modelo aponta para uma morada em vez de
+    reproduzir o conteúdo, e a morada tem de estar à vista para ser apontada.
+    """
+    return {
+        "role": "tool",
+        "tool_call_id": tool_call_id,
+        "content": json.dumps({"tool_call_id": tool_call_id, **result}),
+    }

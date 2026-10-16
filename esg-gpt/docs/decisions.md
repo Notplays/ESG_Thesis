@@ -14451,3 +14451,41 @@ Aqui aplica-se ao caso em que o modelo pede o que já tem.
 
 As quinze iterações que restam não são repetições — são o trabalho real: três
 indicadores a resolver, os países, quatro buscas, a análise e a submissão.
+
+## ADR 233 — A morada tem de estar à vista para ser apontada (2026-10-16)
+
+**Contexto.** Depois da ADR 231 (fusão) e da 232 (a repetição devolve uma
+morada), a mesma pergunta voltou a sair `degraded` — com outra causa. Dezanove
+chamadas, e nelas:
+
+    error: capability_gap            — o cálculo precisava de população
+    error: unknown_source_tool_call_id   'call_e4sDrNCsSdz5eJkA18P6bkgd'
+    error: unknown_divisor_tool_call_id  'call_q5wI6Y2sK8R1Zl6u'
+    error: unknown_divisor_tool_call_id  'call_qs2x7Y9lH8LpZmA2'
+
+**O modelo estava a INVENTAR os ids.** Os dois últimos nem têm o comprimento dos
+reais. Cinco iterações gastas a adivinhar moradas.
+
+**A causa.** O `run_analysis` exige um `source_tool_call_id`, e o id ia só no
+ENVELOPE da mensagem de resultado — onde o protocolo o põe, e de onde o modelo
+teria de o RECORDAR para o escrever num argumento. Ler e lembrar são coisas
+diferentes, e a ADR 108 já tinha visto a versão grosseira deste erro (ids
+descritivos inventados, "call_fetch_indicator_data_1"); esta é a versão fina, com
+ids que parecem reais.
+
+**Decisão.** O `tool_call_id` passa a ir também no CONTEÚDO que o modelo lê:
+
+    {"tool_call_id": "call_X", ...o resultado...}
+
+Referenciar passa a ser copiar, não recordar. É a mesma troca que o sistema faz
+em todo o lado — apontar para uma morada em vez de reproduzir o conteúdo — e
+faltava a metade óbvia: a morada tem de estar à vista para ser apontada.
+
+**Medição: a mesma pergunta, duas corridas.**
+
+    antes:  degraded, 19 chamadas, 3 ids inventados
+    depois: verified (10 chamadas) e verified (19)
+
+A variância mantém-se alta e fica declarada — n=2 não afirma efeito (a regra do
+n>=8). O que se pode afirmar é que os `unknown_*_tool_call_id` desapareceram das
+duas corridas.

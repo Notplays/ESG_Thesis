@@ -687,7 +687,10 @@ async def test_ask_user_to_clarify_resumes_with_chosen_value():
 
     assert result["pending_tool_call"] is None
     content = json.loads(result["messages"][-1]["content"])
-    assert content == {"chosen_value": "EN.ATM.CO2E.PC"}
+    # O `tool_call_id` vai agora DENTRO do conteúdo (ADR 233): o modelo precisa
+    # de o ler para o poder escrever num `source_tool_call_id`.
+    assert content["chosen_value"] == "EN.ATM.CO2E.PC"
+    assert content["tool_call_id"]
 
 
 @pytest.mark.asyncio
