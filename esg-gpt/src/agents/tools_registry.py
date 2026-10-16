@@ -2278,13 +2278,18 @@ TOOL_SCHEMAS: list[dict] = [
                         "type": "string",
                         "description": (
                             "The id of a prior fetch_* tool call whose result to analyze. For a "
-                            "normalisation, this is the indicator the question is ABOUT."
+                            "normalisation, this is the indicator the question is ABOUT. "
+                            "COPY it from the `tool_call_id` field inside that result — do not "
+                            "write one from memory. An id you invent is rejected and costs you "
+                            "a step (ADR 233)."
                         ),
                     },
                     "divisor_tool_call_id": {
                         "type": "string",
                         "description": (
-                            "The id of a second result to divide BY — per capita, per "
+                            "Same rule: COPY the id from the result's own "
+                            "`tool_call_id`. The id of a second result to "
+                            "divide BY — per capita, per "
                             "unit of GDP, per km2. Usually a fetch_denominator call. Pass it "
                             "instead of asking for the divisor inside `question`: the code only "
                             "sees the data it is given, and a divisor that is not passed here "
