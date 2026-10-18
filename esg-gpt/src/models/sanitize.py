@@ -31,6 +31,21 @@ def without_nuls(value: Any) -> Any:
     return value
 
 
+# O que o modelo escreve quando quer dizer "não se aplica" e o esquema o obriga
+# a escrever ALGUMA coisa. O strict mode (ADR 221) pôs todos os campos em
+# `required`, e a ausência passou a exprimir-se por `null` — mas o modelo escreve
+# às vezes a STRING. Medido em uso real (ADR 243): uma citação com
+# `"year": "null"` endereçava `values["null"]`, não resolvia, e a resposta saía
+# com três lacunas apesar de oito buscas bem sucedidas.
+_AUSENCIAS = frozenset({"null", "none", "n/a", "na", "undefined", ""})
+
+
+def _e_ausencia(valor: Any) -> bool:
+    if valor is None:
+        return True
+    return isinstance(valor, str) and valor.strip().casefold() in _AUSENCIAS
+
+
 def without_nulls(value: Any) -> Any:
     """`value` sem as chaves cujo valor é `None`, percorrido a fundo.
 
@@ -48,7 +63,9 @@ def without_nulls(value: Any) -> Any:
     descartá-lo mudaria o comprimento de algo que o modelo escreveu.
     """
     if isinstance(value, dict):
-        return {k: without_nulls(v) for k, v in value.items() if v is not None}
+        return {
+            k: without_nulls(v) for k, v in value.items() if not _e_ausencia(v)
+        }
     if isinstance(value, (list, tuple)):
         return [without_nulls(v) for v in value]
     return value

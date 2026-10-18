@@ -5,6 +5,8 @@ que o Postgres recusa (ADR 182), o `without_nulls` tira as chaves nulas que o
 strict mode obriga o modelo a escrever (ADR 221).
 """
 
+import pytest
+
 from src.models import sanitize
 
 
@@ -31,3 +33,31 @@ def test_nulls_are_stripped_at_every_depth():
     assert sanitize.without_nulls(entrada) == {
         "cited_values": [{"placeholder": "v1", "value": 4.2}]
     }
+
+
+def test_the_literal_string_null_is_an_absence_too():
+    """O strict mode (ADR 221) pôs todos os campos em `required`, e a ausência
+    passou a exprimir-se por `null` — mas o modelo escreve às vezes a STRING.
+
+    Medido em uso real (ADR 243): uma citação com `"year": "null"` endereçava
+    `values["null"]`, não resolvia, e a resposta saiu com TRÊS lacunas apesar de
+    oito buscas bem sucedidas."""
+    citada = {"placeholder": "v1", "value": 4.2, "year": "null", "country_code": "JPN"}
+
+    assert sanitize.without_nulls(citada) == {
+        "placeholder": "v1",
+        "value": 4.2,
+        "country_code": "JPN",
+    }
+
+
+@pytest.mark.parametrize("escrito", ["null", "NULL", " none ", "N/A", "undefined", ""])
+def test_every_way_the_model_writes_nothing(escrito):
+    assert sanitize.without_nulls({"year": escrito, "value": 1.0}) == {"value": 1.0}
+
+
+def test_a_real_value_that_merely_contains_null_survives():
+    """Só o valor INTEIRO conta: uma frase que fala de nulos não é uma ausência."""
+    entrada = {"answer_text": "O valor é null para 2023 nesta série."}
+
+    assert sanitize.without_nulls(entrada) == entrada

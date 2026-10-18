@@ -14811,3 +14811,37 @@ expõe um consumidor que assumia que entrava sempre alguma coisa. A ADR 241
 estreitou os candidatos; isto é o portão a aprender a lidar com zero. Vale a
 pena esperar o mesmo das outras: estreitar sem olhar a jusante troca um defeito
 por outro.
+
+## ADR 243 — A string "null" não é um valor (2026-10-18)
+
+**Observado em uso real.** *"Dá-me o consumo de electricidade per capita no
+Japão, Indonésia e Suíça."* Oito `fetch_indicator_data` bem sucedidos, e a
+resposta saiu com TRÊS lacunas e a linhagem VAZIA:
+
+    Japão: [valor não disponível] kg de óleo equivalente per capita
+
+A citação dizia:
+
+    {"placeholder": "v1", "value": 0.0, "country_code": "JPN",
+     "year": "null", "field": "value", "unresolved": true}
+                      ↑ a STRING "null", não o null do JSON
+
+A morada procurava `values["null"]`, não encontrava, e o marcador ficava vazio.
+
+**Causado pelo strict mode.** A ADR 221 pôs TODOS os campos em `required`, e a
+ausência passou a exprimir-se por `null` — o modelo escreve às vezes a string.
+O `without_nulls` descartava a ausência a sério e deixava passar a escrita.
+
+**Decisão.** A fronteira passa a tratar como ausência o que o modelo escreve
+quando quer dizer "não se aplica": `null`, `none`, `n/a`, `na`, `undefined` e a
+string vazia, sem distinguir maiúsculas e com espaços à volta. Só o valor
+INTEIRO conta — uma frase que fala de nulos não é uma ausência.
+
+**Medido, a mesma pergunta:** linhagem 0 e três lacunas → **linhagem 3**, com os
+valores preenchidos.
+
+**É a terceira consequência do strict a aparecer.** As outras duas: as descrições
+que diziam "omite" passaram a mentir (ADR 221), e o `year` de um valor calculado
+passou a vir como intervalo. Obrigar um campo a existir muda o que lá aparece
+quando não há nada para pôr — e cada sítio que lê esse campo tem de aprender as
+formas novas da ausência.
