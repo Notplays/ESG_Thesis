@@ -254,10 +254,28 @@ def _is_low_confidence_semantic(matches: list[resolution.ScoredMatch]) -> bool:
 
 
 async def _buscar_indicadores(texto: str) -> list[tuple[str, str, float]]:
-    """Um embedding e uma busca. Isolado porque corre duas vezes quando a
-    tradução entra, e repetir as duas linhas escondia qual delas falhou."""
+    """Um embedding e uma busca, SEM os candidatos abaixo do piso.
+
+    O `SEMANTIC_SCORE_THRESHOLD` existia e só decidia a CONFIANÇA: um candidato
+    a 0.267 não era confiante, mas era oferecido na clarificação na mesma.
+    Observado em uso real (ADR 241) — o modelo mandou a frase literal
+    `"(none)"` como menção, e o utilizador recebeu para escolher:
+
+        EN.GHG.N2O.MT.CE.AR5   óxido nitroso
+        SL.UEM.NEET.FE.ME.ZS   jovens mulheres fora da educação e do emprego
+        SP.UWT.TFRT            necessidade não atendida por contracepção
+
+    Nada ali tem que ver com nada. A separação é nítida: `"unemployment rate"`
+    dá 0.589 e `"(none)"` dá 0.267 — e `"n/a"`, `"none"` e `"-"` ficam todos
+    entre 0.18 e 0.24.
+
+    Sem candidatos, a menção fica por casar — que é o estado honesto e que o
+    sistema já sabe tratar (`unmatched_mentions`), em vez de pedir ao utilizador
+    que escolha entre três coisas que ele não pediu.
+    """
     vetores = await embeddings.embed([texto])
-    return await qdrant.search_indicators(vetores[0], top_k=TOP_K)
+    encontrados = await qdrant.search_indicators(vetores[0], top_k=TOP_K)
+    return [r for r in encontrados if r[2] >= SEMANTIC_SCORE_THRESHOLD]
 
 
 async def _semantic_fallback(
@@ -317,7 +335,22 @@ async def _semantic_fallback(
         await _record_audit_event(trace_id, "llm_timeout", {"error": str(exc)})
         return fuzzy_matches
     if not semantic_results:
-        return fuzzy_matches
+        # NADA clareou o piso: a frase não é um indicador. Devolver aqui os
+        # candidatos lexicais era o que punha `"(none)"` a casar com acesso a
+        # electricidade a 0.667 — o patamar lexical casa qualquer coisa contra
+        # 1500 nomes e nunca diz "isto não é um". O semântico é a autoridade
+        # para indicadores, e uma frase que é mesmo um indicador clareia-o:
+        # medido, "unemployment rate" 0.589, "forest area" 0.909, "poverty
+        # headcount" 0.648 — contra 0.18–0.27 para `"(none)"`, `"n/a"` e `"-"`.
+        #
+        # Uma FALHA da busca semântica é outra coisa e continua a degradar para
+        # o lexical: isso está no `except` acima, e lá não saber é melhor do que
+        # não ter nada (ADR 241).
+        logger.info(
+            "resolve_indicators_no_candidate_cleared_the_floor",
+            extra={"trace_id": trace_id, "phrase": question[:60]},
+        )
+        return []
     return [
         resolution.ScoredMatch(code=code, name=name, score=score, method="semantic")
         for code, name, score in semantic_results

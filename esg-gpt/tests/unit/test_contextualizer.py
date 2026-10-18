@@ -8,6 +8,7 @@ the split already used for the generic mechanism in
 tests/integration/test_checkpointer.py.
 """
 
+import pathlib
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -278,3 +279,25 @@ async def test_our_own_output_is_not_evidence_of_the_users_language():
         await contextualizer.run(state)
 
     assert vistos["context"] == ["qual o consumo de energia"]
+
+
+def test_a_reference_to_the_history_is_not_standalone():
+    """Observado em uso real (ADR 241): "constrói o índice por mim" foi reescrito
+    como "...usando os indicadores e a metodologia que propuseste anteriormente"
+    — os países nomeados, os indicadores deixados como REFERÊNCIA.
+
+    Nada a jusante vê o histórico (invariante #5), pelo que o agente não tinha
+    como saber quais eram, e pediu ao catálogo que resolvesse a frase literal
+    `"(none)"`. Uma reescrita que ainda depende do contexto não é uma reescrita.
+
+    O prompt é que carrega esta regra; o teste fixa que ela é EXIGIDA — se o
+    prompt activo a perder, isto falha."""
+    prompts_dir = pathlib.Path(__file__).resolve().parents[2] / "src/agents/prompts"
+    ultimo = max(
+        prompts_dir.glob("contextualizer_rewrite_v*.md"),
+        key=lambda f: [int(n) for n in f.stem.split("_v")[-1].split(".")],
+    )
+    texto = ultimo.read_text()
+
+    assert "A REFERENCE TO THE HISTORY IS NOT STANDALONE" in texto, ultimo.name
+    assert "NAME them, from the history" in texto

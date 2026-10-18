@@ -14736,3 +14736,52 @@ era o `range` — um valor INTERMÉDIO de um cálculo (max − min) que não exi
 resultado de ferramenta nenhum. O modelo citou-o como se fosse um dado. Isso é a
 classe do `calculation_retry` e fica para medição à parte: o marcador vazio é o
 sintoma correcto, e é preferível ao número inventado.
+
+## ADR 241 — Uma referência ao histórico não é uma pergunta autónoma (2026-10-18)
+
+**Observado em uso real.** Numa continuação — *"constrói o índice por mim"* — o
+utilizador recebeu esta clarificação:
+
+    Qual indicador querias dizer com "(none)"?
+      EN.GHG.N2O.MT.CE.AR5   óxido nitroso
+      SL.UEM.NEET.FE.ME.ZS   jovens mulheres fora da educação e do emprego
+      SP.UWT.TFRT            necessidade não atendida por contracepção
+
+**A causa, e não é o resolvedor.** A reescrita do contextualizador foi:
+
+    "Constrói o índice comparativo para Portugal, China, Brazil, India e South
+     Africa usando os indicadores e a metodologia que propuseste anteriormente"
+
+Os países foram NOMEADOS; os indicadores ficaram como REFERÊNCIA. E nada a
+jusante vê o histórico — é o invariante #5 do projeto, e é deliberado. O agente
+começa o turno a ler *"usa os indicadores que propuseste"* sem ter como saber
+quais, e mandou ao catálogo a frase literal `"(none)"`.
+
+Não foi um erro do agente: foi-lhe pedido que usasse algo que ninguém lhe disse
+qual era.
+
+**O mais irónico:** o estado TEM a informação. Os
+`resolved_indicator_codes` dos turnos anteriores estão lá, e os
+`history_call_results` também. O agente é que não os lê — por desenho.
+
+**Decisão: corrigir a reescrita, não o agente.** Prompt 2.5.0: uma referência ao
+histórico ("os indicadores que propuseste", "os mesmos países", "esse ano", "o
+método acima") NÃO é autónoma — reescrevê-la como ela mesma deixa a pergunta a
+depender do contexto que se pediu para remover. A regra é nomeá-los a partir do
+histórico, e dizer na confiança quando o histórico não os tem.
+
+A alternativa — dar ao agente acesso aos códigos já resolvidos — mexe no
+invariante #5 por um defeito que é da reescrita. O contextualizador existe
+precisamente para isto.
+
+**Medido depois**, com o mesmo histórico:
+
+    antes: "...usando os indicadores e a metodologia que propuseste anteriormente"
+    agora: "...usando os indicadores Renewable energy consumption (EG.FEC.RNEW.ZS),
+            PM2.5 air pollution (EN.ATM.PM25.MC.M3) e Poverty headcount (SI.POV.NAHC)"
+
+**A rede, acrescentada à parte.** O patamar semântico passa a descartar
+candidatos abaixo do seu piso: medido, `"(none)"` dá 0.267, `"n/a"` 0.231 e
+`"-"` 0.207, contra 0.589 para `"unemployment rate"` e 0.909 para `"forest
+area"`. O piso existia e só decidia a CONFIANÇA — um candidato a 0.267 não era
+confiante mas era oferecido na mesma.
