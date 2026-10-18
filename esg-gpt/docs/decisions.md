@@ -14660,3 +14660,43 @@ perguntas, a dias de congelar as medições.
     |              | chamadas | tempo | por cobrir | estado               |
     | ADR 236      |    22    | 442s  |     6      | delivered_incomplete |
     | ADR 237+238  |    10    | 110s  |     0      | verified             |
+
+## ADR 239 — Uma falha da fonte não pode sair `verified` (2026-10-18)
+
+**Observado em uso real.** *"Usando exclusivamente dados verificáveis do World
+Bank, constrói um perfil comparativo de cinco países com três indicadores por
+dimensão E, S e G."* A resposta entregou os três ambientais e, para os outros
+seis, escreveu *"não foi possível obter ... posso buscar novamente se
+confirmar"*.
+
+Estado final: **`verified`, com `uncovered_requests: 0`**.
+
+**Duas causas somadas.**
+
+1. O turno levou TRÊS `api_timeout` do Banco Mundial (mais oito 429 do provider:
+   207 mil tokens no orquestrador contra uma quota de 50 mil por minuto — esta
+   pergunta excede-a sozinha).
+2. A cobertura não os apanhou porque a pergunta **não nomeava** os indicadores:
+   foi o modelo que os escolheu, e a regra é deliberadamente estreita (ADR 138),
+   só verificando pedidos que nomeiam um indicador. Quando o modelo escolhe o
+   que entrega, não há contra o que comparar.
+
+**O sinal já existia e não era lido.** O `tool_failures` recolhe os códigos de
+erro deste turno — para a auditoria, e só para ela. O `_status_for` ignorava-os.
+
+**Decisão.** Uma ferramenta que falhou por INFRAESTRUTURA e nunca mais correu bem
+neste turno entra no mesmo estado que um pedido por servir: para quem lê é a
+mesma coisa — ficou por responder.
+
+**"Por recuperar" e não "aconteceu"**, de propósito: uma falha seguida de uma
+chamada bem sucedida à mesma ferramenta é um soluço, não uma lacuna, e marcar o
+turno por isso seria ruído. A ordem lê-se das `messages`, que são deste turno.
+
+E só o eixo `infrastructure` do `TOOL_FAILURE_AXIS`: um `unresolved_indicator_code`
+ou um id inventado são erros do AGENTE, que ele corrige na iteração seguinte —
+não é a fonte a falhar.
+
+**O que isto NÃO resolve.** A cobertura continua cega a pedidos que não nomeiam
+um indicador. Quando o modelo escolhe os indicadores, só ele sabe quantos tencionava
+entregar — e isso fica declarado, não corrigido: o servidor não pode afirmar o
+que não tem forma de contar.

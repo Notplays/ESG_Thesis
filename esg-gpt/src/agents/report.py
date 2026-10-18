@@ -1344,6 +1344,41 @@ def _knowledge_mode_note(state: ESGQueryState, status: str) -> str:
     return catalog.get("note_knowledge_mode", _locale(state))
 
 
+def falhas_de_infraestrutura_por_recuperar(state: ESGQueryState) -> list[str]:
+    """Ferramentas que falharam por INFRAESTRUTURA e nunca mais voltaram a
+    correr bem neste turno.
+
+    O `tool_failures` já recolhia estes códigos — para a auditoria, e só para
+    ela: o estado final ignorava-os. Observado em uso real (ADR 239): uma
+    pergunta sobre nove indicadores levou TRÊS `api_timeout` do Banco Mundial,
+    o modelo entregou seis deles com "não foi possível obter, posso buscar se
+    confirmar", e a resposta saiu `verified` com zero pedidos por cobrir. A
+    cobertura não os apanha porque a pergunta não NOMEAVA indicadores — foi o
+    modelo que os escolheu, e a regra é deliberadamente estreita (ADR 138).
+
+    "Por recuperar" e não "aconteceu": uma falha seguida de uma chamada bem
+    sucedida à MESMA ferramenta é um soluço, não uma lacuna, e marcar o turno
+    por isso seria ruído. A ordem lê-se das `messages`, que são deste turno.
+    """
+    resultados = state.get("tool_call_results") or {}
+    falhadas: dict[str, str] = {}
+    for message in state.get("messages") or []:
+        if message.get("role") != "assistant":
+            continue
+        for tool_call in message.get("tool_calls") or []:
+            resultado = resultados.get(tool_call["id"])
+            if not isinstance(resultado, dict):
+                continue
+            nome = tool_call["function"]["name"]
+            erro = resultado.get("error")
+            if TOOL_FAILURE_AXIS.get(erro) == "infrastructure":
+                falhadas[nome] = erro
+            elif erro is None:
+                # Correu bem DEPOIS de ter falhado: a lacuna fechou-se.
+                falhadas.pop(nome, None)
+    return sorted(set(falhadas.values()))
+
+
 def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str]) -> str:
     """Most severe outcome wins. A request left unanswered ranks above
     everything else: a wrong or unconfirmable number is at least an
@@ -1353,7 +1388,11 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
     claim, whereas a cited value that does not match its source is an
     outright contradiction."""
     verification = state["verification"]
-    if uncovered or _failed_derivations(state):
+    # Uma ferramenta de dados que falhou e nunca recuperou é um pedido por
+    # servir, nomeado ou não: o leitor pediu números e parte deles não existe na
+    # resposta (ADR 239). Entra no MESMO estado que um pedido em falta, porque
+    # para quem lê é a mesma coisa — ficou por responder.
+    if uncovered or _failed_derivations(state) or falhas_de_infraestrutura_por_recuperar(state):
         # Um cálculo que nunca produziu valor é um pedido por servir, ainda
         # que os seus inputs tenham chegado e confiram (ADR 112).
         return "delivered_incomplete"

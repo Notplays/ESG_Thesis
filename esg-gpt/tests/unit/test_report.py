@@ -2610,3 +2610,46 @@ def test_an_indicator_that_was_never_resolved_is_still_uncovered():
     )
 
     assert len(report.uncovered_intent_entries(state)) == 1
+
+
+def _turno_com(chamadas: list[tuple[str, dict]]) -> dict:
+    """Um turno com estas chamadas, por ordem, e os seus resultados."""
+    mensagens, resultados = [], {}
+    for i, (nome, resultado) in enumerate(chamadas):
+        cid = f"call_{i}"
+        mensagens.append(
+            {"role": "assistant", "tool_calls": [{"id": cid, "function": {"name": nome}}]}
+        )
+        resultados[cid] = resultado
+    return {"messages": mensagens, "tool_call_results": resultados}
+
+
+def test_a_data_tool_that_failed_and_never_recovered_is_not_verified():
+    """Observado em uso real (ADR 239): três `api_timeout` do Banco Mundial, o
+    modelo entregou seis indicadores com "não foi possível obter, posso buscar
+    se confirmar", e a resposta saiu `verified` com zero pedidos por cobrir — a
+    cobertura não os apanha porque a pergunta não NOMEAVA os indicadores."""
+    estado = _turno_com([("fetch_indicator_data", {"error": "api_timeout"})])
+
+    assert report.falhas_de_infraestrutura_por_recuperar(estado) == ["api_timeout"]
+
+
+def test_a_failure_the_model_recovered_from_is_a_hiccup_not_a_gap():
+    """Uma falha seguida de uma chamada bem sucedida à MESMA ferramenta fechou-se
+    sozinha. Marcar o turno por isso seria ruído."""
+    estado = _turno_com(
+        [
+            ("fetch_indicator_data", {"error": "api_timeout"}),
+            ("fetch_indicator_data", {"bundles": [{"country_code": "PRT"}]}),
+        ]
+    )
+
+    assert report.falhas_de_infraestrutura_por_recuperar(estado) == []
+
+
+def test_an_agent_protocol_error_is_not_an_infrastructure_gap():
+    """Um id inventado ou um código por resolver é um erro do AGENTE, que ele
+    corrige na iteração seguinte — não é a fonte a falhar."""
+    estado = _turno_com([("fetch_indicator_data", {"error": "unresolved_indicator_code"})])
+
+    assert report.falhas_de_infraestrutura_por_recuperar(estado) == []
