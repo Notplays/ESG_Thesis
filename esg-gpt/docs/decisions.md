@@ -14785,3 +14785,29 @@ candidatos abaixo do seu piso: medido, `"(none)"` dá 0.267, `"n/a"` 0.231 e
 `"-"` 0.207, contra 0.589 para `"unemployment rate"` e 0.909 para `"forest
 area"`. O piso existia e só decidia a CONFIANÇA — um candidato a 0.267 não era
 confiante mas era oferecido na mesma.
+
+## ADR 242 — Uma clarificação sem opções não é uma escolha (2026-10-18)
+
+**Observado em uso real, minutos depois da ADR 241.** O utilizador recebeu:
+
+    Qual indicador querias dizer com "Human Capital Index Plus (HCI+)"?
+      none_of_these — Nenhuma destas opções — quero refinar a pergunta
+
+Uma só opção, e é a de recusar. Não é uma escolha: ele só pode dizer ao sistema
+o que o sistema já sabe.
+
+**Causado pela correcção anterior.** A ADR 241 fez o patamar semântico descartar
+candidatos abaixo do piso — certo, porque candidatos a 0.267 são ruído. Mas o
+portão da clarificação não previa a lista VAZIA: continuava a oferecer, com o
+escape da ADR 57 como única entrada.
+
+**Decisão.** Sem candidatos, não se clarifica. A frase não casa com indicador
+nenhum, e isso é uma RESPOSTA — não uma pergunta. O resultado da ferramenta
+segue para o modelo com a lista vazia, que é o sinal de que ela não resolveu, e
+ele decide: pedir outra coisa, ou dizê-lo ao utilizador.
+
+**O padrão, pela segunda vez hoje.** Uma correcção que estreita o que entra
+expõe um consumidor que assumia que entrava sempre alguma coisa. A ADR 241
+estreitou os candidatos; isto é o portão a aprender a lidar com zero. Vale a
+pena esperar o mesmo das outras: estreitar sem olhar a jusante troca um defeito
+por outro.

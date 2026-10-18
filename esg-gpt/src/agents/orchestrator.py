@@ -1096,6 +1096,18 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         }
     elif pending["name"] in _CLARIFICATION_TYPE_BY_TOOL:
         mention = _first_unconfident_mention(content, state=state)
+        if mention is not None and not (mention.get("candidates") or []):
+            # SEM candidatos não há escolha: a clarificação sairia só com
+            # "nenhuma destas opções", que é um beco — o utilizador só pode
+            # dizer o que o sistema já sabe. Observado em uso real (ADR 242),
+            # logo a seguir a o patamar semântico passar a descartar candidatos
+            # abaixo do piso: a frase não casa com indicador nenhum, e isso
+            # é uma resposta, não uma pergunta.
+            logger.info(
+                "clarification_skipped_no_candidates",
+                extra={"trace_id": state["trace_id"], "phrase": mention.get("phrase")},
+            )
+            mention = None
         if mention is not None and _asks_which_indicator(state, mention):
             # A ambiguidade É a pergunta: o menu seria circular — pedia que
             # se escolhesse aquilo que se estava a perguntar — e chegou a

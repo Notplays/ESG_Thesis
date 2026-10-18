@@ -2588,3 +2588,39 @@ def test_a_loop_of_repeats_cannot_buy_an_endless_turn():
         orchestrator._orcamento(muitas)
         == orchestrator._orcamento(base) + orchestrator.MAX_REPETICOES_PERDOADAS
     )
+
+
+@pytest.mark.asyncio
+async def test_a_clarification_with_no_real_option_is_not_offered():
+    """Observado em uso real (ADR 242): o utilizador recebeu uma clarificação
+    cuja única opção era "nenhuma destas". Isso não é uma escolha — é um beco:
+    ele só pode dizer o que o sistema já sabe.
+
+    Apareceu logo a seguir a o patamar semântico passar a descartar candidatos
+    abaixo do piso: sem candidatos, a frase não casa com indicador nenhum, e
+    isso é uma RESPOSTA e não uma pergunta."""
+    state = _seeded_state(
+        pending_tool_call={
+            "id": "call_1",
+            "name": "resolve_indicators_in_question",
+            "arguments": {"mentions": ["Human Capital Index Plus (HCI+)"]},
+        }
+    )
+    conteudo = {
+        "mentions": [
+            {"phrase": "Human Capital Index Plus (HCI+)", "confident": False, "candidates": []}
+        ]
+    }
+
+    async def _fake(arguments, tool_state):
+        from src.agents.tools_registry import ToolResult
+
+        return ToolResult(content=conteudo, state_updates={})
+
+    with patch.dict(
+        "src.agents.tools_registry.TOOL_DISPATCH", {"resolve_indicators_in_question": _fake}
+    ):
+        result = await orchestrator.execute_tool(state)
+
+    assert result["pending_tool_call"] is None
+    assert orchestrator.route_after_execute_tool(result) == "agent_step"
