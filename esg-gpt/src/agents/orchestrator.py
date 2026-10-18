@@ -39,7 +39,7 @@ import openai
 from babel import Locale
 from langgraph.types import interrupt
 
-from src.agents import report
+from src.agents import report, value_refs
 from src.agents.clarification import (
     NONE_OF_THESE_VALUE,
     record_clarification_chosen,
@@ -1375,7 +1375,6 @@ def calculation_retry(state: ESGQueryState) -> ESGQueryState:
 # Qualquer NOME entre chaves, não só `v1`: o modelo inventa `{v1_year}` e um
 # regex que só aceitasse `v\d+` deixava-o chegar ao leitor como texto literal —
 # medido numa resposta que saiu `verified` (ADR 205).
-_MARCADOR_NA_RESPOSTA = re.compile(r"\{[A-Za-z][A-Za-z0-9_]*\}")
 
 
 def _com_recusa(state: ESGQueryState, motivo: str) -> list[dict]:
@@ -1421,13 +1420,16 @@ def _orphan_placeholders(state: ESGQueryState) -> list[str]:
     from src.agents import verifier
 
     resultados = state.get("tool_call_results") or {}
+    # NOMES dos dois lados: o padrão partilhado captura o nome sem as chavetas
+    # (ADR 240), e comparar um com chavetas contra outro sem elas não casava
+    # nada — tudo parecia órfão.
     preenchidos = {
-        f"{{{c.get('placeholder')}}}"
+        c.get("placeholder")
         for c in (state.get("cited_values") or [])
         if c.get("placeholder") and verifier.will_resolve(c, resultados)
     }
-    escritos = set(_MARCADOR_NA_RESPOSTA.findall(state.get("final_answer") or ""))
-    return sorted(escritos - preenchidos)
+    escritos = set(value_refs.MARCADOR_NA_RESPOSTA.findall(state.get("final_answer") or ""))
+    return sorted(f"{{{nome}}}" for nome in escritos - preenchidos)
 
 
 def _non_numeric_declarations(state: ESGQueryState) -> list[str]:

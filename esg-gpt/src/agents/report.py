@@ -37,7 +37,7 @@ from typing import Any
 
 from sqlalchemy.exc import IntegrityError
 
-from src.agents import grounding
+from src.agents import grounding, value_refs
 from src.api.db import get_session_factory
 from src.i18n import catalog
 from src.models.contracts import GroundingReport, LineageEntry, QuestionIntent
@@ -508,7 +508,7 @@ def _fill_placeholders(answer_text: str, cited_values: list[dict]) -> tuple[str,
         filled = filled.replace(f"{{{name}}}", escrito)
     # `l\d+` são os marcadores de coleção (ADR 180): um que não resolva tem de
     # ficar visível e ser reportado como qualquer outro, não desaparecer.
-    unresolved = sorted(set(re.findall(r"\{([vl]\d+)\}", filled)))
+    unresolved = sorted(set(value_refs.MARCADOR_NA_RESPOSTA.findall(filled)))
     return filled, unresolved
 
 

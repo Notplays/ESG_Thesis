@@ -100,7 +100,12 @@ def _history_window(messages: list[dict], *, agora: datetime | None = None) -> l
 # português e depois em quatro línguas escritas aqui; agora são as 47 do
 # catálogo, que é revisto e testado — este ficheiro é colado à mão numa base
 # de dados e não é sítio para uma tabela de traduções (ADR 153).
-_MARCADOR = re.compile(r"\{v\d+\}")
+# TEM de casar com `value_refs.MARCADOR_NA_RESPOSTA` do servidor (ADR 240).
+# Era `\{v\d+\}`, mais estreita, e um `{v_year}` que o modelo escrevesse e não
+# citasse chegava LITERAL ao ecrã — observado em uso real. Este ficheiro é
+# colado à mão numa base de dados e não pode importar do servidor; a duplicação
+# é consciente, e é por isso que está escrita aqui.
+_MARCADOR = re.compile(r"\{[A-Za-z][A-Za-z0-9_]*\}")
 
 
 def _render(data: dict, request_id: str) -> str:

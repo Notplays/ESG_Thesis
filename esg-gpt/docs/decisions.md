@@ -14700,3 +14700,39 @@ não é a fonte a falhar.
 um indicador. Quando o modelo escolhe os indicadores, só ele sabe quantos tencionava
 entregar — e isso fica declarado, não corrigido: o servidor não pode afirmar o
 que não tem forma de contar.
+
+## ADR 240 — Quatro padrões para o mesmo marcador (2026-10-18)
+
+**Observado em uso real.** Duas respostas seguidas com `[valor não disponível]`
+no meio de frases — e numa delas, pior, um `{v_year}` **literal**:
+
+    "...usando os valores mais recentes comuns (ano {v_year})."
+    "range = max_all - min_all = [valor não disponível]"
+
+**A causa.** Havia QUATRO definições do que é um marcador, e divergiam:
+
+    orquestrador (detecta órfãos)   \{[A-Za-z][A-Za-z0-9_]*\}
+    verificador                     \{v\d+\}
+    report (conta os que sobram)    \{([vl]\d+)\}
+    cliente (põe o rótulo)          \{v\d+\}
+
+Um `{v_year}` escrito pelo modelo e não citado era **detectado como órfão** pelo
+orquestrador, **invisível** ao verificador e ao `report` — logo não entrava na
+contagem da nota — e **não substituído** pelo rótulo de lacuna no cliente. Chegava
+como texto cru ao ecrã.
+
+**Decisão.** Uma definição, em `value_refs.MARCADOR_NA_RESPOSTA`, importada pelo
+orquestrador, pelo verificador e pelo `report`. O cliente mantém uma cópia, com
+um comentário a dizer que TEM de casar: é um ficheiro colado à mão numa base de
+dados e não pode importar do servidor, pelo que a duplicação é consciente e está
+escrita.
+
+Um detalhe que custou os testes: o padrão partilhado CAPTURA o nome sem as
+chavetas, e o orquestrador comparava nomes com chavetas contra nomes sem elas —
+tudo parecia órfão. Os dois lados passam a falar em nomes.
+
+**O que isto NÃO resolve.** O segundo `[valor não disponível]` daquela resposta
+era o `range` — um valor INTERMÉDIO de um cálculo (max − min) que não existe em
+resultado de ferramenta nenhum. O modelo citou-o como se fosse um dado. Isso é a
+classe do `calculation_retry` e fica para medição à parte: o marcador vazio é o
+sintoma correcto, e é preferível ao número inventado.

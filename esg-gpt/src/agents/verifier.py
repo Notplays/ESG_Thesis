@@ -430,7 +430,10 @@ def _country_named_in_sentence(
     return next(iter(nomeados)) if len(nomeados) == 1 else None
 
 
-_MARCADOR = re.compile(r"\{v\d+\}")
+# A mesma definição do resto do sistema (ADR 240). Era `\{v\d+\}` aqui e no
+# cliente, e `[A-Za-z][A-Za-z0-9_]*` no orquestrador: um `{v_year}` escrito pelo
+# modelo era detectado como órfão num sítio e invisível nos outros dois.
+_MARCADOR = re.compile(value_refs.MARCADOR_NA_RESPOSTA.pattern.replace("(", "").replace(")", ""))
 
 
 def _sem_acentos(texto: str) -> str:

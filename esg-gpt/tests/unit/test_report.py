@@ -2653,3 +2653,17 @@ def test_an_agent_protocol_error_is_not_an_infrastructure_gap():
     estado = _turno_com([("fetch_indicator_data", {"error": "unresolved_indicator_code"})])
 
     assert report.falhas_de_infraestrutura_por_recuperar(estado) == []
+
+
+def test_a_named_placeholder_is_counted_as_a_gap_like_any_other():
+    """Havia QUATRO padrões para a mesma coisa e divergiam (ADR 240): o
+    orquestrador detectava órfãos com `[A-Za-z][A-Za-z0-9_]*`, e o verificador,
+    o `report` e o cliente usavam `v\\d+`. Um `{v_year}` escrito pelo modelo e
+    não citado não era preenchido, não era contado, e chegava LITERAL ao ecrã."""
+    preenchido, por_resolver = report._fill_placeholders(
+        "O valor foi {v1} no ano {v_year} (intervalo {range}).",
+        [{"placeholder": "v1", "value": 4.2}],
+    )
+
+    assert "4.2" in preenchido
+    assert por_resolver == ["range", "v_year"]

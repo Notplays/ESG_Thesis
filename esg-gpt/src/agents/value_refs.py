@@ -19,6 +19,7 @@ already been reading (and the recorded cassettes stay valid).
 """
 
 import logging
+import re
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -337,3 +338,15 @@ def resolve_across(
         logger.warning("value_refs_ambiguous_address", extra={"candidates": len(found)})
         return None, None
     return found[0]
+
+
+# O NOME de um marcador na resposta. Uma definição só, porque havia QUATRO e
+# divergiam (ADR 240): o orquestrador detectava órfãos com esta, o verificador e
+# o `report` contavam os que sobram com `\{v\d+\}`, e o cliente substituía pelo
+# rótulo de lacuna com a mesma estreita. Consequência: um `{v_year}` que o modelo
+# escreveu e não citou não era preenchido, não era contado, e chegava LITERAL ao
+# ecrã — observado em uso real.
+#
+# `{l1}` entra por ser a forma das colecções, e o underscore porque o modelo
+# escreve `{v1_year}` e `{v_year}` quando quer nomear o ano.
+MARCADOR_NA_RESPOSTA = re.compile(r"\{([A-Za-z][A-Za-z0-9_]*)\}")
