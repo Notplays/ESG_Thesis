@@ -1,0 +1,561 @@
+[
+  {
+    "id": "L-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "A área florestal do Brasil em 2023 foi de 58.936% do território.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      58.9364069039284
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 58.9364069039284,
+        "country_code": "BRA",
+        "year": "2023",
+        "field": "value",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Poland's total greenhouse gas emissions (excluding LULUCF) in 2022 were 384.936 Mt CO2e.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      384.9357
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 384.9357,
+        "country_code": "POL",
+        "year": "2022",
+        "field": "value",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "A taxa de desemprego na África do Sul (Unemployment, total (% of total labor force) — estimativa modelada da OIT) foi 32.391 % no ano mais recente disponível (2025).",
+    "escolhas": [
+      "SL.UEM.TOTL.ZS"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      32.391
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 32.391,
+        "country_code": "ZAF",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-04",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_incomplete' não está em ['verified']",
+      "regime 'none' != 'numeric'"
+    ],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "submit_final_answer",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "No pude recuperar un valor numérico del índice de Gini para Etiopía debido a un problema al consultar los datos; por favor intenta de nuevo más tarde.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "placeholder_without_a_citation",
+        "outcome": "rewritten",
+        "at_iteration": 6,
+        "final_status": "delivered_incomplete"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-05",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_incomplete' não está em ['verified']",
+      "regime 'none' != 'numeric'"
+    ],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "submit_final_answer",
+      "submit_final_answer"
+    ],
+    "resposta": "O Vietnã perdeu {v1} hectares de cobertura arbórea em 2020. Nota de verificação: - 1 marcador(es) na resposta não tinham valor citado e não puderam ser preenchidos.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [],
+    "valores_citados": [
+      0.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0.0,
+        "country_code": "VNM",
+        "year": "2020",
+        "field": "value",
+        "kind": "measured",
+        "unresolved": true
+      }
+    ],
+    "recusas": [
+      {
+        "reason": "placeholder_without_a_citation",
+        "outcome": "unchanged",
+        "at_iteration": 5,
+        "final_status": "delivered_incomplete"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Cabo Verde’s access to electricity (share of population) was 98.6% in 2023.",
+    "escolhas": [],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      98.6,
+      2023.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 98.6,
+        "country_code": "CPV",
+        "year": "2023",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": 2023.0,
+        "country_code": "CPV",
+        "year": "2023",
+        "field": "year"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "A esperança média de vida em Angola era 57.242 anos em 2010 e 64.246 anos em 2022.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      57.242,
+      64.246
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 57.242,
+        "country_code": "AGO",
+        "year": "2010",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": 64.246,
+        "country_code": "AGO",
+        "year": "2022",
+        "field": "value",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-08",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer",
+      "submit_final_answer"
+    ],
+    "resposta": "Le taux de participation des femmes au marché du travail en Afrique du Sud (ratio femme/homme, en %) le plus récent disponible est 79.813 pour 2023.",
+    "escolhas": [],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      79.8125579654729,
+      2023.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 79.8125579654729,
+        "country_code": "ZAF",
+        "year": "2023",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": 2023.0,
+        "country_code": "ZAF",
+        "year": "2023",
+        "field": "year"
+      }
+    ],
+    "recusas": [
+      {
+        "reason": "placeholder_without_a_citation",
+        "outcome": "rewritten",
+        "at_iteration": 4,
+        "final_status": "verified"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "A percentagem de eletricidade produzida a partir do carvão na Polónia foi 60.113% em 2023 (último ano disponível com valores para todos os países nesta série mostrada).",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      60.1134068665527
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 60.1134068665527,
+        "country_code": "POL",
+        "year": "2023",
+        "field": "value",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "L-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "In Ethiopia, the share of the population using safely managed drinking water services was 13.547 percent in the latest available year.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      13.547200922558
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 13.547200922558,
+        "country_code": "ETH",
+        "year": "2024",
+        "field": "value",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "As emissões totais de gases de efeito estufa do Brasil aumentaram 15.181% entre 2010 e 2022 (variação total, não anualizada).",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      15.181169901167285
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 15.181169901167285,
+        "country_code": "BRA",
+        "field": "value",
+        "kind": "computed"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Between 2015 and 2020, South Africa had the largest drop in tree cover loss: 7910 hectares (2015 minus 2020).",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      7910.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 7910.0,
+        "country_code": "ZAF",
+        "field": "value",
+        "kind": "computed"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-03",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_incomplete' não está em ['verified']",
+      "regime 'none' != 'numeric'"
+    ],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "run_analysis",
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_data",
+      "resolve_indicators_in_question",
+      "submit_final_answer",
+      "resolve_indicators_in_question",
+      "resolve_indicators_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Não consegui calcular a média porque não foi possível obter de forma segura o indicador solicitado. Pode confirmar que pretende \"Desemprego, total (% da força de trabalho total) (estimativa modelada da OIT)\" para a Polónia? Esta parte do seu pedido não foi respondida — o sistema conseguia tratá-la mas não chegou a um valor: - Qual é a média da taxa de desemprego da Polónia na última década?",
+    "escolhas": [
+      "none_of_these",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "answered_without_searching",
+        "outcome": "rewritten",
+        "at_iteration": 11,
+        "final_status": "delivered_incomplete"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  }
+]

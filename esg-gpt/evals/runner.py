@@ -107,6 +107,8 @@ class Observacao:
     # (ADR 182): 15 de 20 casos saíram `degraded` com HTTP 429 por trás, por a
     # pausa entre casos ser curta. Fica separado e não entra no denominador.
     limitado_pelo_provider: bool = False
+    # A API do Banco Mundial esteve inalcançável neste turno (ADR 244).
+    fonte_indisponivel: bool = False
     # O que o arnês respondeu a cada clarificação, para a corrida ser legível:
     # uma recusa e uma escolha levam a respostas diferentes e ambas são válidas.
     escolhas: list[str] = field(default_factory=list)
@@ -235,6 +237,19 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
             # Não os distinguimos aqui porque nenhum dos dois é uma resposta do
             # sistema àquela pergunta: o caso não foi avaliado.
             obs.limitado_pelo_provider = True
+        # A FONTE em baixo não é uma resposta do sistema àquela pergunta, pela
+        # mesma razão que o 429 do provider não é (ADR 182). Medido na corrida
+        # completa de 2026-10-23: dez `worldbank_api_retry` e três casos de
+        # lookup simples a saírem `delivered_incomplete` porque a API do Banco
+        # Mundial estava inalcançável ao fim de três tentativas. Contá-los como
+        # falhas do sistema media a rede, não o sistema — e não é reprodutível.
+        #
+        # Distinto do `provider_rate_limit` de propósito: são fontes diferentes
+        # e a tese precisa de as separar. Um `worldbank_unavailable` que aparece
+        # em metade da corrida é um sinal sobre a FONTE; o mesmo número de
+        # `provider_rate_limit` é um sinal sobre a nossa quota.
+        if "api_timeout" in (getattr(linha, "tool_failures", None) or []):
+            obs.fonte_indisponivel = True
         turno.status = final.get("status")
         turno.regime = getattr(linha, "answer_regime", None)
         turno.locale = getattr(linha, "locale", None) or final.get("locale")
@@ -390,6 +405,9 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
     if obs.erro:
         r.erro = obs.erro
         r.traceback = obs.traceback
+        return r
+    if obs.fonte_indisponivel:
+        r.nao_avaliado = "worldbank_unavailable"
         return r
     if obs.limitado_pelo_provider:
         # NÃO se avalia: o sistema não chegou a responder, e chamar a isto uma

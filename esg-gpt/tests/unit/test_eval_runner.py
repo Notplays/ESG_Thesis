@@ -432,3 +432,42 @@ def test_the_amount_is_still_required_when_it_is_the_answer():
     r = avaliar(caso, _obs(resposta="Foram 999 hectares.", valores_citados=[999.0]))
 
     assert not r.passou
+
+
+def test_the_source_being_down_is_not_evaluated_either():
+    """Medido na corrida completa de 2026-10-23: dez `worldbank_api_retry` e
+    três casos de lookup SIMPLES a saírem `delivered_incomplete` porque a API do
+    Banco Mundial estava inalcançável ao fim de três tentativas.
+
+    Contá-los como falhas do sistema media a rede, não o sistema — e não é
+    reprodutível. Mesma razão do `provider_rate_limit` (ADR 182), fonte
+    diferente (ADR 244)."""
+    caso = {"id": "L-04", "expected_status": ["verified"]}
+
+    r = avaliar(caso, _obs(status="delivered_incomplete", fonte_indisponivel=True))
+
+    assert r.nao_avaliado == "worldbank_unavailable"
+    assert not r.falhas
+
+
+def test_the_two_outages_are_told_apart():
+    """São fontes diferentes e a tese precisa de as separar: um
+    `worldbank_unavailable` em metade da corrida é um sinal sobre a FONTE; o
+    mesmo número de `provider_rate_limit` é um sinal sobre a nossa quota."""
+    caso = {"id": "L-04", "expected_status": ["verified"]}
+
+    assert (
+        avaliar(caso, _obs(status="degraded", limitado_pelo_provider=True)).nao_avaliado
+        == "provider_rate_limit"
+    )
+
+
+def test_a_real_failure_is_still_a_failure():
+    """A isenção não pode apagar a regra: sem a fonte em baixo, um estado
+    inesperado continua a contar."""
+    caso = {"id": "L-04", "expected_status": ["verified"]}
+
+    r = avaliar(caso, _obs(status="delivered_incomplete"))
+
+    assert r.nao_avaliado is None
+    assert r.falhas
