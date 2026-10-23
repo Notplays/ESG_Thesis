@@ -59,7 +59,22 @@ def cache_enabled() -> bool:
 REDIS_CACHE_TTL_SECONDS = 24 * 3600  # hot layer — turnover diário, não é a garantia de frescura
 POSTGRES_CACHE_TTL_SECONDS = 7 * 24 * 3600  # camada durável — cadência real dos indicadores WDI
 RETRY_ATTEMPTS = 3
-REQUEST_TIMEOUT_SECONDS = 3.0
+# Medido a 2026-10-23, contra a API real e com a cache fria (ADR 244):
+#
+#     um país,   uma série          0.25 s
+#     cinco países, uma série       0.28 s
+#     TODOS os países, um ano       7.0  s   <- o nosso tecto era 3.0
+#
+# O tecto de três segundos não media a API a falhar: media-a a responder a um
+# pedido grande. Uma corrida completa do conjunto deu dez `worldbank_api_retry`
+# e três casos de lookup simples a saírem `delivered_incomplete` com "World Bank
+# API unreachable after 3 attempts" — e a mesma API a responder em 0.05 s
+# segundos depois.
+#
+# 20 s é ~3x o pior caso medido. Não é generosidade: o custo de esperar é
+# latência num pedido que ia falhar de qualquer forma, e o custo de não esperar
+# é dizer ao leitor que não há dados quando há.
+REQUEST_TIMEOUT_SECONDS = 20.0
 
 
 class RawWorldBankData(TypedDict):

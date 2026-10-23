@@ -14845,3 +14845,42 @@ que diziam "omite" passaram a mentir (ADR 221), e o `year` de um valor calculado
 passou a vir como intervalo. Obrigar um campo a existir muda o que lá aparece
 quando não há nada para pôr — e cada sítio que lê esse campo tem de aprender as
 formas novas da ausência.
+
+## ADR 244 — Três segundos não chegam para pedir o mundo inteiro (2026-10-23)
+
+**Observado na primeira corrida completa depois das correcções de 16–18/10.**
+Três casos de lookup SIMPLES — o Gini da Etiópia, a perda de cobertura arbórea
+do Vietname, a média de desemprego da Polónia — saíram `delivered_incomplete`,
+com dez `worldbank_api_retry` no log e
+
+    api_timeout: "World Bank API unreachable after 3 attempts"
+
+**A pergunta certa do utilizador:** *"se a API dá erro, deve ser por excesso de
+pedidos da nossa parte ou é do lado deles?"* Nenhum dos dois.
+
+**Medido contra a API real, com a cache fria:**
+
+    um país, uma série            0.25 s
+    cinco países, uma série       0.28 s
+    TODOS os países, um ano       7.0  s     <- o nosso tecto era 3.0
+
+O `REQUEST_TIMEOUT_SECONDS = 3.0` não media a API a falhar: media-a a responder
+a um pedido grande. E os mesmos endpoints respondiam em 0.05 s segundos depois
+de o sistema os ter declarado inalcançáveis.
+
+Três tentativas de três segundos, com backoff, gastam doze segundos para dizer
+que não dá — quando bastava esperar sete.
+
+**Decisão: 20 segundos**, ~3× o pior caso medido. Não é generosidade: o custo de
+esperar é latência num pedido que ia falhar de qualquer forma; o custo de não
+esperar é dizer ao leitor que não há dados quando há.
+
+**E a isenção no arnês, pedida pelo utilizador.** Um turno em que a fonte esteve
+inalcançável fica `nao_avaliado = "worldbank_unavailable"`, como o 429 do
+provider já ficava (ADR 182) — contá-lo como falha do sistema mede a rede. Em
+separado do `provider_rate_limit` de propósito: um é um sinal sobre a FONTE, o
+outro sobre a nossa quota, e a tese precisa de os distinguir.
+
+**A lição.** Um tecto de tempo calibrado contra o caso pequeno reporta o caso
+grande como avaria. O sintoma apareceu como "a API deles está má" — que era a
+explicação confortável e estava errada.

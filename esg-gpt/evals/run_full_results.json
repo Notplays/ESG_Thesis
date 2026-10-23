@@ -557,5 +557,511 @@
     ],
     "notas": [],
     "traceback": null
+  },
+  {
+    "id": "D-04",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_incomplete' não está em ['verified']",
+      "regime 'none' != 'numeric'",
+      "expected_value 0.94406 não está nos valores citados [0.466]"
+    ],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "run_analysis",
+      "fetch_indicator_data",
+      "submit_final_answer",
+      "run_analysis",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "run_analysis",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "submit_final_answer",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "In the most recent year for which both countries have data, Vietnam's greenhouse gas emissions per capita are {v1} times Brazil's (Vietnam/Brazil). This part of your request was not answered — the system was able to handle it but did not reach a value for it: - What is the ratio between Vietnam's and Brazil's greenhouse gas emissions per capita in the most recent common year? Verification note: - 1 placeholder(s) in the answer had no cited value and could not be filled.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5"
+    ],
+    "citados": [],
+    "valores_citados": [
+      0.466
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0.466,
+        "field": "value",
+        "kind": "computed",
+        "unresolved": true
+      }
+    ],
+    "recusas": [
+      {
+        "reason": "computed_value_was_never_computed",
+        "outcome": "rewritten",
+        "at_iteration": 8,
+        "final_status": "delivered_incomplete"
+      },
+      {
+        "reason": "placeholder_without_a_citation",
+        "outcome": "rewritten",
+        "at_iteration": 19,
+        "final_status": "delivered_incomplete"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "O crescimento anual médio composto do consumo de energia renovável em Cabo Verde, entre 2010 e 2022, foi de 0.233 % ao ano (CAGR).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      0.2328438956434864
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0.2328438956434864,
+        "country_code": "CPV",
+        "kind": "computed"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_incomplete' não está em ['verified']",
+      "regime 'none' != 'numeric'",
+      "expected_value 21.485658 não está nos valores citados []"
+    ],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "resolve_indicators_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "No pude calcular la diferencia porque no obtuve los valores necesarios del indicador: falta una serie de datos válida para comparar Sudáfrica y Polonia en producción de electricidad a partir del carbón. Esta parte de su solicitud no fue respondida — el sistema podía tratarla pero no llegó a un valor: - ¿Cuántos puntos porcentuales separan a Sudáfrica de Polonia en producción de electricidad a partir del carbón?",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer",
+      "submit_final_answer"
+    ],
+    "resposta": "O ano com maior perda de floresta primária na Etiópia foi 2023.",
+    "escolhas": [],
+    "citados": [
+      "year"
+    ],
+    "valores_citados": [
+      2023.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 2023.0,
+        "country_code": "ETH",
+        "year": "2023",
+        "field": "year",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [
+      {
+        "reason": "year_claimed_but_value_cited",
+        "outcome": "unchanged",
+        "at_iteration": 4,
+        "final_status": "verified"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "D-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_denominator",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões de gases de efeito de estufa da Polónia por cada milhão de dólares de PIB (ano mais recente disponível): 0.000379 Mt CO2e por milhão US$ (ano 2024).",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      0.00037939363665134433,
+      2024.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0.00037939363665134433,
+        "country_code": "POL",
+        "year": "2024",
+        "field": "value",
+        "kind": "computed"
+      },
+      {
+        "placeholder": "v2",
+        "value": 2024.0,
+        "country_code": "POL",
+        "year": "2024",
+        "field": "year"
+      }
+    ],
+    "recusas": [],
+    "notas": [
+      "expected_value: mesma quantidade a 1e-6 da esperada"
+    ],
+    "traceback": null
+  },
+  {
+    "id": "D-08",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Between 2000 and 2022, Ethiopia’s under-5 mortality fell by 51.392 percent relative to its 2000 level, and Vietnam’s fell by 39.274 percent relative to its 2000 level. Ethiopia improved more (a larger percent decline).",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      51.39186295503212,
+      39.273927392739274
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 51.39186295503212,
+        "country_code": "ETH",
+        "field": "value",
+        "kind": "computed"
+      },
+      {
+        "placeholder": "v2",
+        "value": 39.273927392739274,
+        "country_code": "VNM",
+        "field": "value",
+        "kind": "computed"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Os riscos climáticos mais graves para Cabo Verde — resumidos a partir do Cabo Verde Country Climate and Development Report (World Bank) — são: 1) secas e calor extremo, que reduzem a produção agrícola e ameaçam a segurança alimentar; 2) inundações e chuvas extremas, que causam perdas urbanas e infraestrutura danificada (as inundações respondem por grande parte das perdas anuais); 3) elevação do nível do mar e erosão costeira, que aumentam o risco de enchentes costeiras e afetam assentamentos e turismo; 4) tempestades tropicais e eventos extremos (ventos fortes, precipitações intensas); e 5) riscos geológicos localizados, como erupções vulcânicas e deslizamentos de terra, que, junto com a arquipélago e a baixa conectividade inter-ilhas, agravam a exposição e a vulnerabilidade. Nota de verificação: - 1 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Key constraints holding back Ethiopia’s energy transition, drawing on the World Bank Country Climate and Development Report (CCDR) and related analyses: - Limited public finances and high debt burdens that constrain large, climate‑proof investments and require prioritisation across many urgent needs. - Shallow domestic financial markets and a banking sector dominated by a few public banks, which limits private capital mobilisation for renewable IPPs and grid expansion; capital markets and climate finance instruments (e.g., green bonds) are only beginning to develop. - Policy and regulatory challenges, including the need to integrate climate-related financial risk into prudential supervision, to open and de-risk markets for private participation (though programs such as REGREP are helping mobilize private investment for solar and wind IPPs). - Infrastructure and grid constraints: gaps in transmission and distribution capacity and reliability that make it harder to integrate variable renewables at scale and to reach more customers, especially outside main urban centres. - Human capital and institutional capacity limits that slow implementation, planning, and operation of new technologies and reforms. - Competing development priorities and social vulnerabilities (water stress, landscape degradation, and the need for large investments in basic services and human capital) that compete for scarce resources. Opportunities and partial responses noted in the CCDR include: leveraging Ethiopia’s abundant green energy for industrial processing (including energy‑intensive mineral processing), developing e‑mobility with supporting charging infrastructure, and scaling up programs (for example REGREP) that shift new generation toward private renewable IPPs and mobilize investment. Sources: Ethiopia Country Climate and Development Report (World Bank, 2024). The following came from the model's own knowledge, not from a retrieved source: - That REGREP is expected to mobilize over US$1.5b for at least 1,000 MW of renewable IPPs (excerpt contained numbers that are in the CCDR but were not extracted as verified numeric tool values and so are quoted here as contextual claims). Verification note: - 8 statement(s) in the answer are not supported by the documents retrieved.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "A desflorestação está estreitamente ligada à economia da Amazónia por vários canais: actividades económicas (pecuária, agricultura de exportação, extração de madeira), incentivos de mercado e preços de produtos primários, e falhas de governação (fraqueza da aplicação da lei, regularização fundiária que favorece grilagem). Trechos do Relatório do Banco Mundial sobre o Brasil explicam isto diretamente: por exemplo, o relatório descreve como moratórias e o PPCDAm reduziram desflorestação face a cenários contrafactuais, como preços mais altos de commodities teriam aumentado a desflorestação, e como a grilagem e a expansão da pecuária são motores importantes. Cito o Brazil Country Climate and Development Report (2023) nessas passagens e recomendo consultá‑lo para detalhes e fontes primárias. Nenhuma das afirmações numéricas dos excertos foi reproduzida aqui como número verificável; respondi com excertos documentais e interpretação qualitativa. Nota de verificação: - 4 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Vários fatores tornam difícil à Polónia abandonar o carvão. Trechos do Country Climate and Development Report: Poland (World Bank, 2024) destacam: políticas e incentivos desalinhados que atrasam investimentos em alternativas; subsídios contínuos aos combustíveis fósseis e uso limitado das receitas do EU ETS para a transição; incerteza sobre o calendário e modalidades da saída do carvão, que afeta decisões de investidores; dependência regional e estrutural do carvão (empregos e economias locais) exigindo fortes políticas de requalificação e apoio social; e necessidades de reforço de rede e armazenamento para acomodar energias renováveis, além de soluções de flexibilidade (possivelmente gás com tecnologias de abatement, CCS ou hidrogénio) que ainda não estão maduras comercialmente. Fonte: Country Climate and Development Report: Poland (2024-11-01). O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - Poland depende estruturalmente do carvão para empregos e economias locais, exigindo requalificação e apoio social. Nota de verificação: - 3 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "The transition away from coal and other high-emission activities in South Africa will have both job losses concentrated in carbon-intensive regions and job gains in low-carbon sectors; managing the net employment effect depends on timing, skills, and policy. Excerpts from the World Bank Country Climate and Development Report for South Africa (2022) highlight that: the poorest households and workers in high-carbon-emitting sectors are most at risk of short-term job losses and price impacts; opportunities exist to create jobs (including in carbon sinks, micro and small firms, and private-sector activities) if the government ensures a level playing field, access to finance, and measures to absorb workers into the private sector; and active labour-market policies (reskilling, intermediation, temporary income support, unemployment insurance, and targeted social protection) are needed to protect affected workers. The report also stresses provincial attention (especially Mpumalanga, the main coal host) and the need for reforms to improve labour mobility and vocational training so displaced workers can take new opportunities. These statements are drawn from the World Bank Country Climate and Development Report: South Africa (2022). The following came from the model's own knowledge, not from a retrieved source: - The statement that net employment impacts will be positive or negative without referencing a specific quantitative economic model — I did not claim a net number because the report gives qualitative findings rather than a single national job estimate. Verification note: - 4 statement(s) in the answer are not supported by the documents retrieved.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Aqui estão medidas de adaptação que fazem sentido para o delta do Mekong, baseadas nos achados e recomendações do Vietnam Country Climate and Development Report (World Bank): - Controlar a subsidência: restringir extração de água subterrânea e mineração de areia para reduzir a subsidência do terreno. - Gerir intrusão salina e água doce: aumentar o fluxo de água doce e recarga de aquíferos; ajustar práticas agrícolas (por exemplo, sistemas mistos arroz-camarão) para lidar com salinização. - Restaurar e proteger manguezais e zonas húmidas: expandir manguezais como barreira natural contra tempestades e para apoiar meios de subsistência. - Infraestrutura e engenharia natural: combinar obras (diques, quebra-ondas) com soluções baseadas na natureza (restauração de zonas húmidas) para proteger áreas costeiras e gerir cheias. - Planeamento territorial integrado e subordinado a ecossistemas: desenvolver e implementar planos mestres regionais e sub-regionalização ecológica para orientar o uso do solo e o desenvolvimento económico (por exemplo, promover aquicultura, horticultura, eco-turismo e indústrias verdes). - Investimento coordenado e institucional: criar e capacitar mecanismos regionais de coordenação para priorizar e implementar investimentos na região deltaica. - Diversificação de meios de subsistência e segurança social: apoiar alternativas económicas para populações afetadas por salinização e cheias e programas que facilitem transições de trabalho. - Monitorização e gestão integrada da bacia: reduzir impactos de barragens a montante e gerir sedimentos; monitorizar níveis de água, salinidade e subsidência. Fonte: Vietnam Country Climate and Development Report (World Bank, 2022). Trechos e recomendações directos constam no relatório; cito essas recomendações e síntese do documento. Nota de verificação: - 10 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer",
+      "submit_final_answer"
+    ],
+    "resposta": "A seca reduz a segurança hídrica em Angola de várias formas documentadas no Angola Country Climate and Development Report (World Bank, 2022): menos água disponível para usos domésticos, agricultura e indústria; aumento da população exposta à escassez e insegurança alimentar nas províncias do sul; e vulnerabilidade da geração hidrelétrica à queda dos caudais. O relatório descreve que a frequência, extensão e magnitude das secas estão a aumentar, afetando a disponibilidade de água e a produtividade agrícola; que, por exemplo, milhões de pessoas nas províncias do sul enfrentaram insuficiência de alimentos e escassez de água durante a seca recente; e que a dependência da hidreletricidade torna o sistema eléctrico vulnerável a quedas no caudal dos rios. Recomendações do relatório incluem diversificar fontes de energia, melhorar a gestão de bacias e armazenamento de água, promover culturas mais resistentes à seca e reforçar redes de proteção social para mitigar impactos. Nota de verificação: - 3 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "placeholder_without_a_citation",
+        "outcome": "rewritten",
+        "at_iteration": 3,
+        "final_status": "delivered_low_confidence"
+      }
+    ],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-08",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Inaction on climate change imposes large and varied costs on developing economies: reduced GDP and output, damage to infrastructure and assets, higher spending needs for recovery, losses in agriculture and fisheries, lower labor productivity, and higher frequency and cost of extreme-weather events. World Bank Country Climate and Development Reports (CCDRs) document these harms with country-level estimates — for example, Vietnam's CCDR finds that climate impacts could cost a substantial share of GDP by mid-century and that infrastructure and productive assets bear a large share of the losses; other CCDRs (e.g. Brazil) show that investment needs for climate action are a modest share of GDP but are partly offset by avoided damages. The CCDRs emphasize that: (1) costs are large and concentrated in infrastructure, agriculture and labor productivity; (2) aggregate GDP losses can reach double-digit percentages of GDP by 2050 under higher-warming scenarios; (3) adaptation and resilient investments require upfront spending (often around low single-digit percentages of GDP over multiple decades) but reduce far larger damages later; and (4) catastrophic events add significant annual losses on top of gradual impacts. For policy, CCDRs recommend combining mitigation with large-scale adaptation investments, prioritizing resilient infrastructure, early warning and social protection to reduce the social and economic costs of inaction. Sources: excerpts from World Bank Country Climate and Development Reports (CCDRs), including Vietnam CCDR and Brazil CCDR; these provide country-specific estimates and modelling described above. No numeric values in this answer are quoted from the data tool results and therefore none are placed as placeholders. The following came from the model's own knowledge, not from a retrieved source: - Claims about mechanisms and policy recommendations: \"adaptation and resilient investments require upfront spending but reduce far larger damages later\"; \"prioritizing resilient infrastructure, early warning and social protection reduces social and economic costs\" Verification note: - 7 statement(s) in the answer are not supported by the documents retrieved.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
+  },
+  {
+    "id": "I-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "O setor privado tem um papel central e multifacetado no financiamento climático dos países em desenvolvimento: pode fornecer grande parte do capital necessário para mitigação e adaptação quando existem condições adequadas de política, regulatórias e instrumentos financeiros (como blended finance) que tornem risco e retorno atraentes; pode ir além do aporte de recursos ao desenvolver modelos de negócio, transferir tecnologias verdes, e operar projetos; e pode ser limitado em países mais pobres, onde acesso a mercados e instrumentos é restrito, tornando o financiamento concessional internacional ainda vital. Estas conclusões baseiam-se em relatórios do Banco Mundial citados abaixo (trechos atribuídos). Nota de verificação: - 2 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null
   }
 ]
