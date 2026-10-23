@@ -14936,3 +14936,53 @@ modelo — iterações grátis, uma morada à vista — e ele usa-a para outra c
 Nenhuma apareceu nos 956 testes unitários; as duas apareceram na primeira
 corrida completa. É o argumento mais forte que tenho para correr o conjunto
 inteiro antes de declarar qualquer correcção terminada.
+
+## ADR 246 — Filtrar a concorrência não torna o sobrevivente certo (2026-10-23)
+
+A ADR 241 fez o patamar semântico descartar candidatos abaixo do piso. Certo — e
+expôs uma regra que já lá estava e que deixou de servir:
+
+    is_confident: "uma lista de 0 ou 1 elementos nunca é confiante, salvo exacta"
+
+Escrita quando a lista era o top-k CRU, onde um candidato sozinho significava
+mesmo falta de competição. Com o filtro, ficar um só passou a significar que os
+outros eram ruído — e a regra antiga fez o sistema pedir clarificação por tudo:
+medido, `"unemployment rate"` a 0.589, inequívoco, pedia clarificação.
+
+**Decisão, duas metades:**
+
+- um candidato SOZINHO acima do chão é um vencedor claro: confiante;
+- mas o CHÃO passa a ser exigido também, e não só a margem. Sem isso,
+  `"poluição"` ficou com um candidato a 0.417 e resolvia-se sozinha — a margem
+  é infinita por falta de competição, e 0.417 está abaixo do chão de 0.45.
+
+As duas juntas: `"unemployment rate"` resolve, `"poluição"` pergunta,
+`"água"` não oferece nada.
+
+## ADR 247 — Nomear o assunto, não repetir a resposta (2026-10-23)
+
+A ADR 241 mandou o contextualizador NOMEAR o que o histórico diz, em vez de
+deixar referências. Duas correcções depois, em dois dias, porque nomear demais é
+outro defeito:
+
+**2.6.0 — nomear não é reformular a pergunta.** *"De onde veio esse valor?"*
+estava a ser reescrito de forma a perder o verbo. Nomear o sujeito, manter o
+que se pergunta.
+
+**2.7.0 — nomear o SUJEITO, não a RESPOSTA.**
+
+    errado:  "De onde veio o valor de 31.1 do índice de Gini da Etiópia?"
+    certo:   "De onde veio o valor do índice de Gini da Etiópia em 2015?"
+
+Com o número lá dentro, a pergunta deixa de ser sobre proveniência e passa a
+poder ser resolvida buscando — e era o que o agente fazia.
+
+**O que isto NÃO resolveu, e fica declarado.** Mesmo com a reescrita correcta, o
+agente continua a não escolher o `explain_previous_answer`. A razão é
+estrutural: a ferramenta explica *"uma resposta já dada anteriormente nesta
+conversa"*, e o agente não vê conversa nenhuma — o histórico só chega ao
+contextualizador (invariante #5). Ele não tem como saber que existe uma resposta
+anterior, pelo que buscar é a escolha razoável do ponto de vista dele.
+
+Corrigir isto exige dizer ao agente que o turno é uma continuação — o que toca
+no invariante, e não se faz a dias de congelar as medições.

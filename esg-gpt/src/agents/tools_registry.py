@@ -237,6 +237,24 @@ async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> 
 
 def _indicator_is_confident(matches: list[resolution.ScoredMatch]) -> bool:
     if matches and matches[0].method == "semantic":
+        # O CHÃO também, não só a margem. Com um candidato só não há segundo
+        # para comparar, e a margem é infinita por falta de competição —
+        # observado a 2026-10-23 (ADR 246): depois de a ADR 241 filtrar os
+        # candidatos abaixo do piso, "poluição" ficou com UM candidato a 0.417
+        # e passou a resolver-se sozinha, quando 0.417 está abaixo do chão de
+        # 0.45 e a pergunta é genuinamente ambígua (PM2.5, CO2, qualidade da
+        # água). Filtrar a concorrência não torna o sobrevivente certo.
+        if matches[0].score < SEMANTIC_FLOOR_THRESHOLD:
+            return False
+        # Um candidato SOZINHO acima do chão é um vencedor claro, não falta de
+        # competição. O `is_confident` diz "uma lista de 0 ou 1 nunca é
+        # confiante" — regra escrita quando a lista era o top-k cru. Desde que a
+        # ADR 241 descarta os candidatos abaixo do piso, ficar um só significa
+        # que os outros eram ruído, e manter a regra antiga fazia perguntar por
+        # tudo: medido, "unemployment rate" a 0.589 — inequívoco — pedia
+        # clarificação (ADR 246).
+        if len(matches) == 1:
+            return True
         return resolution.is_confident(
             matches,
             score_threshold=SEMANTIC_SCORE_THRESHOLD,
