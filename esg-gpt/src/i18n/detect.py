@@ -105,18 +105,22 @@ def detect_locale(
     # ALTA, e aí a margem não protege. Medido (ADR 182): "Que papel tiveram os
     # regimes políticos na política ambiental de Angola?" dá es:0.857 / pt:0.143
     # — português inequívoco para um humano — e a resposta saía com as notas em
-    # espanhol. Exigir que o `preferred` esteja entre os candidatos é o que evita
-    # o outro erro: um utilizador que escreve em inglês com a interface em
-    # português continua a ser ouvido, porque aí `pt` não é candidato nenhum.
+    # espanhol.
+    #
+    # Estar entre os candidatos já não é a única via — ver abaixo. Continua a
+    # ser a via que não precisa de limiar nenhum: se o detetor considerou a
+    # língua declarada possível, não há discordância para arbitrar.
     if preferred and any(c.lang == preferred for c in supported):
         return preferred
     # E ganha também quando o detetor NÃO a considera possível, se não houver
     # texto que sustente a discordância — ou se o detetor não tiver opinião
     # nenhuma que o catálogo saiba escrever, caso em que a declaração é a única
     # prova que existe. Ver MIN_CHARS_PARA_CONTRARIAR_O_CLIENTE.
-    if preferred and preferred in SUPPORTED_LOCALES:
-        if not supported or len(text.strip()) < MIN_CHARS_PARA_CONTRARIAR_O_CLIENTE:
-            return preferred
+    sem_texto_para_discordar = (
+        not supported or len(text.strip()) < MIN_CHARS_PARA_CONTRARIAR_O_CLIENTE
+    )
+    if preferred in SUPPORTED_LOCALES and sem_texto_para_discordar:
+        return preferred
     if not supported:
         return None
     best = max(supported, key=lambda c: c.prob)

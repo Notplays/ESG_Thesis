@@ -186,7 +186,7 @@ def test_a_long_message_still_overrides_the_declared_locale():
 
 
 def test_the_declared_locale_wins_when_the_detector_has_no_supported_opinion():
-    """"E da Etiópia?" não dá candidato nenhum que o catálogo saiba escrever.
+    """ "E da Etiópia?" não dá candidato nenhum que o catálogo saiba escrever.
     Cair para inglês ali é descartar a única prova que existe."""
     frase = "E da Etiópia?"
 

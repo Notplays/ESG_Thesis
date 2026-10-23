@@ -14986,3 +14986,55 @@ anterior, pelo que buscar é a escolha razoável do ponto de vista dele.
 
 Corrigir isto exige dizer ao agente que o turno é uma continuação — o que toca
 no invariante, e não se faz a dias de congelar as medições.
+
+## ADR 248 — Uma declaração vale mais do que um palpite sem texto (2026-10-23)
+
+Numa conversa inteiramente em português, a nota de verificação saía em
+holandês:
+
+> O valor do índice de Gini da Etiópia veio da série (...).
+> **Verificatienotitie:** - 1 cijfer(en) zijn afkomstig uit de bron (...)
+
+Medido: `"De onde veio esse valor?"` dá `nl:0.99999` e
+`"De onde vieram esses valores?"` dá `nl:0.714` — nos dois casos `pt` não é
+candidato nenhum. Ambas têm mais de 20 caracteres, e por isso o
+`MIN_RELIABLE_CHARS` do ADR 139 nunca chegava a juntar o histórico; e o
+`preferred` do ADR 182 não protegia, porque exige que a língua declarada esteja
+entre os candidatos.
+
+O erro de desenho era pedir ao detetor uma coisa que ele não sabe fazer. Num
+seguimento curto o langdetect não distingue português de holandês, e nenhum
+limiar de confiança o salva porque a confiança é espúria, não baixa — a
+informação que falta está fora da mensagem. O cliente já a declarou.
+
+Regra nova (`MIN_CHARS_PARA_CONTRARIAR_O_CLIENTE = 30`): a língua declarada
+ganha também quando o detetor nem a considera possível, desde que não haja
+texto que sustente a discordância; e ganha sempre que o detetor não tenha
+opinião nenhuma que o catálogo saiba escrever, caso em que a declaração é a
+única prova que existe. É um limiar diferente do `MIN_RELIABLE_CHARS` e mede
+outra coisa: aquele diz quando vale a pena juntar o histórico, este diz quando
+a opinião do detetor vale mais do que uma declaração.
+
+Medição sobre as 92 mensagens do golden dataset: **87/92 → 91/92**. A que
+sobra é `"Que indicador de pobreza devo usar para a Etiópia?"` — 50 caracteres
+de português inequívoco lidos como espanhol, acima do corte, custo aceite.
+
+Porque 30 e não 60: o corte rouba a voz a quem muda de língua numa mensagem
+curta. Das 22 mensagens estrangeiras do dataset, um corte a 60 silenciaria 11 e
+levaria a medição a 91/92 — o mesmo número, pago muito mais caro. A 30 silencia
+uma, `"What is Poland's coal share?"` (28 caracteres). O custo é pequeno porque
+o `locale` só governa etiquetas, opções de clarificação e notas — a prosa sai na
+língua da pergunta — e nada é persistido: a mensagem seguinte corrige-se a si
+mesma (ADR 57).
+
+### O D-06 estava velho, não errado
+
+O sistema respondia 29.651412 pontos percentuais entre a África do Sul e a
+Polónia; o ficheiro esperava 21.485658. Confrontado com a fonte: 2024 existe
+para os dois países (ZAF 85.018241, POL 55.366829) e a diferença é exatamente a
+que o sistema citou. O ano comum mais recente mudou desde que o caso foi
+escrito.
+
+O número fica congelado de propósito. Um oráculo que o recalculasse da API
+percorreria o mesmo caminho que o agente, e um erro comum aos dois passaria sem
+ser visto — um valor perecível é o preço de ter um oráculo independente.
