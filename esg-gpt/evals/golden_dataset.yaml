@@ -1014,3 +1014,30 @@ cases:
     expected_report:
       out_of_scope:
         - "a capital da Mongólia"
+  # O caso mais exigente do conjunto, e o que motivou quatro correcções num só
+  # dia: ADR 231 (duas ferramentas de dados fundidas numa), 232 (a repetição
+  # devolve uma morada), 236 (o orçamento escala com o número de pedidos) e 238
+  # (um indicador serve mais do que um pedido).
+  #
+  # Porque é duro: o contextualizador decompõe-o em DOZE intenções em âmbito —
+  # seis comparações e seis explicações — sobre seis indicadores e três países.
+  # Antes das correcções saía `delivered_incomplete` com 22 chamadas e as seis
+  # explicações por cobrir; depois, `verified` com dez.
+  #
+  # As asserções são de RESULTADO e não de caminho: não se exige que ferramenta
+  # correu nem por que ordem, exige-se que nada fique por cobrir e que os
+  # números confiram. Um caso que fixasse o caminho tornaria irrepetível
+  # qualquer melhoria à cascata.
+  - id: "D-10"
+    question: >-
+      Compara Portugal, Singapura e a Argentina utilizando os seis Worldwide
+      Governance Indicators (WGI): Voice and Accountability, Political
+      Stability, Government Effectiveness, Regulatory Quality, Rule of Law e
+      Control of Corruption. Explica o significado de cada indicador e
+      identifica as limitações destas estimativas para comparar países.
+    locale: "pt"
+    type: "lookup"
+    category: "normal"
+    expected_regime: "numeric"
+    expected_status:
+      - "verified"
