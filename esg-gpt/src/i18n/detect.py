@@ -48,6 +48,27 @@ MIN_CONFIDENCE = 0.65
 # 20+ chars 5/5.
 MIN_RELIABLE_CHARS = 20
 
+# Abaixo disto o detetor não tem autoridade para CONTRARIAR uma língua que o
+# cliente declarou — mesmo quando nem a considera possível. Não é o mesmo
+# limiar que o de cima e não vem do mesmo sítio: MIN_RELIABLE_CHARS mede
+# quando vale a pena juntar o histórico, isto mede quando a opinião do
+# detetor vale mais do que uma declaração.
+#
+# Medido sobre as 92 mensagens do dataset (ADR 248): "De onde veio esse
+# valor?" dá nl:0.99999 e "De onde vieram esses valores?" dá nl:0.714, ambas
+# português inequívoco, ambas acima dos 20 caracteres — por isso o histórico
+# nunca era consultado e a nota de verificação saía em holandês. Com `pt`
+# declarado a ganhar abaixo dos 30 caracteres, a deteção passa de 87/92 para
+# 90/92.
+#
+# Porque 30 e não 60: o corte rouba a voz a quem muda de língua numa mensagem
+# curta. Das 22 mensagens estrangeiras do dataset, um corte a 60 silenciaria
+# 11; a 30 silencia uma ("What is Poland's coal share?", 28 caracteres). Esse
+# é o custo aceite, e é pequeno porque o `locale` só governa etiquetas, opções
+# e notas — a prosa da resposta sai na língua da pergunta — e nada é
+# persistido: a mensagem seguinte corrige-se a si mesma (ADR 57).
+MIN_CHARS_PARA_CONTRARIAR_O_CLIENTE = 30
+
 
 def detect_locale(
     text: str, *, context: list[str] | None = None, preferred: str | None = None
@@ -79,8 +100,6 @@ def detect_locale(
     except LangDetectException:
         return None
     supported = [c for c in candidates if c.lang in SUPPORTED_LOCALES]
-    if not supported:
-        return None
     # A língua que o CLIENTE declarou ganha, se o detetor a considerou possível.
     # Não é deferência: é que o detetor confunde línguas próximas com confiança
     # ALTA, e aí a margem não protege. Medido (ADR 182): "Que papel tiveram os
@@ -91,5 +110,14 @@ def detect_locale(
     # português continua a ser ouvido, porque aí `pt` não é candidato nenhum.
     if preferred and any(c.lang == preferred for c in supported):
         return preferred
+    # E ganha também quando o detetor NÃO a considera possível, se não houver
+    # texto que sustente a discordância — ou se o detetor não tiver opinião
+    # nenhuma que o catálogo saiba escrever, caso em que a declaração é a única
+    # prova que existe. Ver MIN_CHARS_PARA_CONTRARIAR_O_CLIENTE.
+    if preferred and preferred in SUPPORTED_LOCALES:
+        if not supported or len(text.strip()) < MIN_CHARS_PARA_CONTRARIAR_O_CLIENTE:
+            return preferred
+    if not supported:
+        return None
     best = max(supported, key=lambda c: c.prob)
     return best.lang if best.prob >= MIN_CONFIDENCE else None

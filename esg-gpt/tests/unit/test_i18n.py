@@ -164,3 +164,37 @@ def test_the_declared_locale_never_invents_an_unsupported_language():
     frase = "Qual a área florestal do Brasil?"
 
     assert detect_locale(frase, preferred="xx") == "pt"
+
+
+def test_a_declared_locale_wins_over_a_language_the_detector_does_not_offer():
+    """O defeito que isto fecha (ADR 248): "De onde veio esse valor?" dá
+    nl:0.99999 — `pt` não é candidato nenhum — e as notas de verificação saíam
+    em holandês numa conversa inteiramente em português."""
+    frase = "De onde veio esse valor?"
+
+    assert detect_locale(frase) == "nl"
+    assert detect_locale(frase, preferred="pt") == "pt"
+
+
+def test_a_long_message_still_overrides_the_declared_locale():
+    """O contra-caso tem de continuar a valer: com texto suficiente, quem muda
+    de língua é ouvido mesmo que o cliente declare outra."""
+    frase = "What are the most severe climate risks for Cabo Verde and why?"
+
+    assert len(frase) >= detect_locale_module.MIN_CHARS_PARA_CONTRARIAR_O_CLIENTE
+    assert detect_locale(frase, preferred="pt") == "en"
+
+
+def test_the_declared_locale_wins_when_the_detector_has_no_supported_opinion():
+    """"E da Etiópia?" não dá candidato nenhum que o catálogo saiba escrever.
+    Cair para inglês ali é descartar a única prova que existe."""
+    frase = "E da Etiópia?"
+
+    assert detect_locale(frase) is None
+    assert detect_locale(frase, preferred="pt") == "pt"
+
+
+def test_the_client_override_threshold_is_the_one_the_measurement_supports():
+    """30 caracteres não é gosto: um corte a 60 silenciaria 11 das 22 mensagens
+    estrangeiras do dataset, um corte a 30 silencia uma."""
+    assert detect_locale_module.MIN_CHARS_PARA_CONTRARIAR_O_CLIENTE == 30

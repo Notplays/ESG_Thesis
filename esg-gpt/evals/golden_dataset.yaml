@@ -319,12 +319,18 @@ cases:
     locale: "es"
     type: "derived_analysis"
     category: "normal"
-    expected_value: 21.485658
+    # O ano comum mais recente move-se quando o Banco Mundial publica. Isto
+    # estava em 2023 e o sistema respondeu 2024 — estava certo, o ficheiro
+    # estava velho (ADR 248). O número fica congelado de propósito: um oráculo
+    # que recalculasse da fonte seria o mesmo caminho que o agente percorre, e
+    # um erro comum aos dois passaria sem ser visto. O preço é este: quando a
+    # fonte publicar 2025, confirma-se contra a API e atualiza-se.
+    expected_value: 29.651412
     unit: "percentage_points"
-    common_year: 2023
+    common_year: 2024
     inputs:
-      ZAF: 81.599065
-      POL: 60.113407
+      ZAF: 85.018241
+      POL: 55.366829
     expected_status:
       - "verified"
     expected_regime: "numeric"
