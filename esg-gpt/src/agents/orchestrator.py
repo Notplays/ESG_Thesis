@@ -129,7 +129,7 @@ ITERACOES_POR_PEDIDO_EXTRA = 1
 MAX_ITERACOES_ABSOLUTO = 22
 # Quantas repetições exactas são perdoadas antes de passarem a custar como as
 # outras. Seis chega para o pior caso medido (cinco) e deixa o ciclo limitado.
-MAX_REPETICOES_PERDOADAS = 6
+MAX_REPETICOES_PERDOADAS = 3
 
 
 def _pedidos_em_ambito(state: ESGQueryState) -> int:
@@ -156,6 +156,11 @@ def _orcamento(state: ESGQueryState) -> int:
     # Limitado, porque um ciclo de repetições não pode comprar um turno sem fim:
     # o aviso da ADR 232 já lhe diz para parar, isto só evita que insistir
     # custe a resposta.
+    # Perdoadas até ao tecto, e o tecto é BAIXO: medido a 2026-10-23, perdoar
+    # repetições tirou a pressão que acabava o ciclo — uma pergunta de metadados
+    # que devia levar três chamadas levou VINTE E CINCO, com dezoito repetições
+    # (ADR 245). A `_repeticoes_desta_assinatura` abaixo é que o trava; isto só
+    # evita que uma repetição honesta custe a resposta.
     repeticoes = min(state.get("duplicate_calls") or 0, MAX_REPETICOES_PERDOADAS)
     return min(por_pedidos, MAX_ITERACOES_ABSOLUTO) + recusas + repeticoes
 
@@ -930,20 +935,55 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         # Os DADOS para o estado (uma citação contra este id tem de resolver), o
         # PONTEIRO para o modelo.
         content = {**earlier_result, "note": "duplicate_call_reused"}
-        para_o_modelo = {
-            "note": "duplicate_call_reused",
-            "already_fetched_in": first_call_id,
-            "message": (
-                f"You already called {pending['name']} with exactly these arguments in "
-                f"this conversation, and its result is in the tool result for "
-                f"{first_call_id} — scroll up, it has not changed and calling again "
-                "will not change it. Use what you already have: cite it by that id, "
-                "or run_analysis over it, or submit_final_answer. If what you need is "
-                "genuinely missing from it, ask for something DIFFERENT — a different "
-                "indicator, country or year range — not the same call again."
-            ),
+        repetidas = state.get("duplicate_signatures") or {}
+        vezes = repetidas.get(signature, 0) + 1
+        if vezes > MAX_REPETICOES_PERDOADAS:
+            # BLOQUEADA. Avisar não chega: medido a 2026-10-23, uma pergunta
+            # derivada repetiu a MESMA chamada treze vezes, cada uma a receber
+            # "STOP, já pediste isto", e continuou. A partir daqui a chamada
+            # deixa de devolver o resultado — devolve um erro, que é a única
+            # coisa a que o modelo muda de comportamento (ADR 245).
+            bloqueio = {
+                "error": "call_blocked_for_this_turn",
+                "message": (
+                    f"{pending['name']} with these exact arguments is now BLOCKED for "
+                    f"this turn: you have asked for it {vezes} times and the result "
+                    f"has not changed once. It is in the tool result for "
+                    f"{first_call_id}. Answer with what you have, or ask for something "
+                    "different — this call will keep returning this error."
+                ),
+            }
+        # Os DADOS continuam no estado (uma citação contra este id tem de
+        # resolver); o que muda é o que o modelo lê.
+        para_o_modelo = (
+            bloqueio
+            if vezes > MAX_REPETICOES_PERDOADAS
+            else {
+                "note": "duplicate_call_reused",
+                "repeated_times": vezes,
+                "already_fetched_in": first_call_id,
+                "message": (
+                    f"STOP. You have called {pending['name']} with exactly these arguments "
+                    f"{vezes} time(s) already in this conversation. The result is in the "
+                    f"tool result for {first_call_id} and it has not changed — calling "
+                    "again returns this same message and nothing else. Submit your answer "
+                    "with what you already have, or ask for something DIFFERENT (another "
+                    "indicator, country or year range). Do not repeat this call."
+                    if vezes >= 2
+                    else (
+                        f"You already called {pending['name']} with exactly these arguments "
+                        f"in this conversation, and its result is in the tool result for "
+                        f"{first_call_id} — it has not changed and calling again will not "
+                        "change it. Use what you already have: cite it by that id, or "
+                        "run_analysis over it, or submit_final_answer."
+                    )
+                ),
+            }
+        )
+        updates: dict = {
+            "duplicate_calls": (state.get("duplicate_calls") or 0) + 1,
+            "duplicate_signatures": {**repetidas, signature: vezes},
         }
-        updates: dict = {"duplicate_calls": (state.get("duplicate_calls") or 0) + 1}
         survey_cap_reached = False
     elif (
         pending["name"] == _CORPUS_TOOL_NAME

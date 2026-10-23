@@ -80,6 +80,9 @@ class ESGQueryState(TypedDict):
     # produz trabalho, pelo que não deve gastar orçamento de iterações — devolve
     # o lugar em vez de o consumir (ADR 237).
     duplicate_calls: int
+    # Quantas vezes cada assinatura se repetiu, para a mensagem escalar de aviso
+    # para BASTA (ADR 245).
+    duplicate_signatures: dict[str, int]
     # Indicator codes returned by a REAL resolve_indicators_in_question
     # call this conversation — fetch_indicator_data rejects any code
     # outside this set (models will invent plausible-but-wrong codes from

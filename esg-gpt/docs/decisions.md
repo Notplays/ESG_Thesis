@@ -14884,3 +14884,55 @@ outro sobre a nossa quota, e a tese precisa de os distinguir.
 **A lição.** Um tecto de tempo calibrado contra o caso pequeno reporta o caso
 grande como avaria. O sintoma apareceu como "a API deles está má" — que era a
 explicação confortável e estava errada.
+
+## ADR 245 — Duas regressões minhas, apanhadas pela primeira corrida completa (2026-10-23)
+
+A corrida dos 80 deu **61/80**. Das 19 falhas, três eram o tecto da API (ADR 244)
+e duas eram regressões introduzidas por mim dias antes.
+
+### A repetição perdoada tirou a pressão que acabava o ciclo
+
+A ADR 237 fez uma repetição devolver a iteração, com o argumento de que não
+produz trabalho. Verdade — e o efeito foi o oposto do pretendido: repetir passou
+a ser GRATUITO.
+
+Medido no M-01, *"o que mede o índice de stress hídrico?"* — uma pergunta de
+metadados que devia levar três chamadas:
+
+    25 chamadas · 19 `explain_indicator` · 4 distintas · duplicate_calls: 18
+
+Três correcções, em camadas:
+
+- o perdão desce de seis para TRÊS repetições;
+- a mensagem escala de aviso para STOP à segunda;
+- e à quarta a chamada é **bloqueada**: deixa de devolver o resultado e devolve
+  um erro. Avisar não chega — o D-03 recebeu "STOP, já pediste isto" treze vezes
+  e continuou. O erro é a única coisa a que o modelo muda de comportamento.
+
+Os DADOS continuam no estado, porque uma citação contra aquele id tem de
+resolver; o que muda é o que o modelo lê.
+
+**Medido depois:** M-01 de 25 chamadas para TRÊS, e passa. D-03 e D-06 de
+`degraded` com 21 para `delivered_incomplete` com 14 e 11 — o ciclo quebrou,
+embora a causa de raiz desses dois seja outra e fique em aberto.
+
+### O `tool_call_id` no conteúdo vazou para onde não pertence
+
+A ADR 233 pôs o id dentro de cada resultado para o modelo o poder COPIAR em vez
+de o recordar. Resolveu os ids inventados — e criou outro problema:
+
+    {"indicator_code": "call_vnDIyTch9fX15GFgVPARoQPv::EN.CLC.SPEI.XD"}
+
+Ele colou o id ao código do indicador. O id passa a aparecer só nos resultados
+ENDEREÇÁVEIS — os que carregam `bundles`, `values` ou `output`, que são os que
+um `source_tool_call_id` pode apontar. Um resultado que ninguém endereça não
+precisa de mostrar a morada, e mostrá-la é um convite: a lição da ADR 189, pela
+terceira vez.
+
+### A lição
+
+As duas regressões têm a mesma forma: **uma correcção que dá alguma coisa ao
+modelo — iterações grátis, uma morada à vista — e ele usa-a para outra coisa.**
+Nenhuma apareceu nos 956 testes unitários; as duas apareceram na primeira
+corrida completa. É o argumento mais forte que tenho para correr o conjunto
+inteiro antes de declarar qualquer correcção terminada.

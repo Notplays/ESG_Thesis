@@ -265,8 +265,18 @@ def tool_result_message(tool_call_id: str, result: dict) -> dict:
     sistema faz em todo o lado: o modelo aponta para uma morada em vez de
     reproduzir o conteúdo, e a morada tem de estar à vista para ser apontada.
     """
+    # Só nos resultados que são ENDEREÇÁVEIS — os que carregam dados que um
+    # `source_tool_call_id` pode apontar. Pôr o id em TODOS fez o modelo
+    # colá-lo onde não pertence: medido a 2026-10-23, um `explain_indicator`
+    # com `indicator_code: "call_vnDIyTch9fX15GFgVPARoQPv::EN.CLC.SPEI.XD"`
+    # (ADR 245). Um resultado que ninguém endereça não precisa de mostrar a
+    # morada, e mostrá-la é um convite — a lição da ADR 189, outra vez.
+    enderecavel = isinstance(result, dict) and any(
+        chave in result for chave in ("bundles", "values", "output")
+    )
+    conteudo = {"tool_call_id": tool_call_id, **result} if enderecavel else result
     return {
         "role": "tool",
         "tool_call_id": tool_call_id,
-        "content": json.dumps({"tool_call_id": tool_call_id, **result}),
+        "content": json.dumps(conteudo),
     }

@@ -143,6 +143,7 @@ def _new_turn_state(request: ChatRequest, *, user_sub: str, trace_id: str) -> di
         # acompanham: uma repetição do turno anterior não compra orçamento
         # neste (ADR 237).
         "duplicate_calls": 0,
+        "duplicate_signatures": {},
         "pending_tool_call": None,
         "terminal_reason": None,
         "final_answer": None,

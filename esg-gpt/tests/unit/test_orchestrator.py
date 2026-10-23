@@ -693,10 +693,11 @@ async def test_ask_user_to_clarify_resumes_with_chosen_value():
 
     assert result["pending_tool_call"] is None
     content = json.loads(result["messages"][-1]["content"])
-    # O `tool_call_id` vai agora DENTRO do conteúdo (ADR 233): o modelo precisa
-    # de o ler para o poder escrever num `source_tool_call_id`.
-    assert content["chosen_value"] == "EN.ATM.CO2E.PC"
-    assert content["tool_call_id"]
+    # O `tool_call_id` vai dentro do conteúdo só nos resultados ENDEREÇÁVEIS
+    # (ADR 233, estreitado pela 245): uma clarificação não é um deles — ninguém
+    # a aponta com um `source_tool_call_id`, e mostrar a morada é um convite a
+    # colá-la onde não pertence.
+    assert content == {"chosen_value": "EN.ATM.CO2E.PC"}
 
 
 @pytest.mark.asyncio
@@ -2572,7 +2573,13 @@ def test_a_repeated_call_gives_its_iteration_back():
         duplicate_calls=5,
     )
 
-    assert orchestrator._orcamento(com_repeticoes) == orchestrator._orcamento(base) + 5
+    # Perdoadas ATÉ AO TECTO, que é baixo (ADR 245): perdoar sem limite tirou a
+    # pressão que acabava o ciclo — uma pergunta de metadados que devia levar
+    # três chamadas levou vinte e cinco, com dezoito repetições.
+    assert (
+        orchestrator._orcamento(com_repeticoes)
+        == orchestrator._orcamento(base) + orchestrator.MAX_REPETICOES_PERDOADAS
+    )
 
 
 def test_a_loop_of_repeats_cannot_buy_an_endless_turn():
@@ -2624,3 +2631,21 @@ async def test_a_clarification_with_no_real_option_is_not_offered():
 
     assert result["pending_tool_call"] is None
     assert orchestrator.route_after_execute_tool(result) == "agent_step"
+
+
+def test_the_call_id_is_shown_only_where_it_can_be_addressed():
+    """Medido (ADR 245): com o id em TODOS os resultados, o modelo colou-o onde
+    não pertence — `indicator_code: "call_vnDIy...::EN.CLC.SPEI.XD"`. Um
+    resultado que ninguém endereça não precisa de mostrar a morada, e mostrá-la
+    é um convite (a lição da ADR 189, outra vez)."""
+    import json as _json
+
+    from src.tools import llm_agent
+
+    dados = llm_agent.tool_result_message("call_1", {"bundles": [{"country_code": "PRT"}]})
+    catalogo = llm_agent.tool_result_message("call_2", {"unit": "%", "periodicity": "Annual"})
+
+    assert _json.loads(dados["content"])["tool_call_id"] == "call_1"
+    assert "tool_call_id" not in _json.loads(catalogo["content"])
+    # o envelope leva-o sempre, que é onde o protocolo o põe
+    assert catalogo["tool_call_id"] == "call_2"
