@@ -15239,3 +15239,43 @@ Os testes do `_known_facts` indexavam `splitlines()[1]` e contavam `\n` para
 saber quantas entradas havia — as duas coisas assumiam um preâmbulo de uma
 linha. Passam a procurar as entradas numeradas. O que os testes queriam dizer
 nunca dependeu do tamanho do preâmbulo.
+
+## ADR 252 — A língua decide-se a ler, não a contar n-gramas (2026-10-24)
+
+O ADR 248 pôs a língua declarada pelo cliente a ganhar ao detetor abaixo de 30
+caracteres. Corrigiu o holandês, e **quebrou o T-10**: o utilizador escreve
+`"E em português, por favor?"` numa conversa com a interface em inglês, e a
+resposta passou a sair com as etiquetas em inglês. Regressão minha, e com uma
+causa que vale registar: medi aquela mensagem contra o `locale` do CASO (`en`)
+quando o caso afirma `locale: pt` para o TURNO 2. A etiqueta estava errada, por
+isso as duas regras pareceram ambas certas. Com as etiquetas corretas: código
+antigo 88/93, a regra dos 30 caracteres 91/93 — melhoria líquida, com um erro
+novo que o antigo acertava.
+
+O que o erro revelou é mais importante do que o erro:
+
+| mensagem | detetor | certo | contra quem |
+|---|---|---|---|
+| `"De onde veio esse valor?"` (24) | nl:0.99999 | pt | o detetor |
+| `"E em português, por favor?"` (26) | pt:0.99999 | pt | a declaração |
+
+Dois caracteres de diferença, as duas confiantes, e as respostas certas vão em
+sentidos OPOSTOS relativamente à declaração do cliente. Nenhum limiar de
+comprimento as separa, e nenhum limiar de confiança tão-pouco: a confiança é
+espúria nas duas. Num seguimento curto o langdetect não tem sinal, e a
+informação que falta está no SIGNIFICADO do texto.
+
+O sistema já tem quem leia o significado. O contextualizador recebe a mensagem
+e o histórico, e já escreve a reescrita na língua do utilizador — pedir-lhe
+também o código da língua não custa uma chamada nem um token de contexto novo.
+`RewrittenQuestion.language`, prompt 2.9.0, e o `detect_locale` passa de
+decisor a recurso: vale quando o agente não respondeu (timeout, schema
+recusado) ou devolveu uma língua que o catálogo não sabe escrever.
+
+Porque isto é melhor e não só diferente: a pergunta "em que língua respondo?"
+tem resposta no texto, e estávamos a fazê-la a um modelo que só vê trigramas de
+caracteres. Cinco ADRs sobre o mesmo assunto (57, 139, 182, 226, 248) são a
+medida de um limiar a ser calibrado contra um sinal que não existe.
+
+Default `None` no contrato: enquanto a 2.9.0 não estivesse ativa, o
+`detect_locale` continuava a decidir exactamente como antes.

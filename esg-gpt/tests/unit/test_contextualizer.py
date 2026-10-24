@@ -301,3 +301,82 @@ def test_a_reference_to_the_history_is_not_standalone():
 
     assert "A REFERENCE TO THE HISTORY IS NOT STANDALONE" in texto, ultimo.name
     assert "NAME them, from the history" in texto
+
+
+# --------------------------------------------------------------------------
+# A língua da resposta é lida por quem lê o texto (ADR 252).
+
+
+def test_a_servable_language_is_normalised_to_its_base_code():
+    assert contextualizer._lingua_servivel("pt") == "pt"
+    assert contextualizer._lingua_servivel("PT") == "pt"
+    assert contextualizer._lingua_servivel("pt-BR") == "pt"
+    assert contextualizer._lingua_servivel("pt_PT") == "pt"
+
+
+def test_a_language_the_catalog_cannot_write_is_ignored():
+    """Cairia para inglês de qualquer modo, e deixá-la passar descartava um
+    palpite do detetor que podia ser melhor. Também apanha o modelo a escrever
+    um nome em vez de um código."""
+    assert contextualizer._lingua_servivel("xx") is None
+    assert contextualizer._lingua_servivel("Portuguese") is None
+    assert contextualizer._lingua_servivel("") is None
+    assert contextualizer._lingua_servivel(None) is None
+
+
+async def _run_with(
+    mensagem: str, rewritten: RewrittenQuestion, *, declarado: str | None = None
+) -> dict:
+    """Corre o contextualizador com o LLM a devolver `rewritten`."""
+    state = _base_state(raw_message=mensagem, locale=declarado, history_window=None)
+    completion = MagicMock(parsed=rewritten, token_usage={"total_tokens": 10})
+    with (
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_loaded_prompt())),
+        patch("src.tools.llm.complete", AsyncMock(return_value=completion)),
+    ):
+        return await contextualizer.run(state)
+
+
+@pytest.mark.asyncio
+async def test_the_language_the_agent_read_wins_over_the_detector():
+    """O defeito que isto fecha: "De onde veio esse valor?" dá nl:0.99999 no
+    langdetect, e a nota de verificação saía em holandês numa conversa toda em
+    português."""
+    rewritten = RewrittenQuestion(
+        standalone_question="De onde veio o valor do índice de Gini da Etiópia?",
+        used_history=True,
+        confidence=0.9,
+        language="pt",
+    )
+    state = await _run_with("De onde veio esse valor?", rewritten)
+
+    assert state["locale"] == "pt"
+
+
+@pytest.mark.asyncio
+async def test_a_language_switch_in_a_short_message_is_heard():
+    """O outro lado, que nenhum limiar de comprimento conseguia: o cliente
+    declara `en`, a mensagem tem 26 caracteres e pede português."""
+    rewritten = RewrittenQuestion(
+        standalone_question="Qual é a quota de carvão da Polónia?",
+        used_history=True,
+        confidence=0.9,
+        language="pt",
+    )
+    state = await _run_with("E em português, por favor?", rewritten, declarado="en")
+
+    assert state["locale"] == "pt"
+
+
+@pytest.mark.asyncio
+async def test_the_detector_still_decides_when_the_agent_says_nothing():
+    """Default None no contrato: enquanto a versão do prompt que preenche o
+    campo não estiver ativa, o comportamento é exactamente o de antes."""
+    rewritten = RewrittenQuestion(
+        standalone_question="Qual a área florestal do Brasil?",
+        used_history=False,
+        confidence=1.0,
+    )
+    state = await _run_with("Qual a área florestal do Brasil?", rewritten)
+
+    assert state["locale"] == "pt"

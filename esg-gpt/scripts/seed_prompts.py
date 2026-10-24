@@ -54,6 +54,9 @@ PROMPT_REGISTRY = [
     # âmbito, um "Obrigado!" fazia o sistema anunciar o que não faz e listar o
     # agradecimento como parte não respondida (ADR 249).
     ("contextualizer_rewrite", "2.8.0", "contextualizer_rewrite_v2.8.0.md"),
+    # 2.9.0: a língua da resposta passa a ser decidida por quem lê o texto, e
+    # não por um modelo de n-gramas sem sinal num seguimento curto (ADR 252).
+    ("contextualizer_rewrite", "2.9.0", "contextualizer_rewrite_v2.9.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),

@@ -86,6 +86,19 @@ class RewrittenQuestion(BaseModel):
     confidence: float = Field(ge=0.0, le=1.0)
     interpretation_note: str | None = None  # shown to user only when used_history=True
     intents: list[QuestionIntent] = Field(default_factory=list)
+    # A língua em que a resposta deve ser escrita, em ISO 639-1.
+    #
+    # Porque é aqui e não no langdetect: num seguimento curto o modelo de
+    # n-gramas não tem sinal nenhum, e dois casos a dois caracteres de
+    # distância exigem respostas opostas (ADR 252). "De onde veio esse valor?"
+    # dá nl:0.99999 e tem de ficar `pt` CONTRA o detetor; "E em português, por
+    # favor?" dá pt:0.99999 e tem de ficar `pt` CONTRA uma interface declarada
+    # em inglês. Nenhum limiar os separa — a informação está no significado do
+    # texto, que é precisamente o que este agente já lê.
+    #
+    # Default None: enquanto a versão do prompt que o preenche não estiver
+    # ativa, o `detect_locale` continua a decidir, exactamente como antes.
+    language: str | None = None
 
 
 class ClarificationOption(BaseModel):

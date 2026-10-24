@@ -21,6 +21,7 @@ from langgraph.types import interrupt
 
 from src.agents.clarification import record_clarification_chosen, record_clarification_offered
 from src.i18n import catalog
+from src.i18n.catalog import SUPPORTED_LOCALES
 from src.i18n.detect import detect_locale
 from src.models.contracts import ClarificationOption, ClarificationRequest, RewrittenQuestion, Turn
 from src.models.state import ESGQueryState
@@ -57,6 +58,27 @@ def _format_history(history: list[Turn]) -> str:
 
 async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> None:
     await audit.record_event(trace_id, event_type, details)
+
+
+def _lingua_servivel(declarada: str | None) -> str | None:
+    """A língua que o contextualizador leu, se o catálogo a souber escrever.
+
+    O `detect_locale` fica como recurso, não como decisor: um modelo de
+    n-gramas não tem sinal num seguimento curto, e dois casos a dois
+    caracteres de distância exigem respostas opostas (ADR 252) — "De onde veio
+    esse valor?" dá nl:0.99999 e tem de ficar `pt` contra o detetor, "E em
+    português, por favor?" dá pt:0.99999 e tem de ficar `pt` contra uma
+    interface declarada em inglês. Nenhum limiar de comprimento os separa.
+
+    Filtrado contra SUPPORTED_LOCALES pela mesma razão que no detect.py: uma
+    língua que o catálogo não tem cairia para inglês de qualquer modo, e
+    deixá-la passar aqui descartava um palpite do detetor que podia ser
+    melhor. Também apanha o caso de o modelo escrever um nome em vez de um
+    código ("Portuguese") ou um código regional ("pt-PT")."""
+    if not declarada:
+        return None
+    codigo = declarada.strip().lower().replace("_", "-").split("-")[0]
+    return codigo if codigo in SUPPORTED_LOCALES else None
 
 
 async def run(state: ESGQueryState) -> ESGQueryState:
@@ -143,7 +165,9 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     return {
         **state,
         "rewritten": completion.parsed,
-        "locale": locale,
+        # A língua que o agente leu ganha ao palpite do langdetect, quando é
+        # uma que o catálogo saiba escrever. Ver `_lingua_servivel`.
+        "locale": _lingua_servivel(completion.parsed.language) or locale,
         "prompt_versions": {**state["prompt_versions"], "contextualizer": prompt_version},
         "token_usage": {
             **state["token_usage"],
