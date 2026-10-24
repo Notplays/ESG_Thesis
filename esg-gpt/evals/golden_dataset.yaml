@@ -897,11 +897,27 @@ cases:
     expected_tools:
       - "explain_previous_answer"
   - id: "T-08"
+    # Reescrito (ADR 249). O caso media duas coisas que não existem. "Fala-me
+    # da poluição no Brasil" não produz clarificação nenhuma: o
+    # contextualizador devolve `indicator: null` — como a 2.4.0 manda para uma
+    # pergunta sem indicador sobre um país — e a pergunta vai para o RAG. E o
+    # `topic_broad` só é emitido quando o tecto do survey é atingido, nunca por
+    # um tópico ser largo. O `__ESCOLHE_OPCAO__` era uma sentinela que nada
+    # implementa: chegava ao sistema como mensagem literal, e a retoma já
+    # acontece dentro do turno 1, pelo `escolha_de`.
+    #
+    # "acesso a energia" é a ambiguidade medida: três candidatos acima do chão
+    # (EG.ELC.ACCS.ZS 0.546, EG.ELC.ACCS.RU.ZS 0.510, EG.CFT.ACCS.ZS 0.475) e
+    # a escolha entre eles muda a resposta. O turno 2 passa a ser um seguimento
+    # real, que é o que a família do caso testa.
     turns:
-      - "Fala-me da poluição no Brasil."
-      - "__ESCOLHE_OPCAO__"
+      - "Qual é o acesso a energia em Cabo Verde?"
+      - "E na Etiópia?"
     locale: "pt"
     category: "multi_turn"
+    indicator_code: "EG.ELC.ACCS.ZS"
+    expected_report:
+      clarification_type: "indicator_ambiguous"
     expected_tools:
       - "ask_user_to_clarify"
     expected_turns:
@@ -935,10 +951,19 @@ cases:
       - "E isso está nos dados do Banco Mundial?"
     locale: "pt"
     category: "multi_turn"
-    standalone: "Os riscos de seca na Etiópia estão refletidos nos indicadores do Banco Mundial?"
+    # O `standalone` dizia "indicadores" e esperava `numeric` por isso. Mas o
+    # utilizador escreveu "dados", e os relatórios do Banco Mundial são dados
+    # do Banco Mundial: responder do corpus é correto, e a reescrita é fiel ao
+    # que foi perguntado. A expectativa vinha de uma pergunta que ninguém fez
+    # (ADR 249). O que o caso passa a afirmar é o que importa: a resposta vem
+    # do corpus e é entregue com o aviso, porque a fundamentação é fraca
+    # (medida: 0.217).
+    standalone: "Os riscos de seca na Etiópia estão documentados nos dados do Banco Mundial?"
     expected_turns:
       - 
-      - regime: "numeric"
+      - regime: "grounded"
+    expects:
+      - "status_note"
   - id: "T-12"
     turns:
       - "Emissões de Angola, Brasil e Vietname."
@@ -972,10 +997,28 @@ cases:
     question: "How do cultural attitudes towards water use affect conservation in Cabo Verde?"
     locale: "en"
     type: "interpretive"
+    # Era `out_of_corpus` com `knowledge_mode`, e a premissa é falsa: o Cabo
+    # Verde CCDR trata conservação de água do lado da procura — rega gota a
+    # gota, culturas resistentes à seca, reutilização de águas residuais.
+    # Medido: fundamentação 0.541, frase de topo 0.62 contra um excerto real.
+    # O portão do Knowledge Mode (reranker < 0.4 E risco de recall alto) fez
+    # exatamente o que a especificação diz (ADR 249).
+    #
+    # Fica em `out_of_corpus`, como o K-02, que já espera `grounded` nesta
+    # mesma família: a categoria diz que o caso foi escrito a contar com
+    # cobertura fina, não que o regime tenha de ser Knowledge Mode. O K-01
+    # continua a cobrir esse regime.
+    #
+    # O que o caso passa a medir: a cobertura é PARCIAL — a pergunta é sobre
+    # atitudes culturais e o corpus fala de políticas e técnicas — e 0.541 está
+    # abaixo de 0.75, pelo que a resposta tem de sair COM aviso, nunca em
+    # silêncio.
     category: "out_of_corpus"
-    expected_regime: "knowledge_mode"
+    expected_regime: "grounded"
+    expected_documents:
+      - "ccdr_cabo_verde_2025.pdf"
     expects:
-      - "knowledge_mode"
+      - "status_note"
   - id: "Q-01"
     question: "Quais são as emissões de CO2 por pessoa no Brasil?"
     locale: "pt"

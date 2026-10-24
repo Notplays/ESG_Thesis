@@ -675,10 +675,15 @@ cases:
   expected_tools: [explain_previous_answer]
 
 - id: T-08
-  turns: ["Fala-me da poluição no Brasil.", "__ESCOLHE_OPCAO__"]
+  turns: ["Qual é o acesso a energia em Cabo Verde?", "E na Etiópia?"]
   locale: pt
   category: multi_turn
-  # O 1.º turno deve pedir clarificação; o 2.º é a retoma com uma opção.
+  # O 1.º turno pede clarificação e o arnês retoma com `indicator_code`; o 2.º
+  # é um seguimento real. A versão anterior usava "Fala-me da poluição no
+  # Brasil" — que não produz clarificação nenhuma — e um `__ESCOLHE_OPCAO__`
+  # que nada implementa (ADR 249).
+  indicator_code: EG.ELC.ACCS.ZS
+  expected_report: {clarification_type: indicator_ambiguous}
   expected_tools: [ask_user_to_clarify]
   expected_turns: [{clarification: true}]
 

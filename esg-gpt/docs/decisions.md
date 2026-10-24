@@ -15127,3 +15127,62 @@ modo de falha dos quatro padrões do ADR 240. Passam a ser derivadas:
   excerto de relatório. Propriedade nova, `no_values_cited`.
 - **D-06** tinha o valor preso a 2023; a fonte publicou 2024 e o sistema
   estava certo (ver ADR 248).
+
+## ADR 250 — Três expectativas que descreviam um sistema diferente (2026-10-24)
+
+Continuação do ADR 249. Nenhuma destas três é comportamento corrigido: são
+asserções corrigidas, e cada uma foi decidida por medição e não por
+conveniência.
+
+### T-08 — media duas coisas que não existem
+
+O caso era `turns: ["Fala-me da poluição no Brasil.", "__ESCOLHE_OPCAO__"]`, a
+esperar `ask_user_to_clarify` no primeiro turno.
+
+Nenhuma das duas metades existe:
+
+- **A clarificação nunca podia disparar.** O contextualizador devolve
+  `indicator: null, in_scope: true` para aquela pergunta — é o que a versão
+  2.4.0 manda para uma pergunta sem indicador sobre um país, e foi uma decisão
+  medida (corrigiu 5 das 10 interpretativas e as 3 de Knowledge Mode). Sem
+  menção de indicador, nada resolve e nada clarifica. E o `topic_broad` só é
+  emitido quando o tecto do survey é atingido, nunca porque um tópico é largo:
+  é uma lacuna de capacidade, declarada aqui, não um defeito.
+- **O `__ESCOLHE_OPCAO__` não é implementado em sítio nenhum.** Procurei: duas
+  ocorrências nos datasets, zero no código. Chegava ao sistema como mensagem
+  literal de utilizador, e o sistema respondia — corretamente — que não
+  conseguia saber que opção tinha sido escolhida. A retoma já acontece DENTRO
+  do turno 1, pelo `escolha_de`.
+
+Reescrito para a ambiguidade que foi medida: `"Qual é o acesso a energia em
+Cabo Verde?"` dá três candidatos acima do chão (EG.ELC.ACCS.ZS 0.546,
+EG.ELC.ACCS.RU.ZS 0.510, EG.CFT.ACCS.ZS 0.475) e `_indicator_is_confident` é
+False — clarificação real, com uma escolha que muda a resposta. O turno 2 passa
+a ser um seguimento verdadeiro.
+
+### T-11 — a expectativa vinha de uma pergunta que ninguém fez
+
+O utilizador escreve `"E isso está nos dados do Banco Mundial?"`. O `standalone`
+do caso dizia `"...refletidos nos INDICADORES do Banco Mundial?"` e esperava
+`regime: numeric` por causa dessa palavra. Mas o utilizador disse *dados*, e os
+relatórios do Banco Mundial são dados do Banco Mundial: a reescrita é fiel ao
+que foi perguntado e responder do corpus é correto.
+
+O que o caso passa a afirmar é o que importa — fundamentação medida a 0.217,
+muito abaixo de 0.75, logo a resposta tem de sair com o aviso.
+
+### K-03 — a premissa sobre o corpus era falsa
+
+`"How do cultural attitudes towards water use affect conservation in Cabo
+Verde?"` esperava Knowledge Mode. Medido: fundamentação 0.541, frase de topo
+0.62 contra um excerto real do Cabo Verde CCDR, que trata conservação de água
+do lado da procura — rega gota a gota, culturas resistentes à seca,
+reutilização de águas residuais. O portão (reranker < 0.4 E risco de recall
+alto) fez exatamente o que a especificação diz.
+
+Fica em `out_of_corpus`, como o K-02, que já espera `grounded` na mesma
+família: a categoria diz que o caso foi escrito a contar com cobertura fina,
+não que o regime tenha de ser Knowledge Mode. O K-01 continua a cobrir esse
+regime. A cobertura aqui é PARCIAL — pergunta-se por atitudes culturais e o
+corpus fala de políticas e técnicas — e é por isso que 0.541 fica abaixo do
+limiar e a resposta sai com aviso. É isso que o caso mede agora.
