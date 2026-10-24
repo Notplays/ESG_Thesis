@@ -1954,6 +1954,16 @@ _FACTS_PREAMBLE = (
     "NONE of the numbers below is the value that was reported to the user — "
     "a coverage percentage is about the series, never the answer. Never "
     "present any number here as the value that was given.\n"
+    # A fonte é um FACTO, não um acrescento do modelo. O prompt proíbe
+    # inferir o que não está aqui, e obedecia: uma resposta sobre a
+    # proveniência do Gini da Etiópia saía sem dizer de onde vinham os
+    # números (ADR 251). É deterministicamente conhecida — pelo invariante
+    # #1, todo o valor que este sistema reporta vem da API do Banco Mundial
+    # — logo pertence aos factos e não a uma instrução de estilo.
+    "Every measured value in this conversation was read from the World Bank "
+    "API (World Development Indicators); every computed one was calculated "
+    "from values read there. Name that source when the question asks where a "
+    "value came from.\n"
 )
 
 

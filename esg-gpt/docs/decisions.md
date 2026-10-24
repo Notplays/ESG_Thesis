@@ -15186,3 +15186,56 @@ não que o regime tenha de ser Knowledge Mode. O K-01 continua a cobrir esse
 regime. A cobertura aqui é PARCIAL — pergunta-se por atitudes culturais e o
 corpus fala de políticas e técnicas — e é por isso que 0.541 fica abaixo do
 limiar e a resposta sai com aviso. É isso que o caso mede agora.
+
+## ADR 251 — A explicação servia o pedido e o relatório negava-o (2026-10-24)
+
+Três defeitos encontrados a verificar as correções do ADR 249, e os dois
+primeiros só apareceram porque o `explain_previous_answer` passou finalmente a
+ser chamado: a ferramenta nunca tinha corrido num caso real.
+
+### 1. Respondia e logo dizia que não conseguia responder
+
+> Os valores do índice de Gini da Etiópia que eu forneci vieram do indicador
+> SI.POV.GINI (...). **Esta parte do seu pedido não pôde ser respondida —
+> nenhuma ferramenta aqui a conseguiu servir:** - De onde vieram os valores do
+> índice de Gini da Etiópia?
+
+O `uncovered_intent_entries` decide o que foi "servido" a partir de uma lista
+de quatro ferramentas, e o `explain_previous_answer` não estava nela. É o modo
+de falha das ADR 138 e 143 **pela terceira vez**: uma ferramenta passa a servir
+pedidos e quem decide o que é servido não sabe. Da primeira foi o
+`explain_indicator`, da segunda o `compare_indicator_coverage`.
+
+A correção mantém a atribuição por indicador em vez de dar o turno inteiro por
+servido: os códigos que a explicação tinha para explicar são os que estão na
+mesma piscina de resultados que o `_known_facts` lê. Um pedido sobre uma série
+que não estava lá continua a ser reportado por cobrir.
+
+### 2. A proveniência não dizia a proveniência
+
+O `must_contain: "World Bank"` do M-08 falhava, e o modelo não estava a
+desobedecer — o prompt proíbe acrescentar o que não esteja nos factos, e a
+fonte não estava nos factos. Corrigido onde pertence: no `_FACTS_PREAMBLE`, não
+numa instrução de estilo. A fonte é deterministicamente conhecida pelo
+invariante #1 — todo o valor que este sistema reporta vem da API do Banco
+Mundial — logo é um facto como os outros.
+
+### 3. `expected_tools` media só o último turno
+
+`obs.tools` era uma ATRIBUIÇÃO dentro do ciclo dos turnos. Num caso
+multi-turno, `expected_tools` e `forbidden_tools` descreviam apenas o turno
+final. O T-08 pede a clarificação no turno 1, ela aconteceu — a asserção
+`clarification: true` passou — e o arnês reportou a ferramenta como não
+chamada. O M-08 e o T-07 passavam por sorte, porque a ferramenta que afirmam
+está no último turno.
+
+Quatro casos do dataset eram afetados (M-08, T-04, T-07, T-08) e nenhum usa
+`forbidden_tools` nem contagem de buscas, pelo que acumular não muda nada que
+estivesse a passar por mérito.
+
+### Duas guardas que quebraram por posição de linha
+
+Os testes do `_known_facts` indexavam `splitlines()[1]` e contavam `\n` para
+saber quantas entradas havia — as duas coisas assumiam um preâmbulo de uma
+linha. Passam a procurar as entradas numeradas. O que os testes queriam dizer
+nunca dependeu do tamanho do preâmbulo.

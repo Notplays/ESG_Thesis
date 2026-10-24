@@ -283,7 +283,13 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
         obs.status = turno.status
         obs.regime = turno.regime
         obs.resposta = resposta
-        obs.tools = list(getattr(linha, "tools_invoked", None) or [])
+        # As ferramentas ACUMULAM, ao contrário do resto: era uma atribuição
+        # dentro do ciclo dos turnos, pelo que num caso multi-turno o
+        # `expected_tools` e o `forbidden_tools` mediam só o ÚLTIMO turno. O
+        # T-08 pede uma clarificação no turno 1, ela aconteceu, e o arnês
+        # reportou-a como não chamada; o M-08 e o T-07 passavam por sorte,
+        # porque a ferramenta que afirmam está no último turno (ADR 251).
+        obs.tools.extend(turno.tools)
         obs.buscas = obs.tools.count("search_esg_documents")
         obs.uncovered = list(getattr(linha, "uncovered_requests", None) or [])
         obs.unmatched = list(getattr(linha, "unmatched_mentions", None) or [])

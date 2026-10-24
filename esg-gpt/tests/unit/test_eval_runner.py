@@ -516,3 +516,25 @@ def test_a_per_turn_status_can_be_asserted():
     obs = _obs(turnos=[Turno(status="degraded")])
 
     assert avaliar(caso, obs).falhas == ["turno 1 status: 'degraded' != 'verified'"]
+
+
+def test_expected_tools_sees_every_turn_and_not_only_the_last():
+    """O T-08 pede a clarificação no turno 1. Era uma atribuição dentro do
+    ciclo dos turnos, pelo que o arnês media só o último (ADR 251)."""
+    caso = {"id": "T-08", "expected_tools": ["ask_user_to_clarify"]}
+    obs = _obs(
+        tools=["ask_user_to_clarify", "fetch_indicator_data", "fetch_indicator_data"],
+        turnos=[
+            Turno(tools=["ask_user_to_clarify", "fetch_indicator_data"]),
+            Turno(tools=["fetch_indicator_data"]),
+        ],
+    )
+
+    assert avaliar(caso, obs).falhas == []
+
+
+def test_forbidden_tools_also_sees_every_turn():
+    caso = {"id": "T-00", "forbidden_tools": ["run_analysis"]}
+    obs = _obs(tools=["run_analysis", "submit_final_answer"])
+
+    assert avaliar(caso, obs).falhas == ["ferramentas proibidas chamadas: ['run_analysis']"]

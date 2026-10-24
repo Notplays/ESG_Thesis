@@ -15,6 +15,7 @@ already-tested src/tools/worldbank.py|regions.py|resolution.py behavior
 import contextlib
 import json
 import pathlib
+import re
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -789,9 +790,12 @@ def test_known_facts_leads_with_the_interpretation_when_history_was_used():
 
     facts = tools_registry._known_facts(state)
 
-    # line 0 is the preamble that stops coverage being read as the value
-    # (ADR 95); the interpretation still leads the numbered entries
-    assert facts.splitlines()[1].endswith("Assumi Índia.")
+    # A interpretação lidera as entradas NUMERADAS. Procurada pelo número e
+    # não pelo índice da linha: a asserção era `splitlines()[1]`, assumia um
+    # preâmbulo de uma linha só, e quebrou quando o preâmbulo passou a nomear
+    # a fonte (ADR 251). O que o teste quer dizer não depende disso.
+    numeradas = [linha for linha in facts.splitlines() if re.match(r"^\d+\. ", linha)]
+    assert numeradas[0].endswith("Assumi Índia.")
     assert facts.count("IND.") == 3  # every call of the current turn
 
 
@@ -964,8 +968,9 @@ def test_known_facts_describes_every_country_in_a_fetch_not_just_the_first():
     assert "PRT" in facts
     assert "ESP" in facts
     assert "snap-prt" not in facts
-    # one newline: the preamble. Still ONE numbered entry against the limit.
-    assert facts.count("\n") == 1
+    # UMA entrada numerada: o limite conta chamadas a descrever, não países.
+    # Contadas, não deduzidas do número de linhas do preâmbulo.
+    assert len([linha for linha in facts.splitlines() if re.match(r"^\d+\. ", linha)]) == 1
 
 
 def test_known_facts_reaches_earlier_turns_through_history():
@@ -2587,3 +2592,40 @@ async def test_a_real_country_is_never_mistaken_for_a_group(mencao):
     )
 
     assert not resultado.content["mentions"][0].get("is_region")
+
+
+def test_the_known_facts_name_the_source_of_every_value():
+    """O prompt do explain_previous_answer proíbe inferir o que não está nos
+    factos, e obedecia: a resposta à proveniência do Gini da Etiópia saía sem
+    dizer de onde vinham os números. A fonte é determinística pelo invariante
+    #1, logo é um facto e não uma instrução de estilo (ADR 251)."""
+    estado = {
+        "tool_call_results": {
+            "call_1": {
+                "bundles": [
+                    {
+                        "indicator_code": "SI.POV.GINI",
+                        "country_code": "ETH",
+                        "coverage_ratio": 0.1,
+                        "first_year": 1995,
+                        "last_year": 2021,
+                    }
+                ]
+            }
+        },
+        "history_call_results": [],
+    }
+
+    facts = tools_registry._known_facts(estado)
+
+    assert "World Bank" in facts
+    assert "SI.POV.GINI" in facts
+
+
+def test_nothing_to_explain_does_not_carry_the_source_claim():
+    """Sem factos nenhuns não há fonte a nomear — dizê-la ali convidaria a
+    inventar uma proveniência para uma resposta que não existe."""
+    facts = tools_registry._known_facts({"tool_call_results": {}, "history_call_results": []})
+
+    assert "World Bank" not in facts
+    assert "NOTHING_TO_EXPLAIN" in facts

@@ -2692,3 +2692,80 @@ def test_the_gap_is_still_counted_after_being_rendered_as_a_dash():
     )
 
     assert por_resolver == ["v1"]
+
+
+# --------------------------------------------------------------------------
+# explain_previous_answer SERVE um pedido (ADR 251).
+
+
+def _estado_que_explicou(indicator: str = "índice de Gini") -> dict:
+    """Um turno em que o agente resolveu a menção e explicou a proveniência,
+    sem buscar dados — o caminho do M-08."""
+    from src.models.contracts import QuestionIntent, RewrittenQuestion
+
+    return {
+        "rewritten": RewrittenQuestion(
+            standalone_question="De onde vieram os valores do índice de Gini da Etiópia?",
+            used_history=True,
+            confidence=0.9,
+            intents=[
+                QuestionIntent(
+                    text="De onde vieram os valores do índice de Gini da Etiópia?",
+                    in_scope=True,
+                    indicator=indicator,
+                )
+            ],
+        ),
+        "tool_call_results": {
+            "call_r": {
+                "mentions": [
+                    {
+                        "request": 1,
+                        "phrase": "índice de Gini",
+                        "candidates": [{"code": "SI.POV.GINI"}],
+                    }
+                ]
+            }
+        },
+        "history_call_results": [
+            {"call_f": {"bundles": [{"indicator_code": "SI.POV.GINI", "country_code": "ETH"}]}}
+        ],
+        "messages": [
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "id": "call_e",
+                        "function": {"name": "explain_previous_answer", "arguments": "{}"},
+                    }
+                ],
+            }
+        ],
+    }
+
+
+def test_a_request_the_explanation_served_is_not_reported_as_uncovered():
+    """Entregue ao vivo: a resposta explicava a proveniência do Gini da Etiópia
+    e logo abaixo dizia "esta parte do seu pedido não pôde ser respondida —
+    nenhuma ferramenta aqui a conseguiu servir"."""
+    assert report.uncovered_intent_entries(_estado_que_explicou()) == []
+
+
+def test_an_unexplained_indicator_is_still_reported_as_uncovered():
+    """A atribuição continua a ser por indicador: a explicação não dá por
+    servido um pedido sobre uma série que não estava nos resultados."""
+    estado = _estado_que_explicou()
+    estado["tool_call_results"]["call_r"]["mentions"][0]["candidates"] = [
+        {"code": "EG.ELC.ACCS.ZS"}
+    ]
+
+    uncovered = report.uncovered_intent_entries(estado)
+
+    assert [i for i, _ in uncovered] == [1]
+
+
+def test_the_explainable_codes_come_from_both_this_turn_and_the_earlier_ones():
+    estado = _estado_que_explicou()
+    estado["tool_call_results"]["call_f2"] = {"indicator_code": "SH.DYN.MORT", "year": "2020"}
+
+    assert report._codigos_explicaveis(estado) == {"SI.POV.GINI", "SH.DYN.MORT"}

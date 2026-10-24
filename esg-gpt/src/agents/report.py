@@ -579,6 +579,34 @@ def _frase_normalizada(texto: str | None) -> str | None:
     return sem_acentos.casefold().strip() or None
 
 
+def _codigos_explicaveis(state: ESGQueryState) -> set[str]:
+    """Os códigos de indicador que o `explain_previous_answer` tinha para
+    explicar — deste turno e dos anteriores.
+
+    A mesma piscina que o `_known_facts` lê, pela mesma razão: é de lá que a
+    explicação sai. Devolver os códigos em vez de assumir que a ferramenta
+    serviu o turno inteiro mantém a atribuição por indicador, que é o que
+    impede uma pergunta com dois pedidos de dar os dois por servidos quando a
+    explicação só cobriu um."""
+    codigos: set[str] = set()
+    pool = [state["tool_call_results"], *(state.get("history_call_results") or [])]
+    for turn_results in pool:
+        for result in turn_results.values():
+            if not isinstance(result, dict):
+                continue
+            for bundle in result.get("bundles") or []:
+                if codigo := bundle.get("indicator_code"):
+                    codigos.add(codigo)
+            if codigo := result.get("indicator_code"):
+                codigos.add(codigo)
+            # O survey mapeia indicador -> {"year", "value"}: as chaves são os
+            # códigos e não há `indicator_code` ao topo.
+            valores = result.get("values")
+            if isinstance(valores, dict) and any(isinstance(v, dict) for v in valores.values()):
+                codigos.update(k for k in valores if isinstance(k, str))
+    return codigos
+
+
 def uncovered_intent_entries(state: ESGQueryState) -> list[tuple[int, QuestionIntent]]:
     """In-scope requests that named an indicator and never got a value.
 
@@ -654,6 +682,18 @@ def uncovered_intent_entries(state: ESGQueryState) -> list[tuple[int, QuestionIn
             if "indicator_code" in argumentos:
                 servidos.add(argumentos["indicator_code"])
             servidos.update(argumentos.get("indicator_codes") or [])
+
+    # O `explain_previous_answer` serve um pedido sem buscar nada: resume
+    # factos de turnos anteriores, e os códigos de indicador que esses
+    # resultados carregam são os que ele conseguiu explicar. Sem isto, uma
+    # resposta que explicava corretamente a proveniência do Gini da Etiópia
+    # saía seguida de "esta parte do seu pedido não pôde ser respondida — e
+    # nenhuma ferramenta aqui a conseguiu servir", a negar o que acabara de
+    # dizer. É o modo de falha das ADR 138 e 143 pela terceira vez: uma
+    # ferramenta passou a servir pedidos e quem decide o que é "servido" não
+    # soube (ADR 251).
+    if _tool_calls_named(state, "explain_previous_answer"):
+        servidos.update(_codigos_explicaveis(state))
 
     uncovered = []
     for index, intent in enumerate(intents, start=1):
