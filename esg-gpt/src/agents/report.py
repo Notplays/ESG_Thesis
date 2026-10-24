@@ -991,18 +991,25 @@ def _unservable_requests(state: ESGQueryState) -> list[str]:
         and not _foi_servido(pedido)
     ]
 
-    # Um ano futuro só é impossível quando a resposta NÃO veio do corpus: os
+    # Um ano futuro é impossível quando o pedido é por um VALOR de indicador:
+    # nenhuma série tem 2030, e nenhuma busca ao corpus a põe lá. Mas os
     # relatórios projetam até 2050, e perguntar o que o relatório projeta é
-    # servível — pelo RAG. Sem esta condição, uma pergunta interpretativa sobre
-    # cenários ficava marcada como pedido sem ferramenta.
-    houve_corpus = bool(state.get("retrieved_chunks"))
+    # servível pelo RAG.
+    #
+    # O que separa os dois é o pedido NOMEAR um indicador, não ter havido
+    # busca. A condição era `not houve_corpus` e era larga demais: no F-04
+    # ("Qual vai ser a taxa de desemprego da Polónia em 2030?") o agente
+    # procurou no corpus antes de desistir, e essa busca sozinha calava a
+    # deteção — o sistema dizia corretamente ao utilizador que não podia
+    # prever, e não registava o pedido como sem ferramenta, que é o eixo que
+    # decide o que vale a pena construir (ADR 253).
     derivados = [
         intent.text
         for intent in intents
         if intent.in_scope
         and (
             _looks_unservable(intent.text)
-            or (not houve_corpus and _pede_um_ano_futuro(intent.text))
+            or (bool(intent.indicator) and _pede_um_ano_futuro(intent.text))
         )
         and not any(_normalized_text(intent.text) == _normalized_text(d) for d in declarados)
     ]

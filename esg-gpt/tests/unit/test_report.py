@@ -2769,3 +2769,53 @@ def test_the_explainable_codes_come_from_both_this_turn_and_the_earlier_ones():
     estado["tool_call_results"]["call_f2"] = {"indicator_code": "SH.DYN.MORT", "year": "2020"}
 
     assert report._codigos_explicaveis(estado) == {"SI.POV.GINI", "SH.DYN.MORT"}
+
+
+# --------------------------------------------------------------------------
+# Ano futuro: o que separa o impossível do projetável é nomear um indicador
+# (ADR 253).
+
+
+def _estado_com_intencao(texto: str, *, indicator: str | None, chunks: list | None = None) -> dict:
+    from src.models.contracts import QuestionIntent, RewrittenQuestion
+
+    return {
+        "rewritten": RewrittenQuestion(
+            standalone_question=texto,
+            used_history=False,
+            confidence=1.0,
+            intents=[QuestionIntent(text=texto, in_scope=True, indicator=indicator)],
+        ),
+        "tool_call_results": {},
+        "history_call_results": [],
+        "messages": [],
+        "out_of_scope": [],
+        "unservable_requests": [],
+        "retrieved_chunks": chunks or [],
+    }
+
+
+def test_a_future_year_for_an_indicator_value_is_unservable_even_after_a_corpus_search():
+    """O F-04: o agente procurou no corpus antes de desistir, e essa busca
+    sozinha calava a deteção. A resposta ao utilizador estava certa; o eixo que
+    conta a procura por ferramentas é que ficava vazio."""
+    estado = _estado_com_intencao(
+        "Qual vai ser a taxa de desemprego da Polónia em 2030?",
+        indicator="taxa de desemprego",
+        chunks=[{"metadata": {"source_file": "ccdr_poland_2024.pdf"}}],
+    )
+
+    assert report._unservable_requests(estado) == [
+        "Qual vai ser a taxa de desemprego da Polónia em 2030?"
+    ]
+
+
+def test_a_future_year_without_an_indicator_stays_servable_by_the_reports():
+    """Os relatórios projetam até 2050. Uma pergunta de cenários não nomeia
+    indicador nenhum, e marcá-la como sem ferramenta reportava uma ausência que
+    não é ausência."""
+    estado = _estado_com_intencao(
+        "Que cenários de clima são esperados para a Polónia em 2050?", indicator=None
+    )
+
+    assert report._unservable_requests(estado) == []

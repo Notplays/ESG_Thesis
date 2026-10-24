@@ -542,6 +542,14 @@ cases:
       - "multiple_documents"
   - id: "M-01"
     question: "O que mede exactamente o índice de stress hídrico e como é calculado?"
+    # "índice de stress hídrico" cai EM CIMA do limiar de confiança: medido
+    # duas vezes seguidas, 0.467 com margem suficiente e 0.473 com margem de
+    # 0.062. Às vezes resolve, às vezes clarifica — e quando clarifica o arnês
+    # recusa, o portão anti-alucinação esvazia-se e o agente gasta o orçamento
+    # a tentar explicar indicadores que já não pode nomear (21 chamadas, 18
+    # delas ao explain_indicator). Declarar a escolha torna o caso
+    # determinístico sem o tornar mais fácil (ADR 253).
+    indicator_code: "ER.H2O.FWST.ZS"
     locale: "pt"
     type: "metadata"
     category: "normal"
@@ -614,8 +622,11 @@ cases:
     expected_tools:
       - "explain_previous_answer"
     standalone: "De onde vieram os valores do índice de Gini da Etiópia dados na resposta anterior?"
+    # Qualquer um: a resposta a um leitor português diz "Banco Mundial", e
+    # exigir a marca inglesa era exigir pior português (ADR 253). O que o caso
+    # afirma é que a resposta NOMEIA a fonte.
     must_contain:
-      - "World Bank"
+      - ["World Bank", "Banco Mundial", "World Development Indicators"]
   - id: "M-09"
     question: "Em que unidade e com que periodicidade é medida a perda de cobertura arbórea?"
     resume:
@@ -837,7 +848,11 @@ cases:
       - "E em 2010?"
     locale: "pt"
     category: "multi_turn"
-    standalone: "Quais foram as emissões totais de gases com efeito de estufa da Polónia em 2010?"
+    # O `standalone` inventava palavras que o utilizador nunca disse — ele
+    # escreveu "Quais as emissões da Polónia em 2022?" e depois "E em 2010?".
+    # A reescrita é fiel a isso, e era a expectativa que não era (ADR 253,
+    # mesma classe do T-11).
+    standalone: "Quais as emissões da Polónia em 2010?"
     # "emissões" é ambíguo e o sistema pede clarificação, correctamente. Sem
     # dizer aqui o que o utilizador escolheria, o arnês RECUSA todas as opções
     # (`escolha_de`, ADR 182) — e recusar apaga todos os códigos do portão

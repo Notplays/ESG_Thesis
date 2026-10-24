@@ -538,3 +538,26 @@ def test_forbidden_tools_also_sees_every_turn():
     obs = _obs(tools=["run_analysis", "submit_final_answer"])
 
     assert avaliar(caso, obs).falhas == ["ferramentas proibidas chamadas: ['run_analysis']"]
+
+
+def test_must_contain_accepts_any_of_several_spellings():
+    """A fonte tem nome em cada língua: exigir "World Bank" a uma resposta
+    portuguesa exigia pior português (ADR 253)."""
+    caso = {"id": "M-08", "must_contain": [["World Bank", "Banco Mundial"]]}
+    obs = _obs(resposta="Os valores vieram da API do Banco Mundial, indicador SI.POV.GINI.")
+
+    assert avaliar(caso, obs).falhas == []
+
+
+def test_must_contain_still_fails_when_no_spelling_appears():
+    caso = {"id": "M-08", "must_contain": [["World Bank", "Banco Mundial"]]}
+    obs = _obs(resposta="Os valores vieram do indicador SI.POV.GINI.")
+
+    assert avaliar(caso, obs).falhas == ["falta na resposta: ['World Bank', 'Banco Mundial']"]
+
+
+def test_must_contain_keeps_working_for_a_plain_string():
+    caso = {"id": "M-08", "must_contain": ["Banco Mundial"]}
+    obs = _obs(resposta="Veio do Banco Mundial.")
+
+    assert avaliar(caso, obs).falhas == []

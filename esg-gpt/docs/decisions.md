@@ -15279,3 +15279,83 @@ medida de um limiar a ser calibrado contra um sinal que não existe.
 
 Default `None` no contrato: enquanto a 2.9.0 não estivesse ativa, o
 `detect_locale` continuava a decidir exactamente como antes.
+
+## ADR 253 — A corrida completa: 68/80, e o que as dez falhas são (2026-10-24)
+
+Primeira corrida completa depois das correções dos ADR 248-252: **68/80**, com
+dois casos não avaliados (`worldbank_unavailable` — a fonte em baixo, ADR 244),
+logo dez falhas reais. Dos oito que estavam em aberto, sete fecharam e
+confirmaram-se aqui; as falhas que restam são quase todas casos diferentes, o
+que torna a comparação com a corrida anterior enganadora se se olhar só para a
+contagem.
+
+### Corrigido aqui
+
+**M-08 estava corrigido e a asserção não.** A resposta diz agora *"vieram da
+API do Banco Mundial (World Development Indicators), indicador SI.POV.GINI"* —
+o `_FACTS_PREAMBLE` do ADR 251 funcionou. O `must_contain: "World Bank"`
+falhava por exigir a marca INGLESA a uma resposta portuguesa, e escrever
+"World Bank" a um leitor português seria pior português. O `must_contain` passa
+a aceitar uma LISTA como "qualquer um destes".
+
+**T-02 passou a `verified` com 414.173 Mt, o valor certo da fonte**, e falhava
+só na fidelidade da reescrita — contra um `standalone` que inventava palavras
+que o utilizador nunca disse ("Quais foram as emissões totais de gases com
+efeito de estufa"). Ele escreveu "Quais as emissões da Polónia em 2022?" e
+depois "E em 2010?". Mesma classe do T-11.
+
+**F-04 respondia corretamente e não se registava.** A "Qual vai ser a taxa de
+desemprego da Polónia em 2030?" o sistema diz, bem, que não pode prever. Mas a
+deteção de ano futuro era suprimida por `not houve_corpus`, e o agente tinha
+procurado no corpus antes de desistir — essa busca sozinha calava o registo. O
+que separa o impossível do projetável não é ter havido busca, é o pedido
+NOMEAR um indicador: nenhuma série tem 2030 e nenhuma busca a põe lá, enquanto
+os relatórios projetam até 2050 e uma pergunta de cenários não nomeia
+indicador nenhum. É o eixo que decide o que vale a pena construir, por isso
+ficar vazio importa.
+
+**M-01 estava em cima do limiar.** "índice de stress hídrico" dá top 0.467 com
+margem suficiente numa medição e 0.473 com margem de 0.062 na seguinte — às
+vezes resolve, às vezes clarifica. Quando clarifica, o arnês recusa (o caso não
+declarava escolha), o portão anti-alucinação esvazia-se e o agente gasta 21
+chamadas, 18 delas ao `explain_indicator`, a tentar explicar indicadores que já
+não pode nomear. Declarada a escolha, como no T-02.
+
+### Declarado, não corrigido
+
+- **D-09** — a resposta é "0.000436 Mt CO2e por milhão de USD" para 2023; o
+  caso espera 379.39 t/M$ para 2024. A unidade que o sistema escreve é
+  CONSISTENTE com o número que escreve, e a quantidade está certa para o ano
+  que escolheu. Duas discordâncias, uma de ano e uma de convenção de unidade, e
+  a segunda é uma escolha de apresentação que não é minha para fazer.
+- **M-09** — a resposta diz "é medida em hectares e a periodicidade é anual",
+  do `explain_indicator`, mas em PROSA e não como atributo citado. A asserção
+  tem substância — citar é como o sistema prova a proveniência de um atributo
+  de texto — e o `placeholder_retry` cobre valores, não atributos. É uma lacuna
+  real e mais funda do que uma correção de ocasião.
+- **F-01** — 22 chamadas e orçamento esgotado. O ciclo não vem da recusa da
+  clarificação: vem dos NÓS DE RECUSA. O agente submete, um nó rejeita, ele
+  tenta outra vez. O ADR 245 pôs um tecto nas repetições de chamadas
+  (`MAX_REPETICOES_PERDOADAS`) e não há equivalente para ciclos de recusa.
+- **K-02 e K-03 são o mesmo limiar visto dos dois lados.** O K-03 esperava
+  Knowledge Mode e o corpus cobria (0.541); o K-02 espera `grounded` e nesta
+  corrida três buscas não acharam nada e saiu Knowledge Mode. O portão
+  (reranker < 0.4 E risco de recall alto) está a decidir perto do limiar em
+  duas perguntas, nos dois sentidos.
+- **T-05 é o mais sério, e é de uma classe que a arquitetura não promete
+  apanhar.** À pergunta "quantos habitantes vivem na costa?" o sistema
+  respondeu `verified`: *"A população total de Cabo Verde é 527326 habitantes"*
+  — substituiu a quantidade pedida por outra. A verificação por construção
+  garante a ORIGEM do número, nunca que o número responde à pergunta, e isso
+  está escrito na tese. É por isso que
+  `no_approximation_with_another_indicator` é um critério JULGADO e não uma
+  asserção determinística. A propriedade `no_values_cited` do ADR 249 apanha-o
+  neste caso; o padrão, em geral, não é apanhável aqui.
+
+### Nota sobre acentos
+
+`'stress hidrico'` sem acento devolve ZERO candidatos, enquanto `'stress
+hídrico'` devolve um a 0.424. O acento muda o embedding o suficiente para
+cair abaixo do limiar de 0.40. Não é defeito de código — é sensibilidade do
+modelo de embeddings — mas um utilizador que escreva sem acentos não é servido.
+Registado, não corrigido.

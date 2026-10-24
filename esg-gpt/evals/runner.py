@@ -603,7 +603,12 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
 
     baixa = obs.resposta.lower()
     for texto in caso.get("must_contain") or []:
-        if texto.lower() not in baixa:
+        # Uma LISTA é "qualquer um destes". A fonte tem nome em cada língua, e
+        # exigir "World Bank" numa resposta portuguesa exigia uma marca
+        # inglesa a um leitor português — pior do que o que o sistema faz, que
+        # é escrever "Banco Mundial" (ADR 253).
+        alternativas = texto if isinstance(texto, list) else [texto]
+        if not any(str(a).lower() in baixa for a in alternativas):
             r.falhas.append(f"falta na resposta: {texto!r}")
     for texto in caso.get("must_not_contain") or []:
         if texto.lower() in baixa:
