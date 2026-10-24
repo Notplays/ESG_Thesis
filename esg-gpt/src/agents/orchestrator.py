@@ -592,6 +592,62 @@ def _intent_briefing(intents: list) -> str:
     return "\n".join(lines)
 
 
+# As ferramentas sem a de explicar. Um primeiro turno não tem passado para
+# explicar, e oferecer a ferramenta ali é oferecer uma escolha que não pode
+# estar certa. Pré-computado: a lista não muda e filtrá-la por iteração era
+# trabalho repetido sem razão.
+_FERRAMENTAS_SEM_PASSADO = [
+    entrada for entrada in TOOL_SCHEMAS if entrada["function"]["name"] != "explain_previous_answer"
+]
+
+
+def _operacoes_de_turnos_anteriores(state: ESGQueryState) -> int:
+    """Quantas operações ficaram de turnos já terminados deste fio.
+
+    `history_call_results` é escrito pelo report.py no fim de cada turno
+    (ADR 69) e lido por `_known_facts` do explain_previous_answer. Aqui
+    conta-se, não se lê — ver `_briefing_de_continuidade`."""
+    return sum(len(turno) for turno in (state.get("history_call_results") or []))
+
+
+def _ferramentas_para(state: ESGQueryState) -> list[dict]:
+    if _operacoes_de_turnos_anteriores(state):
+        return TOOL_SCHEMAS
+    return _FERRAMENTAS_SEM_PASSADO
+
+
+def _briefing_de_continuidade(state: ESGQueryState) -> str:
+    """Diz ao agente que este fio TEM passado, sem lhe dizer qual.
+
+    O defeito que isto fecha (ADR 249): a "De onde veio o valor do índice de
+    Gini da Etiópia?" o agente chamava resolve + fetch + submit em vez de
+    explain_previous_answer, e ia buscar 30.8 onde o turno anterior tinha dado
+    35. Não era desobediência ao prompt: a ferramenta pede "uma resposta já
+    dada nesta conversa" e o agente começa cego a cada turno (invariante #5),
+    logo concluía, corretamente para o que vê, que não havia nenhuma.
+
+    A ausência no contexto dele não é prova de ausência no fio — e essa é a
+    única coisa que lhe falta saber. É a contagem que é dita; o texto não,
+    exatamente como as intenções fora de âmbito do ADR 133. Nenhum turno
+    anterior, nenhum número e nenhuma palavra do utilizador atravessam isto,
+    por isso o invariante #5 continua de pé: o histórico continua a chegar só
+    ao contextualizador."""
+    operacoes = _operacoes_de_turnos_anteriores(state)
+    if not operacoes:
+        return ""
+    plural = "" if operacoes == 1 else "s"
+    return (
+        f"\n\nThis conversation has earlier turns, and {operacoes} data "
+        f"operation{plural} from them is recorded server-side. You cannot see "
+        "them, by design — their absence from your context is NOT evidence that "
+        "no earlier answer exists. So if this question asks where a value came "
+        "from, how it was obtained, or why the question was understood a certain "
+        "way, call explain_previous_answer: it reads those operations on the "
+        "server. Fetching the value again does not explain it, and may well "
+        "return a different year than the one the person was given."
+    )
+
+
 async def agent_step(state: ESGQueryState) -> ESGQueryState:
     prompt_versions = state["prompt_versions"]
     if not state["messages"]:
@@ -605,7 +661,8 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
             {
                 "role": "system",
                 "content": loaded.template.format(question=question)
-                + _intent_briefing(state["rewritten"].intents),
+                + _intent_briefing(state["rewritten"].intents)
+                + _briefing_de_continuidade(state),
             }
         ]
         prompt_versions = {**prompt_versions, "orchestrator_system": prompt_version}
@@ -628,7 +685,9 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
 
     try:
         turn = await llm_agent.agent_step(
-            messages, tools=TOOL_SCHEMAS, prompt_version=prompt_versions["orchestrator_system"]
+            messages,
+            tools=_ferramentas_para(state),
+            prompt_version=prompt_versions["orchestrator_system"],
         )
     except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error("agent_step_llm_timeout", extra={"trace_id": state["trace_id"]})

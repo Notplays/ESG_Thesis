@@ -471,3 +471,48 @@ def test_a_real_failure_is_still_a_failure():
 
     assert r.nao_avaliado is None
     assert r.falhas
+
+
+# --------------------------------------------------------------------------
+# `no_data_tools` — o turno que não foi buscar nada (ADR 249).
+
+
+def test_the_data_tool_set_names_only_tools_that_exist():
+    """Um nome inventado aqui não falha ruidosamente: simplesmente nunca
+    corresponde, e a asserção passa a dizer que o turno não foi buscar dados
+    quando foi. Dois dos seis nomes da primeira versão deste conjunto não
+    existiam."""
+    from evals.runner import _FERRAMENTAS_DE_DADOS
+    from src.agents.tools_registry import TOOL_SCHEMAS
+
+    existentes = {e["function"]["name"] for e in TOOL_SCHEMAS}
+
+    assert existentes >= _FERRAMENTAS_DE_DADOS
+
+
+def test_no_data_tools_passes_for_a_turn_that_only_answered():
+    """O "Obrigado!" do T-09. `no_tool_calls` nunca podia passar aqui: toda a
+    resposta passa pelo submit_final_answer."""
+    caso = {"id": "T-09", "expected_turns": [None, {"no_data_tools": True}]}
+    obs = _obs(
+        turnos=[
+            Turno(tools=["resolve_countries_in_question", "fetch_indicator_data"]),
+            Turno(tools=["answer_system_question", "submit_final_answer"]),
+        ]
+    )
+
+    assert avaliar(caso, obs).falhas == []
+
+
+def test_no_data_tools_fails_when_the_turn_went_fetching():
+    caso = {"id": "T-09", "expected_turns": [None, {"no_data_tools": True}]}
+    obs = _obs(turnos=[Turno(), Turno(tools=["fetch_indicator_data", "submit_final_answer"])])
+
+    assert avaliar(caso, obs).falhas == ["turno 2 no_data_tools: False != True"]
+
+
+def test_a_per_turn_status_can_be_asserted():
+    caso = {"id": "T-00", "expected_turns": [{"status": "verified"}]}
+    obs = _obs(turnos=[Turno(status="degraded")])
+
+    assert avaliar(caso, obs).falhas == ["turno 1 status: 'degraded' != 'verified'"]

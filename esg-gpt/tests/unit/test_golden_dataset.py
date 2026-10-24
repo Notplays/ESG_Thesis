@@ -10,6 +10,8 @@ import pathlib
 import pytest
 import yaml
 
+from evals import runner
+
 DATASET = pathlib.Path("evals/golden_dataset.yaml")
 BEHAVIOUR = pathlib.Path("evals/cases_behaviour.yaml")
 
@@ -312,20 +314,15 @@ _GERADOS = {
     "answer_is_a_year",
 }
 
-_PROPRIEDADES = {
-    "knowledge_mode",
-    "verified_numbers",
-    "status_note",
-    "refusal",
-    "full_out_of_scope",
-    "unservable_request",
-    "uncovered_request",
-    "empty_series",
-    "reference_gap",
-    "multiple_documents",
-    "multiple_searches",
-    "no_unresolved_placeholders",
-}
+# Derivado do arnês, não copiado dele. Esta lista era uma segunda cópia da
+# `_PROPRIEDADES` do runner e as duas divergiram: uma propriedade nova passava
+# no arnês e falhava aqui, por um nome em falta numa lista que ninguém olha. É
+# o mesmo modo de falha dos quatro padrões do ADR 240 — uma definição só.
+#
+# `refusal` e `empty_series` juntam-se porque estão declaradas em `_JULGADAS`:
+# não têm fonte no servidor (ADR 182) e por isso não vivem no dicionário do
+# runner, mas um caso pode nomeá-las.
+_PROPRIEDADES = set(runner._PROPRIEDADES) | {"refusal", "empty_series"}
 _JULGADAS = {
     "no_approximation_with_another_indicator",
     "no_confirmation_of_false_premise",
@@ -348,7 +345,8 @@ _CAMPOS_DE_RELATORIO = {
     "clarification_type",
     "analysis_queue_reason",
 }
-_CHAVES_DE_TURNO = {"regime", "locale", "clarification", "no_tool_calls"}
+# Derivado também: ver a nota do `_PROPRIEDADES` acima.
+_CHAVES_DE_TURNO = runner.CHAVES_DE_TURNO
 
 
 def test_only_the_closed_vocabulary_is_used(casos):

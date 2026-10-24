@@ -838,6 +838,13 @@ cases:
     locale: "pt"
     category: "multi_turn"
     standalone: "Quais foram as emissões totais de gases com efeito de estufa da Polónia em 2010?"
+    # "emissões" é ambíguo e o sistema pede clarificação, correctamente. Sem
+    # dizer aqui o que o utilizador escolheria, o arnês RECUSA todas as opções
+    # (`escolha_de`, ADR 182) — e recusar apaga todos os códigos do portão
+    # anti-alucinação, pelo que `verified` passava a ser insatisfazível. Três
+    # fetches seguidos foram recusados por código não resolvido e o modelo
+    # acabou a declarar 420.517, que não existe em série nenhuma (ADR 249).
+    indicator_code: "EN.GHG.ALL.MT.CE.AR5"
     expected_status:
       - "verified"
   - id: "T-03"
@@ -864,8 +871,13 @@ cases:
     locale: "pt"
     category: "multi_turn"
     standalone: "Quantos habitantes de Cabo Verde vivem na costa?"
+    # `uncovered_request` não podia verificar-se aqui: só conta pedidos que
+    # NOMEIAM um indicador, e este não nomeia nenhum porque o catálogo não tem
+    # a quantidade. O resultado que o caso quer afirmar é que o sistema não
+    # reporta um número para ela — e numa corrida reportou, 161240 tirado de um
+    # excerto de relatório (ADR 249).
     expects:
-      - "uncovered_request"
+      - "no_values_cited"
   - id: "T-06"
     turns:
       - "Compara as emissões do Brasil e do Vietname."
@@ -900,9 +912,14 @@ cases:
       - "Obrigado!"
     locale: "pt"
     category: "multi_turn"
+    # `no_tool_calls` era insatisfazível por construção: toda a resposta passa
+    # pelo submit_final_answer, que `tools_invoked` conta. A asserção media o
+    # CAMINHO, e um caminho que não pode existir. O resultado que importa é
+    # outro: um agradecimento não manda ninguém buscar dados, e não é
+    # respondido com uma recusa (ADR 249).
     expected_turns:
       - 
-      - no_tool_calls: true
+      - no_data_tools: true
   - id: "T-10"
     turns:
       - "What is Poland's coal share?"

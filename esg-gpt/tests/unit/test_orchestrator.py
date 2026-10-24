@@ -2649,3 +2649,60 @@ def test_the_call_id_is_shown_only_where_it_can_be_addressed():
     assert "tool_call_id" not in _json.loads(catalogo["content"])
     # o envelope leva-o sempre, que é onde o protocolo o põe
     assert catalogo["tool_call_id"] == "call_2"
+
+
+# --------------------------------------------------------------------------
+# A continuidade do fio é dita ao agente como contagem, nunca como texto
+# (ADR 249).
+
+
+def _estado_com_passado(operacoes: dict | None) -> dict:
+    return {"history_call_results": [operacoes] if operacoes is not None else []}
+
+
+def test_explain_previous_answer_is_not_offered_on_a_first_turn():
+    """Um primeiro turno não tem passado para explicar. Oferecer a ferramenta
+    ali é oferecer uma escolha que não pode estar certa."""
+    nomes = [
+        e["function"]["name"] for e in orchestrator._ferramentas_para(_estado_com_passado(None))
+    ]
+
+    assert "explain_previous_answer" not in nomes
+    assert "fetch_indicator_data" in nomes
+
+
+def test_explain_previous_answer_is_offered_once_the_thread_has_a_past():
+    nomes = [
+        e["function"]["name"]
+        for e in orchestrator._ferramentas_para(_estado_com_passado({"call_1": {"bundles": []}}))
+    ]
+
+    assert "explain_previous_answer" in nomes
+
+
+def test_the_continuity_briefing_is_silent_on_a_first_turn():
+    assert orchestrator._briefing_de_continuidade(_estado_com_passado(None)) == ""
+
+
+def test_the_continuity_briefing_tells_the_count_and_never_the_content():
+    """O invariante #5 continua de pé: o que atravessa é um número, não um
+    turno. Nenhum valor, nenhum código e nenhuma palavra do utilizador."""
+    estado = _estado_com_passado(
+        {
+            "call_1": {"bundles": [{"country_code": "ETH", "indicator_code": "SI.POV.GINI"}]},
+            "call_2": {"values": [35.0]},
+        }
+    )
+
+    briefing = orchestrator._briefing_de_continuidade(estado)
+
+    assert "2 data operations" in briefing
+    assert "explain_previous_answer" in briefing
+    for conteudo in ("ETH", "SI.POV.GINI", "35"):
+        assert conteudo not in briefing
+
+
+def test_the_continuity_briefing_counts_operations_across_turns():
+    estado = {"history_call_results": [{"a": {}, "b": {}}, {"c": {}}]}
+
+    assert orchestrator._operacoes_de_turnos_anteriores(estado) == 3

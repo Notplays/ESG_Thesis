@@ -38,6 +38,19 @@ from src.models.db import AnalysisQueueEntry, AuditLog, QuestionTrace
 
 MARCADOR = re.compile(r"\{[vl]\d+\}")
 
+# As ferramentas que vão buscar substância ao mundo. Resolver, listar regiões
+# ou explicar uma resposta anterior não contam: não trazem dados novos.
+_FERRAMENTAS_DE_DADOS = frozenset(
+    {
+        "fetch_indicator_data",
+        "fetch_indicator_survey",
+        "fetch_denominator",
+        "run_analysis",
+        "search_esg_documents",
+        "compare_indicator_coverage",
+    }
+)
+
 
 def documentos_de(chunks: list) -> set[str]:
     """Os ficheiros de onde os excertos vieram.
@@ -67,6 +80,7 @@ class Turno:
     locale: str | None = None
     clarification: bool = False
     tool_calls: int = 0
+    tools: list[str] = field(default_factory=list)
     standalone: str | None = None
 
 
@@ -254,7 +268,8 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
         turno.regime = getattr(linha, "answer_regime", None)
         turno.locale = getattr(linha, "locale", None) or final.get("locale")
         turno.standalone = getattr(linha, "standalone_question", None)
-        turno.tool_calls = len(getattr(linha, "tools_invoked", None) or [])
+        turno.tools = list(getattr(linha, "tools_invoked", None) or [])
+        turno.tool_calls = len(turno.tools)
         obs.turnos.append(turno)
 
         resposta = final.get("final_answer") or ""
@@ -325,6 +340,30 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
 # Avaliação — pura, e é por isso que se pode testar
 # --------------------------------------------------------------------------
 
+
+def observado_do_turno(turno: "Turno") -> dict:
+    """O que se pode afirmar sobre UM turno, por nome.
+
+    Exportado porque o vocabulário fechado do dataset é testado contra ele.
+    Estava em linha dentro do `avaliar` e o teste tinha a lista copiada à mão:
+    as duas divergiram, e uma chave nova passava aqui e falhava lá (ADR 249)."""
+    return {
+        "regime": turno.regime,
+        "locale": turno.locale,
+        "clarification": turno.clarification,
+        "status": turno.status,
+        "no_tool_calls": turno.tool_calls == 0,
+        # Um turno que não foi buscar dados. `no_tool_calls` não serve para
+        # isto e nunca poderia: toda a resposta passa pelo submit_final_answer,
+        # logo a contagem nunca é zero. O que se quer afirmar é que ESTE turno
+        # não fez trabalho de dados — resultado, não caminho.
+        "no_data_tools": not (set(turno.tools) & _FERRAMENTAS_DE_DADOS),
+    }
+
+
+# Derivadas, nunca copiadas: as chaves são as que a função acima devolve.
+CHAVES_DE_TURNO = frozenset(observado_do_turno(Turno()))
+
 # Cada propriedade de `expects` e a FONTE que a prova. Uma propriedade sem fonte
 # não entra aqui: está declarada como `judged` no dataset (ADR 182).
 _PROPRIEDADES = {
@@ -338,6 +377,12 @@ _PROPRIEDADES = {
     "multiple_documents": lambda o: len(o.documentos) > 1,
     "multiple_searches": lambda o: o.buscas > 1,
     "no_unresolved_placeholders": lambda o: o.marcadores_por_preencher == 0,
+    # Nenhum número foi reportado. É o resultado que importa quando o catálogo
+    # não tem a quantidade pedida: o invariante #4 diz que a ausência se
+    # reporta, nunca se infere. Mede o que `uncovered_request` não pode medir —
+    # esse exige que a intenção NOMEIE um indicador, e "quantos habitantes
+    # vivem na costa" não nomeia nenhum (ADR 249).
+    "no_values_cited": lambda o: not o.valores_citados,
 }
 
 
@@ -539,12 +584,7 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
             continue
         turno = obs.turnos[i]
         for chave, valor in (esperado or {}).items():
-            obtido = {
-                "regime": turno.regime,
-                "locale": turno.locale,
-                "clarification": turno.clarification,
-                "no_tool_calls": turno.tool_calls == 0,
-            }[chave]
+            obtido = observado_do_turno(turno)[chave]
             if obtido != valor:
                 r.falhas.append(f"turno {i + 1} {chave}: {obtido!r} != {valor!r}")
 

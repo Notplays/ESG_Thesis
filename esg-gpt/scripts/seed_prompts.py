@@ -50,6 +50,10 @@ PROMPT_REGISTRY = [
     ("contextualizer_rewrite", "2.5.0", "contextualizer_rewrite_v2.5.0.md"),
     ("contextualizer_rewrite", "2.6.0", "contextualizer_rewrite_v2.6.0.md"),
     ("contextualizer_rewrite", "2.7.0", "contextualizer_rewrite_v2.7.0.md"),
+    # 2.8.0: a cortesia pura é um pedido que o sistema SABE servir. Fora de
+    # âmbito, um "Obrigado!" fazia o sistema anunciar o que não faz e listar o
+    # agradecimento como parte não respondida (ADR 249).
+    ("contextualizer_rewrite", "2.8.0", "contextualizer_rewrite_v2.8.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),

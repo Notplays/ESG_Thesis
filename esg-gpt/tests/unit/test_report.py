@@ -275,8 +275,11 @@ async def test_integral_values_render_without_a_trailing_zero():
 
 @pytest.mark.asyncio
 async def test_a_placeholder_with_no_cited_value_is_reported_not_hidden():
-    """Left visible rather than guessed at or deleted — and the answer can
-    never count as verified with a hole in it."""
+    """A lacuna fica visível em vez de adivinhada ou apagada — e a resposta
+    nunca conta como verificada com um buraco dentro.
+
+    Visível como travessão, não como `{v2}`: o nome do compartimento é interno
+    e não tem de chegar ao leitor (ADR 249). O que a nota conta não muda."""
     session = MagicMock()
     state = _base_state(
         final_answer="Portugal was {v1} and Spain was {v2}.",
@@ -289,7 +292,7 @@ async def test_a_placeholder_with_no_cited_value_is_reported_not_hidden():
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert "Portugal was 4.2 and Spain was {v2}." in result["final_answer"]
+    assert "Portugal was 4.2 and Spain was —." in result["final_answer"]
     assert "1 placeholder(s)" in result["final_answer"]
     assert result["status"] == "delivered_low_confidence"
 
@@ -2667,3 +2670,25 @@ def test_a_named_placeholder_is_counted_as_a_gap_like_any_other():
 
     assert "4.2" in preenchido
     assert por_resolver == ["range", "v_year"]
+
+
+def test_an_unfilled_placeholder_reaches_the_reader_as_a_dash_not_as_a_slot_name():
+    """Entregue ao vivo: "cerca de {v1} pessoas vivem em áreas costeiras de Cabo
+    Verde". Não preencher é a metade honesta e fica; mostrar o nome de um
+    compartimento interno é a metade que era fuga de implementação (ADR 249)."""
+    preenchido, por_resolver = report._fill_placeholders(
+        "cerca de {v1} pessoas vivem em áreas costeiras", []
+    )
+
+    assert preenchido == "cerca de — pessoas vivem em áreas costeiras"
+    assert por_resolver == ["v1"]
+
+
+def test_the_gap_is_still_counted_after_being_rendered_as_a_dash():
+    """A nota, o estado e o log contam as lacunas. Substituir o texto não pode
+    fazer a contagem desaparecer."""
+    _, por_resolver = report._fill_placeholders(
+        "{v1} e {v2} e {v1}", [{"placeholder": "v2", "value": 7.0}]
+    )
+
+    assert por_resolver == ["v1"]

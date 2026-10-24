@@ -473,6 +473,11 @@ def _render_number(value: float | int) -> str:
     return f"{value:.{DISPLAY_DECIMALS}f}".rstrip("0").rstrip(".")
 
 
+# O que o leitor vê onde um valor não pôde ser preenchido. Um travessão e não
+# uma frase: não precisa de tradução, e a nota que o explica já é localizada.
+LACUNA_VISIVEL = "—"
+
+
 def _fill_placeholders(answer_text: str, cited_values: list[dict]) -> tuple[str, list[str]]:
     """Substitutes {vN} placeholders with the verified values (already
     corrected from source by verifier.py where correction was possible).
@@ -486,8 +491,18 @@ def _fill_placeholders(answer_text: str, cited_values: list[dict]) -> tuple[str,
     through the caveat note below, exactly as before.
 
     Returns (filled text, placeholder names that were referenced in the
-    text but never cited) — those stay visible rather than being guessed
-    at or silently deleted, and are reported to the user in the note."""
+    text but never cited) — the GAP stays visible rather than being
+    guessed at or silently deleted, and is reported to the user in the
+    note.
+
+    Visible as a dash, though, not as `{vN}`. Not filling it is the honest
+    half and stays; showing the reader the name of an internal slot is the
+    half that was leaking implementation into prose — "cerca de {v1}
+    pessoas vivem em áreas costeiras" was delivered exactly like that
+    (ADR 249). The dash needs no translation, which is why it is a dash
+    and not a sentence: the note that explains it is already localized.
+    The names still come back, because the status, the log and the note
+    all count them."""
     filled = answer_text
     for cited in cited_values:
         name = cited.get("placeholder")
@@ -509,6 +524,8 @@ def _fill_placeholders(answer_text: str, cited_values: list[dict]) -> tuple[str,
     # `l\d+` são os marcadores de coleção (ADR 180): um que não resolva tem de
     # ficar visível e ser reportado como qualquer outro, não desaparecer.
     unresolved = sorted(set(value_refs.MARCADOR_NA_RESPOSTA.findall(filled)))
+    if unresolved:
+        filled = value_refs.MARCADOR_NA_RESPOSTA.sub(LACUNA_VISIVEL, filled)
     return filled, unresolved
 
 

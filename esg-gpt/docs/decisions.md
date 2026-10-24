@@ -15038,3 +15038,92 @@ escrito.
 O número fica congelado de propósito. Um oráculo que o recalculasse da API
 percorreria o mesmo caminho que o agente, e um erro comum aos dois passaria sem
 ser visto — um valor perecível é o preço de ter um oráculo independente.
+
+## ADR 249 — A ausência no contexto do agente não é prova de ausência (2026-10-24)
+
+Cinco defeitos e três expectativas erradas, todos encontrados a reduzir as
+falhas da corrida de 80. Primeiro uma nota de método: **duas corridas em
+paralelo**. Havia uma lançada da sessão anterior e lancei outra, as duas contra
+o mesmo provedor e o mesmo checkpointer. Os 429 que me fizeram desconfiar de
+uma corrida de 0/10 eram provavelmente nossos. O D-03 confirma: repetido
+sozinho dá `verified`/`numeric` em 11 chamadas.
+
+### 1. O agente não sabia que a conversa tinha passado
+
+A "De onde veio o valor do índice de Gini da Etiópia?" o agente chamava
+`resolve` + `fetch` + `submit` em vez do `explain_previous_answer`, e ia buscar
+30.8 onde o turno anterior tinha dado 35. Não era desobediência: a ferramenta
+pede "uma resposta já dada nesta conversa" e o agente começa cego a cada turno
+(invariante #5), logo concluía, corretamente para o que vê, que não havia
+nenhuma.
+
+Duas metades, as duas estruturais:
+
+- a ferramenta **não é oferecida** num primeiro turno — oferecer uma escolha
+  que não pode estar certa é convidar ao erro;
+- quando o fio tem passado, o servidor diz **quantas** operações existem e que
+  a ausência delas no contexto não é prova de ausência no fio.
+
+O invariante #5 continua de pé. O que atravessa é uma contagem, não um turno:
+nenhum número, nenhum código, nenhuma palavra do utilizador. É a mesma forma do
+ADR 133 — a contagem é dita, o texto não — e o `_intent_briefing` já era o
+precedente de o servidor acrescentar ao prompt algo derivado do estado.
+
+### 2. `{v1}` entregue ao leitor
+
+Entregue ao vivo: *"cerca de {v1} pessoas vivem em áreas costeiras de Cabo
+Verde"*. Não preencher um marcador cuja morada não resolve é deliberado e fica
+— preencher pelo valor declarado punha de volta exatamente o número não
+verificável que a morada existe para travar. Mostrar ao leitor o NOME de um
+compartimento interno é outra coisa, e era fuga de implementação para dentro da
+prosa. Passa a sair um travessão, que não precisa de tradução; a nota que o
+explica já é localizada, e a contagem das lacunas não muda.
+
+### 3. Um "Obrigado!" respondido com uma recusa
+
+> Este sistema responde apenas a perguntas sobre indicadores ESG do Banco
+> Mundial. Estas partes do seu pedido não foram respondidas: - Obrigado!
+
+A taxonomia do contextualizador só tinha pedidos, dentro ou fora de âmbito, e
+"tudo o mais" apanhava a cortesia. Com tudo fora de âmbito o briefing manda
+submeter resposta vazia e o servidor escreve a recusa. Mas a cortesia TEM
+ferramenta — o `answer_system_question` existe para isso. Prompt 2.8.0: a
+cortesia pura é `in_scope=true`, sem indicador e sem países.
+
+### 4. O arnês recusava a clarificação de um caso que exigia um valor
+
+O T-02 pedia `verified` e saía `delivered_low_confidence` com um número
+inventado: 420.517, que não existe em série nenhuma (POL 2010 é 414.1734). A
+cadeia: "emissões" é ambíguo, o sistema pede clarificação corretamente, o arnês
+RECUSA todas as opções porque o caso não declara nenhuma (`escolha_de`, ADR
+182), recusar apaga todos os códigos do portão anti-alucinação
+(`_codes_after_clarification`), três fetches seguidos são recusados por código
+não resolvido, e o modelo acaba a declarar um número.
+
+O arnês está certo em recusar — inventar uma escolha corrompeu quatro casos
+antes. O que faltava era o caso dizer o que o utilizador escolheria. E note-se
+o que aguentou: o invariante #1. O número inventado NUNCA chegou ao leitor; a
+morada não resolveu e saiu uma lacuna.
+
+### 5. Duas listas da mesma coisa, divergidas
+
+O vocabulário fechado do dataset era testado contra uma cópia à mão das
+propriedades e das chaves de turno do arnês. Uma propriedade nova passava no
+arnês e falhava no teste, por um nome em falta numa lista que ninguém olha — o
+modo de falha dos quatro padrões do ADR 240. Passam a ser derivadas:
+`_PROPRIEDADES` vem do runner e as chaves de turno de uma
+`observado_do_turno()` exportada.
+
+### Expectativas corrigidas, não comportamento
+
+- **T-09** exigia `no_tool_calls` num turno. Insatisfazível por construção:
+  toda a resposta passa pelo `submit_final_answer`, que `tools_invoked` conta.
+  Media um caminho que não pode existir. Passa a `no_data_tools` — o
+  agradecimento não manda ninguém buscar dados.
+- **T-05** exigia `uncovered_request`, que só conta pedidos que NOMEIAM um
+  indicador. "Quantos habitantes vivem na costa" não nomeia nenhum, porque o
+  catálogo não tem a quantidade. O resultado que o caso quer é que o sistema
+  não reporte um número para ela — e numa corrida reportou, 161240 tirado de um
+  excerto de relatório. Propriedade nova, `no_values_cited`.
+- **D-06** tinha o valor preso a 2023; a fonte publicou 2024 e o sistema
+  estava certo (ver ADR 248).
