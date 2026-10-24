@@ -15359,3 +15359,46 @@ hídrico'` devolve um a 0.424. O acento muda o embedding o suficiente para
 cair abaixo do limiar de 0.40. Não é defeito de código — é sensibilidade do
 modelo de embeddings — mas um utilizador que escreva sem acentos não é servido.
 Registado, não corrigido.
+
+## ADR 254 — 75/80, e porque parar de corrigir falhas de uma corrida (2026-10-24)
+
+A corrida completa depois dos ADR 248-253: **75/80**, zero não avaliados, cinco
+falhas. O objetivo era descer abaixo de cinco e o ponto de partida eram dez.
+
+Mas o número que importa não é esse. Comparando as duas corridas completas,
+**caso a caso**:
+
+- 15 dos 80 casos MUDARAM de resultado;
+- quatro que passavam passaram a falhar (D-05, I-03, M-10, T-04) sem eu lhes
+  ter tocado;
+- cinco que falhavam passaram sem eu os ter corrigido (D-09, F-01, K-02,
+  M-09, T-05);
+- e **só um falha nas duas corridas**: o M-08.
+
+Ou seja: cerca de nove casos oscilam. Três das cinco falhas desta corrida são
+de classes que já conhecia e que oscilam nas duas direções — o portão do
+reranker a 0.4 a decidir entre `grounded` e Knowledge Mode (I-03, T-04, e antes
+K-02 e K-03, nos dois sentidos), e os atributos de texto do catálogo
+parafraseados em vez de citados (M-10 aqui, M-09 antes).
+
+**A consequência de método é a parte que fica.** Continuar a corrigir falhas
+individuais de uma corrida é ajustar a ruído: eu "corrigi" cinco casos nesta
+corrida que não corrigi de facto, e podia ter escrito um ADR por cada um. A
+regra que este projeto já tem — n≥8 ou a afirmação não se faz — é exactamente
+a resposta. Daqui para a frente uma correção só se declara correção se
+sobreviver a corridas repetidas, que é o que a Fase 7 precisa de qualquer modo
+para o McNemar e o bootstrap.
+
+### A única falha reproduzível era morfologia
+
+O M-08 falhava a fidelidade da reescrita. A reescrita real é *"De onde veio o
+valor do índice de Gini da Etiópia?"* e está certa; a frase esperada dizia
+*"vieram os valores ... dados na resposta anterior"*. Duas das sete palavras
+longas não casavam por FLEXÃO (veio/vieram, valor/valores) e três eram um
+enquadramento que o utilizador nunca disse.
+
+É a terceira correção à entrada desta mesma heurística (T-11, T-02, M-08), e
+três vezes é um padrão, não um acaso: as frases esperadas foram escritas como
+prosa particular e a heurística lê-as como o conteúdo que tem de sobreviver.
+Registado assim, em vez de afrouxar a verificação: a heurística está a medir a
+coisa certa com entradas erradas.

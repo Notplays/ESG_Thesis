@@ -621,7 +621,14 @@ cases:
     category: "multi_turn"
     expected_tools:
       - "explain_previous_answer"
-    standalone: "De onde vieram os valores do índice de Gini da Etiópia dados na resposta anterior?"
+    # Terceira correção à entrada desta heurística (T-11, T-02, esta). O que
+    # falhava era morfologia, não conteúdo: o sistema reescreve "De onde veio o
+    # VALOR" (singular, porque o turno 1 pediu um) e isto dizia "vieram os
+    # VALORES", pelo que duas das sete palavras longas não casavam por
+    # flexão — mais um "dados na resposta anterior" que o utilizador nunca
+    # disse. A reescrita está certa; era a frase esperada que era uma prosa
+    # particular em vez do conteúdo que tem de sobreviver (ADR 254).
+    standalone: "De onde veio o valor do índice de Gini da Etiópia?"
     # Qualquer um: a resposta a um leitor português diz "Banco Mundial", e
     # exigir a marca inglesa era exigir pior português (ADR 253). O que o caso
     # afirma é que a resposta NOMEIA a fonte.
