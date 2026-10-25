@@ -15402,3 +15402,70 @@ três vezes é um padrão, não um acaso: as frases esperadas foram escritas com
 prosa particular e a heurística lê-as como o conteúdo que tem de sobreviver.
 Registado assim, em vez de afrouxar a verificação: a heurística está a medir a
 coisa certa com entradas erradas.
+
+## ADR 255 — A taxa por caso, e um detetor que não se escreveu (2026-10-25)
+
+Os onze casos instáveis, três execuções cada (33 no total, zero não avaliados):
+
+| taxa | casos |
+|---|---|
+| 3/3 | D-05, D-09, I-03, M-08, K-03 |
+| 2/3 | M-09, T-04, K-02 |
+| 1/3 | M-10, T-05 |
+| 0/3 | F-01 |
+
+**Cinco nunca estiveram quebrados.** O D-09 é o que mais importa: passa 3/3, pelo
+que o rácio de 2023 que a corrida completa mostrou é uma flutuação (uma
+observação em quatro) e não um defeito do ADR 200 — que, pelo contrário, se vê
+a funcionar no log, a deitar fora o `year: 2023` que o modelo pediu nas duas
+séries. Eu tinha recomendado uma investigação fechada ao D-09; a taxa cancela-a.
+É o primeiro caso em que a regra do ADR 254 poupa trabalho em vez de o criar.
+
+**Os instáveis são duas classes, não cinco defeitos:**
+
+- o portão do Knowledge Mode (reranker < 0.4 E risco de recall alto) — T-04 e
+  K-02, 4 em 6, sempre `knowledge_mode` onde se espera `grounded`. É calibração
+  de limiar, e agora há taxas para a fazer;
+- atributos de texto do catálogo parafraseados em vez de citados — M-09 e M-10,
+  3 em 6. O `placeholder_retry` cobre valores e não atributos.
+
+### O F-01, e o detetor que não se escreveu
+
+Único 0/3. O catálogo não tem PIB per capita, e nas três execuções o modelo
+**inventa nomes de indicadores e oferece-os como opções**: *"As opções comuns
+são GDP per capita (current US$), GDP per capita (constant 2015 US$) ou GDP per
+capita (constant LCU)"*. Nenhum existe.
+
+Contorna dois guardas por prosa. O `ask_user_to_clarify` exige opções copiadas
+verbatim de um resultado de ferramenta; o prompt proíbe escrever ofertas no
+`answer_text`. O modelo não chama a ferramenta — escreve a pergunta no texto, e
+o guarda está na ferramenta.
+
+A resposta estabelecida seria um sexto nó de recusa (ADR 73). **Não se
+escreveu, porque se mediu primeiro.** Sobre as 193 respostas das três corridas,
+um detetor de "a resposta faz uma pergunta ao leitor" apanha 13 (6.7%) — e seis
+dos nove casos distintos que apanha são respostas que PASSAM. A melhor delas é
+o F-03:
+
+> "I cannot find a country named Wakanda in the World Bank country catalog. If
+> you meant a real country, please tell me which."
+
+Essa é a resposta certa, e faz uma pergunta. O nó quebrava seis casos para
+corrigir um.
+
+O que distingue o F-01 não é perguntar — é **nomear opções que não existem**. O
+F-03 pede uma correção sem inventar alternativas. Verificar isso exigia casar
+prosa contra o catálogo por NOME, e o ADR 44 já mediu que isso não separa: o
+positivo mais baixo dá 0.347 e o negativo mais alto 0.393.
+
+Fica declarado: defeito sistemático confirmado, sem detetor seguro. Um
+heurístico com esta taxa de falsos positivos seria pior do que o defeito.
+
+### Uma pergunta de desenho que fica aberta
+
+O catálogo não tem PIB per capita, mas o sistema tem `fetch_denominator` com
+PIB e população, e um sandbox. Consegue CALCULAR a quantidade. O caso está em
+`expected_failure` com `no_approximation_with_another_indicator` — que proíbe
+substituir pelo PIB total, coisa diferente de calcular o rácio verdadeiro. Se a
+resposta certa for calcular, o F-01 muda de família e o defeito acima deixa de
+existir. Decisão do autor, não registada aqui como resolvida.
