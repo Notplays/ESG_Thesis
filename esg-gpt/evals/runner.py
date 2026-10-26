@@ -33,6 +33,7 @@ from src.agents import clarification
 from src.agents.graph import RECURSION_LIMIT, build_graph
 from src.api import chat
 from src.api.db import get_session_factory
+from src.api.logging_config import set_trace_id
 from src.models.contracts import Turn
 from src.models.db import AnalysisQueueEntry, AuditLog, QuestionTrace
 
@@ -216,6 +217,15 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
 
     for mensagem in _turns_de(caso):
         trace_id = str(uuid.uuid4())
+        # O MESMO mecanismo que a API usa por pedido (set_trace_id -> ContextVar
+        # -> formatador JSON). Sem isto todas as linhas de log de uma corrida
+        # saem com `trace_id: null`, e um log não se consegue atribuir ao caso
+        # que o escreveu: o ADR 200 deixou um `normalisation_years_aligned` de
+        # propósito para diagnosticar o ano errado do D-09, e com `null` não se
+        # distinguia o D-09 do D-04 na mesma corrida (ADR 256). Os logs já
+        # carregavam o trace_id onde o código o tinha à mão; o que faltava era
+        # o contexto, que é o que o torna automático em TODAS as linhas.
+        set_trace_id(trace_id)
         turno = Turno()
         body = chat.ChatRequest(
             message=mensagem,

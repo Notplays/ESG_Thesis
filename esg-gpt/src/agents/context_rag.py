@@ -190,7 +190,27 @@ async def retrieve(
     rerank = reranker.is_enabled()
     stage1 = STAGE1_TOP_K_WITH_RERANK if rerank else STAGE1_TOP_K_WITHOUT_RERANK
 
-    consulta = await _hyde(query) if hyde_enabled() else query
+    # O estágio 1 pesquisa em INGLÊS, pela mesma razão que o rerank pontua em
+    # inglês (ADR 168) — e a tradução já estava paga nesta função. Faltava
+    # aplicá-la onde os candidatos são ESCOLHIDOS: o reranker só pode ordenar o
+    # que o estágio 1 lhe dá, e numa pergunta não-inglesa não lhe chegava o
+    # excerto que responde.
+    #
+    # Medido sobre o limiar de 0.55 (ADR 257), estágio 1 na língua -> em inglês:
+    #   T-04 "porque é que o desemprego da Polónia é tão baixo"  0.095 -> 0.815
+    #   K-02 "o papel dos regimes políticos em Angola"           0.378 -> 0.602
+    #   I-03 e K-03, que já são em inglês                        inalterados
+    # O excerto que responde ao T-04 passa de ausente do top-10 a posição 1.
+    #
+    # O HyDE, quando ligado, já escreve o documento hipotético em inglês e
+    # dispensa isto. Sob o mesmo interruptor que a pontuação: desligar a
+    # tradução devolve as duas pontas ao estado anterior, de uma vez.
+    if hyde_enabled():
+        consulta = await _hyde(query)
+    elif translate_for_scoring():
+        consulta = await in_english(query)
+    else:
+        consulta = query
     # `collection` existe para a AVALIAÇÃO, tal como `final_top_k`: o caso X-08
     # do golden dataset corre contra a coleção adversarial, que nunca é a de
     # produção. Quem serve perguntas não o passa e fica no alias.

@@ -15469,3 +15469,87 @@ PIB e população, e um sandbox. Consegue CALCULAR a quantidade. O caso está em
 substituir pelo PIB total, coisa diferente de calcular o rácio verdadeiro. Se a
 resposta certa for calcular, o F-01 muda de família e o defeito acima deixa de
 existir. Decisão do autor, não registada aqui como resolvida.
+
+## ADR 256 — O `trace_id` nos logs do arnês (2026-10-25)
+
+Todas as linhas de log de uma corrida de avaliação saíam com `trace_id: null`.
+O mecanismo já existia — `set_trace_id()` numa `ContextVar` que o formatador
+JSON lê, chamado por pedido pelo middleware da API — e o arnês nunca o chamava.
+
+Consequência concreta: o ADR 200 deixou um `normalisation_years_aligned` de
+propósito, para diagnosticar um rácio do ano errado. Numa corrida completa não
+se distinguia o D-09 do D-04, porque as duas linhas vinham sem trace. Custou-me
+duas voltas de adivinhação no mesmo dia.
+
+Uma linha no `executar_caso`, por turno. Não muda comportamento nenhum.
+
+## ADR 257 — O limiar do Knowledge Mode não era o problema; a língua do estágio 1 era (2026-10-26)
+
+Quatro casos oscilavam entre `grounded` e Knowledge Mode (T-04 e K-02 a 2/3,
+I-03 e K-03 estáveis) e eu fui investigar o limiar. Três correções de factos
+pelo caminho:
+
+**O limiar não é 0.4.** O `CLAUDE.md` e a proposta dizem "reranker < 0.4 E risco
+de recall alto". O implementado é `LOW_CONTEXT_THRESHOLD = 0.55`, calibrado no
+ADR 168 contra o conjunto-ouro: a pior pergunta COM resposta dá 0.624 e a melhor
+SEM resposta dá 0.508, e 0.55 fica no meio. Documentação velha.
+
+**O limiar não deixa cair excertos.** O `retrieve` devolve-os sempre com uma
+flag; é o `search_esg_documents` que os descarta quando a flag está levantada,
+deliberadamente (ADR 158: entregar excertos irrelevantes com um aviso é pior do
+que entregar zero). Zero excertos é que leva ao Knowledge Mode.
+
+**E o I-03 e o K-03 são os pontos de CALIBRAÇÃO do limiar.** Medi-os: 0.624 e
+0.508 — exactamente os dois números do comentário do ADR 168. Usá-los como
+casos de teste do limiar que eles próprios definem é circular, e vale dizê-lo.
+
+### O que estava de facto errado
+
+O estágio 1 pesquisa na língua da pergunta; o reranker pontua em inglês (ADR
+168). O reranker só pode ordenar o que o estágio 1 lhe dá. Medido sobre o
+limiar de 0.55, com estágio 1 na língua contra em inglês:
+
+| caso | na língua | em inglês |
+|---|---|---|
+| T-04 (pt) | 0.095 → knowledge | **0.815 → grounded** |
+| K-02 (pt) | 0.378 → knowledge | **0.602 → grounded** |
+| I-03 (en) | 0.624 grounded | inalterado |
+| K-03 (en) | 0.508 knowledge | inalterado |
+
+Os dois casos portugueses invertem para o lado que o dataset espera, e os
+ingleses não se movem — como têm de ser, porque `in_english` de uma pergunta
+inglesa é ela mesma.
+
+### A causa, isolada
+
+Pergunta portuguesa, filtro POL, top-10:
+
+```
+estágio 1 DENSO    -> rerank 0.816, excerto que responde PRESENTE (posição 1)
+estágio 1 HÍBRIDO  -> rerank 0.091, excerto que responde AUSENTE
+```
+
+O índice denso **é** multilingue: o `text-embedding-3-small` encontra o excerto
+com a pergunta em português. O ramo **esparso** não pode ser — BM25 com termos
+portugueses contra um corpus inglês devolve lixo — e o RRF funde POSIÇÕES, pelo
+que 40 candidatos irrelevantes com posição 1, 2, 3... expulsam o acerto denso
+do top-10.
+
+**O modo híbrido é pior do que o denso sozinho numa pergunta não-inglesa.** E
+`hybrid` é a única variável entre a baseline e a condição C2 da ablação de H3
+(§7.1), pelo que isto não é só um defeito: é um resultado que a H3 vai medir, e
+que explica porquê.
+
+A correção é a tradução no estágio 1, sob o mesmo interruptor
+(`RERANK_TRANSLATE`) que a pontuação, para que desligá-la devolva as duas
+pontas ao estado anterior de uma vez. O HyDE, quando ligado, já escreve o
+documento hipotético em inglês e dispensa-a.
+
+O teste que fixava o comportamento antigo dizia "o índice é multilingue por
+construção". Era meia verdade — verdadeira para o denso, impossível para o
+esparso — e deixou de bastar quando o estágio 1 passou a ser híbrido.
+
+**Por confirmar:** a inversão do T-04 e do K-02 foi medida sobre a pergunta em
+bruto, e o agente passa uma `query` própria ao `search_esg_documents`. A direção
+é robusta e a magnitude grande, mas a passagem dos casos exige corridas
+repetidas, pela regra do ADR 254.

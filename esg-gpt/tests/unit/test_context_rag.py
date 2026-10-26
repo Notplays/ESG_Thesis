@@ -243,9 +243,19 @@ async def test_a_portuguese_question_is_scored_in_english():
 
 
 @pytest.mark.asyncio
-async def test_the_retrieval_still_uses_the_original_question():
-    """Só o estágio 2 muda de língua: traduzir também a consulta mediria duas
-    variáveis ao mesmo tempo, e o índice é multilingue por construção."""
+async def test_the_retrieval_also_searches_in_english():
+    """Invertido, e por medição (ADR 257). A versão anterior afirmava que "o
+    índice é multilingue por construção" — meia verdade que deixou de bastar
+    quando o estágio 1 passou a ser híbrido. O índice DENSO é multilingue: com
+    a pergunta portuguesa encontra o excerto que responde, a 0.816. O ramo
+    ESPARSO não pode ser: BM25 com termos portugueses contra um corpus inglês
+    devolve lixo, e o RRF funde POSIÇÕES, pelo que 40 candidatos irrelevantes
+    com posição 1, 2, 3... expulsam o acerto denso do top-10.
+
+    Medido, pergunta portuguesa com filtro POL:
+        estágio 1 denso    -> 0.816, excerto que responde presente
+        estágio 1 híbrido  -> 0.091, excerto que responde AUSENTE
+    O híbrido é pior do que o denso sozinho, e a tradução devolve-lhe 0.816."""
     with (
         _condicao(),
         _corpus("c1") as busca,
@@ -254,7 +264,7 @@ async def test_the_retrieval_still_uses_the_original_question():
     ):
         await context_rag.retrieve("Que riscos climáticos tem Cabo Verde?")
 
-    assert busca.await_args.args[0] == "Que riscos climáticos tem Cabo Verde?"
+    assert busca.await_args.args[0] == "in english"
 
 
 @pytest.mark.asyncio

@@ -561,3 +561,23 @@ def test_must_contain_keeps_working_for_a_plain_string():
     obs = _obs(resposta="Veio do Banco Mundial.")
 
     assert avaliar(caso, obs).falhas == []
+
+
+def test_the_harness_sets_the_trace_id_context_for_its_logs():
+    """Sem isto todas as linhas de log de uma corrida saíam com
+    `trace_id: null`, e um log não se atribuía ao caso que o escreveu — o
+    `normalisation_years_aligned` que o ADR 200 deixou para diagnosticar o ano
+    errado não distinguia o D-09 do D-04 na mesma corrida (ADR 256)."""
+    import inspect
+
+    from evals import runner
+    from src.api.logging_config import get_trace_id, set_trace_id
+
+    fonte = inspect.getsource(runner.executar_caso)
+    assert "set_trace_id(trace_id)" in fonte
+
+    set_trace_id("trace-de-teste")
+    try:
+        assert get_trace_id() == "trace-de-teste"
+    finally:
+        set_trace_id(None)
