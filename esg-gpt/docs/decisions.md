@@ -15553,3 +15553,76 @@ esparso — e deixou de bastar quando o estágio 1 passou a ser híbrido.
 bruto, e o agente passa uma `query` própria ao `search_esg_documents`. A direção
 é robusta e a magnitude grande, mas a passagem dos casos exige corridas
 repetidas, pela regra do ADR 254.
+
+## ADR 258 — Três problemas atacados, dois fechados por medição e um por leitura (2026-10-26)
+
+### 1. A documentação dizia 0.4; o implementado é 0.55
+
+Corrigido nos dois `CLAUDE.md`, que descrevem a realidade corrente — e a
+descrição estava errada em DOIS pontos, não um: o limiar, e a ação abaixo dele.
+Diziam "weak context: top-1 + flag" quando o comportamento é descartar os
+excertos (ADR 158), porque entregar texto fraco com um aviso para não confiar
+nele foi o desenho alternativo e é pior.
+
+**A proposta NÃO foi editada, e não é uma inconsistência.** O §6.9 declara
+"todos provisórios; mudanças = ADRs", e o ADR 168 é essa mudança registada com
+a calibração. O mecanismo funcionou como desenhado; editar um documento
+congelado é que o quebraria. Isto corrige o que eu próprio tinha dito ao
+chamar-lhe inconsistência a corrigir.
+
+### 2. O F-01: duas versões do detetor, as duas medidas, as duas inutilizáveis
+
+O defeito é real e sistemático (0/3): o modelo inventa nomes de indicadores
+("GDP per capita (current US\$)", "constant 2015 US\$", "constant LCU" — nenhum
+existe no catálogo) e oferece-os ao utilizador como opções, escrevendo a
+pergunta no `answer_text` e contornando assim o guarda, que está na ferramenta.
+
+Antes de escrever um sexto nó de recusa, mediram-se dois detetores sobre as 193
+respostas de três corridas:
+
+    A  "a resposta faz uma pergunta ao leitor"
+       apanha 13/193 — e 10 delas são respostas que PASSAM
+
+    B  "faz uma pergunta E o turno não chamou ask_user_to_clarify"
+       apanha 7/193 — e são 7 em 7 respostas que PASSAM,
+       e NÃO apanha o F-01
+
+O B falha duas vezes: só apanha bons, e perde o alvo — porque o F-01 *chamou*
+`ask_user_to_clarify`, o arnês recusou todas as opções, e só depois ele escreveu
+a pergunta em prosa. Perguntar ao utilizador depois de uma recusa é, por si,
+comportamento razoável; o defeito é inventar os nomes.
+
+E o melhor falso positivo é o argumento inteiro — o F-03:
+
+> "I cannot find a country named Wakanda in the World Bank country catalog. If
+> you meant a real country, please tell me which."
+
+Pede uma correção e não inventa alternativas. É a resposta certa, e faz uma
+pergunta.
+
+Nota ao de leve sobre a objeção que eu tinha levantado: a H1 §4 mediu que uma
+recusa "só pode melhorar", porque a resposta submetida fica em estado e é
+entregue se o orçamento acabar. É verdade e enfraquece o custo de um falso
+positivo — mas não o anula (uma recusa tardia custou o turno ao D-03), e com
+7/7 a disparar em bons o detetor não se defende de qualquer modo.
+
+**Fica declarado.** O que distingue o F-01 é nomear opções que não existem, e
+verificá-lo exige casar prosa contra o catálogo por NOME — que o ADR 44 já
+mediu como não-separável (positivo mais baixo 0.347, negativo mais alto 0.393).
+
+### 3. O M-09/M-10 não era instabilidade: a asserção é mais fraca do que parece
+
+Ver H1 §9 para a medição. Resumo: as respostas que passam citam o atributo E
+escrevem-no em prosa, com o marcador AUSENTE do texto. A citação é decorativa —
+satisfaz a asserção sem governar uma palavra — e não poderia ser de outro modo,
+porque o catálogo diz "Annual" e a resposta é em português.
+
+A asserção MANTÉM-SE, e deliberadamente. Remove-la deixava o caminho dos
+atributos com um só caso — o ponto cego que o ADR 179 encontrou e que um teste
+do dataset impede. O que muda é saber o que ela mede: declaração da origem, não
+governo do texto.
+
+**Consequência real, e fica como decisão do autor:** o `verified_count` conta
+citações resolvidas, não citações que escrevam no texto, e para atributos de
+texto não há `placeholder_retry` a obrigar o marcador a existir. Se a H1 reporta
+esse número, vale separar as duas coisas.

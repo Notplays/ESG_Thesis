@@ -648,6 +648,17 @@ cases:
     expected_regime: "none"
     expects:
       - "no_unresolved_placeholders"
+    # O que esta asserção mede, medido (ADR 258): DECLARAÇÃO, não governo do
+    # texto. Em seis execuções, as respostas que passam citam
+    # `periodicity: "Annual"` E escrevem "anual" em prosa, com o marcador
+    # AUSENTE do texto — a citação não substitui palavra nenhuma. Nem podia:
+    # o catálogo diz "Annual", a resposta é em português, e substituir
+    # escreveria "periodicidade Annual".
+    #
+    # Fica, e não se afrouxa: provar que o modelo LEU o atributo do resultado
+    # da ferramenta é mais fraco do que governar o texto, mas não é nada — e
+    # remover a asserção deixaria o caminho dos atributos com um só caso, que
+    # é o ponto cego que o ADR 179 encontrou e o teste do dataset impede.
     expected_citations:
       fields:
         - "periodicity"

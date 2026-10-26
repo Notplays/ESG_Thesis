@@ -193,8 +193,54 @@ casos, 555 chamadas ao LLM, 3 725 278 tokens de entrada dos quais 3 118 208
 servidos por CACHE (83.7%) e 607 070 não cacheados. Reportar custo de entrada
 sem separar as duas coisas sobrestima-o por um fator de seis.
 
-9. DÍVIDAS DECLARADAS
-----------------------
+9. A CITAÇÃO DECORATIVA, E O QUE INFLACIONA (2026-10-26)
+---------------------------------------------------------
+Encontrado a investigar a instabilidade do M-09/M-10 (3 em 6). O que parecia
+instabilidade do modelo é uma asserção mais fraca do que parece.
+
+MÉTODO: seis execuções do M-09 e do M-10, conjunto de DESENVOLVIMENTO,
+comparando `citacoes` com o texto entregue.
+
+    M-09 que FALHA    citacoes []          "...e a periodicidade é anual."
+    M-09 que PASSA    citacoes [v1 unit unresolved, v2 periodicity "Annual"]
+                                           "...e tem periodicidade anual."
+
+A resposta que passa escreve `anual` em PROSA e cita `periodicity: "Annual"` ao
+lado. Os marcadores NÃO estão no texto: se estivessem, a substituição escreveria
+"periodicidade Annual", e o `v1`, que está `unresolved`, teria deixado o
+travessão do ADR 249 — não deixou.
+
+    >> A citação é DECORATIVA: satisfaz `expected_citations.fields` sem
+       governar uma única palavra da resposta.
+
+E não poderia ser de outro modo: o catálogo diz "Annual", a resposta é em
+português, e citar verbatim produziria prosa errada. Para atributos de texto
+CURTOS numa resposta não-inglesa, citar e escrever bem são incompatíveis.
+
+CONSEQUÊNCIA PARA A MÉTRICA, e é a parte que importa: o verificador resolve o
+atributo contra o resultado da ferramenta e incrementa `verified_count` e
+`reference_resolved_count` SEM verificar que o marcador aparece no
+`answer_text`. No M-09 que passa isso dá `checked_count=2, verified_count=1`
+numa resposta em que nenhuma citação escreve nada.
+
+    O `verified_count` conta citações RESOLVIDAS, não citações que governem o
+    texto. Para valores numéricos a diferença é pequena, porque o
+    `placeholder_retry` (ADR 204/205) obriga o marcador a existir. Para
+    atributos de TEXTO não há guarda equivalente, e aí a contagem infla.
+
+O que a asserção mede, dito com precisão: que o modelo LEU o atributo do
+resultado da ferramenta e declarou de onde veio. É mais fraco do que governar o
+texto e não é nada — e é por isso que se MANTÉM no dataset em vez de ser
+removida: tirá-la deixava o caminho dos atributos com um só caso, que é o ponto
+cego que o ADR 179 encontrou e que um teste do dataset agora impede.
+
+DECISÃO EM ABERTO (do autor, não registada aqui como resolvida): se a H1 reporta
+`verified_count`, vale separar "citações resolvidas" de "citações que escrevem
+no texto". O espelho do `placeholder_retry` — citação sem marcador no texto — é
+tão detetável como o caso que ele já apanha, e hoje não é contado.
+
+10. DÍVIDAS DECLARADAS
+-----------------------
 - A escada (1)->(2)->(3) nunca foi corrida. Tudo acima é sobre a condição (3).
 - O desvio material tem taxa base 7/820: qualquer mecanismo construído sobre
   ele (incluindo a reescrita da ADR 191) NÃO pode reclamar efeito medido a esta

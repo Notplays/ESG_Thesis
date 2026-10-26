@@ -13,9 +13,19 @@ Shared state in `src/models/state.py` (ESGQueryState).
 ## Three regimes (proposal §5.2 — read before touching verifier/report)
 Lookup: no RAG, deterministic numeric verify only. RAG mode: grounding runs;
 <0.75 → deliver WITH low-confidence warning + audit + analysis_queue (never
-blocks, never sync human review). Knowledge mode (reranker<0.4 AND recall
-risk high): grounding skipped (`no_corpus_coverage`), MANDATORY user flag,
-numeric verifier STILL runs. Grounding = support-by-sources, not truth.
+blocks, never sync human review). Knowledge mode (reranker top-1 < 0.55 ->
+the excerpts are DROPPED, so retrieval reaches the agent empty): grounding
+skipped (`no_corpus_coverage`), MANDATORY user flag, numeric verifier STILL
+runs. Grounding = support-by-sources, not truth.
+
+The threshold is 0.55, not the 0.4 the proposal planned (§6.9 declares all
+thresholds provisional and changes as ADRs; this one is ADR 168, calibrated
+against the gold set: worst question WITH an answer 0.624, best WITHOUT 0.508).
+And it does not deliver "top-1 + flag": handing over weak excerpts with a
+warning not to trust them was the alternative design and is worse, so
+search_esg_documents drops them and zero excerpts is what states the case
+(ADR 158). Stage 1 searches in ENGLISH, like the scoring — a non-English query
+through the hybrid sparse branch never surfaced the answering chunk (ADR 257).
 
 ## Contextualizer (proposal §5.18)
 Runs before Supervisor when thread has history. Input: token-capped window
@@ -44,7 +54,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
 | structured_retrieval | cache freshness | 30 days | flag stale_data |
 | analysis | sandbox success | — | supervisor falls back to textual |
 | context_rag (stage 1) | top-1 retrieval score pre-rerank | low | flag estimated_recall_risk |
-| context_rag (stage 2) | reranker top-1 | 0.4 | weak context: top-1+flag; AND recall_risk high → Knowledge Mode |
+| context_rag (stage 2) | reranker top-1 | **0.55** (ADR 168) | excerpts DROPPED → empty retrieval → Knowledge Mode (ADR 158) |
 | verifier (numeric) | exact match | 100% | auto-correct from source |
 | verifier (grounding) | citation score | 0.75 | deliver + low-confidence warning + analysis_queue |
 
