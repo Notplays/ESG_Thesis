@@ -133,9 +133,22 @@ Os dois ingleses como CONTROLO: não se movem, e não podiam, porque traduzir um
 pergunta inglesa devolve-a tal como está. É isso que mostra que o efeito é da
 língua e não de ter mexido no pipeline.
 
-POR CONFIRMAR: medido sobre a pergunta em BRUTO. O agente passa uma `query`
-própria ao `search_esg_documents`, pelo que a passagem dos casos exige corridas
-repetidas (regra do ADR 254, n>=8).
+CONFIRMADO em corrida repetida (2026-10-26), 4 casos x 3 execuções = 12, zero
+não avaliadas:
+
+    I-03   3/3    grounded, grounded, grounded
+    K-02   3/3    grounded, grounded, grounded      (era 2/3)
+    K-03   3/3    grounded, grounded, grounded
+    T-04   2/3    grounded, grounded, numeric
+
+    >> ZERO resultados `knowledge_mode` em 12 execuções. Antes da correção, o
+       T-04 e o K-02 caíam lá. n=12 para esta afirmação, acima do n>=8 da
+       regra 5 do README.
+
+A falha que resta no T-04 MUDOU DE CAUSA: já não é o portão, é o
+`search_esg_documents` não ter sido chamado — o agente respondeu `numeric` sem
+procurar. Isso é H2a (a fiabilidade da seletividade), não H3, e tem secção
+própria no H2.
 
 PARA A TESE: isto não é só um defeito corrigido, é um RESULTADO da H3. `hybrid`
 é a única variável entre C1 e C2, e a C2 degrada em perguntas não-inglesas por
