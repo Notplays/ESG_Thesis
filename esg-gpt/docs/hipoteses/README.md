@@ -36,3 +36,13 @@ REGRAS
 5. Um número medido a n=3 anota-se como indicativo e nunca como resultado. A
    regra adotada em 2026-10-02: afirmações sobre efeito levam n>=8 ou não são
    afirmadas.
+
+6. Um resultado de UMA corrida não é um resultado, e isto foi medido em
+   2026-10-26: entre duas corridas completas do mesmo código, 15 dos 80 casos
+   trocaram de lado e só um falhou nas duas. O que se reporta é a TAXA por
+   caso, com o n ao lado (`--repeat N`). A medição e as suas consequências
+   estão na secção 10 do H2, e valem para as três hipóteses.
+
+7. Uma correção só se declara correção depois de sobreviver a corridas
+   repetidas (ADR 254). Cinco casos "corrigiram-se" sozinhos entre duas
+   corridas; declarar mérito por isso seria ajustar a ruído.

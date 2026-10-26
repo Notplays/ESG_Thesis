@@ -79,7 +79,95 @@ documento. O `scripts/measure_document_diversity.py` fica no repositório — a
 medição vale como resultado negativo da H3.
 
 
-5. O QUE AINDA NÃO ESTÁ MEDIDO
+5. O ESTÁGIO 1 PESQUISAVA NA LÍNGUA DA PERGUNTA — MEDIDO (2026-10-26)
+----------------------------------------------------------------------
+Isto REFINA a secção 1, que concluiu "a recuperação não falha". Essa conclusão
+foi verificada ao nível do DOCUMENTO e está certa aí. Ao nível do CHUNK falha.
+
+MÉTODO: caso T-04, "Porque é que a taxa de desemprego da Polónia é tão baixa?",
+filtrada a POL, estágio 1 com top_k=10. Compara-se a língua da consulta do
+ESTÁGIO 1 (a pontuação do reranker é sempre feita em inglês, ADR 168).
+Conjunto de DESENVOLVIMENTO. LOW_CONTEXT_THRESHOLD = 0.55.
+
+    consulta pt   estágio 1 HÍBRIDO   rerank 0.091   excerto que responde AUSENTE
+    consulta pt   estágio 1 DENSO     rerank 0.816   excerto que responde POSIÇÃO 1
+    consulta en   estágio 1 HÍBRIDO   rerank 0.816   presente
+    consulta en   estágio 1 DENSO     rerank 0.816   presente
+
+O documento é o mesmo nas quatro (`ccdr_poland_2024.pdf`), como na secção 1. O
+CHUNK não: o que responde — "Labor shortage is measured as the share of managers
+reporting that a shortage of labor limits production" — não entra no top-10 do
+estágio 1 quando a consulta vai em português E o modo é híbrido.
+
+MECANISMO, isolado pela linha 2 da tabela:
+
+    o índice DENSO é multilingue (text-embedding-3-small): encontra o excerto
+    com a pergunta em português, à primeira posição;
+
+    o ramo ESPARSO não pode ser: BM25 com termos portugueses contra um corpus
+    inglês devolve lixo — mas devolve-o com posição 1, 2, 3...;
+
+    o RRF funde POSIÇÕES, não pontuações. Os 40 irrelevantes do ramo esparso
+    empurram o acerto denso para fora do top-10, e o reranker só vê o top-10.
+
+    >> O MODO HÍBRIDO É PIOR DO QUE O DENSO SOZINHO NUMA PERGUNTA NÃO-INGLESA.
+       0.091 contra 0.816, mesma pergunta, mesmo filtro, mesma janela.
+
+Determinístico: 4 repetições deram 0.091, 0.091, 0.091, 0.094. Não é a variância
+da tradução (já rejeitada na secção 2) nem do HyDE, que está desligado.
+
+CORREÇÃO (ADR 257): traduzir a consulta do estágio 1, sob o mesmo interruptor
+`RERANK_TRANSLATE` que a pontuação — para que desligá-lo devolva as duas pontas
+ao estado anterior de uma vez, e a condição de ablação continue a existir. A
+tradução já era paga na mesma função; faltava usá-la onde os candidatos são
+ESCOLHIDOS e não só onde são pontuados.
+
+Efeito, sobre as perguntas em bruto do conjunto de DESENVOLVIMENTO:
+
+    T-04 (pt)   0.095 knowledge  ->  0.815 grounded
+    K-02 (pt)   0.378 knowledge  ->  0.602 grounded
+    I-03 (en)   0.624 grounded   ->  inalterado
+    K-03 (en)   0.508 knowledge  ->  inalterado
+
+Os dois ingleses como CONTROLO: não se movem, e não podiam, porque traduzir uma
+pergunta inglesa devolve-a tal como está. É isso que mostra que o efeito é da
+língua e não de ter mexido no pipeline.
+
+POR CONFIRMAR: medido sobre a pergunta em BRUTO. O agente passa uma `query`
+própria ao `search_esg_documents`, pelo que a passagem dos casos exige corridas
+repetidas (regra do ADR 254, n>=8).
+
+PARA A TESE: isto não é só um defeito corrigido, é um RESULTADO da H3. `hybrid`
+é a única variável entre C1 e C2, e a C2 degrada em perguntas não-inglesas por
+um mecanismo agora conhecido — a fusão por posições com um ramo lexical cego à
+língua. Duas consequências de desenho:
+
+    (a) a ablação C0..C3 tem de ser corrida DEPOIS desta correção, ou mede um
+        defeito em vez da técnica;
+    (b) a C2 merece ser reportada nas duas variantes (consulta na língua vs
+        traduzida), porque a diferença é o resultado.
+
+6. O LIMIAR NÃO É O QUE A DOCUMENTAÇÃO DIZ, E OS SEUS PONTOS DE CALIBRAÇÃO SÃO CASOS DO DATASET
+------------------------------------------------------------------------------------------------
+Duas correções de facto, encontradas a investigar a secção 6 (2026-10-26).
+
+O `CLAUDE.md` e a proposta descrevem o portão do Knowledge Mode como
+"reranker < 0.4 E risco de recall alto". O implementado é
+`LOW_CONTEXT_THRESHOLD = 0.55`. A documentação está velha; o número certo tem
+calibração registada no ADR 168.
+
+E o limiar não deixa cair excertos: o `retrieve` devolve-os sempre com uma flag,
+e é o `search_esg_documents` que os descarta quando ela está levantada —
+deliberadamente (ADR 158). Zero excertos é o que leva ao Knowledge Mode, logo o
+portão É o limiar de 0.55, a operar por esvaziamento.
+
+CIRCULARIDADE A DECLARAR: medidos hoje, o I-03 dá 0.624 e o K-03 dá 0.508 —
+exactamente os dois números com que o ADR 168 calibrou o 0.55 ("a pior pergunta
+COM resposta dá 0.624 e a melhor SEM resposta dá 0.508"). Usar esses dois casos
+para testar o limiar que eles próprios definem não mede nada. Qualquer
+afirmação sobre o limiar tem de vir de casos fora do par de calibração.
+
+7. O QUE AINDA NÃO ESTÁ MEDIDO
 -------------------------------
 - As 4 condições (C0..C3) nunca correram. É a H3 propriamente dita.
 - Recall@10 / Recall@3 / MRR por condição: só existem para a configuração

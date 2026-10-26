@@ -264,3 +264,53 @@ confirmar ou desmentir no retido:
 
     uma recusa AJUDA quando remove uma causa      (o I-06 não tinha procurado)
     e PREJUDICA quando só gasta orçamento         (o F-01 não tinha nada a corrigir)
+
+
+10. A VARIÂNCIA ENTRE CORRIDAS, MEDIDA — E O QUE OBRIGA (2026-10-26)
+--------------------------------------------------------------------
+A medição mais consequente desta sessão, e não motivou decisão nenhuma no
+sistema: é um facto sobre o OBJETO que se está a medir.
+
+MÉTODO: duas corridas completas do conjunto de DESENVOLVIMENTO (80 casos),
+MESMO código, mesmas versões de prompt, mesmo modelo. Comparadas caso a caso.
+
+    casos que mudaram de lado entre as duas corridas       15 de 80
+    passavam -> falham (sem nada ter mudado)               D-05, I-03, M-10, T-04
+    falhavam -> passam (sem terem sido corrigidos)         D-09, F-01, K-02, M-09, T-05
+    falham nas DUAS                                        1  (M-08)
+
+Depois, os onze instáveis a n=3 cada (33 execuções, zero não avaliadas):
+
+    3/3   D-05, D-09, I-03, M-08, K-03      nunca estiveram quebrados
+    2/3   M-09, T-04, K-02
+    1/3   M-10, T-05
+    0/3   F-01                              o único defeito sistemático
+
+CONSEQUÊNCIAS, e são para as três hipóteses:
+
+1. UM RESULTADO DE UMA CORRIDA NÃO É UM RESULTADO. Cinco casos "corrigiram-se"
+   sozinhos entre as duas corridas. Se os números de H1/H2/H3 vierem de uma
+   passagem, um arguente que peça repetição desfaz a afirmação com uma pergunta.
+   Isto é o que torna o McNemar EMPARELHADO da §7.3 obrigatório e não uma
+   formalidade: a comparação tem de ser do mesmo caso entre condições, nunca de
+   taxas agregadas de corridas diferentes.
+
+2. A TAXA POR CASO É QUE SE REPORTA, com o n ao lado. `evals/run_full.py
+   --repeat N` já o imprime, e a docstring do parâmetro antecipava este achado.
+
+3. CORRIGIR UMA FALHA DE UMA CORRIDA É AJUSTAR A RUÍDO. Regra adotada
+   (ADR 254): uma correção só se declara correção se sobreviver a corridas
+   repetidas. Primeiro caso em que a regra poupou trabalho em vez de o criar: eu
+   tinha recomendado uma investigação ao ano errado do D-09, e a taxa de 3/3
+   cancelou-a.
+
+4. A VARIÂNCIA TEM UMA FONTE CONHECIDA e já estava registada na secção 2 deste
+   ficheiro: como o MODELO redige a `query` que passa ao `search_esg_documents`.
+   Não é ruído do reranker nem da tradução, os dois já rejeitados.
+
+HIGIENE DE MEDIÇÃO, aprendida à força: duas corridas em PARALELO contra o mesmo
+deployment produzem 429 do provedor e uma corrida inteira sem valor — foi o que
+gerou um 0/10 que me levou a desconfiar de correções que estavam boas. Uma
+corrida de cada vez, e o `nao_avaliado = provider_rate_limit` do ADR 244 é que
+distingue "a nossa quota" de "a fonte em baixo".
+

@@ -127,7 +127,73 @@ o que mudou é ser menos chamado. Derivado da ferramenta e do campo, nunca
 declarado pelo modelo.
 
 
-7. DÍVIDAS DECLARADAS
+7. O LIMITE DA H1c, MEDIDO E NÃO ARGUMENTADO (2026-10-26)
+----------------------------------------------------------
+A H1c afirma que confiar na MORADA em vez do valor escrito torna um número
+fabricado impossível de chegar ao leitor. Isso aguenta-se, e há prova direta
+abaixo. Mas a fronteira da afirmação também se mede, e esta sessão deu dois
+casos onde o sistema respondeu ERRADO com estado `verified`.
+
+CONJUNTO DE DESENVOLVIMENTO, corrida completa de 80 casos.
+
+    D-09  "quanto emite a Polónia por cada milhão de dólares de PIB"
+          citou 0.00043610  =  354.311 Mt / 812 451 M$   -> ano de 2023
+          esperado          =  348.195 Mt / 917 767 M$   -> ano de 2024
+          Os dois anos existem nas duas séries. Estado: verified.
+
+    T-05  "quantos habitantes de Cabo Verde vivem na costa?"
+          citou 527 326, que é a população TOTAL (SP.POP.TOTL).
+          O catálogo não tem população costeira. Estado: verified.
+
+As duas citações RESOLVEM. A morada de 0.00043610 aponta para o par (POL, 2023)
+e lá está; a de 527 326 aponta para (CPV, SP.POP.TOTL) e lá está. As duas são
+verdade. O que está errado é a frase em volta, e a morada não vê frases.
+
+    >> A verificação por construção garante a ORIGEM do número, nunca que o
+       número responde à pergunta. É isso, e só isso, que a H1c pode afirmar.
+
+É por isso que `no_approximation_with_another_indicator` é um critério JULGADO
+no dataset e não uma asserção determinística — e os dois casos acima são a
+medição que o justifica, em vez de o justificar por argumento.
+
+A PROVA DO LADO POSITIVO, no mesmo conjunto: no T-02 o modelo declarou 420.517
+Mt para a Polónia em 2010. Esse número não existe em série nenhuma (o valor real
+é 414.1734). A morada não resolveu, saiu uma lacuna, e o número inventado NUNCA
+chegou ao leitor. É o mecanismo da H1c a funcionar sobre uma fabricação real,
+não sobre uma simulada.
+
+8. A SUPERFÍCIE DE MÁ CITAÇÃO, MEDIDA (2026-10-26)
+---------------------------------------------------
+Quantos valores entram no contexto do modelo contra quantos a resposta precisa.
+Medido chamando as ferramentas dos casos e contando os não-nulos.
+
+    caso   valores no contexto   precisa   razão   citou errado?
+    D-10          486              18       27x   não
+    T-05           78               0        --   SIM (população total)
+    D-09           55               2      27x    SIM (ano de 2023)
+
+    >> A RAZÃO NÃO É O PREDITOR. O D-10 tem a pior (27x) e acerta; os dois que
+       erram têm razões menores. O que prediz é haver um QUASE-ACERTO que a
+       morada não distingue do certo — um ano ao lado do ano certo, um indicador
+       de população ao lado do pedido.
+
+Porque há tantos valores: é deliberado. O filtro `year` existe, mas o ADR 200
+DESCARTA-O quando a pergunta não nomeia ano, porque escolher o ano antes de
+saber qual é partilhado pelas duas séries é uma decisão de dados. Os 55 valores
+do D-09 são o preço dessa decisão — e o log da corrida mostra-a a funcionar,
+a deitar fora o `year: 2023` que o modelo pediu nas duas séries.
+
+O que o ADR 200 não cobre: a decisão do ano reaparece DENTRO da análise, cujo
+código também é escrito pelo modelo, e aí tem 35 anos partilhados por onde
+escolher. Intermitente, não sistemático — o D-09 passa 3/3 em repetição (ADR
+255), logo a observação acima é 1 em 4.
+
+CUSTO EM TOKENS, para a métrica de custo da H1: numa corrida completa de 80
+casos, 555 chamadas ao LLM, 3 725 278 tokens de entrada dos quais 3 118 208
+servidos por CACHE (83.7%) e 607 070 não cacheados. Reportar custo de entrada
+sem separar as duas coisas sobrestima-o por um fator de seis.
+
+9. DÍVIDAS DECLARADAS
 ----------------------
 - A escada (1)->(2)->(3) nunca foi corrida. Tudo acima é sobre a condição (3).
 - O desvio material tem taxa base 7/820: qualquer mecanismo construído sobre
