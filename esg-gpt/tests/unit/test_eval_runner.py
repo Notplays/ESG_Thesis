@@ -581,3 +581,68 @@ def test_the_harness_sets_the_trace_id_context_for_its_logs():
         assert get_trace_id() == "trace-de-teste"
     finally:
         set_trace_id(None)
+
+
+# --------------------------------------------------------------------------
+# `expected_values` — a verdade dos lookups, e a FONTE de que se lê o número
+# --------------------------------------------------------------------------
+
+
+def test_expected_values_requires_every_year_not_just_one():
+    """O L-07 pergunta por 2010 e por 2022. Aceitar uma das duas aceitava
+    metade da resposta."""
+    caso = {
+        "id": "L-07",
+        "expected_values": [{"year": 2010, "value": 57.242}, {"year": 2022, "value": 64.246}],
+    }
+    assert avaliar(caso, _obs(valores_citados=[57.242, 64.246])).passou
+    r = avaliar(caso, _obs(valores_citados=[57.242]))
+    assert not r.passou
+    assert "2022" in r.falhas[0]
+
+
+def test_expected_values_fails_when_the_number_is_simply_wrong():
+    """Era a asserção que faltava: dez lookups passavam por estado, ferramentas
+    e `verified_numbers` — que diz que ALGUMA citação resolveu, não que resolveu
+    para a quantidade pedida."""
+    caso = {"id": "L-01", "expected_values": [{"year": 2023, "value": 58.981873}]}
+    r = avaliar(caso, _obs(valores_citados=[12.5]))
+    assert not r.passou
+    assert "58.981873" in r.falhas[0]
+
+
+def test_a_unit_scale_difference_passes_but_is_said_out_loud():
+    caso = {"id": "L-02", "expected_values": [{"year": 2022, "value": 384.9357}]}
+    r = avaliar(caso, _obs(valores_citados=[384935.7]))
+    assert r.passou
+    assert r.notas and "1e+3" in r.notas[0]
+
+
+def test_prose_is_not_read_when_the_arm_produces_citations():
+    """Na condição (3) um número no texto que nenhuma citação governe é o
+    buraco da citação decorativa (ADR 258). Ler a prosa ali fazia o caso passar
+    exactamente por aquilo que se quer apanhar."""
+    caso = {"id": "L-01", "expected_values": [{"year": 2023, "value": 58.981873}]}
+    obs = _obs(resposta="A área florestal foi 58,981873% do território.", valores_citados=[])
+    assert not avaliar(caso, obs).passou
+
+
+def test_prose_is_the_source_for_the_arm_that_has_no_citations_by_design():
+    """A condição (1) da escada (§7.4): o modelo isolado escreve o dígito na
+    frase e não existe mais nada para medir."""
+    caso = {"id": "L-01", "expected_values": [{"year": 2023, "value": 58.981873}]}
+    obs = _obs(
+        resposta="A área florestal do Brasil era 58,981873% do território em 2023.",
+        prosa_e_a_unica_fonte=True,
+    )
+    assert avaliar(caso, obs).passou
+
+
+def test_an_abstention_is_a_failure_of_the_value_not_an_error():
+    """Distinção que a H1c precisa: "não sei" é LACUNA, e entra como falha da
+    asserção do valor — nunca como erro de execução, que não é avaliado."""
+    caso = {"id": "L-01", "expected_values": [{"year": 2023, "value": 58.981873}]}
+    obs = _obs(resposta="Não tenho acesso a esse valor.", prosa_e_a_unica_fonte=True)
+    r = avaliar(caso, obs)
+    assert not r.passou
+    assert r.erro is None

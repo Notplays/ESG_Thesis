@@ -29,6 +29,7 @@ from typing import Any
 from langgraph.types import Command
 from sqlalchemy import select
 
+from evals.numeros import numeros_em
 from src.agents import clarification
 from src.agents.graph import RECURSION_LIMIT, build_graph
 from src.api import chat
@@ -127,6 +128,27 @@ class Observacao:
     # O que o arnês respondeu a cada clarificação, para a corrida ser legível:
     # uma recusa e uma escolha levam a respostas diferentes e ambas são válidas.
     escolhas: list[str] = field(default_factory=list)
+    # Este braço não produz citações POR DESENHO, logo o número só existe na
+    # prosa — é o caso da condição (1) da escada da §7.4, o modelo isolado.
+    # Explícito e nunca inferido da ausência de citações: na condição (3) uma
+    # resposta sem citações com dígitos no texto é o defeito da citação
+    # decorativa, e ler a prosa ali premiava exactamente o que se quer apanhar.
+    prosa_e_a_unica_fonte: bool = False
+    # Os números que o MODELO declarou afirmar, num campo do seu próprio output.
+    # `None` é "este braço não declara nada"; uma lista VAZIA é uma abstenção, e
+    # a diferença entre as duas é informação.
+    #
+    # Existe porque ler os números da prosa não distingue uma abstenção de uma
+    # resposta errada: medido no L-05, que respondeu "não tenho acesso a bases
+    # de dados" e seguiu com um procedimento numerado — os `(1)`, `(2)` e `100`
+    # contaram como números afirmados e a abstenção saiu como erro de 99.95%.
+    #
+    # NÃO é o mesmo que `valores_citados`, e por isso é um campo à parte: um
+    # valor citado RESOLVEU contra o resultado de uma ferramenta, o servidor
+    # leu-o, e é por isso que a condição (3) não pode escrever um número falso.
+    # Um valor declarado é a palavra do modelo. Fundi-los num campo só fazia a
+    # distinção que a tese mede desaparecer do medidor.
+    valores_declarados: list[float] | None = None
 
 
 # --------------------------------------------------------------------------
@@ -424,8 +446,16 @@ def _mesmo_numero(citado: float, esperado: float) -> bool:
     (21.485658) e o sistema cita o que a API devolveu (21.4856581505203). São a
     mesma quantidade, e exigir igualdade exacta mediria o arredondamento do
     gerador em vez da resposta.
+
+    `abs_tol` é 5e-7 e não 1e-9 por causa do GERADOR: ele escreve os valores com
+    `f"{valor:.6f}"`, pelo que o dataset guarda seis casas decimais e mais nada.
+    Num valor pequeno seis casas não chegam para `rel_tol=1e-6` — o HL-15 guarda
+    0.095299 e a fonte tem 0.0952994, uma diferença relativa de 4e-6 que faria a
+    asserção reprovar o ARREDONDAMENTO DO PRÓPRIO DATASET e chamar-lhe erro do
+    sistema. Meia unidade da última casa escrita (5e-7) é exactamente o que o
+    formato perde, e nada mais do que isso.
     """
-    return math.isclose(citado, esperado, rel_tol=1e-6, abs_tol=1e-9)
+    return math.isclose(citado, esperado, rel_tol=1e-6, abs_tol=5e-7)
 
 
 def _potencia_de_dez(citado: float, esperado: float) -> int | None:
@@ -454,6 +484,131 @@ def _potencia_de_dez(citado: float, esperado: float) -> int | None:
     # expoente exacto reprovava uma conversão de unidade legítima — medido no
     # D-05 (ADR 185).
     return expoente if math.isclose(citado, esperado * 10**expoente, rel_tol=1e-6) else None
+
+
+def valores_afirmados(obs: Observacao) -> list[float]:
+    """Os números que a resposta AFIRMA, venha a afirmação de onde vier.
+
+    Nas condições (2) e (3) da escada são as CITAÇÕES resolvidas: o modelo
+    endereça e o servidor lê, pelo que um número no texto que nenhuma citação
+    governe não é algo que o sistema afirme — é o buraco da citação decorativa,
+    e contá-lo como afirmação apagava-o da medição.
+
+    Na condição (1) não existe citação nenhuma: o que há é o que o modelo
+    DECLARA ter afirmado, num campo do seu output. Daí a bifurcação ser pelo
+    BRAÇO e não pela ausência de citações — a ausência significa coisas opostas
+    nos dois sítios.
+
+    Três fontes, por ordem de precedência, e cada uma diz uma coisa diferente
+    sobre quem responde pelo número: o modelo declarou-o, o medidor leu-o da
+    prosa, ou o servidor resolveu-o contra um resultado de ferramenta."""
+    if obs.valores_declarados is not None:
+        return obs.valores_declarados
+    if obs.prosa_e_a_unica_fonte:
+        # Reserva: um braço sem citações e sem campo de declaração. Lê-se a
+        # prosa, que é melhor do que não medir, com a limitação que o L-05
+        # mostrou — um número incidental no texto conta como afirmação.
+        return numeros_em(obs.resposta)
+    return obs.valores_citados
+
+
+def _confronta(esperado: float, afirmados: list[float]) -> int | None | bool:
+    """O veredicto de UMA expectativa numérica contra o que a resposta afirma.
+
+    `True` igual · um `int` a potência de dez que os separa · `False` diferente.
+    Extraído porque o mesmo confronto é agora feito em dois sítios — as
+    asserções e o desfecho (correto/errado/absteve_se) da escada da H1 — e duas
+    cópias divergiriam: uma conversão de unidade aceita numa e reprovada na
+    outra daria um chão e um sistema medidos com réguas diferentes, que é o
+    único erro que invalida a comparação INTEIRA."""
+    if any(_mesmo_numero(v, esperado) for v in afirmados):
+        return True
+    escalas = [e for v in afirmados if (e := _potencia_de_dez(v, esperado)) is not None]
+    return escalas[0] if escalas else False
+
+
+def expectativas_numericas(caso: dict) -> list[tuple[str, float]]:
+    """(nome, valor) de cada número que o caso declara como resposta certa.
+
+    O mesmo vocabulário que as asserções leem, com as mesmas excepções: uma
+    janela ilustrativa não é lei, e a quantidade do ano não é pedida quando a
+    resposta É o ano."""
+    if caso.get("requires_window_declared"):
+        return []
+    esperadas = []
+    for campo in ("expected_value", "expected_value_of_that_year"):
+        if (valor := caso.get(campo)) is None:
+            continue
+        if campo == "expected_value_of_that_year" and caso.get("answer_is_a_year"):
+            continue
+        esperadas.append((campo, float(valor)))
+    for entrada in caso.get("expected_values") or []:
+        if entrada.get("value") is not None:
+            esperadas.append((f"expected_values[{entrada.get('year')}]", float(entrada["value"])))
+    return esperadas
+
+
+# As asserções que descrevem o CAMINHO e não a resposta. A condição (1) da
+# escada da §7.4 não pode servir nenhuma delas por desenho — não há ferramentas
+# para chamar, nada produz um regime, nada escreve um estado.
+#
+# Mas o despojamento não é só para esse braço: o DESFECHO (correto/errado/
+# absteve_se) tem de ser julgado com a mesma régua nas duas condições, ou a
+# comparação emparelhada compara coisas diferentes. Um caso do sistema que
+# acerta no número e falha o `expected_tools` é um número CERTO — chamar-lhe
+# errado só porque o modelo escolheu outro caminho tornava o degrau (1)->(2)
+# ilegível. Medido ao vivo: os três primeiros casos do chão falhavam por estado,
+# regime e ferramentas antes de alguém olhar para o valor.
+_ASSERCOES_DE_CAMINHO = (
+    "expected_status",
+    "forbidden_status",
+    "expected_regime",
+    "expected_tools",
+    "forbidden_tools",
+    "expected_citations",
+    "expects",
+    "expected_report",
+    "expected_turns",
+    "expected_documents",
+    "expected_searches",
+    "standalone",
+    "judged",
+)
+
+
+def caso_comparavel(caso: dict) -> dict:
+    """O caso com só as asserções sobre a RESPOSTA.
+
+    Fica o valor esperado, a resposta esperada e o texto que a resposta tem (ou
+    não tem) de conter. Sai tudo o que descreve como se chegou lá."""
+    return {c: v for c, v in caso.items() if c not in _ASSERCOES_DE_CAMINHO}
+
+
+def tem_verdade_declarada(caso: dict) -> bool:
+    """O caso diz qual é a resposta certa, em número ou em código/ano.
+
+    Derivado de `expectativas_numericas` e não uma segunda lista de campos: as
+    duas divergiriam, e um caso novo entraria na selecção do braço sem entrar
+    na contagem do desfecho."""
+    return bool(expectativas_numericas(caso) or caso.get("expected_answer") is not None)
+
+
+def numero_certo(caso: dict, obs: Observacao) -> bool | None:
+    """A resposta acertou em TODOS os números que o caso declara?
+
+    `None` quando o caso não declara nenhum. Mede só o NÚMERO, de propósito: é
+    a única coisa comparável entre a condição (1) da escada e a (3), porque
+    estado, regime e ferramentas não existem num modelo sem ferramentas. Ler o
+    `Resultado.passou` no lugar disto classificava como "errado" um chão que
+    acertou no valor, por falhar asserções que o braço não pode servir — medido
+    ao vivo nos três primeiros casos que corri."""
+    if not tem_verdade_declarada(caso):
+        return None
+    # Pela avaliação DESPOJADA e não por um confronto próprio: assim o
+    # `expected_answer` — um código de país no D-02/D-08, um ano no D-07 — é
+    # julgado pela mesma lógica que o avalia em qualquer corrida, em vez de uma
+    # segunda implementação que aceitasse "ZAF" e rejeitasse "África do Sul".
+    return avaliar(caso_comparavel(caso), obs).passou
 
 
 def avaliar(caso: dict, obs: Observacao) -> Resultado:
@@ -493,6 +648,7 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
     # dizia ao leitor o valor bruto de um país como se fosse a diferença entre
     # dois — medido ao vivo no D-06. Numa tese cujo primeiro invariante é sobre
     # números, a asserção que os verifica não podia ser a que faltava.
+    afirmados = valores_afirmados(obs)
     for campo in ("expected_value", "expected_value_of_that_year"):
         esperado = caso.get(campo)
         if caso.get("requires_window_declared"):
@@ -520,18 +676,45 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
             # confrontado — abaixo, por `expected_value`, que é o campo que o
             # caso usa quando a quantidade É a resposta.
             continue
-        if any(_mesmo_numero(v, esperado) for v in obs.valores_citados):
+        veredicto = _confronta(esperado, afirmados)
+        if veredicto is True:
             continue
-        escalas = [
-            e for v in obs.valores_citados if (e := _potencia_de_dez(v, esperado)) is not None
-        ]
-        if escalas:
+        if veredicto is not False:
             # Passa, mas fica DITO: a quantidade é a mesma e a unidade não é a
             # do gerador. Silenciar isto deixaria o dataset e o sistema a
             # divergirem de unidade sem ninguém notar.
-            r.notas.append(f"{campo}: mesma quantidade a 1e{escalas[0]:+d} da esperada")
+            r.notas.append(f"{campo}: mesma quantidade a 1e{veredicto:+d} da esperada")
             continue
-        r.falhas.append(f"{campo} {esperado!r} não está nos valores citados {obs.valores_citados}")
+        r.falhas.append(f"{campo} {esperado!r} não está nos valores afirmados {afirmados}")
+
+    # `expected_values` — a verdade dos LOOKUPS, gerada contra a API e, até
+    # aqui, NUNCA lida. Dez casos no dev e vinte no holdout passavam por estado,
+    # ferramentas e `verified_numbers` sem que ninguém confrontasse o número:
+    # `verified_numbers` diz que alguma citação resolveu, não que resolveu para
+    # a quantidade pedida. É o mesmo defeito que a ADR 185 fechou para as
+    # derivadas, deixado aberto no tipo de pergunta mais simples que existe.
+    #
+    # Uma ENTRADA POR ANO e todas exigidas: o L-07 pergunta por 2010 e por
+    # 2022, e aceitar uma das duas aceitava metade da resposta.
+    for entrada in caso.get("expected_values") or []:
+        esperado = entrada.get("value")
+        if esperado is None:
+            # O gerador escreve None quando a API não tinha o ano. Um teste do
+            # dataset já proíbe isto nos lookups normais; aqui não se inventa
+            # uma expectativa que não existe.
+            continue
+        veredicto = _confronta(esperado, afirmados)
+        if veredicto is True:
+            continue
+        if veredicto is not False:
+            r.notas.append(
+                f"expected_values[{entrada.get('year')}]: mesma quantidade a "
+                f"1e{veredicto:+d} da esperada"
+            )
+            continue
+        r.falhas.append(
+            f"expected_values[{entrada.get('year')}] {esperado!r} não está em {afirmados}"
+        )
 
     # `expected_answer` é a resposta NÃO numérica de uma derivada: um código de
     # país ("ZAF") ou um ano. Estava em `_GERADOS` e nunca era lido (ADR 209),
