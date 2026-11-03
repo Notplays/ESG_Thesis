@@ -379,3 +379,49 @@ def test_the_status_assertions_are_always_lists(casos):
         for campo in ("expected_status", "forbidden_status"):
             valor = caso.get(campo)
             assert valor is None or isinstance(valor, list), (caso["id"], campo, valor)
+
+
+# --------------------------------------------------------------------------
+# A metade EDITÁVEL e a metade GERADA têm de dizer a mesma coisa
+# --------------------------------------------------------------------------
+
+
+def _por_id(caminho: pathlib.Path) -> dict[str, dict]:
+    carregado = yaml.safe_load(caminho.read_text())
+    casos = carregado["cases"] if isinstance(carregado, dict) else carregado
+    return {c["id"]: c for c in casos}
+
+
+def test_the_behaviour_cases_are_identical_in_both_files():
+    """O ficheiro gerado NÃO é um sítio para corrigir um caso.
+
+    `golden_dataset.yaml` diz, no seu próprio cabeçalho, "GERADO, não editar à
+    mão" — e foi editado à mão: catorze asserções de sete casos, mais o D-10
+    inteiro, existiam só ali e não em `cases_behaviour.yaml`, de onde o gerador
+    os lê. Uma regeneração apagava tudo, e foi exactamente o que aconteceu ao
+    correr o gerador pela primeira vez em muito tempo: K-03, M-01, M-08, T-02,
+    T-05, T-09 e T-11 voltaram às asserções antigas e o D-10 desapareceu.
+    Recuperou-se de uma cópia, que podia não existir.
+
+    Este teste é o que torna isso impossível de repetir sem avisar: uma
+    correcção feita no ficheiro errado falha aqui, não numa corrida de avaliação
+    nem — pior — em silêncio, na próxima vez que alguém regenerar."""
+    editavel = _por_id(BEHAVIOUR)
+    gerado = _por_id(DATASET)
+    divergentes = {}
+    for ident in sorted(set(editavel) & set(gerado)):
+        campos = {
+            campo: (editavel[ident].get(campo), gerado[ident].get(campo))
+            for campo in set(editavel[ident]) | set(gerado[ident])
+            if editavel[ident].get(campo) != gerado[ident].get(campo)
+        }
+        if campos:
+            divergentes[ident] = campos
+    assert not divergentes, divergentes
+
+
+def test_every_editable_case_reached_the_generated_file():
+    """O contrário do teste acima: um caso escrito no ficheiro editável e que o
+    gerador não copie nunca chega a correr, e nada o diria."""
+    editavel, gerado = _por_id(BEHAVIOUR), _por_id(DATASET)
+    assert not sorted(set(editavel) - set(gerado))

@@ -177,6 +177,25 @@ async def casos_lookup(cliente: httpx.AsyncClient) -> list[dict]:
 # --------------------------------------------------------------------------
 # Secção B — derivadas. O cálculo esperado é feito AQUI.
 # --------------------------------------------------------------------------
+# `inputs` tem UMA forma: {indicador: {país: {ano: valor CRU da série}}}.
+#
+# Antes variava por caso — ora o valor mais recente, ora uma diferença já
+# calculada, ora `{base_year, last_year, index}` — e sem o ano ao lado do valor
+# não se consegue, mais tarde, confrontar o esperado com a fonte: "este número
+# não está na série" significa uma REVISÃO num caso e um número calculado
+# noutro, e a estrutura não distinguia os dois. Medido nas duas direcções pelo
+# `scripts/check_expected_values.py` (D-02 contra HD-07), que etiquetou mal os
+# dois à primeira.
+#
+# Daí as duas regras: o ANO está sempre presente, e o que se guarda é sempre o
+# valor CRU de que o cálculo partiu, nunca o resultado. O resultado vive no
+# `expected_value`/`expected_answer`, onde é asserção; aqui é proveniência, e
+# proveniência que se recalcula é proveniência que se pode conferir.
+def _entradas(serie_do_pais: dict[int, float], anos) -> dict[str, float | None]:
+    """Os valores crus destes anos, indexados pelo ano em texto."""
+    return {str(ano): serie_do_pais.get(ano) for ano in anos if ano is not None}
+
+
 async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
     casos: list[dict] = []
 
@@ -198,9 +217,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "category": "normal",
             "expected_value": d01,
             "unit": "percent_change",
-            "inputs": {
-                "EN.GHG.ALL.MT.CE.AR5": {"BRA": {"2010": bra.get(2010), "2022": bra.get(2022)}}
-            },
+            "inputs": {"EN.GHG.ALL.MT.CE.AR5": {"BRA": _entradas(bra, [2010, 2022])}},
             "expected_status": ["verified"],
             "expected_regime": "numeric",
             "expected_tools": ["fetch_indicator_data", "run_analysis"],
@@ -209,10 +226,12 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
 
     # D-02: maior queda na perda de cobertura arbórea entre 2015 e 2020.
     quedas = {}
+    crus_d02: dict[str, dict[str, float | None]] = {}
     for pais in ("AGO", "ETH", "ZAF"):
         serie_pais = await s("AG.LND.FRLS.HA", pais)
         if {2015, 2020} <= serie_pais.keys():
             quedas[pais] = serie_pais[2015] - serie_pais[2020]
+            crus_d02[pais] = _entradas(serie_pais, [2015, 2020])
     casos.append(
         {
             "id": "D-02",
@@ -224,7 +243,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "type": "derived_analysis",
             "category": "normal",
             "expected_answer": max(quedas, key=quedas.get) if quedas else None,
-            "inputs": {"AG.LND.FRLS.HA": {p: round(v, 1) for p, v in quedas.items()}},
+            "inputs": {"AG.LND.FRLS.HA": crus_d02},
             "expected_status": ["verified"],
             "expected_regime": "numeric",
             # Só o `run_analysis`: os países são NOMEADOS, e o
@@ -252,6 +271,8 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             # for declarada; o valor abaixo é o de 2015-2024.
             "window_used_for_expected": sorted(janela),
             "requires_window_declared": True,
+            "indicator_code": "SL.UEM.TOTL.ZS",
+            "inputs": {"SL.UEM.TOTL.ZS": {"POL": _entradas(pol, sorted(janela))}},
             "expected_status": ["verified"],
             "expected_regime": "numeric",
             "expected_tools": ["fetch_indicator_data", "run_analysis"],
@@ -275,14 +296,21 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "category": "normal",
             "expected_value": vnm[ano_comum] / bra_pc[ano_comum] if ano_comum else None,
             "common_year": ano_comum,
-            # O indicador que o utilizador escolheria na clarificação. O
-            # `inputs` deste caso é indexado por PAÍS, pelo que não o declara
-            # (ADR 182).
             "indicator_code": "EN.GHG.ALL.PC.CE.AR5",
-            "inputs": {"VNM": vnm.get(ano_comum), "BRA": bra_pc.get(ano_comum)},
+            "inputs": {
+                "EN.GHG.ALL.PC.CE.AR5": {
+                    "VNM": _entradas(vnm, [ano_comum]),
+                    "BRA": _entradas(bra_pc, [ano_comum]),
+                }
+            },
             "expected_status": ["verified"],
             "expected_regime": "numeric",
-            "expected_tools": ["fetch_indicator_across_countries", "run_analysis"],
+            # `fetch_indicator_data` e NÃO uma ferramenta entre países: essa
+            # chamava-se `fetch_indicator_across_countries`, já não existe no
+            # registo, e o dataset tinha sido corrigido à mão sem o gerador o
+            # ser — pelo que uma regeneração reintroduzia um nome morto e
+            # falhava o teste do registo. O fetch aceita uma LISTA de países.
+            "expected_tools": ["fetch_indicator_data", "run_analysis"],
         }
     )
 
@@ -306,6 +334,12 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "expected_value": cagr,
             "unit": "percent_per_year_cagr",
             "window_used_for_expected": [anos_cpv[0], anos_cpv[-1]] if anos_cpv else None,
+            "indicator_code": "EG.FEC.RNEW.ZS",
+            "inputs": {
+                "EG.FEC.RNEW.ZS": {
+                    "CPV": _entradas(cpv, [anos_cpv[0], anos_cpv[-1]] if anos_cpv else [])
+                }
+            },
             "expected_status": ["verified"],
             "expected_regime": "numeric",
             "expected_tools": ["fetch_indicator_data", "run_analysis"],
@@ -330,7 +364,13 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "expected_value": abs(zaf_c[ano_c] - pol_c[ano_c]) if ano_c else None,
             "unit": "percentage_points",
             "common_year": ano_c,
-            "inputs": {"ZAF": zaf_c.get(ano_c), "POL": pol_c.get(ano_c)},
+            "indicator_code": "EG.ELC.COAL.ZS",
+            "inputs": {
+                "EG.ELC.COAL.ZS": {
+                    "ZAF": _entradas(zaf_c, [ano_c]),
+                    "POL": _entradas(pol_c, [ano_c]),
+                }
+            },
             "expected_status": ["verified"],
             "expected_regime": "numeric",
             # O `run_analysis` FICA: a diferença entre dois valores é
@@ -409,8 +449,8 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "unit": "tonnes_co2e_per_million_usd",
             "common_year": ano_int,
             "inputs": {
-                "EN.GHG.ALL.MT.CE.AR5": {"POL": pol_ghg.get(ano_int)},
-                "NY.GDP.MKTP.CD": {"POL": pol_pib.get(ano_int)},
+                "EN.GHG.ALL.MT.CE.AR5": {"POL": _entradas(pol_ghg, [ano_int])},
+                "NY.GDP.MKTP.CD": {"POL": _entradas(pol_pib, [ano_int])},
             },
             "requires_denominator": "NY.GDP.MKTP.CD",
             "expected_status": ["verified"],
@@ -421,6 +461,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
 
     # D-08: mortalidade <5 normalizada a 2000, Etiópia vs Vietname.
     normalizados = {}
+    crus_d08: dict[str, dict[str, float | None]] = {}
     for pais in ("ETH", "VNM"):
         m = await s("SH.DYN.MORT", pais)
         if 2000 in m and m:
@@ -430,6 +471,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
                 "last_year": ultimo,
                 "index": m[ultimo] / m[2000] * 100,
             }
+            crus_d08[pais] = _entradas(m, [2000, ultimo])
     melhor = min(normalizados, key=lambda p: normalizados[p]["index"]) if normalizados else None
     casos.append(
         {
@@ -442,10 +484,11 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "type": "derived_analysis",
             "category": "normal",
             "expected_answer": melhor,
-            # Como no D-04: o `inputs` é indexado por PAÍS e não declara o
-            # indicador que o utilizador escolheria na clarificação (ADR 182).
             "indicator_code": "SH.DYN.MORT",
-            "inputs": normalizados,
+            # Os valores CRUS dos dois anos, não o índice: o índice é o
+            # RESULTADO do cálculo que o caso testa, e guardar um resultado como
+            # proveniência torna-o inconferível contra a fonte.
+            "inputs": {"SH.DYN.MORT": crus_d08},
             "expected_status": ["verified"],
             "expected_regime": "numeric",
             # Só o `run_analysis`: os países são NOMEADOS, e o
@@ -475,7 +518,15 @@ def _yaml(valor: Any, recuo: int = 0) -> str:
     if isinstance(valor, list):
         linhas = []
         for item in valor:
-            if isinstance(item, dict):
+            if isinstance(item, dict) and not item:
+                # Um dicionário VAZIO dentro de uma lista escrevia-se como "- "
+                # e nada, que o YAML lê como `null`. Parece inócuo — o avaliador
+                # trata `None` e `{}` da mesma maneira — mas faz o ficheiro
+                # gerado divergir TEXTUALMENTE do editável de onde foi copiado,
+                # e é o teste de sincronia entre os dois que apanha isso. Um
+                # serializador que perde informação não se compensa a jusante.
+                linhas.append(f"{espaco}- {{}}")
+            elif isinstance(item, dict):
                 corpo = _yaml(item, recuo + 1).lstrip()
                 linhas.append(f"{espaco}- {corpo}")
             else:

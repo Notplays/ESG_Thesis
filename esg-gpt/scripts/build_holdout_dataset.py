@@ -55,6 +55,7 @@ def _importar_gerador():
 
 
 _G = _importar_gerador()
+_entradas = _G._entradas
 
 
 # --------------------------------------------------------------------------
@@ -359,6 +360,8 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             expected_value=sum(janela.values()) / len(janela) if janela else None,
             window_used_for_expected=sorted(janela),
             requires_window_declared=True,
+            indicator_code=indicador,
+            inputs={indicador: {pais: _entradas(serie_pais, sorted(janela))}},
             expected_tools=["fetch_indicator_data", "run_analysis"],
         )
 
@@ -391,7 +394,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             expected_value=sa[ano] / sb[ano] if ano and sb.get(ano) else None,
             common_year=ano,
             indicator_code=indicador,
-            inputs={indicador: {a_pais: sa.get(ano), b_pais: sb.get(ano)}},
+            inputs={indicador: {a_pais: _entradas(sa, [ano]), b_pais: _entradas(sb, [ano])}},
             expected_tools=["fetch_indicator_data", "run_analysis"],
         )
 
@@ -425,6 +428,8 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             expected_value=taxa,
             unit="percent_per_year_cagr",
             window_used_for_expected=janela or None,
+            indicator_code=indicador,
+            inputs={indicador: {pais: _entradas(serie_pais, janela or [])}},
             expected_tools=["fetch_indicator_data", "run_analysis"],
         )
 
@@ -466,7 +471,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             unit="percentage_points",
             common_year=ano,
             indicator_code=indicador,
-            inputs={indicador: {a_pais: sa.get(ano), b_pais: sb.get(ano)}},
+            inputs={indicador: {a_pais: _entradas(sa, [ano]), b_pais: _entradas(sb, [ano])}},
             expected_tools=["fetch_indicator_data", "run_analysis"],
         )
 
@@ -501,6 +506,8 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             answer_is_a_year=True,
             expected_value_of_that_year=serie_pais.get(escolha) if escolha else None,
             series_years=[min(serie_pais), max(serie_pais)] if serie_pais else None,
+            indicator_code=indicador,
+            inputs={indicador: {pais: _entradas(serie_pais, [escolha])}},
             expected_tools=["fetch_indicator_data", "run_analysis"],
         )
 
@@ -569,18 +576,26 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             expected_value=esperado,
             unit=unidade,
             common_year=ano,
-            inputs={indicador: {pais: sujeito.get(ano)}, divisor: {pais: apoio.get(ano)}},
+            inputs={
+                indicador: {pais: _entradas(sujeito, [ano])},
+                divisor: {pais: _entradas(apoio, [ano])},
+            },
             requires_denominator=divisor,
             expected_tools=["fetch_indicator_data", "fetch_denominator", "run_analysis"],
         )
 
     # --- o extremo ENTRE países (espelha D-02) ------------------------------
     piores: dict[str, float] = {}
+    crus_hd19: dict[str, dict[str, float | None]] = {}
     for pais in ("NGA", "GHA", "SEN", "KEN"):
         serie_pais = await s("SH.DYN.MORT", pais)
         ano = max(serie_pais) if serie_pais else None
         if ano:
             piores[pais] = serie_pais[ano]
+            # O ano mais recente pode DIFERIR entre países, e guardar só o valor
+            # escondia-o — é a mesma classe de defeito que o ano partilhado do
+            # ADR 200 fechou no lado do servidor.
+            crus_hd19[pais] = _entradas(serie_pais, [ano])
     guardar(
         id="HD-19",
         locale="pt",
@@ -589,7 +604,8 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "infantil mais alta?"
         ),
         expected_answer=max(piores, key=piores.get) if piores else None,
-        inputs={"SH.DYN.MORT": piores},
+        indicator_code="SH.DYN.MORT",
+        inputs={"SH.DYN.MORT": crus_hd19},
         expected_tools=["fetch_indicator_data", "run_analysis"],
     )
 
@@ -604,6 +620,8 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
         answer_is_a_year=True,
         expected_value_of_that_year=chl.get(ano_max) if ano_max else None,
         series_years=[min(chl), max(chl)] if chl else None,
+        indicator_code="EG.ELC.RNEW.ZS",
+        inputs={"EG.ELC.RNEW.ZS": {"CHL": _entradas(chl, [ano_max])}},
         expected_tools=["fetch_indicator_data", "run_analysis"],
     )
 

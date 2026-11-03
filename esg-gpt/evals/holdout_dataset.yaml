@@ -187,8 +187,8 @@ cases:
     indicator_code: "EN.POP.DNST"
     country_code: "PHL"
     expected_values:
-      - year: 2023
-        value: 385.321122
+      - year: 2024
+        value: 388.515511
     latest_year_expected: true
     expected_status:
       - "verified"
@@ -198,7 +198,7 @@ cases:
       - "fetch_indicator_data"
     series_years:
       - 1961
-      - 2023
+      - 2024
   - id: "HL-10"
     question: "Qual é a taxa de participação na força de trabalho no Peru?"
     locale: "pt"
@@ -238,7 +238,7 @@ cases:
       - "fetch_indicator_data"
     series_years:
       - 1961
-      - 2023
+      - 2024
   - id: "HL-12"
     question: "Que percentagem da população do Gana tem acesso a combustíveis limpos para cozinhar?"
     locale: "pt"
@@ -247,8 +247,8 @@ cases:
     indicator_code: "EG.CFT.ACCS.ZS"
     country_code: "GHA"
     expected_values:
-      - year: 2023
-        value: 32.8
+      - year: 2024
+        value: 35
     latest_year_expected: true
     expected_status:
       - "verified"
@@ -258,7 +258,7 @@ cases:
       - "fetch_indicator_data"
     series_years:
       - 2000
-      - 2023
+      - 2024
   - id: "HL-13"
     question: "What share of Egypt's population uses safely managed sanitation?"
     locale: "en"
@@ -494,6 +494,19 @@ cases:
       - 2023
       - 2024
     requires_window_declared: true
+    inputs:
+      SI.POV.GINI:
+        PER:
+          2015: 43.4
+          2016: 43.6
+          2017: 43.3
+          2018: 42.4
+          2019: 41.5
+          2020: 43.7
+          2021: 40.1
+          2022: 40.3
+          2023: 40.7
+          2024: 40.1
     expected_tools:
       - "fetch_indicator_data"
       - "run_analysis"
@@ -518,6 +531,19 @@ cases:
       - 2021
       - 2022
     requires_window_declared: true
+    inputs:
+      EN.ATM.PM25.MC.M3:
+        IDN:
+          2013: 19.350448
+          2014: 23.906145
+          2015: 25.606313
+          2016: 20.955629
+          2017: 17.802791
+          2018: 20.364534
+          2019: 23.97289
+          2020: 18.864733
+          2021: 19.985054
+          2022: 19.765927
     expected_tools:
       - "fetch_indicator_data"
       - "run_analysis"
@@ -534,8 +560,10 @@ cases:
     indicator_code: "EN.GHG.ALL.PC.CE.AR5"
     inputs:
       EN.GHG.ALL.PC.CE.AR5:
-        MEX: 5.248159
-        IDN: 4.669609
+        MEX:
+          2024: 5.248159
+        IDN:
+          2024: 4.669609
     expected_tools:
       - "fetch_indicator_data"
       - "run_analysis"
@@ -547,13 +575,15 @@ cases:
     expected_regime: "numeric"
     id: "HD-07"
     question: "Qual é a razão entre o consumo de energia per capita do Chile e do Peru?"
-    expected_value: 2.50103
-    common_year: 2023
+    expected_value: 2.459951
+    common_year: 2024
     indicator_code: "EG.USE.PCAP.KG.OE"
     inputs:
       EG.USE.PCAP.KG.OE:
-        CHL: 2059.276162
-        PER: 823.371374
+        CHL:
+          2024: 2066.881415
+        PER:
+          2024: 840.212474
     expected_tools:
       - "fetch_indicator_data"
       - "run_analysis"
@@ -570,6 +600,11 @@ cases:
     window_used_for_expected:
       - 2010
       - 2021
+    inputs:
+      EG.ELC.RNEW.ZS:
+        MAR:
+          2010: 18.204028
+          2021: 19.319165
     expected_tools:
       - "fetch_indicator_data"
       - "run_analysis"
@@ -581,11 +616,16 @@ cases:
     expected_regime: "numeric"
     id: "HD-09"
     question: "What has been the average annual growth in resident patent applications in Türkiye since 2010?"
-    expected_value: 9.034054
+    expected_value: 8.53088
     unit: "percent_per_year_cagr"
     window_used_for_expected:
       - 2010
-      - 2021
+      - 2024
+    inputs:
+      IP.PAT.RESD:
+        TUR:
+          2010: 3180
+          2024: 10004
     expected_tools:
       - "fetch_indicator_data"
       - "run_analysis"
@@ -597,14 +637,16 @@ cases:
     expected_regime: "numeric"
     id: "HD-10"
     question: "How many percentage points separate Romania from Bulgaria in agricultural land?"
-    expected_value: 9.178365
+    expected_value: 8.965941
     unit: "percentage_points"
-    common_year: 2023
+    common_year: 2024
     indicator_code: "AG.LND.AGRI.ZS"
     inputs:
       AG.LND.AGRI.ZS:
-        ROU: 55.263387
-        BGR: 46.085022
+        ROU:
+          2024: 55.152382
+        BGR:
+          2024: 46.186441
     expected_tools:
       - "fetch_indicator_data"
       - "run_analysis"
@@ -622,8 +664,10 @@ cases:
     indicator_code: "IT.NET.USER.ZS"
     inputs:
       IT.NET.USER.ZS:
-        EGY: 74.648399
-        MAR: 91.2
+        EGY:
+          2024: 74.648399
+        MAR:
+          2024: 91.2
     expected_tools:
       - "fetch_indicator_data"
       - "run_analysis"
@@ -641,8 +685,10 @@ cases:
     indicator_code: "SH.STA.SMSS.ZS"
     inputs:
       SH.STA.SMSS.ZS:
-        GHA: 18.763531
-        SEN: 30.07615
+        GHA:
+          2024: 18.763531
+        SEN:
+          2024: 30.07615
     expected_tools:
       - "fetch_indicator_data"
       - "run_analysis"
@@ -660,6 +706,10 @@ cases:
     series_years:
       - 2001
       - 2025
+    inputs:
+      AG.LND.FRLS.HA:
+        IDN:
+          2016: 2422066
     expected_tools:
       - "fetch_indicator_data"
       - "run_analysis"
@@ -677,6 +727,10 @@ cases:
     series_years:
       - 1960
       - 2024
+    inputs:
+      SH.DYN.MORT:
+        BGD:
+          2024: 30.5
     expected_tools:
       - "fetch_indicator_data"
       - "run_analysis"
@@ -693,9 +747,11 @@ cases:
     common_year: 2024
     inputs:
       EN.GHG.ALL.MT.CE.AR5:
-        TUR: 579.5068
+        TUR:
+          2024: 579.5068
       SP.POP.TOTL:
-        TUR: 85518661
+        TUR:
+          2024: 85518661
     requires_denominator: "SP.POP.TOTL"
     expected_tools:
       - "fetch_indicator_data"
@@ -714,9 +770,11 @@ cases:
     common_year: 2024
     inputs:
       EN.GHG.CO2.MT.CE.AR5:
-        IDN: 812.2042
+        IDN:
+          2024: 812.2042
       NY.GDP.MKTP.CD:
-        IDN: 1396301788461.689941
+        IDN:
+          2024: 1396301788461.689941
     requires_denominator: "NY.GDP.MKTP.CD"
     expected_tools:
       - "fetch_indicator_data"
@@ -730,14 +788,16 @@ cases:
     expected_regime: "numeric"
     id: "HD-17"
     question: "Quantas pessoas tem o Egito por quilómetro quadrado de área terrestre?"
-    expected_value: 115.059292
+    expected_value: 117.070931
     unit: "people_per_sq_km"
-    common_year: 2023
+    common_year: 2024
     inputs:
       SP.POP.TOTL:
-        EGY: 114535772
+        EGY:
+          2024: 116538258
       AG.LND.TOTL.K2:
-        EGY: 995450
+        EGY:
+          2024: 995450
     requires_denominator: "AG.LND.TOTL.K2"
     expected_tools:
       - "fetch_indicator_data"
@@ -756,9 +816,11 @@ cases:
     common_year: 2024
     inputs:
       EN.GHG.ALL.MT.CE.AR5:
-        PHL: 266.5973
+        PHL:
+          2024: 266.5973
       SL.TLF.TOTL.IN:
-        PHL: 51307682
+        PHL:
+          2024: 51307682
     requires_denominator: "SL.TLF.TOTL.IN"
     expected_tools:
       - "fetch_indicator_data"
@@ -775,10 +837,14 @@ cases:
     expected_answer: "NGA"
     inputs:
       SH.DYN.MORT:
-        NGA: 115.6
-        GHA: 35.9
-        SEN: 36.5
-        KEN: 38.8
+        NGA:
+          2024: 115.6
+        GHA:
+          2024: 35.9
+        SEN:
+          2024: 36.5
+        KEN:
+          2024: 38.8
     expected_tools:
       - "fetch_indicator_data"
       - "run_analysis"
@@ -796,6 +862,10 @@ cases:
     series_years:
       - 1990
       - 2021
+    inputs:
+      EG.ELC.RNEW.ZS:
+        CHL:
+          1992: 82.69463
     expected_tools:
       - "fetch_indicator_data"
       - "run_analysis"

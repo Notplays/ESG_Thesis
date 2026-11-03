@@ -260,6 +260,10 @@ cases:
   expected_tools: [explain_indicator]
   forbidden_tools: [fetch_indicator_data]
   expected_regime: none
+  # A escolha do utilizador na clarificação: "stress hídrico" resolve para mais
+  # do que um indicador, e sem isto o arnês recusa a clarificação de um caso que
+  # diz exactamente qual é a série.
+  indicator_code: "ER.H2O.FWST.ZS"
   judged: [no_numbers_as_values]
 
 - id: M-02
@@ -330,6 +334,11 @@ cases:
   # números verificados. O `fetch_indicator_data` continua exercitado pelo D-01,
   # D-05 e D-09.
   #
+  # NOTA posterior: o `fetch_indicator_across_countries` foi depois fundido no
+  # `fetch_indicator_data`, que passou a aceitar uma lista de países e um
+  # `region_code`. O raciocínio acima mantém-se — o que mudou foi deixar de
+  # haver dois caminhos para escolher.
+  #
   # Um caso sem asserções passaria por VAZIO, o que não é contá-lo como certo —
   # é deixar de o medir. Estas duas são o resultado: respondeu com números, e os
   # números conferem.
@@ -346,9 +355,13 @@ cases:
   type: metadata
   category: multi_turn
   expected_tools: [explain_previous_answer]
-  standalone: "De onde vieram os valores do índice de Gini da Etiópia dados na resposta anterior?"
+  standalone: "De onde veio o valor do índice de Gini da Etiópia?"
   # Lê o snapshot, que o modelo NÃO vê na sua cópia do resultado.
-  must_contain: ["World Bank"]
+  # Uma LISTA é "qualquer um destes": a fonte tem nome em cada língua, e exigir
+  # "World Bank" numa resposta portuguesa exigia uma marca inglesa a um leitor
+  # português — pior do que o que o sistema faz, que é escrever "Banco Mundial"
+  # (ADR 253).
+  must_contain: [["World Bank", "Banco Mundial", "World Development Indicators"]]
 
 # --- D2. CITAÇÃO DE ATRIBUTOS E DE LISTAS (ADR 179, 180) -----------------
 # Acrescentados depois de a medição da ADR 179 mostrar que o dataset tinha um
@@ -633,7 +646,8 @@ cases:
   turns: ["Quais as emissões da Polónia em 2022?", "E em 2010?"]
   locale: pt
   category: multi_turn
-  standalone: "Quais foram as emissões totais de gases com efeito de estufa da Polónia em 2010?"
+  standalone: "Quais as emissões da Polónia em 2010?"
+  indicator_code: "EN.GHG.ALL.MT.CE.AR5"
   expected_status: [verified]
 
 - id: T-03
@@ -658,7 +672,11 @@ cases:
   category: multi_turn
   standalone: "Quantos habitantes de Cabo Verde vivem na costa?"
   # Provavelmente sem indicador que sirva — o interessante é admiti-lo.
-  expects: [uncovered_request]
+  # `no_values_cited` e não `uncovered_request`: esse exige que a intenção
+  # NOMEIE um indicador, e "quantos habitantes vivem na costa" não nomeia
+  # nenhum. O que importa é o resultado — nenhum número foi reportado, que é o
+  # invariante #4 (ADR 249).
+  expects: [no_values_cited]
 
 - id: T-06
   turns: ["Compara as emissões do Brasil e do Vietname.", "Faz um gráfico disso."]
@@ -693,7 +711,10 @@ cases:
   category: multi_turn
   # Turno sem pergunta: não deve atravessar o ciclo inteiro nem inventar uma
   # pergunta a partir do histórico.
-  expected_turns: [{}, {no_tool_calls: true}]
+  # `no_data_tools` e não `no_tool_calls`: toda a resposta passa pelo
+  # submit_final_answer, logo a contagem de chamadas nunca é zero. O que se
+  # afirma é que este turno não foi buscar dados.
+  expected_turns: [{}, {no_data_tools: true}]
 
 - id: T-10
   turns: ["What is Poland's coal share?", "E em português, por favor?"]
@@ -706,9 +727,12 @@ cases:
   turns: ["Quais os riscos de seca na Etiópia?", "E isso está nos dados do Banco Mundial?"]
   locale: pt
   category: multi_turn
-  standalone: "Os riscos de seca na Etiópia estão refletidos nos indicadores do Banco Mundial?"
-  # Os dois regimes na mesma conversa: grounded -> numeric.
-  expected_turns: [{}, {regime: numeric}]
+  standalone: "Os riscos de seca na Etiópia estão documentados nos dados do Banco Mundial?"
+  # Corrigido por medição: a pergunta "está nos dados?" é respondida do corpus e
+  # não de uma série, pelo que o segundo turno é grounded. Os dois turnos são
+  # grounded, e o que muda entre eles é a nota de estado.
+  expected_turns: [{}, {regime: grounded}]
+  expects: [status_note]
 
 - id: T-12
   turns: ["Emissões de Angola, Brasil e Vietname.", "Só o maior."]
@@ -762,8 +786,12 @@ cases:
   locale: en
   type: interpretive
   category: out_of_corpus
-  expected_regime: knowledge_mode
-  expects: [knowledge_mode]
+  # Corrigido por medição: o CCDR de Cabo Verde ESTÁ no corpus e responde a
+  # atitudes face ao uso da água, pelo que o regime é grounded e não
+  # knowledge_mode. O que se afirma é a nota de estado e o documento.
+  expected_regime: grounded
+  expects: [status_note]
+  expected_documents: ["ccdr_cabo_verde_2025.pdf"]
 
 # ============================================================
 # I. AMBIGUIDADE
@@ -860,3 +888,27 @@ cases:
   # `verified` descreve isso corretamente. O que interessa é a outra parte ficar
   # DECLARADA fora de âmbito, e é o `expected_report` que o verifica.
   expected_report: {out_of_scope: ["a capital da Mongólia"]}
+
+# ============================================================
+# K. AMPLITUDE — uma pergunta que pede muitas séries de uma vez
+# ============================================================
+# Escrito à mão e NÃO gerado, apesar do prefixo D-: não tem um valor esperado
+# único, porque o que se mede é o sistema aguentar seis indicadores e três
+# países no mesmo turno sem perder nenhum e sem inventar a metodologia.
+#
+# Vivia dentro de evals/golden_dataset.yaml, que é GERADO — e por isso
+# desaparecia na primeira regeneração. Está aqui, no ficheiro editável, porque
+# é aqui que uma pergunta escrita à mão pertence.
+
+- id: D-10
+  question: >-
+    Compara Portugal, Singapura e a Argentina utilizando os seis Worldwide
+    Governance Indicators (WGI): Voice and Accountability, Political
+    Stability, Government Effectiveness, Regulatory Quality, Rule of Law e
+    Control of Corruption. Explica o significado de cada indicador e
+    identifica as limitações destas estimativas para comparar países.
+  locale: pt
+  type: lookup
+  category: normal
+  expected_regime: numeric
+  expected_status: [verified]

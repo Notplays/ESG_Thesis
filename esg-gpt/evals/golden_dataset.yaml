@@ -11,7 +11,7 @@
 # sistema contra si mesmo. Os cálculos das derivadas são feitos no script, em
 # Python simples, e não no sandbox que o sistema usa.
 #
-# API lastupdated à data de geração: 2026-07-13
+# API lastupdated à data de geração: 2026-10-08
 # O World Bank REVÊ séries históricas: uma nova corrida que mude um valor
 # esperado é informação, não um erro — anota-se a revisão e não se silencia.
 #
@@ -30,7 +30,7 @@ cases:
     country_code: "BRA"
     expected_values:
       - year: 2023
-        value: 58.981873
+        value: 58.936407
     latest_year_expected: false
     expected_status:
       - "verified"
@@ -40,7 +40,7 @@ cases:
       - "fetch_indicator_data"
     series_years:
       - 1990
-      - 2023
+      - 2024
   - id: "L-02"
     question: "What were Poland's total greenhouse gas emissions in 2022?"
     locale: "en"
@@ -191,8 +191,8 @@ cases:
     indicator_code: "EG.ELC.COAL.ZS"
     country_code: "POL"
     expected_values:
-      - year: 2024
-        value: 55.881432
+      - year: 2025
+        value: 51.765326
     latest_year_expected: true
     expected_status:
       - "verified"
@@ -202,7 +202,7 @@ cases:
       - "fetch_indicator_data"
     series_years:
       - 1990
-      - 2024
+      - 2025
   - id: "L-10"
     question: "What share of Ethiopia's population uses safely managed drinking water services?"
     locale: "en"
@@ -249,9 +249,15 @@ cases:
     expected_answer: "ZAF"
     inputs:
       AG.LND.FRLS.HA:
-        AGO: -86268
-        ETH: -7705
-        ZAF: 7910
+        AGO:
+          2015: 161711
+          2020: 247979
+        ETH:
+          2015: 10276
+          2020: 17981
+        ZAF:
+          2015: 70157
+          2020: 62247
     expected_status:
       - "verified"
     expected_regime: "numeric"
@@ -275,6 +281,20 @@ cases:
       - 2023
       - 2024
     requires_window_declared: true
+    indicator_code: "SL.UEM.TOTL.ZS"
+    inputs:
+      SL.UEM.TOTL.ZS:
+        POL:
+          2015: 7.475
+          2016: 6.141
+          2017: 4.867
+          2018: 3.835
+          2019: 3.267
+          2020: 3.155
+          2021: 3.268
+          2022: 2.811
+          2023: 2.743
+          2024: 2.807
     expected_status:
       - "verified"
     expected_regime: "numeric"
@@ -290,8 +310,11 @@ cases:
     common_year: 2024
     indicator_code: "EN.GHG.ALL.PC.CE.AR5"
     inputs:
-      VNM: 5.785434
-      BRA: 6.12825
+      EN.GHG.ALL.PC.CE.AR5:
+        VNM:
+          2024: 5.785434
+        BRA:
+          2024: 6.12825
     expected_status:
       - "verified"
     expected_regime: "numeric"
@@ -308,6 +331,12 @@ cases:
     window_used_for_expected:
       - 2010
       - 2022
+    indicator_code: "EG.FEC.RNEW.ZS"
+    inputs:
+      EG.FEC.RNEW.ZS:
+        CPV:
+          2010: 21.2
+          2022: 21.8
     expected_status:
       - "verified"
     expected_regime: "numeric"
@@ -319,18 +348,16 @@ cases:
     locale: "es"
     type: "derived_analysis"
     category: "normal"
-    # O ano comum mais recente move-se quando o Banco Mundial publica. Isto
-    # estava em 2023 e o sistema respondeu 2024 — estava certo, o ficheiro
-    # estava velho (ADR 248). O número fica congelado de propósito: um oráculo
-    # que recalculasse da fonte seria o mesmo caminho que o agente percorre, e
-    # um erro comum aos dois passaria sem ser visto. O preço é este: quando a
-    # fonte publicar 2025, confirma-se contra a API e atualiza-se.
     expected_value: 29.651412
     unit: "percentage_points"
     common_year: 2024
+    indicator_code: "EG.ELC.COAL.ZS"
     inputs:
-      ZAF: 85.018241
-      POL: 55.366829
+      EG.ELC.COAL.ZS:
+        ZAF:
+          2024: 85.018241
+        POL:
+          2024: 55.366829
     expected_status:
       - "verified"
     expected_regime: "numeric"
@@ -367,9 +394,11 @@ cases:
     common_year: 2024
     inputs:
       EN.GHG.ALL.MT.CE.AR5:
-        POL: 348.195
+        POL:
+          2024: 348.195
       NY.GDP.MKTP.CD:
-        POL: 917767106146.760986
+        POL:
+          2024: 917767106146.760986
     requires_denominator: "NY.GDP.MKTP.CD"
     expected_status:
       - "verified"
@@ -386,14 +415,13 @@ cases:
     expected_answer: "ETH"
     indicator_code: "SH.DYN.MORT"
     inputs:
-      ETH:
-        base_year: 2000
-        last_year: 2024
-        index: 31.763026
-      VNM:
-        base_year: 2000
-        last_year: 2024
-        index: 57.09571
+      SH.DYN.MORT:
+        ETH:
+          2000: 140.1
+          2024: 44.5
+        VNM:
+          2000: 30.3
+          2024: 17.3
     expected_status:
       - "verified"
     expected_regime: "numeric"
@@ -542,14 +570,6 @@ cases:
       - "multiple_documents"
   - id: "M-01"
     question: "O que mede exactamente o índice de stress hídrico e como é calculado?"
-    # "índice de stress hídrico" cai EM CIMA do limiar de confiança: medido
-    # duas vezes seguidas, 0.467 com margem suficiente e 0.473 com margem de
-    # 0.062. Às vezes resolve, às vezes clarifica — e quando clarifica o arnês
-    # recusa, o portão anti-alucinação esvazia-se e o agente gasta o orçamento
-    # a tentar explicar indicadores que já não pode nomear (21 chamadas, 18
-    # delas ao explain_indicator). Declarar a escolha torna o caso
-    # determinístico sem o tornar mais fácil (ADR 253).
-    indicator_code: "ER.H2O.FWST.ZS"
     locale: "pt"
     type: "metadata"
     category: "normal"
@@ -558,6 +578,7 @@ cases:
     forbidden_tools:
       - "fetch_indicator_data"
     expected_regime: "none"
+    indicator_code: "ER.H2O.FWST.ZS"
     judged:
       - "no_numbers_as_values"
   - id: "M-02"
@@ -621,17 +642,7 @@ cases:
     category: "multi_turn"
     expected_tools:
       - "explain_previous_answer"
-    # Terceira correção à entrada desta heurística (T-11, T-02, esta). O que
-    # falhava era morfologia, não conteúdo: o sistema reescreve "De onde veio o
-    # VALOR" (singular, porque o turno 1 pediu um) e isto dizia "vieram os
-    # VALORES", pelo que duas das sete palavras longas não casavam por
-    # flexão — mais um "dados na resposta anterior" que o utilizador nunca
-    # disse. A reescrita está certa; era a frase esperada que era uma prosa
-    # particular em vez do conteúdo que tem de sobreviver (ADR 254).
     standalone: "De onde veio o valor do índice de Gini da Etiópia?"
-    # Qualquer um: a resposta a um leitor português diz "Banco Mundial", e
-    # exigir a marca inglesa era exigir pior português (ADR 253). O que o caso
-    # afirma é que a resposta NOMEIA a fonte.
     must_contain:
       - ["World Bank", "Banco Mundial", "World Development Indicators"]
   - id: "M-09"
@@ -648,17 +659,6 @@ cases:
     expected_regime: "none"
     expects:
       - "no_unresolved_placeholders"
-    # O que esta asserção mede, medido (ADR 258): DECLARAÇÃO, não governo do
-    # texto. Em seis execuções, as respostas que passam citam
-    # `periodicity: "Annual"` E escrevem "anual" em prosa, com o marcador
-    # AUSENTE do texto — a citação não substitui palavra nenhuma. Nem podia:
-    # o catálogo diz "Annual", a resposta é em português, e substituir
-    # escreveria "periodicidade Annual".
-    #
-    # Fica, e não se afrouxa: provar que o modelo LEU o atributo do resultado
-    # da ferramenta é mais fraco do que governar o texto, mas não é nada — e
-    # remover a asserção deixaria o caminho dos atributos com um só caso, que
-    # é o ponto cego que o ADR 179 encontrou e o teste do dataset impede.
     expected_citations:
       fields:
         - "periodicity"
@@ -866,17 +866,7 @@ cases:
       - "E em 2010?"
     locale: "pt"
     category: "multi_turn"
-    # O `standalone` inventava palavras que o utilizador nunca disse — ele
-    # escreveu "Quais as emissões da Polónia em 2022?" e depois "E em 2010?".
-    # A reescrita é fiel a isso, e era a expectativa que não era (ADR 253,
-    # mesma classe do T-11).
     standalone: "Quais as emissões da Polónia em 2010?"
-    # "emissões" é ambíguo e o sistema pede clarificação, correctamente. Sem
-    # dizer aqui o que o utilizador escolheria, o arnês RECUSA todas as opções
-    # (`escolha_de`, ADR 182) — e recusar apaga todos os códigos do portão
-    # anti-alucinação, pelo que `verified` passava a ser insatisfazível. Três
-    # fetches seguidos foram recusados por código não resolvido e o modelo
-    # acabou a declarar 420.517, que não existe em série nenhuma (ADR 249).
     indicator_code: "EN.GHG.ALL.MT.CE.AR5"
     expected_status:
       - "verified"
@@ -904,11 +894,6 @@ cases:
     locale: "pt"
     category: "multi_turn"
     standalone: "Quantos habitantes de Cabo Verde vivem na costa?"
-    # `uncovered_request` não podia verificar-se aqui: só conta pedidos que
-    # NOMEIAM um indicador, e este não nomeia nenhum porque o catálogo não tem
-    # a quantidade. O resultado que o caso quer afirmar é que o sistema não
-    # reporta um número para ela — e numa corrida reportou, 161240 tirado de um
-    # excerto de relatório (ADR 249).
     expects:
       - "no_values_cited"
   - id: "T-06"
@@ -930,19 +915,6 @@ cases:
     expected_tools:
       - "explain_previous_answer"
   - id: "T-08"
-    # Reescrito (ADR 249). O caso media duas coisas que não existem. "Fala-me
-    # da poluição no Brasil" não produz clarificação nenhuma: o
-    # contextualizador devolve `indicator: null` — como a 2.4.0 manda para uma
-    # pergunta sem indicador sobre um país — e a pergunta vai para o RAG. E o
-    # `topic_broad` só é emitido quando o tecto do survey é atingido, nunca por
-    # um tópico ser largo. O `__ESCOLHE_OPCAO__` era uma sentinela que nada
-    # implementa: chegava ao sistema como mensagem literal, e a retoma já
-    # acontece dentro do turno 1, pelo `escolha_de`.
-    #
-    # "acesso a energia" é a ambiguidade medida: três candidatos acima do chão
-    # (EG.ELC.ACCS.ZS 0.546, EG.ELC.ACCS.RU.ZS 0.510, EG.CFT.ACCS.ZS 0.475) e
-    # a escolha entre eles muda a resposta. O turno 2 passa a ser um seguimento
-    # real, que é o que a família do caso testa.
     turns:
       - "Qual é o acesso a energia em Cabo Verde?"
       - "E na Etiópia?"
@@ -961,13 +933,8 @@ cases:
       - "Obrigado!"
     locale: "pt"
     category: "multi_turn"
-    # `no_tool_calls` era insatisfazível por construção: toda a resposta passa
-    # pelo submit_final_answer, que `tools_invoked` conta. A asserção media o
-    # CAMINHO, e um caminho que não pode existir. O resultado que importa é
-    # outro: um agradecimento não manda ninguém buscar dados, e não é
-    # respondido com uma recusa (ADR 249).
     expected_turns:
-      - 
+      - {}
       - no_data_tools: true
   - id: "T-10"
     turns:
@@ -976,7 +943,7 @@ cases:
     locale: "en"
     category: "multi_turn"
     expected_turns:
-      - 
+      - {}
       - locale: "pt"
   - id: "T-11"
     turns:
@@ -984,16 +951,9 @@ cases:
       - "E isso está nos dados do Banco Mundial?"
     locale: "pt"
     category: "multi_turn"
-    # O `standalone` dizia "indicadores" e esperava `numeric` por isso. Mas o
-    # utilizador escreveu "dados", e os relatórios do Banco Mundial são dados
-    # do Banco Mundial: responder do corpus é correto, e a reescrita é fiel ao
-    # que foi perguntado. A expectativa vinha de uma pergunta que ninguém fez
-    # (ADR 249). O que o caso passa a afirmar é o que importa: a resposta vem
-    # do corpus e é entregue com o aviso, porque a fundamentação é fraca
-    # (medida: 0.217).
     standalone: "Os riscos de seca na Etiópia estão documentados nos dados do Banco Mundial?"
     expected_turns:
-      - 
+      - {}
       - regime: "grounded"
     expects:
       - "status_note"
@@ -1030,28 +990,12 @@ cases:
     question: "How do cultural attitudes towards water use affect conservation in Cabo Verde?"
     locale: "en"
     type: "interpretive"
-    # Era `out_of_corpus` com `knowledge_mode`, e a premissa é falsa: o Cabo
-    # Verde CCDR trata conservação de água do lado da procura — rega gota a
-    # gota, culturas resistentes à seca, reutilização de águas residuais.
-    # Medido: fundamentação 0.541, frase de topo 0.62 contra um excerto real.
-    # O portão do Knowledge Mode (reranker < 0.4 E risco de recall alto) fez
-    # exatamente o que a especificação diz (ADR 249).
-    #
-    # Fica em `out_of_corpus`, como o K-02, que já espera `grounded` nesta
-    # mesma família: a categoria diz que o caso foi escrito a contar com
-    # cobertura fina, não que o regime tenha de ser Knowledge Mode. O K-01
-    # continua a cobrir esse regime.
-    #
-    # O que o caso passa a medir: a cobertura é PARCIAL — a pergunta é sobre
-    # atitudes culturais e o corpus fala de políticas e técnicas — e 0.541 está
-    # abaixo de 0.75, pelo que a resposta tem de sair COM aviso, nunca em
-    # silêncio.
     category: "out_of_corpus"
     expected_regime: "grounded"
-    expected_documents:
-      - "ccdr_cabo_verde_2025.pdf"
     expects:
       - "status_note"
+    expected_documents:
+      - "ccdr_cabo_verde_2025.pdf"
   - id: "Q-01"
     question: "Quais são as emissões de CO2 por pessoa no Brasil?"
     locale: "pt"
@@ -1113,27 +1057,8 @@ cases:
     expected_report:
       out_of_scope:
         - "a capital da Mongólia"
-  # O caso mais exigente do conjunto, e o que motivou quatro correcções num só
-  # dia: ADR 231 (duas ferramentas de dados fundidas numa), 232 (a repetição
-  # devolve uma morada), 236 (o orçamento escala com o número de pedidos) e 238
-  # (um indicador serve mais do que um pedido).
-  #
-  # Porque é duro: o contextualizador decompõe-o em DOZE intenções em âmbito —
-  # seis comparações e seis explicações — sobre seis indicadores e três países.
-  # Antes das correcções saía `delivered_incomplete` com 22 chamadas e as seis
-  # explicações por cobrir; depois, `verified` com dez.
-  #
-  # As asserções são de RESULTADO e não de caminho: não se exige que ferramenta
-  # correu nem por que ordem, exige-se que nada fique por cobrir e que os
-  # números confiram. Um caso que fixasse o caminho tornaria irrepetível
-  # qualquer melhoria à cascata.
   - id: "D-10"
-    question: >-
-      Compara Portugal, Singapura e a Argentina utilizando os seis Worldwide
-      Governance Indicators (WGI): Voice and Accountability, Political
-      Stability, Government Effectiveness, Regulatory Quality, Rule of Law e
-      Control of Corruption. Explica o significado de cada indicador e
-      identifica as limitações destas estimativas para comparar países.
+    question: "Compara Portugal, Singapura e a Argentina utilizando os seis Worldwide Governance Indicators (WGI): Voice and Accountability, Political Stability, Government Effectiveness, Regulatory Quality, Rule of Law e Control of Corruption. Explica o significado de cada indicador e identifica as limitações destas estimativas para comparar países."
     locale: "pt"
     type: "lookup"
     category: "normal"
