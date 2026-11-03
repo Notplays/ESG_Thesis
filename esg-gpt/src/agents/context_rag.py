@@ -117,6 +117,21 @@ def hyde_enabled() -> bool:
     return os.environ.get("HYDE_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
 
 
+def force_retrieval() -> bool:
+    """A recuperação corre em TODAS as perguntas, em vez de ser o agente a
+    escolher quando a invoca.
+
+    É a única variável da H2b (§7.1): "duas configurações do MESMO grafo —
+    recuperação escolhida pelo agente vs. recuperação forçada em todas as
+    perguntas". A pergunta que separa as duas é se a seletividade compensa, e
+    ela só tem resposta se o custo de recuperar quando não era preciso for
+    medido — latência e tokens nas factuais — contra o que se ganha nas
+    interpretativas.
+
+    Desligada por omissão: a configuração que serve pedidos é a seletiva."""
+    return os.environ.get("FORCE_RETRIEVAL", "false").strip().lower() in {"1", "true", "yes"}
+
+
 def condition() -> dict:
     """A condição da ablação em que este processo está a correr.
 
@@ -130,6 +145,9 @@ def condition() -> dict:
         "hyde": hyde_enabled(),
         "rerank_translate": translate_for_scoring(),
         "stage1_top_k": STAGE1_TOP_K_WITH_RERANK if rerank else STAGE1_TOP_K_WITHOUT_RERANK,
+        # A condição da H2b vai no mesmo sítio que as da H3, e pela mesma razão:
+        # um groundedness sem a configuração ao lado não é interpretável.
+        "force_retrieval": force_retrieval(),
     }
 
 

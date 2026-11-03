@@ -39,7 +39,7 @@ import openai
 from babel import Locale
 from langgraph.types import interrupt
 
-from src.agents import report, value_refs
+from src.agents import context_rag, report, value_refs
 from src.agents.clarification import (
     NONE_OF_THESE_VALUE,
     record_clarification_chosen,
@@ -648,6 +648,70 @@ def _briefing_de_continuidade(state: ESGQueryState) -> str:
     )
 
 
+def _paises_da_pergunta(state: ESGQueryState) -> list[str]:
+    """Os códigos ISO3 das frases de país da pergunta, só os CONFIANTES.
+
+    A recuperação forçada corre antes de o agente resolver o que quer que seja,
+    pelo que não há `resolved_countries` para ler. Mas o filtro por país não é
+    cosmético — medido (ADR 161), uma consulta que nomeia dois países cai na
+    vizinhança de um deles e o outro não passa de 0.004 de relevância. Forçar a
+    recuperação SEM filtro quando o agente a faria COM filtro misturava duas
+    variáveis na H2b: forçar e procurar pior.
+
+    Resolvido aqui, no servidor, por `resolve_country`, que é determinístico e
+    não precisa do modelo. Uma frase que não resolve com confiança é omitida em
+    vez de adivinhada — a ferramenta já serve a pergunta sem filtro, e um código
+    errado devolve MENOS excertos, calado (ver `search_esg_documents`)."""
+    frases = [
+        frase
+        for intent in (getattr(state.get("rewritten"), "intents", None) or [])
+        if intent.in_scope
+        for frase in intent.countries
+    ]
+    codigos = []
+    for frase in dict.fromkeys(frases):
+        correspondencias = resolution.resolve_country(frase)
+        if resolution.is_confident(correspondencias):
+            codigos.append(correspondencias[0].code)
+    return codigos
+
+
+def _recuperacao_forcada(state: ESGQueryState) -> dict | None:
+    """A chamada ao corpus que o agente não escolheu fazer — a condição forçada
+    da H2b (§7.1).
+
+    Devolve um `pending_tool_call` para o `search_esg_documents`, montado pelo
+    SERVIDOR e não pedido ao modelo. É a mesma disciplina de "forçada, não
+    oferecida" que o `_forced_clarification_call` já usa: o modelo não tem turno
+    para decidir, e o resultado chega-lhe como qualquer outro resultado de
+    ferramenta — pelo `execute_tool`, com a mesma deduplicação, o mesmo
+    `retrieved_chunks` e o mesmo grounding a jusante.
+
+    Daí não haver nó novo nem campo novo no estado: a ÚNICA diferença entre as
+    duas condições da H2b é quem decidiu a chamada. Um caminho paralelo que
+    injectasse excertos por fora mudaria mais do que uma variável.
+
+    E não gasta uma chamada ao modelo: salta o LLM nesta iteração. O custo que a
+    H2b mede nas factuais é o da recuperação, e acrescentar-lhe um turno de
+    modelo que a condição seletiva não paga media outra coisa.
+    """
+    if not context_rag.force_retrieval():
+        return None
+    if report._tool_calls_named(state, "search_esg_documents"):
+        # Uma vez por turno. Se o agente a repetir por iniciativa própria, essa
+        # chamada é dele e a deduplicação do `execute_tool` trata-a.
+        return None
+    paises = _paises_da_pergunta(state)
+    return {
+        "id": f"{state['trace_id']}-forced-retrieval",
+        "name": "search_esg_documents",
+        "arguments": {
+            "query": _servable_question(state["rewritten"]),
+            **({"countries": paises} if paises else {}),
+        },
+    }
+
+
 async def agent_step(state: ESGQueryState) -> ESGQueryState:
     prompt_versions = state["prompt_versions"]
     if not state["messages"]:
@@ -682,6 +746,29 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
             prompt_versions=prompt_versions,
             terminal_reason="cost_budget_exceeded",
         )
+
+    if forcada := _recuperacao_forcada(state):
+        logger.info(
+            "agent_step_forced_retrieval",
+            extra={
+                "trace_id": state["trace_id"],
+                "countries": forcada["arguments"].get("countries"),
+            },
+        )
+        return {
+            **state,
+            "messages": [
+                *messages,
+                llm_agent.assistant_tool_call_message(
+                    ToolCallRequest(
+                        id=forcada["id"], name=forcada["name"], arguments=forcada["arguments"]
+                    )
+                ),
+            ],
+            "iteration_count": iteration_count,
+            "prompt_versions": prompt_versions,
+            "pending_tool_call": forcada,
+        }
 
     try:
         turn = await llm_agent.agent_step(
