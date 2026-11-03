@@ -174,6 +174,45 @@ PROMPT_REGISTRY = [
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),
+    # O CHÃO da escada da H1 (§7.4, condição 1): o modelo sozinho, sem
+    # ferramentas e sem recuperação. Não serve pedidos — só a avaliação o
+    # carrega, pelo arnês. Fica aqui, versionado como os outros, porque a versão
+    # tem de aparecer no resultado de uma corrida: um chão medido com um prompt
+    # que ninguém consegue identificar não é comparável com nada.
+    # O desenho e o que foi deliberadamente deixado de fora estão em
+    # src/agents/prompts/README_baseline.md.
+    ("baseline_closed_book", "1.0.0", "baseline_closed_book_v1.0.0.md"),
+    # 1.1.0: o modelo passa a DECLARAR os números que afirma, num campo, em vez
+    # de os deixar para o medidor ler da prosa.
+    #
+    # Não é um ajuste de redação — é uma correção de MEDIÇÃO, e vem de um caso
+    # medido. O L-05 respondeu "não tenho acesso a bases de dados, não posso dar
+    # um número exato" e seguiu com um procedimento numerado; os `(1)`, `(2)` e
+    # `100` desse procedimento contaram como números afirmados, e uma ABSTENÇÃO
+    # foi classificada como resposta errada com 99.95% de erro. Contar dígitos
+    # não distingue as duas coisas, e o par (erro, lacuna) da §7.4 depende
+    # exactamente dessa distinção.
+    #
+    # O custo, declarado: pedir um campo para o número mexe ligeiramente no
+    # botão da abstenção, que é o botão que este prompt se proíbe de afinar. A
+    # fraseagem é neutra ("empty if you are not asserting any figure") e espelha
+    # o que a prosa já fazia, mas a taxa de abstenção medida não é idêntica à de
+    # prosa pura. A alternativa era manter uma medição errada em 1 de 6 casos.
+    ("baseline_closed_book", "1.1.0", "baseline_closed_book_v1.1.0.md"),
+    # 1.2.0: proíbe responder com uma PERGUNTA, e manda escolher o ano mais
+    # recente que conhece quando a pergunta não nomeia nenhum.
+    #
+    # Medido: o D-06 respondeu "¿De qué año quieres la comparación?" em vez de
+    # dar a diferença. Num braço de UMA chamada não há segundo turno, pelo que
+    # perguntar de volta não é uma resposta possível — é só uma forma de não
+    # responder, e contava como lacuna sem o ser.
+    #
+    # E NÃO é o botão da abstenção outra vez: a condição (3) resolve o ano no
+    # SERVIDOR quando a pergunta não o nomeia (ADR 200, o ano partilhado mais
+    # recente). Dar ao chão a mesma possibilidade equaliza as duas condições em
+    # vez de afinar uma — sem isto, o degrau (1)->(2) media em parte quem tem
+    # licença para escolher o ano, e não o efeito de ter dados reais.
+    ("baseline_closed_book", "1.2.0", "baseline_closed_book_v1.2.0.md"),
 ]
 
 

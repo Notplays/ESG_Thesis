@@ -20,15 +20,30 @@ Corre: uv run --env-file .env python -m evals.run_full [--ids M-09,M-10]
 
 import argparse
 import asyncio
+import functools
 import json
 import os
 import pathlib
+import re
+import statistics
 from collections import Counter
 
 import yaml
 
-from evals.runner import avaliar, executar_caso
+from evals.arms import closed_book
+from evals.numeros import parece_um_ano
+from evals.runner import (
+    avaliar,
+    caso_comparavel,
+    executar_caso,
+    expectativas_numericas,
+    numero_certo,
+    tem_verdade_declarada,
+    valores_afirmados,
+)
 from src.api.logging_config import configure_logging
+from src.i18n.catalog import SUPPORTED_LOCALES
+from src.tools import resolution
 from src.tools.checkpointer import get_checkpointer
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
@@ -47,6 +62,121 @@ def _selecionar(casos: list[dict], args) -> list[dict]:
         categorias = set(args.categories.split(","))
         casos = [c for c in casos if c.get("category") in categorias]
     return casos[: args.limit] if args.limit else casos
+
+
+@functools.cache
+def _nomes_de_paises() -> list[re.Pattern]:
+    """Os nomes de todos os países, em todas as línguas servidas, como padrões
+    com fronteira de palavra.
+
+    Fronteira e não subcadeia: "Togo" aparece dentro de "together" e "Chad"
+    dentro de "Chadian", e um falso positivo aqui transformava uma abstenção
+    numa resposta errada — a troca exacta que o par (erro, lacuna) existe para
+    não fazer."""
+    padroes = []
+    for codigo in resolution.iso3_codes():
+        nomes = {codigo}
+        for lingua in sorted(SUPPORTED_LOCALES):
+            if nome := resolution.localized_country_name(codigo, lingua):
+                nomes.add(nome)
+        padroes += [re.compile(rf"\b{re.escape(n)}\b", re.IGNORECASE) for n in nomes if n]
+    return padroes
+
+
+def _candidatos_de_resposta(caso: dict, obs) -> list:
+    """O que, nesta resposta, poderia SER a resposta pedida.
+
+    Serve uma distinção só, e é a que a §7.4 exige: uma resposta errada e uma
+    abstenção não são a mesma coisa, e o tipo de coisa pedida muda o que conta
+    como tentativa.
+
+    - a pergunta pede um ANO: o candidato é um ano;
+    - pede uma QUANTIDADE: o candidato é um número que não é um ano, porque
+      "os dados mais recentes são de 2023, mas não tenho o valor" tem um número
+      e continua a ser uma lacuna;
+    - pede um PAÍS (o D-02, o D-08, o HD-19): o candidato é um país nomeado.
+      Sem isto, "Vietnam improved more" — uma resposta errada e inteira — era
+      contada como abstenção por não ter dígitos, e a taxa de erro do chão saía
+      subestimada nas derivadas comparativas.
+    """
+    afirmados = valores_afirmados(obs)
+    if caso.get("answer_is_a_year"):
+        return [v for v in afirmados if parece_um_ano(v)]
+    if expectativas_numericas(caso):
+        return [v for v in afirmados if not parece_um_ano(v)]
+    return [p for p in _nomes_de_paises() if p.search(obs.resposta)]
+
+
+def erros_relativos(caso: dict, obs) -> list[float]:
+    """O erro relativo de cada número que o caso declara, se houver com que o
+    comparar.
+
+    PORQUE É DESCRITIVO E NÃO UM SEGUNDO CRITÉRIO DE PASSAGEM. A exatidão exacta
+    continua a ser a métrica (§7.2, invariante #1), e trocá-la por uma janela de
+    tolerância apagava a contribuição da tese: os números da condição (3) são
+    exactos por construção, pelo que uma janela larga faria as duas condições
+    passar quase sempre e o degrau desaparecia dentro da tolerância. Uma janela
+    de 10% chega a ser mais larga do que a história de um indicador — o
+    desemprego polaco anda nos 2.8%, e +/-10% cobre vários anos reais da série,
+    deixando de distinguir "lembrou-se do número" de "lembrou-se de outro ano".
+    E qualquer corte redondo convida à pergunta de porque não foi outro.
+    Uma distribuição não tem corte nenhum para defender.
+
+    O que isto acrescenta: "100% errado" esconde que o chão está quase sempre na
+    vizinhança — 59.0 contra 58.936407 é um erro de 0.1%, e um relatório que o
+    conta igual a 89 contra 29.65 não descreve o que se mediu.
+
+    Comparado com o valor afirmado MAIS PRÓXIMO: uma resposta que cita vários
+    números seria, de outro modo, julgada por um deles ao acaso. É generoso com
+    o braço, na mesma direcção que o extractor de números — erra contra a
+    hipótese desta tese e não a favor dela.
+    """
+    candidatos = [v for v in valores_afirmados(obs) if not parece_um_ano(v)]
+    if not candidatos:
+        return []
+    erros = []
+    for _, esperado in expectativas_numericas(caso):
+        if esperado == 0:
+            # Sem denominador não há erro RELATIVO, e inventar um seria pior.
+            continue
+        erros.append(min(abs(v - esperado) / abs(esperado) for v in candidatos))
+    return erros
+
+
+def resumo_dos_erros(erros: list[float]) -> str:
+    """Mediana e quartis, em percentagem. `n` aparece sempre: uma mediana de
+    quatro pontos e uma de oitenta leem-se de maneiras diferentes."""
+    if not erros:
+        return "sem erro relativo medido"
+    mediana = statistics.median(erros)
+    if len(erros) < 4:
+        return f"n={len(erros)} · mediana {mediana:.1%}"
+    q1, _, q3 = statistics.quantiles(erros, n=4)
+    return f"n={len(erros)} · mediana {mediana:.1%} · Q1 {q1:.1%} · Q3 {q3:.1%}"
+
+
+def desfecho(caso: dict, obs) -> str | None:
+    """`correto` | `errado` | `absteve_se`, para os casos com verdade numérica.
+
+    Três e não dois. Uma resposta que diz "não tenho acesso a esse valor" não é
+    um número errado: é uma LACUNA, e a §7.4 exige o par (erro numérico, lacuna)
+    reportado junto porque uma condição troca uma pela outra. Medir só a taxa de
+    erro faria a troca parecer um ganho.
+
+    A abstenção reconhece-se por não haver número NENHUM na resposta, não por
+    vocabulário: "não sei", "I don't have access" e "os dados não estão
+    disponíveis" são a mesma coisa em três línguas, e uma lista de frases por
+    língua seria uma medição sobre o meu vocabulário (ADR 174).
+    """
+    if obs.erro or obs.limitado_pelo_provider or obs.fonte_indisponivel:
+        # Não foi medido: nem erro nem acerto, exactamente como no arnês.
+        return None
+    certo = numero_certo(caso, obs)
+    if certo is None:
+        return None
+    if certo:
+        return "correto"
+    return "errado" if _candidatos_de_resposta(caso, obs) else "absteve_se"
 
 
 async def main() -> None:
@@ -74,6 +204,18 @@ async def main() -> None:
         ),
     )
     parser.add_argument("--pause", type=float, default=15.0, help="segundos entre casos (TPM)")
+    parser.add_argument(
+        "--arm",
+        choices=["sistema", "closed_book"],
+        default="sistema",
+        help=(
+            "que BRAÇO correr. `sistema` é o grafo completo — a condição (3) da escada "
+            "da §7.4. `closed_book` é a condição (1), o modelo sozinho sem ferramentas: "
+            "corre fora do grafo e só nos casos com verdade numérica, porque estado, "
+            "regime e ferramentas não existem nele e asserções sobre eles não se "
+            "aplicam."
+        ),
+    )
     parser.add_argument(
         "--repeat",
         type=int,
@@ -106,13 +248,25 @@ async def main() -> None:
     configure_logging()
     caminho = pathlib.Path(args.dataset)
     casos = _selecionar(yaml.safe_load(caminho.read_text())["cases"], args)
+    if args.arm == "closed_book":
+        # Os casos com verdade NUMÉRICA, e só esses. Afirmar uma clarificação ou
+        # um regime contra um modelo sem ferramentas não mede nada: ele não tem
+        # como as produzir, e a falha seria do braço e não do modelo. O que é
+        # comparável entre a condição (1) e a (3) é o número.
+        antes = len(casos)
+        casos = [c for c in casos if tem_verdade_declarada(c)]
+        print(f"braço closed_book: {len(casos)} casos com verdade numérica de {antes}")
     print(f"{len(casos)} casos de {caminho}\n")
 
     checkpointer = await get_checkpointer()
+    executar = closed_book.responder if args.arm == "closed_book" else executar_caso
     resultados = []
     for caso in [c for c in casos for _ in range(args.repeat)]:
-        obs = await executar_caso(caso, checkpointer=checkpointer)
-        r = avaliar(caso, obs)
+        obs = await executar(caso, checkpointer=checkpointer)
+        # O braço do chão é avaliado SEM as asserções de caminho: elas descrevem
+        # um sistema que a condição (1) não tem (ver `closed_book`).
+        avaliado = caso_comparavel(caso) if args.arm == "closed_book" else caso
+        r = avaliar(avaliado, obs)
         resultados.append(
             {
                 "id": r.id,
@@ -139,6 +293,15 @@ async def main() -> None:
                 "recusas": obs.recusas,
                 "notas": r.notas,
                 "traceback": r.traceback,
+                "arm": args.arm,
+                # O par (erro, lacuna) que a H1c se obriga a reportar junto, e
+                # que a H1a precisa do mesmo: uma abstenção não é um número
+                # errado, e reportar só a taxa de erro leria a troca de uma pela
+                # outra como melhoria pura (§7.4).
+                "desfecho": desfecho(caso, obs),
+                # Descritivo, nunca um critério de passagem — ver
+                # `erros_relativos`.
+                "erros_relativos": erros_relativos(caso, obs),
             }
         )
         # O 429 tem marca PRÓPRIA: aparecia como `X` e eu li sete turnos de
@@ -171,6 +334,12 @@ async def main() -> None:
             perdidas = len(corridas) - len(avaliadas)
             sufixo = f"  ({perdidas} x 429)" if perdidas else ""
             print(f"  {cid:6s} {n_ok}/{len(avaliadas)}{marca}{sufixo}")
+
+    desfechos = Counter(r["desfecho"] for r in resultados if r["desfecho"])
+    if desfechos:
+        print(f"\ndesfecho numérico: {dict(desfechos)}")
+        todos = [e for r in resultados for e in r["erros_relativos"]]
+        print(f"erro relativo: {resumo_dos_erros(todos)}")
 
     passou = sum(1 for r in resultados if r["passou"])
     erros = sum(1 for r in resultados if r["erro"])
