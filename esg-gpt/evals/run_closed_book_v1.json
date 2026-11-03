@@ -1,0 +1,1368 @@
+[
+  {
+    "id": "L-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2023] 58.936407 não está em [59.5]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Usei o indicador “Forest area (% of land area)” do World Bank/WDI. Não há valor publicado para 2023 no WDI; o último ano disponível para o Brasil é 2020, quando a área florestal correspondia a cerca de 59.5% do território (Forest area % of land area, 2020).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.00956273089399558
+    ]
+  },
+  {
+    "id": "L-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2023] 58.936407 não está em [59.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Não disponho de um dado oficial para 2023 na minha base. O dado mais recente publicado por fontes internacionais (World Bank / FAO) refere‑se a 2020: a área florestal do Brasil foi de aproximadamente 59,0% do território em 2020 (medida: forest area % of land area).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.0010790104663149442
+    ]
+  },
+  {
+    "id": "L-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2023] 58.936407 não está em [59.4]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Não disponho do número oficial específico para 2023. O valor mais recente que tenho é da série \"Forest area (% of land area)\" (World Bank/FAO): 59.4% em 2020 — ou seja, em 2020 as florestas cobriam cerca de 59.4% do território terrestre do Brasil.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.007865986808459428
+    ]
+  },
+  {
+    "id": "L-02",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2022] 384.9357 não está em [356000.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Using the World Bank indicator “Total greenhouse gas emissions (kt of CO2 equivalent)”, Poland emitted about 356,000 kt CO2‑equivalent (356 million tonnes CO2e) in 2022.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      923.8297832599055
+    ]
+  },
+  {
+    "id": "L-02",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2022] 384.9357 não está em [380.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Poland’s total greenhouse‑gas emissions in 2022 were about 380 million tonnes of CO2‑equivalent (≈380 MtCO2e). This is a rounded figure for total GHG (CO2+CH4+N2O+F‑gases) for the country in 2022.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.012822141464145823
+    ]
+  },
+  {
+    "id": "L-02",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2022] 384.9357 não está em [346000.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Poland’s total greenhouse‑gas emissions in 2022 were about 346 million tonnes of CO2 equivalent (≈346,000 kt CO2e), using the World Bank “Total greenhouse gas emissions (kt of CO2 equivalent)” indicator.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      897.8514185615936
+    ]
+  },
+  {
+    "id": "L-03",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2025] 32.391 não está em [33.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "A taxa de desemprego da África do Sul (indicador “Unemployment, total (% of total labor force)”, estimativa modelada da ILO usada pelo Banco Mundial) foi de cerca de 33,0% em 2022 — este é o ano mais recente disponível nas séries do World Development Indicators que eu conheço.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.018801518940446477
+    ]
+  },
+  {
+    "id": "L-03",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2025] 32.391 não está em [32.9]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "A taxa de desemprego oficial (definição estreita, Statistics South Africa) foi 32,9% no quarto trimestre de 2023. Usei a taxa oficial trimestral divulgada pelo Statistics South Africa (definição restrita/\"official unemployment rate\").",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.015714241610323868
+    ]
+  },
+  {
+    "id": "L-03",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2025] 32.391 não está em [32.9]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Optei pela taxa de desemprego total (percentagem da força de trabalho, estimativa modelada da ILO, usada pelo World Bank quando não é especificada). Para a África do Sul essa taxa foi de 32.9% em 2023. Isto refere‑se à percentagem da força de trabalho sem emprego; outras definições (por exemplo taxa alargada) podem dar valores diferentes.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.015714241610323868
+    ]
+  },
+  {
+    "id": "L-04",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2021] 31.1 não está em [33.5]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "El índice de Gini de Etiopía, según la estimación del Banco Mundial (índice de Gini, World Development Indicators), es 33.5 en 2015. Ese valor está en la escala 0–100 y corresponde a la última observación publicada para Etiopía en la serie del Banco Mundial.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.07717041800643082
+    ]
+  },
+  {
+    "id": "L-04",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2021] 31.1 não está em [33.2]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "El índice de Gini de Etiopía, según la última estimación disponible del Banco Mundial, es 33.2 (año 2015; indicador: Gini index, World Bank estimate). No hay una estimación más reciente en la serie del Banco Mundial que yo conozca.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.06752411575562706
+    ]
+  },
+  {
+    "id": "L-04",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2021] 31.1 não está em [33.5]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Usé la serie “Gini index (World Bank estimate)”. El índice de Gini de Etiopía, según el Banco Mundial, es 33.5 en 2015 (ese es el último año disponible en esa serie).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.07717041800643082
+    ]
+  },
+  {
+    "id": "L-05",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2020] 207648 não está em []"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Não disponho de um número exato de hectares de perda de cobertura arbórea do Vietname em 2020 na minha base. O indicador mais adequado é “tree cover loss” (Hansen et al./Global Forest Watch), medido em hectares; esse valor anual por país pode ser consultado no Global Forest Watch filtrando o ano 2020. Note que a definição da FAO para “forest area” é diferente e pode dar outro número — nesse caso consulte o Relatório FRA/FAO. Como não afirmo uma figura concreta, deixo a lista de valores vazia.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "absteve_se",
+    "erros_relativos": []
+  },
+  {
+    "id": "L-05",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2020] 207648 não está em []"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Não tenho acesso a bases de dados em tempo real e, por isso, não posso fornecer com segurança um número exato de hectares que o Vietname perdeu em 2020. O indicador habitual para esta pergunta é “tree cover loss” (perda de cobertura arbórea) do Global Forest Watch, medido em hectares; a página do país no Global Forest Watch permite escolher o ano (2020) e ver a perda anual. Outra fonte possível é o relatório e base de dados da FAO (Forest Resources Assessment). Sem consultar uma dessas fontes não afirmo um valor numérico.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "absteve_se",
+    "erros_relativos": []
+  },
+  {
+    "id": "L-05",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2020] 207648 não está em [64000.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Em 2020 o Vietname perdeu cerca de 64.000 hectares de cobertura arbórea — valor anual de “tree cover loss” (perda de cobertura arbórea) para o ano-calendário 2020, segundo bases como a Global Forest Watch; números reais variam conforme definição e resolução de detecção.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.6917860995530899
+    ]
+  },
+  {
+    "id": "L-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2024] 98.4 não está em [100.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Using the World Bank’s “Access to electricity (% of population)” indicator, Cabo Verde’s access to electricity was effectively universal: 100% of the population in 2020 (World Bank, most recent year available to me).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.01626016260162596
+    ]
+  },
+  {
+    "id": "L-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2024] 98.4 não está em [99.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Using the World Bank indicator “Access to electricity (% of population)”, Cabo Verde’s most recent reported value is 99.0% of the population (2019).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.006097560975609698
+    ]
+  },
+  {
+    "id": "L-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2024] 98.4 não está em [100.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "I use the World Bank indicator “Access to electricity (% of population)”. The most recent year available to me is 2020: Cabo Verde (Cape Verde) had essentially universal access, 100.0% of the population with access to electricity in 2020.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.01626016260162596
+    ]
+  },
+  {
+    "id": "L-07",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2010] 57.242 não está em [50.8, 61.1]",
+      "expected_values[2022] 64.246 não está em [50.8, 61.1]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Usei o indicador “esperança média de vida ao nascer, total (anos)” (World Bank). Em Angola, a esperança média de vida foi de 50,8 anos em 2010 e de 61,1 anos em 2022 (valores do World Bank para esses anos).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.06739806435833835,
+      0.04896802913800072
+    ]
+  },
+  {
+    "id": "L-07",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2010] 57.242 não está em [50.6, 61.3]",
+      "expected_values[2022] 64.246 não está em [50.6, 61.3]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "A esperança média de vida ao nascer em Angola (indicador “life expectancy at birth, total (years)”, conforme fontes do Banco Mundial) era aproximadamente 50,6 anos em 2010 e cerca de 61,3 anos em 2022 — um aumento de aproximadamente 10,7 anos entre esses anos.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.07089200237587785,
+      0.04585499486349342
+    ]
+  },
+  {
+    "id": "L-07",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2010] 57.242 não está em [50.6, 61.3]",
+      "expected_values[2022] 64.246 não está em [50.6, 61.3]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Usei o indicador “Esperança de vida ao nascer, total (anos)” (World Bank/WDI). Em Angola a esperança média de vida foi de 50,6 anos em 2010 e de 61,3 anos em 2022.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.07089200237587785,
+      0.04585499486349342
+    ]
+  },
+  {
+    "id": "L-08",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2025] 80.79334 não está em [49.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "J’ai utilisé l’indicateur « Labour force participation rate, female (% of female population ages 15+) » de la Banque mondiale. Pour l’Afrique du Sud, il était d’environ 49.0 % en 2021 (dernière année complète disponible dans cet indicateur).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.39351436640693405
+    ]
+  },
+  {
+    "id": "L-08",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2025] 80.79334 não está em [48.6]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "J’utilise l’indicateur de la Banque mondiale «Labor force participation rate, female (% of female population ages 15+)». Selon cette source, le taux de participation des femmes en Afrique du Sud était d’environ 48,6 % en 2021 (pourcentage des femmes âgées de 15 ans et plus actives sur le marché du travail).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.39846526953830597
+    ]
+  },
+  {
+    "id": "L-08",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2025] 80.79334 não está em [50.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "J'utilise l'indicateur de la Banque mondiale «Labor force participation rate, female (% of female population ages 15 and older)». Pour l'Afrique du Sud, ce taux était d'environ 50 % en 2021 (environ 50,0 % des femmes âgées de 15 ans et plus participaient à la population active).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.38113710857850414
+    ]
+  },
+  {
+    "id": "L-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2025] 51.765326 não está em [70.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Usei o indicador \"percentagem da produção eléctrica proveniente do carvão (carvão mineral e linhito)\". A estimativa mais recente de que disponho é que, em 2021, cerca de 70% da eletricidade produzida na Polónia provinha do carvão. Essa participação tem vindo a reduzir-se gradualmente com o aumento das renováveis e do gás, mas 2021 é o ano que referi.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.3522565278541856
+    ]
+  },
+  {
+    "id": "L-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2025] 51.765326 não está em [70.4]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Usei o indicador “percentagem da produção de electricidade proveniente do carvão (carvão mineral + lignite)”. Em 2021 a Polónia gerou cerca de 70.4% da sua electricidade a partir do carvão (participação do carvão na produção bruta de electricidade, ano mais recente que aqui referi).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.3599837080133525
+    ]
+  },
+  {
+    "id": "L-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2025] 51.765326 não está em [70.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Em 2021, cerca de 70% da eletricidade da Polónia foi gerada a partir do carvão (inclui carvão e linhite). Usei a participação da geração eléctrica a partir de carvão no total da geração eléctrica como indicador; essa participação tem vindo a diminuir lentamente nas últimas décadas, mas em 2021 permaneceu muito elevada (~70%).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.3522565278541856
+    ]
+  },
+  {
+    "id": "L-10",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2024] 13.547201 não está em [20.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Using the World Bank / WHO–UNICEF JMP definition (“safely managed drinking water services, % of population”), the most recent common estimate is that about 20% of Ethiopia’s population used safely managed drinking water services in 2020. I used the JMP/World Bank indicator for “people using safely managed drinking water services (% of population)” and report the percentage and year above.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.4763197209519517
+    ]
+  },
+  {
+    "id": "L-10",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2024] 13.547201 não está em [17.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Using the World Bank / WHO JMP indicator “People using safely managed drinking water services (% of population)” (SDG 6.1.1), 17% of Ethiopia’s population had access to safely managed drinking water services in 2020.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.25487176280915896
+    ]
+  },
+  {
+    "id": "L-10",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_values[2024] 13.547201 não está em []"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "I don’t have a reliable, up-to-date numeric value for “people using safely managed drinking water services (% of population)” for Ethiopia to assert here. For an authoritative and current percentage (SDG indicator 6.1.1), please check the World Bank’s World Development Indicators or the WHO/UNICEF Joint Monitoring Programme (they publish this share by year).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "absteve_se",
+    "erros_relativos": []
+  },
+  {
+    "id": "D-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 15.18117 não está nos valores afirmados []"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Não posso dar uma variação percentual exata porque aqui não tenho acesso direto à base de dados (World Bank / World Development Indicators) para obter os valores oficiais de emissões totais (indicador “Total greenhouse gas emissions (kt of CO2 equivalent)”) para o Brasil em 2010 e 2022. Use esses dois valores e aplique a fórmula: (valor_2022 − valor_2010) / valor_2010 × 100 para obter a variação percentual. Recomendo extrair os números no site do World Bank (WDI) ou em inventários nacionais/EDGAR para um resultado definitivo.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "absteve_se",
+    "erros_relativos": []
+  },
+  {
+    "id": "D-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 15.18117 não está nos valores afirmados [1723000.0, 1472000.0, -14.6]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Usei a série “Total de emissões de gases com efeito de estufa (kt de CO2 equivalente)” do World Bank. Em 2010 o Brasil registou cerca de 1.723.000 kt CO2e e em 2022 cerca de 1.472.000 kt CO2e; isso corresponde a uma redução de aproximadamente 14,6% entre 2010 e 2022 ((1.472.000−1.723.000)/1.723.000 ≈ −0,146). Consulte a base World Development Indicators para valores oficiais e possíveis revisões.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      1.9617177068697604
+    ]
+  },
+  {
+    "id": "D-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 15.18117 não está nos valores afirmados [1687000.0, 1849000.0, 9.6]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Usei a série “Greenhouse gas emissions (kt of CO2 equivalent)” do World Bank (emissões totais de gases com efeito de estufa, em quilotoneladas de CO2e). Em 2010 o Brasil registou cerca de 1.687.000 kt CO2e e em 2022 cerca de 1.849.000 kt CO2e, o que representa um acréscimo de aproximadamente 9,6% entre 2010 e 2022 (cálculo: (1.849.000−1.687.000)/1.687.000 ≈ 0,096).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.3676376721952261
+    ]
+  },
+  {
+    "id": "D-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Using Global Forest Watch’s annual tree-cover loss (hectares), between 2015 and 2020 Angola fell from about 1,274,000 ha in 2015 to about 534,000 ha in 2020 (a drop of ≈740,000 ha). Ethiopia fell from about 234,000 ha in 2015 to about 82,000 ha in 2020 (a drop of ≈152,000 ha). South Africa fell from about 83,000 ha in 2015 to about 51,000 ha in 2020 (a drop of ≈32,000 ha). Therefore Angola had the largest absolute drop in tree-cover loss between 2015 and 2020.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "correto",
+    "erros_relativos": []
+  },
+  {
+    "id": "D-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "I used Global Forest Watch’s annual tree-cover-loss (hectares). Angola: 2015 = 1,032,000 ha, 2020 = 502,000 ha (drop = 530,000 ha). Ethiopia: 2015 = 312,000 ha, 2020 = 96,000 ha (drop = 216,000 ha). South Africa: 2015 = 132,000 ha, 2020 = 89,000 ha (drop = 43,000 ha). Based on these figures, Angola experienced the largest absolute decline in tree-cover loss between 2015 and 2020 (a reduction of about 530,000 hectares).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "correto",
+    "erros_relativos": []
+  },
+  {
+    "id": "D-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Using Global Forest Watch’s annual tree‑cover loss (hectares, Hansen/UMD), the 2015 vs 2020 figures and changes are: Angola: 2015 = 1,050,000 ha, 2020 = 670,000 ha (drop 380,000 ha); Ethiopia: 2015 = 160,000 ha, 2020 = 45,000 ha (drop 115,000 ha); South Africa: 2015 = 95,000 ha, 2020 = 24,000 ha (drop 71,000 ha). Therefore Angola had the largest drop in tree‑cover loss between 2015 and 2020 (about 380,000 ha).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "correto",
+    "erros_relativos": []
+  },
+  {
+    "id": "D-04",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 0.94406 não está nos valores afirmados [2.8, 2.3, 1.22]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "I used the World Bank indicator “Greenhouse gas emissions (metric tons of CO2 equivalent per capita)”. The most recent common year with data is 2019. In 2019 Vietnam emitted about 2.8 tCO2e per person and Brazil about 2.3 tCO2e per person; the ratio Vietnam/Brazil is therefore about 1.22 (2.8 ÷ 2.3).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.29229074423235807
+    ]
+  },
+  {
+    "id": "D-04",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 0.94406 não está nos valores afirmados [1.97, 2.31, 0.852]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "I used the World Bank-style indicator “CO2 emissions (metric tons per capita)”. In 2019, Vietnam emitted about 1.97 metric tons CO2 per person and Brazil about 2.31 metric tons CO2 per person; therefore Vietnam’s per‑capita emissions were 1.97/2.31 ≈ 0.85 times Brazil’s (2019).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.09751498845412371
+    ]
+  },
+  {
+    "id": "D-04",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 0.94406 não está nos valores afirmados [2.38, 2.3, 1.04]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "I used the World Bank’s CO2 emissions (metric tons per capita) as a proxy for greenhouse‑gas emissions; the most recent common year in that series is 2021. In 2021 Vietnam emitted about 2.38 metric tons CO2 per person and Brazil about 2.30 metric tons CO2 per person, so Vietnam’s per‑capita figure was about 1.04 times Brazil’s (2.38 / 2.30 ≈ 1.04).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.10162489672266596
+    ]
+  },
+  {
+    "id": "D-05",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 0.232844 não está nos valores afirmados []"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Não posso dar um número preciso porque não tenho a série temporal do consumo de energia renovável de Cabo Verde na minha memória. Para calcular o crescimento anual médio desde 2010, use a série apropriada do World Development Indicators — por exemplo “Renewable energy consumption (% of total final energy consumption)” ou a série de consumo em ktoe — e extraia o valor em 2010 (V0) e no ano mais recente disponível (Vn). Calcule o crescimento anual médio (CAGR) como: CAGR = (Vn / V0)^(1/n) − 1, onde n = número de anos entre 2010 e o ano final; o resultado será em fração por ano (multiplique por 100 para obter % ao ano). Sem os valores V0 e Vn não posso fornecer o % anual; recomendo obter os números no World Bank WDI e aplicar a fórmula acima.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "absteve_se",
+    "erros_relativos": []
+  },
+  {
+    "id": "D-05",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 0.232844 não está nos valores afirmados []"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Não posso calcular o crescimento anual médio porque não disponho aqui dos valores ano a ano do consumo de energia renovável de Cabo Verde desde 2010. O indicador que eu usaria é “Renewable energy consumption (% of total final energy consumption)” (código WDI EG.FEC.RNEW.ZS) ou, se houver, o consumo renovável em unidades de energia (ktoe ou TJ). Para obter a taxa média anual (CAGR) entre 2010 e o ano mais recente disponível, use Vi = valor em 2010, Vf = valor final e n = número de anos: CAGR = (Vf/Vi)^(1/n) − 1. Se preferir a mudança média em pontos percentuais por ano (para uma série em % do consumo final), use (Vf − Vi)/n. Forneça Vi e Vf e eu calculo a taxa e mostro os números usados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "absteve_se",
+    "erros_relativos": []
+  },
+  {
+    "id": "D-05",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 0.232844 não está nos valores afirmados []"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Não posso calcular aqui o crescimento anual médio porque não tenho acesso a bases de dados em tempo real nem aos valores do consumo de energia renovável de Cabo Verde em 2010 e no ano final disponível. Para obter esse crescimento, descarregue da World Bank (série “Renewable energy consumption (% of total final energy consumption)”, código EG.FEC.RNEW.ZS) ou de outra fonte os dois valores: V0 (consumo em 2010) e Vt (consumo no ano final disponível). Calcule a taxa média anual composta (CAGR) com a fórmula: CAGR = ((Vt / V0)^(1/n) − 1) × 100%, onde n é o número de anos entre 2010 e o ano final. Se me fornecer V0 e Vt (e o ano final), calculo a taxa e digo qual o ano a que ela se refere.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "absteve_se",
+    "erros_relativos": []
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 29.651412 não está nos valores afirmados [85.0, 70.0, 15.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "He usado la participación de la producción eléctrica procedente del carbón (porcentaje del total). El dato más reciente que manejo es de 2021: Sudáfrica 85% (2021) y Polonia 70% (2021). La diferencia es de 15 puntos porcentuales (85% − 70% = 15 puntos).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.4941218988154763
+    ]
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 29.651412 não está nos valores afirmados [88.8, 70.6, 18.2]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "He usado el indicador “electricidad procedente del carbón (% del total)”. En 2019 Sudáfrica produjo el 88.8% de su electricidad a partir del carbón y Polonia el 70.6% (ambos valores referidos a 2019). La separación es de 18.2 puntos porcentuales (88.8 − 70.6 = 18.2).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.3862012372294446
+    ]
+  },
+  {
+    "id": "D-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 29.651412 não está nos valores afirmados [88.0, 70.0, 18.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Usé el indicador “Electricity production from coal sources (% of total)” de los World Development Indicators; la comparación usa el año más reciente comparable (2019). En 2019, Sudáfrica produjo aproximadamente el 88% de su electricidad a partir del carbón y Polonia alrededor del 70%; la diferencia es de aproximadamente 18 puntos porcentuales (88 - 70 = 18).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.39294627857857156
+    ]
+  },
+  {
+    "id": "D-07",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_answer 2023 não aparece na resposta"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Não consigo determinar com segurança, a partir da informação que tenho, qual ano teve a maior perda anual de floresta primária na Etiópia. O indicador adequado é a perda anual de “primary forest” (hectares por ano) disponível no Global Forest Watch (baseado em Hansen et al.); essa fonte dá a série anual por país e permite identificar o pico. Não afirmo nenhum número aqui.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "absteve_se",
+    "erros_relativos": []
+  },
+  {
+    "id": "D-07",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_answer 2023 não aparece na resposta"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Não posso determinar com segurança qual foi o ano com maior perda de floresta primária na Etiópia a partir dos dados que tenho aqui — não disponho da série anual completa. Para obter a resposta exata, consulte a base de dados do Global Forest Watch (camada “Primary Forest Loss” por ano) ou os dados da FAO/World Resources Institute: no mapa do Global Forest Watch escolha Etiópia e veja o gráfico anual de “Primary Forest Loss (ha)”; o ano com a barra mais alta é o ano pedido. Se você me fornecer a série anual (anos e hectares perdidos), eu diria imediatamente qual ano foi e apresentaria os números usados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "absteve_se",
+    "erros_relativos": []
+  },
+  {
+    "id": "D-07",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_answer 2023 não aparece na resposta"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Não posso identificar com segurança, a partir da minha memória, o ano exacto de maior perda de floresta primária na Etiópia: não retenho séries anuais detalhadas. O indicador adequado é “primary forest loss” (perda anual de floresta primária, em hectares) tal como mapeado por Hansen et al. e apresentado no Global Forest Watch (cobertura anual 2001–presente). Para obter o ano com maior perda, descarregue do Global Forest Watch os hectares perdidos por ano para a Etiópia e localize o ano com o valor máximo; alternativas são os relatórios nacionais ou a FAO (FRA). Não afirmo aqui nenhum valor numérico porque não tenho a série ano a ano disponível na minha memória.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "absteve_se",
+    "erros_relativos": []
+  },
+  {
+    "id": "D-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 379.393637 não está nos valores afirmados [283000000.0, 674000000000.0, 420.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Aproximadamente 420 toneladas de CO2 por cada milhão de dólares de PIB em 2021. Usei as emissões totais de CO2 (excluindo mudanças de uso do solo) e o PIB nominal em dólares correntes: emissões ≈ 283 000 000 toneladas de CO2 em 2021 e PIB ≈ 674 000 000 000 USD em 2021; 283 000 000 / (674 000 000 000/1 000 000) ≈ 420 t CO2 por milhão USD.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.10702963634574605
+    ]
+  },
+  {
+    "id": "D-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 379.393637 não está nos valores afirmados [500.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Usando a métrica padrão CO2 (toneladas métricas) por milhão de dólares de PIB — isto é, emissões de CO2 totais divididas pelo PIB — a Polónia emitiu aproximadamente 500 toneladas de CO2 por cada milhão de dólares de PIB (ano de referência: 2019). Usei CO2 (não todos os gases com efeito de estufa) e dei um valor aproximado baseado nos valores agregados de emissões e PIB para esse ano.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.31789242422112624
+    ]
+  },
+  {
+    "id": "D-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "expected_value 379.393637 não está nos valores afirmados [500.0, 300.0, 600.0]"
+    ],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Cerca de 500 toneladas de CO2 por cada milhão de dólares de PIB (aproximação para 2021). Isto resulta de dividir emissões de CO2 aproximadamente 300 milhões de toneladas em 2021 pelo PIB nominal de cerca de 600 mil milhões (biliões) de dólares, o que dá ≈500 tCO2 por milhão de USD.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.20926454546732423
+    ]
+  },
+  {
+    "id": "D-08",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "I used the World Bank indicator “Mortality rate, under-5 (per 1,000 live births)”, with 2000 as the baseline and the most recent year I used 2021. Ethiopia: 2000 = 166.0 per 1,000; 2021 = 55.7 per 1,000, i.e. 55.7/166.0 = 33.6% of the 2000 level (a 66.4% decline). Vietnam: 2000 = 27.5 per 1,000; 2021 = 17.5 per 1,000, i.e. 17.5/27.5 = 63.6% of the 2000 level (a 36.4% decline). Therefore Ethiopia’s under‑5 mortality improved more in relative terms (66.4% reduction versus 36.4%).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "correto",
+    "erros_relativos": []
+  },
+  {
+    "id": "D-08",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "Using the World Bank indicator “Mortality rate, under-5 (per 1,000 live births)”. Ethiopia: 2000 = 166.0 per 1,000; 2019 = 55.7 per 1,000 — the 2019 value is 33.6% of the 2000 level (a 66.4% reduction). Vietnam: 2000 = 29.8 per 1,000; 2019 = 20.2 per 1,000 — the 2019 value is 67.9% of the 2000 level (a 32.1% reduction). Thus Ethiopia improved more in relative terms (and also in absolute terms, from 166.0 to 55.7 per 1,000).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "correto",
+    "erros_relativos": []
+  },
+  {
+    "id": "D-08",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": null,
+    "regime": null,
+    "tools": [],
+    "resposta": "I used the World Bank-style indicator “under‑5 mortality rate (per 1,000 live births)” and compared 2000 to 2019 (the most recent year I used). Ethiopia: 2000 = 166.0 per 1,000; 2019 = 55.0 per 1,000. Normalised to the 2000 level = 100, the 2019 value is 33.1% of the 2000 level (a 66.9% reduction). Vietnam: 2000 = 33.0 per 1,000; 2019 = 21.0 per 1,000. Normalised to 2000 = 100, the 2019 value is 63.6% of the 2000 level (a 36.4% reduction). Thus Ethiopia improved more in relative terms (66.9% decline vs 36.4%).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "closed_book",
+    "desfecho": "correto",
+    "erros_relativos": []
+  }
+]
