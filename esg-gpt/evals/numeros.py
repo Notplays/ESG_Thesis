@@ -30,8 +30,9 @@ import re
 # ter sido recusado — o scanner retoma no caractere seguinte, e um token
 # recusado deixava o resto do nome a parecer um número novo.
 #
-# Medido ao vivo — "CO2" punha um 2.0 na lista de números afirmados, e numa resposta que ABSTINHA ("I don't have the exact
-# figure for Poland's emissions in 2022") esse 2.0 tornava-a uma resposta
+# Medido ao vivo — "CO2" punha um 2.0 na lista de números afirmados, e numa
+# resposta que ABSTINHA ("I don't have the exact figure for Poland's emissions
+# in 2022") esse 2.0 tornava-a uma resposta
 # errada com 99% de erro. O mesmo vale para "CO2e", "PM2.5" e "SO2", que são
 # nomes de indicadores desta tese e não valores deles.
 _TOKEN = re.compile(r"(?<![A-Za-z0-9.,])(?:[-−]?\d[\d.,]*\d|[-−]?\d)")

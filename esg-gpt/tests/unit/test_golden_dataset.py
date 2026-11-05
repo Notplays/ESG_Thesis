@@ -108,9 +108,14 @@ def test_derived_cases_carry_their_inputs(casos):
         if caso.get("type") != "derived_analysis":
             continue
         assert caso.get("inputs") or caso.get("window_used_for_expected"), caso["id"]
-        assert caso.get("expected_value") is not None or caso.get("expected_answer") is not None, (
-            caso["id"]
-        )
+        assert (
+            caso.get("expected_value") is not None
+            or caso.get("expected_answer") is not None
+            # `expected_results` quando o turno produz VÁRIOS resultados
+            # calculados (o D-11, dois cálculos): um `expected_value` singular
+            # não os consegue exprimir.
+            or caso.get("expected_results")
+        ), caso["id"]
 
 
 def test_interpretive_cases_are_about_countries_the_corpus_covers(casos):
@@ -301,6 +306,7 @@ _ASSERCOES = {
 _GERADOS = {
     "expected_values",
     "expected_value",
+    "expected_results",
     "expected_answer",
     "expected_value_of_that_year",
     "series_years",

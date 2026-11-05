@@ -69,8 +69,16 @@ H2b: o `agent_step` monta ele próprio a primeira chamada ao
 `search_esg_documents`, com os países resolvidos no servidor, e salta o LLM
 nessa iteração. Passa pelo `execute_tool` como qualquer outra chamada — nenhum
 nó novo, nenhum campo novo no estado — porque a única diferença entre as duas
-condições tem de ser quem decidiu a chamada. A condição (1) da escada NÃO vive
-aqui: corre fora do grafo, em `evals/arms/closed_book.py`.
+condições tem de ser quem decidiu a chamada. `SANDBOX_ENABLED=false` é a
+condição da H1b: o `run_analysis` sai da lista e uma citação `kind: "computed"`
+guarda o valor DECLARADO pelo modelo em vez de ser resolvida — antes da
+resolução, de propósito, porque a morada que o modelo escreve é a do fetch dos
+inputs e resolve para um deles (medido no D-06: declara a diferença 29.6,
+endereça a África do Sul, e o servidor escrevia 85.0). Fica
+`declared_unverified`, que o `report` lê para o turno nunca sair `verified`. Um
+valor MEDIDO nunca passa por aí — tem morada, e o invariante #1 continua
+inteiro. A condição (1) da escada NÃO vive aqui: corre fora do grafo, em
+`evals/arms/closed_book.py`.
 
 ## Resumable clarification (proposal §6.10)
 - Planning node calls `interrupt()`; Postgres checkpointer persists state

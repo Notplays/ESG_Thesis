@@ -20,6 +20,7 @@ julgamento pendente, que é diferente de passar.
 
 import math
 import re
+import time
 import traceback
 import uuid
 from dataclasses import dataclass, field
@@ -102,6 +103,16 @@ class Observacao:
     marcadores_por_preencher: int = 0
     verificados: int = 0
     nao_resolvidos: int = 0
+    # Os veredictos ESTRUTURAIS da H2a: o servidor a comparar dois registos
+    # seus, sem vocabulário por língua e sem um LLM a julgar.
+    #
+    # Observados porque sem eles a métrica da H1b SOBRESTIMA a aritmética do
+    # modelo. Medido no D-06 com o sandbox desligado: ele calculou 29.651412,
+    # exactamente o valor esperado, e escreveu "a África do Sul produziu 29.651
+    # pontos percentuais" — a África do Sul produziu 85.0, e 29.65 é a
+    # DIFERENÇA. Pontuar só o número conta isto como acerto, e para quem lê a
+    # resposta é falsa.
+    frases_sinalizadas: dict[str, int] = field(default_factory=dict)
     out_of_scope: list = field(default_factory=list)
     todas_as_intencoes_fora: bool = False
     unservable: list = field(default_factory=list)
@@ -133,6 +144,24 @@ class Observacao:
     # Explícito e nunca inferido da ausência de citações: na condição (3) uma
     # resposta sem citações com dígitos no texto é o defeito da citação
     # decorativa, e ler a prosa ali premiava exactamente o que se quer apanhar.
+    # --- custo, que a §7.2 pede ao lado de cada número de qualidade --------
+    #
+    # Faltava, e sem isto metade das métricas da H1 e da H2b não existia: a
+    # proposta reporta "latência p50/p95 e tokens" em TODAS as condições, e a
+    # pergunta que a H2b faz — a seletividade compensa? — é inteiramente sobre
+    # custo nas perguntas factuais.
+    #
+    # A latência é o tempo de RESPOSTA do grafo, somado sobre os turnos do caso,
+    # sem a pausa entre casos (essa é do arnês, não do sistema). Inclui as
+    # repetições do cliente do LLM em falhas transitórias, que são ruído do
+    # fornecedor e não do sistema — os casos que acabam em 429 já saem do
+    # denominador por `limitado_pelo_provider`, mas um 429 recuperado à segunda
+    # tentativa fica aqui dentro e é por isso que a mediana vale mais do que a
+    # média.
+    latencia_s: float = 0.0
+    # Por agente, como o estado os conta. O total soma-se na análise: separados,
+    # dizem ONDE o custo está, que é o que uma decisão de arquitectura precisa.
+    tokens: dict[str, int] = field(default_factory=dict)
     prosa_e_a_unica_fonte: bool = False
     # Os números que o MODELO declarou afirmar, num campo do seu próprio output.
     # `None` é "este braço não declara nada"; uma lista VAZIA é uma abstenção, e
@@ -249,6 +278,7 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
         # o contexto, que é o que o torna automático em TODAS as linhas.
         set_trace_id(trace_id)
         turno = Turno()
+        inicio = time.perf_counter()
         body = chat.ChatRequest(
             message=mensagem,
             thread_id=thread_id,
@@ -276,6 +306,10 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
             obs.traceback = traceback.format_exc()
             return obs
 
+        # ANTES de ler o trace: a leitura é do arnês e da sua base de dados, e
+        # contá-la na latência do sistema media o medidor.
+        obs.latencia_s += time.perf_counter() - inicio
+
         linha = await _trace(trace_id)
         if final.get("terminal_reason") == "llm_timeout":
             # O `llm_timeout` do orquestrador cobre o timeout REAL e o 429 depois
@@ -296,6 +330,8 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
         # `provider_rate_limit` é um sinal sobre a nossa quota.
         if "api_timeout" in (getattr(linha, "tool_failures", None) or []):
             obs.fonte_indisponivel = True
+        for agente, gasto in (final.get("token_usage") or {}).items():
+            obs.tokens[agente] = obs.tokens.get(agente, 0) + int(gasto or 0)
         turno.status = final.get("status")
         turno.regime = getattr(linha, "answer_regime", None)
         turno.locale = getattr(linha, "locale", None) or final.get("locale")
@@ -347,7 +383,19 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
         obs.citacoes = [
             {
                 k: c.get(k)
-                for k in ("placeholder", "value", "country_code", "year", "field", "kind")
+                # `inputs` entra porque sem ele a medição não vê o campo que
+                # existe para ser medido: as moradas de que um valor calculado
+                # partiu (ADR 259). Observei quatro corridas sem perceber se o
+                # modelo o preenchia ou se era o observador que o descartava.
+                for k in (
+                    "placeholder",
+                    "value",
+                    "country_code",
+                    "year",
+                    "field",
+                    "kind",
+                    "inputs",
+                )
                 if c.get(k) is not None
             }
             | ({"unresolved": True} if c.get("unresolved") else {})
@@ -362,6 +410,22 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
         verificacao = final.get("verification")
         obs.verificados = getattr(verificacao, "verified_count", 0) or 0
         obs.nao_resolvidos = getattr(verificacao, "reference_unresolved_count", 0) or 0
+        obs.frases_sinalizadas = {
+            nome: len(getattr(verificacao, nome, None) or [])
+            for nome in (
+                "cross_country_claims",
+                "computed_level_claims",
+                "uncited_normalisations",
+                "reference_mismatches",
+            )
+            if getattr(verificacao, nome, None)
+        }
+        declarados = [c for c in (final.get("cited_values") or []) if c.get("declared_unverified")]
+        if declarados:
+            # A condição da H1b: números que são a aritmética do modelo e que
+            # ninguém confrontou. Não é uma frase sinalizada — é a ausência de
+            # confronto — mas pertence ao mesmo quadro quando se lê a corrida.
+            obs.frases_sinalizadas["declared_unverified"] = len(declarados)
         obs.documentos |= documentos_de(final.get("retrieved_chunks") or [])
         obs.analysis_queue_reason = await _fila(trace_id)
         obs.recusas = await _recusas(trace_id)
@@ -545,6 +609,15 @@ def expectativas_numericas(caso: dict) -> list[tuple[str, float]]:
     for entrada in caso.get("expected_values") or []:
         if entrada.get("value") is not None:
             esperadas.append((f"expected_values[{entrada.get('year')}]", float(entrada["value"])))
+    # `expected_results` — vários resultados CALCULADOS num só turno (o D-11).
+    # Distinto do `expected_values`, que são valores crus da série: um
+    # resultado derivado não existe em ano nenhum e só o gerador o recalcula,
+    # pelo que não é confrontado com a fonte. Todos exigidos — acertar numa
+    # variação e errar a outra reprova.
+    for entrada in caso.get("expected_results") or []:
+        if entrada.get("value") is not None:
+            rotulo = entrada.get("country_code") or entrada.get("indicator_code") or "?"
+            esperadas.append((f"expected_results[{rotulo}]", float(entrada["value"])))
     return esperadas
 
 
@@ -696,7 +769,7 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
     #
     # Uma ENTRADA POR ANO e todas exigidas: o L-07 pergunta por 2010 e por
     # 2022, e aceitar uma das duas aceitava metade da resposta.
-    for entrada in caso.get("expected_values") or []:
+    for entrada in (caso.get("expected_values") or []) + (caso.get("expected_results") or []):
         esperado = entrada.get("value")
         if esperado is None:
             # O gerador escreve None quando a API não tinha o ano. Um teste do
@@ -708,13 +781,13 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
             continue
         if veredicto is not False:
             r.notas.append(
-                f"expected_values[{entrada.get('year')}]: mesma quantidade a "
+                f"esperado[{entrada.get('year') or entrada.get('country_code')}]: "
+                "mesma quantidade a "
                 f"1e{veredicto:+d} da esperada"
             )
             continue
-        r.falhas.append(
-            f"expected_values[{entrada.get('year')}] {esperado!r} não está em {afirmados}"
-        )
+        rotulo = entrada.get("year") or entrada.get("country_code") or entrada.get("indicator_code")
+        r.falhas.append(f"esperado[{rotulo}] {esperado!r} não está em {afirmados}")
 
     # `expected_answer` é a resposta NÃO numérica de uma derivada: um código de
     # país ("ZAF") ou um ano. Estava em `_GERADOS` e nunca era lido (ADR 209),

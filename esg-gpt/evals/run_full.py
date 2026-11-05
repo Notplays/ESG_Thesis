@@ -33,6 +33,7 @@ import yaml
 from evals.arms import closed_book
 from evals.numeros import parece_um_ano
 from evals.runner import (
+    _potencia_de_dez,
     avaliar,
     caso_comparavel,
     executar_caso,
@@ -139,8 +140,28 @@ def erros_relativos(caso: dict, obs) -> list[float]:
         if esperado == 0:
             # Sem denominador não há erro RELATIVO, e inventar um seria pior.
             continue
-        erros.append(min(abs(v - esperado) / abs(esperado) for v in candidatos))
+        erros.append(min(_erro_de(v, esperado) for v in candidatos))
     return erros
+
+
+def _erro_de(citado: float, esperado: float) -> float:
+    """O erro relativo com a MESMA tolerância de unidade que a asserção usa.
+
+    Sem isto os dois eixos contradiziam-se, e eu publiquei a contradição antes
+    de a ver: o D-09 sai `correto` — cita 0.000379393 onde o dataset guarda
+    379.393637, uma potência de dez exacta que o `_potencia_de_dez` aceita com
+    uma nota, porque o sistema calcula nas unidades dos dados e o gerador
+    converte para a forma legível — e o erro relativo dizia 100%. Um eixo a
+    chamar errada uma resposta que o outro dá como certa não descreve nada.
+
+    Só uma potência de dez EXACTA é reescalada, que é a mesma porta estreita do
+    avaliador: 2636 contra 379.39 (a constante do "por milhão" citada em vez do
+    resultado) continua a ser 594% de erro, que é o que ela é.
+    """
+    expoente = _potencia_de_dez(citado, esperado)
+    if expoente is not None:
+        citado = citado / 10**expoente
+    return abs(citado - esperado) / abs(esperado)
 
 
 def resumo_dos_erros(erros: list[float]) -> str:
@@ -153,6 +174,17 @@ def resumo_dos_erros(erros: list[float]) -> str:
         return f"n={len(erros)} · mediana {mediana:.1%}"
     q1, _, q3 = statistics.quantiles(erros, n=4)
     return f"n={len(erros)} · mediana {mediana:.1%} · Q1 {q1:.1%} · Q3 {q3:.1%}"
+
+
+def _percentil(ordenados: list[float], p: float) -> float:
+    """O percentil pela posição, sem interpolação e sem numpy.
+
+    Com oito ou dezoito medições, interpolar inventa precisão que os dados não
+    têm — e o p95 de n=8 é, honestamente, o máximo."""
+    if not ordenados:
+        return 0.0
+    indice = min(len(ordenados) - 1, int(round(p / 100 * (len(ordenados) - 1))))
+    return ordenados[indice]
 
 
 def desfecho(caso: dict, obs) -> str | None:
@@ -302,6 +334,16 @@ async def main() -> None:
                 # Descritivo, nunca um critério de passagem — ver
                 # `erros_relativos`.
                 "erros_relativos": erros_relativos(caso, obs),
+                # O segundo eixo da H1b, e a razão de ele existir: um número
+                # certo debaixo de uma frase falsa não é um acerto para quem lê.
+                # Fica AO LADO do desfecho e não dentro dele, para o eixo
+                # numérico continuar emparelhável no McNemar.
+                "frases_sinalizadas": obs.frases_sinalizadas,
+                # O CUSTO ao lado da qualidade, como a §7.2 exige. Sem isto, a
+                # H2b não tem a sua pergunta central — a seletividade compensa?
+                # — e a H1 reporta metade das suas métricas.
+                "latencia_s": round(obs.latencia_s, 3),
+                "tokens": obs.tokens,
             }
         )
         # O 429 tem marca PRÓPRIA: aparecia como `X` e eu li sete turnos de
@@ -340,6 +382,44 @@ async def main() -> None:
         print(f"\ndesfecho numérico: {dict(desfechos)}")
         todos = [e for r in resultados for e in r["erros_relativos"]]
         print(f"erro relativo: {resumo_dos_erros(todos)}")
+        sinalizadas = Counter(nome for r in resultados for nome in (r["frases_sinalizadas"] or {}))
+        if sinalizadas:
+            print(f"verificações estruturais: {dict(sinalizadas)}")
+        # Os acertos que a frase desmente. É o numero que impede a leitura
+        # ingénua da H1b — "acertou no cálculo" quando a afirmação é falsa.
+        enganosos = [
+            r["id"]
+            for r in resultados
+            if r["desfecho"] == "correto"
+            and set(r["frases_sinalizadas"] or {}) - {"declared_unverified"}
+        ]
+        if enganosos:
+            print(f"número certo com a frase sinalizada: {sorted(set(enganosos))}")
+
+    # Latência e tokens: medianas e p95, nunca médias. Uma média de latência com
+    # uma repetição do fornecedor pelo meio descreve o 429, não o sistema.
+    medidos = [r for r in resultados if not r["nao_avaliado"] and not r["erro"]]
+    if medidos:
+        latencias = sorted(r["latencia_s"] for r in medidos)
+        totais = sorted(sum((r["tokens"] or {}).values()) for r in medidos)
+        print(
+            f"\nlatência: p50 {_percentil(latencias, 50):.1f}s · "
+            f"p95 {_percentil(latencias, 95):.1f}s · n={len(latencias)}"
+        )
+        print(
+            f"tokens por resposta: p50 {_percentil(totais, 50):.0f} · "
+            f"p95 {_percentil(totais, 95):.0f}"
+        )
+        por_agente = Counter()
+        for r in medidos:
+            por_agente.update(r["tokens"] or {})
+        if por_agente:
+            # Por agente, porque é isso que diz ONDE o custo está — e uma
+            # decisão de arquitectura precisa do onde, não só do quanto.
+            reparticao = ", ".join(
+                f"{nome} {total // len(medidos)}" for nome, total in por_agente.most_common()
+            )
+            print(f"média de tokens por agente: {reparticao}")
 
     passou = sum(1 for r in resultados if r["passou"])
     erros = sum(1 for r in resultados if r["erro"])
