@@ -786,12 +786,23 @@ cases:
   locale: en
   type: interpretive
   category: out_of_corpus
-  # Corrigido por medição: o CCDR de Cabo Verde ESTÁ no corpus e responde a
-  # atitudes face ao uso da água, pelo que o regime é grounded e não
-  # knowledge_mode. O que se afirma é a nota de estado e o documento.
-  expected_regime: grounded
-  expects: [status_note]
-  expected_documents: ["ccdr_cabo_verde_2025.pdf"]
+  # REVERTIDO 2026-11-05, e a correcção anterior era minha e estava errada.
+  #
+  # Eu tinha mudado para `grounded` com o argumento de que o CCDR de Cabo Verde
+  # está no corpus e responde a atitudes face ao uso da água. Está no corpus — e
+  # o reranker diz que não responde: medido, `rerank_score` 0.5083 contra o
+  # limiar de 0.55, pelo que os excertos são DESCARTADOS (ADR 158) e o regime é
+  # knowledge_mode.
+  #
+  # E o número não é coincidência: o ADR 168 calibrou o limiar escrevendo
+  # "melhor pergunta SEM resposta: 0.508". É ESTE caso. Eu tinha reclassificado
+  # como respondível o caso que define o limite inferior da calibração — o que
+  # não corrige o dataset, desfaz a calibração.
+  #
+  # (Lido do campo errado à primeira: o `score` do estágio 1 é 0.5769 e passaria
+  # o limiar; a comparação é com o `rerank_score`.)
+  expected_regime: knowledge_mode
+  expects: [knowledge_mode]
 
 # ============================================================
 # I. AMBIGUIDADE

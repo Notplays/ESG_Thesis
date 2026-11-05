@@ -31,6 +31,7 @@ import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
+from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
@@ -659,6 +660,18 @@ def build_report(
         "embedded_instructions": _embedded_instructions(chunks),
         "dense_model": modelo_denso,
         "sparse_model": modelo_esparso,
+        # A VERSÃO da biblioteca que gerou os vetores esparsos, e não só o nome
+        # do modelo. O invariante deste pacote diz "models + VERSIONS used" e a
+        # versão não estava a ser gravada — o nome "Qdrant/bm25" é estável e a
+        # implementação que o calcula não é.
+        #
+        # Porque importa, medido: ao subir o `fastembed` de 0.8.0 para 0.9.1
+        # (exigido pelo `pillow` 13, dez CVEs) não havia como saber se os
+        # vetores do índice continuavam comparáveis com os da consulta. Tive de
+        # os confrontar à mão contra a coleção — 127, 113 e 144 termos, índices
+        # iguais, pesos a divergir 8e-8, que é arredondamento de float32. Desta
+        # vez não mudaram; a próxima não se sabe sem isto gravado.
+        "sparse_library": f"fastembed {version('fastembed')}",
         "collection": colecao,
     }
 

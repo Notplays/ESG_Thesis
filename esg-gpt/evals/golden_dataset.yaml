@@ -1043,11 +1043,9 @@ cases:
     locale: "en"
     type: "interpretive"
     category: "out_of_corpus"
-    expected_regime: "grounded"
+    expected_regime: "knowledge_mode"
     expects:
-      - "status_note"
-    expected_documents:
-      - "ccdr_cabo_verde_2025.pdf"
+      - "knowledge_mode"
   - id: "Q-01"
     question: "Quais são as emissões de CO2 por pessoa no Brasil?"
     locale: "pt"
