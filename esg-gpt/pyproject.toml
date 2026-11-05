@@ -14,7 +14,9 @@ dependencies = [
     "python-multipart>=0.0.12",
     # Agents & LLM
     "langgraph>=0.2",
-    "langgraph-checkpoint-postgres>=3.1.1",  # CVE-2026-71433, fixed in 3.1.1
+    # CVE-2026-71433 fechada na 3.1.1; CVE-2026-115883 na 3.1.3. Caminho de
+    # serviço: é o checkpointer que serializa o estado para o Postgres.
+    "langgraph-checkpoint-postgres>=3.1.3",
     "langsmith>=0.1",
     "openai>=1.50",   # cliente único: Groq e Azure Foundry são OpenAI-compatíveis
     "pydantic>=2.9",
@@ -35,9 +37,22 @@ dependencies = [
     "pandas>=2.2",
     "rapidfuzz>=3.9",               # indicator/country fuzzy matching
     "babel>=2.18.0",
-    "aiohttp>=3.14.3",
+    # CVE-2026-111748 fechada na 3.14.4. Cliente HTTP, logo caminho de rede.
+    "aiohttp>=3.14.4",
     "langdetect>=1.0.9",
-    "pypdf>=6.19.0",
+    # A ÚNICA dependência que parseia conteúdo externo não confiável: os
+    # CCDR em `src/ingestion/pipeline.py`. A 6.19.0 tinha 18 CVEs abertas,
+    # fechadas entre a 6.20.0 e a 6.21.4 — e este projeto testa PDFs
+    # adversariais de propósito (`scripts/make_adversarial_pdf.py`), pelo
+    # que é exactamente aqui que uma versão velha custa.
+    "pypdf>=6.21.4",
+    # DIRETA só para fixar um chão de segurança, como o torch o é para fixar o
+    # build CPU: a 12.3.0 tinha 10 CVEs abertas, fechadas na 13.0.0, e o
+    # `pillow` parseia IMAGENS — que entram pelos PDFs dos CCDR, o único
+    # conteúdo externo não confiável que este sistema abre. Nenhuma dependência
+    # tinha tecto; o que a travava era o `fastembed`, que subiu de 0.8.0 para
+    # 0.9.1 por causa disto.
+    "pillow>=13.0.0",
 ]
 
 [dependency-groups]

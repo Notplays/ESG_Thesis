@@ -38,6 +38,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v3
       - run: uv sync --frozen
+      # Os corpora do divisor de frases do LlamaIndex. NAO vem com o pacote: a
+      # nltk 3.10.3 tolerava a ausencia e a 3.10.4 — a versao que fecha a
+      # PYSEC-2026-3740 — deixou de tolerar, e o chunker da ingestao estoura
+      # com LookupError. Mesma ordem do `make nltk-data`.
+      - run: uv run python -m nltk.downloader -d .venv/nltk_data stopwords punkt_tab
       - run: uv run pytest tests/unit -q
 
   security:
@@ -68,15 +73,21 @@ jobs:
       #   release): SSRF in the multi_modal_faithfulness metric — this
       #   project's RAGAS usage is text-only citation matching (proposta
       #   §5.2); that code path is never invoked.
-      # - PYSEC-2026-3740 (nltk, transitive via llama-index, NO fix released):
-      #   file-sandbox bypass in the model-artifact APIs — TransitionParser.
-      #   train/parse, AveragedPerceptron.save/load, PerceptronTagger.
-      #   save_to_json, save_maxent_params. Checked 2026-10-12: nothing in this
-      #   codebase imports nltk, llama-index uses it ONLY as the sentence
-      #   tokenizer, and none of those six symbols appears anywhere in the
-      #   installed llama_index tree. The bypass also needs a caller-controlled
-      #   model path, which no reachable call site has. Drop this ignore as soon
-      #   as nltk ships a fix.
+      #
+      # LARGADO 2026-11-05 — PYSEC-2026-3740 (nltk): a correcao saiu na 3.10.4 e
+      # foi tomada, como este bloco mandava. Custou uma coisa: a 3.10.3 tolerava
+      # a ausencia dos corpora e a 3.10.4 nao, pelo que o chunker da ingestao
+      # passou a exigir `stopwords` e `punkt_tab` provisionados (passo acima,
+      # `make nltk-data`).
+      #
+      # Tomadas na mesma passagem, todas alcançaveis: pypdf 6.19.0 (18 CVEs,
+      # fechadas ate a 6.21.4) e pillow 12.3.0 (10 CVEs, fechadas na 13.0.0) sao
+      # as duas unicas dependencias que parseiam conteudo externo nao confiavel
+      # — os PDFs dos CCDR e as imagens dentro deles. Mais aiohttp 3.14.3
+      # (cliente HTTP), certifi (pacote de CAs), langgraph-checkpoint-postgres
+      # 3.1.1 (CVE nova depois da que o pyproject ja documentava), setuptools e
+      # opentelemetry. O pillow exigiu subir o fastembed de 0.8.0 para 0.9.1,
+      # que gera os vetores esparsos do RRF hibrido (condicao C2 da H3).
       #
       # Re-check periodically: `uv run --with pip-audit pip-audit` locally.
       - name: pip-audit (dependency vulnerabilities)
@@ -85,7 +96,6 @@ jobs:
           --ignore-vuln PYSEC-2026-2132
           --ignore-vuln PYSEC-2026-2447
           --ignore-vuln PYSEC-2026-3046
-          --ignore-vuln PYSEC-2026-3740
       # Catches committed secrets — relevant since .env.example documents the
       # Entra/Groq/Azure Foundry key names an accidental .env commit would leak.
       # Runs from repo root (not esg-gpt/) so it covers the whole monorepo.

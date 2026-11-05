@@ -78,6 +78,16 @@ _DOCKER_RUN_ARGS = (
     "ALL",
     "--security-opt",
     "no-new-privileges",
+    # Uma fork bomb no código gerado esgota PIDs do HOST, não do contentor: o
+    # `--memory` e o `--cpus` limitam memória e tempo de CPU, nenhum dos dois
+    # limita processos. Com `--cap-drop ALL` o dano está contido, mas contido
+    # não é nenhum — e este é o único sítio do sistema onde corre código que
+    # um modelo escreveu.
+    #
+    # 64 e não 16: o pandas arranca threads (BLAS, e o importador), e um tecto
+    # apertado mataria execuções legítimas em vez de maliciosas.
+    "--pids-limit",
+    "64",
     "-e",
     "PYTHONDONTWRITEBYTECODE=1",
 )

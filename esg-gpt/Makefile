@@ -1,4 +1,4 @@
-.PHONY: dev test test-integration evals lint check-env ingest migrate sandbox-image
+.PHONY: dev test test-integration evals lint check-env ingest migrate sandbox-image nltk-data
 
 dev:
 	# --host 0.0.0.0: o container do OpenWebUI precisa de alcançar isto via
@@ -10,7 +10,18 @@ dev:
 check-env:
 	uv run --env-file .env python scripts/check_env.py
 
-test:
+# Os corpora que o divisor de frases do LlamaIndex precisa. NÃO vêm com o
+# pacote: a nltk 3.10.3 tolerava a ausência e a 3.10.4 — a versão que fecha a
+# PYSEC-2026-3740 — deixou de tolerar, e o chunker da ingestão passou a
+# estourar com LookupError. Idempotente, e por isso seguro no CI e antes dos
+# testes.
+#
+# Em `.venv/nltk_data` de propósito, e não em ~/nltk_data: o ambiente é o do
+# projeto, e assim um `uv sync` novo numa máquina limpa precisa de uma ordem só.
+nltk-data:
+	uv run python -m nltk.downloader -d .venv/nltk_data stopwords punkt_tab
+
+test: nltk-data
 	uv run pytest tests/unit -q
 
 test-integration:
@@ -25,7 +36,7 @@ lint:
 migrate:
 	uv run --env-file .env alembic upgrade head
 
-ingest:
+ingest: nltk-data
 	uv run --env-file .env python -m src.ingestion.run
 
 sandbox-image:
