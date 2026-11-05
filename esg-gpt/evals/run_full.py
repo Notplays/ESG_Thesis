@@ -342,6 +342,8 @@ async def main() -> None:
                 # O CUSTO ao lado da qualidade, como a §7.2 exige. Sem isto, a
                 # H2b não tem a sua pergunta central — a seletividade compensa?
                 # — e a H1 reporta metade das suas métricas.
+                "verificados": obs.verificados,
+                "governam": obs.governam,
                 "latencia_s": round(obs.latencia_s, 3),
                 "tokens": obs.tokens,
             }

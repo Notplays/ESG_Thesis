@@ -717,6 +717,38 @@ def _entradas_sem_morada(cited_values: list[dict], results: dict) -> int:
     return sem
 
 
+def _citacoes_que_governam_o_texto(cited_values: list[dict], answer: str) -> int:
+    """Quantas citações VERIFICADAS têm o seu marcador no texto final.
+
+    O `verified_count` conta citações que RESOLVERAM contra a fonte, não
+    citações que escrevam algo na resposta — e a diferença não é teórica.
+    Medido no M-09: `checked_count=2, verified_count=1` numa resposta onde
+    nenhuma citação escreve uma palavra. O modelo lê "Annual" do catálogo,
+    cita-o, e depois escreve "anual" em prosa; a citação resolve, o contador
+    sobe, e o texto não tem marcador nenhum dela. É a citação DECORATIVA.
+
+    Para valores numéricos a diferença é pequena, porque o `placeholder_retry`
+    obriga o marcador a existir (ADR 205/211). Para atributos de TEXTO não há
+    guarda equivalente, e aí o contador infla.
+
+    Esta deteção é o ESPELHO exacto desse retry: ele encontra "marcador no texto
+    sem citação", isto encontra "citação sem marcador no texto". Mesma pergunta,
+    lida do outro lado, e com o mesmo regex — `value_refs.MARCADOR_NA_RESPOSTA`
+    é a definição única que o ADR 240 criou depois de haver quatro divergentes.
+
+    SEGUNDO contador e não uma redefinição do primeiro: mudar o significado do
+    `verified_count` rompia a continuidade com o que já foi medido. A tese
+    reporta os dois, e a diferença entre eles é ela mesma informação — "1 e 0"
+    diz o que se passou no M-09 melhor do que qualquer um dos números sozinho.
+    """
+    nomes = set(value_refs.MARCADOR_NA_RESPOSTA.findall(answer or ""))
+    return sum(
+        1
+        for c in cited_values
+        if c.get("verified") and c.get("placeholder") and c["placeholder"] in nomes
+    )
+
+
 def _computed_level_claims(
     answer: str,
     cited_values: list[dict],
@@ -1171,6 +1203,9 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
         enabled=True,
         checked_count=len(cited_values),
         verified_count=verified_count,
+        governing_count=_citacoes_que_governam_o_texto(
+            corrected_cited_values, state["final_answer"] or ""
+        ),
         repaired_source_count=repaired_source_count,
         reference_resolved_count=reference_resolved_count,
         reference_mismatch_count=reference_mismatch_count,

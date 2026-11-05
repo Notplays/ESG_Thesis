@@ -390,6 +390,18 @@ class VerificationReport(BaseModel):
     enabled: bool
     checked_count: int
     verified_count: int
+    # Das verificadas, quantas têm o seu marcador no TEXTO FINAL.
+    #
+    # O `verified_count` acima conta citações que resolveram contra a fonte, e
+    # uma citação pode resolver sem escrever nada: medido no M-09,
+    # `checked_count=2, verified_count=1` numa resposta onde nenhuma citação
+    # governa uma palavra — o modelo cita "Annual" do catálogo e escreve "anual"
+    # em prosa. Para números o `placeholder_retry` fecha isso; para atributos de
+    # texto não há guarda equivalente.
+    #
+    # Separado e não substituído: a §7.2 reporta os dois, e a diferença entre
+    # eles é informação. Reportar só o primeiro afirma mais do que se mediu.
+    governing_count: int = 0
     # Cited values whose source_tool_call_id did not exist but whose
     # number was found in another real result: the citation is
     # rewritten to that result so lineage stays resolvable.

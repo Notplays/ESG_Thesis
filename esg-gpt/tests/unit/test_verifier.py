@@ -1836,3 +1836,40 @@ async def test_two_different_values_from_one_call_are_a_normal_side_by_side():
     resultado = await verifier.run(state)
 
     assert not resultado["verification"].cross_country_claims
+
+
+# --------------------------------------------------------------------------
+# `governing_count` — das verificadas, quantas escrevem no texto
+# --------------------------------------------------------------------------
+
+
+def test_a_citation_that_governs_no_text_is_counted_apart():
+    """O defeito medido no M-09: `checked_count=2, verified_count=1` numa
+    resposta onde nenhuma citação escreve uma palavra. O modelo cita "Annual" do
+    catálogo e depois escreve "anual" em prosa — a citação resolve, o contador
+    sobe, e o texto não tem marcador nenhum dela."""
+    citadas = [
+        {"placeholder": "v1", "verified": True},
+        {"placeholder": "l1", "verified": True},
+    ]
+    # Nenhum dos dois marcadores aparece: a resposta foi escrita em prosa.
+    assert verifier._citacoes_que_governam_o_texto(citadas, "A periodicidade é anual.") == 0
+    # Um aparece.
+    assert verifier._citacoes_que_governam_o_texto(citadas, "A periodicidade é {v1}.") == 1
+
+
+def test_only_verified_citations_count_as_governing():
+    """Um marcador no texto cuja citação NÃO verificou não governa nada — chega
+    ao leitor como travessão (ADR 205). Contá-lo aqui media o oposto."""
+    citadas = [{"placeholder": "v1", "verified": False}]
+    assert verifier._citacoes_que_governam_o_texto(citadas, "Foi {v1}.") == 0
+
+
+def test_the_two_counters_are_reported_side_by_side():
+    """SEGUNDO contador e não uma redefinição: mudar o significado do
+    `verified_count` rompia a continuidade com o que já foi medido."""
+    from src.models.contracts import VerificationReport
+
+    r = VerificationReport(enabled=True, checked_count=2, verified_count=1)
+    # O default não inventa governo onde não foi medido.
+    assert r.governing_count == 0

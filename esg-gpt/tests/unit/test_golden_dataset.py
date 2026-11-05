@@ -426,6 +426,45 @@ def test_the_behaviour_cases_are_identical_in_both_files():
     assert not divergentes, divergentes
 
 
+HOLDOUT = pathlib.Path("evals/holdout_dataset.yaml")
+HOLDOUT_BEHAVIOUR = pathlib.Path("evals/holdout_behaviour.yaml")
+
+
+def test_the_holdout_behaviour_cases_are_identical_in_both_files():
+    """O MESMO guarda do conjunto de desenvolvimento, agora que o holdout
+    também é um ficheiro junto (decisão do utilizador, 2026-11-05).
+
+    Antes da junção o `holdout_dataset.yaml` tinha só as 40 numéricas enquanto o
+    gerador produzia 83 — pelo que regenerá-lo, por qualquer razão, fazia o
+    conjunto RETIDO mudar de tamanho no momento da medição. Uma corrida de 40
+    não é comparável com uma de 83, e o valor inteiro de um conjunto retido está
+    em correr uma vez sobre um conjunto fixo."""
+    editavel = _por_id(HOLDOUT_BEHAVIOUR)
+    gerado = _por_id(HOLDOUT)
+    divergentes = {}
+    for ident in sorted(set(editavel) & set(gerado)):
+        campos = {
+            campo: (editavel[ident].get(campo), gerado[ident].get(campo))
+            for campo in set(editavel[ident]) | set(gerado[ident])
+            if editavel[ident].get(campo) != gerado[ident].get(campo)
+        }
+        if campos:
+            divergentes[ident] = campos
+    assert not divergentes, divergentes
+
+
+def test_every_editable_holdout_case_reached_the_generated_file():
+    editavel, gerado = _por_id(HOLDOUT_BEHAVIOUR), _por_id(HOLDOUT)
+    assert not sorted(set(editavel) - set(gerado))
+
+
+def test_the_two_datasets_share_no_case_id():
+    """Um id repetido entre desenvolvimento e retido significaria que a mesma
+    pergunta está nos dois — e o conjunto retido deixava de ser superfície
+    nova, que é a única coisa que o torna retido."""
+    assert not sorted(set(_por_id(DATASET)) & set(_por_id(HOLDOUT)))
+
+
 def test_every_editable_case_reached_the_generated_file():
     """O contrário do teste acima: um caso escrito no ficheiro editável e que o
     gerador não copie nunca chega a correr, e nada o diria."""

@@ -666,9 +666,13 @@ cases:
         "holdout_written",
         extra={"path": str(OUT), "lookups": len(lookups), "derived": len(derivados)},
     )
+    # A conta INTEIRA, incluindo a metade de comportamento. Contava só a
+    # gerada e dizia "40 casos" num ficheiro de 83 — a linha que alguém lê para
+    # confirmar o que aconteceu era a que mentia.
     print(
-        f"escrito em {OUT}: {len(lookups) + len(derivados)} casos "
-        f"({len(lookups)} lookup + {len(derivados)} derivados)"
+        f"escrito em {OUT}: {len(lookups) + len(derivados) + len(comportamento)} casos "
+        f"({len(lookups)} lookup + {len(derivados)} derivados + "
+        f"{len(comportamento)} comportamento)"
     )
 
 

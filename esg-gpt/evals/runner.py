@@ -102,6 +102,7 @@ class Observacao:
     recusas: list[dict] = field(default_factory=list)
     marcadores_por_preencher: int = 0
     verificados: int = 0
+    governam: int = 0
     nao_resolvidos: int = 0
     # Os veredictos ESTRUTURAIS da H2a: o servidor a comparar dois registos
     # seus, sem vocabulário por língua e sem um LLM a julgar.
@@ -409,6 +410,10 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
         obs.marcadores_por_preencher = len(set(MARCADOR.findall(resposta)))
         verificacao = final.get("verification")
         obs.verificados = getattr(verificacao, "verified_count", 0) or 0
+        # Das verificadas, quantas escrevem no texto. A diferença entre os dois
+        # é informação: no M-09 é 1 e 0, e reportar só o primeiro afirma mais do
+        # que se mediu.
+        obs.governam = getattr(verificacao, "governing_count", 0) or 0
         obs.nao_resolvidos = getattr(verificacao, "reference_unresolved_count", 0) or 0
         obs.frases_sinalizadas = {
             nome: len(getattr(verificacao, nome, None) or [])
