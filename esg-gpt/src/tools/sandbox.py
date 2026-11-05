@@ -32,6 +32,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import os
 import uuid
 
 from src.models.contracts import AnalysisResult
@@ -80,6 +81,25 @@ _DOCKER_RUN_ARGS = (
     "-e",
     "PYTHONDONTWRITEBYTECODE=1",
 )
+
+
+def is_enabled() -> bool:
+    """O sandbox está disponível ao agente?
+
+    Desligá-lo é a condição da H1b (§7.1): "o modelo a calcular de cabeça
+    contra o cálculo executado em sandbox sobre dados obtidos". A sub-hipótese
+    existe porque saber LER um valor e saber OPERÁ-LO são capacidades
+    diferentes, e é a única das quatro sem indício nenhum.
+
+    Com isto desligado, o `run_analysis` sai da lista de ferramentas e o número
+    que o modelo calculou chega ao leitor tal como ele o escreveu — o mesmo
+    canal da condição (2) da escada, restrito aos valores derivados, porque um
+    valor calculado não tem morada em resultado nenhum e é por isso que o
+    sandbox existe.
+
+    Ligado por omissão: a configuração que serve pedidos não entrega
+    aritmética do modelo."""
+    return os.environ.get("SANDBOX_ENABLED", "true").strip().lower() in {"1", "true", "yes"}
 
 
 async def run_in_sandbox(code: str, data: dict, timeout: float = 30.0) -> AnalysisResult:

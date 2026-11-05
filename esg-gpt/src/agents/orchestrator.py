@@ -55,12 +55,33 @@ from src.agents.tools_registry import (
 from src.models import sanitize
 from src.models.contracts import TranslatedIndicatorOptions
 from src.models.state import ESGQueryState
-from src.tools import audit, llm, llm_agent, prompts, resolution
+from src.tools import audit, llm, llm_agent, prompts, resolution, sandbox
 from src.tools.llm_agent import ToolCallRequest
 
 logger = logging.getLogger(__name__)
 
 ORCHESTRATOR_PROMPT_NAME = "orchestrator_system"
+# O prompt da condição da H1b. Derivado do de produção com quatro substituições
+# e mais nada — um diff de quatro blocos, verificável.
+#
+# PORQUE EXISTE, e foi um erro meu não existir desde o início: retirar o
+# `run_analysis` da lista de ferramentas sem mexer no prompt deixava o prompt a
+# DESCREVER a ferramenta ("run_analysis: any real calculation..."), a mandar a
+# citação calculada endereçar o resultado dela, e a proibir dividir de cabeça.
+# O modelo obedecia ao que lhe era dito e ia buscar mais dados: medido, o D-05,
+# o D-08 e o D-09 duplicavam as chamadas e os tokens, com `fetch_indicator_data`
+# 103 vezes nas quinze corridas mais caras.
+#
+# Isso não media o cálculo de cabeça, media a confusão de um sistema que promete
+# uma ferramenta que não existe. Uma versão do prompt para a condição não é uma
+# segunda variável — é o que mantém a primeira honesta, porque em todas as
+# outras configurações o prompt descreve as ferramentas que existem.
+ORCHESTRATOR_PROMPT_SEM_SANDBOX = "orchestrator_system_mental_arithmetic"
+
+
+def _nome_do_prompt() -> str:
+    return ORCHESTRATOR_PROMPT_NAME if sandbox.is_enabled() else ORCHESTRATOR_PROMPT_SEM_SANDBOX
+
 
 # Hard cap on tool-call loop iterations, guarding against the model never
 # converging on submit_final_answer. Fails to "no_answer" /
@@ -611,9 +632,16 @@ def _operacoes_de_turnos_anteriores(state: ESGQueryState) -> int:
 
 
 def _ferramentas_para(state: ESGQueryState) -> list[dict]:
-    if _operacoes_de_turnos_anteriores(state):
-        return TOOL_SCHEMAS
-    return _FERRAMENTAS_SEM_PASSADO
+    disponiveis = (
+        TOOL_SCHEMAS if _operacoes_de_turnos_anteriores(state) else _FERRAMENTAS_SEM_PASSADO
+    )
+    if not sandbox.is_enabled():
+        # A condição da H1b (§7.1): sem sandbox, o cálculo é de cabeça. Retirar
+        # a ferramenta é melhor do que pedir ao modelo para não a usar — pedir
+        # não resolve, recusar resolve, e foi isso que a ADR 196 mediu 0/9 no
+        # sentido oposto.
+        disponiveis = [e for e in disponiveis if e["function"]["name"] != "run_analysis"]
+    return disponiveis
 
 
 def _briefing_de_continuidade(state: ESGQueryState) -> str:
@@ -719,7 +747,7 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         # question; conversation history never reaches this loop (invariant
         # #5), just rewritten.standalone_question.
         question = _servable_question(state["rewritten"])
-        loaded = await prompts.get_active_prompt(ORCHESTRATOR_PROMPT_NAME)
+        loaded = await prompts.get_active_prompt(_nome_do_prompt())
         prompt_version = f"{loaded.name}:{loaded.version}"
         messages = [
             {
@@ -1505,6 +1533,11 @@ def _should_demand_a_calculation(state: ESGQueryState) -> bool:
     if not state.get("final_answer"):
         return False
     if state["iteration_count"] >= _orcamento(state):
+        return False
+    if not sandbox.is_enabled():
+        # Sem sandbox, uma citação `computed` sem análise é o que a condição da
+        # H1b PRODUZ, não um defeito. Exigir o cálculo aqui gastava o turno a
+        # pedir uma ferramenta que já não está na lista.
         return False
     return bool(_computed_without_a_calculation(state))
 

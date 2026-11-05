@@ -1130,7 +1130,8 @@ def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
     fundamentacao = _low_grounding(state)
     desvios = _material_mismatches(state)
     relacoes = _cross_country_claims(state) + _uncited_normalisations(state)
-    if not unresolved and fundamentacao is None and not desvios and not relacoes:
+    niveis = _computed_level_claims(state)
+    if not unresolved and fundamentacao is None and not desvios and not relacoes and not niveis:
         return None
     locale = _locale(state)
     linhas = catalog.get("caveat_header", locale)
@@ -1160,6 +1161,15 @@ def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
         # com atenção" sobre algo que não se sustenta (ADR 190).
         linhas += ("" if primeira else "\n") + catalog.get(
             "caveat_cross_country_claim", locale, n=str(relacoes)
+        )
+        primeira = False
+    if niveis:
+        # Nota PRÓPRIA e não a de cima: ali a frase compara países e o número
+        # descreve um; aqui o número é uma relação e a frase atribui-o a um país.
+        # Partilhar a redação dizia "frases que comparam países" sobre uma frase
+        # que não compara.
+        linhas += ("" if primeira else "\n") + catalog.get(
+            "caveat_computed_as_level", locale, n=str(niveis)
         )
     return linhas
 
@@ -1271,6 +1281,30 @@ def _uncited_normalisations(state: ESGQueryState) -> int:
     if verification is None or not verification.enabled:
         return 0
     return len(verification.uncited_normalisations)
+
+
+def _computed_inputs_unresolved(state: ESGQueryState) -> int:
+    """Entradas de um cálculo que não se encontraram em resultado nenhum.
+
+    O número da resposta pode estar certo — não é o valor que falha aqui, é a
+    proveniência dele. Entra no mesmo estado que os outros três sinais porque,
+    para quem lê, diz a mesma coisa: entregue, com menos confiança."""
+    verification = state.get("verification")
+    if verification is None or not verification.enabled:
+        return 0
+    return verification.computed_inputs_unresolved
+
+
+def _computed_level_claims(state: ESGQueryState) -> int:
+    """Números calculados escritos como o valor próprio de um país só.
+
+    Entra no mesmo estado que o desvio material e a comparação sem suporte: para
+    quem lê, as três dizem a mesma coisa — entregue, com menos confiança. O que
+    muda é a nota, que diz qual é a dúvida."""
+    verification = state.get("verification")
+    if verification is None or not verification.enabled:
+        return 0
+    return len(verification.computed_level_claims)
 
 
 def _cross_country_claims(state: ESGQueryState) -> int:
@@ -1443,6 +1477,17 @@ def falhas_de_infraestrutura_por_recuperar(state: ESGQueryState) -> list[str]:
     return sorted(set(falhadas.values()))
 
 
+def _declared_unverified(state: ESGQueryState) -> list[dict]:
+    """Citações cujo número é a aritmética do MODELO, sem morada que o confronte.
+
+    Só existem com o sandbox desligado — a condição da H1b (§7.1). O estado tem
+    de as ver: sem isto, um turno em que o único número é um cálculo do modelo
+    saía `verified`, que é a afirmação mais forte que este sistema faz e aqui
+    seria falsa. Entra no mesmo estado que a prosa pouco fundamentada porque,
+    para quem lê, diz a mesma coisa — entregue, com menos confiança."""
+    return [c for c in (state.get("cited_values") or []) if c.get("declared_unverified")]
+
+
 def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str]) -> str:
     """Most severe outcome wins. A request left unanswered ranks above
     everything else: a wrong or unconfirmable number is at least an
@@ -1466,6 +1511,9 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         or _material_mismatches(state)
         or _cross_country_claims(state)
         or _uncited_normalisations(state)
+        or _declared_unverified(state)
+        or _computed_level_claims(state)
+        or _computed_inputs_unresolved(state)
     ):
         # A placeholder the model never cited leaves a visible gap in the
         # answer — never "verified", whatever the verifier says about the

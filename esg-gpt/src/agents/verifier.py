@@ -29,6 +29,7 @@ import unicodedata
 from src.agents import grounding, rephrase, value_refs
 from src.models.contracts import GroundingReport, RankedChunk, VerificationReport
 from src.models.state import ESGQueryState
+from src.tools import sandbox
 
 logger = logging.getLogger(__name__)
 
@@ -679,6 +680,106 @@ def _cross_country_claims(
     return suspeitas
 
 
+def _entradas_de(cited: dict) -> list[dict]:
+    """As moradas dos pontos de dados de que um valor calculado partiu (ADR 259).
+
+    Vazio para um valor medido, que tem a sua própria morada e não parte de
+    nada."""
+    entradas = cited.get("inputs")
+    return [e for e in entradas if isinstance(e, dict)] if isinstance(entradas, list) else []
+
+
+def _paises_das_entradas(cited: dict) -> set[str]:
+    return {str(e["country_code"]).upper() for e in _entradas_de(cited) if e.get("country_code")}
+
+
+def _entradas_sem_morada(cited_values: list[dict], results: dict) -> int:
+    """Quantas entradas declaradas NÃO se encontram em resultado nenhum.
+
+    O esquema promete ao modelo que "the server reads these points back out of
+    the results, so they are checked, not taken on trust". Isto é o cumprimento
+    dessa promessa: sem ela, a declaração dos inputs seria palavra do modelo a
+    sustentar uma verificação sobre a palavra do modelo.
+
+    Cada entrada é resolvida pelo MESMO caminho de uma citação normal — a morada
+    é a chave e o id é uma pista (ADR 103) — e `field: "value"` porque uma
+    entrada de cálculo é sempre um número, nunca um atributo de texto.
+    """
+    sem = 0
+    for cited in cited_values:
+        if cited.get("kind") != "computed":
+            continue
+        for entrada in _entradas_de(cited):
+            morada = {**entrada, "field": "value"}
+            _, valor = value_refs.resolve_across(results, morada)
+            if valor is None:
+                sem += 1
+    return sem
+
+
+def _computed_level_claims(
+    answer: str,
+    cited_values: list[dict],
+    candidatos: set[str],
+    locale: str | None,
+) -> list[dict]:
+    """Um número calculado sobre DOIS países apresentado como o nível de um.
+
+    A irmã da ADR 190 e o espelho dela. Ali a frase compara países e o número
+    descreve um; aqui o número é uma relação entre dois e a frase atribui-o a um
+    como se fosse a quantidade dele.
+
+    Medido no D-06: o modelo calcula 29.651412 — a diferença entre a África do
+    Sul e a Polónia, e exactamente o valor esperado — e escreve *"En 2024,
+    Sudáfrica produjo 29.651 puntos porcentuales de electricidad a partir del
+    carbón"*. A África do Sul produziu 85.0. O número está certo e a frase é
+    falsa. A ADR 190 não o apanha porque é por FRASE e o modelo põe o segundo
+    país numa oração depois de um ponto e vírgula.
+
+    A REGRA USA OS INPUTS DECLARADOS, e a primeira versão não (ADR 259). Essa
+    comparava a frase com o número de países do PEDIDO, e disparou 12 vezes em
+    64 no sistema saudável — todas falsos positivos, todas em perguntas do tipo
+    "qual destes três países": a resposta nomeia legitimamente um país e o
+    número é a quantidade calculada DESSE país. Dizia a leitores reais que
+    desconfiassem de respostas corretas, que é pior do que não verificar.
+
+    Com os inputs, a distinção é estrutural e exacta: o D-02 declara duas
+    entradas do MESMO país (2015 e 2020) — um cálculo por país, e uma frase com
+    um país é consistente. O D-06 declara duas entradas de países DIFERENTES, e
+    aí uma frase com um país não pode descrever o número.
+
+    Continua a ser reporte e nunca reescrita: o servidor não sabe a frase certa,
+    só sabe que esta não se sustenta.
+    """
+    suspeitas = []
+    for cited in cited_values:
+        placeholder = cited.get("placeholder")
+        if not placeholder or cited.get("kind") != "computed" or cited.get("unresolved"):
+            continue
+        paises_do_calculo = _paises_das_entradas(cited)
+        if len(paises_do_calculo) < 2:
+            # Um cálculo sobre um país só (uma variação entre anos, um CAGR) é
+            # legitimamente descrito por uma frase que nomeia esse país. E sem
+            # inputs declarados não se afirma nada: a ausência de informação não
+            # é prova de incoerência.
+            continue
+        frase = _sentence_with(answer, placeholder)
+        nomeados = _countries_named_in(frase, candidatos, locale)
+        if len(nomeados) != 1:
+            # Zero nomeados é legítimo e comum ("a diferença é de 29.65
+            # pontos"); dois ou mais é a frase a descrever a relação.
+            continue
+        suspeitas.append(
+            {
+                "placeholder": placeholder,
+                "countries_named": sorted(nomeados),
+                "countries_computed_from": sorted(paises_do_calculo),
+                "value": cited.get("value"),
+            }
+        )
+    return suspeitas
+
+
 def will_resolve(cited: dict, results: dict) -> bool:
     """O servidor vai conseguir preencher este marcador?
 
@@ -908,6 +1009,34 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
             continue
         cited = {**cited, "value": numero_declarado}
 
+        if cited.get("kind") == "computed" and not sandbox.is_enabled():
+            # A condição da H1b (§7.1): sem sandbox, o número que o modelo
+            # calculou de cabeça chega ao leitor tal como ele o escreveu.
+            #
+            # ANTES da resolução, e não no ramo da morada que não resolve —
+            # errei isto à primeira e um teste apanhou-o. Um valor calculado não
+            # tem morada em resultado nenhum (é por isso que o `run_analysis`
+            # existe), mas a morada que o modelo escreve é a do FETCH de onde os
+            # inputs vieram, porque é lá que estão o país, o indicador e o ano.
+            # Essa morada RESOLVE — para um input. Medido no D-06: a citação
+            # declara a diferença 29.6 e endereça a África do Sul, que resolve
+            # para 85.0, e o verificador corrigia o cálculo para o input.
+            # Entregar 85.0 debaixo de "a diferença é de ... pontos" não media o
+            # cálculo do modelo; media a correção a ser aplicada onde não devia.
+            #
+            # É o MESMO canal da condição (2) da escada, restrito aos valores
+            # derivados: os dígitos são do modelo e ninguém os confronta. Daí o
+            # `declared_unverified`, que o estado do turno lê para nunca sair
+            # `verified` — e daí esta porta estar fechada com o sandbox ligado,
+            # que é como o sistema serve pedidos. Um valor MEDIDO nunca entra
+            # aqui: esse tem morada, e o invariante #1 continua inteiro.
+            logger.info(
+                "verifier_declared_unverified_computed",
+                extra={"trace_id": state["trace_id"], "source": cited.get("source_tool_call_id")},
+            )
+            corrected_cited_values.append({**cited, "verified": False, "declared_unverified": True})
+            continue
+
         # Uma regra só (ADR 107): a morada resolve, ou é lacuna. Não há
         # recurso ao valor que o modelo declarou — procurá-lo nos
         # resultados abençoava uma fabricação que por acaso coincidisse com
@@ -1057,6 +1186,15 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
             _countries_in_turn(state["tool_call_results"]),
             state.get("locale"),
             state["tool_call_results"],
+        ),
+        computed_level_claims=_computed_level_claims(
+            state["final_answer"] or "",
+            corrected_cited_values,
+            _countries_in_turn(state["tool_call_results"]),
+            state.get("locale"),
+        ),
+        computed_inputs_unresolved=_entradas_sem_morada(
+            corrected_cited_values, state["tool_call_results"]
         ),
         country_repaired_count=country_repaired_count,
     )
