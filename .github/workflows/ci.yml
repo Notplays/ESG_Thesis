@@ -28,8 +28,12 @@ jobs:
       - uses: astral-sh/setup-uv@v3
       - run: uv sync --frozen
       # pyproject.toml [tool.ruff.lint] select includes "S" (flake8-bandit) — security lint runs here too.
-      - run: uv run ruff check src tests
-      - run: uv run ruff format --check src tests
+      # O projeto INTEIRO e nao `src tests`: `scripts/` e `evals/` ficavam de
+      # fora, que e precisamente onde o codigo deriva sem ninguem ver — e onde
+      # esta metade do arnes de avaliacao. Verificado limpo nos 158 ficheiros
+      # antes de alargar o ambito.
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
 
   unit:
     runs-on: ubuntu-latest
