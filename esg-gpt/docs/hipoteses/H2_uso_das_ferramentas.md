@@ -314,3 +314,53 @@ gerou um 0/10 que me levou a desconfiar de correções que estavam boas. Uma
 corrida de cada vez, e o `nao_avaliado = provider_rate_limit` do ADR 244 é que
 distingue "a nossa quota" de "a fonte em baixo".
 
+
+
+O PLANO DE MEDIÇÃO DA H2 (decidido 2026-11-05, antes de correr)
+================================================================
+
+O SUBCONJUNTO, e porque não é o dataset inteiro. A H1 é sobre NÚMEROS e vive na
+metade numérica (20 casos); a H2 é sobre RECUPERAÇÃO, e as perguntas que
+exercitam o corpus estão na metade de COMPORTAMENTO. Correr só a metade
+numérica — que é o atalho natural depois de a H1 estar montada — deixava a H2a
+sem medição e a H2b só com o lado do custo.
+
+Mas não são precisas as 62. Precisas são as 13 interpretativas, que são as
+únicas perguntas que o corpus responde, mais factuais que sirvam de contraste e
+de controlo numérico. 23 casos:
+
+    --ids I-01,I-02,I-03,I-04,I-05,I-06,I-07,I-08,I-09,I-10,K-01,K-02,K-03,\
+          L-01,L-02,L-03,L-04,L-05,L-06,L-07,L-08,L-09,L-10
+
+    13 interpretativas  — groundedness (H2b) e "devia buscar" (H2a)
+    10 lookups          — latência e tokens (H2b) e "NÃO devia buscar" (H2a),
+                          com exatidão numérica como controlo que não deve
+                          degradar em nenhuma configuração (§7.1)
+
+OS DOIS BRAÇOS. `FORCE_RETRIEVAL=false` (seletivo, o que serve pedidos) contra
+`FORCE_RETRIEVAL=true` (forçado). Uma variável só — ver ADR 261 para porque não
+há nó novo nem campo novo no estado.
+
+A ECONOMIA QUE ISTO TEM, e vale dizê-la: a H2a sai da MESMA corrida do braço
+seletivo. A taxa de invocação por tipo de pergunta lê-se da lista `tools` de
+cada corrida, que o arnês já guarda (ADR 182) — não é uma medição à parte, é
+uma leitura diferente da mesma. Logo a H2 custa duas corridas, não três.
+
+O QUE CADA UMA RESPONDE:
+
+    H2a  a seletividade é fiável?
+         taxa de invocação do `search_esg_documents` por tipo, com n
+         repetições e variabilidade reportada — a decisão é do modelo e não é
+         determinística, pelo que a taxa é um RESULTADO e não um pressuposto.
+         Lida do braço seletivo.
+
+    H2b  a seletividade compensa?
+         groundedness nas interpretativas (McNemar emparelhado) e latência +
+         tokens nas factuais (bootstrap IC95%), pelo `scripts/compare_arms.py`.
+         O custo é a pergunta central: o braço forçado paga recuperação em
+         perguntas que não a precisam, e é esse o preço da alternativa.
+
+O QUE FICA DE FORA, declarado: as 39 restantes de comportamento (metadados,
+adversariais, multi-turno, fora de âmbito) não entram na H2. Não medem
+recuperação — medem o resto do sistema, e é a corrida completa das 82 que as
+cobre, quando houver razão para a pagar.
