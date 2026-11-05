@@ -1855,6 +1855,92 @@ _REPORT_MESSAGES: dict[str, dict[str, str]] = {
     # quantidade; aqui a frase está errada — afirma uma relação entre países e o
     # número descreve um só. Partilhar a redação dizia "pode" sobre algo que é
     # certo, e "lê com atenção" sobre algo que não se sustenta.
+    # A irmã da nota acima e o espelho dela: ali a frase compara países e o
+    # número descreve um, aqui o número é uma relação e a frase atribui-o a um
+    # país. Reutilizar a redação de cima diria "frases que comparam países"
+    # sobre uma frase que NÃO compara — uma nota errada é pior do que nenhuma.
+    #
+    # As seis escritas à mão (HAND_WRITTEN do gerador) estão aqui; as outras 41
+    # vêm do scripts/translate_report_notes.py, como as outras 21 notas (ADR 98).
+    # Um teste exige TODAS as línguas de SUPPORTED_LOCALES em TODAS as chaves —
+    # uma língua detectável sem nota produzia uma resposta meia em inglês.
+    "caveat_computed_as_level": {
+        "en": (
+            "- {n} figure(s) come from a calculation but are written as a single "
+            "country's own value: the arithmetic may be right, the sentence around "
+            "it is not supported. Treat that claim as unverified."
+        ),
+        "pt": (
+            "- {n} número(s) vêm de um cálculo mas estão escritos como o valor "
+            "próprio de um só país: a aritmética pode estar certa, a frase à volta "
+            "dela não está suportada. Trata essa afirmação como não verificada."
+        ),
+        "es": (
+            "- {n} cifra(s) provienen de un cálculo pero están escritas como el "
+            "valor propio de un solo país: la aritmética puede ser correcta, la "
+            "frase que la rodea no está respaldada. Trata esa afirmación como no "
+            "verificada."
+        ),
+        "fr": (
+            "- {n} chiffre(s) proviennent d'un calcul mais sont écrits comme la "
+            "valeur propre d'un seul pays : le calcul peut être juste, la phrase "
+            "qui l'entoure ne l'est pas. Considérez cette affirmation comme non "
+            "vérifiée."
+        ),
+        "it": (
+            "- {n} cifra/e provengono da un calcolo ma sono scritte come il valore "
+            "proprio di un solo paese: l'aritmetica può essere corretta, la frase "
+            "che la circonda non è supportata. Considera quell'affermazione come "
+            "non verificata."
+        ),
+        "de": (
+            "- {n} Zahl(en) stammen aus einer Berechnung, stehen aber als eigener "
+            "Wert eines einzelnen Landes: die Rechnung kann stimmen, der Satz "
+            "darum ist nicht belegt. Behandeln Sie diese Aussage als nicht "
+            "verifiziert."
+        ),
+        "ar": "- {n} قيمة/قيم ناتجة عن حساب لكنها مكتوبة كقيمة تخص دولة واحدة: قد تكون الحسابات صحيحة، لكن الجملة المحيطة بها غير مدعومة. اعتبر هذا الادعاء غير متحقق منه.",
+        "be": "- {n} лічба(ы) атрыманы ў выніку разліку, але пазначаны як уласнае значэнне адной краіны: вылічэнні могуць быць правільнымі, але сцверджанне вакол іх не падмацавана. Разглядайце гэтае сцверджанне як непацверджанае.",
+        "bg": "- {n} стойност(и) са получени чрез изчисление, но са представени като стойност на една държава: аритметиката може да е правилна, но твърдението около нея не е подкрепено. Третирайте това твърдение като непотвърдено.",
+        "bn": "- {n} সংখ্যা(গুলি) একটি গণনা থেকে এসেছে কিন্তু একটি দেশের নিজস্ব মান হিসেবে লেখা হয়েছে: গাণিতিক হিসাবটি সঠিক হতে পারে, কিন্তু তার আশেপাশের বাক্যটি সমর্থিত নয়। ঐ দাবিটিকে যাচাইহীন হিসেবে বিবেচনা করুন।",
+        "bs": "- {n} podatak(a) potiče iz izračuna, ali je napisan kao vrijednost jedne države: aritmetika može biti tačna, ali navod oko toga nije potkrijepljen. Smatrajte tu tvrdnju neprovjerenom.",
+        "cs": "- {n} údaj(ů) pochází z výpočtu, ale jsou uvedeny jako hodnota jediného státu: aritmetika může být správná, okolní tvrzení není podloženo. Považujte toto tvrzení za neověřené.",
+        "da": "- {n} tal stammer fra en beregning, men fremstår som et enkelt lands egen værdi: regnestykket kan være korrekt, men udsagnet omkring det er ikke underbygget. Betragt denne påstand som uverificeret.",
+        "el": "- {n} αριθμοί προκύπτουν από υπολογισμό αλλά παρουσιάζονται ως η τιμή ενός μεμονωμένου κράτους: η αριθμητική μπορεί να είναι σωστή, η πρόταση γύρω της δεν υποστηρίζεται. Θεωρήστε αυτόν τον ισχυρισμό μη επαληθευμένο.",
+        "et": "- {n} arv(ud) pärinevad arvutusest, kuid on esitatud ühe riigi enda väärtusena: aritmeetika võib olla õige, kuid seda väidet ei toetata. Tõlgenda see väide kinnitamata.",
+        "fi": "- {n} luku(a) perustuu laskelmaan mutta on esitetty yhden maan omana arvona: aritmetiikka voi olla oikea, mutta väitettä sen ympärillä ei tueta. Käsittele väite vahvistamattomana.",
+        "ga": "- {n} figiúr(í) tagann ó ríomh ach tá siad scríofa mar luach tíre amháin: d'fhéadfadh an ríomh a bheith ceart, ach níl an abairt atá timpeall orthu sin tacaithe. Déan an éileamh sin neamh-deimhnithe.",
+        "hi": "- {n} आंकड़ा(ओं) गणना से हैं पर एक देश के अपने मान के रूप में प्रस्तुत किए गए हैं: अंकगणित सही हो सकती है, पर इसे घेरने वाला वाक्य समर्थित नहीं है। उस दावे को असत्यापित मानें।",
+        "hr": "- {n} vrijednost(i) potječe iz izračuna, ali je prikazana kao vrijednost pojedine zemlje: aritmetika može biti točna, no izjava oko toga nije potkrijepljena. Smatrajte tu tvrdnju nepotvrđenom.",
+        "hu": "- {n} érték(ek) számításból származnak, de egyetlen ország saját értékeként vannak feltüntetve: az aritmetika lehet helyes, de a hozzá fűzött mondat nincs alátámasztva. Tekintse ezt az állítást ellenőrizetlennek.",
+        "id": "- {n} angka(s) berasal dari perhitungan tetapi ditulis sebagai nilai milik satu negara: aritmetika mungkin benar, kalimat sekitarnya tidak didukung. Anggap klaim itu belum diverifikasi.",
+        "is": "- {n} tölu(r) koma úr útreikningi en eru skrifaðar sem gildi eins lands: útreikningurinn gæti verið réttur, en setningin í kring er ekki studd. Takið þá staðhæfingu sem óstaðfesta.",
+        "ja": "- {n} 件の数値は計算によるもので、単一国の値として記載されています: 算術は正しい場合がありますが、それを示す説明文は裏付けられていません。主張は未検証として扱ってください。",
+        "ko": "- {n}개의 수치는 계산에서 나온 것이지만 단일 국가의 자체 값으로 표기되어 있습니다: 산술은 맞을 수 있으나 그 문장은 근거가 없습니다. 해당 주장은 검증되지 않은 것으로 간주하십시오.",
+        "lt": "- {n} skaičius(-iai) gauti apskaičiavimu, bet pateikti kaip vienos šalies nuosavas rodiklis: aritmetika gali būti teisinga, tačiau su tuo susijęs sakinys nėra pagrįstas. Laikykite tą teiginį nepatvirtintu.",
+        "lv": "- {n} rādītājs(-i) iegūti ar aprēķinu, bet uzrādīti kā vienas valsts vērtība: aritmētika var būt pareiza, taču teikums ap to nav pamatots. Uzskatiet šo apgalvojumu par neapstiprinātu.",
+        "mk": "- {n} податоци произлегуваат од пресметка, но се запишани како вредност на една земја: аритметиката може да е точна, но реченицата околу неа не е поткрепена. Сметајте го тоа тврдење за непотврдено.",
+        "mr": "- {n} आकडे गणनेवरून आलेले आहेत परंतु एका देशाच्या स्वतःच्या मूल्याप्रमाणे लिहिलेले आहेत: गणित बरोबर असू शकते, परंतु त्याभोवतीचे वाक्य समर्थित नाही. त्या दाव्याला अप्रमाणित समजा.",
+        "mt": "- {n} figuri jiġu minn kalkolu iżda huma miktuba bħala valur ta' pajjiż wieħed: l-aritmetika tista' tkun korretta, iżda l-kliem madwarha mhuwiex appoġġjat. Ikkunsidra dik id-dikjarazzjoni bħala mhux ivverifikata.",
+        "nl": "- {n} cijfer(s) komen uit een berekening maar worden gepresenteerd als de waarde van één land: de rekenkundige uitkomst kan juist zijn, de omliggende zin wordt niet ondersteund. Behandel die bewering als niet-geverifieerd.",
+        "no": "- {n} tall kommer fra en beregning, men er skrevet som et enkelt lands egen verdi: regnestykket kan være riktig, setningen rundt det er ikke støttet. Behandle den påstanden som uverifisert.",
+        "pl": "- {n} wartość(-i) pochodzi z obliczenia, ale jest przypisana jednemu krajowi: rachunek może być poprawny, lecz zdanie wokół niego nie jest poparte. Traktuj to twierdzenie jako niezweryfikowane.",
+        "ro": "- {n} cifre provin dintr-un calcul, dar sunt prezentate drept valoarea unei singure țări: aritmetica poate fi corectă, dar propoziția care le însoțește nu este susținută. Tratați acea afirmație ca neconfirmată.",
+        "ru": "- {n} значение(й) получено путём вычисления, но представлено как собственное значение одной страны: арифметика может быть верной, однако утверждение в тексте не подтверждается. Считайте это утверждение непроверенным.",
+        "sk": "- {n} údaj(ov) pochádza z výpočtu, ale sú uvedené ako hodnota jednej krajiny: aritmetika môže byť správna, text okolo nej však nie je podložený. Považujte toto tvrdenie za neoverené.",
+        "sl": "- {n} številka/številke izhajajo iz izračuna, vendar so zapisane kot lastna vrednost posamezne države: aritmetika je morda pravilna, poved okoli nje ni podprta. Obravnavajte to trditev kot nepreverjeno.",
+        "sq": "- {n} shifër(a) vijnë nga një llogaritje, por janë shkruar si vlera e një vendi të vetëm: aritmetika mund të jetë e saktë, por fjalia që e rrethon nuk mbështetet. Trajtoni atë pretendim si të pavërtetuar.",
+        "sr": "- {n} вредност(и) потичу из израчунавања али су написане као вредност једне државе: арифметика можда јесте тачна, али тврдња у тексту око ње није поткрепљена. Сматрајте ту тврдњу непотврђеном.",
+        "sv": "- {n} siffra(er) kommer från en beräkning men är angivna som ett enskilt lands eget värde: aritmetiken kan vara korrekt, men den omgivande meningen stöds inte. Behandla påståendet som obevisat.",
+        "sw": "- {n} takwimu zinatokana na hesabu lakini zimeandikwa kama thamani ya nchi moja: mahesabu yanaweza kuwa sahihi, sentensi inayozunguka haikuungwa mkono. Chukulia dai hilo kama lisilothibitishwa.",
+        "ta": "- {n} எண்(கள்) ஒரு கணக்கீட்டிலிருந்து வந்தவை ஆனால் ஒரு நாட்டின் சொந்த மதிப்பாக எழுதப்பட்டுள்ளன: கணக்கியல் சரியாக இருக்கலாம், அதைச் சுற்றிய வாக்கியம் ஆதரிக்கப்படவில்லை. அந்தக் கூற்றை சரிபார்க்கப்படாததாக கருதவும்.",
+        "te": "- {n} సంఖ్య(లు) గణన ద్వారా లభించాయి కానీ వాటిని ఒకే దేశపు స్వంత విలువగా చూపించారు: గణితం సరైనదే కావచ్చు, కానీ దాని చుట్టూ ఉన్న వాక్యం మద్దతు పొందలేదు. ఆ వాదనను నిర్ధారించబడని వంటివిగా పరిగణించండి.",
+        "tr": "- {n} rakam(lar) bir hesaplamadan geliyor ancak tek bir ülkenin kendi değeriymiş gibi yazılmıştır: aritmetik doğru olabilir, çevresindeki cümle bunu desteklemiyor. Bu iddiayı doğrulanmamış kabul edin.",
+        "uk": "- {n} показник(и) походять із обчислення, але подані як власне значення однієї країни: арифметика може бути правильною, проте супровідне твердження не підтверджується. Вважайте це твердження неперевіреним.",
+        "ur": "- {n} عدد ایک حساب سے آئے ہیں مگر انہیں ایک ملک کی اپنی قدر کے طور پر لکھا گیا ہے: حساب درست ہو سکتا ہے، لیکن اس کے متعلق جملہ تائید شدہ نہیں ہے۔ اس دعوے کو غیر تصدیق شدہ سمجھیں۔",
+        "vi": "- {n} số liệu được tính toán nhưng lại được ghi là giá trị riêng của một quốc gia: phép tính có thể đúng, nhưng câu văn kèm theo thì không có cơ sở. Xem tuyên bố đó là chưa được xác minh.",
+        "zh": "- {n} 个数字来自计算，但被写成单一国家的自身数值：算术可能正确，但围绕它的陈述不被支持。将该说法视为未核实。",
+    },
     "caveat_cross_country_claim": {
         "ar": "- {n} جملة تقارن بين بلدان لكنها تستند إلى قيمة بلد واحد فقط: الرقم حقيقي، أما المقارنة فغير مدعومة. اعتبر هذه المقارنة غير مُتحقَّق منها.",
         "be": "- {n} сказ(аў) параўноўваюць краіны, але абапіраюцца на значэнне толькі адной: лік сапраўдны, але параўнанне не падтрыманае. Лічыце гэтае параўнанне неправераным.",

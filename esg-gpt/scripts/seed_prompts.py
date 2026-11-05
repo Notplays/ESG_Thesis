@@ -171,6 +171,18 @@ PROMPT_REGISTRY = [
     # ferramentas, que é a exceção já adotada (ADR 194).
     ("orchestrator_system", "1.29.0", "orchestrator_system_v1.29.0.md"),
     ("orchestrator_system", "1.30.0", "orchestrator_system_v1.30.0.md"),
+    # 1.31.0: a citação de um valor CALCULADO lista os pontos de que partiu
+    # (ADR 259). Os campos singulares não conseguiam expressar um número
+    # derivado — "a diferença entre dois países num ano partilhado" não se
+    # escreve com UM país e UM ano — e o modelo era obrigado a escolher um,
+    # ficando qualquer escolha errada. Medido no D-06: declara a diferença
+    # 29.65, endereça a África do Sul, e o servidor escrevia 85.0 debaixo de "a
+    # diferença é de ... pontos".
+    #
+    # ATIVA e não em A/B: o campo é novo, o servidor LÊ-o de volta contra os
+    # resultados, e um prompt que não menciona um campo que o esquema expõe diz
+    # algo falso sobre as ferramentas — a excepção já adotada na 1.29.0.
+    ("orchestrator_system", "1.31.0", "orchestrator_system_v1.31.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),
@@ -181,6 +193,21 @@ PROMPT_REGISTRY = [
     # que ninguém consegue identificar não é comparável com nada.
     # O desenho e o que foi deliberadamente deixado de fora estão em
     # src/agents/prompts/README_baseline.md.
+    # A condição da H1b (SANDBOX_ENABLED=false): o mesmo prompt do orquestrador
+    # com o `run_analysis` substituído por "calcula tu", derivado do v1.30.0 com
+    # quatro substituições. Não serve pedidos — só a avaliação o carrega, e só
+    # com a flag desligada.
+    (
+        "orchestrator_system_mental_arithmetic",
+        "1.0.0",
+        "orchestrator_system_mental_arithmetic_v1.0.0.md",
+    ),
+    # 1.1.0: o mesmo `inputs` da 1.31.0, sem a regra do run_analysis.
+    (
+        "orchestrator_system_mental_arithmetic",
+        "1.1.0",
+        "orchestrator_system_mental_arithmetic_v1.1.0.md",
+    ),
     ("baseline_closed_book", "1.0.0", "baseline_closed_book_v1.0.0.md"),
     # 1.1.0: o modelo passa a DECLARAR os números que afirma, num campo, em vez
     # de os deixar para o medidor ler da prosa.

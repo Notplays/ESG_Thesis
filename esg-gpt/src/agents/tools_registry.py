@@ -2579,6 +2579,73 @@ TOOL_SCHEMAS: list[dict] = [
                                         "holds a single value."
                                     ),
                                 },
+                                # O que um valor CALCULADO é sobre (ADR 259).
+                                #
+                                # Os campos singulares acima não conseguem
+                                # expressar um número derivado: "a diferença
+                                # entre dois países num ano partilhado" não se
+                                # escreve com UM país e UM ano. O modelo era
+                                # obrigado a escolher um, e qualquer escolha
+                                # ficava errada — medido no D-06, onde a
+                                # citação declara 29.65 (a diferença) e
+                                # endereça a África do Sul, cuja morada resolve
+                                # para 85.0, e o servidor escrevia 85.0 debaixo
+                                # de "a diferença é de ... pontos".
+                                #
+                                # Não era descuido do modelo: era o esquema sem
+                                # sítio para a informação. A descrição do `year`
+                                # ainda diz, do desenho antigo, que a janela de
+                                # um cálculo "belongs in your sentence as
+                                # ordinary text, not here" — exactamente a
+                                # informação que o servidor precisava para
+                                # verificar.
+                                "inputs": {
+                                    "type": "array",
+                                    "description": (
+                                        'ONLY for kind="computed": the data points your '
+                                        "calculation started FROM, one entry each. A "
+                                        "difference or a ratio between two countries lists "
+                                        "TWO entries; a change between two years for one "
+                                        "country lists TWO; an average over a window lists "
+                                        "the points it averaged. Copy each address from the "
+                                        "result you read it in, exactly as you would a single "
+                                        "citation. "
+                                        "This is what says what the number is ABOUT: the "
+                                        "country_code and year above cannot express a "
+                                        "difference between two countries, and whichever one "
+                                        "you put there is read as that country's own value. "
+                                        "The server reads these points back out of the "
+                                        "results, so they are checked, not taken on trust."
+                                    ),
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "source_tool_call_id": {
+                                                "type": "string",
+                                                "description": (
+                                                    "The call whose result holds this input point."
+                                                ),
+                                            },
+                                            "country_code": {
+                                                "type": "string",
+                                                "description": "Which country, copied from it.",
+                                            },
+                                            "indicator_code": {
+                                                "type": "string",
+                                                "description": "Which indicator, copied from it.",
+                                            },
+                                            "year": {
+                                                "type": "string",
+                                                "description": (
+                                                    "Which year, copied from a key of the "
+                                                    "result's values. ONE year per entry — a "
+                                                    "window is several entries, never a range "
+                                                    "in one."
+                                                ),
+                                            },
+                                        },
+                                    },
+                                },
                                 "field": {
                                     "type": "string",
                                     "enum": [

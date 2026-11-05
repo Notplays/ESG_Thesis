@@ -435,6 +435,21 @@ class VerificationReport(BaseModel):
     # leitor foi o valor bruto do numerador. Aqui — ao contrário da ADR 190 — o
     # servidor SABE o valor certo, e é isso que torna a reescrita da ADR 191
     # capaz de o corrigir em vez de apenas estreitar a frase.
+    # Um número CALCULADO apresentado como o nível de um país só — a irmã da
+    # ADR 190 e o espelho dela: ali a frase compara países e o número descreve
+    # um, aqui o número é uma relação e a frase atribui-o a um país.
+    #
+    # Medido no D-06 com o sandbox desligado (a condição da H1b): o modelo
+    # calcula a diferença entre dois países, acerta nela, e escreve que é a
+    # produção de um deles. A verificação da ADR 190 não o apanha porque é por
+    # FRASE e o modelo põe o segundo país numa oração à parte.
+    computed_level_claims: list[dict] = Field(default_factory=list)
+    # Entradas de um cálculo que o servidor NÃO encontrou em resultado nenhum
+    # (ADR 259). O esquema promete ao modelo que estes pontos são lidos de volta
+    # e conferidos; sem este contador a promessa não se cumpria, e a declaração
+    # dos inputs seria palavra do modelo a sustentar uma verificação sobre a
+    # palavra do modelo.
+    computed_inputs_unresolved: int = 0
     uncited_normalisations: list[dict] = Field(default_factory=list)
 
     # Citações cujo país veio da FRASE e não da morada: o modelo escreveu o
