@@ -15626,3 +15626,183 @@ governo do texto.
 citações resolvidas, não citações que escrevam no texto, e para atributos de
 texto não há `placeholder_retry` a obrigar o marcador a existir. Se a H1 reporta
 esse número, vale separar as duas coisas.
+
+
+## ADR 259 — Uma citação calculada diz de ONDE partiu, não só onde vive (2026-11-05)
+
+**O defeito, e não era do modelo.** Medido no D-06, oito corridas em oito: o
+modelo calcula 29.651412 — a diferença entre a produção de electricidade a
+carvão da África do Sul e da Polónia, e exactamente o valor esperado — e escreve
+*"En 2024, Sudáfrica produjo 29.651 puntos porcentuales de electricidad a partir
+del carbón"*. A África do Sul produziu 85.0. O número está certo e a frase é
+falsa.
+
+A citação tinha campos SINGULARES: um `country_code`, um `indicator_code`, um
+`year`. "A diferença entre dois países num ano partilhado" não se escreve com um
+país e um ano. O modelo era obrigado a escolher um, e **qualquer escolha ficava
+errada**: a morada que ele escreve resolve para um dos inputs, e o verificador
+corrigia 29.65 para 85.0 — servindo o valor de um país debaixo de uma frase
+sobre a diferença.
+
+A descrição do `year` dizia-o sem ninguém notar: a janela de um cálculo *"belongs
+in your sentence as ordinary text, not here"*. O desenho descartava de propósito
+a informação de que o servidor precisava para verificar.
+
+**A decisão.** `cited_values[].inputs` — uma lista de moradas, uma por ponto de
+dados de que o cálculo partiu, em `kind: "computed"`. Os campos singulares ficam
+intactos para os valores medidos, e o invariante #1 não mexe: um valor medido
+continua a ter morada e a ser lido do resultado.
+
+**O servidor lê-as de volta** (`verifier._entradas_sem_morada`): cada morada é
+resolvida contra os resultados pelo mesmo caminho de uma citação normal, e as que
+não existem são contadas e tiram o turno de `verified`. Sem isto, o esquema
+prometeria ao modelo que os pontos são conferidos e estaria a mentir — a
+declaração dos inputs sustentaria uma verificação sobre a palavra do modelo.
+
+**O que isto corrige a jusante, e é a razão de ser estrutural.** O
+`computed_level_claims` — escrito para apanhar o D-06 — comparava a frase com o
+número de países do PEDIDO, e disparou 12 vezes em 64 no sistema saudável,
+**todas falsos positivos**, todas em perguntas do tipo "qual destes três países":
+a resposta nomeia legitimamente um país e o número é a quantidade calculada DESSE
+país. Estava a dizer a leitores reais que desconfiassem de respostas corretas,
+que é pior do que não verificar.
+
+Com os inputs a distinção é exacta e vem do próprio registo do servidor:
+
+    D-02  inputs: [ZAF/2015, ZAF/2020]   um país  -> frase com um país é correcta
+    D-06  inputs: [ZAF/2024, POL/2024]   dois     -> frase com um país não pode
+
+**O efeito que não estava previsto, e é o mais interessante.** Obrigar o modelo a
+declarar de onde o número veio fez com que ele escrevesse a FRASE certa:
+
+    antes  "Sudáfrica produjo 29.651 puntos porcentuales"            (falso)
+    depois "la producción (...) en Sudáfrica fue 29.651 puntos
+            porcentuales MÁS ALTA QUE EN POLONIA"                    (certo)
+
+Quatro corridas, zero sinalizações. Ao enumerar duas entradas de países
+diferentes, ele tem a relação à frente dos olhos quando redige. Não foi só a
+verificação a melhorar — foi a resposta.
+
+**Prompts:** `orchestrator_system` 1.31.0 (produção, ativa) e
+`orchestrator_system_mental_arithmetic` 1.1.0.
+
+**Consequência:** todas as corridas anteriores a esta ADR estão obsoletas. O
+caminho dos valores calculados mudou, e medi-lo com o esquema antigo media um
+sistema que já não existe.
+
+
+## ADR 260 — `SANDBOX_ENABLED=false`: a condição da H1b (2026-11-05)
+
+A H1b (§7.1) pergunta se saber LER um valor e saber OPERÁ-LO são a mesma
+capacidade. Era a única das quatro sub-hipóteses sem mecanismo nenhum.
+
+**A condição.** Com a flag desligada: o `run_analysis` sai da lista de
+ferramentas, o retry que exige um cálculo não dispara, e uma citação
+`kind: "computed"` guarda o valor DECLARADO pelo modelo em vez de ser resolvida.
+Fica `declared_unverified`, que o `report` lê para o turno nunca sair `verified` —
+ninguém confrontou aquele número. Um valor MEDIDO nunca passa por esse canal.
+
+**Onde a regra tem de estar, e errei à primeira.** Pus o ramo em "a morada não
+resolveu". Mas a morada que o modelo escreve é a do fetch dos INPUTS e resolve —
+para um input. O verificador corrigia a diferença 29.65 para 85.0. A regra tem de
+correr ANTES da resolução, e um teste fixou-o.
+
+**O prompt da condição, e este foi o erro mais caro.** Retirar a ferramenta sem
+mexer no prompt deixava o prompt a DESCREVER o `run_analysis`, a mandar a citação
+calculada endereçar o resultado dela, e a proibir explicitamente dividir de
+cabeça. O modelo obedecia: medido, o D-05, o D-08 e o D-09 duplicavam as chamadas
+e os tokens, com `fetch_indicator_data` 103 vezes nas quinze corridas mais caras.
+Isso não media o cálculo de cabeça — media a confusão de um sistema que promete
+uma ferramenta que não tem.
+
+`orchestrator_system_mental_arithmetic`, derivado do de produção com QUATRO
+substituições e mais nada (um teste com `difflib` fixa o número de blocos e exige
+que cada um seja sobre cálculo). Verificado: o D-09 passou de 12 para 6 chamadas
+e de 114k para 49k tokens.
+
+    Uma versão do prompt para a condição NÃO é uma segunda variável — é o que
+    mantém a primeira honesta. Em todas as outras configurações o prompt
+    descreve as ferramentas que existem.
+
+**Primeiros resultados (8 derivadas x 8, prompt antigo — ver H1 §12):** 63/64
+contra 29/64, diferença média de taxas +0.531 IC95% [+0.188, +0.875], Wilcoxon
+p=0.0312, McNemar p=0.125 com 4 pares discordantes. O efeito é BIMODAL: sabe
+subtrair e ordenar, não sabe compor nem gerir unidades.
+
+
+## ADR 261 — `FORCE_RETRIEVAL=true`: a condição forçada da H2b (2026-11-05)
+
+A H2b compara duas configurações do MESMO grafo com uma variável: a recuperação
+escolhida pelo agente contra a recuperação corrida em todas as perguntas. Não
+existia.
+
+**A decisão.** O `agent_step` monta ele próprio a primeira chamada ao
+`search_esg_documents` e devolve-a como `pending_tool_call` — a mesma disciplina
+de "forçada, não oferecida" do `_forced_clarification_call`. Sem nó novo e sem
+campo novo no estado, de propósito: passa pelo `execute_tool` como qualquer
+chamada, logo o `retrieved_chunks`, a deduplicação e o grounding são os mesmos
+nas duas condições, e a única diferença é quem decidiu a chamada.
+
+**Salta o LLM nessa iteração.** O custo que a H2b mede nas factuais é o da
+recuperação; acrescentar-lhe um turno de modelo que a condição seletiva não paga
+mediria outra coisa.
+
+**Os países são resolvidos no servidor** por `resolve_country`, e uma frase que
+não resolve com confiança é omitida em vez de adivinhada. Sem isto, forçar SEM
+filtro quando o agente forçaria COM filtro misturava duas variáveis — forçar e
+procurar pior (ADR 161).
+
+Medido no L-01, factual: a busca corre primeiro, o agente nunca a escolheu, e o
+número continua `verified` e certo — o controlo que a §7.1 exige.
+
+
+## ADR 262 — O custo não era medido, e metade da §7.2 não existia (2026-11-05)
+
+A §7.2 reporta latência p50/p95 e tokens AO LADO de cada número de qualidade, e a
+pergunta da H2b é inteiramente sobre custo. O arnês não guardava nenhum dos dois:
+a latência não existia em sítio nenhum e o `token_usage` era persistido no
+`question_trace` e nunca lido. A primeira medição do chão da H1 foi feita assim e
+tem de ser repetida.
+
+**Medido por turno**, somado sobre os turnos do caso, antes da leitura do trace —
+contá-la mediria o medidor. Reportado em p50/p95 e nunca em média: uma média com
+uma repetição do fornecedor pelo meio descreve o 429, não o sistema. Repartido
+por agente, porque é isso que diz ONDE o custo está: numa derivada, o
+orquestrador é 93% dos tokens.
+
+**Três eixos, e os dois novos existem porque o primeiro esconde coisas:**
+
+1. exatidão exacta — a métrica da §7.2, intocada;
+2. o desfecho `correto | errado | absteve_se` — o par (erro, lacuna) que a §7.4
+   obriga a reportar junto, porque uma condição troca uma pela outra;
+3. o erro relativo, DESCRITIVO e nunca critério de passagem.
+
+**Porque não uma janela de tolerância.** Uma janela de 10% é mais larga do que a
+história do desemprego polaco (anda nos 2.8%), e deixaria de distinguir
+"lembrou-se do número" de "lembrou-se de outro ano". E os números da condição (3)
+são exactos por construção, pelo que uma janela faria as duas condições passar
+quase sempre e o degrau desaparecia dentro da tolerância. Uma distribuição não
+tem corte nenhum para defender.
+
+**O que o eixo 3 mostrou e o eixo 1 escondia:** o D-04 dá 0/8 com 0.01% de erro.
+Reportei isso como falha de arredondamento, e ESTAVA ERRADO — com o prompt a
+exigir precisão total, o modelo escreve dez dígitos e eles estão errados a partir
+da quarta casa. A divisão dele tem precisão de ~4 algarismos significativos.
+
+**Um defeito meu que isto apanhou:** o erro relativo ignorava a tolerância de
+unidade que a asserção usa, e reportava 99-100% de erro em casos que saem
+CORRETOS — o sistema cita 0.000379393 onde o dataset guarda 379.393637, a mesma
+quantidade noutra unidade. Dois eixos a contradizerem-se não descrevem nada.
+Corrigido para usar a mesma régua, e recalculado dos valores guardados sem nova
+corrida — que é para isso que o arnês guarda os valores citados.
+
+**A análise emparelhada** (`scripts/compare_arms.py`) foi escrita ANTES de os
+números chegarem, de propósito: escolher o teste depois de ver os dados é
+escolher o que dá o resultado que se quer. Cada caso contribui uma TAXA sobre n
+repetições, não um bit — esta tese mediu 15 de 80 casos a trocar de lado entre
+corridas idênticas, e uma corrida por braço converte essa oscilação em
+discordância nos dois sentidos, que é o que gasta o poder de um teste
+emparelhado. Reporta Wilcoxon exacto sobre as taxas, McNemar exacto sobre a
+maioria com os pares discordantes à vista, e bootstrap IC95% da diferença. Avisa
+sozinho quando os pares discordantes são menos de seis: aí nem a assimetria total
+chega a p<0.05, e o que se pode reportar é o intervalo, não um teste.
