@@ -1,4 +1,5 @@
 """one_pager_v2.md -> Word, com o layout do PDF original."""
+
 import pathlib
 import re
 

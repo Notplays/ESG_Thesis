@@ -63,9 +63,7 @@ def without_nulls(value: Any) -> Any:
     descartá-lo mudaria o comprimento de algo que o modelo escreveu.
     """
     if isinstance(value, dict):
-        return {
-            k: without_nulls(v) for k, v in value.items() if not _e_ausencia(v)
-        }
+        return {k: without_nulls(v) for k, v in value.items() if not _e_ausencia(v)}
     if isinstance(value, (list, tuple)):
         return [without_nulls(v) for v in value]
     return value
