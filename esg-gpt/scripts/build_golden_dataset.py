@@ -459,6 +459,111 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
         }
     )
 
+    # D-11: DOIS cálculos no mesmo turno — a variação de dois países na mesma
+    # janela. O ponto cego que isto fecha: das 64 corridas da primeira medição
+    # da H1b, 62 fizeram zero ou um `run_analysis`, e as duas que fizeram mais
+    # foram por acidente. Com um cálculo só, a análise certa identifica-se
+    # trivialmente; com vários, o `_matching_analysis` escolhe-a pelo output
+    # coincidir com o valor DECLARADO, e o `_computed_address_repair` não repara
+    # ("com vários cálculos não se adivinha qual"). Nenhuma pergunta do dataset
+    # exercia esse caminho de propósito.
+    #
+    # Uma intenção só, e não duas: dois países no mesmo pedido forçam dois
+    # cálculos sem trazer a maquinaria de pedidos múltiplos para dentro da
+    # medição. E cada cálculo parte de UM país, pelo que uma frase que nomeie
+    # os dois com dois números é correcta — o `computed_level_claims` não deve
+    # disparar aqui, e isso é por si uma asserção.
+    variacoes = {}
+    crus_d11: dict[str, dict[str, float | None]] = {}
+    for pais in ("BRA", "POL"):
+        serie_pais = await s("EN.GHG.ALL.MT.CE.AR5", pais)
+        if {2010, 2022} <= serie_pais.keys():
+            variacoes[pais] = (serie_pais[2022] - serie_pais[2010]) / serie_pais[2010] * 100
+            crus_d11[pais] = _entradas(serie_pais, [2010, 2022])
+    casos.append(
+        {
+            "id": "D-11",
+            "question": (
+                "Quanto variaram, em percentagem, as emissões totais de gases com "
+                "efeito de estufa do Brasil e da Polónia entre 2010 e 2022?"
+            ),
+            "locale": "pt",
+            "type": "derived_analysis",
+            "category": "normal",
+            "unit": "percent_change",
+            "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+            # `expected_results` e NÃO `expected_values`: este último significa
+            # valores CRUS da série, e é confrontado contra a API pelo
+            # `check_expected_values`. Pôr aqui variações calculadas fazia o
+            # confronto comparar 15.18 (a variação) com 1278.54 (o valor de
+            # 2022) e reportar uma revisão que não houve — a mesma confusão que
+            # o `inputs` do D-02 já tinha causado, repetida por mim no campo ao
+            # lado. Um resultado calculado só o gerador o sabe recalcular.
+            #
+            # Um por país, e a asserção exige os dois: acertar numa variação e
+            # errar a outra reprova, que é o que interessa num turno com dois
+            # cálculos.
+            "expected_results": [
+                {"country_code": pais, "value": valor} for pais, valor in variacoes.items()
+            ],
+            "inputs": {"EN.GHG.ALL.MT.CE.AR5": crus_d11},
+            "expected_status": ["verified"],
+            "expected_regime": "numeric",
+            "expected_tools": ["fetch_indicator_data", "run_analysis"],
+        }
+    )
+
+    # D-12: DOIS `run_analysis` obrigatórios — duas variações sobre indicadores
+    # DIFERENTES.
+    #
+    # O D-11 não serviu para isto e foi medido: o modelo faz UMA chamada e
+    # calcula os dois países dentro dela, porque o `fetch_indicator_data` aceita
+    # uma lista de países e devolve um resultado só. A chave é o
+    # `source_tool_call_id` do `run_analysis` ser UM — duas séries de
+    # indicadores diferentes vivem em dois resultados, logo exigem duas
+    # chamadas, e não há como as fundir.
+    #
+    # O que isto exercita, e nenhuma outra pergunta do dataset exercia: com
+    # vários cálculos no turno, o `_matching_analysis` escolhe a análise certa
+    # pelo output coincidir com o valor DECLARADO, e o
+    # `_computed_address_repair` desiste ("com vários cálculos não se adivinha
+    # qual"). Se uma das duas citações ficar sem morada, o caso reprova — que é
+    # exactamente o sinal que falta.
+    ghg_bra = await s("EN.GHG.ALL.MT.CE.AR5", "BRA")
+    flor_bra = await s("AG.LND.FRST.ZS", "BRA")
+    resultados_d12, crus_d12 = [], {}
+    for indicador, serie_pais in (
+        ("EN.GHG.ALL.MT.CE.AR5", ghg_bra),
+        ("AG.LND.FRST.ZS", flor_bra),
+    ):
+        if {2010, 2022} <= serie_pais.keys():
+            resultados_d12.append(
+                {
+                    "indicator_code": indicador,
+                    "value": (serie_pais[2022] - serie_pais[2010]) / serie_pais[2010] * 100,
+                }
+            )
+            crus_d12[indicador] = {"BRA": _entradas(serie_pais, [2010, 2022])}
+    casos.append(
+        {
+            "id": "D-12",
+            "question": (
+                "Quanto variaram, em percentagem, as emissões totais de gases com "
+                "efeito de estufa do Brasil entre 2010 e 2022, e quanto variou a sua "
+                "área florestal no mesmo período?"
+            ),
+            "locale": "pt",
+            "type": "derived_analysis",
+            "category": "normal",
+            "unit": "percent_change",
+            "expected_results": resultados_d12,
+            "inputs": crus_d12,
+            "expected_status": ["verified"],
+            "expected_regime": "numeric",
+            "expected_tools": ["fetch_indicator_data", "run_analysis"],
+        }
+    )
+
     # D-08: mortalidade <5 normalizada a 2000, Etiópia vs Vietname.
     normalizados = {}
     crus_d08: dict[str, dict[str, float | None]] = {}

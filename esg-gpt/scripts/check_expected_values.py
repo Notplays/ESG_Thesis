@@ -69,6 +69,7 @@ async def _confrontar(cliente: httpx.AsyncClient, caso: dict) -> list[str]:
     indicador, pais = caso.get("indicator_code"), caso.get("country_code")
     if not (indicador and pais):
         return []
+    entradas = caso.get("expected_values") or []
     valores = await serie(cliente, indicador, pais)
     if not valores:
         # Série vazia é uma divergência e não um silêncio: o caso foi gerado
@@ -76,7 +77,7 @@ async def _confrontar(cliente: httpx.AsyncClient, caso: dict) -> list[str]:
         return [f"{caso['id']}: a série {indicador}/{pais} veio VAZIA da API"]
 
     divergencias = []
-    for entrada in caso.get("expected_values") or []:
+    for entrada in entradas:
         ano, guardado = entrada.get("year"), entrada.get("value")
         if guardado is None:
             continue
@@ -95,7 +96,7 @@ async def _confrontar(cliente: httpx.AsyncClient, caso: dict) -> list[str]:
     # responder com o ano novo, correctamente, e a expectativa guardada chama-lhe
     # erro.
     if caso.get("latest_year_expected"):
-        guardados = [e["year"] for e in caso.get("expected_values") or []]
+        guardados = [e["year"] for e in entradas]
         mais_recente = max(valores)
         if guardados and mais_recente != max(guardados):
             divergencias.append(

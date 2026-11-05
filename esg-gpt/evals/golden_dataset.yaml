@@ -407,6 +407,58 @@ cases:
       - "fetch_indicator_data"
       - "fetch_denominator"
       - "run_analysis"
+  - id: "D-11"
+    question: "Quanto variaram, em percentagem, as emissões totais de gases com efeito de estufa do Brasil e da Polónia entre 2010 e 2022?"
+    locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    unit: "percent_change"
+    indicator_code: "EN.GHG.ALL.MT.CE.AR5"
+    expected_results:
+      - country_code: "BRA"
+        value: 15.18117
+      - country_code: "POL"
+        value: -7.05929
+    inputs:
+      EN.GHG.ALL.MT.CE.AR5:
+        BRA:
+          2010: 1110.0271
+          2022: 1278.5422
+        POL:
+          2010: 414.1734
+          2022: 384.9357
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "fetch_indicator_data"
+      - "run_analysis"
+  - id: "D-12"
+    question: "Quanto variaram, em percentagem, as emissões totais de gases com efeito de estufa do Brasil entre 2010 e 2022, e quanto variou a sua área florestal no mesmo período?"
+    locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    unit: "percent_change"
+    expected_results:
+      - indicator_code: "EN.GHG.ALL.MT.CE.AR5"
+        value: 15.18117
+      - indicator_code: "AG.LND.FRST.ZS"
+        value: -5.567198
+    inputs:
+      EN.GHG.ALL.MT.CE.AR5:
+        BRA:
+          2010: 1110.0271
+          2022: 1278.5422
+      AG.LND.FRST.ZS:
+        BRA:
+          2010: 62.82348
+          2022: 59.325972
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+    expected_tools:
+      - "fetch_indicator_data"
+      - "run_analysis"
   - id: "D-08"
     question: "Normalise Ethiopia's and Vietnam's under-5 mortality to their 2000 level and say which improved more."
     locale: "en"
