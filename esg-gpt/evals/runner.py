@@ -163,6 +163,14 @@ class Observacao:
     # Por agente, como o estado os conta. O total soma-se na análise: separados,
     # dizem ONDE o custo está, que é o que uma decisão de arquitectura precisa.
     tokens: dict[str, int] = field(default_factory=dict)
+    # Segundos DENTRO de cada ferramenta (ADR 263). O que sobra da latência
+    # total é o modelo e o grafo — e é essa subtração que torna o número a frio
+    # convertível no número que um utilizador espera com o cache ligado.
+    latencia_por_ferramenta: dict[str, float] = field(default_factory=dict)
+    # Quantos resultados de dados vieram do cache. Nas corridas de avaliação é
+    # sempre zero por construção (`CACHE_ENABLED=false`, §7.2) — e registá-lo é
+    # a PROVA de que a condição foi cumprida, em vez de uma afirmação.
+    acertos_de_cache: int = 0
     prosa_e_a_unica_fonte: bool = False
     # Os números que o MODELO declarou afirmar, num campo do seu próprio output.
     # `None` é "este braço não declara nada"; uma lista VAZIA é uma abstenção, e
@@ -331,6 +339,15 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
         # `provider_rate_limit` é um sinal sobre a nossa quota.
         if "api_timeout" in (getattr(linha, "tool_failures", None) or []):
             obs.fonte_indisponivel = True
+        for ferramenta, segundos in (final.get("tool_latency") or {}).items():
+            obs.latencia_por_ferramenta[ferramenta] = round(
+                obs.latencia_por_ferramenta.get(ferramenta, 0.0) + segundos, 3
+            )
+        obs.acertos_de_cache += sum(
+            1
+            for r in (final.get("tool_call_results") or {}).values()
+            if isinstance(r, dict) and r.get("cache_hit")
+        )
         for agente, gasto in (final.get("token_usage") or {}).items():
             obs.tokens[agente] = obs.tokens.get(agente, 0) + int(gasto or 0)
         turno.status = final.get("status")

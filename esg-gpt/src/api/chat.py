@@ -155,6 +155,7 @@ def _new_turn_state(request: ChatRequest, *, user_sub: str, trace_id: str) -> di
         "unmatched_mentions": [],
         "coverage_retry_done": False,
         "retrieved_chunks": [],
+        "tool_latency": {},
         "verification": None,
         "grounding": None,
         "answer_lineage": None,

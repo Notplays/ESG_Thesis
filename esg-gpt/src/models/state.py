@@ -140,6 +140,15 @@ class ESGQueryState(TypedDict):
     # grounding (4.5): pontuar a prosa contra o que foi recuperado exige
     # saber o que foi recuperado, e `tool_call_results` guarda a cópia que
     # o modelo viu, que omite os chunk_id de propósito.
+    # Segundos gastos DENTRO de cada ferramenta, por nome, acumulados no turno
+    # (ADR 263). A §7.2 promete decomposição de latência por passo e não havia
+    # nenhuma: o tempo de resposta era um número indiferenciado.
+    #
+    # Importa porque a avaliação corre com `CACHE_ENABLED=false` e produção com
+    # o cache ligado: sem saber quanto do tempo é a API do Banco Mundial, o
+    # número a frio sobrestima o que um utilizador espera por uma margem que
+    # ninguém sabia quantificar.
+    tool_latency: dict[str, float]
     retrieved_chunks: list[dict]
     verification: VerificationReport | None
     # A fundamentação da prosa contra os excertos recuperados (§5.2, 4.5).

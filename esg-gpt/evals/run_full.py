@@ -345,6 +345,8 @@ async def main() -> None:
                 "verificados": obs.verificados,
                 "governam": obs.governam,
                 "latencia_s": round(obs.latencia_s, 3),
+                "latencia_por_ferramenta": obs.latencia_por_ferramenta,
+                "acertos_de_cache": obs.acertos_de_cache,
                 "tokens": obs.tokens,
             }
         )
@@ -412,6 +414,29 @@ async def main() -> None:
             f"tokens por resposta: p50 {_percentil(totais, 50):.0f} · "
             f"p95 {_percentil(totais, 95):.0f}"
         )
+        # A DECOMPOSIÇÃO, que a §7.2 promete: quanto do tempo é cada ferramenta
+        # e quanto sobra para o modelo. Sem ela o número a frio não se converte
+        # no número que um utilizador espera — a avaliação corre sem cache e
+        # produção corre com ele.
+        por_ferramenta = Counter()
+        for r in medidos:
+            por_ferramenta.update(r["latencia_por_ferramenta"] or {})
+        if por_ferramenta:
+            dentro = sum(por_ferramenta.values())
+            total = sum(r["latencia_s"] for r in medidos)
+            linhas = " · ".join(
+                f"{nome} {seg / len(medidos):.1f}s" for nome, seg in por_ferramenta.most_common(6)
+            )
+            print(f"latência média nas ferramentas: {linhas}")
+            print(
+                f"  dentro de ferramentas {dentro / len(medidos):.1f}s de "
+                f"{total / len(medidos):.1f}s ({100 * dentro / total:.0f}%) · "
+                f"o resto é modelo e grafo"
+            )
+        acertos = sum(r["acertos_de_cache"] for r in medidos)
+        condicao = "cache DESLIGADO, §7.2" if not acertos else "CACHE LIGADO, nao e a §7.2"
+        print(f"acertos de cache: {acertos} ({condicao})")
+
         por_agente = Counter()
         for r in medidos:
             por_agente.update(r["tokens"] or {})

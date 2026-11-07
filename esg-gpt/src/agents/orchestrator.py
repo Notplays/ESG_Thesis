@@ -33,6 +33,7 @@ top candidate.
 import json
 import logging
 import re
+import time
 import unicodedata
 
 import openai
@@ -1083,6 +1084,11 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
     # excepção: os dados ficam, e o que ele lê é uma morada para eles (ADR 232).
     para_o_modelo: dict | None = None
 
+    # Inicializado AQUI e não no ramo do dispatch: a repetição e o tecto do
+    # survey devolvem sem chamar ferramenta nenhuma, e deixavam a variável por
+    # definir — um NameError no caminho que um turno repetido percorre.
+    tool_latency = dict(state.get("tool_latency") or {})
+
     signature = _tool_call_signature(pending["name"], pending["arguments"])
     signatures = state["tool_call_signatures"]
     first_call_id = signatures.get(signature)
@@ -1242,6 +1248,18 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         survey_cap_reached = True
     else:
         survey_cap_reached = False
+        # Cronometrada POR FERRAMENTA (ADR 263). A §7.2 promete "decomposição de
+        # latência por passo" e não existia nenhuma: o tempo de resposta era um
+        # número indiferenciado — modelo, API do Banco Mundial, reranker e
+        # sandbox somados.
+        #
+        # Porque importa, e não é só completude: a avaliação corre com
+        # `CACHE_ENABLED=false` (§7.2, para medir o pipeline e não o nosso
+        # Redis), pelo que CADA chamada de dados vai à fonte ao vivo. Produção
+        # corre com o cache LIGADO. Sem saber quanto do tempo é API, não há como
+        # dizer o que um utilizador espera de facto — e o número a frio
+        # sobrestima-o por uma margem que ninguém sabia quantificar.
+        inicio_da_ferramenta = time.perf_counter()
         try:
             tool_fn = TOOL_DISPATCH[pending["name"]]
             result: ToolResult = await tool_fn(pending["arguments"], state)
@@ -1272,6 +1290,11 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
             content = sanitize.without_nuls(result.content)
             updates = sanitize.without_nuls(result.state_updates)
         signatures = {**signatures, signature: pending["id"]}
+        # Acumulado por NOME e não por chamada: uma pergunta derivada chama o
+        # `fetch_indicator_data` várias vezes, e o que se quer reportar é quanto
+        # tempo aquele passo custa no total do turno.
+        decorrido = time.perf_counter() - inicio_da_ferramenta
+        tool_latency[pending["name"]] = round(tool_latency.get(pending["name"], 0.0) + decorrido, 3)
 
     messages = [
         *state["messages"],
@@ -1359,10 +1382,28 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
                     + translation_tokens,
                 }
 
+    # Os tokens de uma FERRAMENTA, que a chave explícita abaixo descartava
+    # (ADR 263). O `run_analysis` gera o código com uma chamada ao LLM e grava
+    # os seus tokens em `state_updates` (ADR 111); o `token_usage` local é
+    # construído do estado mais a tradução da clarificação, e por vir DEPOIS do
+    # `**updates` sobrescrevia-os em silêncio.
+    #
+    # Consequência medida: numa pergunta derivada o custo em tokens era
+    # reportado sem a geração de código — a chamada mais cara do turno, com
+    # mediana de 46s (ADR 111). A §7.2 reportava tokens a menos e ninguém o
+    # podia ver, porque o número que faltava nunca chegou ao estado.
+    #
+    # A fusão é segura nesta direcção: as duas versões partem do MESMO
+    # `state["token_usage"]`, pelo que as chaves comuns têm o mesmo valor e cada
+    # lado só acrescenta a sua.
+    if updates.get("token_usage"):
+        token_usage = {**updates["token_usage"], **token_usage}
+
     return {
         **state,
         **updates,
         "messages": messages,
+        "tool_latency": tool_latency,
         "tool_call_results": {**state["tool_call_results"], pending["id"]: content},
         "tool_call_signatures": signatures,
         "pending_tool_call": pending_tool_call,
