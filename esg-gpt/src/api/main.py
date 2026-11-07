@@ -8,6 +8,8 @@ Logging is configured here, at the entrypoint — the rest of the code just
 calls `logging.getLogger(__name__)` and inherits the JSON formatter.
 """
 
+import asyncio
+import contextlib
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -23,8 +25,10 @@ from src.api.logging_config import configure_logging
 from src.api.middleware import RequestIDMiddleware
 from src.api.rate_limit import DEFAULT_RATE_LIMIT, limiter
 from src.models.db import User
+from src.tools import reranker
 
 configure_logging()
+
 logger = logging.getLogger(__name__)
 
 
@@ -33,7 +37,21 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await sync_users_from_env()
     await refresh_user_cache()
     logger.info("api_keys_synced")
-    yield
+    # O modelo do reranker em segundo plano (ADR 265): carregar custa 11.3s e
+    # pontuar custa 1s, pelo que a primeira pergunta interpretativa pagava uma
+    # conta que nenhuma outra paga. Sem `await`: o arranque não espera, o
+    # healthcheck não depende de um download do HuggingFace, e uma falha degrada
+    # para o carregamento tardio — o comportamento anterior.
+    tarefa = asyncio.create_task(reranker.preload())
+    try:
+        yield
+    finally:
+        # Uma tarefa de segundo plano não recolhida à saída é um aviso do
+        # asyncio e um ficheiro aberto a menos no desligar.
+        if not tarefa.done():
+            tarefa.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await tarefa
 
 
 app = FastAPI(title="ESG-GPT", lifespan=lifespan)

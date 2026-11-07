@@ -15864,3 +15864,56 @@ exigir a ferramenta é exigir o caminho e não o resultado (ADR 182/195).
 **O que NÃO se reporta:** um ganho de latência. −8% está dentro do ruído de uma
 amostra de duas corridas por caso, e dizê-lo de outra maneira seria repetir o
 erro que abre esta ADR.
+
+
+## ADR 265 — O modelo do reranker carrega no arranque, em segundo plano (2026-11-07)
+
+**Medido.** Carregar o modelo do reranker custa **11.3s** e cada pontuação
+seguinte custa **0.8-1.1s**. A primeira pergunta interpretativa de cada processo
+pagava os 11 segundos e nenhuma outra os pagava — latência que o utilizador
+sente e que não é trabalho sobre a pergunta dele. Com o `uvicorn --reload` do
+desenvolvimento, cada alteração ao código devolve a conta ao próximo que
+perguntar.
+
+Era também o que inflacionava a decomposição: os 18.9s que o
+`search_esg_documents` mostrava eram 11.3s de arranque mais ~7.6s de trabalho
+real. Em regime uma busca custa ~6.5s.
+
+**A decisão, e porque NÃO é atropelar a anterior.** O `_load` tinha um docstring
+explícito a dizer que não carregava no arranque, com duas razões: um processo que
+nunca receba uma pergunta interpretativa não deve pagar os 10s nem a memória, e o
+healthcheck do compose não deve depender de um download do HuggingFace. As duas
+continuam de pé:
+
+- o `preload` corre em `asyncio.create_task` **sem `await`**, pelo que o
+  `lifespan` devolve em 1.15s e o healthcheck não espera por nada;
+- em `asyncio.to_thread`, porque o carregamento é CPU-bound e síncrono — no laço
+  bloquearia o servidor 11 segundos, exactamente o que se quer evitar;
+- **nunca levanta**: uma falha degrada para o carregamento tardio, que é o
+  comportamento anterior;
+- e verifica `is_enabled()` primeiro: a condição **C0 da ablação da H3** desliga
+  o reranker, e carregá-lo ali seria pagar 11s e a memória por uma peça que não
+  vai ser usada.
+
+Medido depois: arranque 1.15s, modelo pronto 12.3s depois em segundo plano,
+primeira pontuação **0.08s**.
+
+**O que isto deixa em aberto para a Fase 6, e é uma dívida real.** O modelo está
+em disco em `~/.cache/huggingface` (471 MB de cache), pelo que os 11.3s são
+leitura de disco e inicialização do torch, NÃO um download. Mas:
+
+- `HF_HOME` não está definido em sítio nenhum — nem no `.env.example`, nem no
+  compose, nem no `deploy/`;
+- hoje a API corre no HOST (não há serviço `api` no compose), pelo que a cache
+  persiste entre reinícios;
+- quando a API for containerizada, a cache cai no `~/.cache` de DENTRO do
+  contentor e, sem volume montado, cada `docker run` começa vazio → download real
+  na primeira pergunta interpretativa. Num contentor sem saída para o
+  HuggingFace, o carregamento FALHA e o sistema cai sempre em Knowledge Mode sem
+  ninguém perceber porquê.
+
+A correcção certa é **pré-carregar o modelo na imagem** (`RUN python -c "...
+CrossEncoder(...)"` no Dockerfile), pelo mesmo argumento que a imagem do sandbox
+já usa: `--network none` impede qualquer instalação em runtime, por isso a imagem
+já traz o pandas. Montar um volume para `HF_HOME` é a alternativa mais fraca —
+funciona, mas deixa o primeiro arranque a depender da rede.

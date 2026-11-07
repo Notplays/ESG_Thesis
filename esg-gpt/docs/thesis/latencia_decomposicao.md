@@ -149,7 +149,68 @@ Por ordem de ganho medido, não suposto:
 dos tokens de entrada, pelo que o que resta é saída e o prefixo não-cacheado. A
 redução real vem de precisar de menos iterações, que é o item 1.
 
-## 6. Nota sobre a quota
+## 6. Os 25 segundos do `search` e do `resolve`, decompostos
+
+As duas maiores peças da §1 estavam sem explicação. Medidas isoladamente:
+
+### `search_esg_documents` — 18.9s medidos, ~6.5s em regime
+
+| peça | custo | natureza |
+|---|---|---|
+| **carregar o modelo do reranker** | **11.3s** | **uma vez por processo** |
+| `in_english` — tradução da consulta | 3.8s | chamada ao LLM (ADR 168) |
+| reranker, por chamada | 0.8–1.1s | CPU local |
+| Qdrant híbrido | 1.5s | o esparso são ~1.1s; denso só, 0.39s |
+| embedding da consulta | 0.6s | chamada à API |
+
+**Os 18.9s eram um arranque a frio.** O modelo carrega na primeira utilização do
+processo; a partir daí cada pontuação custa 0.8–1.1s. O reranker escala
+linearmente com os candidatos: 0.37s com 3, 1.08s com 10, 2.01s com 20 — ~0.1s
+por excerto.
+
+    Nota para a Fase 6: o CLAUDE.md define ">500ms -> VPS melhor / quantização /
+    top-K 10->5" como gatilho para agir no reranker. Está em 1.08s com os 10
+    excertos actuais, logo ACIMA do gatilho. Mas baixar o top-K mexe no
+    Recall@10 que a H3 reporta — é uma decisão da H3, não uma optimização.
+
+### `resolve_indicators_in_question` — 6.4s medidos
+
+| peça | custo |
+|---|---|
+| fuzzy local (rapidfuzz) | 0.02–0.23s |
+| `_semantic_fallback`: embedding + Qdrant | 0.15–0.78s |
+| `_semantic_fallback` **com tradução** (ADR 228) | até 4.02s |
+
+A tradução da menção dispara quando o top-1 semântico não clareia o chão. Não é
+desperdício: o ADR 228 mediu 54% -> 96% de acertos em 47 línguas, e é o preço de
+o catálogo ser inglês e as perguntas não serem. E as três frases testadas
+falharam todas o fuzzy, pelo que na prática resolver um indicador paga sempre o
+patamar semântico.
+
+### O que isto muda na leitura
+
+Dos 25 segundos, **11.3s não são latência de resposta** — são um arranque. Em
+regime as duas peças custam ~14s, e **7.6s desses são duas traduções**, ambas
+justificadas por medições fortes (ADR 168 e ADR 228). Não são gordura: são o
+preço de funcionar fora do inglês com limiares calibrados em inglês.
+
+### A correcção aplicada (ADR 265)
+
+O modelo do reranker passou a carregar em **segundo plano no arranque** da
+aplicação, não na primeira pergunta:
+
+```
+arranque do lifespan:  1.15s   (nao espera pelo modelo)
+modelo pronto apos:   12.3s   (em segundo plano)
+primeira pontuacao:    0.08s   (era 11.3s)
+```
+
+As duas razões pelas quais o carregamento era tardio ficam de pé: o healthcheck
+não espera por um download do HuggingFace, e a condição C0 da ablação da H3 — que
+desliga o reranker — não paga nem os 11s nem a memória, porque o pré-carregamento
+verifica o interruptor primeiro. Uma falha degrada para o carregamento tardio.
+
+## 7. Nota sobre a quota
 
 A quota medida do deployment é 50 000 TPM (ADRs anteriores). O consumo
 *reportado* destas corridas é 48–51k TPM de mediana e 75–79k no p95 — acima da

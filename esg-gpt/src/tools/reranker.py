@@ -27,6 +27,7 @@ import asyncio
 import logging
 import math
 import os
+import time
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -48,9 +49,17 @@ def is_enabled() -> bool:
 def _load():
     """Carregado uma vez por processo, à primeira utilização.
 
-    Não no arranque: um processo que nunca receba uma pergunta interpretativa
-    não deve pagar 10s de carregamento nem a memória do modelo, e o healthcheck
-    do compose não deve depender de um download do HuggingFace."""
+    Não SINCRONAMENTE no arranque, e as duas razões continuam de pé: um processo
+    que nunca receba uma pergunta interpretativa não deve pagar a memória do
+    modelo, e o healthcheck do compose não deve depender de um download do
+    HuggingFace.
+
+    O que mudou (ADR 265) é QUANDO a primeira utilização acontece. Medido: este
+    carregamento custa 11.3s e a pontuação seguinte custa 0.8-1.1s, pelo que a
+    primeira pergunta interpretativa de cada processo pagava 11 segundos que
+    nenhuma outra paga. O `preload` abaixo faz esse trabalho em segundo plano,
+    sem bloquear o arranque — se falhar, cai-se neste caminho, que é o
+    comportamento anterior."""
     global _model
     if _model is None:
         from sentence_transformers import CrossEncoder
@@ -59,6 +68,43 @@ def _load():
         logger.info("reranker_loading", extra={"model": nome})
         _model = CrossEncoder(nome, max_length=MAX_LENGTH, device="cpu")
     return _model
+
+
+async def preload() -> bool:
+    """Carrega o modelo em segundo plano, sem bloquear o arranque da aplicação.
+
+    PORQUE EXISTE. Medido (docs/thesis/latencia_decomposicao.md): o
+    carregamento custa 11.3s e cada pontuação seguinte 0.8-1.1s. A primeira
+    pergunta interpretativa de cada processo pagava os 11 segundos, e nenhuma
+    outra os paga — latência que o utilizador sente e que não é trabalho sobre a
+    pergunta dele. Com o `uvicorn --reload` do desenvolvimento, cada alteração
+    ao código reinicia o processo e devolve a conta ao próximo que perguntar.
+
+    EM SEGUNDO PLANO e não no `lifespan` em série, para preservar as duas razões
+    pelas quais o `_load` não era chamado no arranque: o healthcheck não espera
+    por um download do HuggingFace, e uma falha de rede não impede a aplicação
+    de arrancar — degrada para o carregamento tardio, que é o que havia.
+
+    NUNCA LEVANTA. Um reranker que não carrega é um Knowledge Mode a mais, não
+    um turno morto; e o `score` já degrada para a ordem do estágio 1 (ADR 158).
+
+    Em `asyncio.to_thread` porque o carregamento é CPU-bound e síncrono:
+    chamá-lo directamente no laço bloquearia o servidor durante 11 segundos, que
+    é exactamente o que se quer evitar.
+    """
+    if not is_enabled():
+        # A condição C0 da ablação da H3 desliga o reranker. Carregar o modelo
+        # ali seria pagar 11s e a memória por uma peça que não vai ser usada.
+        logger.info("reranker_preload_skipped", extra={"reason": "disabled"})
+        return False
+    try:
+        inicio = time.perf_counter()
+        await asyncio.to_thread(_load)
+        logger.info("reranker_preloaded", extra={"seconds": round(time.perf_counter() - inicio, 2)})
+        return True
+    except Exception:  # noqa: BLE001 — o arranque nunca falha por isto
+        logger.exception("reranker_preload_failed")
+        return False
 
 
 def _probability(logit: float) -> float:
