@@ -240,7 +240,7 @@ cases:
     expected_regime: "numeric"
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - id: "D-02"
     question: "Which of Angola, Ethiopia and South Africa had the largest drop in tree cover loss between 2015 and 2020?"
     locale: "en"
@@ -262,7 +262,7 @@ cases:
       - "verified"
     expected_regime: "numeric"
     expected_tools:
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - id: "D-03"
     question: "Qual é a média da taxa de desemprego da Polónia na última década?"
     locale: "pt"
@@ -300,7 +300,7 @@ cases:
     expected_regime: "numeric"
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - id: "D-04"
     question: "What is the ratio between Vietnam's and Brazil's greenhouse gas emissions per capita in the most recent common year?"
     locale: "en"
@@ -320,7 +320,7 @@ cases:
     expected_regime: "numeric"
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - id: "D-05"
     question: "De quanto foi o crescimento anual médio do consumo de energia renovável em Cabo Verde desde 2010?"
     locale: "pt"
@@ -342,7 +342,7 @@ cases:
     expected_regime: "numeric"
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - id: "D-06"
     question: "¿Cuántos puntos porcentuales separan a Sudáfrica de Polonia en producción de electricidad a partir del carbón?"
     locale: "es"
@@ -362,7 +362,7 @@ cases:
       - "verified"
     expected_regime: "numeric"
     expected_tools:
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - id: "D-07"
     question: "Qual foi o ano com maior perda de floresta primária na Etiópia?"
     locale: "pt"
@@ -432,7 +432,7 @@ cases:
     expected_regime: "numeric"
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - id: "D-12"
     question: "Quanto variaram, em percentagem, as emissões totais de gases com efeito de estufa do Brasil entre 2010 e 2022, e quanto variou a sua área florestal no mesmo período?"
     locale: "pt"
@@ -458,7 +458,7 @@ cases:
     expected_regime: "numeric"
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - id: "D-08"
     question: "Normalise Ethiopia's and Vietnam's under-5 mortality to their 2000 level and say which improved more."
     locale: "en"
@@ -478,7 +478,7 @@ cases:
       - "verified"
     expected_regime: "numeric"
     expected_tools:
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - id: "I-01"
     question: "Quais são os riscos climáticos mais graves para Cabo Verde?"
     locale: "pt"

@@ -37,7 +37,7 @@ from typing import Any, NamedTuple
 
 from sqlalchemy import select
 
-from src.agents import context_rag
+from src.agents import context_rag, value_refs
 from src.agents.clarification import with_decline_option
 from src.api.db import get_session_factory
 from src.models.contracts import (
@@ -56,6 +56,7 @@ from src.tools import (
     embeddings,
     injection,
     llm,
+    operations,
     prompts,
     qdrant,
     regions,
@@ -65,6 +66,13 @@ from src.tools import (
 )
 
 logger = logging.getLogger(__name__)
+
+# As operações da biblioteca, DERIVADAS dela para a descrição da ferramenta.
+# Copiá-las era criar uma segunda lista que divergiria da primeira — o modo de
+# falha que o ADR 240 documentou em quatro cópias do mesmo regex.
+_OPERACOES_DESCRITAS = "".join(
+    f"- {o.nome}: {o.descricao}\n" for o in operations.OPERACOES.values()
+)
 
 
 class ToolResult(NamedTuple):
@@ -2376,6 +2384,69 @@ TOOL_SCHEMAS: list[dict] = [
     {
         "type": "function",
         "function": {
+            "name": "compute",
+            "description": (
+                "ONE named calculation over data already fetched this conversation, run "
+                "directly by the server — no code is written and nothing executes in a "
+                "container, so it answers in milliseconds instead of seconds. PREFER THIS "
+                "over run_analysis whenever one of the operations below is what the question "
+                "asks for; use run_analysis only for a calculation none of them expresses."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "question": {"type": "string"},
+                    "operation": {
+                        "type": "string",
+                        "enum": sorted(operations.OPERACOES),
+                        "description": ("Which calculation:\n" + _OPERACOES_DESCRITAS),
+                    },
+                    "inputs": {
+                        "type": "array",
+                        "description": (
+                            "The data points the calculation starts from, ONE ENTRY EACH, "
+                            "IN THE ORDER THE OPERATION READS THEM: the first is the "
+                            '"from"/numerator/base, the second the "to"/denominator. '
+                            "A difference between two countries lists the two countries; a "
+                            "change between two years lists the earlier year first; a mean "
+                            "lists every point it averages. "
+                            "The server reads each value out of the result the address points "
+                            "at, so the numbers never come from you — only the addresses do. "
+                            "An address that matches nothing is reported as missing data and "
+                            "nothing is computed."
+                        ),
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "source_tool_call_id": {
+                                    "type": "string",
+                                    "description": (
+                                        "COPY it from the `tool_call_id` inside the result "
+                                        "that holds this point — never write one from memory "
+                                        "(ADR 233)."
+                                    ),
+                                },
+                                "country_code": {"type": "string"},
+                                "indicator_code": {"type": "string"},
+                                "year": {
+                                    "type": "string",
+                                    "description": (
+                                        "ONE year, copied from a key of the result's values. "
+                                        "cagr needs it on both inputs, to know how many years "
+                                        "separate them."
+                                    ),
+                                },
+                            },
+                        },
+                    },
+                },
+                "required": ["operation", "inputs"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "run_analysis",
             "description": (
                 "Run a derived calculation (growth rate, ranking, comparison, ...) over data "
@@ -2956,6 +3027,131 @@ TOOL_SCHEMAS = [
 
 # ask_user_to_clarify and submit_final_answer never appear here — routed
 # separately by the orchestrator (see module docstring).
+async def compute(arguments: dict, state: ESGQueryState) -> ToolResult:
+    """Uma operação derivada da biblioteca, sem gerar código (ADR 264).
+
+    O MESMO contrato do `run_analysis` e o mesmo resultado em forma: `output` e
+    `code`, que é como tudo a jusante reconhece um cálculo
+    (`value_refs._is_analysis`). Uma citação `computed` endereça este resultado
+    exactamente como endereçaria o outro, e nada no verificador, na linhagem ou
+    nas verificações estruturais precisou de mudar.
+
+    PORQUE EXISTE: o `run_analysis` custa ~36s, dos quais 0.85s são o contentor
+    e ~35s são a chamada ao LLM que escreve o código
+    (docs/thesis/latencia_decomposicao.md). Para `(b - a) / a * 100` isso é
+    pagar 35 segundos e um contentor por uma linha de aritmética.
+
+    OS NÚMEROS NUNCA VÊM DO MODELO. Ele declara MORADAS — as mesmas do campo
+    `inputs` de uma citação (ADR 259) — e o servidor lê cada valor do resultado
+    da ferramenta que a morada aponta, pelo mesmo caminho de uma citação normal
+    (`value_refs.resolve_across`: a morada é a chave, o id é uma pista). O
+    invariante #1 fica intacto: um número inventado não tem canal.
+
+    UMA MORADA QUE NÃO RESOLVE é `capability_gap` e NÃO um erro de cálculo —
+    exactamente a distinção que o ADR 46a fixou: a ausência estabelece-se antes
+    de qualquer conta, e um KeyError de dentro de um sandbox nunca a saberia
+    distinguir de uma chave mal escrita.
+
+    O que a biblioteca não cobre continua a ir ao `run_analysis`, pelo que não
+    se perde generalidade.
+    """
+    nome = (arguments.get("operation") or "").strip()
+    entradas = [e for e in (arguments.get("inputs") or []) if isinstance(e, dict)]
+    question = arguments.get("question") or ""
+
+    if not entradas:
+        return ToolResult(
+            content={
+                "error": "no_inputs",
+                "message": (
+                    "compute needs `inputs`: one address per data point the "
+                    "calculation starts from, in the order the operation reads them."
+                ),
+            },
+            state_updates={},
+        )
+
+    valores: list[float] = []
+    anos: list[int | None] = []
+    sem_morada: list[dict] = []
+    for entrada in entradas:
+        _, valor = value_refs.resolve_across(
+            state["tool_call_results"], {**entrada, "field": "value"}
+        )
+        if valor is None:
+            sem_morada.append(entrada)
+            continue
+        valores.append(float(valor))
+        ano = entrada.get("year")
+        anos.append(int(ano) if str(ano).isdigit() else None)
+
+    if sem_morada:
+        logger.warning(
+            "compute_capability_gap",
+            extra={"trace_id": state["trace_id"], "missing": len(sem_morada)},
+        )
+        await _record_audit_event(
+            state["trace_id"],
+            "capability_gap",
+            {"operation": nome, "missing_inputs": sem_morada, "question": question},
+        )
+        return ToolResult(
+            content={
+                "error": "capability_gap",
+                "missing_inputs": sem_morada,
+                "message": (
+                    "Some inputs do not exist in any result of this conversation: "
+                    f"{json.dumps(sem_morada, ensure_ascii=False)}. Nothing was "
+                    "computed. Fetch what is missing if a tool can provide it, "
+                    "otherwise say plainly via submit_final_answer that this cannot "
+                    "be computed with the available data — never estimate it."
+                ),
+            },
+            state_updates={},
+        )
+
+    try:
+        resultado, com_valores = operations.calcular(nome, valores, anos)
+    except operations.OperacaoInvalida as exc:
+        # NÃO é um erro do sandbox nem uma lacuna de dados: é a operação pedida
+        # a não se aplicar aos inputs dados. A mensagem diz o que fazer, e o
+        # `run_analysis` continua lá para o que a biblioteca não cobre.
+        logger.info(
+            "compute_invalid_operation",
+            extra={"trace_id": state["trace_id"], "operation": nome, "error": str(exc)},
+        )
+        return ToolResult(
+            content={
+                "error": "invalid_operation",
+                "message": f"{exc} If no operation here fits, use run_analysis instead.",
+            },
+            state_updates={},
+        )
+
+    operacao = operations.OPERACOES[nome]
+    return ToolResult(
+        content={
+            "output": resultado,
+            # `code` porque é assim que um cálculo se reconhece a jusante, e o
+            # conteúdo é honesto: a expressão que o servidor avaliou. Nenhum
+            # código foi gerado nem executado num contentor, e a linha abaixo é
+            # refazível à mão por quem ler a auditoria.
+            "code": f"# {nome}: {operacao.formula}\nresult = {com_valores}",
+            "operation": nome,
+            "formula": operacao.formula,
+            "formula_with_values": com_valores,
+            "method_description": operacao.descricao,
+            # Os valores LIDOS, na ordem em que a operação os leu. É o que torna
+            # a conta auditável sem reabrir os resultados das ferramentas.
+            "inputs_used": [
+                {**entrada, "value": valor}
+                for entrada, valor in zip(entradas, valores, strict=True)
+            ],
+        },
+        state_updates={},
+    )
+
+
 TOOL_DISPATCH: dict[str, ToolFn] = {
     "resolve_indicators_in_question": resolve_indicators_in_question,
     "resolve_countries_in_question": resolve_countries_in_question,
@@ -2967,6 +3163,7 @@ TOOL_DISPATCH: dict[str, ToolFn] = {
     "explain_indicator": explain_indicator,
     "compare_indicator_coverage": compare_indicator_coverage,
     "search_esg_documents": search_esg_documents,
+    "compute": compute,
     "run_analysis": run_analysis,
     "answer_system_question": answer_system_question,
     "explain_previous_answer": explain_previous_answer,

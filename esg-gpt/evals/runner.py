@@ -733,7 +733,18 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
     if (regime := caso.get("expected_regime")) and obs.regime != regime:
         r.falhas.append(f"regime {obs.regime!r} != {regime!r}")
 
-    if faltam := [t for t in caso.get("expected_tools") or [] if t not in obs.tools]:
+    # Uma LISTA aninhada é "qualquer uma destas", a mesma semântica que o
+    # `must_contain` já tem (ADR 253). Existe porque um cálculo derivado pode
+    # agora correr pelo `compute` ou pelo `run_analysis` (ADR 264), e exigir um
+    # deles seria exigir o CAMINHO e não o RESULTADO — a lição que esta tese já
+    # aprendeu cinco vezes (ADR 182/195). O que o caso afirma é que o número foi
+    # CALCULADO por uma ferramenta, não que tenha sido por aquela.
+    faltam = []
+    for esperado in caso.get("expected_tools") or []:
+        alternativas = esperado if isinstance(esperado, list) else [esperado]
+        if not any(a in obs.tools for a in alternativas):
+            faltam.append(esperado)
+    if faltam:
         r.falhas.append(f"ferramentas não chamadas: {faltam}")
     if usadas := [t for t in caso.get("forbidden_tools") or [] if t in obs.tools]:
         r.falhas.append(f"ferramentas proibidas chamadas: {usadas}")

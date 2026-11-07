@@ -29,7 +29,7 @@ import unicodedata
 from src.agents import grounding, rephrase, value_refs
 from src.models.contracts import GroundingReport, RankedChunk, VerificationReport
 from src.models.state import ESGQueryState
-from src.tools import sandbox
+from src.tools import operations, sandbox
 
 logger = logging.getLogger(__name__)
 
@@ -749,6 +749,83 @@ def _citacoes_que_governam_o_texto(cited_values: list[dict], answer: str) -> int
     )
 
 
+def _recomputavel_dos_inputs(cited: dict, results: dict) -> str | None:
+    """O nome da operação que REPRODUZ o valor declarado a partir dos inputs
+    declarados, se alguma o fizer.
+
+    O que isto acrescenta, e é capacidade nova e não uma optimização: até aqui o
+    servidor nunca pôde verificar uma CONTA. Confirmava que os inputs existem
+    (ADR 259) e que o número citado coincide com o output de um cálculo — nunca
+    que a aritmética estava certa, porque o código era escrito pelo modelo e o
+    `output` é opaco.
+
+    Com os inputs declarados e a biblioteca de operações (ADR 264), a conta é
+    refazível: lêem-se os valores da fonte, aplicam-se as seis operações, e
+    vê-se se alguma dá o número declarado.
+
+    ONDE ISTO MORDE DE FACTO: no braço do cálculo de cabeça da H1b
+    (`SANDBOX_ENABLED=false`), onde o número é a aritmética do modelo e mais
+    nada o confronta. Aí "não corresponde a operação nenhuma sobre os inputs que
+    ele próprio declarou" é uma afirmação sobre a CAPACIDADE dele, não sobre o
+    desvio — e obtém-se sem LLM, sem vocabulário por língua e sem adivinhar a
+    intenção.
+
+    `None` NÃO significa errado. O modelo pode ter feito uma operação legítima
+    fora das seis (uma média ponderada, por exemplo). Significa "não explicado
+    pelos inputs declarados", que é uma dúvida e entra como tal.
+    """
+    entradas = _entradas_de(cited)
+    declarado = _declared_number(cited.get("value"))
+    if declarado is None or len(entradas) < 2:
+        return None
+
+    valores: list[float] = []
+    anos: list[int | None] = []
+    for entrada in entradas:
+        _, valor = value_refs.resolve_across(results, {**entrada, "field": "value"})
+        if valor is None:
+            # Um input sem morada já é reportado por `_entradas_sem_morada`.
+            # Recomputar sobre dados incompletos daria um veredicto sobre uma
+            # conta que não é a dele.
+            return None
+        valores.append(float(valor))
+        ano = entrada.get("year")
+        anos.append(int(ano) if str(ano).isdigit() else None)
+
+    for nome in operations.OPERACOES:
+        try:
+            resultado, _ = operations.calcular(nome, valores, anos)
+        except operations.OperacaoInvalida:
+            # A operação não se aplica a estes inputs — não é um veredicto.
+            continue
+        if _matches(declarado, resultado) or _is_rounding(declarado, resultado):
+            return nome
+    return None
+
+
+def _calculos_nao_explicados(cited_values: list[dict], results: dict) -> list[dict]:
+    """Valores calculados pelo MODELO que nenhuma operação sobre os seus próprios
+    inputs reproduz.
+
+    Restrito às citações `declared_unverified` de propósito: são as únicas em que
+    o número é a palavra do modelo e mais nada o confronta (ADR 260). Fora desse
+    braço o valor vem do servidor — do `compute` ou do sandbox — e recomputá-lo
+    só confirmaria o que o servidor já fez."""
+    suspeitas = []
+    for cited in cited_values:
+        if not cited.get("declared_unverified"):
+            continue
+        if _recomputavel_dos_inputs(cited, results) is None and _entradas_de(cited):
+            suspeitas.append(
+                {
+                    "placeholder": cited.get("placeholder"),
+                    "value": cited.get("value"),
+                    "inputs": _entradas_de(cited),
+                }
+            )
+    return suspeitas
+
+
 def _computed_level_claims(
     answer: str,
     cited_values: list[dict],
@@ -1227,6 +1304,14 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
             corrected_cited_values,
             _countries_in_turn(state["tool_call_results"]),
             state.get("locale"),
+        ),
+        recomputed_as=[
+            nome
+            for c in corrected_cited_values
+            if (nome := _recomputavel_dos_inputs(c, state["tool_call_results"])) is not None
+        ],
+        unexplained_calculations=_calculos_nao_explicados(
+            corrected_cited_values, state["tool_call_results"]
         ),
         computed_inputs_unresolved=_entradas_sem_morada(
             corrected_cited_values, state["tool_call_results"]

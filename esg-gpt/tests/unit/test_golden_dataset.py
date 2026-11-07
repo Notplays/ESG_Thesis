@@ -74,8 +74,13 @@ def test_declared_tools_exist_in_the_registry(casos):
     conhecidas = {s["function"]["name"] for s in tools_registry.TOOL_SCHEMAS}
     for caso in casos:
         for campo in ("expected_tools", "forbidden_tools"):
-            for ferramenta in caso.get(campo) or []:
-                assert ferramenta in conhecidas, (caso["id"], ferramenta)
+            for entrada in caso.get(campo) or []:
+                # Uma entrada pode ser uma LISTA — "qualquer uma destas" (ADR
+                # 264), porque um cálculo derivado corre pelo `compute` ou pelo
+                # `run_analysis`. Cada alternativa tem de existir no registo.
+                alternativas = entrada if isinstance(entrada, list) else [entrada]
+                for ferramenta in alternativas:
+                    assert ferramenta in conhecidas, (caso["id"], ferramenta)
 
 
 def test_every_dispatchable_tool_is_exercised_by_at_least_one_case(casos):
@@ -83,7 +88,15 @@ def test_every_dispatchable_tool_is_exercised_by_at_least_one_case(casos):
     um único caso, e a cobertura das ferramentas ficava por conta do acaso."""
     from src.agents import tools_registry
 
-    exercitadas = {t for caso in casos for t in (caso.get("expected_tools") or [])}
+    # Achatadas: uma entrada pode ser uma LISTA de alternativas (ADR 264), e
+    # cada alternativa conta como exercitada — um caso que aceita `compute` OU
+    # `run_analysis` cobre as duas, porque qualquer delas satisfaz o caso.
+    exercitadas = {
+        ferramenta
+        for caso in casos
+        for entrada in (caso.get("expected_tools") or [])
+        for ferramenta in (entrada if isinstance(entrada, list) else [entrada])
+    }
     # As de resolução são chamadas EM CONSEQUÊNCIA de qualquer lookup, não
     # declaradas caso a caso; o survey e o membership têm caso próprio.
     implicitas = {"resolve_countries_in_question"}

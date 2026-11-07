@@ -461,6 +461,15 @@ class VerificationReport(BaseModel):
     # e conferidos; sem este contador a promessa não se cumpria, e a declaração
     # dos inputs seria palavra do modelo a sustentar uma verificação sobre a
     # palavra do modelo.
+    # As operações que REPRODUZEM um valor calculado a partir dos inputs que a
+    # citação declara (ADR 264). Até aqui o servidor nunca pôde verificar uma
+    # CONTA — só a proveniência dos números que entraram nela.
+    recomputed_as: list[str] = Field(default_factory=list)
+    # Valores que o MODELO calculou e que nenhuma operação sobre os seus próprios
+    # inputs reproduz. Só existem no braço do cálculo de cabeça da H1b, onde
+    # ninguém confronta o número. Não significa errado — significa não explicado
+    # pelos inputs declarados, e isso é uma dúvida, não um veredicto.
+    unexplained_calculations: list[dict] = Field(default_factory=list)
     computed_inputs_unresolved: int = 0
     uncited_normalisations: list[dict] = Field(default_factory=list)
 

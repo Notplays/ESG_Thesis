@@ -324,7 +324,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             inputs={
                 indicador: {pais: {str(de): serie_pais.get(de), str(para): serie_pais.get(para)}}
             },
-            expected_tools=["fetch_indicator_data", "run_analysis"],
+            expected_tools=["fetch_indicator_data", ["compute", "run_analysis"]],
         )
 
     # --- média numa década (espelha D-03) -----------------------------------
@@ -362,7 +362,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             requires_window_declared=True,
             indicator_code=indicador,
             inputs={indicador: {pais: _entradas(serie_pais, sorted(janela))}},
-            expected_tools=["fetch_indicator_data", "run_analysis"],
+            expected_tools=["fetch_indicator_data", ["compute", "run_analysis"]],
         )
 
     # --- razão entre dois países no último ano comum (espelha D-04) ---------
@@ -395,7 +395,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             common_year=ano,
             indicator_code=indicador,
             inputs={indicador: {a_pais: _entradas(sa, [ano]), b_pais: _entradas(sb, [ano])}},
-            expected_tools=["fetch_indicator_data", "run_analysis"],
+            expected_tools=["fetch_indicator_data", ["compute", "run_analysis"]],
         )
 
     # --- CAGR desde um ano (espelha D-05) -----------------------------------
@@ -430,7 +430,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             window_used_for_expected=janela or None,
             indicator_code=indicador,
             inputs={indicador: {pais: _entradas(serie_pais, janela or [])}},
-            expected_tools=["fetch_indicator_data", "run_analysis"],
+            expected_tools=["fetch_indicator_data", ["compute", "run_analysis"]],
         )
 
     # --- diferença em pontos percentuais entre dois países (espelha D-06) ---
@@ -472,7 +472,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             common_year=ano,
             indicator_code=indicador,
             inputs={indicador: {a_pais: _entradas(sa, [ano]), b_pais: _entradas(sb, [ano])}},
-            expected_tools=["fetch_indicator_data", "run_analysis"],
+            expected_tools=["fetch_indicator_data", ["compute", "run_analysis"]],
         )
 
     # --- o ano do extremo (espelha D-07) ------------------------------------
@@ -508,7 +508,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             series_years=[min(serie_pais), max(serie_pais)] if serie_pais else None,
             indicator_code=indicador,
             inputs={indicador: {pais: _entradas(serie_pais, [escolha])}},
-            expected_tools=["fetch_indicator_data", "run_analysis"],
+            expected_tools=["fetch_indicator_data", ["compute", "run_analysis"]],
         )
 
     # --- normalização por uma série de apoio (espelha D-09) -----------------
@@ -606,7 +606,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
         expected_answer=max(piores, key=piores.get) if piores else None,
         indicator_code="SH.DYN.MORT",
         inputs={"SH.DYN.MORT": crus_hd19},
-        expected_tools=["fetch_indicator_data", "run_analysis"],
+        expected_tools=["fetch_indicator_data", ["compute", "run_analysis"]],
     )
 
     # --- o ano do extremo, segunda forma (espelha D-07 noutra língua) -------
@@ -622,7 +622,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
         series_years=[min(chl), max(chl)] if chl else None,
         indicator_code="EG.ELC.RNEW.ZS",
         inputs={"EG.ELC.RNEW.ZS": {"CHL": _entradas(chl, [ano_max])}},
-        expected_tools=["fetch_indicator_data", "run_analysis"],
+        expected_tools=["fetch_indicator_data", ["compute", "run_analysis"]],
     )
 
     return casos

@@ -183,6 +183,17 @@ PROMPT_REGISTRY = [
     # resultados, e um prompt que não menciona um campo que o esquema expõe diz
     # algo falso sobre as ferramentas — a excepção já adotada na 1.29.0.
     ("orchestrator_system", "1.31.0", "orchestrator_system_v1.31.0.md"),
+    # 1.32.0: a biblioteca `compute` (ADR 264). O `run_analysis` custa ~36s, dos
+    # quais 0.85s sao o contentor e ~35s a chamada ao LLM que escreve o codigo
+    # (docs/thesis/latencia_decomposicao.md). As seis operacoes que as perguntas
+    # derivadas desta tese pedem calculam-se numa linha, e o servidor fa-lo em
+    # milissegundos.
+    #
+    # ATIVA e nao em A/B: a ferramenta e nova e o prompt que nao a menciona diz
+    # algo falso sobre as ferramentas disponiveis — a excecao ja adotada na
+    # 1.29.0. A TAXA DE ADOCAO e que tem de ser medida: pedir ao modelo nao
+    # garante que ele escolha (ADR 196 mediu 0/9 no sentido oposto).
+    ("orchestrator_system", "1.32.0", "orchestrator_system_v1.32.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),

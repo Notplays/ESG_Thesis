@@ -15806,3 +15806,61 @@ emparelhado. Reporta Wilcoxon exacto sobre as taxas, McNemar exacto sobre a
 maioria com os pares discordantes à vista, e bootstrap IC95% da diferença. Avisa
 sozinho quando os pares discordantes são menos de seis: aí nem a assimetria total
 chega a p<0.05, e o que se pode reportar é o intervalo, não um teste.
+
+
+## ADR 264 — Uma biblioteca de operações, e o servidor passa a verificar a CONTA (2026-11-07)
+
+**O que isto não é.** Não é a optimização que eu projectei. Projectei −38% a
+−53% nas derivadas; o medido, emparelhado nos mesmos quatro casos, é **−8% de
+mediana com um caso a piorar 9%**, e os tokens a subir 12% por o esquema da
+ferramenta viajar em cada chamada do orquestrador. O erro foi meu e foi de
+método: os "36s do `run_analysis`" vinham de UMA corrida, e a mediana real do
+mesmo braço com oito corridas por caso é metade disso. Terceira projecção a
+partir de n=1 na mesma sessão, e a terceira errada por optimismo — a regra do
+ADR 254 ("uma correcção só é correcção se sobreviver a corridas repetidas") vale
+igualmente para uma estimativa.
+
+**O que isto é, e justifica-se sozinho.** Até aqui o servidor nunca pôde
+verificar uma CONTA. Confirmava que os inputs existem (ADR 259) e que o número
+citado coincide com o `output` de um cálculo — nunca que a aritmética estava
+certa, porque o código era escrito pelo modelo e o output é opaco.
+
+`src/tools/operations.py` tem seis operações puras — `difference`, `ratio`,
+`percent_change`, `mean`, `cagr`, `index_to_base` — e a ferramenta `compute`
+aplica-as a MORADAS que o modelo declara, exactamente as do campo `inputs` de
+uma citação. Os valores são lidos pelo servidor do resultado que a morada
+aponta, pelo que o invariante #1 fica intacto: só as moradas vêm do modelo.
+
+As seis reproduzem EXACTAMENTE os valores esperados do dataset — D-01, D-03,
+D-04, D-05, D-06, D-08, D-11 e D-12 — o que é a prova de que a biblioteca e o
+gerador concordam. Se discordassem, um caso passaria ou falharia pela
+discordância e não pela resposta.
+
+**A capacidade nova: `_recomputavel_dos_inputs`.** Lêem-se os inputs da fonte,
+aplicam-se as seis operações, e vê-se se alguma reproduz o valor declarado. Onde
+isto morde é no braço do cálculo de cabeça da H1b, onde o número é a aritmética
+do modelo e mais nada o confronta: "não corresponde a operação nenhuma sobre os
+inputs que ele próprio declarou" é uma afirmação sobre a CAPACIDADE dele e não
+sobre o desvio, e obtém-se sem LLM e sem vocabulário por língua. `None` não
+significa errado — significa não explicado, e isso é uma dúvida.
+
+Restrito às citações `declared_unverified`, de propósito: fora desse braço o
+valor vem do servidor (do `compute` ou do sandbox) e recomputá-lo só confirmaria
+o que o servidor já fez.
+
+**O `run_analysis` FICA.** A biblioteca cobre o que cobre; o resto continua a ir
+ao código gerado, pelo que não se perde generalidade. Taxa de adopção medida:
+8/8 nas primeiras quatro derivadas, com o `run_analysis` nunca chamado — mas
+quatro casos fáceis é pouco, e a adopção em perguntas difíceis é a próxima coisa
+a medir, não a assumir (o ADR 196 mediu 0/9 no sentido oposto).
+
+**As asserções passam a aceitar alternativas.** `expected_tools` com uma LISTA
+aninhada é "qualquer uma destas", a mesma semântica que o `must_contain` já tem
+(ADR 253). Um caso derivado afirma agora `[fetch_indicator_data, [compute,
+run_analysis]]`: o que ele mede é que o número foi CALCULADO por uma ferramenta,
+não que tenha sido por aquela. É a lição que esta tese aprendeu cinco vezes —
+exigir a ferramenta é exigir o caminho e não o resultado (ADR 182/195).
+
+**O que NÃO se reporta:** um ganho de latência. −8% está dentro do ruído de uma
+amostra de duas corridas por caso, e dizê-lo de outra maneira seria repetir o
+erro que abre esta ADR.

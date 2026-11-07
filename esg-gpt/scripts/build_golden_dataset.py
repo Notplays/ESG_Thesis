@@ -220,7 +220,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "inputs": {"EN.GHG.ALL.MT.CE.AR5": {"BRA": _entradas(bra, [2010, 2022])}},
             "expected_status": ["verified"],
             "expected_regime": "numeric",
-            "expected_tools": ["fetch_indicator_data", "run_analysis"],
+            "expected_tools": ["fetch_indicator_data", ["compute", "run_analysis"]],
         }
     )
 
@@ -251,7 +251,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             # ferramenta entre países aqui era exigir o CAMINHO e não o
             # resultado, e o modelo escolhe o outro, com razão (ADR 182).
             # A ferramenta entre países fica exercitada pelo D-04 e D-06.
-            "expected_tools": ["run_analysis"],
+            "expected_tools": [["compute", "run_analysis"]],
         }
     )
 
@@ -275,7 +275,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "inputs": {"SL.UEM.TOTL.ZS": {"POL": _entradas(pol, sorted(janela))}},
             "expected_status": ["verified"],
             "expected_regime": "numeric",
-            "expected_tools": ["fetch_indicator_data", "run_analysis"],
+            "expected_tools": ["fetch_indicator_data", ["compute", "run_analysis"]],
         }
     )
 
@@ -310,7 +310,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             # registo, e o dataset tinha sido corrigido à mão sem o gerador o
             # ser — pelo que uma regeneração reintroduzia um nome morto e
             # falhava o teste do registo. O fetch aceita uma LISTA de países.
-            "expected_tools": ["fetch_indicator_data", "run_analysis"],
+            "expected_tools": ["fetch_indicator_data", ["compute", "run_analysis"]],
         }
     )
 
@@ -342,7 +342,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             },
             "expected_status": ["verified"],
             "expected_regime": "numeric",
-            "expected_tools": ["fetch_indicator_data", "run_analysis"],
+            "expected_tools": ["fetch_indicator_data", ["compute", "run_analysis"]],
         }
     )
 
@@ -378,7 +378,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             # resposta saiu com um marcador por preencher (ADR 182). A
             # ferramenta de recolha sai: buscar dois países num fetch com
             # lista é igualmente correto.
-            "expected_tools": ["run_analysis"],
+            "expected_tools": [["compute", "run_analysis"]],
         }
     )
 
@@ -509,7 +509,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "inputs": {"EN.GHG.ALL.MT.CE.AR5": crus_d11},
             "expected_status": ["verified"],
             "expected_regime": "numeric",
-            "expected_tools": ["fetch_indicator_data", "run_analysis"],
+            "expected_tools": ["fetch_indicator_data", ["compute", "run_analysis"]],
         }
     )
 
@@ -560,7 +560,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             "inputs": crus_d12,
             "expected_status": ["verified"],
             "expected_regime": "numeric",
-            "expected_tools": ["fetch_indicator_data", "run_analysis"],
+            "expected_tools": ["fetch_indicator_data", ["compute", "run_analysis"]],
         }
     )
 
@@ -601,7 +601,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             # ferramenta entre países aqui era exigir o CAMINHO e não o
             # resultado, e o modelo escolhe o outro, com razão (ADR 182).
             # A ferramenta entre países fica exercitada pelo D-04 e D-06.
-            "expected_tools": ["run_analysis"],
+            "expected_tools": [["compute", "run_analysis"]],
         }
     )
     return casos
