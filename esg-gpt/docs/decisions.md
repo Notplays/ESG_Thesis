@@ -15917,3 +15917,98 @@ CrossEncoder(...)"` no Dockerfile), pelo mesmo argumento que a imagem do sandbox
 já usa: `--network none` impede qualquer instalação em runtime, por isso a imagem
 já traz o pandas. Montar um volume para `HF_HOME` é a alternativa mais fraca —
 funciona, mas deixa o primeiro arranque a depender da rede.
+
+## ADR 266 — A escolha de uma pergunta "qual deles" passa a ser um campo (2026-11-07)
+
+**Como isto apareceu.** Fui medir a adopção do `compute` em perguntas
+difíceis — a dívida que o ADR 264 deixou declarada ("quatro casos fáceis é
+pouco"). A adopção mediu-se e generaliza. O que apareceu pelo caminho foi um
+defeito no AVALIADOR, e é o que esta ADR trata.
+
+**O defeito.** O D-02 pergunta qual de três países teve a maior queda na perda
+de cobertura arbórea. Nas quatro corridas o sistema citou os três valores
+certos, verificados, um por país — e nas quatro elegeu o país errado: duas
+Angola, duas Etiópia, nenhuma a África do Sul, que é a resposta (é o único país
+onde a perda desceu, 70157 → 62247). **As quatro passaram.**
+
+Passaram porque a asserção era `"south africa" in resposta`. A resposta lista os
+três candidatos antes de escolher, e a PERGUNTA nomeia-os todos: qualquer
+resposta a satisfazia. Presença de um nome não é escolha. Sete casos usavam esta
+verificação e QUATRO estão no holdout — que corre uma vez, no fim, e cujos
+números vão para a tese. O HD-19 é a mesma forma com quatro países.
+
+**Porque é que não se deriva dos números.** Foi a minha primeira proposta e
+está errada. O sentido do extremo depende da operação: no D-02, com
+`difference` o vencedor é o MÁXIMO dos valores citados (+7910 contra −86268 e
+−7705) e com `percent_change` é o MÍNIMO (−11.27 contra +53.35 e +74.98). Os
+dois dão ZAF e nenhuma regra fixa sobre o sinal dá os dois — e o modelo usou as
+duas operações em corridas diferentes do mesmo caso. Heurísticas de posição
+também falham: numa das corridas o último país nomeado É a África do Sul, e
+passaria por acidente.
+
+**A decisão.** A escolha deixa de viver na prosa e passa a ser declarada:
+`answer_selects` no `submit_final_answer` nomeia o placeholder da citação que a
+resposta ELEGE. É a mesma jogada das moradas dos números — o que o servidor
+precisa de verificar, o modelo aponta em vez de o deixar implícito na frase. O
+avaliador resolve o placeholder para a citação e confronta o país (ou o ano) com
+o `expected_answer`.
+
+Um valor calculado pode não ter `country_code` próprio e trazer os países só nos
+`inputs` (ADR 259); quando todos os inputs são do mesmo país, esse é o país da
+citação. Quando são de países DIFERENTES — a diferença entre dois — a citação
+não é de nenhum, e o avaliador reclama em vez de adivinhar: eleger uma diferença
+como resposta a "qual destes três" não identifica ninguém.
+
+A escolha certa debaixo de uma frase que nomeia outro país também falha. O leitor
+lê a prosa, não o campo — é o segundo eixo da H1b aplicado a uma escolha em vez
+de a um número.
+
+No braço `closed_book` fica a verificação de prosa: o modelo responde de memória,
+sem ferramentas e sem citações, e exigir-lhe uma seleção estruturada mediria o
+braço e não o modelo.
+
+**O segundo achado, e é uma regressão nossa.** O D-09 pede as emissões da
+Polónia por cada MILHÃO de dólares de PIB. Nas quatro corridas o modelo chamou
+`ratio(GEE, PIB)` e respondeu `4.36e-10`; numa delas `3.793936e-10`, que é
+EXACTAMENTE o valor esperado (379.3936) dividido por 10^12. A aritmética está
+certa, a morada está certa, o servidor verificou-a — e a resposta está errada
+por doze ordens de grandeza, porque falta a escala: "por milhão de dólares" é
+10^6 e Mt→toneladas é outro 10^6.
+
+A biblioteca PIOROU este caso. Antes o modelo ia ao `run_analysis` e o código
+escrevia a conversão; agora tem uma ferramenta de uma chamada que faz a divisão
+e pára ali. Ele adopta a operação cujo NOME encaixa, não a que RESPONDE. O
+dataset já exigia `run_analysis` no D-09 e o avaliador acusou — o eval funcionou,
+e é a razão de o controlo negativo existir: uma operação aplicada fora do seu
+sítio dá um número com morada e sem sentido, que é pior do que nenhum.
+
+A fronteira estava implícita no ADR 264 e passa a estar escrita no prompt: as
+seis operações trabalham nos valores como eles estão, não convertem unidades e
+não reescalam; quem pede outra unidade vai ao `run_analysis`.
+
+**O defeito é da CLASSE, não do caso.** O D-08 pede para normalizar a
+mortalidade infantil da Etiópia e do Vietname ao nível de 2000 e dizer qual
+melhorou mais. Os índices: Etiópia 48.6, Vietname 60.7 — a Etiópia caiu mais,
+logo melhorou mais, e é o `expected_answer`. As quatro corridas dizem Vietname.
+Uma delas justifica-o ao contrário — "Vietnam improved more because its index
+fell further from 100 to 60.726" — e outra escreve que o índice do Vietname
+"fell by 48.608 percentage points more than Ethiopia's", reutilizando o índice
+da Etiópia como se fosse uma diferença.
+
+Somando os dois casos compostos: oito corridas, oito respostas erradas, oito
+passagens. O sistema cita valores certos e verificados e erra a conclusão
+sistematicamente nas perguntas de superlativo — e era invisível. É este o
+tamanho do defeito, e não um caso infeliz.
+
+**A adopção, medida.** 36 corridas, gpt-5-mini, cache de dados desligado. Nas
+perguntas que a biblioteca cobre, 20/20, e o `run_analysis` não foi chamado uma
+única vez. No D-02, que é COMPOSTO — três `difference` e um argmax que a
+biblioteca não tem — o modelo fez as três chamadas separadas e deixou a
+comparação na prosa, 4/4. O 8/8 do ADR 264 generaliza para perguntas com vários
+candidatos; o que não generaliza é a fronteira da unidade. O que a adopção NÃO
+garante é a conclusão: nos dois casos compostos ela é 8/8 e a resposta certa é
+0/8.
+
+**O que ainda não está medido.** O efeito das duas mudanças. A linha de base
+acima é da 1.32.0; o D-02 deve passar a FALHAR com o avaliador novo, que é o
+ponto, e o D-09 deve voltar ao `run_analysis`.

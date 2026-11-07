@@ -2781,6 +2781,36 @@ TOOL_SCHEMAS: list[dict] = [
                             "required": ["placeholder", "value", "source_tool_call_id"],
                         },
                     },
+                    # A ESCOLHA, como campo e não como prosa (ADR 266).
+                    #
+                    # Uma pergunta "qual dos três" tem por resposta uma
+                    # SELEÇÃO, e até aqui ela existia só na frase. Medido no
+                    # D-02: as quatro corridas citaram os três valores certos,
+                    # verificados, e as quatro elegeram o país errado — e o
+                    # avaliador passou-as, porque o nome esperado aparecia na
+                    # resposta (a pergunta nomeia os três países, logo qualquer
+                    # resposta o contém).
+                    #
+                    # Não se deriva dos números: o sentido do extremo depende da
+                    # operação. Com `difference` o vencedor do D-02 é o MÁXIMO
+                    # dos valores citados; com `percent_change`, o MÍNIMO. Os
+                    # dois dão ZAF, e nenhuma regra fixa sobre o sinal dá as
+                    # duas. Por isso a seleção é declarada, como as moradas.
+                    "answer_selects": {
+                        "type": "string",
+                        "description": (
+                            "ONLY when the question asks WHICH ONE — which country, which "
+                            "year, which indicator — out of several: the placeholder name "
+                            '(without braces, e.g. "v3") of the cited value that your answer '
+                            "ELECTS. Not the first one you fetched and not the largest "
+                            "number: the one your sentence names as the answer. Omit it when "
+                            "the question does not ask you to pick one. "
+                            "A superlative is a CLAIM, and this is where it becomes "
+                            "checkable: listing three values and naming a winner in prose "
+                            "leaves the winner unverifiable, because the sign that makes a "
+                            "value the best depends on the operation you chose."
+                        ),
+                    },
                     "unsupported_parts": {
                         "type": "array",
                         "items": {"type": "string"},

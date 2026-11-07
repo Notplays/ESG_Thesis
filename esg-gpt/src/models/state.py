@@ -118,6 +118,9 @@ class ESGQueryState(TypedDict):
     # retrieved document is NOT unsupported — it gets a citation, and
     # drops out of this list. What stays here is what genuinely came from
     # the model itself.
+    # O placeholder que a resposta ELEGE, numa pergunta "qual deles" (ADR 266).
+    # None quando a pergunta não pede uma escolha.
+    answer_selects: str | None
     unsupported_parts: list[str]
 
     # Requests that ARE about ESG indicators but that no tool can serve —

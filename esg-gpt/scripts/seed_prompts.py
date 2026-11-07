@@ -194,6 +194,26 @@ PROMPT_REGISTRY = [
     # 1.29.0. A TAXA DE ADOCAO e que tem de ser medida: pedir ao modelo nao
     # garante que ele escolha (ADR 196 mediu 0/9 no sentido oposto).
     ("orchestrator_system", "1.32.0", "orchestrator_system_v1.32.0.md"),
+    # 1.33.0: a ESCOLHA de uma pergunta "qual deles" passa a ser um campo
+    # (`answer_selects`, ADR 266). Medido no D-02 com a 1.32.0: as quatro
+    # corridas citaram os três valores certos, verificados, um por país, e as
+    # quatro elegeram o país errado — duas Angola, duas Etiópia, nenhuma a
+    # África do Sul, que é a resposta. O avaliador passou-as todas, porque
+    # verificava se o nome esperado APARECIA na resposta e a pergunta nomeia os
+    # três candidatos. O prompt diz também porque é que o modelo se engana: o
+    # sinal que faz um valor o melhor depende da operação — uma queda é uma
+    # `difference` POSITIVA e um `percent_change` NEGATIVO.
+    #
+    # E a FRONTEIRA da biblioteca, que o ADR 264 deixou implícita: as seis
+    # operações trabalham nos valores como eles estão e não convertem unidades.
+    # Medido no D-09 com a 1.32.0: o modelo chamou `ratio(GEE, PIB)`, a conta
+    # está certa e verificada, e a resposta vem em Mt por DÓLAR quando a
+    # pergunta pede toneladas por MILHÃO de dólares — errada por 10^12, com
+    # erro relativo 0.9999999999988. A biblioteca PIOROU este caso: antes o
+    # modelo ia ao `run_analysis` e o código fazia a conversão; agora tem uma
+    # ferramenta de uma chamada que divide e pára ali. Ele adopta a operação
+    # cujo NOME encaixa, não a que responde.
+    ("orchestrator_system", "1.33.0", "orchestrator_system_v1.33.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),

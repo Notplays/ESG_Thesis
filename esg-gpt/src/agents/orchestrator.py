@@ -907,6 +907,12 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         # conhece estes textos, e uma métrica não pode depender de o modelo
         # classificar corretamente o seu próprio output.
         state_out["out_of_scope"] = fora or tool_call.arguments.get("out_of_scope", [])
+        # A seleção de uma pergunta "qual deles" (ADR 266). Guarda-se o
+        # placeholder cru: resolvê-lo para a citação é trabalho de quem o lê, e
+        # fazê-lo aqui obrigava a esta função conhecer a lista final.
+        state_out["answer_selects"] = (
+            None if tudo_fora else tool_call.arguments.get("answer_selects") or None
+        )
         state_out["unsupported_parts"] = tool_call.arguments.get("unsupported_parts", [])
         state_out["unservable_requests"] = tool_call.arguments.get("unservable_requests", [])
         state_out["suggested_follow_ups"] = tool_call.arguments.get("suggested_follow_ups", [])

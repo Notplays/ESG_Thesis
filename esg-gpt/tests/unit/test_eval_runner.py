@@ -646,3 +646,152 @@ def test_an_abstention_is_a_failure_of_the_value_not_an_error():
     r = avaliar(caso, obs)
     assert not r.passou
     assert r.erro is None
+
+
+# As citações reais de uma corrida do D-02: os três valores certos, verificados,
+# um por país. O que distingue as corridas entre si é só quem foi eleito.
+_D02_CITACOES = [
+    {"placeholder": "v1", "value": -86268.0, "country_code": "AGO", "kind": "computed"},
+    {"placeholder": "v2", "value": -7705.0, "country_code": "ETH", "kind": "computed"},
+    {"placeholder": "v3", "value": 7910.0, "country_code": "ZAF", "kind": "computed"},
+]
+_D02_RESPOSTA = (
+    "Between 2015 and 2020, the changes in tree cover loss were: Angola {v1}, "
+    "Ethiopia {v2}, and South Africa {v3}. The largest drop was in {quem}."
+)
+
+
+def test_naming_the_wrong_country_fails_even_when_the_right_one_is_mentioned():
+    """O defeito medido, e a razão de `answer_selects` existir (ADR 266).
+
+    As quatro corridas do D-02 citaram os três valores certos e elegeram o país
+    errado — duas Angola, duas Etiópia, nenhuma a África do Sul, que é a
+    resposta. As quatro PASSARAM, porque a verificação era `"south africa" in
+    resposta` e a resposta lista os três candidatos antes de escolher: a
+    pergunta nomeia-os todos, logo qualquer resposta a satisfazia."""
+    caso = {"id": "D-02", "expected_answer": "ZAF", "locale": "en"}
+    obs = _obs(
+        resposta=_D02_RESPOSTA.format(quem="Angola", v1="", v2="", v3=""),
+        citacoes=_D02_CITACOES,
+        selecao="v1",
+    )
+
+    r = avaliar(caso, obs)
+
+    assert not r.passou
+    assert "elegeu 'AGO'" in r.falhas[0], r.falhas
+
+
+def test_naming_the_right_country_passes():
+    caso = {"id": "D-02", "expected_answer": "ZAF", "locale": "en"}
+    obs = _obs(
+        resposta=_D02_RESPOSTA.format(quem="South Africa", v1="", v2="", v3=""),
+        citacoes=_D02_CITACOES,
+        selecao="v3",
+    )
+
+    assert avaliar(caso, obs).passou
+
+
+def test_a_superlative_without_a_declared_selection_fails():
+    """Sem o campo, o superlativo não é verificável — e dizer "não medido" seria
+    pior do que falhar: o caso tem resposta certa e o sistema não a torna
+    confrontável."""
+    caso = {"id": "D-02", "expected_answer": "ZAF", "locale": "en"}
+    obs = _obs(resposta="South Africa had the largest drop.", citacoes=_D02_CITACOES)
+
+    r = avaliar(caso, obs)
+
+    assert not r.passou
+    assert "answer_selects" in r.falhas[0]
+
+
+def test_a_selection_pointing_at_no_citation_fails():
+    caso = {"id": "D-02", "expected_answer": "ZAF", "locale": "en"}
+    obs = _obs(resposta="South Africa.", citacoes=_D02_CITACOES, selecao="v9")
+
+    r = avaliar(caso, obs)
+
+    assert not r.passou
+    assert "não é nenhuma das citações" in r.falhas[0]
+
+
+def test_the_right_selection_under_prose_that_never_names_it_fails():
+    """O leitor lê a prosa, não o campo. A escolha certa debaixo de uma frase
+    que nomeia outro país não é um acerto para quem lê — é o segundo eixo da
+    H1b aplicado a uma escolha em vez de a um número."""
+    caso = {"id": "D-02", "expected_answer": "ZAF", "locale": "en"}
+    obs = _obs(resposta="Angola had the largest drop.", citacoes=_D02_CITACOES, selecao="v3")
+
+    r = avaliar(caso, obs)
+
+    assert not r.passou
+    assert "não aparece na resposta" in r.falhas[0]
+
+
+def test_a_year_question_elects_the_year_of_the_chosen_citation():
+    caso = {"id": "D-07", "expected_answer": 2023, "answer_is_a_year": True, "locale": "pt"}
+    citacoes = [
+        {"placeholder": "v1", "value": 12460.0, "year": "2023", "country_code": "ETH"},
+        {"placeholder": "v2", "value": 9100.0, "year": "2019", "country_code": "ETH"},
+    ]
+
+    certo = avaliar(caso, _obs(resposta="O ano foi 2023.", citacoes=citacoes, selecao="v1"))
+    errado = avaliar(caso, _obs(resposta="O ano foi 2019.", citacoes=citacoes, selecao="v2"))
+
+    assert certo.passou, certo.falhas
+    assert not errado.passou
+
+
+def test_a_computed_value_takes_its_country_from_the_inputs_when_it_has_none():
+    """Um valor calculado pode não ter `country_code` próprio e trazer os países
+    só nos `inputs` (ADR 259). Quando todos os inputs são do mesmo país, esse é
+    o país da citação."""
+    caso = {"id": "D-02", "expected_answer": "ZAF", "locale": "en"}
+    citacoes = [
+        {
+            "placeholder": "v3",
+            "value": 7910.0,
+            "kind": "computed",
+            "inputs": [
+                {"country_code": "ZAF", "year": "2015"},
+                {"country_code": "ZAF", "year": "2020"},
+            ],
+        }
+    ]
+
+    assert avaliar(caso, _obs(resposta="South Africa.", citacoes=citacoes, selecao="v3")).passou
+
+
+def test_electing_a_difference_between_two_countries_is_not_an_answer():
+    """Eleger uma diferença ENTRE dois países como resposta a "qual destes três"
+    não identifica ninguém, e adivinhar um dos dois seria pior do que reclamar."""
+    caso = {"id": "D-02", "expected_answer": "ZAF", "locale": "en"}
+    citacoes = [
+        {
+            "placeholder": "v1",
+            "value": 29.65,
+            "kind": "computed",
+            "inputs": [
+                {"country_code": "ZAF", "year": "2020"},
+                {"country_code": "POL", "year": "2020"},
+            ],
+        }
+    ]
+
+    r = avaliar(caso, _obs(resposta="South Africa.", citacoes=citacoes, selecao="v1"))
+
+    assert not r.passou
+    assert "não identifica um país" in r.falhas[0]
+
+
+def test_the_closed_book_arm_is_judged_on_prose_alone():
+    """O modelo de memória não tem citações nenhumas, e exigir-lhe uma seleção
+    estruturada mediria o braço e não o modelo (condição (1) da escada da H1)."""
+    caso = {"id": "D-02", "expected_answer": "ZAF", "locale": "en"}
+
+    certo = _obs(resposta="South Africa had the largest drop.", prosa_e_a_unica_fonte=True)
+    errado = _obs(resposta="Angola had the largest drop.", prosa_e_a_unica_fonte=True)
+
+    assert avaliar(caso, certo).passou
+    assert not avaliar(caso, errado).passou

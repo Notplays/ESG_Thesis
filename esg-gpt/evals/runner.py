@@ -99,6 +99,10 @@ class Observacao:
     campos_citados: list[str] = field(default_factory=list)
     valores_citados: list[float] = field(default_factory=list)
     citacoes: list[dict] = field(default_factory=list)
+    # O placeholder que a resposta ELEGE numa pergunta "qual deles" (ADR 266).
+    # Observado e não derivado: o sentido do extremo depende da operação, logo
+    # nenhuma regra sobre os valores citados identifica o vencedor.
+    selecao: str | None = None
     recusas: list[dict] = field(default_factory=list)
     marcadores_por_preencher: int = 0
     verificados: int = 0
@@ -424,6 +428,7 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
             for c in citados
             if isinstance(c.get("value"), int | float) and not isinstance(c.get("value"), bool)
         ]
+        obs.selecao = final.get("answer_selects") or None
         obs.marcadores_por_preencher = len(set(MARCADOR.findall(resposta)))
         verificacao = final.get("verification")
         obs.verificados = getattr(verificacao, "verified_count", 0) or 0
@@ -706,6 +711,99 @@ def numero_certo(caso: dict, obs: Observacao) -> bool | None:
     return avaliar(caso_comparavel(caso), obs).passou
 
 
+def _nomes_esperados(caso: dict, esperada: object) -> set[str]:
+    """O código do país e o seu nome na língua do caso — a resposta é prosa, e
+    escrever "ZAF" ao leitor seria pior."""
+    from src.tools import resolution
+
+    nomes = {str(esperada).lower()}
+    for lingua in (caso.get("locale") or "en", "en"):
+        nomes.add(resolution.localized_country_name(str(esperada), lingua).lower())
+    return {n for n in nomes if n}
+
+
+def _rotulo_da_citacao(citacao: dict, por_ano: bool) -> str | None:
+    """O ANO ou o PAÍS a que uma citação se refere.
+
+    Um valor calculado pode não ter `country_code` próprio e trazer os países
+    só nos `inputs` (ADR 259); quando todos os inputs são do mesmo país, esse é
+    o país da citação. Quando são de países diferentes — a diferença ENTRE dois
+    países — a citação não é de nenhum, e devolve-se None: eleger uma diferença
+    como resposta a "qual destes três" é um erro, e None faz a asserção
+    reclamar em vez de adivinhar."""
+    chave = "year" if por_ano else "country_code"
+    if citacao.get(chave):
+        return str(citacao[chave])
+    valores = {str(e.get(chave)) for e in (citacao.get("inputs") or []) if e.get(chave)}
+    return valores.pop() if len(valores) == 1 else None
+
+
+def _afirma_a_escolha(caso: dict, obs: Observacao, r: Resultado, esperada: object) -> None:
+    """A resposta a "qual destes" tem de ELEGER o esperado, não mencioná-lo.
+
+    Isto substitui uma verificação de substring, e a razão está medida. O D-02
+    pergunta qual dos três países teve a maior queda; as quatro corridas citaram
+    os três valores certos e verificados, e as quatro elegeram o país errado —
+    duas Angola, duas Etiópia, nenhuma a África do Sul, que é a resposta. As
+    quatro passaram, porque `"south africa"` aparecia no texto: a resposta lista
+    os três candidatos antes de escolher, e a PERGUNTA nomeia-os todos, pelo que
+    qualquer resposta satisfazia o teste. Presença de um nome não é escolha.
+
+    Também não se deriva dos números. O sentido do extremo depende da operação:
+    no D-02, com `difference` o vencedor é o máximo dos valores citados e com
+    `percent_change` é o mínimo. Os dois dão ZAF e nenhuma regra fixa sobre o
+    sinal dá os dois. Por isso a escolha é DECLARADA pelo modelo
+    (`answer_selects`, ADR 266) e lida aqui, como as moradas dos números.
+
+    No braço `closed_book` não há citações nenhumas — o modelo responde de
+    memória, sem ferramentas — e exigir-lhe uma seleção estruturada mediria o
+    braço e não o modelo. Lá fica a verificação de prosa, que é tudo o que
+    existe.
+    """
+    por_ano = bool(caso.get("answer_is_a_year"))
+    nomes = {str(esperada).lower()} if por_ano else _nomes_esperados(caso, esperada)
+    no_texto = any(n in obs.resposta.lower() for n in nomes) or (
+        por_ano and any(_mesmo_numero(v, float(str(esperada))) for v in obs.valores_citados)
+    )
+
+    if obs.prosa_e_a_unica_fonte or not obs.citacoes:
+        if not no_texto:
+            r.falhas.append(f"expected_answer {esperada!r} não aparece na resposta")
+        return
+
+    if not obs.selecao:
+        r.falhas.append(
+            f"a resposta não declarou qual dos candidatos elege (answer_selects), "
+            f"e sem isso o superlativo não é verificável; esperado {esperada!r}"
+        )
+        return
+
+    eleita = next((c for c in obs.citacoes if c.get("placeholder") == obs.selecao), None)
+    if eleita is None:
+        r.falhas.append(
+            f"answer_selects aponta para {obs.selecao!r}, que não é nenhuma das citações "
+            f"({[c.get('placeholder') for c in obs.citacoes]})"
+        )
+        return
+
+    rotulo = _rotulo_da_citacao(eleita, por_ano)
+    if rotulo is None:
+        r.falhas.append(
+            f"a citação eleita ({obs.selecao}) não identifica "
+            f"{'um ano' if por_ano else 'um país'}: {eleita}"
+        )
+        return
+
+    if rotulo.lower() not in nomes:
+        r.falhas.append(
+            f"elegeu {rotulo!r} quando a resposta é {esperada!r} (answer_selects={obs.selecao})"
+        )
+    elif not no_texto:
+        # A escolha certa debaixo de uma frase que não a nomeia: o leitor lê a
+        # prosa, não o campo.
+        r.falhas.append(f"elegeu {esperada!r} na estrutura, mas o nome não aparece na resposta")
+
+
 def avaliar(caso: dict, obs: Observacao) -> Resultado:
     """As falhas deste caso. Uma lista vazia é passar; o erro é outra coisa.
 
@@ -829,22 +927,7 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
     # para a África do Sul é 7910.
     esperada = caso.get("expected_answer")
     if esperada is not None:
-        if caso.get("answer_is_a_year"):
-            # Um ano pode chegar como texto ou como valor citado.
-            presente = str(esperada) in obs.resposta or any(
-                _mesmo_numero(v, float(esperada)) for v in obs.valores_citados
-            )
-        else:
-            # Um código de país: aceita-se o código OU o nome localizado, porque
-            # a resposta é prosa e escrever "ZAF" ao leitor seria pior.
-            from src.tools import resolution
-
-            nomes = {str(esperada).lower()}
-            for lingua in (caso.get("locale") or "en", "en"):
-                nomes.add(resolution.localized_country_name(str(esperada), lingua).lower())
-            presente = any(n and n in obs.resposta.lower() for n in nomes)
-        if not presente:
-            r.falhas.append(f"expected_answer {esperada!r} não aparece na resposta")
+        _afirma_a_escolha(caso, obs, r, esperada)
 
     citacoes = caso.get("expected_citations") or {}
     for campo in citacoes.get("fields") or []:
