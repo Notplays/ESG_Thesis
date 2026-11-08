@@ -756,3 +756,50 @@ async def test_sem_calculo_do_servidor_a_analise_corre_como_antes():
     )
     # Segue o caminho normal: o que importa é NÃO ser recusado por repetição.
     assert resultado.content.get("error") != "already_computed"
+
+
+# --- a geração de código, com raciocínio mínimo (ADR 282) -----------------
+
+
+def test_a_geracao_de_codigo_pede_raciocinio_minimo():
+    """Medido: com o raciocínio por omissão, gerar o código do D-01 levava 34 s
+    e 4443 tokens de SAÍDA para escrever três linhas de Python. Com "minimal",
+    2,5 s e 219 tokens — 13x mais rápido, 20x menos tokens.
+
+    O orquestrador já usava "minimal" na escolha de ferramenta (ADR 128) e a
+    ingestão também (ADR 129). A geração de código ficou de fora dessa decisão
+    por esquecimento, e era a chamada mais lenta do sistema."""
+    from src.agents import tools_registry
+
+    assert tools_registry.ANALYSIS_REASONING_EFFORT == "minimal"
+
+
+@pytest.mark.asyncio
+async def test_o_esforco_chega_ao_llm():
+    """Sem esta ligação a constante existia e não fazia nada."""
+    from src.agents import tools_registry
+
+    chamada = {}
+
+    async def espiao(prompt, **kwargs):
+        chamada.update(kwargs)
+        raise TimeoutError("basta ver os argumentos")
+
+    estado = {
+        "trace_id": "t-1",
+        "tool_call_results": {
+            "call_fetch": {
+                "bundles": [{"country_code": "BRA", "indicator_code": "X", "values": {"2010": 1.0}}]
+            }
+        },
+        "prompt_versions": {},
+        "token_usage": {},
+    }
+    with (
+        patch("src.tools.llm.complete", espiao),
+        patch("src.agents.tools_registry._record_audit_event", AsyncMock()),
+    ):
+        await tools_registry.run_analysis(
+            {"question": "x?", "source_tool_call_id": "call_fetch"}, estado
+        )
+    assert chamada.get("reasoning_effort") == "minimal"

@@ -28,6 +28,7 @@ a value the model sees is always the real value, which is what keeps
 import asyncio
 import json
 import logging
+import os
 import pathlib
 import random
 import re
@@ -1521,6 +1522,22 @@ async def compare_indicator_coverage(arguments: dict, state: ESGQueryState) -> T
 # que parecia teimosia do modelo e era só uma chamada a estourar.
 ANALYSIS_TIMEOUT_SECONDS = 90.0
 ANALYSIS_PROMPT_NAME = "analysis_generate_code"
+# Medido (ADR 282): com o raciocínio por omissão, a geração do código do D-01
+# levava 34 s e 4443 tokens de SAÍDA para escrever três linhas de Python. Com
+# "minimal", 2,5 s e 219 tokens — 13x mais rápido, 20x menos tokens.
+#
+# O orquestrador já usava "minimal" na escolha de ferramenta (ADR 128) e a
+# contextualização da ingestão também (ADR 129), com a mesma medição por trás;
+# a geração de código ficou de fora dessa decisão por esquecimento, e era a
+# chamada mais lenta do sistema — 57,5% da latência do turno derivado.
+#
+# Porque é seguro aqui: o que se pede é a TRADUÇÃO de uma pergunta já decidida
+# para três linhas sobre uma estrutura de dados que o prompt descreve. O
+# raciocínio que o modelo gastava não era sobre O QUE calcular — isso está na
+# pergunta — e o código é verificado a jusante de duas maneiras: corre num
+# contentor e o resultado é reconferido pela biblioteca de operações a partir
+# dos `inputs` declarados (ADR 264).
+ANALYSIS_REASONING_EFFORT = os.environ.get("ANALYSIS_REASONING_EFFORT", "minimal").strip()
 
 _RAW_DATA_SHAPE = (
     "data['indicator_name'] is the catalog name, which carries the UNIT. "
@@ -1862,6 +1879,7 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
             response_model=GeneratedAnalysisCode,
             prompt_version=prompt_version,
             timeout=ANALYSIS_TIMEOUT_SECONDS,
+            reasoning_effort=ANALYSIS_REASONING_EFFORT,
         )
     except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error("run_analysis_llm_timeout", extra={"trace_id": state["trace_id"]})

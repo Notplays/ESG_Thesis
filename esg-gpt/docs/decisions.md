@@ -16773,3 +16773,53 @@ diferentes: uma impede o SERVIDOR de calcular o que não deve, a outra impede o
 MODELO de recalcular o que já está feito. A segunda é também a rede de segurança
 da primeira — se o servidor calcular mal, o modelo continua a poder fazer a
 conta real através do divisor.
+
+## ADR 282 — O `run_analysis` era lento pelo raciocínio, não pelo contentor (2026-11-08)
+
+**A pergunta: dá-se para o `run_analysis` correr mais depressa?** Ele media
+57,5% da latência do turno derivado (306 s de 532 s em 11 casos, 10 a 65 s por
+caso). O suspeito natural era o contentor — `docker run --rm` por execução.
+
+**Medido, e o suspeito natural estava errado:**
+
+| | tempo |
+|---|---|
+| contentor: arrancar e correr `result = 1 + 1` | **0,88 / 0,80 / 0,91 s** |
+| contentor: o mesmo com `import pandas` | **0,79 / 0,88 s** (o `pd` já vem no preâmbulo) |
+| pedir o código ao LLM, raciocínio por omissão | **37,8 / 30,8 s** |
+| o mesmo com `reasoning_effort="minimal"` | **2,4 / 2,7 s** |
+| o mesmo com `"low"` | 4,2 / 12,7 s |
+
+O contentor é 2–8% do tempo. **O resto é a chamada que gera o código**, e os
+tokens dizem porquê: 4443 tokens de SAÍDA com o raciocínio por omissão contra
+**219** com `minimal` — vinte vezes menos, para escrever três linhas de Python.
+
+**A decisão.** `ANALYSIS_REASONING_EFFORT`, `minimal` por omissão. Não é
+vocabulário novo: o orquestrador já o usa na escolha de ferramenta (ADR 128) e a
+contextualização da ingestão também (ADR 129), as duas com a mesma medição por
+trás — *"384 dos 485 tokens de saída eram raciocínio, para escrever duas
+frases"*. A geração de código ficou fora dessa decisão por esquecimento, e era a
+chamada mais lenta do sistema.
+
+**Por que é seguro aqui, e foi verificado e não assumido.** O que se pede ao
+modelo é a TRADUÇÃO de uma pergunta já decidida para três linhas sobre uma
+estrutura que o prompt descreve — o raciocínio que ele gastava não era sobre O
+QUE calcular, que está na pergunta. E o resultado é conferido por duas vias
+independentes: corre num contentor, e a biblioteca de operações recalcula-o a
+partir dos `inputs` declarados (ADR 264).
+
+Verificado ao vivo nos casos que NUNCA deixam de usar o sandbox, porque pedem
+operações que a biblioteca não tem:
+
+| caso | antes | depois |
+|---|---|---|
+| D-09 (por milhão de dólares de PIB) | 50,1 s | **3,8 s** |
+| D-04 (rácio per capita) | 26,9 s | **3,9 s** |
+
+Os dois `verified` e a passar.
+
+**A lição de método, e é a mesma do dia ao contrário.** Esta melhoria não veio de
+desenho — veio de dividir um número em duas partes. Com "o `run_analysis` custa
+306 s" a conclusão natural era optimizar o sandbox, e isso valia 2%. No ADR 277
+eu tinha o custo e assumi a frequência; aqui tinha o total e podia ter assumido a
+causa. Um número agregado esconde sempre a sua própria decomposição.
