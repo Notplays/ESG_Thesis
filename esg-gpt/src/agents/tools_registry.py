@@ -2390,7 +2390,9 @@ TOOL_SCHEMAS: list[dict] = [
                 "directly by the server — no code is written and nothing executes in a "
                 "container, so it answers in milliseconds instead of seconds. PREFER THIS "
                 "over run_analysis whenever one of the operations below is what the question "
-                "asks for; use run_analysis only for a calculation none of them expresses."
+                "asks for; use run_analysis only for a calculation none of them expresses. "
+                "It also answers WHICH-ONE questions: give `candidates` instead of `inputs` "
+                "and the server applies the operation to each and names the winner."
             ),
             "parameters": {
                 "type": "object",
@@ -2439,8 +2441,79 @@ TOOL_SCHEMAS: list[dict] = [
                             },
                         },
                     },
+                    # A pergunta "qual deles" (ADR 267): o servidor nomeia o
+                    # vencedor. O modelo declara os candidatos e o que quer
+                    # saber, nunca o sinal nem o extremo.
+                    "candidates": {
+                        "type": "array",
+                        "description": (
+                            "USE THIS INSTEAD OF `inputs` when the question asks WHICH ONE "
+                            "— which of these countries, which year, which indicator. One "
+                            "entry per candidate, each with its own inputs; the server "
+                            "applies the operation to every one of them and TELLS YOU WHO "
+                            "WINS, under the criterion you give in `select`. "
+                            "Do not compare the results yourself and do not pick the winner "
+                            "from the numbers: whether the winning value is the largest or "
+                            "the smallest depends on the formula, and the server is the one "
+                            "that has the formula. You ask who fell the most; it answers "
+                            "with a name. "
+                            "Then cite the winner's value like any other number, addressing "
+                            "this call with the winner's country_code, and name that same "
+                            "placeholder in answer_selects."
+                        ),
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "label": {
+                                    "type": "string",
+                                    "description": (
+                                        "What this candidate IS, named the way the result "
+                                        'names it: an ISO3 country code ("ZAF"), a year, or '
+                                        "an indicator code. One candidate, one label, used "
+                                        "once."
+                                    ),
+                                },
+                                "inputs": {
+                                    "type": "array",
+                                    "description": (
+                                        "This candidate's own data points, in the order the "
+                                        "operation reads them — the same addresses you would "
+                                        "give `inputs` if you were computing this candidate "
+                                        "alone."
+                                    ),
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "source_tool_call_id": {"type": "string"},
+                                            "country_code": {"type": "string"},
+                                            "indicator_code": {"type": "string"},
+                                            "year": {"type": "string"},
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                    "select": {
+                        "type": "string",
+                        "enum": sorted(operations.CRITERIOS),
+                        "description": (
+                            "Required with `candidates`: what makes a candidate the answer, "
+                            "said about the QUANTITY and never about the sign of the "
+                            "result.\n"
+                            + "\n".join(
+                                f"- {nome}: {texto}"
+                                for nome, texto in sorted(operations.CRITERIOS.items())
+                            )
+                            + "\nlargest_increase and largest_decrease need an operation "
+                            "that measures a change (difference, percent_change, cagr, "
+                            "index_to_base); highest and lowest work over any result."
+                        ),
+                    },
                 },
-                "required": ["operation", "inputs"],
+                # `inputs` deixou de ser obrigatório: uma selecção traz
+                # `candidates` em vez dele, e o handler exige um dos dois.
+                "required": ["operation"],
             },
         },
     },
@@ -2811,6 +2884,30 @@ TOOL_SCHEMAS: list[dict] = [
                             "value the best depends on the operation you chose."
                         ),
                     },
+                    # O CRITÉRIO, que é a parte que o modelo acerta (ADR 267).
+                    #
+                    # Ele entende "a maior queda" e erra o sinal que a
+                    # identifica. Então declara a intenção e o servidor aplica o
+                    # sentido: refaz a selecção sobre os inputs das citações
+                    # irmãs e recusa a resposta se o vencedor não for o que o
+                    # modelo elegeu — dizendo-lhe qual é.
+                    "selection_criterion": {
+                        "type": "string",
+                        "enum": sorted(operations.CRITERIOS),
+                        "description": (
+                            "Required whenever you set answer_selects: what makes the "
+                            "candidate you elected the answer, said about the QUANTITY and "
+                            "never about the sign of a result.\n"
+                            + "\n".join(
+                                f"- {nome}: {texto}"
+                                for nome, texto in sorted(operations.CRITERIOS.items())
+                            )
+                            + "\nThe server re-runs the comparison across your cited "
+                            "candidates under this criterion and checks your pick against "
+                            "it. You say what the question asks for; it works out which "
+                            "value wins, because that depends on the formula."
+                        ),
+                    },
                     "unsupported_parts": {
                         "type": "array",
                         "items": {"type": "string"},
@@ -3089,6 +3186,12 @@ async def compute(arguments: dict, state: ESGQueryState) -> ToolResult:
     entradas = [e for e in (arguments.get("inputs") or []) if isinstance(e, dict)]
     question = arguments.get("question") or ""
 
+    # Uma pergunta "qual deles" entra por aqui, e o SERVIDOR nomeia o vencedor
+    # (ADR 267). O modelo declara os candidatos e o que quer saber — "a maior
+    # queda" — e nunca o sinal nem o extremo.
+    if arguments.get("candidates"):
+        return await _compute_selecao(arguments, state, nome, question)
+
     if not entradas:
         return ToolResult(
             content={
@@ -3176,6 +3279,148 @@ async def compute(arguments: dict, state: ESGQueryState) -> ToolResult:
             "inputs_used": [
                 {**entrada, "value": valor}
                 for entrada, valor in zip(entradas, valores, strict=True)
+            ],
+        },
+        state_updates={},
+    )
+
+
+async def _compute_selecao(
+    arguments: dict, state: ESGQueryState, nome: str, question: str
+) -> ToolResult:
+    """A operação aplicada a vários candidatos, e o VENCEDOR dito pelo servidor.
+
+    Isto existe porque a visibilidade não bastou. O ADR 266 tornou a escolha
+    confrontável (`answer_selects`) e mediu o que ela escondia: nos dois casos
+    compostos, oito corridas elegeram o candidato errado sobre valores certos e
+    verificados, e a versão seguinte do prompt — que explica que o sinal depende
+    da operação — não corrigiu nenhuma. Uma delas escreve "the largest drop
+    occurred in Angola: -86268 hectares (2015 minus 2020)": a fórmula certa, o
+    sinal ao contrário.
+
+    A conclusão é que ler o sinal de uma fórmula não é trabalho do modelo, pela
+    mesma razão que ler um número de um resultado não é: o servidor tem a
+    fórmula, logo tem o sentido. O modelo pergunta "quem caiu mais" e recebe um
+    nome. É a transferência das moradas (ADR 259) aplicada à conclusão em vez de
+    ao valor.
+    """
+    criterio = (arguments.get("select") or "").strip()
+    candidatos: dict[str, tuple[list[float], list[int | None]]] = {}
+    sem_morada: list[dict] = []
+    rotulos_repetidos: list[str] = []
+
+    for candidato in arguments["candidates"]:
+        if not isinstance(candidato, dict):
+            continue
+        rotulo = str(candidato.get("label") or "").strip()
+        entradas = [e for e in (candidato.get("inputs") or []) if isinstance(e, dict)]
+        if not rotulo or not entradas:
+            continue
+        if rotulo in candidatos:
+            rotulos_repetidos.append(rotulo)
+            continue
+        valores: list[float] = []
+        anos: list[int | None] = []
+        for entrada in entradas:
+            _, valor = value_refs.resolve_across(
+                state["tool_call_results"], {**entrada, "field": "value"}
+            )
+            if valor is None:
+                sem_morada.append({**entrada, "candidate": rotulo})
+                continue
+            valores.append(float(valor))
+            ano = entrada.get("year")
+            anos.append(int(ano) if str(ano).isdigit() else None)
+        candidatos[rotulo] = (valores, anos)
+
+    if rotulos_repetidos:
+        return ToolResult(
+            content={
+                "error": "duplicate_candidates",
+                "message": (
+                    f"two candidates share the label {rotulos_repetidos[0]!r}. Each "
+                    "candidate is one country, one year or one indicator, named once."
+                ),
+            },
+            state_updates={},
+        )
+
+    # Uma morada que não resolve é `capability_gap` e nunca um erro de conta
+    # (ADR 46a) — e numa selecção é pior do que numa conta: faltar um candidato
+    # muda QUEM ganha, em silêncio.
+    if sem_morada:
+        logger.warning(
+            "compute_selecao_capability_gap",
+            extra={"trace_id": state["trace_id"], "missing": len(sem_morada)},
+        )
+        await _record_audit_event(
+            state["trace_id"],
+            "capability_gap",
+            {"operation": nome, "missing_inputs": sem_morada, "question": question},
+        )
+        return ToolResult(
+            content={
+                "error": "capability_gap",
+                "missing_inputs": sem_morada,
+                "message": (
+                    "Some candidate inputs do not exist in any result of this "
+                    f"conversation: {json.dumps(sem_morada, ensure_ascii=False)}. "
+                    "Nothing was selected — a missing candidate changes who wins. "
+                    "Fetch what is missing, or say plainly which candidates you "
+                    "cannot compare."
+                ),
+            },
+            state_updates={},
+        )
+
+    try:
+        selecao = operations.selecionar(nome, candidatos, criterio)
+    except operations.OperacaoInvalida as exc:
+        logger.info(
+            "compute_selecao_invalida",
+            extra={"trace_id": state["trace_id"], "operation": nome, "error": str(exc)},
+        )
+        return ToolResult(
+            content={
+                "error": "invalid_operation",
+                "message": f"{exc} If no operation here fits, use run_analysis instead.",
+            },
+            state_updates={},
+        )
+
+    operacao = operations.OPERACOES[nome]
+    if operacao.maior_significa:
+        subiu = "rose" if operacao.maior_significa == "aumento" else "fell"
+        sentido = f"a larger {nome} means the quantity {subiu}"
+    else:
+        sentido = f"{nome} does not measure a change"
+    return ToolResult(
+        content={
+            # `values` com os rótulos: é a forma que o resolvedor de moradas já
+            # lê (um mapa país -> número), pelo que cada candidato fica citável
+            # pelo seu `country_code` sem caminho novo a jusante.
+            "values": selecao.resultados,
+            "winner": selecao.vencedores[0] if len(selecao.vencedores) == 1 else None,
+            # Um empate é um resultado, não um erro: `winner` fica None e a
+            # resposta diz que empataram, em vez de o servidor inventar uma
+            # ordem que os dados não têm.
+            "winners": selecao.vencedores,
+            "criterion": selecao.criterio,
+            "operation": nome,
+            "formula": operacao.formula,
+            # Como o vencedor foi escolhido, por extenso. É o que um leitor da
+            # auditoria precisa para refazer a decisão à mão — e o que o modelo
+            # já não tem de deduzir.
+            "selected_by": (
+                f"{operations.CRITERIOS[selecao.criterio]}: the {selecao.extremo.upper()} "
+                f"of {operacao.formula} across the candidates, because {sentido}"
+            ),
+            "code": "\n".join(
+                f"# {rotulo}: {selecao.formulas[rotulo]}" for rotulo in sorted(selecao.formulas)
+            ),
+            "per_candidate": [
+                {"label": rotulo, "output": valor, "formula_with_values": selecao.formulas[rotulo]}
+                for rotulo, valor in selecao.resultados.items()
             ],
         },
         state_updates={},

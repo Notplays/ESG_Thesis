@@ -44,6 +44,13 @@ class ESGQueryState(TypedDict):
     # format (system/user/assistant-with-tool_calls/tool).
     messages: list[dict]
     iteration_count: int
+    # Quantas iteracoes do loop custaram uma chamada ao LLM. NAO e o
+    # `iteration_count`: a recuperacao forcada (ADR 261) e a resolucao
+    # antecipada (ADR 269) montam a chamada no servidor e saltam o modelo,
+    # logo contam uma iteracao e zero idas. O custo do turno esta nas IDAS
+    # (85% da latencia), e sem este campo o artefacto nao as distingue das
+    # iteracoes — media-se uma poupanca que nao aparece em numero nenhum.
+    orchestrator_llm_calls: int
     # The tool call agent_step just decided on, not yet dispatched — None
     # once the loop ends (submit_final_answer consumed into final_answer/
     # cited_values, or a degradation). Read by graph.py's routing function
@@ -121,6 +128,9 @@ class ESGQueryState(TypedDict):
     # O placeholder que a resposta ELEGE, numa pergunta "qual deles" (ADR 266).
     # None quando a pergunta não pede uma escolha.
     answer_selects: str | None
+    # O critério sob o qual essa escolha se faz (ADR 267). O modelo declara a
+    # intenção, o servidor aplica o sinal.
+    selection_criterion: str | None
     unsupported_parts: list[str]
 
     # Requests that ARE about ESG indicators but that no tool can serve —
@@ -180,6 +190,9 @@ class ESGQueryState(TypedDict):
     placeholder_retry_done: bool
     # Uma recusa só por turno, como as outras (ADR 216).
     year_field_retry_done: bool
+    selection_retry_done: bool
+    # O critério foi pedido uma vez; a recusa não se repete (ADR 267).
+    selection_criterion_demanded: bool
     # As recusas DESTE turno, com a resposta que cada uma rejeitou (ADR 215).
     # É o antes; o `status` final do relatório é o depois, e sem o par não se
     # pode dizer se uma recusa melhorou, deixou igual, ou custou o turno.

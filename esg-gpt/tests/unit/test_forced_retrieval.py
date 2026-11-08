@@ -52,7 +52,7 @@ async def test_with_the_flag_off_nothing_changes(mock_agent_llm):
         "resolve_countries_in_question", {"mentions": ["Cabo Verde"]}, call_id="call_1"
     )
     with (
-        patch.dict("os.environ", {"FORCE_RETRIEVAL": "false"}),
+        patch.dict("os.environ", {"FORCE_RETRIEVAL": "false", "PRERESOLVE_ENABLED": "false"}),
         patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_prompt())),
     ):
         resultado = await orchestrator.agent_step(_estado())
@@ -68,7 +68,7 @@ async def test_with_the_flag_on_the_corpus_is_searched_first_and_the_model_is_no
     da recuperação; acrescentar-lhe um turno de modelo que a condição seletiva
     não paga media outra coisa."""
     with (
-        patch.dict("os.environ", {"FORCE_RETRIEVAL": "true"}),
+        patch.dict("os.environ", {"FORCE_RETRIEVAL": "true", "PRERESOLVE_ENABLED": "false"}),
         patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_prompt())),
         patch("src.tools.llm_agent.agent_step", AsyncMock(side_effect=AssertionError)) as llm,
     ):
@@ -92,7 +92,7 @@ async def test_the_forced_call_goes_through_execute_tool_like_any_other():
     excertos por fora mudaria mais do que uma variável — e o `retrieved_chunks`,
     a deduplicação e o grounding deixariam de ser os mesmos nas duas."""
     with (
-        patch.dict("os.environ", {"FORCE_RETRIEVAL": "true"}),
+        patch.dict("os.environ", {"FORCE_RETRIEVAL": "true", "PRERESOLVE_ENABLED": "false"}),
         patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_prompt())),
     ):
         resultado = await orchestrator.agent_step(_estado())
@@ -106,7 +106,7 @@ async def test_the_country_filter_is_resolved_server_side():
     nomeia dois países cai na vizinhança de um deles e o outro não passa de
     0.004 de relevância."""
     with (
-        patch.dict("os.environ", {"FORCE_RETRIEVAL": "true"}),
+        patch.dict("os.environ", {"FORCE_RETRIEVAL": "true", "PRERESOLVE_ENABLED": "false"}),
         patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_prompt())),
     ):
         resultado = await orchestrator.agent_step(_estado())
@@ -125,7 +125,7 @@ async def test_a_phrase_that_does_not_resolve_confidently_is_omitted_not_guessed
         intents=[QuestionIntent(text=PERGUNTA, in_scope=True, countries=["Wakanda"])],
     )
     with (
-        patch.dict("os.environ", {"FORCE_RETRIEVAL": "true"}),
+        patch.dict("os.environ", {"FORCE_RETRIEVAL": "true", "PRERESOLVE_ENABLED": "false"}),
         patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_prompt())),
     ):
         resultado = await orchestrator.agent_step(estado)
@@ -157,7 +157,7 @@ async def test_it_is_forced_once_per_turn(mock_agent_llm):
         prompt_versions={"orchestrator_system": "orchestrator_system:1.0.0"},
     )
     with (
-        patch.dict("os.environ", {"FORCE_RETRIEVAL": "true"}),
+        patch.dict("os.environ", {"FORCE_RETRIEVAL": "true", "PRERESOLVE_ENABLED": "false"}),
         patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_prompt())),
     ):
         resultado = await orchestrator.agent_step(estado)

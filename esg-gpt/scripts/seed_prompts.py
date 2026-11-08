@@ -214,6 +214,42 @@ PROMPT_REGISTRY = [
     # ferramenta de uma chamada que divide e pára ali. Ele adopta a operação
     # cujo NOME encaixa, não a que responde.
     ("orchestrator_system", "1.33.0", "orchestrator_system_v1.33.0.md"),
+    # 1.34.0: o SERVIDOR nomeia o vencedor de uma pergunta "qual deles"
+    # (ADR 267). A 1.33.0 tornou a escolha visível e provou que a visibilidade
+    # não basta: com ela activa, o D-02 falhou as quatro corridas com o campo
+    # preenchido — "the largest drop occurred in Angola: -86268 hectares (2015
+    # minus 2020)", a fórmula certa e o sinal ao contrário. O `compute` passa a
+    # aceitar `candidates` + `select`, aplica a operação a cada um e devolve
+    # `winner`; o modelo copia o nome em vez de o deduzir.
+    ("orchestrator_system", "1.34.0", "orchestrator_system_v1.34.0.md"),
+    # 1.35.0: o modelo declara o CRITÉRIO e o servidor aplica o sinal (ADR
+    # 267). A 1.34.0 deu-lhe `candidates` no `compute`, que elege do lado do
+    # servidor, e num smoke test de seis corridas ele não o chamou uma única vez
+    # — a capacidade existia e não era usada, como no ADR 196. Então a selecção
+    # passa a ser verificada no hábito que ELE TEM: uma chamada por candidato,
+    # `answer_selects` preenchido, e `selection_criterion` a dizer a intenção.
+    # O servidor refaz a comparação sobre os inputs declarados e recusa a
+    # resposta se o vencedor for outro, dizendo qual é.
+    ("orchestrator_system", "1.35.0", "orchestrator_system_v1.35.0.md"),
+    # 1.36.0: a REVERSÃO da instrução que causou a regressão (ADR 268). A
+    # 1.32.0 dizia "PREFER IT over run_analysis whenever one of those six is
+    # what the question asks for", e a frase é minha. Medido nos artefactos
+    # anteriores ao `compute`: o D-02 respondia South Africa em v6, v7, v8 e v9
+    # — 4/4 certas com o `run_analysis` — e passou a 0/8 com a biblioteca. A
+    # pergunta "qual deles" volta ao código gerado, onde a comparação se
+    # escreve e o output É a resposta. O `compute` fica para as derivadas de UM
+    # número, onde mede 20/20.
+    ("orchestrator_system", "1.36.0", "orchestrator_system_v1.36.0.md"),
+    # 1.37.0: o `compute` SAI da lista de ferramentas (ADR 268), e portanto sai
+    # do prompt. Quatro versões a tentar reger o uso da ferramenta pela
+    # instrução — a 1.33.0 explicou o sinal (4/4 erradas), a 1.34.0 deu-lhe
+    # `candidates` (0 chamadas em 12), a 1.35.0 pediu só o critério (0
+    # declarações), a 1.36.0 encaminhou o "qual deles" de volta ao
+    # `run_analysis` (0 chamadas). O precedente é o ADR 196: retirar a
+    # ferramenta é melhor do que pedir ao modelo para não a usar. Descrever no
+    # prompt uma ferramenta que a lista já não oferece era o confundimento que
+    # o ADR 260 documentou, e é isto que o fecha.
+    ("orchestrator_system", "1.37.0", "orchestrator_system_v1.37.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),

@@ -103,6 +103,7 @@ class Observacao:
     # Observado e não derivado: o sentido do extremo depende da operação, logo
     # nenhuma regra sobre os valores citados identifica o vencedor.
     selecao: str | None = None
+    idas_ao_modelo: int = 0
     recusas: list[dict] = field(default_factory=list)
     marcadores_por_preencher: int = 0
     verificados: int = 0
@@ -343,6 +344,10 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
         # `provider_rate_limit` é um sinal sobre a nossa quota.
         if "api_timeout" in (getattr(linha, "tool_failures", None) or []):
             obs.fonte_indisponivel = True
+        # As IDAS ao modelo, que o `tools` nao dá: uma chamada montada pelo
+        # servidor (ADR 261, ADR 269) aparece na lista de ferramentas e custa
+        # zero idas. É nas idas que está 85% da latência do turno.
+        obs.idas_ao_modelo += final.get("orchestrator_llm_calls") or 0
         for ferramenta, segundos in (final.get("tool_latency") or {}).items():
             obs.latencia_por_ferramenta[ferramenta] = round(
                 obs.latencia_por_ferramenta.get(ferramenta, 0.0) + segundos, 3

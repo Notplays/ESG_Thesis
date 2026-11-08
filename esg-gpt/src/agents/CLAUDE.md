@@ -69,7 +69,14 @@ H2b: o `agent_step` monta ele próprio a primeira chamada ao
 `search_esg_documents`, com os países resolvidos no servidor, e salta o LLM
 nessa iteração. Passa pelo `execute_tool` como qualquer outra chamada — nenhum
 nó novo, nenhum campo novo no estado — porque a única diferença entre as duas
-condições tem de ser quem decidiu a chamada. `SANDBOX_ENABLED=false` é a
+condições tem de ser quem decidiu a chamada. `PRERESOLVE_ENABLED` NÃO é uma condição de avaliação e está LIGADO por
+omissão (ADR 269): o `agent_step` monta ele próprio as duas chamadas de
+resolução — que abrem 9 de 9 casos derivados com as frases que o
+Contextualizador já pôs no `intents` — e salta o LLM nessas iterações, 6 idas
+para 4. O indicador só é antecipado em perguntas em inglês, porque o
+Contextualizador traduz os países por contrato e deixa a frase do indicador na
+língua original (ADR 257). O interruptor existe para a medição correr os dois
+lados. `SANDBOX_ENABLED=false` é a
 condição da H1b: o `run_analysis` sai da lista e uma citação `kind: "computed"`
 guarda o valor DECLARADO pelo modelo em vez de ser resolvida — antes da
 resolução, de propósito, porque a morada que o modelo escreve é a do fetch dos

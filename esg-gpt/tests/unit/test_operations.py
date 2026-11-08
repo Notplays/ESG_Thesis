@@ -261,3 +261,95 @@ def test_only_the_models_own_arithmetic_is_flagged_as_unexplained():
     # E um numero do modelo que a conta reproduz nao e sinalizado.
     certo = _citada(15.18117, declared_unverified=True)
     assert verifier._calculos_nao_explicados([certo], _FONTE) == []
+
+
+# Os dados reais do D-02: perda de cobertura arbórea, 2015 e 2020. Só a África
+# do Sul desceu (70157 -> 62247), logo é a resposta — e as oito corridas do ADR
+# 266 elegeram outro país.
+_D02 = {
+    "AGO": ([161711.0, 247979.0], [2015, 2020]),
+    "ETH": ([10276.0, 17981.0], [2015, 2020]),
+    "ZAF": ([70157.0, 62247.0], [2015, 2020]),
+}
+
+
+def test_a_queda_maior_e_a_mesma_com_difference_e_com_percent_change():
+    """O ponto todo desta estrutura.
+
+    O vencedor é o MÁXIMO dos `difference` (+7910 contra -86268 e -7705) e o
+    MÍNIMO dos `percent_change` (-11.27 contra +53.35 e +74.98). Os dois dão
+    ZAF. Era isto que o modelo tinha de deduzir e errava — e é uma tabela de
+    quatro entradas que o servidor consulta sem se enganar."""
+    por_diferenca = operations.selecionar("difference", _D02, "largest_decrease")
+    por_percentagem = operations.selecionar("percent_change", _D02, "largest_decrease")
+
+    assert por_diferenca.vencedores == ["ZAF"]
+    assert por_percentagem.vencedores == ["ZAF"]
+    # E por extremos OPOSTOS, que é a razão de nenhuma regra fixa servir.
+    assert por_diferenca.extremo == "max"
+    assert por_percentagem.extremo == "min"
+
+
+def test_o_aumento_maior_e_o_oposto_do_mesmo_criterio():
+    assert operations.selecionar("difference", _D02, "largest_increase").vencedores == ["AGO"]
+    assert operations.selecionar("percent_change", _D02, "largest_increase").vencedores == ["ETH"]
+
+
+def test_o_d08_elege_a_etiopia_que_as_quatro_corridas_erraram():
+    """Normalizar ao nível de 2000 e dizer quem melhorou mais: a Etiópia cai
+    para 48.6 e o Vietname para 60.7, logo a Etiópia melhorou mais. As quatro
+    corridas disseram Vietname, uma delas a justificar que o índice dele "fell
+    further from 100 to 60.726"."""
+    candidatos = {
+        "ETH": ([100.0, 48.60813704496788], [2000, 2022]),
+        "VNM": ([100.0, 60.72607260726072], [2000, 2022]),
+    }
+
+    assert operations.selecionar("index_to_base", candidatos, "largest_decrease").vencedores == [
+        "ETH"
+    ]
+
+
+def test_um_empate_nao_e_desempatado_em_silencio():
+    """Escolher um dos dois seria inventar uma ordem que os dados não têm."""
+    candidatos = {
+        "AAA": ([100.0, 90.0], [2015, 2020]),
+        "BBB": ([200.0, 190.0], [2015, 2020]),
+    }
+
+    selecao = operations.selecionar("difference", candidatos, "largest_decrease")
+
+    assert selecao.vencedores == ["AAA", "BBB"]
+
+
+def test_uma_operacao_que_nao_mede_mudanca_recusa_um_criterio_de_mudanca():
+    """Um rácio e uma média não sobem nem descem, e aplicar-lhes "quem caiu
+    mais" daria um vencedor com cara de resposta e sem significado."""
+    candidatos = {"A": ([10.0, 2.0], [None, None]), "B": ([20.0, 5.0], [None, None])}
+
+    for nome in ("ratio", "mean"):
+        with pytest.raises(operations.OperacaoInvalida, match="does not measure a change"):
+            operations.selecionar(nome, candidatos, "largest_decrease")
+        # `highest`/`lowest` continuam a aplicar-se: são sobre o resultado.
+        assert operations.selecionar(nome, candidatos, "highest").vencedores
+
+
+def test_uma_selecao_precisa_de_dois_candidatos():
+    with pytest.raises(operations.OperacaoInvalida, match="at least two candidates"):
+        operations.selecionar("difference", {"ZAF": ([1.0, 2.0], [2015, 2020])}, "highest")
+
+
+def test_um_criterio_desconhecido_recusa_em_vez_de_adivinhar():
+    with pytest.raises(operations.OperacaoInvalida, match="unknown criterion"):
+        operations.selecionar("difference", _D02, "biggest")
+
+
+def test_todas_as_operacoes_de_mudanca_declaram_o_seu_sentido():
+    """O campo que o servidor consulta em vez de o modelo o deduzir. Uma
+    operação nova que o esqueça não pode entrar nos critérios de mudança, e
+    descobri-lo numa corrida custaria o que o ADR 266 já custou."""
+    for nome, operacao in operations.OPERACOES.items():
+        assert operacao.maior_significa in (None, "aumento", "diminuicao"), nome
+        if operacao.maior_significa:
+            for criterio in ("largest_increase", "largest_decrease"):
+                assert (criterio, operacao.maior_significa) in operations._EXTREMO

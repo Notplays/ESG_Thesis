@@ -139,6 +139,7 @@ def _new_turn_state(request: ChatRequest, *, user_sub: str, trace_id: str) -> di
         "rewritten": None,
         "messages": [],
         "iteration_count": 0,
+        "orchestrator_llm_calls": 0,
         # Reiniciado a cada TURNO, ao contrário das assinaturas que o
         # acompanham: uma repetição do turno anterior não compra orçamento
         # neste (ADR 237).

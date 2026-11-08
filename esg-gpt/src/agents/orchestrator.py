@@ -32,6 +32,7 @@ top candidate.
 
 import json
 import logging
+import os
 import re
 import time
 import unicodedata
@@ -56,7 +57,7 @@ from src.agents.tools_registry import (
 from src.models import sanitize
 from src.models.contracts import TranslatedIndicatorOptions
 from src.models.state import ESGQueryState
-from src.tools import audit, llm, llm_agent, prompts, resolution, sandbox
+from src.tools import audit, llm, llm_agent, operations, prompts, resolution, sandbox
 from src.tools.llm_agent import ToolCallRequest
 
 logger = logging.getLogger(__name__)
@@ -127,7 +128,17 @@ _RECUSAS = (
     "search_retry_done",
     "placeholder_retry_done",
     "year_field_retry_done",
+    "selection_retry_done",
+    "selection_criterion_demanded",
 )
+
+# Travões que NÃO correspondem a um nó próprio: o `selection_retry` dispara duas
+# vezes por turno no pior caso — uma a pedir o critério, outra a confrontar a
+# escolha — e as duas passagens custam iterações, logo as duas contam para o
+# orçamento. Declarado aqui em vez de afrouxar o teste que conta nós contra
+# travões, que existe porque a quinta recusa foi esquecida nos dois orçamentos
+# (ADR 216).
+_RECUSAS_SEM_NO_PROPRIO = frozenset({"selection_criterion_demanded"})
 
 
 # Quanto cada PEDIDO além do primeiro acrescenta ao orçamento. Uma pergunta com
@@ -632,10 +643,38 @@ def _operacoes_de_turnos_anteriores(state: ESGQueryState) -> int:
     return sum(len(turno) for turno in (state.get("history_call_results") or []))
 
 
+# O `compute` SAI da lista que o modelo vê (ADR 268). A ferramenta funciona e os
+# seus testes passam; o que não funciona é entregá-la a este modelo.
+#
+# Medido, com os artefactos anteriores e posteriores à ADR 264:
+#
+#   | caso                      | compute | run_analysis        |
+#   | simples (D-01,03,04,05)   |  20/20  | 14/16               |
+#   | unidade (D-09)            |   0/4   |  3/4                |
+#   | superlativo (D-02, D-08)  |   0/8   |  7/8, 1 abstenção   |
+#
+# O `compute` ganha só nas simples e por margem pequena. Perde o resto porque
+# devolve números soltos e deixa a CONCLUSÃO ao modelo, enquanto o código gerado
+# obriga a comparação a ser escrita e o `output` É a resposta — o andaime de
+# raciocínio que a biblioteca removeu sem ninguém notar.
+#
+# E o benefício que a ADR 264 reclamou para si não era seu: a verificação da
+# CONTA pelo servidor (`_recomputavel_dos_inputs`) lê o campo `inputs` da
+# citação (ADR 259) e aplica a biblioteca de operações — nunca toca na
+# ferramenta, e funciona igual sobre um resultado do `run_analysis`. O que
+# restava era −8% de latência, declarado ruído pela própria ADR 264.
+#
+# Fica no registo e no dispatch de propósito: a biblioteca é usada pelo
+# verificador, o caminho `candidates` continua correcto, e um fio antigo em
+# checkpoint pode ter uma chamada pendente.
+_FORA_DA_LISTA = frozenset({"compute"})
+
+
 def _ferramentas_para(state: ESGQueryState) -> list[dict]:
     disponiveis = (
         TOOL_SCHEMAS if _operacoes_de_turnos_anteriores(state) else _FERRAMENTAS_SEM_PASSADO
     )
+    disponiveis = [e for e in disponiveis if e["function"]["name"] not in _FORA_DA_LISTA]
     if not sandbox.is_enabled():
         # A condição da H1b (§7.1): sem sandbox, o cálculo é de cabeça. Retirar
         # a ferramenta é melhor do que pedir ao modelo para não a usar — pedir
@@ -741,6 +780,85 @@ def _recuperacao_forcada(state: ESGQueryState) -> dict | None:
     }
 
 
+def _preresolucao_ligada() -> bool:
+    """A resolução de menções corre no SERVIDOR antes do agente arrancar.
+
+    Ligada por omissão: é a configuração que serve pedidos. O interruptor
+    existe para a medição poder correr os dois lados — o ganho é em IDAS ao
+    modelo, e um número sem o seu par não se reporta (ADR 254)."""
+    return os.environ.get("PRERESOLVE_ENABLED", "true").strip().lower() in {"1", "true", "yes"}
+
+
+def _lingua_declarada(state: ESGQueryState) -> str | None:
+    lingua = getattr(state.get("rewritten"), "language", None) or state.get("locale")
+    return lingua.strip().lower() if lingua else None
+
+
+def _frases_a_resolver(state: ESGQueryState, tool_name: str) -> list[str]:
+    """As menções que o Contextualizador já escreveu, pela ordem em que apareceram.
+
+    Só as intenções EM ÂMBITO: resolver a menção de um pedido que o `report`
+    vai recusar gasta uma chamada ao catálogo para nada."""
+    intents = [
+        intent
+        for intent in (getattr(state.get("rewritten"), "intents", None) or [])
+        if intent.in_scope
+    ]
+    if tool_name == "resolve_countries_in_question":
+        frases = [frase for intent in intents for frase in intent.countries]
+    else:
+        frases = [intent.indicator for intent in intents if intent.indicator]
+    return list(dict.fromkeys(frase.strip() for frase in frases if frase and frase.strip()))
+
+
+def _resolucao_antecipada(state: ESGQueryState) -> dict | None:
+    """As duas chamadas de resolução que o agente faz SEMPRE, montadas pelo
+    servidor — e portanto sem ida ao modelo.
+
+    Medido no artefacto dos 36 ensaios: `resolve_indicators_in_question` e
+    `resolve_countries_in_question` abrem 9 de 9 casos derivados, nesta ordem,
+    e os argumentos que o modelo escreve são as frases que o Contextualizador
+    já lhe pôs no `intents` — ele relê a pergunta para copiar o que o estado já
+    tem. Duas idas ao LLM por pergunta, pela informação zero.
+
+    Mesma disciplina de "forçada, não oferecida" do `_recuperacao_forcada` e do
+    `_forced_clarification_call`: o resultado chega pelo `execute_tool`, com a
+    mesma deduplicação, a mesma porta anti-alucinação do
+    `resolved_indicator_codes` e a MESMA clarificação forçada quando uma menção
+    não resolve com confiança. Nada a jusante sabe quem decidiu a chamada — e
+    por isso não há nó novo nem campo novo no estado.
+
+    Uma de cada vez, e não as duas juntas: o `pending_tool_call` é singular e o
+    `execute_tool` corre uma ferramenta por iteração. São duas iterações do
+    grafo sem nenhuma chamada ao modelo, que é onde está o custo (85% da
+    latência do turno).
+
+    O indicador só é antecipado em perguntas em INGLÊS. O Contextualizador
+    traduz os PAÍSES por contrato e deixa a frase do indicador na língua
+    original, e a pontuação semântica do mesmo acerto cai de 0.660 para 0.336
+    fora do inglês (ADR 257) — o modelo, esse, traduz a menção antes de chamar,
+    e é a ele que a frase não-inglesa fica. Sem língua declarada não se
+    antecipa: o lado seguro é o comportamento de hoje."""
+    if not _preresolucao_ligada():
+        return None
+    for tool_name in ("resolve_indicators_in_question", "resolve_countries_in_question"):
+        if report._tool_calls_named(state, tool_name):
+            # Uma vez por turno. Depois de uma clarificação resumida, as duas já
+            # estão no histórico e isto devolve None.
+            continue
+        if tool_name == "resolve_indicators_in_question" and _lingua_declarada(state) != "en":
+            continue
+        frases = _frases_a_resolver(state, tool_name)
+        if not frases:
+            continue
+        return {
+            "id": f"{state['trace_id']}-pre-{tool_name}",
+            "name": tool_name,
+            "arguments": {"mentions": frases},
+        }
+    return None
+
+
 async def agent_step(state: ESGQueryState) -> ESGQueryState:
     prompt_versions = state["prompt_versions"]
     if not state["messages"]:
@@ -776,12 +894,13 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
             terminal_reason="cost_budget_exceeded",
         )
 
-    if forcada := _recuperacao_forcada(state):
+    if forcada := (_recuperacao_forcada(state) or _resolucao_antecipada(state)):
         logger.info(
-            "agent_step_forced_retrieval",
+            "agent_step_forced_tool_call",
             extra={
                 "trace_id": state["trace_id"],
-                "countries": forcada["arguments"].get("countries"),
+                "tool_name": forcada["name"],
+                "arguments": forcada["arguments"],
             },
         )
         return {
@@ -835,6 +954,10 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
             terminal_reason="llm_timeout",
         )
 
+    # Contada DEPOIS do await: o que se conta e a ida que de facto aconteceu.
+    # Um timeout ou um APIError devolve acima, em `_degraded`, e nao conta.
+    llm_calls = state.get("orchestrator_llm_calls", 0) + 1
+
     orchestrator_tokens = turn.token_usage["total_tokens"]
     updated_token_usage = {
         **state["token_usage"],
@@ -855,6 +978,7 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
             terminal_reason="no_tool_call",
         )
         result["token_usage"] = updated_token_usage
+        result["orchestrator_llm_calls"] = llm_calls
         return result
 
     tool_call = turn.tool_call
@@ -872,6 +996,7 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         "prompt_versions": prompt_versions,
         "token_usage": updated_token_usage,
         "pending_tool_call": pending_tool_call,
+        "orchestrator_llm_calls": llm_calls,
     }
 
     if tool_call.name == "submit_final_answer":
@@ -910,6 +1035,9 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         # A seleção de uma pergunta "qual deles" (ADR 266). Guarda-se o
         # placeholder cru: resolvê-lo para a citação é trabalho de quem o lê, e
         # fazê-lo aqui obrigava a esta função conhecer a lista final.
+        state_out["selection_criterion"] = (
+            None if tudo_fora else tool_call.arguments.get("selection_criterion") or None
+        )
         state_out["answer_selects"] = (
             None if tudo_fora else tool_call.arguments.get("answer_selects") or None
         )
@@ -2144,6 +2272,298 @@ def year_field_retry(state: ESGQueryState) -> ESGQueryState:
     }
 
 
+def _rotulo_dos_inputs(cited: dict) -> str | None:
+    """O país (ou o ano) de que uma citação calculada fala.
+
+    Um valor calculado pode não ter `country_code` próprio e trazer os países só
+    nos `inputs` (ADR 259). Com inputs de países DIFERENTES — a diferença entre
+    dois — a citação não é de nenhum candidato, e devolve-se None: ela não entra
+    na comparação em vez de entrar com um rótulo adivinhado."""
+    entradas = [e for e in (cited.get("inputs") or []) if isinstance(e, dict)]
+    if not entradas:
+        return None
+    paises = {str(e.get("country_code")) for e in entradas if e.get("country_code")}
+    if len(paises) == 1:
+        return paises.pop()
+    anos = {str(e.get("year")) for e in entradas if e.get("year")}
+    return anos.pop() if len(anos) == 1 else None
+
+
+def _candidatos_citados(state: ESGQueryState) -> tuple[dict, dict] | None:
+    """Os candidatos que a resposta compara, lidos das citações irmãs.
+
+    Devolve (candidatos_por_rotulo, marcador_por_rotulo) ou None quando não há
+    uma comparação que o servidor possa refazer: menos de dois candidatos,
+    rótulos repetidos, ou inputs que não resolvem.
+    """
+    from src.agents import value_refs
+
+    resultados = state.get("tool_call_results") or {}
+    candidatos: dict[str, tuple[list[float], list[int | None]]] = {}
+    marcadores: dict[str, str] = {}
+    for cited in state.get("cited_values") or []:
+        if cited.get("kind") != "computed":
+            continue
+        rotulo = _rotulo_dos_inputs(cited)
+        marcador = cited.get("placeholder")
+        if rotulo is None or not marcador or rotulo in candidatos:
+            # Um rótulo repetido torna a comparação ambígua, e desempatá-la aqui
+            # seria o servidor a escolher qual das duas citações conta.
+            return None
+        valores: list[float] = []
+        anos: list[int | None] = []
+        for entrada in cited["inputs"]:
+            _, valor = value_refs.resolve_across(resultados, {**entrada, "field": "value"})
+            if valor is None:
+                return None
+            valores.append(float(valor))
+            ano = entrada.get("year")
+            anos.append(int(ano) if str(ano).isdigit() else None)
+        candidatos[rotulo] = (valores, anos)
+        marcadores[rotulo] = marcador
+    if len(candidatos) < 2:
+        return None
+    return candidatos, marcadores
+
+
+def _operacao_comum(candidatos: dict, state: ESGQueryState) -> str | None:
+    """A operação que reproduz TODOS os candidatos a partir dos seus inputs.
+
+    Tem de ser a mesma para todos: comparar um `difference` com um
+    `percent_change` é comparar quantidades diferentes, e eleger entre elas não
+    significa nada. Quando não há uma única operação comum, o servidor não
+    julga."""
+    comuns = None
+    for valores, anos in candidatos.values():
+        possiveis = set()
+        for nome in operations.OPERACOES:
+            try:
+                operations.calcular(nome, valores, anos)
+            except operations.OperacaoInvalida:
+                continue
+            possiveis.add(nome)
+        comuns = possiveis if comuns is None else comuns & possiveis
+    if not comuns:
+        return None
+    # A ordem de `OPERACOES` é a da biblioteca, logo determinista — e só importa
+    # quando várias operações se aplicam, caso em que qualquer uma delas dá o
+    # MESMO vencedor para o mesmo critério, por construção da tabela de sentidos.
+    for nome in operations.OPERACOES:
+        if nome in comuns:
+            return nome
+    return None
+
+
+def _selecao_errada(state: ESGQueryState) -> dict | None:
+    """A escolha do modelo confrontada com a que os dados dão (ADR 267).
+
+    Isto existe porque a visibilidade não bastou e a ferramenta não foi adoptada.
+    O ADR 266 tornou a escolha confrontável e mediu oito conclusões erradas sobre
+    valores certos; o `compute` com `candidates` deu ao servidor a capacidade de
+    eleger, e num smoke test de seis corridas o modelo não o chamou uma única vez
+    — a capacidade existia e não era usada, exactamente como no ADR 196.
+
+    Então não se pede adopção nenhuma. O modelo mantém o hábito medido — uma
+    chamada por candidato, `answer_selects` preenchido — e o servidor refaz a
+    selecção a partir dos inputs que ele próprio declarou (ADR 259) e das
+    operações da biblioteca (ADR 264). O modelo fornece a INTENÇÃO
+    (`selection_criterion`, que ele acerta) e o servidor o SINAL (que ele erra).
+
+    Devolve o que a recusa precisa de dizer, ou None quando não há nada a
+    corrigir — ou nada que o servidor possa afirmar.
+    """
+    criterio = state.get("selection_criterion")
+    escolhido = state.get("answer_selects")
+    if not escolhido or criterio not in operations.CRITERIOS:
+        return None
+    candidatos_e_marcadores = _candidatos_citados(state)
+    if candidatos_e_marcadores is None:
+        return None
+    candidatos, marcadores = candidatos_e_marcadores
+    if escolhido not in marcadores.values():
+        # A escolha não aponta para nenhum dos candidatos comparados: já é
+        # reportado em outro lugar, e não é uma selecção errada.
+        return None
+    nome = _operacao_comum(candidatos, state)
+    if nome is None:
+        return None
+    try:
+        selecao = operations.selecionar(nome, candidatos, criterio)
+    except operations.OperacaoInvalida:
+        return None
+    if len(selecao.vencedores) != 1:
+        # Um empate não dá um vencedor para confrontar.
+        return None
+    vencedor = selecao.vencedores[0]
+    eleito = next(r for r, m in marcadores.items() if m == escolhido)
+    if eleito == vencedor:
+        return None
+    return {
+        "elegeu": eleito,
+        "vencedor": vencedor,
+        "marcador_certo": marcadores[vencedor],
+        "criterio": criterio,
+        "operacao": nome,
+        "resultados": selecao.resultados,
+        "porque": selecao.extremo,
+    }
+
+
+def _criterio_em_falta(state: ESGQueryState) -> dict | None:
+    """Uma resposta que ELEGE um candidato e não diz sob que critério.
+
+    Esta é a recusa que faltava, e a razão é de método. O critério foi pedido no
+    prompt (1.35.0) e o modelo declarou-o ZERO vezes em quatro corridas — como
+    ignorou as três instruções anteriores. Medido quatro vezes seguidas: uma
+    instrução nova dentro de um prompt longo não muda um hábito estabelecido.
+
+    O que funciona neste código é fechar o caminho errado, não descrevê-lo — é o
+    padrão do `placeholder_retry`, do `calculation_retry` e do
+    `year_field_retry`. Sem o critério o servidor não pode confrontar a escolha,
+    e sem o confronto a escolha errada passa; então a resposta não sai.
+
+    Não dispara quando a resposta não elege ninguém: o D-11 pede a variação de
+    DOIS países e quer os dois números, e as suas duas chamadas ao `compute` são
+    indistinguíveis das de um superlativo. A eleição é o que os separa, e é por
+    isso que isto vive aqui e não no handler da ferramenta.
+    """
+    if state.get("selection_criterion_demanded"):
+        return None
+    if not state.get("answer_selects"):
+        return None
+    if state.get("selection_criterion") in operations.CRITERIOS:
+        return None
+    candidatos_e_marcadores = _candidatos_citados(state)
+    if candidatos_e_marcadores is None:
+        return None
+    candidatos, marcadores = candidatos_e_marcadores
+    if state["answer_selects"] not in marcadores.values():
+        return None
+    return {"kind": "missing_criterion", "candidatos": sorted(candidatos)}
+
+
+def _should_demand_the_right_selection(state: ESGQueryState) -> bool:
+    if state.get("selection_retry_done"):
+        return False
+    if state.get("terminal_reason") is not None:
+        return False
+    if not state.get("final_answer"):
+        return False
+    if state["iteration_count"] >= _orcamento(state):
+        return False
+    return _selecao_errada(state) is not None or _criterio_em_falta(state) is not None
+
+
+def selection_retry(state: ESGQueryState) -> ESGQueryState:
+    """Recusa uma resposta que elege o candidato errado, e diz qual é o certo.
+
+    O padrão da ADR 73, como as outras cinco: o erro volta como resultado da
+    própria chamada `submit_final_answer`. A diferença é que esta recusa traz a
+    RESPOSTA — o servidor já sabe quem ganhou — pelo que o modelo só tem de
+    reescrever a frase, em vez de tentar outra vez a dedução que erra.
+    """
+    diagnostico = _selecao_errada(state) or _criterio_em_falta(state)
+    if diagnostico is None:
+        # Só o router chega aqui, e só quando há diagnóstico. Um estado sem ele
+        # segue para a verificação em vez de rebentar o turno.
+        return {**state, "selection_retry_done": True}
+    submit_call_id = None
+    for message in reversed(state["messages"]):
+        if message.get("role") != "assistant":
+            continue
+        for tool_call in message.get("tool_calls") or []:
+            if tool_call["function"]["name"] == "submit_final_answer":
+                submit_call_id = tool_call["id"]
+                break
+        if submit_call_id is not None:
+            break
+
+    if diagnostico.get("kind") == "missing_criterion":
+        logger.warning(
+            "selection_criterion_missing",
+            extra={"trace_id": state["trace_id"], "candidates": diagnostico["candidatos"]},
+        )
+        content = {
+            "error": "selection_criterion_missing",
+            "message": (
+                "Your answer was NOT delivered. It elects one of "
+                + ", ".join(diagnostico["candidatos"])
+                + " as the answer, and nothing says what makes it the answer, so the "
+                "choice cannot be checked against the data. Set selection_criterion to "
+                "one of: " + ", ".join(sorted(operations.CRITERIOS)) + ". Say it about "
+                "the QUANTITY — who fell the most, who is highest — and not about which "
+                "number looks biggest: the sign that makes a candidate the winner "
+                "depends on the operation you used, and the server works that out from "
+                "the formula. Keep answer_text and every citation as they are, add the "
+                "field, and call submit_final_answer again. "
+                "Alternatively, redo the comparison in ONE compute call with "
+                "`candidates` and `select` and the server returns the winner's name."
+            ),
+        }
+        mensagens = [
+            *state["messages"],
+            {
+                "role": "tool",
+                "tool_call_id": submit_call_id,
+                "content": json.dumps(content, ensure_ascii=False),
+            },
+        ]
+        return {
+            **state,
+            "messages": mensagens,
+            "pending_tool_call": None,
+            # NÃO marca `selection_retry_done`: esta recusa pede um campo, e a
+            # resposta seguinte é que tem de ser confrontada. Marcá-lo aqui
+            # gastava a única recusa do turno a pedir o critério e deixava a
+            # escolha errada passar — o que seria pior do que não pedir nada.
+            "selection_criterion_demanded": True,
+            "refusals": _com_recusa(state, "selection_criterion_missing"),
+        }
+
+    logger.warning(
+        "selection_retry_triggered",
+        extra={
+            "trace_id": state["trace_id"],
+            "elected": diagnostico["elegeu"],
+            "winner": diagnostico["vencedor"],
+            "criterion": diagnostico["criterio"],
+        },
+    )
+    valores = ", ".join(
+        f"{rotulo} {valor:g}" for rotulo, valor in sorted(diagnostico["resultados"].items())
+    )
+    content = {
+        "error": "wrong_candidate_selected",
+        "message": (
+            f"Your answer was NOT delivered. You elected {diagnostico['elegeu']}, but "
+            f"under {diagnostico['criterio']} the answer is {diagnostico['vencedor']}. "
+            f"The server re-ran {diagnostico['operacao']} over the inputs you declared "
+            f"for each candidate: {valores}. The winning candidate is the one with the "
+            f"{diagnostico['porque'].upper()} of these, because that is what "
+            f"{diagnostico['criterio']} means for this operation — the sign depends on "
+            "the formula, which is why this is checked here and not left to you. "
+            f"Rewrite answer_text so it names {diagnostico['vencedor']} as the answer, "
+            f"set answer_selects to {diagnostico['marcador_certo']!r}, keep every "
+            "citation exactly as it is, and call submit_final_answer again."
+        ),
+    }
+    mensagens = [
+        *state["messages"],
+        {
+            "role": "tool",
+            "tool_call_id": submit_call_id,
+            "content": json.dumps(content, ensure_ascii=False),
+        },
+    ]
+    return {
+        **state,
+        "messages": mensagens,
+        "pending_tool_call": None,
+        "selection_retry_done": True,
+        "refusals": _com_recusa(state, "wrong_candidate_selected"),
+    }
+
+
 def route_after_agent_step(state: ESGQueryState) -> str:
     # submit_final_answer never appears here — agent_step already clears
     # pending_tool_call to None in that case before returning.
@@ -2159,6 +2579,8 @@ def route_after_agent_step(state: ESGQueryState) -> str:
             return "placeholder_retry"
         if _should_demand_the_year_field(state):
             return "year_field_retry"
+        if _should_demand_the_right_selection(state):
+            return "selection_retry"
         return "verify"
     if pending["name"] == "ask_user_to_clarify":
         return "ask_user_to_clarify"

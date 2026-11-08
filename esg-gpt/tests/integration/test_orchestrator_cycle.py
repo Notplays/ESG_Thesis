@@ -43,6 +43,7 @@ def _base_state(question: str, thread_id: str) -> ESGQueryState:
         "rewritten": None,
         "messages": [],
         "iteration_count": 0,
+        "orchestrator_llm_calls": 0,
         "pending_tool_call": None,
         "tool_call_results": {},
         "tool_call_signatures": {},

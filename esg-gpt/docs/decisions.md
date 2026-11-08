@@ -16012,3 +16012,137 @@ garante é a conclusão: nos dois casos compostos ela é 8/8 e a resposta certa 
 **O que ainda não está medido.** O efeito das duas mudanças. A linha de base
 acima é da 1.32.0; o D-02 deve passar a FALHAR com o avaliador novo, que é o
 ponto, e o D-09 deve voltar ao `run_analysis`.
+
+## ADR 267 — O servidor refaz a comparação e recusa o vencedor errado (2026-11-07)
+
+**O problema.** O ADR 266 tornou a escolha um campo (`answer_selects`), o que
+dá VISIBILIDADE: o avaliador deixou de aceitar uma resposta por o nome certo
+aparecer no texto que nomeia todos os candidatos. Mas visibilidade não é
+correcção — o D-02 continuava a eleger Angola, agora de forma legível.
+
+**A decisão.** `operations.selecionar()`: cada `Operacao` declara
+`maior_significa` ("aumento" para `percent_change`/`cagr`/`index_to_base`,
+"diminuicao" para `difference`, None para `ratio`/`mean`), os `CRITERIOS`
+(largest_increase, largest_decrease, highest, lowest) são enunciados sobre a
+QUANTIDADE, e `_EXTREMO[(criterio, sentido)]` resolve para max ou min. O
+`submit_final_answer` ganha `selection_criterion`; quando a resposta elege um
+candidato, o servidor refaz a comparação sobre os `inputs` que o próprio modelo
+declarou (ADR 259) e, se o vencedor for outro, RECUSA a resposta e diz qual é
+(`selection_retry`, um travão de uma vez por turno).
+
+**Por que a recusa vive no `submit_final_answer` e não no handler da
+ferramenta.** O servidor não consegue distinguir estruturalmente o D-11
+("Brasil E Polónia", quer os dois números) do D-08 ("qual dos dois melhorou
+mais"): mesmas duas chamadas, mesma operação, mesmo indicador, países
+diferentes. Só a RESPOSTA, ao eleger alguém, os separa.
+
+**O sinal depende da operação, e por isso nenhuma regra fixa serve.** No D-02,
+com `difference(2015, 2020)` o vencedor é o MÁXIMO (+7910 ZAF contra -86268 AGO
+e -7705 ETH); com `percent_change` é o MÍNIMO (-11.27 ZAF contra +53.35 e
++74.98). As duas dão África do Sul por extremos OPOSTOS — e o modelo usou as
+duas operações em corridas diferentes do mesmo caso.
+
+**Medido.** A recusa disparou uma vez de ponta a ponta (D-08, corrida 3:
+`recusas: ['wrong_candidate_selected']`, `passou: True`, "Ethiopia improved
+more") — uma resposta errada tornou-se certa. Só 1/4, porque nas outras o
+modelo repetiu etiquetas de candidato (o guarda conservador desiste) ou nunca
+preencheu `answer_selects` (não há nada a refutar). O mecanismo funciona; a
+cobertura depende de o modelo declarar, que é exactamente o que o ADR 268
+conclui não ser governável pelo prompt.
+
+## ADR 268 — O `compute` sai da lista, e o código gerado é o andaime do raciocínio (2026-11-08)
+
+**A premissa que estava errada era a minha.** Estes casos estavam CERTOS antes
+do ADR 264. Medido nos artefactos anteriores ao `compute`: o D-02 respondia
+South Africa em v6, v7, v8 e v9 — 4/4 — e passou a 0/8 com a biblioteca de
+operações. A instrução que causou a regressão é minha, da 1.32.0: "PREFER IT
+over run_analysis whenever one of those six is what the question asks for".
+
+**O mecanismo.** O `run_analysis` obriga a comparação a ser ESCRITA em código —
+um `max()` com o sinal resolvido — e o `output` desse código É a resposta. O
+`compute` devolve números soltos e deixa a conclusão na cabeça do modelo, que é
+precisamente a parte em que ele falha. O código gerado não vale pela aritmética
+(essa o servidor faz em milissegundos); vale por ser um andaime que força o
+passo do raciocínio a ficar externo e verificável.
+
+**Quatro tentativas pelo prompt, todas medidas, todas a zero.** A 1.33.0
+explicou o sinal (4/4 ainda erradas); a 1.34.0 deu-lhe `candidates` para a
+escolha ser feita no servidor (0 chamadas em 12); a 1.35.0 pediu só o critério
+(0 declarações); a 1.36.0 encaminhou o "qual deles" de volta ao `run_analysis`
+(0 chamadas a `run_analysis`). O precedente estava escrito no código desde o
+ADR 196: retirar a ferramenta é melhor do que pedir ao modelo para não a usar —
+pedir não resolve, recusar resolve.
+
+**A decisão.** `_FORA_DA_LISTA = frozenset({"compute"})` no
+`_ferramentas_para`, e a 1.37.0 do prompt sem o bloco do `compute` (descrever
+uma ferramenta que a lista não oferece era o confundimento do ADR 260).
+
+**O que NÃO se perde.** O benefício que o ADR 264 reportou não era do `compute`:
+o `_recomputavel_dos_inputs` lê os `inputs` da citação (ADR 259) e aplica a
+biblioteca de operações: nunca toca na ferramenta e funciona igual sobre um
+resultado de `run_analysis`. A verificação da CONTA fica inteira. Perde-se os
+-8% de latência, que já tinham sido declarados ruído. A biblioteca também
+continua a servir o ADR 267.
+
+**O que fica em dívida.** O `compute` continua implementado e testado, fora da
+lista — como o `run_analysis` sob `SANDBOX_ENABLED=false`. Se uma medição
+futura quiser os dois braços, é uma flag, não uma reescrita.
+
+## ADR 269 — As duas resoluções passam a ser montadas pelo servidor (2026-11-08)
+
+**O problema.** O orquestrador é o maior custo do turno — 85% da latência está
+nas chamadas ao LLM, com mediana de 6 por pergunta. E as duas primeiras são
+sempre as mesmas: `resolve_indicators_in_question` e
+`resolve_countries_in_question` abrem 9 de 9 casos derivados, por esta ordem.
+Os argumentos que o modelo escreve são as frases que o Contextualizador já lhe
+pôs no `intents` — ele relê a pergunta para copiar o que o estado já tem. Duas
+idas ao modelo pela informação zero.
+
+**A alternativa que foi medida e rejeitada: `parallel_tool_calls=True`.**
+Agrupando chamadas consecutivas iguais no artefacto dos 36 ensaios: 220
+chamadas para 202 idas, **9%**, com a mediana a ficar nas 6. A sequência é uma
+cadeia de dependências genuína (o `fetch_indicator_data` rejeita por desenho
+qualquer código que o `resolve_indicators_in_question` não tenha devolvido), e
+os únicos grupos agrupáveis eram `compute×3`, que o ADR 268 acabou de remover.
+Além disso a flag não força nada: o modelo tem de ESCOLHER emitir várias
+chamadas, que é a classe de mudança que o ADR 268 mediu quatro vezes a falhar.
+Mexer no `pending_tool_call` (singular), no `execute_tool` e no router por 9%
+condicionais é mau negócio.
+
+**A decisão.** `_resolucao_antecipada`: o `agent_step` monta ele próprio as duas
+chamadas, uma por iteração, e salta o LLM nessas iterações. Mesma disciplina de
+"forçada, não oferecida" do `_recuperacao_forcada` (ADR 261) e do
+`_forced_clarification_call`: o resultado chega pelo `execute_tool`, com a mesma
+deduplicação, a mesma porta anti-alucinação do `resolved_indicator_codes` e a
+MESMA clarificação forçada quando uma menção não resolve com confiança. Nenhum
+nó novo, nenhum campo novo no estado. O número de iterações do grafo não muda —
+muda o custo de duas delas, de uma chamada ao modelo para zero.
+
+**A excepção, e é por contrato.** O prompt do Contextualizador escreve os PAÍSES
+em inglês ("Alemanha" → "Germany") e deixa a frase do INDICADOR na língua
+original, de propósito. A pontuação semântica da mesma correspondência cai de
+0.660 para 0.336 fora do inglês (ADR 257), e o modelo traduz a menção antes de
+chamar — o servidor não pode, sem gastar a chamada que está a poupar. Logo o
+indicador só é antecipado quando a língua declarada é `en`; sem língua
+declarada não se antecipa, porque o lado seguro é o comportamento de hoje. Numa
+pergunta não-inglesa o ganho é de 6 para 5.
+
+**O ganho, com o número certo.** O conjunto é BILINGUE: 44 perguntas em
+português contra 38 em inglês no golden, 46/37 no retido. Logo não são 2 idas
+poupadas em todos os casos — são 2 em 46% e 1 em 54%, média de 1,46 numa
+mediana de 6: **24% menos idas ao modelo**, não os 33% que a antecipação daria
+num conjunto só em inglês. Continua a ser ~2,5x o que a `parallel_tool_calls`
+oferecia, e sem depender de o modelo escolher nada. Confirmado vivo nos quatro
+casos do smoke (6 chamadas montadas pelo servidor: o país nos quatro, o
+indicador nos dois ingleses, D-02 e D-08), com a correcção por medir — a quota
+do provider devolveu 429 em todos.
+
+**A próxima, que isto revela.** A frase do indicador pode vir já em inglês do
+Contextualizador — um campo a mais no output que ele JÁ produz, sem chamada
+extra, exactamente como ele já faz com os países. Os 54% em português passavam
+a poupar 2 idas também, e o total ia aos 33%.
+
+**O interruptor.** `PRERESOLVE_ENABLED`, LIGADO por omissão — ao contrário das
+flags de avaliação, esta é a configuração que serve pedidos. Existe para a
+medição poder correr os dois lados, porque o ganho é em IDAS e um número sem o
+seu par não se reporta (ADR 254).

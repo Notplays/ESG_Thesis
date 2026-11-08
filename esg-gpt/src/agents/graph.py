@@ -75,6 +75,7 @@ def build_graph(checkpointer):
         .add_node("search_retry", orchestrator.search_retry)
         .add_node("placeholder_retry", orchestrator.placeholder_retry)
         .add_node("year_field_retry", orchestrator.year_field_retry)
+        .add_node("selection_retry", orchestrator.selection_retry)
         .add_node("verify", verifier.run)
         .add_node("report", report.run)
         .set_entry_point("contextualize")
@@ -99,6 +100,7 @@ def build_graph(checkpointer):
                 "search_retry": "search_retry",
                 "placeholder_retry": "placeholder_retry",
                 "year_field_retry": "year_field_retry",
+                "selection_retry": "selection_retry",
                 "verify": "verify",
             },
         )
@@ -113,6 +115,7 @@ def build_graph(checkpointer):
         .add_edge("search_retry", "agent_step")
         .add_edge("placeholder_retry", "agent_step")
         .add_edge("year_field_retry", "agent_step")
+        .add_edge("selection_retry", "agent_step")
         .add_edge("verify", "report")
         .add_edge("report", END)
         .compile(checkpointer=checkpointer)

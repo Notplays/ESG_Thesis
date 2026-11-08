@@ -51,6 +51,18 @@ class Operacao:
     formula: str
     calcular: Callable[[list[float], list[int | None]], float]
     precisa_de_anos: bool = False
+    # O que um resultado MAIOR diz sobre a quantidade medida: que ela subiu
+    # ("aumento"), que desceu ("diminuicao"), ou nada, porque a operação não
+    # mede uma mudança (None — um rácio e uma média não sobem nem descem).
+    #
+    # Existe porque é a informação que o modelo lia errado. Medido no D-02: com
+    # `difference` chamou "a maior queda" ao número mais NEGATIVO, quando
+    # `2015 - 2020` negativo significa que a perda SUBIU; e noutra corrida, com
+    # `percent_change`, chamou "decrease" a +74.98%. O sentido depende da
+    # fórmula, a fórmula é do servidor, logo o sentido é do servidor. Pedir ao
+    # modelo que o leia é pedir-lhe a única parte que ele erra — e a ADR 266
+    # mediu 8 corridas e 8 conclusões erradas sobre números certos.
+    maior_significa: str | None = None
 
 
 def _variacao_percentual(v: list[float], _anos: list[int | None]) -> float:
@@ -107,6 +119,7 @@ OPERACOES: dict[str, Operacao] = {
         maximo=2,
         formula="a - b",
         calcular=lambda v, _: v[0] - v[1],
+        maior_significa="diminuicao",
     ),
     "ratio": Operacao(
         nome="ratio",
@@ -123,6 +136,7 @@ OPERACOES: dict[str, Operacao] = {
         maximo=2,
         formula="(b - a) / a * 100",
         calcular=_variacao_percentual,
+        maior_significa="aumento",
     ),
     "mean": Operacao(
         nome="mean",
@@ -143,6 +157,7 @@ OPERACOES: dict[str, Operacao] = {
         formula="((b / a) ** (1 / (year_b - year_a)) - 1) * 100",
         calcular=_cagr,
         precisa_de_anos=True,
+        maior_significa="aumento",
     ),
     "index_to_base": Operacao(
         nome="index_to_base",
@@ -151,6 +166,7 @@ OPERACOES: dict[str, Operacao] = {
         maximo=None,
         formula="b / a * 100",
         calcular=_indice_sobre_base,
+        maior_significa="aumento",
     ),
 }
 
@@ -198,3 +214,95 @@ def _com_valores(operacao: Operacao, valores: list[float], anos: list[int | None
         "percent_change": f"({b} - {a}) / {a} * 100",
         "index_to_base": f"{b} / {a} * 100",
     }[operacao.nome]
+
+
+# Os critérios que o modelo pode pedir, escritos sobre a QUANTIDADE e nunca
+# sobre o sinal do resultado. É a diferença que faz esta estrutura funcionar:
+# "a maior queda" é uma pergunta sobre a perda de floresta, que o modelo sabe
+# fazer, e "o valor mais negativo" é uma pergunta sobre a fórmula, que ele erra.
+CRITERIOS: dict[str, str] = {
+    "largest_increase": "the candidate whose quantity rose the most",
+    "largest_decrease": "the candidate whose quantity fell the most",
+    "highest": "the candidate with the largest computed result",
+    "lowest": "the candidate with the smallest computed result",
+}
+
+# Para cada critério de MUDANÇA, o extremo que o responde conforme o que um
+# resultado maior significa. Esta tabela é a peça que estava na cabeça do
+# modelo: tem quatro entradas, escreve-se uma vez e testa-se.
+_EXTREMO: dict[tuple[str, str], str] = {
+    ("largest_increase", "aumento"): "max",
+    ("largest_increase", "diminuicao"): "min",
+    ("largest_decrease", "aumento"): "min",
+    ("largest_decrease", "diminuicao"): "max",
+}
+
+
+@dataclass(frozen=True)
+class Selecao:
+    """Quem ganhou, com que valor, e o que foi comparado.
+
+    `vencedores` é uma lista porque um empate é um resultado e não um erro:
+    escolher um dos dois em silêncio seria inventar uma ordem que os dados não
+    têm. Com dois nomes lá dentro, a resposta diz que empataram."""
+
+    vencedores: list[str]
+    resultados: dict[str, float]
+    formulas: dict[str, str]
+    criterio: str
+    extremo: str
+
+
+def selecionar(
+    nome: str,
+    candidatos: dict[str, tuple[list[float], list[int | None]]],
+    criterio: str,
+) -> Selecao:
+    """Aplica a operação a cada candidato e diz qual deles o critério elege.
+
+    O servidor decide o vencedor. O modelo declara o que quer saber — "a maior
+    queda" — e os pontos de cada candidato; não declara o sinal, não declara o
+    extremo, e não lê o resultado para concluir. É a mesma transferência que as
+    moradas fizeram aos números: o modelo aponta, o servidor lê.
+
+    A razão está medida (ADR 266). No D-02 e no D-08, oito corridas citaram
+    valores certos e verificados e as oito elegeram o candidato errado — uma
+    delas a escrever "Angola: -86268 (2015 minus 2020)" debaixo de "the largest
+    drop", com a fórmula certa e o sinal ao contrário.
+    """
+    if criterio not in CRITERIOS:
+        raise OperacaoInvalida(f"unknown criterion {criterio!r}; use one of {sorted(CRITERIOS)}.")
+    if nome not in OPERACOES:
+        raise OperacaoInvalida(f"unknown operation {nome!r}; use one of {sorted(OPERACOES)}.")
+    if len(candidatos) < 2:
+        raise OperacaoInvalida(
+            "a selection needs at least two candidates: with one there is nothing "
+            "to compare, and the answer is that one value."
+        )
+
+    operacao = OPERACOES[nome]
+    if criterio in ("largest_increase", "largest_decrease"):
+        if operacao.maior_significa is None:
+            raise OperacaoInvalida(
+                f"{nome!r} does not measure a change, so {criterio!r} has no meaning "
+                f"over it. Use 'highest' or 'lowest' for the computed value itself, "
+                f"or percent_change/difference to measure the change first."
+            )
+        extremo = _EXTREMO[(criterio, operacao.maior_significa)]
+    else:
+        extremo = "max" if criterio == "highest" else "min"
+
+    resultados: dict[str, float] = {}
+    formulas: dict[str, str] = {}
+    for rotulo, (valores, anos) in candidatos.items():
+        resultados[rotulo], formulas[rotulo] = calcular(nome, valores, anos)
+
+    alvo = (max if extremo == "max" else min)(resultados.values())
+    vencedores = sorted(r for r, v in resultados.items() if v == alvo)
+    return Selecao(
+        vencedores=vencedores,
+        resultados=resultados,
+        formulas=formulas,
+        criterio=criterio,
+        extremo=extremo,
+    )
