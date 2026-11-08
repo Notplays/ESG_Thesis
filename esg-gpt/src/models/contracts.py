@@ -111,6 +111,27 @@ class QuestionIntent(BaseModel):
     # como prioritária — a unidade em que o indicador é publicado é a leitura
     # mais conservadora de "quanto mudou".
     operation: str | None = None
+    # A JANELA que a pergunta pede, quando ela não escreve os anos (ADR 280).
+    #
+    # `year_from`/`year_to` são anos com quatro dígitos quando a pergunta os
+    # nomeia, e None quando ela os deixa abertos: "desde 2010" é
+    # from=2010, to=None — o fim é o último ano com dados, que só se sabe
+    # depois de os buscar. `last_n_years` é para as janelas relativas: "na
+    # última década" é 10, "nos últimos cinco anos" é 5.
+    #
+    # Está aqui pela mesma razão que o critério e a operação: a janela está nas
+    # PALAVRAS da pergunta, e este é o agente que as lê, na chamada que já se
+    # paga. O servidor não a pode inferir dos dados — o fetch devolve a série
+    # inteira quando o modelo não a filtra, pelo que "os anos que os dados têm"
+    # são vinte e não dois, e escolher dois de vinte era decidir o que foi
+    # perguntado.
+    #
+    # Default None: sem a versão do prompt que os preenche, só as perguntas que
+    # escrevem os anos são calculadas pelo servidor, que é o comportamento de
+    # hoje.
+    year_from: str | None = None
+    year_to: str | None = None
+    last_n_years: int | None = None
     # Phrases naming countries or groups for THIS request. Empty is normal:
     # plenty of requests name none ("what can you do?", "which countries
     # are in the EU?").

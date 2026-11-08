@@ -909,6 +909,317 @@ def _resolucao_antecipada(state: ESGQueryState) -> dict | None:
     return None
 
 
+_ANOS_NA_PERGUNTA = re.compile(r"\b(19|20)\d{2}\b")
+
+
+def _anos_da_pergunta(state: ESGQueryState) -> list[str]:
+    """Os anos que a PERGUNTA nomeia, por ordem crescente.
+
+    A janela não se lê dos dados: medido, o `fetch_indicator_data` devolve a
+    SÉRIE INTEIRA quando o modelo não a filtra, pelo que "os anos que os dados
+    têm" são vinte e não dois. Escolher dois de vinte era o servidor a decidir o
+    que foi perguntado."""
+    return sorted({m.group(0) for m in _ANOS_NA_PERGUNTA.finditer(_pergunta_do_turno(state))})
+
+
+def _janela_da_pergunta(state: ESGQueryState) -> dict | None:
+    """A janela declarada pelo Contextualizador (ADR 280), ou None.
+
+    `None` quando nenhuma intenção a declara, ou quando duas declaram janelas
+    diferentes — nesse caso nenhuma governa a conta e escolher uma era o
+    servidor a adivinhar, a mesma regra do critério e da operação."""
+    janelas = {
+        (intent.year_from, intent.year_to, intent.last_n_years)
+        for intent in (getattr(state.get("rewritten"), "intents", None) or [])
+        if intent.in_scope and (intent.year_from or intent.year_to or intent.last_n_years)
+    }
+    if len(janelas) != 1:
+        return None
+    de, ate, ultimos = janelas.pop()
+    return {"de": de, "ate": ate, "ultimos": ultimos}
+
+
+def _anos_da_janela(state: ESGQueryState, disponiveis: list[str], operacao) -> list[str]:
+    """Os anos concretos que uma janela declarada dá, contra os dados que há.
+
+    É aqui que "desde 2010" e "na última década" se tornam anos: o fim aberto é
+    o último ano COM DADOS, e uma janela relativa conta para trás a partir dele.
+    Nenhuma das duas se pode saber antes de buscar.
+
+    E a aridade da operação decide quantos pontos saem da janela: uma operação
+    de DOIS inputs leva os dois EXTREMOS da janela (`difference`,
+    `percent_change`, `cagr`), e uma de N leva todos os anos dentro dela
+    (`mean`). Isso está declarado na biblioteca — `maximo == 2` contra
+    `maximo is None` — e não é um juízo a fazer aqui."""
+    janela = _janela_da_pergunta(state)
+    if janela is None or not disponiveis:
+        return []
+    anos = sorted(disponiveis)
+    if janela["ultimos"]:
+        dentro = anos[-int(janela["ultimos"]) :]
+    else:
+        de = janela["de"] or anos[0]
+        ate = janela["ate"] or anos[-1]
+        dentro = [ano for ano in anos if de <= ano <= ate]
+    if len(dentro) < operacao.minimo:
+        return []
+    if operacao.maximo is not None:
+        # Os EXTREMOS: "de quanto cresceu desde 2010" quer 2010 e o último, não
+        # os catorze anos pelo meio.
+        if operacao.maximo < 2 or len(dentro) < 2:
+            return dentro[-operacao.maximo :]
+        return [dentro[0], dentro[-1]]
+    return dentro
+
+
+def _ano_partilhado(state: ESGQueryState, paises: list[str]) -> str | None:
+    """O último ano em que TODOS os países pedidos têm dados, como o fetch o
+    reporta (`shared_year`, ADR 206).
+
+    Lê-se do resultado e não se calcula aqui: é o mesmo número que o modelo vê,
+    e divergir dele punha o servidor a comparar um ano e a resposta outro."""
+    for resultado in (state.get("tool_call_results") or {}).values():
+        if not isinstance(resultado, dict) or resultado.get("error"):
+            continue
+        ano = resultado.get("shared_year")
+        if not ano:
+            continue
+        presentes = {
+            str(b.get("country_code"))
+            for b in resultado.get("bundles") or []
+            if isinstance(b, dict)
+        }
+        if all(pais in presentes for pais in paises):
+            return str(ano)
+    return None
+
+
+def _eixo_da_comparacao(paises: list[str], anos: list[str]) -> str | None:
+    """Sobre o que a conta varia: os ANOS ou os PAÍSES.
+
+    São duas dimensões, e a conta é uma matriz pequena:
+
+    |                   | um ano            | vários anos            |
+    |-------------------|-------------------|------------------------|
+    | um país           | nada a calcular   | variação no tempo      |
+    | vários países     | diferença entre   | uma conta POR país     |
+    |                   | países (ADR 259)  |                        |
+
+    Com vários anos o eixo é o TEMPO — uma conta por país, cada uma sobre os
+    seus anos (D-01, D-11). Com um ano só e vários países o eixo são os PAÍSES:
+    uma conta, com um input por país (D-06, "quantos pontos separam a África do
+    Sul da Polónia"). Um país e um ano não é uma conta, é um valor.
+
+    `None` quando nenhum dos dois varia."""
+    if len(anos) >= 2:
+        return "anos"
+    if len(anos) == 1 and len(paises) >= 2:
+        return "paises"
+    return None
+
+
+def _series_buscadas(state: ESGQueryState, paises: list[str]) -> list[tuple[str, str, str, dict]]:
+    """(id_da_chamada, indicador, país, valores) de cada série buscada que
+    pertence a um país da pergunta.
+
+    Enumera-se do que foi BUSCADO e não do que foi perguntado: os indicadores
+    que o modelo foi buscar são os que a pergunta pediu, já resolvidos em
+    códigos, e os países são os que o Contextualizador leu — um país que a
+    pergunta nunca nomeou (os que a pertença a uma região traz) não entra."""
+    series: list[tuple[str, str, str, dict]] = []
+    vistos: set[tuple[str, str]] = set()
+    for call_id, resultado in (state.get("tool_call_results") or {}).items():
+        if not isinstance(resultado, dict) or resultado.get("error"):
+            continue
+        for bundle in resultado.get("bundles") or []:
+            if not isinstance(bundle, dict):
+                continue
+            pais = str(bundle.get("country_code") or "")
+            indicador = str(bundle.get("indicator_code") or "")
+            valores = bundle.get("values")
+            if pais not in paises or not indicador or not isinstance(valores, dict):
+                continue
+            if (indicador, pais) in vistos:
+                continue
+            vistos.add((indicador, pais))
+            series.append((call_id, indicador, pais, valores))
+    return series
+
+
+def _calculos_da_pergunta(state: ESGQueryState, operacao) -> list[dict]:
+    """Todas as contas que a pergunta implica, com os seus inputs.
+
+    Uma mensagem pode pedir várias: o D-11 quer a variação de DOIS países e o
+    D-12 a de DOIS indicadores para o mesmo país. Cada uma é uma chamada, e o
+    `agent_step` força a próxima que falta — como as duas resoluções do ADR 269,
+    uma por iteração.
+
+    O EIXO decide a forma (ver `_eixo_da_comparacao`): sobre os anos dá uma
+    conta por (indicador, país); sobre os países dá uma conta por indicador, com
+    um input por país. Um resultado de divisor não chega aqui porque a sua
+    operação — uma escala "por milhão" — não existe na biblioteca, logo o
+    `_operacao_da_pergunta` devolve None e este caminho nem arranca (D-09)."""
+    paises = _paises_da_pergunta(state)
+    series = _series_buscadas(state, paises)
+    anos = _anos_da_pergunta(state)
+
+    if eixo := _eixo_da_comparacao(paises, anos):
+        pass
+    elif len(paises) >= 2 and not anos and (partilhado := _ano_partilhado(state, paises)):
+        # Vários países e nenhum ano: o ano é o PARTILHADO, que o próprio fetch
+        # calcula — o último em que TODOS os países têm dados (ADR 206). É um
+        # facto sobre os dados buscados, não um juízo, e é o que o D-06
+        # ("quantos pontos separam a África do Sul da Polónia") pede.
+        eixo = "paises"
+        anos = [partilhado]
+    elif series and _janela_da_pergunta(state) is not None:
+        # A pergunta não escreve os anos mas declara uma JANELA (ADR 280): o
+        # eixo é o tempo, e os anos saem da janela contra os dados de cada
+        # série — que podem diferir entre países, por isso resolve-se por série
+        # e não uma vez para todas.
+        eixo = "anos"
+        anos = []
+    else:
+        return []
+
+    if eixo == "anos":
+        calculos = []
+        for call_id, indicador, pais, valores in series:
+            com_dados = sorted(ano for ano, valor in valores.items() if valor is not None)
+            desta = anos or _anos_da_janela(state, com_dados, operacao)
+            if not desta or any(valores.get(ano) is None for ano in desta):
+                # Um ano pedido sem valor: a conta não se faz com um buraco, e
+                # trocar o ano era o servidor a mudar a pergunta.
+                continue
+            calculos.append(
+                {
+                    "chave": _chave_do_calculo(
+                        [{"indicator_code": indicador, "country_code": pais}]
+                    ),
+                    "inputs": [
+                        {
+                            "source_tool_call_id": call_id,
+                            "country_code": pais,
+                            "indicator_code": indicador,
+                            "year": ano,
+                        }
+                        for ano in desta
+                    ],
+                }
+            )
+        return calculos
+
+    # Eixo dos PAÍSES: uma conta por indicador, com um input por país — e a
+    # ORDEM é a dos países na pergunta, porque ela decide o sinal ("quantos
+    # pontos separam A de B" é A menos B).
+    ano = anos[0]
+    por_indicador: dict[str, dict[str, tuple[str, dict]]] = {}
+    for call_id, indicador, pais, valores in series:
+        por_indicador.setdefault(indicador, {})[pais] = (call_id, valores)
+    calculos = []
+    for indicador, por_pais in por_indicador.items():
+        if any(pais not in por_pais or por_pais[pais][1].get(ano) is None for pais in paises):
+            # Um país da pergunta sem valor naquele ano: comparar os que
+            # sobraram respondia a uma pergunta diferente.
+            continue
+        calculos.append(
+            {
+                "chave": _chave_do_calculo(
+                    [{"indicator_code": indicador, "country_code": pais} for pais in paises]
+                ),
+                "inputs": [
+                    {
+                        "source_tool_call_id": por_pais[pais][0],
+                        "country_code": pais,
+                        "indicator_code": indicador,
+                        "year": ano,
+                    }
+                    for pais in paises
+                ],
+            }
+        )
+    return calculos
+
+
+def _chave_do_calculo(entradas: list[dict]) -> tuple[str, str]:
+    """(indicadores, países) de um conjunto de inputs, como identidade da conta.
+
+    A MESMA função dos dois lados — o que o servidor vai pedir e o que já está
+    no histórico — porque duas formas de construir a chave divergem no caso que
+    importa: com o eixo nos países, uma conta tem vários países, e uma chave por
+    país fazia o servidor repeti-la uma vez por cada um."""
+    indicadores = sorted(
+        {str(e.get("indicator_code") or "") for e in entradas if isinstance(e, dict)}
+    )
+    paises = sorted({str(e.get("country_code") or "") for e in entradas if isinstance(e, dict)})
+    return "+".join(indicadores), "+".join(paises)
+
+
+def _computes_ja_pedidos(state: ESGQueryState) -> set[tuple[str, str]]:
+    """As contas que já têm uma chamada no histórico — para a iteração seguinte
+    forçar a próxima e não repetir."""
+    feitos: set[tuple[str, str]] = set()
+    for chamada in report._tool_calls_named(state, "compute"):
+        try:
+            argumentos = json.loads(chamada["function"].get("arguments") or "{}")
+        except (TypeError, ValueError):
+            continue
+        entradas = [e for e in (argumentos.get("inputs") or []) if isinstance(e, dict)]
+        if entradas:
+            feitos.add(_chave_do_calculo(entradas))
+    return feitos
+
+
+def _calculo_determinista(state: ESGQueryState) -> dict | None:
+    """A conta de uma pergunta derivada, montada pelo SERVIDOR a partir dos
+    dados já buscados — sem gerar código nenhum (ADR 279).
+
+    Medido nos 11 casos derivados: o `run_analysis` é 57,5% da latência do
+    turno (306 s de 532 s) porque gera o código com uma chamada ao LLM (ADR
+    111). E a biblioteca de operações reproduz a conta de 6 desses 11 — não 1,
+    como o âmbito estreito da ADR 277 supôs: a maioria das perguntas derivadas
+    é UM país, dois anos, uma operação.
+
+    Por que isto é seguro agora e não era quando o `compute` foi removido (ADR
+    268): ali o modelo ESCOLHIA a ferramenta e ficava com a conclusão. Aqui o
+    servidor monta a chamada — o `compute` continua fora da lista oferecida — e
+    a operação vem da pergunta (ADR 276), não da preferência dele.
+
+    Esta primeira versão é deliberadamente ESTREITA: um país, um indicador, uma
+    conta, e os anos nomeados na pergunta. O erro da ADR 277 foi construir o
+    caso largo e só descobrir numa corrida real que a canalização não aguentava.
+    Tudo o que não cabe aqui segue pelo `run_analysis` como antes."""
+    if not _preresolucao_ligada():
+        return None
+    if report._tool_calls_named(state, "run_analysis"):
+        # Se ele já escreveu o código, o resultado é dele: refazer a conta aqui
+        # duplicava-a e dava duas moradas para o mesmo número.
+        return None
+    nome = _operacao_da_pergunta(state)
+    if nome is None or nome in operations.INTERNAS:
+        # Sem operação declarada o servidor não adivinha a unidade: "quanto
+        # variou" em hectares e em percentagem são respostas diferentes.
+        return None
+    operacao = operations.OPERACOES[nome]
+    feitos = _computes_ja_pedidos(state)
+    for calculo in _calculos_da_pergunta(state, operacao):
+        if calculo["chave"] in feitos:
+            continue
+        # A aridade é POR CONTA e não pelo número de anos da pergunta: com o
+        # eixo nos países, os inputs são um por país e os anos são um só.
+        entradas = calculo["inputs"]
+        if len(entradas) < operacao.minimo or (
+            operacao.maximo is not None and len(entradas) > operacao.maximo
+        ):
+            continue
+        return {
+            "id": _id_de_chamada(state["trace_id"], f"pre-calc-{len(feitos)}"),
+            "name": "compute",
+            "arguments": {"operation": nome, "inputs": entradas},
+        }
+    return None
+
+
 async def agent_step(state: ESGQueryState) -> ESGQueryState:
     prompt_versions = state["prompt_versions"]
     if not state["messages"]:
@@ -944,7 +1255,9 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
             terminal_reason="cost_budget_exceeded",
         )
 
-    if forcada := (_recuperacao_forcada(state) or _resolucao_antecipada(state)):
+    if forcada := (
+        _recuperacao_forcada(state) or _resolucao_antecipada(state) or _calculo_determinista(state)
+    ):
         logger.info(
             "agent_step_forced_tool_call",
             extra={
@@ -1761,6 +2074,25 @@ async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
     }
 
 
+def _e_um_calculo(resultado: object) -> bool:
+    """Um resultado de ferramenta que é um CÁLCULO deste turno.
+
+    Duas formas, e reconhecer só uma custou uma recusa errada (ADR 278): o
+    `run_analysis` e o `compute` de um valor devolvem `output`, e o `compute`
+    de uma SELECÇÃO devolve `values` — um mapa candidato -> número — sem
+    `output` de topo, de propósito, para o modelo não endereçar um valor que
+    não é de ninguém (ADR 267).
+
+    Medido: com a selecção montada pelo servidor, o `calculation_retry`
+    recusava a resposta com `computed_value_was_never_computed` porque não via
+    cálculo nenhum no turno. A defesa está certa — existe para o modelo não
+    dizer "calculei" sobre um número que inventou — e o que lhe faltava era
+    saber que há duas assinaturas de cálculo, não uma."""
+    if not isinstance(resultado, dict) or resultado.get("error"):
+        return False
+    return "output" in resultado or isinstance(resultado.get("values"), dict)
+
+
 def _computed_without_a_calculation(state: ESGQueryState) -> list[dict]:
     """Citações declaradas `computed` sem nenhum `run_analysis` no turno.
 
@@ -1771,7 +2103,7 @@ def _computed_without_a_calculation(state: ESGQueryState) -> list[dict]:
     pediam o cálculo (ADR 196): pedir não resolve, recusar resolve.
     """
     results = state.get("tool_call_results") or {}
-    if any(isinstance(r, dict) and "output" in r and not r.get("error") for r in results.values()):
+    if any(_e_um_calculo(r) for r in results.values()):
         return []
     return [c for c in (state.get("cited_values") or []) if c.get("kind") == "computed"]
 

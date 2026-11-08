@@ -16627,3 +16627,97 @@ escreve-lhe o nome, e recusa a resposta se o modelo eleger outro.
 `compute` a gravar o mesmo registo de análise que o verificador lê, e a janela
 de anos a ser inferível em mais do que o caso em que a pergunta a nomeia. Nenhuma
 das duas se justifica por 1 caso em 11.
+
+## ADR 279 — O servidor faz a conta das perguntas derivadas (2026-11-08)
+
+**O que a ADR 277 errou, e não foi o mecanismo.** Foi o ÂMBITO. Eu exigia uma
+comparação multi-país com critério de "qual deles", que é 1 caso em 11, e medi o
+CUSTO do `run_analysis` sem medir a FREQUÊNCIA da classe que o poderia evitar.
+Medido depois: a biblioteca reproduz a conta de 6 dos 11 casos derivados, porque
+a maioria é UM país, dois anos, uma operação.
+
+**A decisão.** O `agent_step` monta ele próprio a chamada de cálculo quando
+consegue — o `compute` forçado, nunca oferecido, no padrão do ADR 261/269 — e
+força a próxima que falta, uma por iteração, porque uma mensagem pode pedir
+várias (o D-11 quer dois países, o D-12 dois indicadores).
+
+**As duas dimensões, que é a formulação certa.** A conta varia sobre um de dois
+eixos, e eu só tinha implementado um:
+
+|                   | um ano                      | vários anos        |
+|-------------------|-----------------------------|--------------------|
+| **um país**       | nada a calcular (é um valor)| variação no tempo  |
+| **vários países** | diferença entre países      | uma conta POR país |
+
+Com vários anos o eixo é o TEMPO; com um ano e vários países são os PAÍSES — o
+caso do ADR 259, que o meu enumerador não via. E a ORDEM dos países é a da
+pergunta, porque `difference` é `a - b` e "quantos pontos separam A de B" é A
+menos B.
+
+**Medido ao vivo, caso a caso.** D-01 de 53,9 s para 22,2 s; D-11 de 68,2 s para
+26,9 s; D-12 de 133,4 s para 24,7 s (6 idas para 4); D-06 pelo eixo novo.
+
+**O bloqueio que a ADR 277 encontrou, corrigido numa linha.** O
+`calculation_retry` reconhecia um cálculo pela presença de `output`, e o
+`compute` de uma SELECÇÃO devolve `values` sem `output` de topo, de propósito
+(ADR 267). A defesa está certa — existe para o modelo não dizer "calculei" sobre
+um número que inventou — e o que lhe faltava era saber que há DUAS assinaturas
+de cálculo. `_e_um_calculo` reconhece as duas.
+
+## ADR 280 — A janela da pergunta, e o resultado nos três eixos (2026-11-08)
+
+**O problema.** "Na última década" e "desde 2010" não escrevem anos, e a janela
+não se pode ler dos dados: medido, o `fetch_indicator_data` devolve a SÉRIE
+INTEIRA quando o modelo não a filtra, pelo que "os anos que os dados têm" são
+vinte e não dois. Escolher dois de vinte era o servidor a decidir o que foi
+perguntado.
+
+**A decisão.** Três campos no `QuestionIntent`, preenchidos pelo Contextualizador
+(prompt 2.13.0), pela mesma razão do critério (ADR 273) e da operação (ADR 276):
+a janela está nas PALAVRAS, e este é o agente que as lê, na chamada que já se
+paga.
+
+- `year_from`/`year_to` — anos de quatro dígitos, e None quando a pergunta deixa
+  a ponta aberta: "desde 2010" é from=2010 sem `to`, porque o fim é o último ano
+  COM DADOS e só os dados dizem qual é.
+- `last_n_years` — a janela relativa: "na última década" é 10, contada para trás
+  do último ano com dados e não do ano civil.
+
+**A peça que torna isto uma regra e não um juízo: a ARIDADE da operação decide
+quantos pontos saem da janela.** Uma operação de dois inputs leva os dois
+EXTREMOS — "de quanto cresceu desde 2010" quer 2010 e o último, não os catorze
+pelo meio — e uma de N leva todos os anos dentro dela. Está declarado na
+biblioteca (`maximo == 2` contra `maximo is None`), não decidido aqui.
+
+**E sem ano nenhum, com vários países**, o ano é o `shared_year` que o próprio
+fetch reporta — o último em que TODOS têm dados (ADR 206). Lê-se do resultado em
+vez de se calcular: é o mesmo número que o modelo vê, e divergir dele punha o
+servidor a comparar um ano e a resposta outro.
+
+**MEDIDO, corrida completa dos 11 derivados:**
+
+| | antes | depois |
+|---|---|---|
+| passam | 10/11 | **11/11** |
+| idas ao modelo | 39 | **31** |
+| latência | 556 s | **410 s** |
+| tokens | 520 782 | **426 684** |
+| `run_analysis` | 352 s em 10 casos | 202 s em 6 casos |
+| `compute` | 1 caso | **8 casos** |
+
+**O eixo que eu subvalorizei foi o do ACERTO, e deu o resultado mais visível.**
+11/11 — a primeira vez que o conjunto derivado fica inteiro. E o D-05 passou a
+dizer "0.233% ao ano" onde antes dizia "0.00233% ao ano": a fórmula do `cagr` na
+biblioteca traz o `×100` que o código gerado calculava como fracção e depois
+chamava percentagem. Era o defeito que eu tinha classificado como "número
+certo, palavra errada", e foi corrigido por o cálculo deixar de ser escrito de
+novo em cada corrida.
+
+**O que FICA no `run_analysis`, e deve ficar:** o D-09 (uma escala "por milhão de
+dólares", 47,9 s) e o D-04 (um rácio *per capita*, que precisa de uma série
+divisora, 19,8 s). Não são janela nem eixo — são operações que a biblioteca não
+tem, e ali o código gerado é o lugar certo. O `run_analysis` ainda corre em 6
+casos e não em 2: em alguns o servidor calculou E o modelo pediu a análise
+também. O valor citado é um só, mas é tempo gasto — tirá-lo da lista quando o
+servidor já calculou é a decisão medida como arriscada no ADR 268, e já não é
+necessária para este resultado.

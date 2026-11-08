@@ -1,0 +1,637 @@
+"""A conta de uma pergunta derivada, montada pelo SERVIDOR.
+
+Medido nos 11 casos derivados: o `run_analysis` é 57,5% da latência do turno
+(306 s de 532 s) porque gera o código com uma chamada ao LLM (ADR 111). E a
+biblioteca de operações reproduz a conta de 6 desses 11 — a maioria das
+perguntas derivadas é UM país, dois anos, uma operação.
+
+A ADR 277 tentou isto só para comparações MULTI-PAÍS, que são 1 em 11, e foi
+revertida. O que mudou é o âmbito, não o mecanismo.
+
+Medido ao vivo depois desta mudança: D-01 de 53,9 s para 22,2 s, D-11 de 68,2 s
+para 26,9 s, D-12 de 133,4 s para 24,7 s — os três `verified` e a passar.
+
+O que estes testes fixam é sobretudo o que NÃO se faz: o encaminhamento tem de
+cair no `run_analysis` em tudo o que o servidor não consiga afirmar, porque uma
+conta sobre a janela errada é pior do que uma conta lenta.
+"""
+
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from src.agents import orchestrator
+from src.models.contracts import QuestionIntent, RewrittenQuestion
+from src.tools import operations
+from src.tools.prompts import LoadedPrompt
+from tests.unit.test_orchestrator import _base_state
+
+pytest_plugins = ["tests.fixtures.llm_agent_mock"]
+
+PERGUNTA = "Quanto variaram, em percentagem, as emissões do Brasil entre 2010 e 2022?"
+
+_FETCH = {
+    "tool_call_id": "call_fetch",
+    "bundles": [
+        {
+            "country_code": "BRA",
+            "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+            "values": {"2010": 1110.0271, "2022": 1278.5422},
+        }
+    ],
+}
+
+
+def _prompt() -> LoadedPrompt:
+    return LoadedPrompt(name="orchestrator_system", version="1.0.0", template="Q: {question}")
+
+
+def _estado(
+    *,
+    pergunta=PERGUNTA,
+    operacao="percent_change",
+    paises=("Brazil",),
+    fetch=_FETCH,
+    **overrides,
+) -> dict:
+    estado = _base_state(pergunta, **overrides)
+    estado["rewritten"] = RewrittenQuestion(
+        standalone_question=pergunta,
+        used_history=False,
+        confidence=1.0,
+        language="pt",
+        intents=[
+            QuestionIntent(
+                text=pergunta,
+                in_scope=True,
+                indicator="emissões",
+                indicator_en="greenhouse gas emissions",
+                countries=list(paises),
+                operation=operacao,
+            )
+        ],
+    )
+    estado["tool_call_results"] = {"call_fetch": fetch} if fetch else {}
+    estado["prompt_versions"] = {"orchestrator_system": "orchestrator_system:1.0.0"}
+    # As resoluções já aconteceram: no fluxo real vêm ANTES do fetch, e sem elas
+    # no histórico a antecipação do ADR 269 fica à frente desta.
+    estado["messages"] = [
+        {"role": "system", "content": "Q"},
+        *(
+            {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {
+                        "id": f"c-{nome}",
+                        "type": "function",
+                        "function": {"name": nome, "arguments": "{}"},
+                    }
+                ],
+            }
+            for nome in ("resolve_indicators_in_question", "resolve_countries_in_question")
+        ),
+    ]
+    return estado
+
+
+# A operação que a maioria dos testes usa; a janela precisa de saber a aridade.
+_OP = operations.OPERACOES["percent_change"]
+
+
+def _env(**extra) -> dict:
+    return {"FORCE_RETRIEVAL": "false", **extra}
+
+
+def _compute_feito(indicador: str, pais: str) -> dict:
+    """Uma chamada de cálculo já no histórico, como o `execute_tool` a deixa."""
+    import json
+
+    return {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [
+            {
+                "id": "c-done",
+                "type": "function",
+                "function": {
+                    "name": "compute",
+                    "arguments": json.dumps(
+                        {
+                            "operation": "percent_change",
+                            "inputs": [
+                                {"country_code": pais, "indicator_code": indicador, "year": "2010"},
+                                {"country_code": pais, "indicator_code": indicador, "year": "2022"},
+                            ],
+                        }
+                    ),
+                },
+            }
+        ],
+    }
+
+
+# --- a chamada que o servidor monta ---------------------------------------
+
+
+def test_o_servidor_monta_a_conta_e_nao_gera_codigo():
+    forcada = orchestrator._calculo_determinista(_estado())
+    assert forcada["name"] == "compute"
+    assert forcada["arguments"]["operation"] == "percent_change"
+    entradas = forcada["arguments"]["inputs"]
+    assert [e["year"] for e in entradas] == ["2010", "2022"]
+    assert all(e["country_code"] == "BRA" for e in entradas)
+    # A morada aponta para o resultado do FETCH, não para uma análise.
+    assert all(e["source_tool_call_id"] == "call_fetch" for e in entradas)
+
+
+@pytest.mark.asyncio
+async def test_nao_gasta_uma_ida_ao_modelo():
+    with (
+        patch.dict("os.environ", _env()),
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_prompt())),
+        patch("src.tools.llm_agent.agent_step", AsyncMock()) as llm,
+    ):
+        resultado = await orchestrator.agent_step(_estado())
+    llm.assert_not_awaited()
+    assert resultado["pending_tool_call"]["name"] == "compute"
+    assert resultado["orchestrator_llm_calls"] == 0
+
+
+def test_o_id_cabe_no_tecto_da_api():
+    estado = _estado()
+    estado["trace_id"] = "5470b8e3-62a4-4d66-8424-52a48f744f01"
+    assert len(orchestrator._calculo_determinista(estado)["id"]) <= 64
+
+
+# --- várias contas no mesmo turno -----------------------------------------
+
+
+def test_dois_paises_dao_duas_contas_uma_por_iteracao():
+    """O D-11 quer a variação de DOIS países e os dois números. O
+    `pending_tool_call` é singular, logo é uma conta por iteração."""
+    fetch = {
+        **_FETCH,
+        "bundles": [
+            *_FETCH["bundles"],
+            {
+                "country_code": "POL",
+                "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+                "values": {"2010": 400.0, "2022": 371.8},
+            },
+        ],
+    }
+    estado = _estado(paises=("Brazil", "Poland"), fetch=fetch)
+    calculos = orchestrator._calculos_da_pergunta(estado, _OP)
+    # Dois anos E dois países: o eixo é o TEMPO, logo uma conta POR país.
+    assert orchestrator._eixo_da_comparacao(["BRA", "POL"], ["2010", "2022"]) == "anos"
+    assert sorted(c["chave"][1] for c in calculos) == ["BRA", "POL"]
+    # A primeira sai; com ela no histórico, sai a segunda.
+    primeira = orchestrator._calculo_determinista(estado)
+    pais_1 = primeira["arguments"]["inputs"][0]["country_code"]
+    assert len(primeira["arguments"]["inputs"]) == 2  # os dois ANOS daquele país
+    estado["messages"] = [
+        *estado["messages"],
+        _compute_feito("EN.GHG.ALL.MT.CE.AR5", pais_1),
+    ]
+    segunda = orchestrator._calculo_determinista(estado)
+    assert segunda["arguments"]["inputs"][0]["country_code"] != pais_1
+
+
+def test_dois_indicadores_dao_duas_contas():
+    """O D-12: o mesmo país, dois indicadores, dois fetches."""
+    estado = _estado()
+    estado["tool_call_results"] = {
+        "call_fetch": _FETCH,
+        "call_fetch_2": {
+            "tool_call_id": "call_fetch_2",
+            "bundles": [
+                {
+                    "country_code": "BRA",
+                    "indicator_code": "AG.LND.FRST.ZS",
+                    "values": {"2010": 61.0, "2022": 57.6},
+                }
+            ],
+        },
+    }
+    calculos = orchestrator._calculos_da_pergunta(estado, _OP)
+    assert sorted(c["chave"][0] for c in calculos) == [
+        "AG.LND.FRST.ZS",
+        "EN.GHG.ALL.MT.CE.AR5",
+    ]
+
+
+def test_uma_conta_ja_feita_nao_se_repete():
+    estado = _estado()
+    estado["messages"] = [*estado["messages"], _compute_feito("EN.GHG.ALL.MT.CE.AR5", "BRA")]
+    assert orchestrator._calculo_determinista(estado) is None
+
+
+# --- o encaminhamento: tudo o que cai no run_analysis ---------------------
+
+
+def test_sem_operacao_declarada_nao_se_aplica():
+    """O servidor não adivinha a unidade: "quanto variou" em toneladas e em
+    percentagem são respostas diferentes (ADR 276)."""
+    assert orchestrator._calculo_determinista(_estado(operacao=None)) is None
+
+
+def test_uma_operacao_que_a_biblioteca_nao_tem_nao_se_aplica():
+    """O D-09 pede "por milhão de dólares de PIB" — uma escala que não é
+    operação. O Contextualizador deixa `operation` vazio e isto nem arranca."""
+    assert orchestrator._calculo_determinista(_estado(operacao="per_million")) is None
+
+
+def test_sem_anos_na_pergunta_nao_se_aplica():
+    """ "Na última década" e "no ano comum mais recente" não nomeiam anos. A
+    janela não se lê dos dados: o fetch devolve a série inteira quando o modelo
+    não a filtra, e escolher dois de vinte era o servidor a decidir o que foi
+    perguntado."""
+    estado = _estado(pergunta="Qual é a média da taxa de desemprego da Polónia na última década?")
+    assert orchestrator._anos_da_pergunta(estado) == []
+    assert orchestrator._calculo_determinista(estado) is None
+
+
+def test_um_ano_pedido_sem_valor_nao_se_aplica():
+    """A conta não se faz com um buraco, e trocar o ano era o servidor a mudar
+    a pergunta."""
+    fetch = {**_FETCH, "bundles": [{**_FETCH["bundles"][0], "values": {"2010": 1110.0}}]}
+    assert orchestrator._calculo_determinista(_estado(fetch=fetch)) is None
+
+
+def test_um_numero_de_anos_que_a_operacao_nao_aceita_nao_se_aplica():
+    """`percent_change` quer exactamente dois. Com três anos na pergunta, o
+    servidor não escolhe dois deles."""
+    estado = _estado(pergunta="Quanto variaram as emissões do Brasil em 2010, 2016 e 2022?")
+    assert orchestrator._anos_da_pergunta(estado) == ["2010", "2016", "2022"]
+    assert orchestrator._calculo_determinista(estado) is None
+
+
+def test_sem_dados_nenhuns_nao_se_aplica():
+    """Antes do fetch não há o que calcular: isto aplica-se depois, quando os
+    dados chegarem."""
+    assert orchestrator._calculo_determinista(_estado(fetch=None)) is None
+
+
+def test_um_fetch_com_erro_nao_conta():
+    assert (
+        orchestrator._calculo_determinista(
+            _estado(fetch={"error": "api_timeout", "message": "..."})
+        )
+        is None
+    )
+
+
+def test_um_pais_que_a_pergunta_nao_nomeia_nao_entra():
+    """A resolução de pertença a uma região traz países que a pergunta nunca
+    nomeou; calcular para eles respondia a outra pergunta."""
+    fetch = {
+        **_FETCH,
+        "bundles": [
+            {
+                "country_code": "POL",
+                "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+                "values": {"2010": 400.0, "2022": 371.8},
+            }
+        ],
+    }
+    assert orchestrator._calculos_da_pergunta(_estado(fetch=fetch), _OP) == []
+
+
+def test_nao_se_aplica_depois_de_uma_analise_do_modelo():
+    """Se ele já escreveu o código, o resultado é dele: refazer a conta aqui
+    duplicava-a e dava duas moradas para o mesmo número."""
+    estado = _estado()
+    estado["messages"] = [
+        *estado["messages"],
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": "c1",
+                    "type": "function",
+                    "function": {"name": "run_analysis", "arguments": "{}"},
+                }
+            ],
+        },
+    ]
+    assert orchestrator._calculo_determinista(estado) is None
+
+
+def test_o_interruptor_desliga_tudo():
+    with patch.dict("os.environ", {"PRERESOLVE_ENABLED": "false"}):
+        assert orchestrator._calculo_determinista(_estado()) is None
+
+
+# --- a ordem entre as chamadas forçadas -----------------------------------
+
+
+@pytest.mark.asyncio
+async def test_a_recuperacao_forcada_continua_a_vir_primeiro():
+    """A H2b mede o custo da recuperação, e a sua primeira chamada tem de
+    continuar a ser a que a hipótese observa."""
+    with (
+        patch.dict("os.environ", {"FORCE_RETRIEVAL": "true", "PRERESOLVE_ENABLED": "true"}),
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_prompt())),
+        patch("src.tools.llm_agent.agent_step", AsyncMock()),
+    ):
+        resultado = await orchestrator.agent_step(_estado())
+    assert resultado["pending_tool_call"]["name"] == "search_esg_documents"
+
+
+# --- o cálculo do servidor é reconhecido como cálculo ---------------------
+
+
+def test_o_resultado_do_compute_conta_como_calculo():
+    """O bloqueio que reverteu a ADR 277: o `calculation_retry` reconhecia um
+    cálculo pela presença de `output`, e o `compute` de uma SELECÇÃO devolve
+    `values` sem `output` de topo, de propósito (ADR 267). A defesa está certa —
+    existe para o modelo não dizer "calculei" sobre um número que inventou — e o
+    que lhe faltava era saber que há duas assinaturas de cálculo."""
+    assert orchestrator._e_um_calculo({"output": 15.18})
+    assert orchestrator._e_um_calculo({"values": {"ZAF": 7910.0}, "winner": "ZAF"})
+    assert not orchestrator._e_um_calculo({"output": 1.0, "error": "invalid_operation"})
+    assert not orchestrator._e_um_calculo({"bundles": []})
+    assert not orchestrator._e_um_calculo("não é um dicionário")
+
+
+# --- o EIXO: duas dimensões, não uma --------------------------------------
+
+
+def test_a_matriz_do_eixo():
+    """Duas dimensões, e a conta é uma matriz pequena:
+
+    |                | um ano                   | vários anos        |
+    |----------------|--------------------------|--------------------|
+    | um país        | nada a calcular          | variação no tempo  |
+    | vários países  | diferença entre países   | uma conta POR país |
+    """
+    assert orchestrator._eixo_da_comparacao(["BRA"], ["2010", "2022"]) == "anos"
+    assert orchestrator._eixo_da_comparacao(["ZAF", "POL"], ["2020"]) == "paises"
+    assert orchestrator._eixo_da_comparacao(["BRA", "POL"], ["2010", "2022"]) == "anos"
+    # Um país e um ano é um VALOR, não uma conta.
+    assert orchestrator._eixo_da_comparacao(["BRA"], ["2020"]) is None
+    assert orchestrator._eixo_da_comparacao(["BRA"], []) is None
+
+
+def test_o_eixo_dos_paises_da_uma_conta_com_um_input_por_pais():
+    """O D-06: "quantos pontos separam a África do Sul da Polónia" — dois
+    países, um ano. É o caso do ADR 259, e o meu enumerador só variava os anos."""
+    fetch = {
+        "tool_call_id": "call_fetch",
+        "bundles": [
+            {
+                "country_code": pais,
+                "indicator_code": "EG.ELC.COAL.ZS",
+                "values": {"2020": valor},
+            }
+            for pais, valor in (("ZAF", 85.0), ("POL", 70.0))
+        ],
+    }
+    estado = _estado(
+        pergunta="¿Cuántos puntos porcentuales separan a Sudáfrica de Polonia en 2020?",
+        operacao="difference",
+        paises=("South Africa", "Poland"),
+        fetch=fetch,
+    )
+    calculos = orchestrator._calculos_da_pergunta(estado, _OP)
+    assert len(calculos) == 1
+    entradas = calculos[0]["inputs"]
+    assert [e["country_code"] for e in entradas] == ["ZAF", "POL"]
+    assert all(e["year"] == "2020" for e in entradas)
+    forcada = orchestrator._calculo_determinista(estado)
+    assert forcada["arguments"]["operation"] == "difference"
+
+
+def test_a_ORDEM_dos_paises_e_a_da_pergunta():
+    """`difference` é `a - b`: "quantos pontos separam A de B" é A menos B, e a
+    ordem é a da pergunta. Herdar outra ordem invertia o sinal."""
+    fetch = {
+        "tool_call_id": "call_fetch",
+        "bundles": [
+            {"country_code": p, "indicator_code": "EG.ELC.COAL.ZS", "values": {"2020": v}}
+            for p, v in (("POL", 70.0), ("ZAF", 85.0))  # o fetch devolve ao contrário
+        ],
+    }
+    estado = _estado(
+        pergunta="¿Cuántos puntos separan a Sudáfrica de Polonia en 2020?",
+        operacao="difference",
+        paises=("South Africa", "Poland"),
+        fetch=fetch,
+    )
+    entradas = orchestrator._calculos_da_pergunta(estado, _OP)[0]["inputs"]
+    assert [e["country_code"] for e in entradas] == ["ZAF", "POL"]
+
+
+def test_um_pais_da_pergunta_sem_valor_naquele_ano_nao_se_aplica():
+    """Comparar os que sobraram respondia a uma pergunta diferente."""
+    fetch = {
+        "tool_call_id": "call_fetch",
+        "bundles": [
+            {"country_code": "ZAF", "indicator_code": "EG.ELC.COAL.ZS", "values": {"2020": 85.0}},
+            {"country_code": "POL", "indicator_code": "EG.ELC.COAL.ZS", "values": {"2019": 70.0}},
+        ],
+    }
+    estado = _estado(
+        pergunta="¿Cuántos puntos separan a Sudáfrica de Polonia en 2020?",
+        operacao="difference",
+        paises=("South Africa", "Poland"),
+        fetch=fetch,
+    )
+    assert orchestrator._calculos_da_pergunta(estado, _OP) == []
+
+
+def test_a_chave_e_a_mesma_funcao_dos_dois_lados():
+    """Duas formas de construir a chave divergiriam no caso que importa: com o
+    eixo nos países, uma conta tem vários países, e uma chave por país fazia o
+    servidor repeti-la uma vez por cada um."""
+    entradas = [
+        {"indicator_code": "X", "country_code": "ZAF", "year": "2020"},
+        {"indicator_code": "X", "country_code": "POL", "year": "2020"},
+    ]
+    assert orchestrator._chave_do_calculo(entradas) == ("X", "POL+ZAF")
+    # E a mesma chave sai do histórico, pela MESMA função.
+    import json
+
+    estado = _estado()
+    estado["messages"] = [
+        *estado["messages"],
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": "c-done",
+                    "type": "function",
+                    "function": {
+                        "name": "compute",
+                        "arguments": json.dumps({"operation": "difference", "inputs": entradas}),
+                    },
+                }
+            ],
+        },
+    ]
+    assert orchestrator._computes_ja_pedidos(estado) == {("X", "POL+ZAF")}
+
+
+# --- a JANELA, quando a pergunta não escreve os anos (ADR 280) -------------
+
+_SERIE = {str(ano): float(ano) for ano in range(2005, 2023)}
+
+
+def _com_janela(*, de=None, ate=None, ultimos=None, operacao="percent_change", pergunta=None):
+    estado = _estado(
+        pergunta=pergunta or "De quanto foi o crescimento do consumo de Cabo Verde?",
+        operacao=operacao,
+        paises=("Cabo Verde",),
+        fetch={
+            "tool_call_id": "call_fetch",
+            "bundles": [
+                {"country_code": "CPV", "indicator_code": "EG.FEC.RNEW.ZS", "values": _SERIE}
+            ],
+        },
+    )
+    estado["rewritten"].intents[0].year_from = de
+    estado["rewritten"].intents[0].year_to = ate
+    estado["rewritten"].intents[0].last_n_years = ultimos
+    return estado
+
+
+def test_sem_janela_declarada_e_sem_anos_na_pergunta_nao_se_aplica():
+    """O comportamento de hoje: sem a versão do prompt que preenche a janela, só
+    as perguntas que escrevem os anos são calculadas pelo servidor."""
+    assert orchestrator._calculo_determinista(_com_janela()) is None
+
+
+def test_um_fim_ABERTO_vai_ate_ao_ultimo_ano_com_dados():
+    """ "Desde 2010" é from=2010 sem `year_to`: o fim é o último ano COM DADOS, e
+    isso só se sabe depois de os buscar (D-05)."""
+    estado = _com_janela(de="2010", operacao="cagr")
+    forcada = orchestrator._calculo_determinista(estado)
+    assert [e["year"] for e in forcada["arguments"]["inputs"]] == ["2010", "2022"]
+    assert forcada["arguments"]["operation"] == "cagr"
+
+
+def test_uma_janela_RELATIVA_conta_para_tras_do_ultimo_ano():
+    """ "Na última década" é `last_n_years=10` — e a década conta-se do último
+    ano com dados, não do ano civil (D-03)."""
+    estado = _com_janela(ultimos=10, operacao="mean")
+    forcada = orchestrator._calculo_determinista(estado)
+    anos = [e["year"] for e in forcada["arguments"]["inputs"]]
+    assert anos == [str(a) for a in range(2013, 2023)]
+
+
+def test_a_ARIDADE_da_operacao_decide_quantos_pontos_saem_da_janela():
+    """A peça que torna isto uma regra e não um juízo: uma operação de DOIS
+    inputs leva os dois EXTREMOS da janela — "de quanto cresceu desde 2010" quer
+    2010 e o último, não os catorze anos pelo meio — e uma de N leva todos. Está
+    declarado na biblioteca (`maximo == 2` contra `maximo is None`)."""
+    anos = sorted(_SERIE)
+    dois = orchestrator._anos_da_janela(
+        _com_janela(de="2010"), anos, operations.OPERACOES["percent_change"]
+    )
+    muitos = orchestrator._anos_da_janela(
+        _com_janela(de="2010"), anos, operations.OPERACOES["mean"]
+    )
+    assert dois == ["2010", "2022"]
+    assert muitos == [str(a) for a in range(2010, 2023)]
+
+
+def test_uma_janela_sem_pontos_suficientes_nao_se_aplica():
+    """`percent_change` quer dois: uma janela que só apanha um ano não dá a
+    conta, e alargá-la era o servidor a mudar a pergunta."""
+    estado = _com_janela(de="2022", ate="2022")
+    assert orchestrator._anos_da_janela(estado, sorted(_SERIE), _OP) == []
+    assert orchestrator._calculo_determinista(estado) is None
+
+
+def test_janelas_diferentes_em_pedidos_diferentes_nao_decidem():
+    """A mesma regra do critério e da operação: duas intenções a declarar
+    janelas diferentes não dizem qual governa a conta."""
+    estado = _com_janela(de="2010")
+    estado["rewritten"].intents.append(
+        QuestionIntent(text="b", in_scope=True, year_from="2015", operation="percent_change")
+    )
+    assert orchestrator._janela_da_pergunta(estado) is None
+    assert orchestrator._calculo_determinista(estado) is None
+
+
+def test_os_anos_ESCRITOS_na_pergunta_ganham_a_janela():
+    """Se a pergunta escreve os anos, são esses — a janela é para quando ela não
+    os escreve, não para os substituir."""
+    estado = _com_janela(
+        de="2005", pergunta="Quanto variou o consumo de Cabo Verde entre 2010 e 2022?"
+    )
+    forcada = orchestrator._calculo_determinista(estado)
+    assert [e["year"] for e in forcada["arguments"]["inputs"]] == ["2010", "2022"]
+
+
+def test_sem_ano_na_pergunta_o_eixo_dos_paises_usa_o_ano_PARTILHADO():
+    """O D-06 não nomeia ano nenhum. O ano é o último em que TODOS os países têm
+    dados, que o próprio fetch reporta (`shared_year`, ADR 206) — um facto sobre
+    os dados buscados, não um juízo. Lê-se do resultado em vez de se calcular
+    aqui: é o mesmo número que o modelo vê, e divergir dele punha o servidor a
+    comparar um ano e a resposta outro."""
+    fetch = {
+        "tool_call_id": "call_fetch",
+        "shared_year": 2020,
+        "bundles": [
+            {
+                "country_code": p,
+                "indicator_code": "EG.ELC.COAL.ZS",
+                "values": {"2019": v - 1, "2020": v},
+            }
+            for p, v in (("ZAF", 85.0), ("POL", 70.0))
+        ],
+    }
+    estado = _estado(
+        pergunta="¿Cuántos puntos porcentuales separan a Sudáfrica de Polonia?",
+        operacao="difference",
+        paises=("South Africa", "Poland"),
+        fetch=fetch,
+    )
+    assert orchestrator._anos_da_pergunta(estado) == []
+    forcada = orchestrator._calculo_determinista(estado)
+    entradas = forcada["arguments"]["inputs"]
+    assert [e["country_code"] for e in entradas] == ["ZAF", "POL"]
+    assert all(e["year"] == "2020" for e in entradas)
+
+
+def test_sem_ano_partilhado_o_eixo_dos_paises_nao_se_aplica():
+    """Sem um ano em que todos tenham dados, comparar era comparar anos
+    diferentes e chamar-lhe a mesma coisa."""
+    fetch = {
+        "tool_call_id": "call_fetch",
+        "bundles": [
+            {"country_code": "ZAF", "indicator_code": "EG.ELC.COAL.ZS", "values": {"2020": 85.0}},
+            {"country_code": "POL", "indicator_code": "EG.ELC.COAL.ZS", "values": {"2019": 70.0}},
+        ],
+    }
+    estado = _estado(
+        pergunta="¿Cuántos puntos separan a Sudáfrica de Polonia?",
+        operacao="difference",
+        paises=("South Africa", "Poland"),
+        fetch=fetch,
+    )
+    assert orchestrator._calculo_determinista(estado) is None
+
+
+def test_o_ano_partilhado_exige_TODOS_os_paises_da_pergunta():
+    """Um `shared_year` calculado sobre um subconjunto não serve a pergunta
+    inteira."""
+    fetch = {
+        "tool_call_id": "call_fetch",
+        "shared_year": 2020,
+        "bundles": [
+            {"country_code": "ZAF", "indicator_code": "EG.ELC.COAL.ZS", "values": {"2020": 85.0}}
+        ],
+    }
+    estado = _estado(
+        pergunta="¿Cuántos puntos separan a Sudáfrica de Polonia?",
+        operacao="difference",
+        paises=("South Africa", "Poland"),
+        fetch=fetch,
+    )
+    assert orchestrator._ano_partilhado(estado, ["ZAF", "POL"]) is None
+    assert orchestrator._calculo_determinista(estado) is None

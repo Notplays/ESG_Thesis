@@ -79,6 +79,12 @@ PROMPT_REGISTRY = [
     # determinista mas arbitrario. Nao decide o VENCEDOR: para o mesmo criterio
     # as operacoes aplicaveis dao o mesmo vencedor pela tabela `_EXTREMO`.
     ("contextualizer_rewrite", "2.12.0", "contextualizer_rewrite_v2.12.0.md"),
+    # 2.13.0: a JANELA passa a ser lida aqui (ADR 280). O servidor nao a pode
+    # inferir dos dados — o fetch devolve a serie INTEIRA quando o modelo nao a
+    # filtra, pelo que "os anos que os dados tem" sao vinte e nao dois, e
+    # escolher dois de vinte era decidir o que foi perguntado. "Desde 2010" e
+    # "na ultima decada" estao nas palavras, e este agente ja as le.
+    ("contextualizer_rewrite", "2.13.0", "contextualizer_rewrite_v2.13.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),
