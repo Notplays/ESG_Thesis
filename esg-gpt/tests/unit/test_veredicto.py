@@ -176,3 +176,285 @@ def test_um_empate_nao_e_afirmado():
         }
     }
     assert orchestrator._veredicto_do_servidor(empatados) is None
+
+
+# --- a forma do run_analysis: UMA citação para todos os candidatos ---------
+
+_FETCH_D02 = {
+    "tool_call_id": "c1",
+    "bundles": [
+        {"country_code": p, "indicator_code": "AG.LND.FRLS.HA", "values": {"2015": a, "2020": b}}
+        for p, a, b in (
+            ("AGO", 161711.0, 247979.0),
+            ("ETH", 10276.0, 17981.0),
+            ("ZAF", 70157.0, 62247.0),
+        )
+    ],
+}
+_INPUTS_D02 = [
+    {
+        "source_tool_call_id": "c1",
+        "country_code": p,
+        "indicator_code": "AG.LND.FRLS.HA",
+        "year": y,
+    }
+    for p in ("AGO", "ETH", "ZAF")
+    for y in ("2015", "2020")
+]
+
+
+def _state_run_analysis(pais_citado: str, **extra) -> dict:
+    """O estado EXACTO que o D-02 produziu depois do ADR 268: uma citação, com
+    os seis pontos dos três países nos seus `inputs`."""
+    return {
+        "trace_id": "t-1",
+        "tool_call_results": {"c1": _FETCH_D02},
+        "cited_values": [
+            {
+                "placeholder": "v1",
+                "value": 7910.0,
+                "country_code": pais_citado,
+                "kind": "computed",
+                "inputs": _INPUTS_D02,
+            }
+        ],
+        "answer_selects": "v1",
+        "selection_criterion": "largest_decrease",
+        "final_answer": "...",
+        "iteration_count": 3,
+        "messages": [
+            {
+                "role": "assistant",
+                "tool_calls": [{"id": "call_submit", "function": {"name": "submit_final_answer"}}],
+            }
+        ],
+        "terminal_reason": None,
+        "refusals": [],
+        **extra,
+    }
+
+
+def test_os_candidatos_sao_reconstruidos_dos_inputs_de_uma_citacao():
+    """A forma que o `_candidatos_citados` não via, e que desde o ADR 268 é a
+    única que existe: o `run_analysis` compara os três países no código e
+    devolve o valor do vencedor, pelo que a resposta cita UM valor. Era por
+    isto que a recusa do ADR 267 tinha deixado de disparar."""
+    candidatos, eleito = orchestrator._candidatos_de_uma_citacao(_state_run_analysis("ZAF"))
+    assert sorted(candidatos) == ["AGO", "ETH", "ZAF"]
+    assert eleito == "ZAF"
+
+
+def test_nesta_forma_o_veredicto_dispara():
+    veredicto = orchestrator._veredicto_do_servidor(_state_run_analysis("ZAF"))
+    assert veredicto == {
+        "vencedor": "ZAF",
+        "criterio": "largest_decrease",
+        "operacao": "difference",
+        "valor": 7910.0,
+    }
+
+
+def test_nesta_forma_a_escolha_errada_tambem_e_recusada():
+    diagnostico = orchestrator._selecao_errada(_state_run_analysis("AGO"))
+    assert diagnostico is not None
+    assert diagnostico["elegeu"] == "AGO"
+    assert diagnostico["vencedor"] == "ZAF"
+    # Não se pede um `answer_selects` novo: há uma citação só, e o marcador já
+    # está certo. O que está errado é a FRASE.
+    assert diagnostico["marcador_certo"] is None
+
+
+def test_a_escolha_certa_nesta_forma_nao_e_recusada():
+    assert orchestrator._selecao_errada(_state_run_analysis("ZAF")) is None
+
+
+def test_um_input_sem_pais_nao_deixa_reconstruir():
+    """Agrupar por país exige que todos tenham país: um input sem ele faria um
+    candidato fantasma, ou atribuiria pontos ao candidato errado."""
+    estado = _state_run_analysis("ZAF")
+    estado["cited_values"][0]["inputs"] = [
+        {k: v for k, v in e.items() if k != "country_code"} if i == 0 else e
+        for i, e in enumerate(_INPUTS_D02)
+    ]
+    assert orchestrator._candidatos_de_uma_citacao(estado) is None
+
+
+def test_numeros_de_pontos_diferentes_nao_sao_comparaveis():
+    """Dois anos para um país e três para outro não são a mesma quantidade, e
+    eleger entre elas não significa nada."""
+    estado = _state_run_analysis("ZAF")
+    estado["cited_values"][0]["inputs"] = [*_INPUTS_D02, _INPUTS_D02[0]]
+    assert orchestrator._candidatos_de_uma_citacao(estado) is None
+
+
+def test_uma_citacao_de_um_pais_so_nao_e_uma_comparacao():
+    """O D-01 calcula a variação de UM país: não há candidatos, e inventar uma
+    comparação a partir de dois anos do mesmo país era afirmar o que ninguém
+    perguntou."""
+    estado = _state_run_analysis("BRA")
+    estado["cited_values"][0]["inputs"] = [e for e in _INPUTS_D02 if e["country_code"] == "AGO"]
+    assert orchestrator._candidatos_de_uma_citacao(estado) is None
+
+
+# --- a comparação entre ANOS, não só entre países --------------------------
+
+_FETCH_SERIE = {
+    "tool_call_id": "c1",
+    "bundles": [
+        {
+            "country_code": "BRA",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "values": {"2018": 100.0, "2019": 80.0, "2020": 140.0},
+        }
+    ],
+}
+_INPUTS_SERIE = [
+    {
+        "source_tool_call_id": "c1",
+        "country_code": "BRA",
+        "indicator_code": "AG.LND.FRLS.HA",
+        "year": y,
+    }
+    for y in ("2018", "2019", "2020")
+]
+
+
+def _state_serie(ano_citado: str, criterio: str = "lowest") -> dict:
+    """ "Em que ANO foi menor" — um país, vários anos. Agrupar só por país dava
+    um candidato e nenhuma comparação (D-07)."""
+    return {
+        "trace_id": "t-1",
+        "tool_call_results": {"c1": _FETCH_SERIE},
+        "cited_values": [
+            {
+                "placeholder": "v1",
+                "value": 80.0,
+                "country_code": "BRA",
+                "year": ano_citado,
+                "kind": "computed",
+                "inputs": _INPUTS_SERIE,
+            }
+        ],
+        "answer_selects": "v1",
+        "selection_criterion": criterio,
+        "final_answer": "...",
+        "iteration_count": 3,
+        "messages": [
+            {
+                "role": "assistant",
+                "tool_calls": [{"id": "call_submit", "function": {"name": "submit_final_answer"}}],
+            }
+        ],
+        "terminal_reason": None,
+        "refusals": [],
+    }
+
+
+def test_os_candidatos_podem_ser_ANOS():
+    candidatos, eleito = orchestrator._candidatos_de_uma_citacao(_state_serie("2019"))
+    assert sorted(candidatos) == ["2018", "2019", "2020"]
+    assert eleito == "2019"
+
+
+def test_o_veredicto_sobre_anos_elege_o_ano():
+    assert orchestrator._veredicto_do_servidor(_state_serie("2019")) == {
+        "vencedor": "2019",
+        "criterio": "lowest",
+        "operacao": "identity",
+        "valor": 80.0,
+    }
+    assert (
+        orchestrator._veredicto_do_servidor(_state_serie("2020", "highest"))["vencedor"] == "2020"
+    )
+
+
+def test_o_ano_errado_tambem_e_recusado():
+    diagnostico = orchestrator._selecao_errada(_state_serie("2018"))
+    assert diagnostico["elegeu"] == "2018"
+    assert diagnostico["vencedor"] == "2019"
+
+
+def test_um_valor_unico_nao_tem_direcao_de_mudanca():
+    """`identity` tem `maior_significa=None` de propósito: "qual caiu mais"
+    sobre um ponto só não significa nada, e os critérios de mudança ficam
+    estruturalmente de fora em vez de darem um vencedor inventado."""
+    assert operations.OPERACOES["identity"].maior_significa is None
+    assert orchestrator._veredicto_do_servidor(_state_serie("2019", "largest_decrease")) is None
+
+
+def test_a_formula_do_identity_nao_desempacota_dois_valores():
+    """Com um input só, o `valores[1]` levanta IndexError — que não é
+    `OperacaoInvalida` e por isso atravessava o try/except do
+    `_operacao_comum`, rebentando o turno em vez de descartar a operação."""
+    resultado, formula = operations.calcular("identity", [80.0], [2019])
+    assert resultado == 80.0
+    assert formula == "80.0"
+
+
+# --- o critério vem de quem LÊ a pergunta (ADR 273) ------------------------
+
+from src.models.contracts import QuestionIntent, RewrittenQuestion  # noqa: E402
+
+
+def _com_intencao(criterio_da_intencao, criterio_do_orquestrador=None) -> dict:
+    estado = _state_run_analysis("ZAF")
+    estado["selection_criterion"] = criterio_do_orquestrador
+    estado["rewritten"] = RewrittenQuestion(
+        standalone_question="Which of Angola, Ethiopia and South Africa had the largest drop?",
+        used_history=False,
+        confidence=1.0,
+        intents=[
+            QuestionIntent(
+                text="q",
+                in_scope=True,
+                indicator="tree cover loss",
+                selection_criterion=criterio_da_intencao,
+            )
+        ],
+    )
+    return estado
+
+
+def test_o_criterio_do_contextualizador_basta():
+    """A peça que tirava o veredicto de dormente. O orquestrador declarou o
+    critério ZERO vezes em quatro corridas — lá é uma instrução num prompt de
+    5400 tokens, no meio da tarefa. Aqui é uma pergunta pequena sobre o texto
+    que o Contextualizador já decompõe, na chamada que já se paga."""
+    estado = _com_intencao("largest_decrease", None)
+    assert orchestrator._criterio_declarado(estado) == "largest_decrease"
+    assert orchestrator._veredicto_do_servidor(estado)["vencedor"] == "ZAF"
+
+
+def test_sem_nenhum_dos_dois_nao_ha_veredicto():
+    assert orchestrator._criterio_declarado(_com_intencao(None, None)) is None
+    assert orchestrator._veredicto_do_servidor(_com_intencao(None, None)) is None
+
+
+def test_o_do_orquestrador_continua_a_valer():
+    """Sem a versão do prompt que preenche o campo, o comportamento é o de
+    antes — um campo novo num contrato não pode exigir o prompt novo."""
+    estado = _com_intencao(None, "largest_decrease")
+    assert orchestrator._criterio_declarado(estado) == "largest_decrease"
+
+
+def test_criterios_diferentes_em_pedidos_diferentes_nao_decidem():
+    """Duas intenções com critérios opostos na mesma mensagem não dizem qual
+    governa esta resposta, e escolher um era o servidor a adivinhar."""
+    estado = _com_intencao("largest_decrease", None)
+    estado["rewritten"] = RewrittenQuestion(
+        standalone_question="q",
+        used_history=False,
+        confidence=1.0,
+        intents=[
+            QuestionIntent(text="a", in_scope=True, selection_criterion="largest_decrease"),
+            QuestionIntent(text="b", in_scope=True, selection_criterion="highest"),
+        ],
+    )
+    assert orchestrator._criterio_declarado(estado) is None
+
+
+def test_com_o_criterio_lido_nao_se_exige_nada_ao_modelo():
+    """E por isso isto não custa uma recusa nem uma ida: a cadeia fecha sem
+    pedir nada de novo ao orquestrador."""
+    estado = _com_intencao("largest_decrease", None)
+    assert orchestrator._criterio_em_falta(estado) is None

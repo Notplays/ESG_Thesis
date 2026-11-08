@@ -452,3 +452,72 @@ def test_a_frase_inglesa_tem_prioridade_sobre_a_original():
     assert orchestrator._frases_a_resolver(estado, "resolve_indicators_in_question") == [
         "forest area"
     ]
+
+
+# --- a regressão que a tradução causou (D-12) ------------------------------
+
+
+def test_a_frase_inglesa_casa_com_a_intencao_portuguesa():
+    """A regressão que a tradução introduziu, medida no D-12.
+
+    O `_intent_index_for` casa a menção RESOLVIDA com a intenção que a nomeia,
+    e é esse índice que diz a que pedido pertencem os códigos encontrados. Com
+    a frase do lado da intenção em português e a frase resolvida em inglês,
+    nenhum pedido recebia códigos — e o `uncovered_intent_entries` reportava as
+    duas intenções como não-servidas. A resposta do D-12 dava os dois números
+    certos e dizia logo a seguir "esta parte do seu pedido não pôde ser
+    respondida", a listar as perguntas que acabara de responder.
+
+    A regra "uma intenção só pertence-lhe" escondia isto: o D-01 e o D-09, em
+    português e com um indicador cada, passavam."""
+    from src.agents import tools_registry
+
+    estado = _estado(
+        language="pt",
+        intents=[
+            QuestionIntent(
+                text="emissões",
+                in_scope=True,
+                indicator="emissões totais de gases com efeito de estufa",
+                indicator_en="greenhouse gas emissions",
+                countries=["Brazil"],
+            ),
+            QuestionIntent(
+                text="floresta",
+                in_scope=True,
+                indicator="área florestal",
+                indicator_en="forest area",
+                countries=["Brazil"],
+            ),
+        ],
+    )
+    assert (
+        tools_registry._intent_index_for(estado, "greenhouse gas emissions", as_country=False) == 1
+    )
+    assert tools_registry._intent_index_for(estado, "forest area", as_country=False) == 2
+    # E a frase ORIGINAL continua a casar, para quando a tradução não vem.
+    assert (
+        tools_registry._intent_index_for(
+            estado, "emissões totais de gases com efeito de estufa", as_country=False
+        )
+        == 1
+    )
+
+
+def test_uma_frase_que_nao_e_de_nenhuma_intencao_continua_a_dar_none():
+    """A contenção não pode passar a casar tudo só por haver mais uma frase por
+    intenção: a resolução de pertença a uma região resolve países que a
+    pergunta nunca nomeou, e isso tem de continuar a dar None."""
+    from src.agents import tools_registry
+
+    estado = _estado(
+        intents=[
+            QuestionIntent(
+                text="a", in_scope=True, indicator="forest area", indicator_en="forest area"
+            ),
+            QuestionIntent(
+                text="b", in_scope=True, indicator="population", indicator_en="population"
+            ),
+        ]
+    )
+    assert tools_registry._intent_index_for(estado, "life expectancy", as_country=False) is None

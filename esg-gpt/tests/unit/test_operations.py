@@ -113,7 +113,22 @@ def test_every_operation_is_described_for_the_tool_schema():
     for nome, op in operations.OPERACOES.items():
         assert op.nome == nome
         assert op.descricao and op.formula
-        assert op.minimo >= 2
+        # Duas entradas no mínimo, porque uma operação de UM input não é uma
+        # conta que se peça. A excepção é nomeada e não solta: o `identity`
+        # existe para o selector comparar candidatos de um ponto só — "em que
+        # ANO foi menor" dá um candidato por ano com um valor cada (ADR 273) —
+        # e é descontado do schema do `compute` por `operations.INTERNAS`.
+        # Assim uma operação NOVA de um input continua a falhar aqui.
+        assert op.minimo >= (1 if nome in operations.INTERNAS else 2)
+
+
+def test_as_operacoes_internas_nao_chegam_ao_modelo():
+    """ "Calcula o valor como está" não é um pedido com sentido para quem chama
+    uma ferramenta de cálculo."""
+    from src.agents import tools_registry
+
+    assert "identity" in operations.INTERNAS
+    assert "identity" not in tools_registry._OPERACOES_DESCRITAS
 
 
 # --------------------------------------------------------------------------

@@ -348,6 +348,15 @@ async def main() -> None:
                 "latencia_por_ferramenta": obs.latencia_por_ferramenta,
                 "acertos_de_cache": obs.acertos_de_cache,
                 "tokens": obs.tokens,
+                # As IDAS ao modelo, que o `tools` não dá: uma chamada montada
+                # pelo servidor (ADR 261, 269) aparece na lista de ferramentas e
+                # custa zero idas. Sem esta linha o campo existia no estado e
+                # na `Observacao` e não chegava ao artefacto — a poupança que o
+                # ADR 269 declara não era legível em lado nenhum.
+                "idas_ao_modelo": obs.idas_ao_modelo,
+                # E o motivo terminal, para uma avaria NOSSA aparecer com o seu
+                # nome em vez de só como um `status` degradado (ADR 270).
+                "motivo_terminal": obs.motivo_terminal,
             }
         )
         # O 429 tem marca PRÓPRIA: aparecia como `X` e eu li sete turnos de

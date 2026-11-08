@@ -65,6 +65,13 @@ PROMPT_REGISTRY = [
     # avaliacao e 54% portugues, pelo que isto e a diferenca entre 24% e 33%
     # das idas poupadas.
     ("contextualizer_rewrite", "2.10.0", "contextualizer_rewrite_v2.10.0.md"),
+    # 2.11.0: o CRITERIO de uma pergunta "qual deles" passa a ser lido aqui
+    # (ADR 273). Pedido ao orquestrador foi declarado zero vezes em quatro
+    # corridas — la e uma instrucao num prompt de 5400 tokens, a competir com
+    # vinte outras, no meio da tarefa. O criterio e uma propriedade da
+    # PERGUNTA, e este agente ja a decompoe na chamada que ja se paga. Sem ele
+    # o veredicto do ADR 271 ficava implementado e dormente.
+    ("contextualizer_rewrite", "2.11.0", "contextualizer_rewrite_v2.11.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),

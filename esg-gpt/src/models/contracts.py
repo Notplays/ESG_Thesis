@@ -76,6 +76,23 @@ class QuestionIntent(BaseModel):
     # ativa, o indicador só é antecipado em perguntas em inglês, que é o
     # comportamento de hoje.
     indicator_en: str | None = None
+    # O critério de um pedido "qual deles" — largest_increase, largest_decrease,
+    # highest, lowest — ou None quando o pedido não pede um superlativo (ADR 273).
+    #
+    # Está AQUI e não na resposta porque é uma propriedade da PERGUNTA. Pedido ao
+    # orquestrador, foi declarado zero vezes em quatro corridas (ADR 268): lá é
+    # uma instrução enterrada num prompt de 5400 tokens, a competir com vinte
+    # outras, no meio da tarefa. Neste agente é uma pergunta pequena e focada,
+    # sobre o texto que ele já está a decompor, e na chamada que já se paga —
+    # como o `indicator_en` ao lado.
+    #
+    # O que o servidor NÃO pede aqui é o sinal. "Maior queda" é o MÁXIMO de um
+    # `difference` e o MÍNIMO de um `percent_change`; o critério é a intenção, e
+    # o extremo sai da tabela `_EXTREMO` da biblioteca de operações (ADR 267).
+    #
+    # Default None: sem a versão do prompt que o preenche, o comportamento é o
+    # de antes — o critério só chega se o orquestrador o declarar.
+    selection_criterion: str | None = None
     # Phrases naming countries or groups for THIS request. Empty is normal:
     # plenty of requests name none ("what can you do?", "which countries
     # are in the EU?").

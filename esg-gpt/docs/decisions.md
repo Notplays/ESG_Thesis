@@ -16248,3 +16248,156 @@ lugar onde as falhas podem desaparecer sem rasto, e por isso tem de ser o mais
 ESTREITO que a verdade permita. `provider_rate_limit` era largo o suficiente
 para engolir um defeito do próprio sistema — e, tendo-o engolido, a leitura que
 eu fiz do artefacto foi confiante e errada.
+
+## ADR 271 — A resposta afirma o vencedor, e a comparação é refeita sobre a forma que o `run_analysis` produz (2026-11-08)
+
+**O defeito, medido ao vivo.** O D-08 pergunta "normalise ... and say which
+improved more" e a resposta entregue foi: "Normalized to 2000 = 100, Ethiopia's
+under-5 mortality in 2022 is 48.608 ... and Viet Nam's is 60.726." Os dois
+números certos, a conclusão em lado nenhum. O avaliador deu-a por boa porque o
+`answer_selects` elege a Etiópia na ESTRUTURA e a palavra "Ethiopia" aparece no
+texto — ele só vê que o nome aparece, não que algo foi afirmado sobre ele.
+
+E o D-02, na corrida completa, foi pior: "Between 2015 and 2020, **7910** had
+the largest drop in tree cover loss". O modelo escreveu `{{v3}} had the largest
+drop` à espera que o marcador desse o NOME; os marcadores são preenchidos com
+VALORES. O sujeito da frase passou a ser um número. Ele não tem forma de nomear
+o vencedor senão escrevendo-o como texto literal.
+
+**Por que o servidor escreve e não recusa.** Nenhuma regra sobre o TEXTO
+distingue um veredicto de uma enumeração. "Ethiopia improved more." nomeia só o
+vencedor; "Ethiopia improved more than Viet Nam." é igualmente correcta e nomeia
+os dois, pelo que a regra "a frase do veredicto nomeia só o vencedor" recusaria
+a forma mais natural de o dizer — e procurar "more"/"mais"/"maior" exigia listas
+de palavras em 47 línguas. O custo de errar escrevendo é uma frase redundante; o
+de errar recusando seria rejeitar uma resposta certa e gastar uma ida.
+
+**A decisão.** Uma LINHA ETIQUETADA e não prosa: `Answer: Ethiopia.` /
+`Resposta: Etiópia.`. Lê-se como resumo mesmo quando o texto já o disse, e
+reduz a tradução a uma palavra por língua — o que torna 47 traduções desta
+chave defensáveis, coisa que uma frase comparativa não seria. O nome sai
+localizado pelo mesmo `localized_country_name` dos menus de clarificação.
+
+**A condição que a torna mais segura do que o estado anterior.** O servidor só
+afirma quando a SUA selecção e o `answer_selects` do modelo apontam para o
+mesmo candidato. Se divergirem não escreve nada e cai no `selection_retry`, que
+recusa (ADR 267). Sem isto, um critério mal declarado tornava uma resposta
+errada mais confiante — o único sítio onde escrever o veredicto piorava as
+coisas. Cala-se também sem critério declarado, sem eleição nenhuma (o D-11 quer
+os dois números) e em EMPATE: dois vencedores não dão um veredicto.
+
+**E o sinal continua a não ser do modelo.** Ele dá a intenção em palavras
+(`selection_criterion` — ler a pergunta, que acerta) e o servidor resolve
+máximo ou mínimo pelo `maior_significa` da operação. No D-08: `index_to_base`
+tem `maior_significa="aumento"`, o critério é `largest_decrease`, logo
+`_EXTREMO[("largest_decrease","aumento")] = "min"` → Etiópia 48.608 contra Viet
+Nam 60.726.
+
+**O achado maior: a maquinaria do ADR 267 ficou a olhar para a forma errada.**
+O `_candidatos_citados` procura UMA CITAÇÃO POR CANDIDATO, que era a forma do
+`compute`. O `run_analysis` — único caminho desde o ADR 268 — compara os
+candidatos no código e devolve o valor do vencedor, pelo que a resposta cita UM
+valor cujos `inputs` trazem todos os pontos. Medido no D-02: uma entrada em
+`cited_values`, `country_code: "ZAF"`, e seis inputs (AGO/2015, AGO/2020,
+ETH/2015, ETH/2020, ZAF/2015, ZAF/2020). A comparação era refazível e o
+servidor não a via — foi por isso que a recusa deixou de disparar depois de o
+`compute` sair.
+
+`_candidatos_de_uma_citacao` reconstrói os candidatos agrupando os `inputs` por
+país, e `_comparacao_a_refazer` serve as duas formas. O candidato ELEITO vem do
+`country_code` da citação e não de um marcador: com uma citação só, todos os
+candidatos partilhariam o mesmo placeholder. Nessa forma a recusa também não
+pede um `answer_selects` novo — o marcador já está certo, o que está errado é a
+frase. Cala-se quando a comparação não é refazível: menos de dois países, um
+input sem país, ou números de pontos diferentes por país (que torna as
+quantidades incomparáveis).
+
+## ADR 272 — A tradução do indicador quebrou o emparelhamento pedido-menção (2026-11-08)
+
+**A regressão, e é minha.** O `indicator_en` (ADR 269) faz chegar ao catálogo a
+frase INGLESA. Mas o `_intent_index_for` casa a menção resolvida com a intenção
+que a nomeia pela FRASE, e a intenção guarda a original. Com a frase do lado da
+intenção em português e a resolvida em inglês, nenhum pedido recebia códigos — e
+o `uncovered_intent_entries` reportava as intenções como não-servidas.
+
+**O sintoma, medido no D-12** ("Quanto variaram ... as emissões ... e quanto
+variou a sua área florestal no mesmo período?"): a resposta deu os dois números
+CERTOS — 15.181% e −5.567% — e logo a seguir escreveu "Esta parte do seu pedido
+não pôde ser respondida — nenhuma ferramenta aqui a conseguiu servir:", a listar
+as duas perguntas que acabara de responder. Status `delivered_incomplete`.
+
+**O que o escondeu.** A regra 1 do `_intent_index_for`: "UM pedido só, a menção
+pertence-lhe". O D-01 e o D-09 são em português e passaram, porque têm um
+indicador cada. A regressão só aparece com DUAS intenções numa pergunta
+não-inglesa, e o D-12 é o único caso derivado com essa forma — um caso, de 11, a
+separar uma correcção de uma regressão.
+
+**A correcção.** O matcher conhece as DUAS frases (`indicator` e
+`indicator_en`), na igualdade exacta e na contenção. Um teste fixa também que
+uma frase de nenhuma intenção continua a dar None: a contenção não pode passar a
+casar tudo só por haver mais uma frase por intenção.
+
+**A lição.** Acrescentar um campo a um contrato não é aditivo quando outra coisa
+lê o campo antigo como se fosse o único. Procurei pelos leitores de
+`QuestionIntent.indicator` depois do sintoma, não antes.
+
+## ADR 273 — O critério de "qual deles" é lido por quem lê a pergunta (2026-11-08)
+
+**O problema.** O veredicto do ADR 271 ficou implementado e DORMENTE. Ele
+precisa de duas coisas: qual candidato a resposta elege (`answer_selects`, que o
+modelo preenche) e sob que critério (`selection_criterion`, que o modelo **nunca
+preenche** — zero declarações em quatro corridas, ADR 268). Sem o critério o
+servidor não sabe o que conta como ganhar, cala-se, e a linha nunca sai.
+
+**A decisão.** O critério passa a ser um campo do `QuestionIntent`, preenchido
+pelo CONTEXTUALIZADOR (prompt 2.11.0). É uma propriedade da PERGUNTA, não da
+resposta, e este é o agente cujo trabalho é ler a pergunta — na chamada que já
+se paga. Mesmo movimento do `indicator_en` ao lado, e pela mesma razão.
+
+**Por que falha no orquestrador e funciona aqui.** No orquestrador é uma
+instrução enterrada num prompt de 5400 tokens, a competir com vinte outras, no
+meio de uma tarefa de seis passos. No Contextualizador é uma pergunta pequena e
+focada — "este pedido pede um superlativo? qual?" — sobre um texto que ele já
+está a decompor. A lição do ADR 268 não era "prompts não funcionam"; era que uma
+instrução nova dentro de um prompt longo não muda um hábito estabelecido.
+
+**E o que o servidor NÃO pede.** O sinal. "Maior queda" é o MÁXIMO de um
+`difference` e o MÍNIMO de um `percent_change`; o critério é a intenção, que se
+lê, e o extremo sai da tabela `_EXTREMO` (ADR 267). O Contextualizador declara
+o critério sobre a QUANTIDADE e é explicitamente dispensado de descobrir o
+sinal.
+
+**O que isto custa: nada.** Zero chamadas a mais e zero recusas a mais. A
+alternativa que estava em cima da mesa era estender a recusa
+`selection_criterion_missing` à forma nova de citação, o que acrescentaria uma
+ida e uma recusa a respostas que já passavam. Com o critério lido a montante,
+`_criterio_em_falta` nem chega a disparar: o `_criterio_declarado` dá-lhe o
+critério e ele devolve None.
+
+**A precedência.** Contextualizador primeiro, orquestrador depois — para uma
+versão antiga do prompt não mudar comportamento. E dois pedidos com critérios
+DIFERENTES na mesma mensagem devolvem None: não dizem qual governa a resposta, e
+escolher um era o servidor a adivinhar.
+
+**A comparação é entre países OU entre anos.** O `_candidatos_de_uma_citacao`
+agrupava só por país, pelo que "em que ANO caiu mais" (D-07) dava um candidato e
+nenhuma comparação. Passa a agrupar por país quando há vários países e por ano
+caso contrário — a mesma ordem de preferência que o `_rotulo_dos_inputs` já
+usava na forma irmã. O ponto estrutural: se os inputs abrangem vários rótulos, é
+uma comparação, e então há um vencedor ou um empate.
+
+**E a operação que faltava.** Comparar anos de uma série dá um candidato por ano
+com UM ponto cada, e nenhuma das seis operações aceitava um input só —
+`_operacao_comum` devolvia None e o vencedor não era eleito. Daí `identity`, "o
+valor como está": `maior_significa=None` de propósito, porque um ponto único não
+tem direcção de mudança e os critérios de mudança ficam estruturalmente de fora
+em vez de darem um vencedor inventado. Fica em `operations.INTERNAS` e é
+descontada do schema do `compute`: "calcula o valor como está" não é um pedido
+com sentido para quem chama uma ferramenta de cálculo.
+
+Dois defeitos meus a caminho disto, ambos com teste: uma função inventada
+(`_marcador_de`, que o ruff apanhou) e o `identity` sem a sua linha no
+construtor de fórmulas — o `_com_valores` desempacota DOIS valores antes de
+olhar para o nome, e com um input levantava `IndexError`, que não é
+`OperacaoInvalida` e por isso atravessava o try/except do `_operacao_comum` e
+rebentava o turno em vez de descartar a operação.

@@ -112,6 +112,24 @@ def _cagr(v: list[float], anos: list[int | None]) -> float:
 
 
 OPERACOES: dict[str, Operacao] = {
+    # O valor COMO ESTÁ, que não é uma conta e é um membro legítimo de uma
+    # biblioteca de operações. Existe para a comparação entre ANOS de uma
+    # série: "em que ano caiu mais" dá um candidato por ano com UM ponto cada,
+    # e sem isto nenhuma operação se aplicava — `_operacao_comum` devolvia None
+    # e o vencedor não era eleito (ADR 273).
+    #
+    # `maior_significa=None` de propósito: um valor único não tem direcção de
+    # mudança, logo só `highest`/`lowest` fazem sentido sobre ele, e os
+    # critérios de mudança ficam estruturalmente de fora.
+    "identity": Operacao(
+        nome="identity",
+        descricao="the value as it stands, in the unit it is published in",
+        minimo=1,
+        maximo=1,
+        formula="a",
+        calcular=lambda v, _: v[0],
+        maior_significa=None,
+    ),
     "difference": Operacao(
         nome="difference",
         descricao="first minus second, in the unit of the inputs",
@@ -203,6 +221,11 @@ def _com_valores(operacao: Operacao, valores: list[float], anos: list[int | None
     EXACTA, e é a diferença face ao caminho do código gerado: ali o
     `formula_with_values` é o que o modelo DIZ que fez, aqui é o que o servidor
     fez. Um leitor pode refazer a conta à mão a partir desta linha."""
+    if operacao.nome == "identity":
+        # Antes do desempacotamento de DOIS valores abaixo: com um input só, o
+        # `valores[1]` levanta IndexError, que não é `OperacaoInvalida` e por
+        # isso atravessava o try/except do `_operacao_comum`.
+        return str(valores[0])
     if operacao.nome == "mean":
         return f"({' + '.join(str(v) for v in valores)}) / {len(valores)}"
     if operacao.nome == "cagr":
@@ -220,6 +243,12 @@ def _com_valores(operacao: Operacao, valores: list[float], anos: list[int | None
 # sobre o sinal do resultado. É a diferença que faz esta estrutura funcionar:
 # "a maior queda" é uma pergunta sobre a perda de floresta, que o modelo sabe
 # fazer, e "o valor mais negativo" é uma pergunta sobre a fórmula, que ele erra.
+# Operações que servem a SELECÇÃO e não são para pedir. "Calcula o valor como
+# está" não é um pedido com sentido para quem chama uma ferramenta de cálculo; o
+# `identity` existe para o selector poder comparar candidatos de um ponto só
+# (ADR 273). O schema do `compute` desconta-as.
+INTERNAS: frozenset[str] = frozenset({"identity"})
+
 CRITERIOS: dict[str, str] = {
     "largest_increase": "the candidate whose quantity rose the most",
     "largest_decrease": "the candidate whose quantity fell the most",

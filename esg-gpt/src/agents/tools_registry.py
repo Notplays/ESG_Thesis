@@ -71,7 +71,9 @@ logger = logging.getLogger(__name__)
 # Copiá-las era criar uma segunda lista que divergiria da primeira — o modo de
 # falha que o ADR 240 documentou em quatro cópias do mesmo regex.
 _OPERACOES_DESCRITAS = "".join(
-    f"- {o.nome}: {o.descricao}\n" for o in operations.OPERACOES.values()
+    f"- {o.nome}: {o.descricao}\n"
+    for o in operations.OPERACOES.values()
+    if o.nome not in operations.INTERNAS
 )
 
 
@@ -449,7 +451,16 @@ def _intent_index_for(state: ESGQueryState, phrase: str, *, as_country: bool) ->
     índice para chegar à intenção, e com igualdade exata falhava: o
     Contextualizador decompõe "que indicador de pobreza devo usar" com
     `indicator: "pobreza"` e o modelo resolve a frase "indicador de pobreza".
-    Medido: o portão funcionava uma vez em duas, e a causa não era o modelo."""
+    Medido: o portão funcionava uma vez em duas, e a causa não era o modelo.
+
+    E as DUAS frases do indicador, não só a original. Desde o contextualizer
+    2.10.0 a intenção traz `indicator_en` — a mesma frase em inglês — e é essa
+    que chega ao catálogo, tanto na resolução antecipada pelo servidor (ADR 269)
+    como quando o modelo traduz a menção antes de chamar. Com uma frase só do
+    lado da intenção, uma pergunta não-inglesa com DOIS indicadores não casava
+    nenhum: medido no D-12, as duas intenções saíam como não-servidas e a
+    resposta dizia "não pôde ser respondida" logo a seguir aos dois números
+    certos. A regra 1 escondia-o em perguntas de um indicador só."""
     rewritten = state.get("rewritten")
     intents = getattr(rewritten, "intents", None) or []
     if len(intents) == 1:
@@ -459,7 +470,10 @@ def _intent_index_for(state: ESGQueryState, phrase: str, *, as_country: bool) ->
         if as_country:
             if any(_normalized(country) == target for country in intent.countries):
                 return index
-        elif intent.indicator and _normalized(intent.indicator) == target:
+        elif any(
+            frase and _normalized(frase) == target
+            for frase in (intent.indicator, intent.indicator_en)
+        ):
             return index
 
     def _contem(a: str, b: str) -> bool:
@@ -471,7 +485,10 @@ def _intent_index_for(state: ESGQueryState, phrase: str, *, as_country: bool) ->
         if (
             any(_contem(_normalized(country), target) for country in intent.countries)
             if as_country
-            else _contem(_normalized(intent.indicator or ""), target)
+            else any(
+                _contem(_normalized(frase or ""), target)
+                for frase in (intent.indicator, intent.indicator_en)
+            )
         )
     ]
     return parciais[0] if len(parciais) == 1 else None
@@ -2400,7 +2417,7 @@ TOOL_SCHEMAS: list[dict] = [
                     "question": {"type": "string"},
                     "operation": {
                         "type": "string",
-                        "enum": sorted(operations.OPERACOES),
+                        "enum": sorted(set(operations.OPERACOES) - operations.INTERNAS),
                         "description": ("Which calculation:\n" + _OPERACOES_DESCRITAS),
                     },
                     "inputs": {

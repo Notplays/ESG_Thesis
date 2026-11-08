@@ -2404,6 +2404,125 @@ def _candidatos_citados(state: ESGQueryState) -> tuple[dict, dict] | None:
     return candidatos, marcadores
 
 
+def _candidatos_de_uma_citacao(state: ESGQueryState) -> tuple[dict, str] | None:
+    """Os candidatos lidos dos `inputs` de UMA citação, agrupados por país.
+
+    Esta é a forma que o `run_analysis` produz, e desde o ADR 268 é a única que
+    existe: o código compara os três países e devolve o valor do vencedor, pelo
+    que a resposta cita UM valor cujos `inputs` trazem os seis pontos (três
+    países, dois anos). O `_candidatos_citados` procura o contrário — uma
+    citação por candidato, com um marcador cada — que era a forma do `compute`.
+
+    Medido no D-02 depois do ADR 268: `cited_values` tem uma entrada,
+    `country_code: "ZAF"`, e `inputs` com AGO/2015, AGO/2020, ETH/2015,
+    ETH/2020, ZAF/2015, ZAF/2020. A comparação é refazível — os dados estão
+    todos ali — mas a maquinaria do ADR 267 ficou a olhar para a forma antiga, e
+    é por isso que a recusa deixou de disparar.
+
+    O candidato ELEITO vem do `country_code` da citação e não de um marcador:
+    com uma só citação todos os candidatos partilhariam o mesmo placeholder, e
+    `answer_selects` não os distinguiria.
+
+    Devolve (candidatos_por_pais, pais_eleito), ou None quando a comparação não
+    é refazível: menos de dois países, um input sem país, números de pontos
+    diferentes por país — que torna as quantidades incomparáveis — ou um input
+    que não resolve."""
+    from src.agents import value_refs
+
+    calculadas = [c for c in (state.get("cited_values") or []) if c.get("kind") == "computed"]
+    if len(calculadas) != 1:
+        return None
+    cited = calculadas[0]
+    entradas_todas = [e for e in (cited.get("inputs") or []) if isinstance(e, dict)]
+    if not entradas_todas:
+        return None
+
+    # Por PAÍS quando a comparação é entre países, por ANO quando é entre anos.
+    # A mesma ordem de preferência do `_rotulo_dos_inputs` na forma irmã: o D-07
+    # pergunta em QUE ANO a perda caiu mais, e agrupar só por país devolvia um
+    # candidato e nenhuma comparação.
+    paises = {str(e["country_code"]) for e in entradas_todas if e.get("country_code")}
+    por_pais = len(paises) > 1
+    chave = "country_code" if por_pais else "year"
+    eleito = cited.get("country_code") if por_pais else cited.get("year")
+    grupos: dict[str, list[dict]] = {}
+    for entrada in entradas_todas:
+        if not entrada.get(chave):
+            return None
+        grupos.setdefault(str(entrada[chave]), []).append(entrada)
+    if len(grupos) < 2 or not eleito or str(eleito) not in grupos:
+        return None
+    if len({len(entradas) for entradas in grupos.values()}) != 1:
+        # Números de pontos diferentes não são a mesma quantidade, e eleger
+        # entre elas não significa nada.
+        return None
+    resultados = state.get("tool_call_results") or {}
+    candidatos: dict[str, tuple[list[float], list[int | None]]] = {}
+    for pais, entradas in grupos.items():
+        valores: list[float] = []
+        anos: list[int | None] = []
+        for entrada in entradas:
+            _, valor = value_refs.resolve_across(resultados, {**entrada, "field": "value"})
+            if valor is None:
+                return None
+            valores.append(float(valor))
+            ano = entrada.get("year")
+            anos.append(int(ano) if str(ano).isdigit() else None)
+        candidatos[pais] = (valores, anos)
+    return candidatos, str(eleito)
+
+
+def _criterio_declarado(state: ESGQueryState) -> str | None:
+    """O critério de uma pergunta "qual deles", de quem o soube ler.
+
+    Preferência ao que o CONTEXTUALIZADOR leu da pergunta (ADR 273), e só
+    depois ao que o orquestrador declarou. A razão é medida: pedido ao
+    orquestrador, o critério foi declarado zero vezes em quatro corridas — lá é
+    uma instrução num prompt de 5400 tokens, a competir com vinte outras, no
+    meio da tarefa. O critério é uma propriedade da PERGUNTA, e o
+    Contextualizador já a decompõe na chamada que já se paga.
+
+    O do orquestrador continua a valer: se uma versão antiga do prompt do
+    Contextualizador não preencher o campo, o comportamento é o de antes."""
+    intents = [
+        intent
+        for intent in (getattr(state.get("rewritten"), "intents", None) or [])
+        if intent.in_scope and intent.selection_criterion in operations.CRITERIOS
+    ]
+    declarados = {intent.selection_criterion for intent in intents}
+    if len(declarados) == 1:
+        # Dois pedidos com critérios DIFERENTES na mesma mensagem não dizem qual
+        # governa esta resposta, e escolher um era o servidor a adivinhar.
+        return declarados.pop()
+    criterio = state.get("selection_criterion")
+    return criterio if criterio in operations.CRITERIOS else None
+
+
+def _comparacao_a_refazer(state: ESGQueryState) -> tuple[dict, str, dict | None] | None:
+    """A comparação que o servidor pode refazer, nas DUAS formas de citação.
+
+    Devolve (candidatos, rotulo_eleito, marcadores_por_rotulo_ou_None). Os
+    marcadores só existem quando cada candidato tem a SUA citação: na forma do
+    `run_analysis` há uma citação só para todos, e a recusa não tem um
+    `answer_selects` novo para pedir — o que ela pede é a FRASE, que é o que
+    está errado."""
+    escolhido = state.get("answer_selects")
+    if not escolhido or _criterio_declarado(state) is None:
+        return None
+    irmas = _candidatos_citados(state)
+    if irmas is not None:
+        candidatos, marcadores = irmas
+        if escolhido not in marcadores.values():
+            return None
+        eleito = next(r for r, m in marcadores.items() if m == escolhido)
+        return candidatos, eleito, marcadores
+    uma = _candidatos_de_uma_citacao(state)
+    if uma is None:
+        return None
+    candidatos, eleito = uma
+    return candidatos, eleito, None
+
+
 def _operacao_comum(candidatos: dict, state: ESGQueryState) -> str | None:
     """A operação que reproduz TODOS os candidatos a partir dos seus inputs.
 
@@ -2450,18 +2569,11 @@ def _selecao_errada(state: ESGQueryState) -> dict | None:
     Devolve o que a recusa precisa de dizer, ou None quando não há nada a
     corrigir — ou nada que o servidor possa afirmar.
     """
-    criterio = state.get("selection_criterion")
-    escolhido = state.get("answer_selects")
-    if not escolhido or criterio not in operations.CRITERIOS:
+    refazivel = _comparacao_a_refazer(state)
+    if refazivel is None:
         return None
-    candidatos_e_marcadores = _candidatos_citados(state)
-    if candidatos_e_marcadores is None:
-        return None
-    candidatos, marcadores = candidatos_e_marcadores
-    if escolhido not in marcadores.values():
-        # A escolha não aponta para nenhum dos candidatos comparados: já é
-        # reportado em outro lugar, e não é uma selecção errada.
-        return None
+    candidatos, eleito, marcadores = refazivel
+    criterio = _criterio_declarado(state)
     nome = _operacao_comum(candidatos, state)
     if nome is None:
         return None
@@ -2473,13 +2585,16 @@ def _selecao_errada(state: ESGQueryState) -> dict | None:
         # Um empate não dá um vencedor para confrontar.
         return None
     vencedor = selecao.vencedores[0]
-    eleito = next(r for r, m in marcadores.items() if m == escolhido)
     if eleito == vencedor:
         return None
+    # Na forma do `run_analysis` há UMA citação para todos os candidatos, pelo
+    # que não existe um `answer_selects` novo a pedir — o que está errado é a
+    # frase, e é essa que a recusa manda reescrever.
+    marcador_certo = marcadores.get(vencedor) if marcadores else None
     return {
         "elegeu": eleito,
         "vencedor": vencedor,
-        "marcador_certo": marcadores[vencedor],
+        "marcador_certo": marcador_certo,
         "criterio": criterio,
         "operacao": nome,
         "resultados": selecao.resultados,
@@ -2517,16 +2632,11 @@ def _veredicto_do_servidor(state: ESGQueryState) -> dict | None:
     `_selecao_errada` recusa a resposta e não se afirma nada: sem esta condição
     um critério mal declarado tornava uma resposta errada mais confiante, que é
     o único sítio onde escrever o veredicto piora as coisas."""
-    criterio = state.get("selection_criterion")
-    escolhido = state.get("answer_selects")
-    if not escolhido or criterio not in operations.CRITERIOS:
+    refazivel = _comparacao_a_refazer(state)
+    if refazivel is None:
         return None
-    candidatos_e_marcadores = _candidatos_citados(state)
-    if candidatos_e_marcadores is None:
-        return None
-    candidatos, marcadores = candidatos_e_marcadores
-    if escolhido not in marcadores.values():
-        return None
+    candidatos, eleito, _ = refazivel
+    criterio = _criterio_declarado(state)
     nome = _operacao_comum(candidatos, state)
     if nome is None:
         return None
@@ -2539,7 +2649,6 @@ def _veredicto_do_servidor(state: ESGQueryState) -> dict | None:
         # pior do que não afirmar nenhum.
         return None
     vencedor = selecao.vencedores[0]
-    eleito = next(r for r, m in marcadores.items() if m == escolhido)
     if eleito != vencedor:
         # Discordam: é o `_selecao_errada` que trata este caso, com uma recusa.
         return None
@@ -2573,7 +2682,10 @@ def _criterio_em_falta(state: ESGQueryState) -> dict | None:
         return None
     if not state.get("answer_selects"):
         return None
-    if state.get("selection_criterion") in operations.CRITERIOS:
+    if _criterio_declarado(state) is not None:
+        # Inclui o que o Contextualizador leu da pergunta (ADR 273): com ele
+        # preenchido não há nada a exigir, e o veredicto do ADR 271 dispara sem
+        # custar uma recusa nem uma ida.
         return None
     candidatos_e_marcadores = _candidatos_citados(state)
     if candidatos_e_marcadores is None:
@@ -2685,7 +2797,16 @@ def selection_retry(state: ESGQueryState) -> ESGQueryState:
             f"{diagnostico['criterio']} means for this operation — the sign depends on "
             "the formula, which is why this is checked here and not left to you. "
             f"Rewrite answer_text so it names {diagnostico['vencedor']} as the answer, "
-            f"set answer_selects to {diagnostico['marcador_certo']!r}, keep every "
+            # O `answer_selects` novo só se pede quando cada candidato tem a
+            # SUA citação. Na forma do `run_analysis` há uma citação para todos
+            # e o marcador já está certo — pedir que o mude mandava-o apontar
+            # para uma citação que não existe.
+            + (
+                f"set answer_selects to {diagnostico['marcador_certo']!r}, "
+                if diagnostico.get("marcador_certo")
+                else ""
+            )
+            + "keep every "
             "citation exactly as it is, and call submit_final_answer again."
         ),
     }
