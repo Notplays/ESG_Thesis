@@ -1,0 +1,1006 @@
+[
+  {
+    "id": "D-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "As emissões totais de gases com efeito de estufa do Brasil aumentaram 15.181% entre 2010 e 2022.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      15.181169901167285
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 15.181169901167285,
+        "country_code": "BRA",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_aJQ98YetFyxVAFGVb3nlt6a0",
+            "country_code": "BRA",
+            "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "call_aJQ98YetFyxVAFGVb3nlt6a0",
+            "country_code": "BRA",
+            "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+            "year": "2022"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      6.5102172267931715e-09
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 67.1,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.492,
+      "resolve_countries_in_question": 0.417,
+      "fetch_indicator_data": 0.022,
+      "run_analysis": 37.55
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 3542,
+      "clarification_translation": 2919,
+      "orchestrator": 30379,
+      "run_analysis": 7252
+    }
+  },
+  {
+    "id": "D-02",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Between 2015 and 2020, 7910 had the largest drop in tree cover loss (hectares) among Angola, Ethiopia and South Africa: a decrease of 7910 hectares. Verification note: - 1 sentence(s) compare countries but rest on a single country's own value: the figure is real, the comparison it is used for is not supported. Treat that comparison as unverified.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      7910.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 7910.0,
+        "country_code": "ZAF",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_girU9huBzsem0eX8YmgBdtXn",
+            "country_code": "AGO",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": "2015"
+          },
+          {
+            "source_tool_call_id": "call_girU9huBzsem0eX8YmgBdtXn",
+            "country_code": "AGO",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": "2020"
+          },
+          {
+            "source_tool_call_id": "call_girU9huBzsem0eX8YmgBdtXn",
+            "country_code": "ETH",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": "2015"
+          },
+          {
+            "source_tool_call_id": "call_girU9huBzsem0eX8YmgBdtXn",
+            "country_code": "ETH",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": "2020"
+          },
+          {
+            "source_tool_call_id": "call_girU9huBzsem0eX8YmgBdtXn",
+            "country_code": "ZAF",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": "2015"
+          },
+          {
+            "source_tool_call_id": "call_girU9huBzsem0eX8YmgBdtXn",
+            "country_code": "ZAF",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": "2020"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [],
+    "frases_sinalizadas": {
+      "cross_country_claims": 1
+    },
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 42.235,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.372,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.014,
+      "run_analysis": 15.399
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 3582,
+      "orchestrator": 30383,
+      "run_analysis": 3862
+    }
+  },
+  {
+    "id": "D-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "A média da taxa de desemprego na Polónia na última década (2016–2025) foi 3.587%.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      3.5869999999999997
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 3.5869999999999997,
+        "country_code": "POL",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_RHcQJMRMTv8SSXVm2eeFNPUb",
+            "country_code": "POL",
+            "indicator_code": "SL.UEM.TOTL.ZS",
+            "year": "2016"
+          },
+          {
+            "source_tool_call_id": "call_RHcQJMRMTv8SSXVm2eeFNPUb",
+            "country_code": "POL",
+            "indicator_code": "SL.UEM.TOTL.ZS",
+            "year": "2017"
+          },
+          {
+            "source_tool_call_id": "call_RHcQJMRMTv8SSXVm2eeFNPUb",
+            "country_code": "POL",
+            "indicator_code": "SL.UEM.TOTL.ZS",
+            "year": "2018"
+          },
+          {
+            "source_tool_call_id": "call_RHcQJMRMTv8SSXVm2eeFNPUb",
+            "country_code": "POL",
+            "indicator_code": "SL.UEM.TOTL.ZS",
+            "year": "2019"
+          },
+          {
+            "source_tool_call_id": "call_RHcQJMRMTv8SSXVm2eeFNPUb",
+            "country_code": "POL",
+            "indicator_code": "SL.UEM.TOTL.ZS",
+            "year": "2020"
+          },
+          {
+            "source_tool_call_id": "call_RHcQJMRMTv8SSXVm2eeFNPUb",
+            "country_code": "POL",
+            "indicator_code": "SL.UEM.TOTL.ZS",
+            "year": "2021"
+          },
+          {
+            "source_tool_call_id": "call_RHcQJMRMTv8SSXVm2eeFNPUb",
+            "country_code": "POL",
+            "indicator_code": "SL.UEM.TOTL.ZS",
+            "year": "2022"
+          },
+          {
+            "source_tool_call_id": "call_RHcQJMRMTv8SSXVm2eeFNPUb",
+            "country_code": "POL",
+            "indicator_code": "SL.UEM.TOTL.ZS",
+            "year": "2023"
+          },
+          {
+            "source_tool_call_id": "call_RHcQJMRMTv8SSXVm2eeFNPUb",
+            "country_code": "POL",
+            "indicator_code": "SL.UEM.TOTL.ZS",
+            "year": "2024"
+          },
+          {
+            "source_tool_call_id": "call_RHcQJMRMTv8SSXVm2eeFNPUb",
+            "country_code": "POL",
+            "indicator_code": "SL.UEM.TOTL.ZS",
+            "year": "2025"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 22.983,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.379,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.012,
+      "run_analysis": 8.71
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 3428,
+      "orchestrator": 28564,
+      "run_analysis": 2770
+    }
+  },
+  {
+    "id": "D-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "In the most recent year both countries have data (2024), Vietnam's per-capita GHG emissions are 0.944 times Brazil's.",
+    "escolhas": [
+      "EN.GHG.ALL.PC.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.9440597760278371
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0.9440597760278371,
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_q79baOCUlc0AoCxKMvnAxL9K",
+            "country_code": "VNM",
+            "indicator_code": "EN.GHG.ALL.PC.CE.AR5",
+            "year": "2024"
+          },
+          {
+            "source_tool_call_id": "call_q79baOCUlc0AoCxKMvnAxL9K",
+            "country_code": "BRA",
+            "indicator_code": "EN.GHG.ALL.PC.CE.AR5",
+            "year": "2024"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      2.372435681282259e-07
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 36.323,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.336,
+      "resolve_countries_in_question": 0.047,
+      "fetch_indicator_data": 0.014,
+      "run_analysis": 23.683
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 3577,
+      "orchestrator": 33435,
+      "run_analysis": 6769
+    }
+  },
+  {
+    "id": "D-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "O crescimento anual médio composto do consumo de energia renovável em Cabo Verde, entre 2010 e 2022, foi de 0.00233 por ano (CAGR).",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.002328438956434864
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0.002328438956434864,
+        "country_code": "CPV",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_kAM0mhgvFz7D7gZxSnqRgKP5",
+            "country_code": "CPV",
+            "indicator_code": "EG.FEC.RNEW.ZS",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "call_kAM0mhgvFz7D7gZxSnqRgKP5",
+            "country_code": "CPV",
+            "indicator_code": "EG.FEC.RNEW.ZS",
+            "year": "2022"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [
+      "expected_value: mesma quantidade a 1e-2 da esperada"
+    ],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      4.481821030268869e-07
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 48.108,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.025,
+      "resolve_countries_in_question": 0.035,
+      "fetch_indicator_data": 0.011,
+      "run_analysis": 25.297
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 3480,
+      "orchestrator": 28679,
+      "run_analysis": 5250
+    }
+  },
+  {
+    "id": "D-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "En el año que ambos tienen datos más recientes (2024), la diferencia absoluta en puntos porcentuales entre Sudáfrica y Polonia en producción de electricidad a partir del carbón es de 29.651 puntos porcentuales.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      29.651412330534605
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 29.651412330534605,
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_COM3HjLo0vejKkjUzaJxDhhD",
+            "country_code": "ZAF",
+            "indicator_code": "EG.ELC.COAL.ZS",
+            "year": "2024"
+          },
+          {
+            "source_tool_call_id": "call_COM3HjLo0vejKkjUzaJxDhhD",
+            "country_code": "POL",
+            "indicator_code": "EG.ELC.COAL.ZS",
+            "year": "2024"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      1.1147347860923841e-08
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 21.386,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.426,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.012,
+      "run_analysis": 7.594
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 3696,
+      "orchestrator": 31182,
+      "run_analysis": 3948
+    }
+  },
+  {
+    "id": "D-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer",
+      "submit_final_answer"
+    ],
+    "resposta": "O ano com maior perda de floresta primária na Etiópia foi 2023.",
+    "escolhas": [],
+    "citados": [
+      "year"
+    ],
+    "valores_citados": [
+      2023.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 2023.0,
+        "country_code": "ETH",
+        "year": "2023",
+        "field": "year",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [
+      {
+        "reason": "year_claimed_but_value_cited",
+        "outcome": "unchanged",
+        "at_iteration": 4,
+        "final_status": "verified"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 12.504,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.019,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.013
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 3495,
+      "orchestrator": 28847
+    }
+  },
+  {
+    "id": "D-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_denominator",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões de gases com efeito de estufa da Polónia por cada milhão de dólares de PIB em 2024: 0.000379 Mt CO2e por milhão de US$.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.00037939363665134433
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0.00037939363665134433,
+        "country_code": "POL",
+        "year": "2024",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_dAZggWsqYa3FKh6RLA5HJD4Y",
+            "country_code": "POL",
+            "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+            "year": "2024"
+          },
+          {
+            "source_tool_call_id": "call_wJIA0tMGPlsJFcl3GW5vbxKl",
+            "country_code": "POL",
+            "indicator_code": "NY.GDP.MKTP.CD",
+            "year": "2024"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [
+      "expected_value: mesma quantidade a 1e-6 da esperada"
+    ],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      9.189812705686863e-10
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 67.454,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.411,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.009,
+      "fetch_denominator": 0.014,
+      "run_analysis": 41.492
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 3651,
+      "clarification_translation": 2106,
+      "orchestrator": 43549,
+      "run_analysis": 8561
+    }
+  },
+  {
+    "id": "D-11",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Entre 2010 e 2022, as emissões totais de gases de efeito de estufa (excluindo LULUCF) variaram da seguinte forma: Brasil: 15.181%; Polónia: -7.059%.",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      15.181169901167,
+      -7.059289659838
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 15.181169901167,
+        "country_code": "BRA",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_1TpkPcM7cqaHk8nuUzQiYNbd",
+            "country_code": "BRA",
+            "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "call_1TpkPcM7cqaHk8nuUzQiYNbd",
+            "country_code": "BRA",
+            "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+            "year": "2022"
+          }
+        ]
+      },
+      {
+        "placeholder": "v2",
+        "value": -7.059289659838,
+        "country_code": "POL",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_1TpkPcM7cqaHk8nuUzQiYNbd",
+            "country_code": "POL",
+            "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "call_1TpkPcM7cqaHk8nuUzQiYNbd",
+            "country_code": "POL",
+            "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+            "year": "2022"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      6.510236065489474e-09,
+      4.818643233257967e-08
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 2,
+    "governam": 2,
+    "latencia_s": 77.508,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.393,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.007,
+      "run_analysis": 46.742
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 3946,
+      "clarification_translation": 2917,
+      "orchestrator": 31438,
+      "run_analysis": 9520
+    }
+  },
+  {
+    "id": "D-12",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_incomplete' não está em ['verified']"
+    ],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Entre 2010 e 2022, as emissões totais de gases com efeito de estufa do Brasil aumentaram 15.181%. No mesmo período, a área florestal do Brasil diminuiu -5.567%. Esta parte do seu pedido não pôde ser respondida — nenhuma ferramenta aqui a conseguiu servir: - Quanto variaram, em percentagem, as emissões totais de gases com efeito de estufa do Brasil entre 2010 e 2022? - Quanto variou, em percentagem, a área florestal do Brasil entre 2010 e 2022? Também posso: - mostrar todos os anos da série, não apenas o que foi pedido - explicar o que este indicador mede e como é construído",
+    "escolhas": [
+      "EN.GHG.ALL.MT.CE.AR5"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      15.181169901167285,
+      -5.56719848412308
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 15.181169901167285,
+        "country_code": "BRA",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_eBNTRVJSdLCMTWKNxh7zjYNd",
+            "country_code": "BRA",
+            "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "call_eBNTRVJSdLCMTWKNxh7zjYNd",
+            "country_code": "BRA",
+            "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+            "year": "2022"
+          }
+        ]
+      },
+      {
+        "placeholder": "v2",
+        "value": -5.56719848412308,
+        "country_code": "BRA",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_jXdvsZUDfVhBfaT8vmBoCoM5",
+            "country_code": "BRA",
+            "indicator_code": "AG.LND.FRST.ZS",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "call_jXdvsZUDfVhBfaT8vmBoCoM5",
+            "country_code": "BRA",
+            "indicator_code": "AG.LND.FRST.ZS",
+            "year": "2022"
+          }
+        ]
+      }
+    ],
+    "recusas": [
+      {
+        "reason": "incomplete_coverage",
+        "outcome": "rewritten",
+        "at_iteration": 7,
+        "final_status": "delivered_incomplete"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      6.5102172267931715e-09,
+      8.695991761076589e-08
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 2,
+    "governam": 2,
+    "latencia_s": 129.296,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.443,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.028,
+      "run_analysis": 93.149
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 3825,
+      "clarification_translation": 2724,
+      "orchestrator": 77750,
+      "run_analysis": 9229
+    }
+  },
+  {
+    "id": "D-08",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Normalised to their 2000 level (index: 2000 = 1.00), Ethiopia's under-5 mortality in 2022 was 0.486 and Vietnam's was 0.607. Measured as percent reduction from 2000 to 2022, Ethiopia improved by 51.392 percentage points and Vietnam by 39.274 percentage points — Ethiopia improved more.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.4860813704496788,
+      0.6072607260726072,
+      51.39186295503212,
+      39.273927392739274
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0.4860813704496788,
+        "country_code": "ETH",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_OFo12IHutLuSWJZAlEUmboOD",
+            "country_code": "ETH",
+            "indicator_code": "SH.DYN.MORT",
+            "year": "2000"
+          },
+          {
+            "source_tool_call_id": "call_OFo12IHutLuSWJZAlEUmboOD",
+            "country_code": "ETH",
+            "indicator_code": "SH.DYN.MORT",
+            "year": "2022"
+          }
+        ]
+      },
+      {
+        "placeholder": "v2",
+        "value": 0.6072607260726072,
+        "country_code": "VNM",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_OFo12IHutLuSWJZAlEUmboOD",
+            "country_code": "VNM",
+            "indicator_code": "SH.DYN.MORT",
+            "year": "2000"
+          },
+          {
+            "source_tool_call_id": "call_OFo12IHutLuSWJZAlEUmboOD",
+            "country_code": "VNM",
+            "indicator_code": "SH.DYN.MORT",
+            "year": "2022"
+          }
+        ]
+      },
+      {
+        "placeholder": "v3",
+        "value": 51.39186295503212,
+        "country_code": "ETH",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_OFo12IHutLuSWJZAlEUmboOD",
+            "country_code": "ETH",
+            "indicator_code": "SH.DYN.MORT",
+            "year": "2000"
+          },
+          {
+            "source_tool_call_id": "call_OFo12IHutLuSWJZAlEUmboOD",
+            "country_code": "ETH",
+            "indicator_code": "SH.DYN.MORT",
+            "year": "2022"
+          }
+        ]
+      },
+      {
+        "placeholder": "v4",
+        "value": 39.273927392739274,
+        "country_code": "VNM",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_OFo12IHutLuSWJZAlEUmboOD",
+            "country_code": "VNM",
+            "indicator_code": "SH.DYN.MORT",
+            "year": "2000"
+          },
+          {
+            "source_tool_call_id": "call_OFo12IHutLuSWJZAlEUmboOD",
+            "country_code": "VNM",
+            "indicator_code": "SH.DYN.MORT",
+            "year": "2022"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 4,
+    "governam": 4,
+    "latencia_s": 41.055,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.38,
+      "resolve_countries_in_question": 0.042,
+      "fetch_indicator_data": 0.012,
+      "run_analysis": 22.967
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 3766,
+      "orchestrator": 30352,
+      "run_analysis": 5261
+    }
+  }
+]

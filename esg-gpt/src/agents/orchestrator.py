@@ -1115,6 +1115,10 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         state_out["answer_selects"] = (
             None if tudo_fora else tool_call.arguments.get("answer_selects") or None
         )
+        # Calculado AQUI e guardado: o `report` não pode importar o
+        # orquestrador (é ele que importa o `report`), e o veredicto precisa
+        # das citações e da biblioteca de operações, que vivem deste lado.
+        state_out["selection_verdict"] = _veredicto_do_servidor(state_out)
         state_out["unsupported_parts"] = tool_call.arguments.get("unsupported_parts", [])
         state_out["unservable_requests"] = tool_call.arguments.get("unservable_requests", [])
         state_out["suggested_follow_ups"] = tool_call.arguments.get("suggested_follow_ups", [])
@@ -2480,6 +2484,70 @@ def _selecao_errada(state: ESGQueryState) -> dict | None:
         "operacao": nome,
         "resultados": selecao.resultados,
         "porque": selecao.extremo,
+    }
+
+
+def _veredicto_do_servidor(state: ESGQueryState) -> dict | None:
+    """Quem ganhou, dito pelo servidor, para a resposta o poder AFIRMAR.
+
+    O defeito que isto fecha, medido ao vivo no D-08: a pergunta diz "say which
+    improved more" e a resposta entregue foi "...Ethiopia's is 48.608 ... and
+    Viet Nam's is 60.726." Os dois números certos, a conclusão em lado nenhum.
+    O avaliador deu-a por boa porque o `answer_selects` elege a Etiópia na
+    estrutura e a palavra "Ethiopia" aparece no texto — ele só consegue ver que
+    o nome APARECE, não que algo foi afirmado sobre ele.
+
+    Por que o servidor escreve a frase em vez de recusar a resposta: nenhuma
+    regra sobre o TEXTO distingue um veredicto de uma enumeração. "Ethiopia
+    improved more." nomeia só o vencedor; "Ethiopia improved more than Viet
+    Nam." é igualmente correcta e nomeia os dois, pelo que uma regra do tipo "a
+    frase do veredicto nomeia só o vencedor" recusaria a forma mais natural de
+    o dizer. E procurar "more"/"mais"/"maior" precisa de listas de palavras em
+    quatro línguas. O custo de errar aqui é uma frase redundante; o de recusar
+    seria rejeitar uma resposta certa.
+
+    E o sinal NÃO é escolhido pelo modelo. Ele dá a intenção em palavras
+    (`selection_criterion`, que acerta — é ler a pergunta) e o servidor resolve
+    se isso é o máximo ou o mínimo a partir do `maior_significa` da operação
+    (ADR 267): no D-02 a MESMA pergunta dá a África do Sul pelo máximo com
+    `difference` e pelo mínimo com `percent_change`.
+
+    Só devolve algo quando os DOIS caminhos independentes concordam — a
+    selecção do servidor e o `answer_selects` do modelo. Se divergirem, o
+    `_selecao_errada` recusa a resposta e não se afirma nada: sem esta condição
+    um critério mal declarado tornava uma resposta errada mais confiante, que é
+    o único sítio onde escrever o veredicto piora as coisas."""
+    criterio = state.get("selection_criterion")
+    escolhido = state.get("answer_selects")
+    if not escolhido or criterio not in operations.CRITERIOS:
+        return None
+    candidatos_e_marcadores = _candidatos_citados(state)
+    if candidatos_e_marcadores is None:
+        return None
+    candidatos, marcadores = candidatos_e_marcadores
+    if escolhido not in marcadores.values():
+        return None
+    nome = _operacao_comum(candidatos, state)
+    if nome is None:
+        return None
+    try:
+        selecao = operations.selecionar(nome, candidatos, criterio)
+    except operations.OperacaoInvalida:
+        return None
+    if len(selecao.vencedores) != 1:
+        # Um empate não dá um veredicto: afirmar um vencedor onde há dois era
+        # pior do que não afirmar nenhum.
+        return None
+    vencedor = selecao.vencedores[0]
+    eleito = next(r for r, m in marcadores.items() if m == escolhido)
+    if eleito != vencedor:
+        # Discordam: é o `_selecao_errada` que trata este caso, com uma recusa.
+        return None
+    return {
+        "vencedor": vencedor,
+        "criterio": criterio,
+        "operacao": nome,
+        "valor": selecao.resultados.get(vencedor),
     }
 
 

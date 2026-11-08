@@ -43,7 +43,7 @@ from src.i18n import catalog
 from src.models.contracts import GroundingReport, LineageEntry, QuestionIntent
 from src.models.db import AnalysisQueueEntry, QuestionTrace
 from src.models.state import ESGQueryState
-from src.tools import audit, regions, token_meter
+from src.tools import audit, regions, resolution, token_meter
 
 logger = logging.getLogger(__name__)
 
@@ -808,6 +808,37 @@ def _uncovered_note(state: ESGQueryState) -> str | None:
             + "\n".join(f"- {part}" for part in absent)
         )
     return note or None
+
+
+def _verdict_note(state: ESGQueryState) -> str | None:
+    """A linha que AFIRMA quem ganhou, numa pergunta "qual deles" (ADR 271).
+
+    O defeito que fecha, medido ao vivo: o D-08 pede "say which improved more"
+    e a resposta entregue deu os dois índices normalizados sem dizer qual
+    melhorou. A escolha estava certa na ESTRUTURA (`answer_selects`) e ausente
+    do texto, e o avaliador não distingue nomear de afirmar.
+
+    Uma linha etiquetada e não prosa, de propósito: o servidor não tenta
+    escrever a frase comparativa do modelo — só afirma o vencedor — e assim
+    lê-se como resumo mesmo quando o texto já o disse. Nenhuma regra sobre o
+    texto distinguiria um veredicto de uma enumeração sem listas de palavras
+    por língua, e o custo de errar aqui é uma redundância em vez de uma recusa
+    falsa.
+
+    O `selection_verdict` só chega preenchido quando a selecção do servidor e a
+    do modelo CONCORDAM (ver `orchestrator._veredicto_do_servidor`); se
+    divergirem a resposta é recusada e aqui não se afirma nada."""
+    veredicto = state.get("selection_verdict")
+    if not veredicto:
+        return None
+    rotulo = veredicto.get("vencedor")
+    if not rotulo:
+        return None
+    # O rótulo é um código ISO3 quando os candidatos são países, e aí a resposta
+    # tem de dizer o NOME, na língua em que é escrita. Um rótulo que não é um
+    # código (um ano, por exemplo) sai como está.
+    nome = resolution.localized_country_name(rotulo, _locale(state)) or rotulo
+    return catalog.get("note_verdict", _locale(state), winner=nome)
 
 
 def _unsupported_note(state: ESGQueryState) -> str | None:
@@ -1721,6 +1752,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     status = _status_for(state, unresolved, uncovered)
     final_answer = (
         filled_answer
+        + (_verdict_note(state) or "")
         + (_uncovered_note(state) or "")
         + (
             _knowledge_mode_note(state, status)

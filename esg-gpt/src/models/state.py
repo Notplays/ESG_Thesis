@@ -131,6 +131,11 @@ class ESGQueryState(TypedDict):
     # O critério sob o qual essa escolha se faz (ADR 267). O modelo declara a
     # intenção, o servidor aplica o sinal.
     selection_criterion: str | None
+    # Quem ganhou, dito pelo SERVIDOR, para a resposta o poder afirmar em
+    # palavras — e não só na estrutura (ADR 271). Preenchido apenas quando a
+    # selecção do servidor e o `answer_selects` do modelo concordam; se
+    # divergirem, a resposta é recusada e aqui fica None.
+    selection_verdict: dict | None
     unsupported_parts: list[str]
 
     # Requests that ARE about ESG indicators but that no tool can serve —
