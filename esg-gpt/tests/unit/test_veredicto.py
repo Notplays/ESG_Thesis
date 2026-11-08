@@ -458,3 +458,23 @@ def test_com_o_criterio_lido_nao_se_exige_nada_ao_modelo():
     pedir nada de novo ao orquestrador."""
     estado = _com_intencao("largest_decrease", None)
     assert orchestrator._criterio_em_falta(estado) is None
+
+
+def test_uma_etiqueta_fora_das_quatro_e_ignorada_e_nao_rebenta():
+    """A propriedade de segurança do conjunto FECHADO de critérios.
+
+    "Cresceu menos" é uma pergunta legítima que as quatro etiquetas não
+    expressam: com `percent_change` a dar +5%, +40% e -12%, o `lowest` devolve
+    -12% — que não cresceu, caiu. Seria um extremo CONDICIONADO (filtrar quem
+    subiu, depois o mínimo), não um extremo, e a tabela `_EXTREMO` não o sabe
+    dizer. Nenhuma das 165 perguntas do conjunto o pede, e o `run_analysis`
+    serve-o escrevendo a comparação em código.
+
+    O que este teste fixa é o comportamento quando aparecer: o servidor não
+    afirma veredicto nenhum e não recusa nada — a resposta sai pelo caminho
+    normal. Degrada em silêncio, não em erro nem em afirmação errada."""
+    estado = _com_intencao("smallest_increase", None)
+    assert orchestrator._criterio_declarado(estado) is None
+    assert orchestrator._veredicto_do_servidor(estado) is None
+    assert orchestrator._selecao_errada(estado) is None
+    assert report._verdict_note({"locale": "en", "selection_verdict": None}) is None

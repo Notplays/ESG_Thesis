@@ -16395,6 +16395,40 @@ em vez de darem um vencedor inventado. Fica em `operations.INTERNAS` e é
 descontada do schema do `compute`: "calcula o valor como está" não é um pedido
 com sentido para quem chama uma ferramenta de cálculo.
 
+**Por que os critérios são QUATRO e não seis.** "Cresceu menos" é uma pergunta
+legítima que as quatro etiquetas não expressam: com `percent_change` a dar +5%,
++40% e -12%, o `lowest` devolve -12% — que não cresceu, caiu. `highest`/`lowest`
+servem "cresceu menos" só quando os sinais são todos iguais. Um
+`smallest_increase` seria um extremo CONDICIONADO (filtrar quem subiu, depois o
+mínimo), não um extremo, e seria a única etiqueta com maquinaria diferente da
+tabela. Além disso é ambíguo em linguagem natural com sinais mistos — "o menor
+crescimento entre os que cresceram" ou "a maior melhoria no geral"? — e
+codificar uma das leituras era escolher pela pessoa. Nenhuma das 165 perguntas
+(82 golden + 83 retido) o pede, e o `run_analysis` serve-o escrevendo a
+comparação em código, que é o andaime que se quer.
+
+O conjunto é FECHADO e degrada em silêncio: uma etiqueta fora das quatro é
+filtrada por pertença, o `_criterio_declarado` devolve None, e o servidor não
+afirma veredicto nenhum nem recusa nada — a resposta sai pelo caminho normal,
+verificada como qualquer outra. Fixado em teste.
+
+**MEDIDO na corrida completa dos derivados (2026-11-08).** 10/11 a passar,
+contra 9/11 antes destas mudanças — o D-12 passou, o que confirma a correcção do
+ADR 272 em corrida completa e não só isolada. E o custo: **66 chamadas a
+ferramentas para 38 idas ao modelo**, com a mediana de idas a cair de 6 para 3.
+42% menos idas, acima dos 33% estimados, porque em vários casos a clarificação
+forçada — que já era gratuita — soma-se às duas resoluções antecipadas. Zero
+`motivo_terminal` registado, ou seja nenhuma avaria nossa escondida, que é o que
+o ADR 270 passou a poder dizer.
+
+Fica aberto o D-02, e pela mesma dependência nas três corridas: a citação eleita
+não identifica o vencedor de forma estável — uma vez com um marcador numérico
+como sujeito da frase, uma vez com o nome em prosa, uma vez sem `country_code`.
+A saída declarada e não decidida: o servidor deixar de depender de o modelo
+dizer quem ganhou, visto que tem os inputs, os valores do fetch, a operação e
+agora o critério. Perde-se a salvaguarda dos dois caminhos independentes a
+concordar.
+
 Dois defeitos meus a caminho disto, ambos com teste: uma função inventada
 (`_marcador_de`, que o ruff apanhou) e o `identity` sem a sua linha no
 construtor de fórmulas — o `_com_valores` desempacota DOIS valores antes de
