@@ -1046,6 +1046,90 @@ def _series_buscadas(state: ESGQueryState, paises: list[str]) -> list[tuple[str,
     return series
 
 
+def _contas_que_faltam(state: ESGQueryState) -> dict[str, dict]:
+    """As contas que as citações declaram e que NINGUÉM fez — feitas aqui, já
+    (ADR 284).
+
+    Medido no D-08: o modelo fez UMA conta — o índice da Etiópia — e citou-a
+    duas vezes, com o Vietname na segunda etiqueta. Nunca calculou o Vietname.
+    Desde que o cálculo se casa pelas MORADAS e não pelo número, a segunda
+    citação fica sem morada e o marcador sairia por preencher.
+
+    Mas o servidor tem tudo para a fazer: a citação declara os seus `inputs`
+    (ADR 259), os valores estão no resultado da busca, e a operação sabe-se de
+    duas vias — a que a pergunta pede (ADR 276) e a que o cálculo IRMÃO usou,
+    que é a mais forte porque é a já aplicada às outras citações da MESMA
+    resposta.
+
+    Feito AQUI, no momento do submit, e não como uma chamada forçada: as
+    citações só existem depois do `submit_final_answer`, e nesse ponto o grafo
+    vai para a verificação. Uma recusa que voltasse ao modelo gastava uma ida
+    para lhe dizer o que o servidor já sabe. É o mesmo ponto e a mesma
+    disciplina do `_veredicto_do_servidor`.
+
+    O marcador não precisa de ser reescrito: o modelo nunca escreve números, e
+    com a conta no estado a citação resolve-se para ela e a prosa sai certa.
+
+    Devolve {id: resultado} com a forma de um cálculo — `output`, `code` e
+    `inputs_used` — para o `_matching_analysis` o encontrar pelas moradas."""
+    from src.agents import value_refs
+
+    resultados = state.get("tool_call_results") or {}
+    irmas = {
+        str(r.get("operation"))
+        for r in resultados.values()
+        if isinstance(r, dict) and not r.get("error") and r.get("operation")
+    }
+    nomes = [
+        n for n in (irmas | ({_operacao_da_pergunta(state)} - {None})) if n in operations.OPERACOES
+    ]
+    if len(nomes) != 1:
+        # Sem UMA operação certa não se adivinha qual aplicar: duas no turno
+        # não dizem qual governa esta citação.
+        return {}
+    nome = nomes[0]
+    novas: dict[str, dict] = {}
+    for cited in state.get("cited_values") or []:
+        if cited.get("kind") != "computed":
+            continue
+        entradas = [e for e in (cited.get("inputs") or []) if isinstance(e, dict)]
+        if not entradas:
+            continue
+        if value_refs._matching_analysis({**resultados, **novas}, cited) is not None:
+            continue
+        valores: list[float] = []
+        anos: list[int | None] = []
+        for entrada in entradas:
+            _, valor = value_refs.resolve_across(resultados, {**entrada, "field": "value"})
+            if valor is None:
+                # Um input que não resolve: o marcador fica por preencher, que é
+                # a lacuna visível, em vez de uma conta sobre um buraco.
+                valores = []
+                break
+            valores.append(float(valor))
+            ano = entrada.get("year")
+            anos.append(int(ano) if str(ano).isdigit() else None)
+        if not valores:
+            continue
+        try:
+            resultado, com_valores = operations.calcular(nome, valores, anos)
+        except operations.OperacaoInvalida:
+            continue
+        novas[_id_de_chamada(state["trace_id"], f"pre-falta-{len(novas)}")] = {
+            "output": resultado,
+            "code": f"# {nome}: {operations.OPERACOES[nome].formula}\nresult = {com_valores}",
+            "operation": nome,
+            "formula": operations.OPERACOES[nome].formula,
+            "formula_with_values": com_valores,
+            "method_description": operations.OPERACOES[nome].descricao,
+            "inputs_used": [
+                {**entrada, "value": valor}
+                for entrada, valor in zip(entradas, valores, strict=True)
+            ],
+        }
+    return novas
+
+
 def _calculos_da_pergunta(state: ESGQueryState, operacao) -> list[dict]:
     """Todas as contas que a pergunta implica, com os seus inputs.
 
@@ -1431,6 +1515,15 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         # Calculado AQUI e guardado: o `report` não pode importar o
         # orquestrador (é ele que importa o `report`), e o veredicto precisa
         # das citações e da biblioteca de operações, que vivem deste lado.
+        # ANTES do veredicto: ele compara os candidatos e precisa de que cada
+        # citação tenha a sua conta. Com uma conta a faltar, o D-08 elegia sobre
+        # dois valores iguais.
+        if faltavam := _contas_que_faltam(state_out):
+            state_out["tool_call_results"] = {**state_out["tool_call_results"], **faltavam}
+            logger.info(
+                "submit_missing_calculations_done_by_server",
+                extra={"trace_id": state["trace_id"], "quantas": len(faltavam)},
+            )
         state_out["selection_verdict"] = _veredicto_do_servidor(state_out)
         state_out["unsupported_parts"] = tool_call.arguments.get("unsupported_parts", [])
         state_out["unservable_requests"] = tool_call.arguments.get("unservable_requests", [])

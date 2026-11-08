@@ -214,6 +214,56 @@ def _numeros_em(saida: Any) -> list[float]:
     return []
 
 
+def _moradas(entradas: object) -> frozenset[tuple[str, str, str]]:
+    """As moradas de um conjunto de inputs, sem os valores: (país, indicador, ano)."""
+    if not isinstance(entradas, list):
+        return frozenset()
+    return frozenset(
+        (
+            str(e.get("country_code") or ""),
+            str(e.get("indicator_code") or ""),
+            str(e.get("year") or ""),
+        )
+        for e in entradas
+        if isinstance(e, dict)
+    )
+
+
+def _analise_pelos_inputs(
+    tool_call_results: dict[str, dict], cited: dict
+) -> tuple[str, float] | None:
+    """O cálculo cujos inputs são os MESMOS que a citação declara.
+
+    Isto corrige um número certo atribuído à entidade errada, medido ao vivo no
+    D-08: duas citações declararam o MESMO valor (21.627) com inputs de países
+    DIFERENTES — Etiópia e Vietname — e as duas foram dadas por verificadas,
+    porque o casamento era pelo valor declarado e uma análise do turno tinha
+    produzido aquele número. O modelo fez UMA conta e citou-a duas vezes; nunca
+    calculou o Vietname. A resposta saiu a dizer que os dois países tinham o
+    mesmo índice, com `verificados: 2`.
+
+    A morada é o par (citação, cálculo) e não o número: o `compute` declara em
+    `inputs_used` as moradas que leu (ADR 264), e a citação declara as suas
+    (ADR 259). Iguais, é o mesmo cálculo; diferentes, não é — por muito que o
+    número coincida.
+
+    None quando nenhum cálculo declara aquelas moradas, e aí o chamador deixa o
+    marcador por preencher: uma lacuna visível em vez de um número confiante e
+    errado."""
+    pedidas = _moradas(cited.get("inputs"))
+    if not pedidas:
+        return None
+    for rid, resultado in tool_call_results.items():
+        if not _is_analysis(resultado):
+            continue
+        usadas = _moradas(resultado.get("inputs_used"))
+        if usadas and usadas == pedidas:
+            valor = _as_number(resultado.get("output"))
+            if valor is not None:
+                return rid, valor
+    return None
+
+
 def _matching_analysis(tool_call_results: dict[str, dict], cited: dict) -> tuple[str, float] | None:
     """A ÚNICA análise do turno cujo output é o valor declarado, se houver.
 
@@ -225,6 +275,19 @@ def _matching_analysis(tool_call_results: dict[str, dict], cited: dict) -> tuple
     O valor declarado serve aqui só para escolher QUAL das análises, nunca
     como o número escrito: esse continua a vir do resultado. Duas análises
     com o mesmo output não criam ambiguidade — o número é o mesmo."""
+    # Pelas MORADAS primeiro (ADR 284): um cálculo que declara os inputs que a
+    # citação declara É o cálculo dela, e o valor coincidir não basta.
+    if (pelos_inputs := _analise_pelos_inputs(tool_call_results, cited)) is not None:
+        return pelos_inputs
+    # E se a citação declara inputs que NENHUM cálculo declara, não se cai no
+    # casamento pelo número: era exactamente assim que a citação do Vietname
+    # ficava colada ao cálculo da Etiópia. Só os cálculos sem `inputs_used` — o
+    # `run_analysis`, que recebe o bloco de dados inteiro e não declara moradas
+    # — continuam a ser casados pelo valor.
+    if _moradas(cited.get("inputs")) and any(
+        _moradas(r.get("inputs_used")) for r in tool_call_results.values() if _is_analysis(r)
+    ):
+        return None
     declarado = _as_number(cited.get("value"))
     if declarado is None:
         return None

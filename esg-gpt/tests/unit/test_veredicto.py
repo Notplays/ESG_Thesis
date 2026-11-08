@@ -763,3 +763,106 @@ def test_uma_operacao_interna_nunca_e_aceite_da_pergunta():
     "o valor como está" como operação."""
     estado = _com_operacao("identity")
     assert orchestrator._operacao_da_pergunta(estado) is None
+
+
+# --- a conta que faltava, feita pelo servidor (ADR 284) -------------------
+
+
+def _estado_d08(valor_v2=21.627):
+    """O estado do D-08 como ele saiu ao vivo: UMA conta (a da Etiópia) e DUAS
+    citações, a segunda com o Vietname na etiqueta e o mesmo número."""
+    fetch = {
+        "tool_call_id": "f1",
+        "bundles": [
+            {"country_code": p, "indicator_code": "SH.DYN.MORT", "values": {"2000": a, "2022": b}}
+            for p, a, b in (("ETH", 144.4, 31.2), ("VNM", 29.4, 17.9))
+        ],
+    }
+
+    def entradas(pais):
+        return [
+            {
+                "source_tool_call_id": "f1",
+                "country_code": pais,
+                "indicator_code": "SH.DYN.MORT",
+                "year": ano,
+            }
+            for ano in ("2000", "2022")
+        ]
+
+    calc_eth = {
+        "output": 21.607,
+        "code": "# index_to_base",
+        "operation": "index_to_base",
+        "inputs_used": [{**e, "value": 1.0} for e in entradas("ETH")],
+    }
+    return {
+        "trace_id": "t-1",
+        "tool_call_results": {"f1": fetch, "t-1-pre-calc-0": calc_eth},
+        "cited_values": [
+            {
+                "placeholder": "v1",
+                "value": 21.607,
+                "kind": "computed",
+                "country_code": "ETH",
+                "inputs": entradas("ETH"),
+            },
+            {
+                "placeholder": "v2",
+                "value": valor_v2,
+                "kind": "computed",
+                "country_code": "VNM",
+                "inputs": entradas("VNM"),
+            },
+        ],
+        "rewritten": None,
+        "selection_criterion": None,
+    }
+
+
+def test_o_servidor_faz_a_conta_que_o_modelo_nao_fez():
+    """O D-08 ao vivo: o modelo fez UMA conta e citou-a duas vezes, com o
+    Vietname na segunda etiqueta — nunca calculou o Vietname. A resposta saiu a
+    dizer que os dois países tinham o mesmo índice, com `verificados: 2`.
+
+    O servidor tem tudo para a fazer: a citação declara os seus inputs, os
+    valores estão no fetch, e a operação é a que o cálculo IRMÃO usou. Fá-la no
+    momento do submit, sem ida ao modelo — ele nunca escreve números, por isso
+    com a conta no estado o marcador resolve-se e a prosa sai certa."""
+    novas = orchestrator._contas_que_faltam(_estado_d08())
+    assert len(novas) == 1
+    resultado = next(iter(novas.values()))
+    assert resultado["operation"] == "index_to_base"
+    # 17.9 / 29.4 * 100 = 60.88 — o índice do Vietname, e NÃO o da Etiópia.
+    assert round(resultado["output"], 2) == 60.88
+    assert {e["country_code"] for e in resultado["inputs_used"]} == {"VNM"}
+
+
+def test_uma_citacao_que_ja_tem_a_sua_conta_nao_se_recalcula():
+    estado = _estado_d08()
+    estado["cited_values"] = estado["cited_values"][:1]  # só a da Etiópia
+    assert orchestrator._contas_que_faltam(estado) == {}
+
+
+def test_sem_UMA_operacao_certa_o_servidor_nao_adivinha():
+    """Duas operações no turno não dizem qual governa esta citação."""
+    estado = _estado_d08()
+    estado["tool_call_results"]["t-1-pre-calc-9"] = {
+        "output": 1.0,
+        "code": "#",
+        "operation": "percent_change",
+        "inputs_used": [],
+    }
+    assert orchestrator._contas_que_faltam(estado) == {}
+
+
+def test_um_input_que_nao_resolve_deixa_a_lacuna_visivel():
+    """Uma conta sobre um buraco é pior do que um marcador por preencher."""
+    estado = _estado_d08()
+    estado["tool_call_results"]["f1"] = {
+        "tool_call_id": "f1",
+        "bundles": [
+            b for b in estado["tool_call_results"]["f1"]["bundles"] if b["country_code"] != "VNM"
+        ],
+    }
+    assert orchestrator._contas_que_faltam(estado) == {}

@@ -565,3 +565,82 @@ def test_a_declared_value_that_matches_no_analysis_stays_a_gap():
     cited = {"value": 7910, "source_tool_call_id": "call_fetch", "country_code": "ZAF"}
 
     assert value_refs.resolve_across(resultados, cited) == (None, None)
+
+
+# --- o cálculo casa-se pelas MORADAS, não pelo número (ADR 284) ------------
+
+
+def _entradas_d08(pais):
+    return [
+        {
+            "source_tool_call_id": "f1",
+            "country_code": pais,
+            "indicator_code": "SH.DYN.MORT",
+            "year": ano,
+        }
+        for ano in ("2000", "2022")
+    ]
+
+
+def _calculo_de(pais, saida=21.627):
+    return {
+        "output": saida,
+        "code": "# index_to_base",
+        "operation": "index_to_base",
+        "inputs_used": [{**e, "value": 1.0} for e in _entradas_d08(pais)],
+    }
+
+
+def _citacao(marcador, pais, valor=21.627):
+    return {
+        "placeholder": marcador,
+        "value": valor,
+        "kind": "computed",
+        "country_code": pais,
+        "inputs": _entradas_d08(pais),
+    }
+
+
+def test_um_numero_certo_do_pais_errado_deixa_de_passar():
+    """Medido ao vivo no D-08: duas citações declararam o MESMO valor (21.627)
+    com inputs de países DIFERENTES, e as duas foram dadas por verificadas —
+    `verificados: 2`, `desfecho: correto`. O modelo fez UMA conta e citou-a
+    duas vezes; nunca calculou o Vietname. A resposta saiu a dizer que os dois
+    países tinham o mesmo índice.
+
+    O casamento era pelo valor declarado, e isso é cego à ENTIDADE."""
+    resultados = {"t-pre-calc-0": _calculo_de("ETH"), "f1": {"bundles": []}}
+    assert value_refs._matching_analysis(resultados, _citacao("v1", "ETH")) is not None
+    # A do Vietname fica sem morada: lacuna VISÍVEL em vez de número confiante.
+    assert value_refs._matching_analysis(resultados, _citacao("v2", "VNM")) is None
+
+
+def test_com_a_conta_dos_dois_paises_as_duas_resolvem():
+    """E quando as contas existem, cada citação vai à sua — mesmo que os
+    valores coincidam, que é o caso legítimo que a regra não pode quebrar."""
+    resultados = {
+        "t-pre-calc-0": _calculo_de("ETH"),
+        "t-pre-calc-1": _calculo_de("VNM"),
+        "f1": {"bundles": []},
+    }
+    eth = value_refs._matching_analysis(resultados, _citacao("v1", "ETH"))
+    vnm = value_refs._matching_analysis(resultados, _citacao("v2", "VNM"))
+    assert eth is not None and vnm is not None
+    assert eth[0] != vnm[0]  # cálculos DIFERENTES, apesar do mesmo número
+
+
+def test_uma_analise_sem_moradas_continua_a_casar_pelo_valor():
+    """O `run_analysis` recebe o bloco de dados inteiro e não declara moradas:
+    para ele o casamento pelo valor é o único que existe, e tem de continuar a
+    funcionar (ADR 106)."""
+    resultados = {"call_a": {"output": 15.18, "code": "# gerado"}, "f1": {"bundles": []}}
+    citada = {"placeholder": "v1", "value": 15.18, "kind": "computed"}
+    assert value_refs._matching_analysis(resultados, citada) == ("call_a", 15.18)
+
+
+def test_as_moradas_ignoram_os_valores():
+    """O `inputs_used` do `compute` traz o valor lido em cada morada; a
+    comparação é só sobre a morada."""
+    com_valor = [{"country_code": "ETH", "indicator_code": "X", "year": "2000", "value": 144.0}]
+    sem_valor = [{"country_code": "ETH", "indicator_code": "X", "year": "2000"}]
+    assert value_refs._moradas(com_valor) == value_refs._moradas(sem_valor)
