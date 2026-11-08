@@ -1743,6 +1743,14 @@ def _calculo_que_o_servidor_ja_fez(state: ESGQueryState) -> tuple[str, dict] | N
     return None
 
 
+# O "erro" que significa o CONTRÁRIO de uma falha: o valor existe, calculado
+# pelo servidor (ADR 281). Fica numa constante porque quem decide o que é uma
+# derivação falhada tem de o conhecer — e esse é o modo de falha que este
+# código já registou três vezes (ADR 138, 143, 251): uma ferramenta passa a
+# servir pedidos e quem julga o resultado não sabe. Esta foi a quarta.
+ALREADY_COMPUTED = "already_computed"
+
+
 async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
     question = arguments["question"]
     source_tool_call_id = arguments["source_tool_call_id"]
@@ -1769,7 +1777,7 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
         )
         return ToolResult(
             content={
-                "error": "already_computed",
+                "error": ALREADY_COMPUTED,
                 "message": (
                     "This calculation was already done, by the server, from the fetched "
                     f"values — see result {feito_id!r}. Cite THAT result and call "

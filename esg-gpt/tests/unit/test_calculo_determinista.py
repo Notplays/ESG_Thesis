@@ -803,3 +803,68 @@ async def test_o_esforco_chega_ao_llm():
             {"question": "x?", "source_tool_call_id": "call_fetch"}, estado
         )
     assert chamada.get("reasoning_effort") == "minimal"
+
+
+# --- o "erro" que significa o contrário de uma falha ----------------------
+
+
+def test_already_computed_nao_e_uma_derivacao_falhada():
+    """Medido na corrida: o D-03 e o D-05 saíram `delivered_incomplete` com a
+    resposta CERTA — o D-05 com o CAGR do servidor, 0.233% ao ano — seguida de
+    "o sistema conseguia tratá-la mas não chegou a um valor". A frase negava o
+    número que a resposta acabara de citar.
+
+    A causa: o `_failed_derivations` dispara quando TODOS os `run_analysis` do
+    turno devolvem erro, e o meu `already_computed` é um erro que significa o
+    CONTRÁRIO — a conta foi feita pelo servidor e o valor está noutra morada.
+
+    É o modo de falha que este código já registou três vezes (ADR 138, 143,
+    251): uma ferramenta passa a servir pedidos e quem julga o resultado não
+    sabe. Desta vez a ferramenta nova fui eu."""
+    from src.agents import report, tools_registry
+
+    estado = {
+        "messages": [
+            {
+                "role": "assistant",
+                "tool_calls": [{"id": "c1", "function": {"name": "run_analysis"}}],
+            }
+        ],
+        "tool_call_results": {"c1": {"error": tools_registry.ALREADY_COMPUTED}},
+        "rewritten": None,
+        "raw_message": "x",
+    }
+    assert report._failed_derivations(estado) == []
+
+
+def test_um_erro_REAL_do_run_analysis_continua_a_ser_uma_falha():
+    """A metade que não pode mudar: medido no ADR 111, sete `run_analysis`
+    falharam seguidas e a resposta saiu `verified` citando os valores brutos sem
+    nunca calcular a percentagem pedida."""
+    from src.agents import report
+    from src.models.contracts import QuestionIntent, RewrittenQuestion
+
+    estado = {
+        "messages": [
+            {
+                "role": "assistant",
+                "tool_calls": [{"id": "c1", "function": {"name": "run_analysis"}}],
+            }
+        ],
+        "tool_call_results": {"c1": {"error": "sandbox_error", "message": "boom"}},
+        "rewritten": RewrittenQuestion(
+            standalone_question="q",
+            used_history=False,
+            confidence=1.0,
+            intents=[QuestionIntent(text="quanto variou?", in_scope=True, indicator="x")],
+        ),
+        "raw_message": "quanto variou?",
+    }
+    assert report._failed_derivations(estado) == ["quanto variou?"]
+
+
+def test_a_constante_e_a_mesma_dos_dois_lados():
+    """Dois literais iguais divergem na primeira vez que um deles muda."""
+    from src.agents import tools_registry
+
+    assert tools_registry.ALREADY_COMPUTED == "already_computed"

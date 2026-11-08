@@ -16823,3 +16823,31 @@ desenho — veio de dividir um número em duas partes. Com "o `run_analysis` cus
 306 s" a conclusão natural era optimizar o sandbox, e isso valia 2%. No ADR 277
 eu tinha o custo e assumi a frequência; aqui tinha o total e podia ter assumido a
 causa. Um número agregado esconde sempre a sua própria decomposição.
+
+## ADR 283 — Um "erro" que significava o contrário, e a quarta vez do mesmo padrão (2026-11-08)
+
+**O defeito, medido na corrida.** O D-03 e o D-05 sairam `delivered_incomplete`
+com a resposta CERTA — o D-05 com o CAGR do servidor, 0.233% ao ano, a unidade
+que o codigo gerado errava — e com esta frase colada a seguir: "Esta parte do
+seu pedido nao foi respondida — o sistema conseguia trata-la mas nao chegou a um
+valor." A frase negava o numero que a resposta acabara de citar.
+
+**A causa.** O `_failed_derivations` dispara quando TODOS os `run_analysis` do
+turno devolvem erro (ADR 111: sete analises falhadas e a resposta saiu
+`verified` citando os valores brutos). A recusa do ADR 281 devolve
+`{"error": "already_computed"}` — e esse erro significa o CONTRARIO de uma
+falha: a conta foi feita pelo SERVIDOR e o valor esta noutra morada.
+
+**A correccao.** `tools_registry.ALREADY_COMPUTED`, numa constante partilhada
+porque quem julga o resultado tem de a conhecer; dois literais iguais divergem
+na primeira vez que um deles muda. Verificado ao vivo: D-03 e D-05 voltam a
+`verified`, o D-05 com 0.233% ao ano e sem o `run_analysis` a ser chamado, e o
+D-03 com a recusa a custar 0,0 s.
+
+**E a licao, que este codigo ja registou tres vezes.** Os comentarios das ADR
+138, 143 e 251 dizem a mesma coisa por outras palavras: *uma ferramenta passou a
+servir pedidos e quem decide o que e "servido" nao soube*. A ADR 138 foi o
+`explain_indicator`, a 143 o `compare_indicator_coverage`, a 251 o
+`explain_previous_answer`. Esta e a quarta, e desta vez a ferramenta nova fui eu.
+O padrao e estrutural e nao de distraccao: quem JULGA um resultado e sempre um
+modulo diferente de quem o PRODUZ, e nada no tipo os obriga a concordar.

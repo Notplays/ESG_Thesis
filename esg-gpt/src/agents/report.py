@@ -37,7 +37,7 @@ from typing import Any
 
 from sqlalchemy.exc import IntegrityError
 
-from src.agents import grounding, value_refs
+from src.agents import grounding, tools_registry, value_refs
 from src.api.db import get_session_factory
 from src.i18n import catalog
 from src.models.contracts import GroundingReport, LineageEntry, QuestionIntent
@@ -773,7 +773,16 @@ def _failed_derivations(state: ESGQueryState) -> list[str]:
         for call_id in ids
         if isinstance(resultado := (state.get("tool_call_results") or {}).get(call_id), dict)
     ]
-    if not resultados or any(not r.get("error") for r in resultados):
+    # O `already_computed` é o erro que significa o CONTRÁRIO de uma falha: a
+    # conta foi feita pelo SERVIDOR e o resultado está noutra morada (ADR 281).
+    # Sem esta linha, uma resposta certa — o D-05 com o CAGR do servidor, 0.233%
+    # ao ano — saía seguida de "não chegou a um valor", a negar o número que
+    # acabara de citar. É o modo de falha das ADR 138, 143 e 251 pela QUARTA
+    # vez, e desta a ferramenta nova fui eu.
+    if not resultados or any(
+        not r.get("error") or r.get("error") == tools_registry.ALREADY_COMPUTED
+        for r in resultados
+    ):
         return []
     rewritten = state.get("rewritten")
     intents = getattr(rewritten, "intents", None) or []
