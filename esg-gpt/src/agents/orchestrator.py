@@ -2404,7 +2404,7 @@ def _candidatos_citados(state: ESGQueryState) -> tuple[dict, dict] | None:
     return candidatos, marcadores
 
 
-def _candidatos_de_uma_citacao(state: ESGQueryState) -> tuple[dict, str] | None:
+def _candidatos_de_uma_citacao(state: ESGQueryState) -> tuple[dict, str | None] | None:
     """Os candidatos lidos dos `inputs` de UMA citação, agrupados por país.
 
     Esta é a forma que o `run_analysis` produz, e desde o ADR 268 é a única que
@@ -2443,6 +2443,21 @@ def _candidatos_de_uma_citacao(state: ESGQueryState) -> tuple[dict, str] | None:
     # candidato e nenhuma comparação.
     paises = {str(e["country_code"]) for e in entradas_todas if e.get("country_code")}
     por_pais = len(paises) > 1
+    if not por_pais and len(_paises_da_pergunta(state)) > 1:
+        # O buraco que o recurso ao ANO abria, e vale a pena escrevê-lo.
+        #
+        # Medido no D-02: a pergunta nomeia três países, mas a citação declarou
+        # só os dois pontos do VENCEDOR. Agrupar por ano fazia de 2015 e 2020
+        # dois candidatos — quando eles são os dois INPUTS de uma subtracção — e
+        # com um critério de nível teria escrito "Answer: 2015." para uma
+        # pergunta que pede um país. Aqui salvou o acaso: `largest_decrease` é
+        # incompatível com o `identity`.
+        #
+        # A guarda não é sobre a citação, é sobre a PERGUNTA: quando ela nomeia
+        # vários países, a comparação é entre países, e uma citação que só traz
+        # um deles não é uma comparação refazível. Devolve-se None — nenhum
+        # veredicto — em vez de um veredicto sobre o eixo errado.
+        return None
     chave = "country_code" if por_pais else "year"
     eleito = cited.get("country_code") if por_pais else cited.get("year")
     grupos: dict[str, list[dict]] = {}
@@ -2450,8 +2465,13 @@ def _candidatos_de_uma_citacao(state: ESGQueryState) -> tuple[dict, str] | None:
         if not entrada.get(chave):
             return None
         grupos.setdefault(str(entrada[chave]), []).append(entrada)
-    if len(grupos) < 2 or not eleito or str(eleito) not in grupos:
+    if len(grupos) < 2:
         return None
+    # O eleito é OPCIONAL (ADR 274): o `country_code` de uma citação calculada
+    # sobre vários países vem numa corrida e não vem na seguinte, e o servidor
+    # não pode depender dele para saber quem ganhou — calcula-o. Quando vem,
+    # serve de confronto.
+    eleito = str(eleito) if eleito and str(eleito) in grupos else None
     if len({len(entradas) for entradas in grupos.values()}) != 1:
         # Números de pontos diferentes não são a mesma quantidade, e eleger
         # entre elas não significa nada.
@@ -2469,7 +2489,7 @@ def _candidatos_de_uma_citacao(state: ESGQueryState) -> tuple[dict, str] | None:
             ano = entrada.get("year")
             anos.append(int(ano) if str(ano).isdigit() else None)
         candidatos[pais] = (valores, anos)
-    return candidatos, str(eleito)
+    return candidatos, eleito
 
 
 def _criterio_declarado(state: ESGQueryState) -> str | None:
@@ -2498,7 +2518,67 @@ def _criterio_declarado(state: ESGQueryState) -> str | None:
     return criterio if criterio in operations.CRITERIOS else None
 
 
-def _comparacao_a_refazer(state: ESGQueryState) -> tuple[dict, str, dict | None] | None:
+def _candidatos_da_pergunta(state: ESGQueryState) -> tuple[dict, str | None] | None:
+    """Os candidatos que a PERGUNTA nomeou, completados a partir do fetch.
+
+    A última dependência a cair (ADR 275). Medido ao vivo no D-02: o critério
+    chega, os três países estão no resultado do fetch, e a citação declara só os
+    dois pontos do VENCEDOR — "South Africa ... from 70157 in 2015 to 62247 in
+    2020". Sem os outros dois candidatos não havia comparação a refazer, e o
+    servidor calava-se numa pergunta que pedia exactamente uma comparação.
+
+    Então os candidatos não vêm da citação: vêm dos países que o
+    Contextualizador leu da pergunta, e os valores vêm das MESMAS moradas que a
+    resposta usou, com o país trocado. O indicador e os anos são os que a
+    citação declara — não se escolhe a janela nem a série, só se completa o
+    conjunto de candidatos que a pergunta pediu.
+
+    O `resolve_across` procura em TODOS os resultados do turno pela morada
+    semântica (ADR 103), por isso isto não precisa de saber qual chamada trouxe
+    cada país.
+
+    None quando o conjunto não fica completo: um país da pergunta sem dados é um
+    candidato em falta, e eleger entre os que sobraram respondia a uma pergunta
+    diferente daquela que foi feita."""
+    from src.agents import value_refs
+
+    paises = _paises_da_pergunta(state)
+    if len(paises) < 2:
+        return None
+    calculadas = [c for c in (state.get("cited_values") or []) if c.get("kind") == "computed"]
+    if len(calculadas) != 1:
+        return None
+    cited = calculadas[0]
+    entradas = [e for e in (cited.get("inputs") or []) if isinstance(e, dict)]
+    indicador = cited.get("indicator_code") or next(
+        (e.get("indicator_code") for e in entradas if e.get("indicator_code")), None
+    )
+    anos = list(dict.fromkeys(str(e["year"]) for e in entradas if e.get("year")))
+    if not indicador or not anos:
+        return None
+    resultados = state.get("tool_call_results") or {}
+    candidatos: dict[str, tuple[list[float], list[int | None]]] = {}
+    for pais in paises:
+        valores: list[float] = []
+        for ano in anos:
+            _, valor = value_refs.resolve_across(
+                resultados,
+                {
+                    "country_code": pais,
+                    "indicator_code": indicador,
+                    "year": ano,
+                    "field": "value",
+                },
+            )
+            if valor is None:
+                return None
+            valores.append(float(valor))
+        candidatos[pais] = (valores, [int(a) if a.isdigit() else None for a in anos])
+    eleito = cited.get("country_code")
+    return candidatos, (str(eleito) if eleito and str(eleito) in candidatos else None)
+
+
+def _comparacao_a_refazer(state: ESGQueryState) -> tuple[dict, str | None, dict | None] | None:
     """A comparação que o servidor pode refazer, nas DUAS formas de citação.
 
     Devolve (candidatos, rotulo_eleito, marcadores_por_rotulo_ou_None). Os
@@ -2506,17 +2586,23 @@ def _comparacao_a_refazer(state: ESGQueryState) -> tuple[dict, str, dict | None]
     `run_analysis` há uma citação só para todos, e a recusa não tem um
     `answer_selects` novo para pedir — o que ela pede é a FRASE, que é o que
     está errado."""
-    escolhido = state.get("answer_selects")
-    if not escolhido or _criterio_declarado(state) is None:
+    # O CRITÉRIO é o portão, e não o `answer_selects` (ADR 274). Ele vem do
+    # Contextualizador, que só o escreve quando a PERGUNTA pede um único
+    # vencedor — é esse o sinal de que isto é uma pergunta "qual deles", e é um
+    # sinal que não depende de o modelo preencher campo nenhum. O D-11 ("Brasil
+    # e Polónia", quer os dois números) não recebe critério e não entra aqui.
+    if _criterio_declarado(state) is None:
         return None
+    escolhido = state.get("answer_selects")
     irmas = _candidatos_citados(state)
     if irmas is not None:
         candidatos, marcadores = irmas
-        if escolhido not in marcadores.values():
-            return None
-        eleito = next(r for r, m in marcadores.items() if m == escolhido)
+        # None quando a escolha não aponta para candidato nenhum: o servidor
+        # calcula o vencedor de qualquer modo, e sem nada para confrontar não
+        # há recusa.
+        eleito = next((r for r, m in marcadores.items() if m == escolhido), None)
         return candidatos, eleito, marcadores
-    uma = _candidatos_de_uma_citacao(state)
+    uma = _candidatos_de_uma_citacao(state) or _candidatos_da_pergunta(state)
     if uma is None:
         return None
     candidatos, eleito = uma
@@ -2585,7 +2671,9 @@ def _selecao_errada(state: ESGQueryState) -> dict | None:
         # Um empate não dá um vencedor para confrontar.
         return None
     vencedor = selecao.vencedores[0]
-    if eleito == vencedor:
+    if eleito is None or eleito == vencedor:
+        # Sem eleição não há nada a refutar: a resposta não afirma um vencedor
+        # na estrutura, e o veredicto do servidor diz quem é.
         return None
     # Na forma do `run_analysis` há UMA citação para todos os candidatos, pelo
     # que não existe um `answer_selects` novo a pedir — o que está errado é a
@@ -2649,8 +2737,11 @@ def _veredicto_do_servidor(state: ESGQueryState) -> dict | None:
         # pior do que não afirmar nenhum.
         return None
     vencedor = selecao.vencedores[0]
-    if eleito != vencedor:
+    if eleito is not None and eleito != vencedor:
         # Discordam: é o `_selecao_errada` que trata este caso, com uma recusa.
+        # Sem eleição do modelo não há discordância possível, e o vencedor sai
+        # da mesma — é o servidor a escrever o nome que a canalização não
+        # transporta (ADR 274).
         return None
     return {
         "vencedor": vencedor,

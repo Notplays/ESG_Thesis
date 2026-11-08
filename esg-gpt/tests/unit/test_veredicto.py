@@ -144,11 +144,31 @@ def test_sem_criterio_nao_ha_veredicto():
     assert orchestrator._veredicto_do_servidor(_state("v3", selection_criterion=None)) is None
 
 
-def test_uma_resposta_que_nao_elege_ninguem_nao_ganha_veredicto():
-    """O D-11 pede a variação de DOIS países e quer os dois números. As suas
-    chamadas são indistinguíveis das de um superlativo; a eleição é o que os
-    separa."""
-    assert orchestrator._veredicto_do_servidor(_state(None)) is None
+def test_sem_eleicao_o_servidor_escreve_o_vencedor_de_qualquer_modo():
+    """A mudança do ADR 274. Antes, sem `answer_selects` o servidor calava-se —
+    e era essa dependência que fazia o D-02 falhar: o campo que identifica o
+    vencedor vem numa corrida e não vem na seguinte. O critério, que vem da
+    PERGUNTA, basta."""
+    veredicto = orchestrator._veredicto_do_servidor(_state(None))
+    assert veredicto is not None
+    assert veredicto["vencedor"] == "ZAF"
+    # E sem eleição não há nada a refutar: nenhuma recusa.
+    assert orchestrator._selecao_errada(_state(None)) is None
+
+
+def test_o_que_separa_o_D11_e_o_CRITERIO_e_nao_a_eleicao():
+    """O D-11 ("Brasil e Polónia") quer os dois números e nenhum vencedor. As
+    suas chamadas são indistinguíveis das de um superlativo, e desde o ADR 274 a
+    eleição do modelo já não é o que os separa — é o critério, que o
+    Contextualizador só escreve quando a pergunta pede UM vencedor.
+
+    Esta é a propriedade de segurança que substitui a antiga: sem critério, o
+    servidor não afirma vencedor nenhum, mesmo tendo os dados todos para o
+    calcular."""
+    sem_criterio = _state(None, criterio=None)
+    sem_criterio["rewritten"] = None
+    assert orchestrator._veredicto_do_servidor(sem_criterio) is None
+    assert orchestrator._comparacao_a_refazer(sem_criterio) is None
 
 
 def test_um_empate_nao_e_afirmado():
@@ -287,13 +307,34 @@ def test_numeros_de_pontos_diferentes_nao_sao_comparaveis():
     assert orchestrator._candidatos_de_uma_citacao(estado) is None
 
 
-def test_uma_citacao_de_um_pais_so_nao_e_uma_comparacao():
-    """O D-01 calcula a variação de UM país: não há candidatos, e inventar uma
-    comparação a partir de dois anos do mesmo país era afirmar o que ninguém
-    perguntou."""
+def test_um_pais_com_dois_anos_so_e_comparacao_se_a_pergunta_pedir():
+    """O caso delicado, e vale a pena escrevê-lo por extenso.
+
+    O D-01 ("quanto variaram as emissões entre 2010 e 2022") tem UM país e DOIS
+    anos: os dois anos são os INPUTS de um `percent_change`, não dois
+    candidatos. O D-07 ("em que ANO foi maior") tem a mesma forma — um ponto por
+    ano — e ali os anos SÃO os candidatos. Estruturalmente são indistinguíveis.
+
+    O que os separa é o CRITÉRIO, que vem da pergunta: o D-07 recebe `highest`,
+    o D-01 não recebe nenhum. Por isso a reconstrução devolve candidatos por ano
+    nos dois (é o que ela faz: agrupar), e é o portão do `_comparacao_a_refazer`
+    que trava o D-01 — sem critério, nenhum veredicto, embora os dados dessem
+    para calcular um.
+
+    A consequência, e fica declarada: um critério inventado numa pergunta que
+    não pede vencedor produziria "Answer: 2022." Esse é o ponto de confiança que
+    o ADR 274 desloca para o Contextualizador."""
     estado = _state_run_analysis("BRA")
     estado["cited_values"][0]["inputs"] = [e for e in _INPUTS_D02 if e["country_code"] == "AGO"]
-    assert orchestrator._candidatos_de_uma_citacao(estado) is None
+    # A reconstrução agrupa por ano, porque só há um país.
+    candidatos, eleito = orchestrator._candidatos_de_uma_citacao(estado)
+    assert sorted(candidatos) == ["2015", "2020"]
+    assert eleito is None  # a citação diz "BRA", que não é nenhum dos grupos
+    # E sem critério o portão fecha: é aqui que o D-01 para.
+    estado["selection_criterion"] = None
+    estado["rewritten"] = None
+    assert orchestrator._comparacao_a_refazer(estado) is None
+    assert orchestrator._veredicto_do_servidor(estado) is None
 
 
 # --- a comparação entre ANOS, não só entre países --------------------------
@@ -478,3 +519,119 @@ def test_uma_etiqueta_fora_das_quatro_e_ignorada_e_nao_rebenta():
     assert orchestrator._veredicto_do_servidor(estado) is None
     assert orchestrator._selecao_errada(estado) is None
     assert report._verdict_note({"locale": "en", "selection_verdict": None}) is None
+
+
+def test_o_eixo_da_comparacao_vem_da_PERGUNTA_e_nao_da_citacao():
+    """O buraco que o recurso ao ANO abria, apanhado ao vivo no D-02.
+
+    A pergunta nomeia TRÊS países, mas a citação declarou só os dois pontos do
+    vencedor. Agrupar por ano fazia de 2015 e 2020 dois candidatos — quando são
+    os dois INPUTS de uma subtracção — e com um critério de NÍVEL teria escrito
+    "Answer: 2015." para uma pergunta que pede um país. Na corrida real salvou o
+    acaso: `largest_decrease` é incompatível com o `identity`. Este teste usa
+    `highest`, que é o caso em que o acaso não salvava."""
+    estado = _state_run_analysis("ZAF")
+    estado["selection_criterion"] = "highest"
+    estado["cited_values"][0]["inputs"] = [e for e in _INPUTS_D02 if e["country_code"] == "ZAF"]
+    estado["rewritten"] = RewrittenQuestion(
+        standalone_question="Which of Angola, Ethiopia and South Africa had the largest drop?",
+        used_history=False,
+        confidence=1.0,
+        intents=[
+            QuestionIntent(
+                text="q",
+                in_scope=True,
+                indicator="tree cover loss",
+                countries=["Angola", "Ethiopia", "South Africa"],
+                selection_criterion="highest",
+            )
+        ],
+    )
+    # A reconstrução a partir da citação não serve: o eixo dos ANOS está fechado.
+    assert orchestrator._candidatos_de_uma_citacao(estado) is None
+    # E o veredicto sai pelo eixo certo — os PAÍSES que a pergunta nomeou,
+    # completados do fetch (ADR 275). Nunca um ano.
+    veredicto = orchestrator._veredicto_do_servidor(estado)
+    assert veredicto["vencedor"] == "ZAF"
+    assert veredicto["vencedor"] not in ("2015", "2020")
+
+
+def test_os_candidatos_vem_da_pergunta_quando_a_citacao_so_traz_o_vencedor():
+    """A última dependência a cair, medida ao vivo no D-02: a resposta declara
+    só os dois pontos do vencedor — "South Africa ... from 70157 in 2015 to
+    62247 in 2020" — e sem os outros dois candidatos o servidor calava-se numa
+    pergunta que pedia exactamente uma comparação.
+
+    Os candidatos passam a vir dos países que o Contextualizador leu da
+    pergunta, e os valores das MESMAS moradas que a resposta usou, com o país
+    trocado. O indicador e os anos continuam a ser os que a citação declara: não
+    se escolhe a janela nem a série, só se completa o conjunto."""
+    estado = _state_run_analysis("ZAF")
+    estado["cited_values"][0]["inputs"] = [e for e in _INPUTS_D02 if e["country_code"] == "ZAF"]
+    estado["rewritten"] = RewrittenQuestion(
+        standalone_question="Which of Angola, Ethiopia and South Africa had the largest drop?",
+        used_history=False,
+        confidence=1.0,
+        intents=[
+            QuestionIntent(
+                text="q",
+                in_scope=True,
+                indicator="tree cover loss",
+                countries=["Angola", "Ethiopia", "South Africa"],
+                selection_criterion="largest_decrease",
+            )
+        ],
+    )
+    candidatos, eleito = orchestrator._candidatos_da_pergunta(estado)
+    assert sorted(candidatos) == ["AGO", "ETH", "ZAF"]
+    assert eleito == "ZAF"
+    assert orchestrator._veredicto_do_servidor(estado)["vencedor"] == "ZAF"
+
+
+def test_um_pais_da_pergunta_sem_dados_nao_da_veredicto():
+    """Eleger entre os candidatos que sobraram respondia a uma pergunta
+    diferente daquela que foi feita."""
+    estado = _state_run_analysis("ZAF")
+    estado["cited_values"][0]["inputs"] = [e for e in _INPUTS_D02 if e["country_code"] == "ZAF"]
+    estado["tool_call_results"] = {
+        "c1": {
+            **_FETCH_D02,
+            "bundles": [b for b in _FETCH_D02["bundles"] if b["country_code"] != "ETH"],
+        }
+    }
+    estado["rewritten"] = RewrittenQuestion(
+        standalone_question="q",
+        used_history=False,
+        confidence=1.0,
+        intents=[
+            QuestionIntent(
+                text="q",
+                in_scope=True,
+                countries=["Angola", "Ethiopia", "South Africa"],
+                selection_criterion="largest_decrease",
+            )
+        ],
+    )
+    assert orchestrator._candidatos_da_pergunta(estado) is None
+    assert orchestrator._veredicto_do_servidor(estado) is None
+
+
+def test_com_UM_pais_na_pergunta_o_eixo_dos_anos_continua_a_valer():
+    """A outra metade: o D-07 pergunta em que ANO, nomeia um país, e os anos
+    SÃO os candidatos. A guarda não pode fechar esse caminho."""
+    estado = _state_serie("2019")
+    estado["rewritten"] = RewrittenQuestion(
+        standalone_question="In which year was Brazil's loss lowest?",
+        used_history=False,
+        confidence=1.0,
+        intents=[
+            QuestionIntent(
+                text="q",
+                in_scope=True,
+                indicator="tree cover loss",
+                countries=["Brazil"],
+                selection_criterion="lowest",
+            )
+        ],
+    )
+    assert orchestrator._veredicto_do_servidor(estado)["vencedor"] == "2019"

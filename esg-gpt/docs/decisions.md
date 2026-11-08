@@ -16435,3 +16435,107 @@ construtor de fórmulas — o `_com_valores` desempacota DOIS valores antes de
 olhar para o nome, e com um input levantava `IndexError`, que não é
 `OperacaoInvalida` e por isso atravessava o try/except do `_operacao_comum` e
 rebentava o turno em vez de descartar a operação.
+
+## ADR 274 — O servidor deixa de depender do modelo para saber quem ganhou (2026-11-08)
+
+**O problema, medido em quatro corridas do D-02.** A pergunta é "qual dos três
+teve a maior queda", e a resposta a isso é um NOME DE PAÍS, não um número. Mas
+todo o sistema foi construído para números: o modelo nunca escreve um valor —
+escreve um marcador e o servidor preenche-o da fonte verificada (invariante #1).
+Para um NOME não existe canal nenhum. Então, quando ele quer dizer "a África do
+Sul teve a maior queda", só tem duas saídas e as duas são más:
+
+| o que faz | o que sai |
+|---|---|
+| escreve `{{v3}} had the largest drop` | "**7910** had the largest drop" — o marcador é preenchido com o valor |
+| escreve "South Africa" como texto literal | funciona, mas é prosa dele, sem verificação |
+
+Quatro corridas, três formas de falhar: o marcador como sujeito da frase; o nome
+em prosa (passou); e a citação calculada **sem `country_code`**, com que nem o
+servidor nem o avaliador conseguem saber a que país pertence o valor eleito. O
+campo de que tudo dependia vem numa corrida e não vem na seguinte.
+
+**A decisão.** O portão deixa de ser "o modelo elegeu alguém" e passa a ser "a
+PERGUNTA pede um vencedor":
+
+| | antes | agora |
+|---|---|---|
+| sinal de que é uma pergunta "qual deles" | `answer_selects` (do modelo) | `selection_criterion` (da pergunta, ADR 273) |
+| quem diz quem ganhou | o modelo, confirmado pelo servidor | **o servidor** |
+| para que serve o `answer_selects` | tudo | **só confronto**, quando traz uma etiqueta utilizável |
+
+O servidor reconstrói os candidatos dos `inputs` declarados, lê os valores do
+resultado do fetch, aplica a operação e o extremo, e escreve o nome na linha do
+veredicto. Isso CRIA o canal que faltava: um nome afirmado pelo servidor a
+partir de dados verificados, em vez de prosa do modelo.
+
+**A salvaguarda mudou de sítio, não desapareceu.** Era "dois caminhos
+independentes têm de concordar". Passa a ser: **sem critério, o servidor não
+afirma vencedor nenhum, mesmo tendo os dados todos para o calcular.** O D-11
+("Brasil e Polónia", quer os dois números) não recebe critério e continua sem
+veredicto. E quando o modelo ELEGE e discorda do servidor, a recusa do ADR 267
+continua a disparar — o que se perdeu é só o caso em que ele não elege nada, e
+nesse o servidor é a única fonte que havia.
+
+**O ponto de confiança novo, declarado e não escondido.** O D-01 ("quanto
+variaram as emissões entre 2010 e 2022") e o D-07 ("em que ANO foi maior") são
+ESTRUTURALMENTE IDÊNTICOS: um país, um ponto por ano. No D-01 os dois anos são
+os INPUTS de um `percent_change`; no D-07 os anos SÃO os candidatos. Nada na
+forma os separa — só o critério, que vem da pergunta. Um critério inventado numa
+pergunta que não pede vencedor produziria "Answer: 2022.". A confiança desloca-se
+para o Contextualizador, e está escrita por extenso num teste em vez de implícita.
+
+**Dois defeitos meus, ambos apanhados a correr os testes.** O `return` final
+convertia `None` na STRING `"None"`, o que faria o servidor tratar "None" como
+um candidato eleito e confrontá-lo. E dois testes codificavam o desenho antigo;
+reescrevi-os para afirmarem o novo, incluindo o caso delicado do D-01 acima, em
+vez de os apagar.
+
+## ADR 275 — Os candidatos vêm da pergunta, e os valores do fetch (2026-11-08)
+
+**Onde o ADR 274 ficou a meio.** Instrumentado ao vivo no D-02, com o critério
+já a chegar:
+
+    criterio: largest_decrease                      <- chega bem
+    citação:  v1, ZAF, inputs = só ZAF/2015, ZAF/2020
+    reconstrução: agrupou por ANO -> {'2015': 70157, '2020': 62247}
+    veredicto: None
+
+A resposta declara só os pontos do VENCEDOR — "South Africa ... from 70157 in
+2015 to 62247 in 2020". Os outros dois países estão no resultado do fetch, mas a
+citação não os endereça, e sem candidatos não havia comparação a refazer. O
+servidor calava-se numa pergunta que pedia exactamente uma comparação.
+
+**E um buraco que o ADR 274 abriu, apanhado por isto.** O recurso ao eixo dos
+ANOS fez de 2015 e 2020 dois candidatos, quando eles são os dois INPUTS de uma
+subtracção. Nesta corrida salvou o acaso — `largest_decrease` é incompatível com
+o `identity` — mas com um critério de NÍVEL teria escrito "Answer: 2015." para
+uma pergunta que pede um país. A guarda: o eixo vem da PERGUNTA, não da
+citação. Quando a pergunta nomeia vários países, nunca se compara por ano. Em
+teste com `highest`, que é o caso em que o acaso não salvava.
+
+**A decisão.** Os candidatos deixam de vir da citação. Vêm dos países que o
+Contextualizador leu da pergunta (`_paises_da_pergunta`, já usado pela
+recuperação forçada do ADR 261), e os valores das MESMAS moradas que a resposta
+usou, com o país trocado — o `resolve_across` procura em todos os resultados do
+turno pela morada semântica (ADR 103). O indicador e os anos continuam a ser os
+que a citação declara: o servidor COMPLETA o conjunto de candidatos que a
+pergunta pediu, não escolhe a janela nem a série.
+
+A cadeia do D-02 deixa de depender do modelo em qualquer ponto:
+
+| peça | de onde vem | depende do modelo |
+|---|---|---|
+| que é uma pergunta "qual deles" | critério, do Contextualizador | não |
+| quem são os candidatos | países da pergunta | não |
+| os valores de cada candidato | moradas no resultado do fetch | não |
+| a conta e o extremo | biblioteca + tabela `_EXTREMO` | não |
+| o nome do vencedor na resposta | servidor | não |
+
+Do modelo ficam as MORADAS, que são verificáveis, e a prosa, que não transporta
+números. O `answer_selects` passa a ser só confronto, quando vier.
+
+**As duas condições de silêncio**, porque este caminho é poderoso e podia
+afirmar demais. Um país da pergunta sem dados devolve None: eleger entre os que
+sobraram respondia a uma pergunta diferente da que foi feita. E o eixo da
+comparação é o da pergunta, nunca o que a citação sugerir.
