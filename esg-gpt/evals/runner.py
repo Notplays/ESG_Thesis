@@ -104,6 +104,11 @@ class Observacao:
     # nenhuma regra sobre os valores citados identifica o vencedor.
     selecao: str | None = None
     idas_ao_modelo: int = 0
+    # O `terminal_reason` do último turno, quando houve um. Registado para a
+    # avaria do SISTEMA aparecer com o seu nome em vez de só como um `status`
+    # degradado: um `llm_api_error` é quase sempre um bug nosso e tem de se ler
+    # no artefacto (ADR 269).
+    motivo_terminal: str | None = None
     recusas: list[dict] = field(default_factory=list)
     marcadores_por_preencher: int = 0
     verificados: int = 0
@@ -325,11 +330,21 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
         obs.latencia_s += time.perf_counter() - inicio
 
         linha = await _trace(trace_id)
+        obs.motivo_terminal = final.get("terminal_reason") or obs.motivo_terminal
         if final.get("terminal_reason") == "llm_timeout":
             # O `llm_timeout` do orquestrador cobre o timeout REAL e o 429 depois
             # das tentativas — `llm.py` levanta o mesmo TimeoutError para os dois.
             # Não os distinguimos aqui porque nenhum dos dois é uma resposta do
             # sistema àquela pergunta: o caso não foi avaliado.
+            #
+            # E SÓ esse. Até ao ADR 269 o `agent_step` escrevia este mesmo
+            # motivo para o `SchemaRefused` e para qualquer `openai.APIError`,
+            # e um 400 causado pelo NOSSO código era reportado como "o provider
+            # limitou-nos" — isto é, saía do denominador. Quatro casos
+            # degradaram por um id de tool_call com 71 caracteres contra o
+            # tecto de 64 da API, e o artefacto dizia `provider_rate_limit`.
+            # Um bug nosso tem de aparecer como FALHA; é o que a separação dos
+            # motivos no orquestrador agora permite.
             obs.limitado_pelo_provider = True
         # A FONTE em baixo não é uma resposta do sistema àquela pergunta, pela
         # mesma razão que o 429 do provider não é (ADR 182). Medido na corrida
@@ -809,6 +824,11 @@ def _afirma_a_escolha(caso: dict, obs: Observacao, r: Resultado, esperada: objec
         r.falhas.append(f"elegeu {esperada!r} na estrutura, mas o nome não aparece na resposta")
 
 
+# Motivos terminais que são defeito NOSSO e portanto contam no denominador,
+# ao contrário do `llm_timeout` (ADR 182, ADR 269).
+_AVARIAS_NOSSAS = frozenset({"llm_api_error", "schema_refused"})
+
+
 def avaliar(caso: dict, obs: Observacao) -> Resultado:
     """As falhas deste caso. Uma lista vazia é passar; o erro é outra coisa.
 
@@ -822,6 +842,14 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
         return r
     if obs.fonte_indisponivel:
         r.nao_avaliado = "worldbank_unavailable"
+        return r
+    if obs.motivo_terminal in _AVARIAS_NOSSAS:
+        # Dito com o NOME do motivo, e contado como falha. Estes dois estiveram
+        # escondidos atrás do `provider_rate_limit` até ao ADR 269: o
+        # `llm_api_error` é um pedido que o provider RECUSOU, quase sempre por
+        # um defeito nosso, e o `schema_refused` é o modelo a responder fora do
+        # contrato depois dos re-asks. Nenhum dos dois é indisponibilidade.
+        r.falhas.append(f"o turno degradou por {obs.motivo_terminal} — avaria do sistema")
         return r
     if obs.limitado_pelo_provider:
         # NÃO se avalia: o sistema não chegou a responder, e chamar a isto uma

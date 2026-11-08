@@ -106,9 +106,20 @@ inteiro. A condição (1) da escada NÃO vive aqui: corre fora do grafo, em
 
 ## Failure taxonomy (use these exact enum values in audit logs)
 `api_timeout | unresolvable_indicator | low_confidence_routing |
-reranker_below_threshold | llm_timeout | sandbox_error |
-injection_suspected | cost_budget_exceeded |
+reranker_below_threshold | llm_timeout | llm_api_error | schema_refused |
+sandbox_error | injection_suspected | cost_budget_exceeded |
 capability_gap`
+
+`llm_api_error` e `schema_refused` separam-se do `llm_timeout` por uma razão de
+MEDIÇÃO (ADR 269). O avaliador exclui do denominador o que não é uma resposta
+do sistema — um timeout, um 429 esgotado (ADR 182) — e enquanto os três
+partilhavam o mesmo motivo, um 400 causado pelo NOSSO código era reportado como
+`provider_rate_limit` e saía da medição em silêncio. Foi o que aconteceu: um id
+de tool_call com 71 caracteres contra o tecto de 64 da API degradou quatro
+casos. `llm_api_error` é um pedido que o provider RECUSOU, quase sempre defeito
+nosso; `schema_refused` é o modelo a responder fora do contrato depois dos
+re-asks. Os dois contam como falha. Para quem LÊ a resposta os três dão a mesma
+frase — ver `_MESMA_FRASE_QUE` no `report`.
 
 `capability_gap` (ADR 46a) is deliberately NOT `sandbox_error`: it means
 the analysis needed data the system never fetched, established before any

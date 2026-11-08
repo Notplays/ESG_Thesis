@@ -61,8 +61,20 @@ def _locale(state: ESGQueryState) -> str | None:
     return state.get("locale")
 
 
+# Motivos DISTINTOS para o audit e para o avaliador, a MESMA frase para quem lê
+# a resposta: a pessoa não tem o que fazer com a diferença entre o provider a
+# não responder, a recusar o nosso pedido e a devolver algo que não cabe no
+# contrato — é avaria, nas três. A separação existe porque o arnês contava um
+# 400 NOSSO como limitação do provider e tirava-o do denominador (ADR 269), e
+# isso é uma questão de medição, não de texto.
+_MESMA_FRASE_QUE = {
+    "llm_api_error": "llm_timeout",
+    "schema_refused": "llm_timeout",
+}
+
+
 def _degraded_message(state: ESGQueryState) -> str:
-    reason = state.get("terminal_reason")
+    reason = _MESMA_FRASE_QUE.get(state.get("terminal_reason"), state.get("terminal_reason"))
     key = f"degraded_{reason}" if reason in _DEGRADED_KEYS else "degraded_fallback"
     return catalog.get(key, _locale(state))
 
@@ -145,6 +157,11 @@ TOOL_FAILURE_AXIS = {
     "corpus_does_not_cover_this": "cost_guard",
     "api_timeout": "infrastructure",
     "llm_timeout": "infrastructure",
+    # O provider a RECUSAR o pedido (um 400), e o modelo a responder fora do
+    # contrato depois dos re-asks. Avaria como o timeout, mas de origem
+    # diferente: o 400 é quase sempre NOSSO.
+    "llm_api_error": "infrastructure",
+    "schema_refused": "infrastructure",
     "tool_execution_error": "infrastructure",
     "sandbox_error": "infrastructure",
     # Guardrails firing against a malformed tool call — the model is

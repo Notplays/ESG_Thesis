@@ -974,7 +974,18 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
             tools=_ferramentas_para(state),
             prompt_version=prompt_versions["orchestrator_system"],
         )
-    except (TimeoutError, llm.SchemaRefused) as exc:
+    # TRÊS motivos distintos, e a distinção é de MEDIÇÃO, não de texto: o
+    # avaliador exclui do denominador o que não é uma resposta do sistema (um
+    # 429 esgotado, um timeout — ADR 182), e enquanto os três partilhavam o
+    # `llm_timeout` um 400 causado pelo NOSSO código saía da medição em
+    # silêncio. Foi o que aconteceu: um id de tool_call com 71 caracteres
+    # contra o tecto de 64 da API degradou quatro casos, e o artefacto
+    # reportou-os como `provider_rate_limit` (ADR 269). Quem lê a resposta vê a
+    # mesma frase nos três — ver `_MESMA_FRASE_QUE` no `report`.
+    except TimeoutError as exc:
+        # O timeout REAL e o 429 depois das tentativas: o `llm.py` levanta
+        # TimeoutError para os dois, de propósito, porque nenhum deles é uma
+        # resposta do sistema àquela pergunta (ADR 182).
         logger.error("agent_step_llm_timeout", extra={"trace_id": state["trace_id"]})
         await _record_audit_event(state["trace_id"], "llm_timeout", {"error": str(exc)})
         return _degraded(
@@ -984,24 +995,37 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
             prompt_versions=prompt_versions,
             terminal_reason="llm_timeout",
         )
+    except llm.SchemaRefused as exc:
+        # O modelo RESPONDEU e a resposta não cabe no contrato, depois dos
+        # re-asks. É um resultado do sistema, não uma indisponibilidade — e
+        # conta no denominador. Mesmo motivo que o `contextualizer` já usa.
+        logger.error("agent_step_schema_refused", extra={"trace_id": state["trace_id"]})
+        await _record_audit_event(state["trace_id"], "schema_refused", {"error": str(exc)})
+        return _degraded(
+            state,
+            messages=messages,
+            iteration_count=iteration_count,
+            prompt_versions=prompt_versions,
+            terminal_reason="schema_refused",
+        )
     except openai.APIError as exc:
         # llm_agent.py already retries the known transient case (Groq
         # tool_use_failed); anything that reaches here is a genuinely
-        # non-transient error (e.g. a truly invalid tool schema) — never
-        # let it crash graph.ainvoke().
+        # non-transient error — a request the provider REFUSED, which is
+        # almost always our own bug. Never let it crash graph.ainvoke().
         logger.error(
             "agent_step_llm_api_error",
             extra={"trace_id": state["trace_id"], "error_type": type(exc).__name__},
         )
         await _record_audit_event(
-            state["trace_id"], "llm_timeout", {"error": f"{type(exc).__name__}: {exc}"}
+            state["trace_id"], "llm_api_error", {"error": f"{type(exc).__name__}: {exc}"}
         )
         return _degraded(
             state,
             messages=messages,
             iteration_count=iteration_count,
             prompt_versions=prompt_versions,
-            terminal_reason="llm_timeout",
+            terminal_reason="llm_api_error",
         )
 
     # Contada DEPOIS do await: o que se conta e a ida que de facto aconteceu.

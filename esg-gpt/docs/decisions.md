@@ -16199,3 +16199,52 @@ fechado (src/agents/CLAUDE.md) — fica como decisão a tomar, não a assumir.
 flags de avaliação, esta é a configuração que serve pedidos. Existe para a
 medição poder correr os dois lados, porque o ganho é em IDAS e um número sem o
 seu par não se reporta (ADR 254).
+
+## ADR 270 — Um bug nosso deixa de poder sair do denominador (2026-11-08)
+
+**O problema, encontrado por acidente.** O `agent_step` escrevia
+`terminal_reason="llm_timeout"` para TRÊS coisas: o timeout real, o
+`llm.SchemaRefused` e qualquer `openai.APIError`. E o `evals/runner.py` marca
+`limitado_pelo_provider` a partir desse motivo, o que põe o caso em
+`nao_avaliado = "provider_rate_limit"` — a categoria que, de propósito, NÃO
+conta (ADR 182: a quota do provider não é uma resposta do sistema àquela
+pergunta).
+
+Consequência: um defeito NOSSO era reportado como "o provider limitou-nos", e
+desaparecia da medição. Não é hipotético — aconteceu hoje. Um id de tool_call
+com 71 caracteres contra o tecto de 64 da API (ADR 269) degradou quatro casos
+derivados, e o artefacto chamou-lhes `provider_rate_limit`. Eu li o rótulo e
+repeti-o ao utilizador como "a quota do Azure esgotou", o que era falso: o
+deployment respondia 200 a um pedido pequeno E a um de 14 mil tokens. Só uma
+sonda directa ao endpoint desfez o engano.
+
+**A decisão.** Três causas, três motivos, e o vocabulário de falhas cresce com
+dois valores (`src/models/db.py`, `src/agents/CLAUDE.md`):
+
+| causa | `terminal_reason` | conta no denominador |
+|---|---|---|
+| timeout real, ou 429 depois das 5 tentativas | `llm_timeout` | não (inalterado) |
+| o provider RECUSA o pedido (um 400) | `llm_api_error` | **sim**, como falha |
+| o modelo responde fora do contrato após re-asks | `schema_refused` | **sim**, como falha |
+
+O `runner` ganha `obs.motivo_terminal` e `_AVARIAS_NOSSAS`, e a falha sai com o
+NOME do motivo — "o turno degradou por llm_api_error — avaria do sistema" — e
+não só como um `status` degradado. Era isso que faltava: o bug de hoje passou
+por quatro casos sem ninguém o ver porque o artefacto não dizia o que tinha
+acontecido.
+
+**O `schema_refused` já existia** no `contextualizer.py`, que distingue estes
+dois casos desde sempre. O orquestrador é que não; não há vocabulário novo onde
+já havia precedente.
+
+**Para quem LÊ a resposta, os três dão a mesma frase** (`_MESMA_FRASE_QUE`, no
+`report`). A pessoa não tem o que fazer com a diferença entre o provider não
+responder, recusar o pedido e devolver algo que não cabe no contrato — é avaria,
+nas três. A separação é de MEDIÇÃO, e misturá-la com o texto entregue era
+confundir duas perguntas diferentes.
+
+**A lição de método, que vale para a tese.** Um rótulo de não-avaliado é um
+lugar onde as falhas podem desaparecer sem rasto, e por isso tem de ser o mais
+ESTREITO que a verdade permita. `provider_rate_limit` era largo o suficiente
+para engolir um defeito do próprio sistema — e, tendo-o engolido, a leitura que
+eu fiz do artefacto foi confiante e errada.

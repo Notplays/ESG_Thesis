@@ -171,8 +171,13 @@ async def test_agent_step_degrades_when_budget_exceeded(mock_agent_llm):
 async def test_agent_step_degrades_on_non_transient_api_error(mock_agent_llm):
     """Live-confirmed: llm_agent.py already retries the known transient case
     (Groq tool_use_failed); a leftover openai.APIError (non-transient)
-    must never crash graph.ainvoke() as a whole — same degradation path as
-    TimeoutError."""
+    must never crash graph.ainvoke() as a whole.
+
+    O motivo é `llm_api_error` e NÃO `llm_timeout`: um pedido que o provider
+    recusa é quase sempre defeito nosso, e enquanto partilhava o motivo do
+    timeout o avaliador excluía-o do denominador como se fosse
+    indisponibilidade do provider (ADR 269). O caminho de degradação é o
+    mesmo; o que mudou é o que o artefacto diz ter acontecido."""
     request = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
     response = httpx.Response(400, request=request, json={"error": {"code": "invalid_schema"}})
     error = openai.BadRequestError("boom", response=response, body={"code": "invalid_schema"})
@@ -183,9 +188,9 @@ async def test_agent_step_degrades_on_non_transient_api_error(mock_agent_llm):
         result = await orchestrator.agent_step(_seeded_state())
 
     assert result["status"] == "degraded"
-    assert result["terminal_reason"] == "llm_timeout"
+    assert result["terminal_reason"] == "llm_api_error"
     assert result["fallback_level"] == "no_answer"
-    assert session.add.call_args[0][0].event_type == "llm_timeout"
+    assert session.add.call_args[0][0].event_type == "llm_api_error"
 
 
 @pytest.mark.asyncio
