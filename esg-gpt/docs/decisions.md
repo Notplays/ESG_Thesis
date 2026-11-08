@@ -16575,3 +16575,55 @@ passou** — o caso que motivou os ADR 271-276. A falha que resta é o D-05, por
 uma frase comparativa de negação que o grounding marcou como não suportada: o
 verificador a funcionar, não a falhar. 36 idas ao modelo para 64 chamadas,
 mediana de 3 idas contra 6 na linha de base.
+
+## ADR 277 — O servidor a SUBSTITUIR o sandbox: medido e revertido (2026-11-08)
+
+**A ideia, e era boa no papel.** O servidor já sabe o critério (ADR 273), a
+operação (ADR 276), os candidatos e os valores (ADR 275), e já elege o vencedor.
+Então podia montar a comparação ele próprio depois do fetch — forçando o
+`compute` com `candidates`+`select`, no padrão "forçada, não oferecida" — e o
+modelo nunca chamaria o `run_analysis`, que mede **57,5% da latência do turno**
+(306 s de 532 s em 11 casos) porque gera o código com uma chamada ao LLM.
+
+E o argumento que matou o `compute` (ADR 268) já não se aplicava: ali o servidor
+fazia a conta e deixava a CONCLUSÃO ao modelo; aqui a conclusão também é dele.
+
+**Medido, e não compensa.** Corrida completa dos 11 derivados, contra a corrida
+anterior:
+
+| | antes (ADR 275) | depois (ADR 277) |
+|---|---|---|
+| passam | 10/11 | 10/11 |
+| idas ao modelo | 36 | **39** |
+| latência | 532 s | **556 s** |
+| tokens | 484 452 | **520 782** |
+| usaram `compute` | 0 | **1** |
+| usaram `run_analysis` | 10 | **10** |
+
+**Três razões, por ordem de peso.**
+
+1. **A classe quase não existe nos dados.** De 11 casos derivados, UM é uma
+   comparação multi-país com os anos nomeados na pergunta. Medi o CUSTO do
+   `run_analysis` e nunca medi a FREQUÊNCIA da classe que o poderia evitar —
+   olhei para metade da fracção. (O D-08 não qualifica porque a pergunta nomeia
+   só "their 2000 level", um ano; o D-11 não pede vencedor; os restantes são de
+   um país.)
+2. **Causou uma regressão.** No único caso em que disparou, a sequência foi
+   `fetch -> compute -> submit -> run_analysis -> submit`: a resposta sobre o
+   resultado injectado foi RECUSADA com `computed_value_was_never_computed` — o
+   `run_analysis` grava um registo da análise no estado e o `compute` devolve
+   `state_updates={}`, pelo que o verificador não tem com que casar a citação. O
+   modelo foi então pelo caminho antigo, e o D-02 passou de `verified` a
+   `delivered_low_confidence`, com uma chamada e uma ida a mais.
+3. **O ganho de acerto já estava entregue** pela linha de veredicto (ADR
+   271-275), sem precisar desta injecção.
+
+**A decisão: revertido.** O artefacto `evals/run_derived_adr277.json` fica como
+prova da medição. A divisão de trabalho que se mantém é: **o sandbox calcula, o
+servidor confere e conclui** — recalcula dos dados crus, elege o vencedor,
+escreve-lhe o nome, e recusa a resposta se o modelo eleger outro.
+
+**O que faria falta para a ideia viver**, se uma medição futura a quiser: o
+`compute` a gravar o mesmo registo de análise que o verificador lê, e a janela
+de anos a ser inferível em mais do que o caso em que a pergunta a nomeia. Nenhuma
+das duas se justifica por 1 caso em 11.
