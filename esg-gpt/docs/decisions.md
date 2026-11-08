@@ -16148,9 +16148,27 @@ sem traduzir quando não sabe a palavra inglesa, e resolver essa mal e calado er
 pior. O original fica em `indicator` para quem precisa de ler a pergunta como
 ela foi escrita. Com isto os 54% em português poupam 2 idas também: **33%**.
 
-**MEDIDO, ao vivo.** D-02: 7 chamadas, **4 idas**; D-08: 5 chamadas, **3 idas**.
-Os dois `verified`, os dois a passar. E o D-02 responde outra vez *South
-Africa*, pelo `run_analysis` — a reconfirmação do ADR 268 na versão nova.
+**MEDIDO, ao vivo, nos quatro casos derivados — os quatro `verified`, os quatro
+a passar.**
+
+| caso | língua | chamadas | idas |
+|---|---|---|---|
+| D-01 | pt | 6 | 3 |
+| D-02 | en | 7 | 4 |
+| D-08 | en | 5 | 3 |
+| D-09 | pt | 7 | 4 |
+
+25 chamadas para 14 idas são 44%, e 44% não é o ganho desta decisão: três destes
+casos gastam um `ask_user_to_clarify` que JÁ era montado pelo servidor e já não
+custava ida. Sem a antecipação seriam 22 idas; com ela são 14. **8 idas
+poupadas, 2 por caso: 36%** — o que confirma a estimativa de 33%, agora medida
+em vez de calculada. Nos dois casos PORTUGUESES o
+`resolve_indicators_in_question` foi antecipado, o que só a 2.10.0 permite.
+
+E duas reconfirmações do ADR 268 pelo caminho: o D-02 responde outra vez *South
+Africa* pelo `run_analysis`, e o D-09 — o caso do "por milhão de dólares", que
+nenhuma das seis operações cobria — passa com `run_analysis` +
+`fetch_denominator`.
 
 **O erro que isto apanhou, e que era meu.** Os primeiros quatro casos saíram
 todos `degraded`. O arnês rotulou-os `provider_rate_limit` — 429 — e eu repeti
