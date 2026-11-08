@@ -368,3 +368,36 @@ def test_todas_as_operacoes_de_mudanca_declaram_o_seu_sentido():
         if operacao.maior_significa:
             for criterio in ("largest_increase", "largest_decrease"):
                 assert (criterio, operacao.maior_significa) in operations._EXTREMO
+
+
+def test_uma_operacao_aberta_tem_de_LER_todos_os_inputs():
+    """A classe de defeito que o D-08 destapou (ADR 286): o `index_to_base`
+    declarava `maximo=None` — aceita quantos lhe derem — e a sua função lê
+    `v[0]` e `v[1]` e mais nada. Os restantes eram ignorados EM SILÊNCIO.
+
+    Medido: a janela "de 2000 até ao último ano" deu-lhe os 24 anos da série,
+    ele calculou 2001 sobre 2000 (95.503), e a resposta saiu `verified` a dizer
+    que aquele era o índice de 2022.
+
+    O teste: numa operação sem tecto, mudar o ÚLTIMO input tem de mudar o
+    resultado. Se não muda, a operação não o lê — e então o tecto está mal
+    declarado."""
+    for nome, op in operations.OPERACOES.items():
+        if op.maximo is not None:
+            continue
+        n = max(op.minimo, 2)
+        valores = [10.0 * (i + 1) for i in range(n)]
+        anos = [2000 + i for i in range(n)]
+        base, _ = operations.calcular(nome, valores, anos)
+        mexido, _ = operations.calcular(nome, [*valores[:-1], valores[-1] + 1000.0], anos)
+        assert base != mexido, (
+            f"{nome} aceita inputs sem tecto e ignora o último: ou lê todos, ou declara `maximo`"
+        )
+
+
+def test_o_index_to_base_le_exactamente_dois():
+    """E o caso concreto, fixado: dar-lhe três anos é um erro declarado e não
+    uma conta sobre os dois primeiros."""
+    assert operations.OPERACOES["index_to_base"].maximo == 2
+    with pytest.raises(operations.OperacaoInvalida):
+        operations.calcular("index_to_base", [100.0, 95.0, 48.0], [2000, 2001, 2022])

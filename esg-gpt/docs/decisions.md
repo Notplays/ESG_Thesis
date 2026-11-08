@@ -16851,3 +16851,88 @@ servir pedidos e quem decide o que e "servido" nao soube*. A ADR 138 foi o
 `explain_previous_answer`. Esta e a quarta, e desta vez a ferramenta nova fui eu.
 O padrao e estrutural e nao de distraccao: quem JULGA um resultado e sempre um
 modulo diferente de quem o PRODUZ, e nada no tipo os obriga a concordar.
+
+## ADR 285 — A janela vem só de quem lê a pergunta (2026-11-08)
+
+**O defeito, e era meu.** Eu tinha um atalho: uma expressão regular lia os anos
+do TEXTO da pergunta (`\b(19|20)\d{2}\b`). Isso é adivinhar — exactamente o que
+o resto deste caminho evita.
+
+Medido ao vivo no D-08. A pergunta diz "normalise to their **2000** level"; a
+regex leu UM ano; e `1 ano + 2 países` deu o eixo dos PAÍSES. O servidor
+comparou o valor da Etiópia em 2000 com o do Vietname em 2000 —
+30.3/140.1*100 = **21.6** — e produziu um número que não responde a nada. O
+modelo citou-o, e foi ESSE que apareceu na resposta como "o índice dos dois
+países". Tudo o que se investigou a seguir — as citações repetidas, a prosa a
+desistir da comparação — era consequência.
+
+O 2000 ali é a BASE, não o ano da comparação. Quem sabe a diferença é quem lê a
+pergunta: o Contextualizador declara `year_from=2000, year_to=None` (ADR 280), e
+a janela resolve-se contra os dados. Verificado nos cinco casos: D-01
+(2010→2022), D-05 (2010→aberto), D-03 (últimos 10), D-08 (2000→aberto), D-06
+(sem janela).
+
+**A decisão.** A regex sai. A janela declarada é a ÚNICA fonte dos anos.
+
+E a regra do eixo unifica-se num sítio: **um ano só com vários países é o eixo
+dos países**, venha esse ano de uma janela fechada ("en 2020") ou do
+`shared_year` do fetch. O que decide o eixo é quantos anos a janela dá, não como
+ela foi escrita.
+
+**Dois erros meus no caminho, ambos apanhados pelos testes.** Sondei a janela
+com o `identity` para contar os anos, e ele tem `maximo=1` — devolvia sempre um
+ano, mandando tudo para o eixo errado; daí `_janela_crua`, separada da versão
+limitada pela aridade. E faltava a regra do ano nomeado com vários países, que
+vivia no atalho da regex e não tinha caminho próprio.
+
+## ADR 286 — Uma operação que aceitava inputs e os ignorava (2026-11-08)
+
+**O defeito, anterior a este trabalho.** O `index_to_base` declarava
+`maximo=None` — aceita quantos lhe derem — e a sua função lê `v[0]` e `v[1]` e
+mais nada. Os restantes eram ignorados EM SILÊNCIO.
+
+Destapado pela janela: "de 2000 até ao último ano" deu-lhe os 24 anos da série,
+ele calculou **2001 sobre 2000** (95.503), e a resposta saiu `verified` a dizer
+que aquele era o índice de 2022. O `maximo` descrevia mal o que a função faz.
+
+**A decisão.** `maximo=2`, como o `difference`, o `percent_change` e o `cagr`. E
+um teste sobre a CLASSE e não sobre o caso: numa operação sem tecto, mudar o
+ÚLTIMO input tem de mudar o resultado — se não muda, a operação não o lê, e
+então o tecto está mal declarado. O `mean` passa; o `index_to_base`, antes da
+correcção, não passava.
+
+## ADR 287 — A medição é cega ao ANO de uma resposta (2026-11-08)
+
+**Encontrado ao verificar uma suposição minha.** Passei a sessão a chamar 48.608
+e 60.726 "os valores certos" do D-08. São os valores de **2022**. Os dados do
+Banco Mundial vão a **2024** para esse indicador (e a 2025 para o desemprego da
+Polónia e a perda de cobertura arbórea), e o próprio dataset declara os inputs
+para 2000 e 2024.
+
+A pergunta — "normalise to their 2000 level and say which improved more" — não
+nomeia ano de fim. O modelo escolhe 2022, cita 2022, e a resposta sai
+`verified` e `passou: True`.
+
+**Por que a medição não o apanha:** o `expected_answer` do D-08 é `"ETH"`. A
+Etiópia ganha em 2022 e em 2024, pelo que o vencedor está certo e o ANO nunca é
+confrontado. Uma resposta desactualizada passa calada.
+
+**O precedente que existe e não está aplicado aqui.** O
+`_sem_o_ano_que_a_pergunta_nao_nomeia` (ADR 200) DESCARTA o argumento `year`
+que o modelo passa às ferramentas de busca quando a pergunta não nomeia ano,
+porque "o ano é decidido pelo servidor". O princípio está escrito; não alcança o
+ano que a CITAÇÃO declara.
+
+**Duas correcções, de naturezas diferentes, nenhuma feita ainda:**
+
+1. **O servidor decide o fim aberto.** A conta vai até ao último ano com dados e
+   a citação é reparada para esses inputs — como já repara a referência errada
+   (ADR 284). Melhora o produto: responde sempre com o dado mais recente.
+2. **O avaliador exige o ano.** Não corrige o produto, mas impede que uma
+   resposta desactualizada passe sem marca. É o mínimo para a §7 ser honesta,
+   porque hoje a medição não distingue 2022 de 2024.
+
+E uma consequência a declarar na tese, que a (1) torna explícita: com fim
+aberto, a resposta MUDA quando o Banco Mundial publica. Isso é desejável num
+produto e incómodo numa medição, e as duas coisas não se resolvem com o mesmo
+número.

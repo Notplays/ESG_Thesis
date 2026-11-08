@@ -50,6 +50,9 @@ def _estado(
     *,
     pergunta=PERGUNTA,
     operacao="percent_change",
+    de="2010",
+    ate="2022",
+    ultimos=None,
     paises=("Brazil",),
     fetch=_FETCH,
     **overrides,
@@ -68,6 +71,9 @@ def _estado(
                 indicator_en="greenhouse gas emissions",
                 countries=list(paises),
                 operation=operacao,
+                year_from=de,
+                year_to=ate,
+                last_n_years=ultimos,
             )
         ],
     )
@@ -242,13 +248,17 @@ def test_uma_operacao_que_a_biblioteca_nao_tem_nao_se_aplica():
     assert orchestrator._calculo_determinista(_estado(operacao="per_million")) is None
 
 
-def test_sem_anos_na_pergunta_nao_se_aplica():
-    """ "Na última década" e "no ano comum mais recente" não nomeiam anos. A
-    janela não se lê dos dados: o fetch devolve a série inteira quando o modelo
-    não a filtra, e escolher dois de vinte era o servidor a decidir o que foi
-    perguntado."""
-    estado = _estado(pergunta="Qual é a média da taxa de desemprego da Polónia na última década?")
-    assert orchestrator._anos_da_pergunta(estado) == []
+def test_sem_JANELA_declarada_nao_se_aplica():
+    """A janela é a ÚNICA fonte dos anos (ADR 285). Até aqui havia um atalho
+    meu: uma regex lia os anos do TEXTO da pergunta, e isso é adivinhar.
+
+    Medido no D-08: a pergunta diz "normalise to their 2000 level", a regex leu
+    UM ano, e `1 ano + 2 países` deu o eixo dos PAÍSES — o servidor comparou o
+    valor da Etiópia em 2000 com o do Vietname em 2000 e produziu um número que
+    não responde a nada. O modelo citou-o. O 2000 ali é a BASE, e quem sabe a
+    diferença é quem lê a pergunta."""
+    estado = _estado(de=None, ate=None)
+    assert orchestrator._janela_da_pergunta(estado) is None
     assert orchestrator._calculo_determinista(estado) is None
 
 
@@ -259,12 +269,14 @@ def test_um_ano_pedido_sem_valor_nao_se_aplica():
     assert orchestrator._calculo_determinista(_estado(fetch=fetch)) is None
 
 
-def test_um_numero_de_anos_que_a_operacao_nao_aceita_nao_se_aplica():
-    """`percent_change` quer exactamente dois. Com três anos na pergunta, o
-    servidor não escolhe dois deles."""
-    estado = _estado(pergunta="Quanto variaram as emissões do Brasil em 2010, 2016 e 2022?")
-    assert orchestrator._anos_da_pergunta(estado) == ["2010", "2016", "2022"]
-    assert orchestrator._calculo_determinista(estado) is None
+def test_a_aridade_da_operacao_escolhe_os_EXTREMOS_da_janela():
+    """`percent_change` quer exactamente dois, e a janela pode trazer mais anos:
+    leva os dois EXTREMOS, não dois quaisquer. É a biblioteca a decidir
+    (`maximo == 2`), não um juízo aqui (ADR 280)."""
+    serie = {str(ano): float(ano) for ano in range(2010, 2023)}
+    fetch = {**_FETCH, "bundles": [{**_FETCH["bundles"][0], "values": serie}]}
+    forcada = orchestrator._calculo_determinista(_estado(fetch=fetch))
+    assert [e["year"] for e in forcada["arguments"]["inputs"]] == ["2010", "2022"]
 
 
 def test_sem_dados_nenhuns_nao_se_aplica():
@@ -394,6 +406,8 @@ def test_o_eixo_dos_paises_da_uma_conta_com_um_input_por_pais():
         operacao="difference",
         paises=("South Africa", "Poland"),
         fetch=fetch,
+        de="2020",
+        ate="2020",
     )
     calculos = orchestrator._calculos_da_pergunta(estado, _OP)
     assert len(calculos) == 1
@@ -419,6 +433,8 @@ def test_a_ORDEM_dos_paises_e_a_da_pergunta():
         operacao="difference",
         paises=("South Africa", "Poland"),
         fetch=fetch,
+        de="2020",
+        ate="2020",
     )
     entradas = orchestrator._calculos_da_pergunta(estado, _OP)[0]["inputs"]
     assert [e["country_code"] for e in entradas] == ["ZAF", "POL"]
@@ -438,6 +454,8 @@ def test_um_pais_da_pergunta_sem_valor_naquele_ano_nao_se_aplica():
         operacao="difference",
         paises=("South Africa", "Poland"),
         fetch=fetch,
+        de=None,
+        ate=None,
     )
     assert orchestrator._calculos_da_pergunta(estado, _OP) == []
 
@@ -557,14 +575,15 @@ def test_janelas_diferentes_em_pedidos_diferentes_nao_decidem():
     assert orchestrator._calculo_determinista(estado) is None
 
 
-def test_os_anos_ESCRITOS_na_pergunta_ganham_a_janela():
-    """Se a pergunta escreve os anos, são esses — a janela é para quando ela não
-    os escreve, não para os substituir."""
+def test_a_janela_declarada_manda_mesmo_com_anos_no_texto():
+    """O contrário do que eu tinha: a janela DECLARADA é que manda, e os anos
+    escritos no texto não a substituem. O D-08 mostrou porquê — "to their 2000
+    level" tem um ano no texto que é a BASE, não o ano da comparação."""
     estado = _com_janela(
-        de="2005", pergunta="Quanto variou o consumo de Cabo Verde entre 2010 e 2022?"
+        de="2012", pergunta="Quanto variou o consumo de Cabo Verde entre 2010 e 2022?"
     )
     forcada = orchestrator._calculo_determinista(estado)
-    assert [e["year"] for e in forcada["arguments"]["inputs"]] == ["2010", "2022"]
+    assert [e["year"] for e in forcada["arguments"]["inputs"]] == ["2012", "2022"]
 
 
 def test_sem_ano_na_pergunta_o_eixo_dos_paises_usa_o_ano_PARTILHADO():
@@ -590,8 +609,10 @@ def test_sem_ano_na_pergunta_o_eixo_dos_paises_usa_o_ano_PARTILHADO():
         operacao="difference",
         paises=("South Africa", "Poland"),
         fetch=fetch,
+        de=None,
+        ate=None,
     )
-    assert orchestrator._anos_da_pergunta(estado) == []
+    assert orchestrator._janela_da_pergunta(estado) is None
     forcada = orchestrator._calculo_determinista(estado)
     entradas = forcada["arguments"]["inputs"]
     assert [e["country_code"] for e in entradas] == ["ZAF", "POL"]
@@ -613,6 +634,8 @@ def test_sem_ano_partilhado_o_eixo_dos_paises_nao_se_aplica():
         operacao="difference",
         paises=("South Africa", "Poland"),
         fetch=fetch,
+        de=None,
+        ate=None,
     )
     assert orchestrator._calculo_determinista(estado) is None
 

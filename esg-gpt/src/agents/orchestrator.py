@@ -909,19 +909,6 @@ def _resolucao_antecipada(state: ESGQueryState) -> dict | None:
     return None
 
 
-_ANOS_NA_PERGUNTA = re.compile(r"\b(19|20)\d{2}\b")
-
-
-def _anos_da_pergunta(state: ESGQueryState) -> list[str]:
-    """Os anos que a PERGUNTA nomeia, por ordem crescente.
-
-    A janela não se lê dos dados: medido, o `fetch_indicator_data` devolve a
-    SÉRIE INTEIRA quando o modelo não a filtra, pelo que "os anos que os dados
-    têm" são vinte e não dois. Escolher dois de vinte era o servidor a decidir o
-    que foi perguntado."""
-    return sorted({m.group(0) for m in _ANOS_NA_PERGUNTA.finditer(_pergunta_do_turno(state))})
-
-
 def _janela_da_pergunta(state: ESGQueryState) -> dict | None:
     """A janela declarada pelo Contextualizador (ADR 280), ou None.
 
@@ -939,6 +926,25 @@ def _janela_da_pergunta(state: ESGQueryState) -> dict | None:
     return {"de": de, "ate": ate, "ultimos": ultimos}
 
 
+def _janela_crua(state: ESGQueryState, disponiveis: list[str]) -> list[str]:
+    """Todos os anos COM DADOS que caem dentro da janela declarada, sem limite
+    de aridade.
+
+    Separada da versão limitada porque a decisão do EIXO precisa de saber
+    quantos anos a janela abrange, e não quantos uma operação aceita: sondar a
+    janela com uma operação de um input só (o `identity`) devolvia sempre um
+    ano, e isso mandava tudo para o eixo dos países."""
+    janela = _janela_da_pergunta(state)
+    if janela is None or not disponiveis:
+        return []
+    anos = sorted(disponiveis)
+    if janela["ultimos"]:
+        return anos[-int(janela["ultimos"]) :]
+    de = janela["de"] or anos[0]
+    ate = janela["ate"] or anos[-1]
+    return [ano for ano in anos if de <= ano <= ate]
+
+
 def _anos_da_janela(state: ESGQueryState, disponiveis: list[str], operacao) -> list[str]:
     """Os anos concretos que uma janela declarada dá, contra os dados que há.
 
@@ -951,16 +957,9 @@ def _anos_da_janela(state: ESGQueryState, disponiveis: list[str], operacao) -> l
     `percent_change`, `cagr`), e uma de N leva todos os anos dentro dela
     (`mean`). Isso está declarado na biblioteca — `maximo == 2` contra
     `maximo is None` — e não é um juízo a fazer aqui."""
-    janela = _janela_da_pergunta(state)
-    if janela is None or not disponiveis:
+    dentro = _janela_crua(state, disponiveis)
+    if not dentro:
         return []
-    anos = sorted(disponiveis)
-    if janela["ultimos"]:
-        dentro = anos[-int(janela["ultimos"]) :]
-    else:
-        de = janela["de"] or anos[0]
-        ate = janela["ate"] or anos[-1]
-        dentro = [ano for ano in anos if de <= ano <= ate]
     if len(dentro) < operacao.minimo:
         return []
     if operacao.maximo is not None:
@@ -992,6 +991,23 @@ def _ano_partilhado(state: ESGQueryState, paises: list[str]) -> str | None:
         if all(pais in presentes for pais in paises):
             return str(ano)
     return None
+
+
+def _anos_comuns(series: list[tuple[str, str, str, dict]], paises: list[str]) -> list[str]:
+    """Os anos com dados em TODOS os países pedidos, para o mesmo indicador.
+
+    Serve para resolver a janela quando a comparação é entre países: ali o ano
+    tem de ser um só e o MESMO para todos, senão comparam-se anos diferentes e
+    chama-se-lhes a mesma coisa."""
+    por_indicador: dict[str, dict[str, set[str]]] = {}
+    for _, indicador, pais, valores in series:
+        anos = {ano for ano, valor in valores.items() if valor is not None}
+        if anos:
+            por_indicador.setdefault(indicador, {})[pais] = anos
+    for por_pais in por_indicador.values():
+        if all(pais in por_pais for pais in paises):
+            return sorted(set.intersection(*(por_pais[pais] for pais in paises)))
+    return []
 
 
 def _eixo_da_comparacao(paises: list[str], anos: list[str]) -> str | None:
@@ -1145,24 +1161,34 @@ def _calculos_da_pergunta(state: ESGQueryState, operacao) -> list[dict]:
     `_operacao_da_pergunta` devolve None e este caminho nem arranca (D-09)."""
     paises = _paises_da_pergunta(state)
     series = _series_buscadas(state, paises)
-    anos = _anos_da_pergunta(state)
 
-    if eixo := _eixo_da_comparacao(paises, anos):
-        pass
-    elif len(paises) >= 2 and not anos and (partilhado := _ano_partilhado(state, paises)):
-        # Vários países e nenhum ano: o ano é o PARTILHADO, que o próprio fetch
-        # calcula — o último em que TODOS os países têm dados (ADR 206). É um
-        # facto sobre os dados buscados, não um juízo, e é o que o D-06
-        # ("quantos pontos separam a África do Sul da Polónia") pede.
-        eixo = "paises"
-        anos = [partilhado]
-    elif series and _janela_da_pergunta(state) is not None:
-        # A pergunta não escreve os anos mas declara uma JANELA (ADR 280): o
-        # eixo é o tempo, e os anos saem da janela contra os dados de cada
-        # série — que podem diferir entre países, por isso resolve-se por série
-        # e não uma vez para todas.
-        eixo = "anos"
-        anos = []
+    # A JANELA é a única fonte dos anos (ADR 285). Até aqui havia um atalho meu:
+    # uma expressão regular lia os anos do TEXTO da pergunta, e isso é adivinhar
+    # — exactamente o que o resto deste caminho evita. Medido no D-08: a
+    # pergunta diz "normalise to their 2000 level", a regex leu UM ano, e `1 ano
+    # + 2 países` deu o eixo dos PAÍSES — o servidor comparou o valor da Etiópia
+    # em 2000 com o do Vietname em 2000 (30.3/140.1*100 = 21.6) e produziu um
+    # número que não responde a nada. O modelo citou-o, e foi ele que apareceu
+    # como "o índice dos dois países".
+    #
+    # O 2000 ali é a BASE, não o ano da comparação. Quem sabe a diferença é quem
+    # lê a pergunta: o Contextualizador declara `year_from=2000, year_to=None`, e
+    # a janela resolve-se contra os dados — 2000 até ao último ano com dados.
+    # Um ano SÓ com vários países é o eixo dos países, venha ele de uma janela
+    # fechada num ano ("en 2020") ou do ano partilhado do fetch. A regra é a
+    # mesma e por isso vive num sítio só: o que decide o eixo é quantos anos a
+    # janela dá, não como ela foi escrita.
+    comuns = _anos_comuns(series, paises)
+    de_janela = _janela_crua(state, comuns)
+    if len(paises) >= 2 and len(de_janela) == 1:
+        eixo, anos = "paises", de_janela
+    elif _janela_da_pergunta(state) is not None and series:
+        eixo, anos = "anos", []
+    elif len(paises) >= 2 and (partilhado := _ano_partilhado(state, paises)):
+        # Sem janela e com vários países: o ano é o PARTILHADO, que o próprio
+        # fetch calcula — o último em que TODOS têm dados (ADR 206). É um facto
+        # sobre os dados buscados, não um juízo, e é o que o D-06 pede.
+        eixo, anos = "paises", [partilhado]
     else:
         return []
 
@@ -1170,7 +1196,7 @@ def _calculos_da_pergunta(state: ESGQueryState, operacao) -> list[dict]:
         calculos = []
         for call_id, indicador, pais, valores in series:
             com_dados = sorted(ano for ano, valor in valores.items() if valor is not None)
-            desta = anos or _anos_da_janela(state, com_dados, operacao)
+            desta = _anos_da_janela(state, com_dados, operacao)
             if not desta or any(valores.get(ano) is None for ano in desta):
                 # Um ano pedido sem valor: a conta não se faz com um buraco, e
                 # trocar o ano era o servidor a mudar a pergunta.

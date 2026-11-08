@@ -181,7 +181,16 @@ OPERACOES: dict[str, Operacao] = {
         nome="index_to_base",
         descricao="the second as an index of the first, where the first is 100",
         minimo=2,
-        maximo=None,
+        # DOIS, e não `None` como estava (ADR 286). O `_indice_sobre_base` lê
+        # `v[0]` e `v[1]` e mais nada, pelo que um `maximo` aberto fazia a
+        # operação aceitar inputs que ignorava EM SILÊNCIO.
+        #
+        # Medido ao vivo no D-08: a janela "de 2000 até ao último ano" deu-lhe
+        # os 24 anos da série, ele calculou 2001 sobre 2000 — 95.503 — e a
+        # resposta saiu `verified` com esse número, a dizer que era o índice de
+        # 2022. O defeito é anterior à janela: `maximo=None` descrevia mal o
+        # que a função faz.
+        maximo=2,
         formula="b / a * 100",
         calcular=_indice_sobre_base,
         maior_significa="aumento",
