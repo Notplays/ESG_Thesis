@@ -2481,6 +2481,9 @@ def _candidatos_de_uma_citacao(state: ESGQueryState) -> tuple[dict, str | None] 
     for pais, entradas in grupos.items():
         valores: list[float] = []
         anos: list[int | None] = []
+        # Pela mesma razão: o ano mais antigo primeiro, decidido aqui e não pela
+        # ordem em que o modelo escreveu os `inputs`.
+        entradas = sorted(entradas, key=lambda e: str(e.get("year") or ""))
         for entrada in entradas:
             _, valor = value_refs.resolve_across(resultados, {**entrada, "field": "value"})
             if valor is None:
@@ -2553,7 +2556,12 @@ def _candidatos_da_pergunta(state: ESGQueryState) -> tuple[dict, str | None] | N
     indicador = cited.get("indicator_code") or next(
         (e.get("indicator_code") for e in entradas if e.get("indicator_code")), None
     )
-    anos = list(dict.fromkeys(str(e["year"]) for e in entradas if e.get("year")))
+    # ORDENADOS, e não na ordem em que o modelo os declarou. A ordem decide o
+    # sinal: `difference` é `a - b` e `percent_change` é `(b - a) / a`, pelo que
+    # 2020 antes de 2015 inverte o resultado e troca o vencedor. A biblioteca
+    # espera o mais antigo primeiro — o `cagr` chega a validá-lo — e essa é uma
+    # convenção do servidor, não uma informação a pedir ao modelo.
+    anos = sorted({str(e["year"]) for e in entradas if e.get("year")})
     if not indicador or not anos:
         return None
     resultados = state.get("tool_call_results") or {}
@@ -2628,13 +2636,35 @@ def _operacao_comum(candidatos: dict, state: ESGQueryState) -> str | None:
         comuns = possiveis if comuns is None else comuns & possiveis
     if not comuns:
         return None
-    # A ordem de `OPERACOES` é a da biblioteca, logo determinista — e só importa
-    # quando várias operações se aplicam, caso em que qualquer uma delas dá o
-    # MESMO vencedor para o mesmo critério, por construção da tabela de sentidos.
-    for nome in operations.OPERACOES:
+    # A da PERGUNTA primeiro (ADR 276). A operação decide a unidade do número
+    # que a resposta cita — "a maior queda" em hectares é um `difference`, "em
+    # percentagem" é um `percent_change` — e isso está nas palavras, não na
+    # ordem do nosso dicionário. Só vale se se aplicar a TODOS os candidatos:
+    # uma operação declarada que não serve um deles não os torna comparáveis.
+    pedida = _operacao_da_pergunta(state)
+    if pedida in comuns:
+        return pedida
+    # Sem declaração, `difference` primeiro e depois a ordem da biblioteca: a
+    # unidade em que o indicador é publicado é a leitura mais conservadora de
+    # "quanto mudou", e não introduz uma escala que os dados não trazem.
+    for nome in ("difference", *operations.OPERACOES):
         if nome in comuns:
             return nome
     return None
+
+
+def _operacao_da_pergunta(state: ESGQueryState) -> str | None:
+    """A operação que o Contextualizador leu da pergunta (ADR 276).
+
+    `None` quando não há uma só: dois pedidos a pedir operações diferentes na
+    mesma mensagem não dizem qual governa esta comparação, e escolher uma era o
+    servidor a adivinhar — a mesma regra do critério (ADR 273)."""
+    declaradas = {
+        intent.operation
+        for intent in (getattr(state.get("rewritten"), "intents", None) or [])
+        if intent.in_scope and intent.operation in operations.OPERACOES
+    } - operations.INTERNAS
+    return declaradas.pop() if len(declaradas) == 1 else None
 
 
 def _selecao_errada(state: ESGQueryState) -> dict | None:

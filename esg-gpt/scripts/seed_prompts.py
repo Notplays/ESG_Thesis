@@ -72,6 +72,13 @@ PROMPT_REGISTRY = [
     # PERGUNTA, e este agente ja a decompoe na chamada que ja se paga. Sem ele
     # o veredicto do ADR 271 ficava implementado e dormente.
     ("contextualizer_rewrite", "2.11.0", "contextualizer_rewrite_v2.11.0.md"),
+    # 2.12.0: a OPERACAO passa a ser lida aqui tambem (ADR 276). Ela decide a
+    # UNIDADE do numero que a resposta cita — "a maior queda" em hectares e um
+    # `difference`, "em percentagem" e um `percent_change` — e isso esta nas
+    # palavras. O servidor escolhia "a primeira da lista que serve", que e
+    # determinista mas arbitrario. Nao decide o VENCEDOR: para o mesmo criterio
+    # as operacoes aplicaveis dao o mesmo vencedor pela tabela `_EXTREMO`.
+    ("contextualizer_rewrite", "2.12.0", "contextualizer_rewrite_v2.12.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),

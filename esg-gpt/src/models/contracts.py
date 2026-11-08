@@ -93,6 +93,24 @@ class QuestionIntent(BaseModel):
     # Default None: sem a versão do prompt que o preenche, o comportamento é o
     # de antes — o critério só chega se o orquestrador o declarar.
     selection_criterion: str | None = None
+    # A operação que a pergunta pede — difference, ratio, percent_change, mean,
+    # cagr, index_to_base — ou None quando ela não a nomeia (ADR 276).
+    #
+    # Existe porque a escolha da operação decide a UNIDADE do número reportado,
+    # e isso está nas palavras da pergunta: "a maior queda" em hectares é um
+    # `difference`, "em percentagem" é um `percent_change`. Quando várias
+    # operações se aplicam aos mesmos pontos, o servidor escolhia "a primeira da
+    # lista que serve", o que é determinista mas arbitrário — dava `difference`
+    # por ordem de dicionário, não por razão.
+    #
+    # Não decide o VENCEDOR: para o mesmo critério, as operações aplicáveis dão
+    # o mesmo vencedor por construção da tabela `_EXTREMO` (ADR 267). Decide o
+    # número que a resposta cita e a unidade em que o diz.
+    #
+    # Default None: o servidor continua a escolher sozinho, com `difference`
+    # como prioritária — a unidade em que o indicador é publicado é a leitura
+    # mais conservadora de "quanto mudou".
+    operation: str | None = None
     # Phrases naming countries or groups for THIS request. Empty is normal:
     # plenty of requests name none ("what can you do?", "which countries
     # are in the EU?").

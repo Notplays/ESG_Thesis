@@ -635,3 +635,131 @@ def test_com_UM_pais_na_pergunta_o_eixo_dos_anos_continua_a_valer():
         ],
     )
     assert orchestrator._veredicto_do_servidor(estado)["vencedor"] == "2019"
+
+
+def test_a_ordem_dos_anos_e_do_servidor_e_nao_do_modelo():
+    """A ordem decide o SINAL, e o sinal decide o vencedor: `difference` é
+    `a - b` e `percent_change` é `(b - a) / a`. Com 2020 declarado antes de
+    2015, herdar a ordem do modelo invertia o resultado de cada candidato.
+
+    A biblioteca espera o mais antigo primeiro — o `cagr` chega a validá-lo — e
+    essa é uma convenção do servidor, não uma informação a pedir."""
+    normal = _state_run_analysis("ZAF")
+    normal["cited_values"][0]["inputs"] = [e for e in _INPUTS_D02 if e["country_code"] == "ZAF"]
+    invertido = _state_run_analysis("ZAF")
+    invertido["cited_values"][0]["inputs"] = list(
+        reversed([e for e in _INPUTS_D02 if e["country_code"] == "ZAF"])
+    )
+    pergunta = RewrittenQuestion(
+        standalone_question="q",
+        used_history=False,
+        confidence=1.0,
+        intents=[
+            QuestionIntent(
+                text="q",
+                in_scope=True,
+                countries=["Angola", "Ethiopia", "South Africa"],
+                selection_criterion="largest_decrease",
+            )
+        ],
+    )
+    normal["rewritten"] = invertido["rewritten"] = pergunta
+    assert orchestrator._candidatos_da_pergunta(normal) == orchestrator._candidatos_da_pergunta(
+        invertido
+    )
+    assert orchestrator._veredicto_do_servidor(invertido)["vencedor"] == "ZAF"
+
+
+def test_a_ordem_tambem_e_do_servidor_na_forma_da_citacao():
+    """O mesmo na outra forma de reconstrução: os pontos de cada candidato são
+    ordenados aqui, não pela ordem em que o modelo escreveu os `inputs`."""
+    direto = _state_run_analysis("ZAF")
+    ao_contrario = _state_run_analysis("ZAF")
+    ao_contrario["cited_values"][0]["inputs"] = list(reversed(_INPUTS_D02))
+    assert orchestrator._candidatos_de_uma_citacao(direto) == (
+        orchestrator._candidatos_de_uma_citacao(ao_contrario)
+    )
+
+
+# --- a OPERAÇÃO vem da pergunta, com `difference` prioritária (ADR 276) -----
+
+
+def _com_operacao(operacao, criterio="largest_decrease") -> dict:
+    estado = _state_run_analysis("ZAF")
+    estado["selection_criterion"] = criterio
+    estado["rewritten"] = RewrittenQuestion(
+        standalone_question="q",
+        used_history=False,
+        confidence=1.0,
+        intents=[
+            QuestionIntent(
+                text="q",
+                in_scope=True,
+                countries=["Angola", "Ethiopia", "South Africa"],
+                selection_criterion=criterio,
+                operation=operacao,
+            )
+        ],
+    )
+    return estado
+
+
+def test_sem_declaracao_a_difference_e_prioritaria():
+    """A unidade em que o indicador é publicado diz MENOS do que uma
+    percentagem, e acrescentar uma escala que os dados não trazem é o erro
+    maior. Antes isto saía `difference` por ordem de dicionário — determinista,
+    mas por acaso e não por razão."""
+    estado = _com_operacao(None)
+    candidatos, _ = orchestrator._candidatos_de_uma_citacao(estado)
+    assert orchestrator._operacao_comum(candidatos, estado) == "difference"
+
+
+def test_a_operacao_pedida_ganha_a_prioridade():
+    """ "Em percentagem" muda o número que a resposta cita: -11.27% em vez de
+    -7910 hectares."""
+    estado = _com_operacao("percent_change")
+    candidatos, _ = orchestrator._candidatos_de_uma_citacao(estado)
+    assert orchestrator._operacao_comum(candidatos, estado) == "percent_change"
+
+
+def test_a_operacao_nao_muda_o_vencedor():
+    """A propriedade que torna isto seguro: para o MESMO critério, as operações
+    aplicáveis elegem o mesmo candidato, por construção da tabela `_EXTREMO`.
+    No D-02 a África do Sul ganha pelo MÁXIMO com `difference` (+7910) e pelo
+    MÍNIMO com `percent_change` (-11.27%) — extremos opostos, mesmo vencedor.
+    A operação decide a unidade, não a resposta."""
+    for operacao in (None, "difference", "percent_change", "index_to_base"):
+        veredicto = orchestrator._veredicto_do_servidor(_com_operacao(operacao))
+        assert veredicto["vencedor"] == "ZAF", operacao
+
+
+def test_uma_operacao_que_nao_serve_todos_e_ignorada():
+    """Uma operação declarada que não se aplica a um dos candidatos não os torna
+    comparáveis — cai-se na escolha do servidor em vez de falhar o turno."""
+    estado = _com_operacao("cagr")
+    candidatos, _ = orchestrator._candidatos_de_uma_citacao(estado)
+    # `cagr` exige valores positivos e anos distintos; aplica-se aqui, pelo que
+    # o teste usa uma operação que NÃO se aplica: `identity` precisa de 1 ponto.
+    estado2 = _com_operacao("identity")
+    assert orchestrator._operacao_comum(candidatos, estado2) == "difference"
+
+
+def test_operacoes_diferentes_em_pedidos_diferentes_nao_decidem():
+    estado = _com_operacao("difference")
+    estado["rewritten"] = RewrittenQuestion(
+        standalone_question="q",
+        used_history=False,
+        confidence=1.0,
+        intents=[
+            QuestionIntent(text="a", in_scope=True, operation="difference"),
+            QuestionIntent(text="b", in_scope=True, operation="percent_change"),
+        ],
+    )
+    assert orchestrator._operacao_da_pergunta(estado) is None
+
+
+def test_uma_operacao_interna_nunca_e_aceite_da_pergunta():
+    """O `identity` serve a selecção e não é para pedir: uma pergunta não pede
+    "o valor como está" como operação."""
+    estado = _com_operacao("identity")
+    assert orchestrator._operacao_da_pergunta(estado) is None

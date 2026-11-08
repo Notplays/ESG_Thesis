@@ -16539,3 +16539,39 @@ números. O `answer_selects` passa a ser só confronto, quando vier.
 afirmar demais. Um país da pergunta sem dados devolve None: eleger entre os que
 sobraram respondia a uma pergunta diferente da que foi feita. E o eixo da
 comparação é o da pergunta, nunca o que a citação sugerir.
+
+## ADR 276 — A operação também vem da pergunta, e `difference` é a prioritária (2026-11-08)
+
+**O problema.** Quando várias operações se aplicam aos mesmos pontos — e com
+dois valores aplicam-se `difference`, `ratio`, `percent_change`, `cagr`,
+`index_to_base` e `mean` — o `_operacao_comum` escolhia "a primeira da lista que
+serve todos os candidatos". Determinista, mas arbitrário: dava `difference` por
+ordem de dicionário, não por razão. E a escolha não é indiferente: decide a
+UNIDADE do número que a resposta cita. No D-02, -7910 hectares ou -11.27%.
+
+**A decisão.** `QuestionIntent.operation`, preenchido pelo Contextualizador
+(prompt 2.12.0), com a mesma justificação do critério (ADR 273): a unidade está
+nas PALAVRAS da pergunta — "a maior queda" em hectares, "em percentagem" — e
+este é o agente que as lê, na chamada que já se paga. Verificado ao vivo: o D-02
+dá `difference`, o D-01 ("em percentagem") dá `percent_change`, o D-08
+("normalise to their 2000 level") dá `index_to_base`.
+
+**`difference` prioritária quando não é declarada**, e não a ordem do
+dicionário: a unidade em que o indicador é publicado afirma MENOS do que uma
+percentagem, e acrescentar uma escala que os dados não trazem é o erro maior.
+
+**A propriedade que torna isto seguro, e está em teste.** A operação decide a
+unidade, NÃO o vencedor. Para o mesmo critério, as operações aplicáveis elegem o
+mesmo candidato por construção da tabela `_EXTREMO` (ADR 267): no D-02 a África
+do Sul ganha pelo MÁXIMO com `difference` (+7910) e pelo MÍNIMO com
+`percent_change` (-11.27%) — extremos opostos, mesmo vencedor.
+
+Mesmas regras de agregação do critério: duas intenções a pedir operações
+diferentes devolvem None, e uma operação de `operations.INTERNAS` (o `identity`)
+nunca é aceite da pergunta.
+
+**MEDIDO na corrida dos derivados (2026-11-08, terceira).** 10/11, e o **D-02
+passou** — o caso que motivou os ADR 271-276. A falha que resta é o D-05, por
+uma frase comparativa de negação que o grounding marcou como não suportada: o
+verificador a funcionar, não a falhar. 36 idas ao modelo para 64 chamadas,
+mediana de 3 idas contra 6 na linha de base.
