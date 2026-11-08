@@ -1707,10 +1707,78 @@ def _analysis_source(state: ESGQueryState, named: str) -> tuple[dict | None, str
     return candidatos[escolhido], escolhido
 
 
+def _calculo_que_o_servidor_ja_fez(state: ESGQueryState) -> tuple[str, dict] | None:
+    """(id, resultado) de um cálculo que o SERVIDOR montou neste turno, se
+    houver — o `compute` forçado do ADR 279.
+
+    Reconhece-se pelo id: as chamadas que o servidor monta levam um sufixo seu
+    (`_id_de_chamada`), e as do modelo são `call_...`. Procura-se o marcador e
+    NÃO o prefixo `trace_id`, porque o `_id_de_chamada` corta pela ESQUERDA
+    quando passa dos 64 caracteres da API — o prefixo pode não estar lá, o
+    sufixo está sempre."""
+    for call_id, resultado in (state.get("tool_call_results") or {}).items():
+        if not isinstance(resultado, dict) or resultado.get("error"):
+            continue
+        if "output" not in resultado and not isinstance(resultado.get("values"), dict):
+            continue
+        if "-pre-" in str(call_id):
+            return str(call_id), resultado
+    return None
+
+
 async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
     question = arguments["question"]
     source_tool_call_id = arguments["source_tool_call_id"]
     divisor_id = arguments.get("divisor_tool_call_id")
+
+    # A conta JÁ FOI FEITA pelo servidor, e repeti-la não é só tempo gasto: o
+    # modelo cita a SUA e perde a do servidor. Medido no D-05 (ADR 281) — o
+    # servidor calculou o CAGR com o `×100` da biblioteca (0.233% ao ano), o
+    # modelo recalculou a fracção (0.00233) e chamou-lhe percentagem, que é o
+    # defeito que o cálculo do servidor tinha corrigido.
+    #
+    # O `divisor_id` é o que separa o redundante do necessário, e é
+    # ESTRUTURAL: uma análise COM divisor é uma normalização — per capita, por
+    # milhão de dólares — que a biblioteca de operações não sabe fazer, logo
+    # nunca é repetição. Sem divisor, com um cálculo do servidor no turno, é.
+    #
+    # Devolve a MORADA em vez de recalcular, que é o padrão do ADR 232: os
+    # dados ficam, e o que o modelo lê é um endereço para eles.
+    if not divisor_id and (ja_feito := _calculo_que_o_servidor_ja_fez(state)):
+        feito_id, feito = ja_feito
+        logger.info(
+            "run_analysis_skipped_server_already_computed",
+            extra={"trace_id": state["trace_id"], "existing": feito_id},
+        )
+        return ToolResult(
+            content={
+                "error": "already_computed",
+                "message": (
+                    "This calculation was already done, by the server, from the fetched "
+                    f"values — see result {feito_id!r}. Cite THAT result and call "
+                    "submit_final_answer; do not compute it again. If you need a "
+                    "DIFFERENT calculation — one that divides by another series, such as "
+                    "per capita or per unit of GDP — call run_analysis again with "
+                    "divisor_tool_call_id set."
+                ),
+                "existing_result_id": feito_id,
+                "existing_result": {
+                    k: v
+                    for k, v in feito.items()
+                    if k
+                    in (
+                        "output",
+                        "values",
+                        "winner",
+                        "operation",
+                        "formula",
+                        "formula_with_values",
+                        "method_description",
+                    )
+                },
+            },
+            state_updates={},
+        )
 
     source_result, resolved_id = _analysis_source(state, source_tool_call_id)
     if source_result is None:

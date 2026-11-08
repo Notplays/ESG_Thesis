@@ -16721,3 +16721,55 @@ casos e não em 2: em alguns o servidor calculou E o modelo pediu a análise
 também. O valor citado é um só, mas é tempo gasto — tirá-lo da lista quando o
 servidor já calculou é a decisão medida como arriscada no ADR 268, e já não é
 necessária para este resultado.
+
+## ADR 281 — Não calcular duas vezes, e não calcular o que não foi pedido (2026-11-08)
+
+Medido na corrida de 11/11 (ADR 280): o `run_analysis` ainda corria em 6 casos,
+e em QUATRO deles o servidor já tinha feito a conta. São dois problemas
+diferentes, e tratá-los como um só era tratar o sintoma.
+
+**Problema 1 — o modelo recalcula e cita a SUA, perdendo a do servidor.** Não é
+só tempo gasto. Medido no D-05: o servidor calculou o CAGR com o `×100` que a
+fórmula da biblioteca traz — 0.233% ao ano — o modelo recalculou a fracção pelo
+código gerado (0.00233) e chamou-lhe percentagem. A resposta final citou a dele.
+A redundância REINTRODUZIU o defeito que o cálculo do servidor tinha corrigido:
+no teste isolado, sem o `run_analysis`, o D-05 dizia 0.233% ao ano.
+
+**A correcção.** O handler do `run_analysis` devolve a MORADA do cálculo que já
+existe em vez de recalcular — o padrão do ADR 232: os dados ficam, e o que o
+modelo lê é um endereço para eles. A mensagem traz o valor, para ele poder citar
+sem uma segunda ida.
+
+A guarda que separa o redundante do necessário é ESTRUTURAL e não textual: uma
+análise COM `divisor_tool_call_id` é uma normalização — per capita, por milhão de
+dólares — que a biblioteca de operações não sabe fazer, logo nunca é repetição.
+Sem divisor, com um cálculo do servidor no turno, é.
+
+E o cálculo do servidor reconhece-se pelo id: as chamadas que ele monta levam um
+sufixo seu, e as do modelo são `call_...`. Procura-se o marcador `-pre-` e NÃO o
+prefixo `trace_id`, porque o `_id_de_chamada` corta pela ESQUERDA no tecto de 64
+caracteres da API (ADR 269) — o prefixo pode não estar lá, o sufixo está sempre.
+
+**Problema 2 — o servidor calculou o que não foi pedido, e esse é o pior.**
+Medido no D-04: a pergunta quer o rácio das emissões PER CAPITA, o
+Contextualizador declarou `ratio` por ver a palavra na pergunta, e o servidor
+aplicou-o aos valores BRUTOS. O número que ele produziu não responde à pergunta.
+A resposta saiu certa porque o modelo foi fazer a conta real — ali o
+`run_analysis` não é repetição, é a PRIMEIRA vez que alguém calcula o que foi
+pedido — mas se o número do servidor tivesse sido citado, a resposta diria "per
+capita" sobre um rácio que não o é, que é exactamente o defeito do ADR 193.
+
+**A correcção, e é a verdadeira:** o servidor não deve calcular ali. O prompt
+2.14.0 manda deixar `operation` VAZIO sempre que a QUANTIDADE é medida contra
+outra série — per capita, por habitante, por milhão de pessoas, por unidade de
+PIB, por km2 — porque essas precisam de uma segunda série buscada e dividida
+antes de qualquer das seis operações se aplicar. "O rácio entre as emissões per
+capita de A e de B" não é `ratio`: o rácio é entre duas quantidades per capita
+que ainda não existem nos dados. Verificado ao vivo: o D-04 e o D-09 passam a
+dar `operation: None`, e o D-01 continua a dar `percent_change`.
+
+**As duas correcções ficam separadas de propósito**, porque são de naturezas
+diferentes: uma impede o SERVIDOR de calcular o que não deve, a outra impede o
+MODELO de recalcular o que já está feito. A segunda é também a rede de segurança
+da primeira — se o servidor calcular mal, o modelo continua a poder fazer a
+conta real através do divisor.

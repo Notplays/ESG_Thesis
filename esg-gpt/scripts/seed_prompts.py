@@ -85,6 +85,13 @@ PROMPT_REGISTRY = [
     # escolher dois de vinte era decidir o que foi perguntado. "Desde 2010" e
     # "na ultima decada" estao nas palavras, e este agente ja as le.
     ("contextualizer_rewrite", "2.13.0", "contextualizer_rewrite_v2.13.0.md"),
+    # 2.14.0: `operation` fica VAZIO quando a quantidade e medida contra outra
+    # serie — per capita, por milhao de dolares, por km2 (ADR 281). Medido no
+    # D-04: a pergunta quer o racio das emissoes PER CAPITA, o modelo declarou
+    # `ratio` por ver a palavra, e o servidor aplicou-o aos valores BRUTOS. O
+    # numero que ele produziu nao responde a pergunta, e se fosse citado a
+    # resposta diria "per capita" sobre um racio que nao o e (ADR 193).
+    ("contextualizer_rewrite", "2.14.0", "contextualizer_rewrite_v2.14.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),

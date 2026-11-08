@@ -635,3 +635,124 @@ def test_o_ano_partilhado_exige_TODOS_os_paises_da_pergunta():
     )
     assert orchestrator._ano_partilhado(estado, ["ZAF", "POL"]) is None
     assert orchestrator._calculo_determinista(estado) is None
+
+
+# --- não calcular duas vezes (ADR 281) ------------------------------------
+
+
+def test_o_id_do_servidor_e_reconhecivel_mesmo_depois_do_corte():
+    """O `_id_de_chamada` corta pela ESQUERDA no tecto de 64 caracteres da API,
+    pelo que o prefixo `trace_id` pode não estar no id. O marcador `-pre-` está
+    sempre, e é por ele que o `run_analysis` sabe que a conta já foi feita."""
+    from src.agents.tools_registry import _calculo_que_o_servidor_ja_fez
+
+    longo = orchestrator._id_de_chamada("x" * 90, "pre-calc-0")
+    assert len(longo) <= 64
+    assert "-pre-" in longo
+
+    estado = {"trace_id": "t", "tool_call_results": {longo: {"output": 15.18}}}
+    assert _calculo_que_o_servidor_ja_fez(estado) == (longo, {"output": 15.18})
+
+
+def test_uma_chamada_do_modelo_nao_conta_como_calculo_do_servidor():
+    from src.agents.tools_registry import _calculo_que_o_servidor_ja_fez
+
+    estado = {"trace_id": "t", "tool_call_results": {"call_abc123": {"output": 15.18}}}
+    assert _calculo_que_o_servidor_ja_fez(estado) is None
+
+
+def test_um_resultado_que_nao_e_calculo_nao_conta():
+    """As resoluções antecipadas também têm ids com `-pre-` (ADR 269), e não são
+    cálculos: o que as distingue é a forma do resultado."""
+    from src.agents.tools_registry import _calculo_que_o_servidor_ja_fez
+
+    estado = {
+        "trace_id": "t",
+        "tool_call_results": {"t-pre-i": {"mentions": [{"phrase": "emissões"}]}},
+    }
+    assert _calculo_que_o_servidor_ja_fez(estado) is None
+
+
+def test_um_calculo_com_erro_nao_conta():
+    from src.agents.tools_registry import _calculo_que_o_servidor_ja_fez
+
+    estado = {
+        "trace_id": "t",
+        "tool_call_results": {"t-pre-calc-0": {"output": 1.0, "error": "invalid_operation"}},
+    }
+    assert _calculo_que_o_servidor_ja_fez(estado) is None
+
+
+@pytest.mark.asyncio
+async def test_a_analise_redundante_e_recusada_com_a_MORADA():
+    """Medido no D-05: o servidor calculou o CAGR com o `×100` da biblioteca
+    (0.233% ao ano), o modelo recalculou a fracção (0.00233) e citou a SUA —
+    reintroduzindo o defeito que o cálculo do servidor tinha corrigido.
+    Repetir a conta não é só tempo gasto.
+
+    Devolve-se a morada em vez de recalcular: o padrão do ADR 232 — os dados
+    ficam, e o que o modelo lê é um endereço para eles."""
+    from src.agents import tools_registry
+
+    estado = {
+        "trace_id": "t-1",
+        "tool_call_results": {
+            "t-1-pre-calc-0": {"output": 0.2328, "operation": "cagr", "formula": "..."},
+            "call_fetch": {"bundles": []},
+        },
+    }
+    resultado = await tools_registry.run_analysis(
+        {"question": "cagr?", "source_tool_call_id": "call_fetch"}, estado
+    )
+    assert resultado.content["error"] == "already_computed"
+    assert resultado.content["existing_result_id"] == "t-1-pre-calc-0"
+    # A morada traz o VALOR, para o modelo poder citar sem uma segunda ida.
+    assert resultado.content["existing_result"]["output"] == 0.2328
+
+
+@pytest.mark.asyncio
+async def test_uma_analise_COM_DIVISOR_nunca_e_recusada():
+    """A guarda estrutural que protege o D-04. Uma análise com divisor é uma
+    NORMALIZAÇÃO — per capita, por milhão de dólares — que a biblioteca de
+    operações não sabe fazer, logo nunca é repetição.
+
+    Medido no D-04: a pergunta quer o rácio das emissões PER CAPITA, o servidor
+    aplicou `ratio` aos valores brutos, e foi o `run_analysis` com divisor que
+    deu a resposta certa. Recusá-lo partia o caso."""
+    from src.agents import tools_registry
+
+    estado = {
+        "trace_id": "t-1",
+        "tool_call_results": {
+            "t-1-pre-calc-0": {"output": 1.5, "operation": "ratio"},
+            "call_fetch": {"bundles": []},
+        },
+    }
+    resultado = await tools_registry.run_analysis(
+        {
+            "question": "ratio per capita?",
+            "source_tool_call_id": "call_fetch",
+            "divisor_tool_call_id": "call_pop",
+        },
+        estado,
+    )
+    assert resultado.content.get("error") != "already_computed"
+
+
+@pytest.mark.asyncio
+async def test_sem_calculo_do_servidor_a_analise_corre_como_antes():
+    """A metade mais importante: nos casos que o servidor não consegue calcular
+    — o D-09, o D-02 quando a operação não é declarada — nada muda."""
+    from src.agents import tools_registry
+
+    estado = {
+        "trace_id": "t-1",
+        "tool_call_results": {"call_fetch": {"bundles": []}},
+        "prompt_versions": {},
+        "token_usage": {},
+    }
+    resultado = await tools_registry.run_analysis(
+        {"question": "x?", "source_tool_call_id": "call_fetch"}, estado
+    )
+    # Segue o caminho normal: o que importa é NÃO ser recusado por repetição.
+    assert resultado.content.get("error") != "already_computed"
