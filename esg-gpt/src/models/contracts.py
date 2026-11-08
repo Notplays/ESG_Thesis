@@ -55,6 +55,27 @@ class QuestionIntent(BaseModel):
     # only checks that a number matches the indicator that was FETCHED,
     # never that it is the one that was ASKED for.)
     indicator: str | None = None
+    # A MESMA frase do indicador, em inglês, quando a pergunta não está em
+    # inglês. Existe por uma razão de custo, não de significado.
+    #
+    # O catálogo está em inglês e a pontuação semântica do MESMO acerto cai
+    # fora dele — 0.660 para "forest area", 0.336 para a mesma coisa em árabe
+    # (ADR 257). Por isso o orquestrador traduz a menção antes de chamar o
+    # `resolve_indicators_in_question`, e é essa tradução que obrigava a
+    # resolução a gastar uma ida ao modelo: o servidor sabe QUAIS são as
+    # menções (estão aqui) mas não as sabe em inglês, e traduzir custaria a
+    # chamada que a antecipação está a poupar (ADR 269).
+    #
+    # Feita AQUI custa zero: é um campo a mais num output que este agente já
+    # produz, na mesma chamada. É o que já se faz com os PAÍSES, que vêm em
+    # inglês por contrato — a diferença é que o nome de um país se traduz uma
+    # vez e o do indicador é uma frase, e por isso o original fica em
+    # `indicator` para o que precisa de ler a pergunta como ela foi escrita.
+    #
+    # Default None: enquanto a versão do prompt que o preenche não estiver
+    # ativa, o indicador só é antecipado em perguntas em inglês, que é o
+    # comportamento de hoje.
+    indicator_en: str | None = None
     # Phrases naming countries or groups for THIS request. Empty is normal:
     # plenty of requests name none ("what can you do?", "which countries
     # are in the EU?").

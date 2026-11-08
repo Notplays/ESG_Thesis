@@ -16137,10 +16137,45 @@ casos do smoke (6 chamadas montadas pelo servidor: o país nos quatro, o
 indicador nos dois ingleses, D-02 e D-08), com a correcção por medir — a quota
 do provider devolveu 429 em todos.
 
-**A próxima, que isto revela.** A frase do indicador pode vir já em inglês do
-Contextualizador — um campo a mais no output que ele JÁ produz, sem chamada
-extra, exactamente como ele já faz com os países. Os 54% em português passavam
-a poupar 2 idas também, e o total ia aos 33%.
+**A tradução, feita (contextualizer 2.10.0).** `QuestionIntent.indicator_en`: a
+MESMA frase do indicador, em inglês, preenchida pelo Contextualizador na
+chamada que ele já faz — zero chamadas extra, exactamente como ele já faz com
+os nomes dos países. Com ela preenchida o portão da língua deixa de ser
+necessário: a frase que chega ao catálogo está em inglês, que era a única razão
+por que o portão existia. `all` e não `any` — uma lista em que uma das frases
+ficou na língua original não é antecipada, porque o prompt manda copiar a frase
+sem traduzir quando não sabe a palavra inglesa, e resolver essa mal e calado era
+pior. O original fica em `indicator` para quem precisa de ler a pergunta como
+ela foi escrita. Com isto os 54% em português poupam 2 idas também: **33%**.
+
+**MEDIDO, ao vivo.** D-02: 7 chamadas, **4 idas**; D-08: 5 chamadas, **3 idas**.
+Os dois `verified`, os dois a passar. E o D-02 responde outra vez *South
+Africa*, pelo `run_analysis` — a reconfirmação do ADR 268 na versão nova.
+
+**O erro que isto apanhou, e que era meu.** Os primeiros quatro casos saíram
+todos `degraded`. O arnês rotulou-os `provider_rate_limit` — 429 — e eu repeti
+o rótulo sem o verificar. Não era 429 nenhum: o deployment respondia 200 a um
+pedido pequeno E a um de 14 mil tokens. Era um **400**:
+
+    Invalid 'messages[1].tool_calls[0].id': string too long.
+    Expected a string with maximum length 64, but got 71
+
+O id da chamada antecipada era `{trace_id}-pre-{tool_name}` — 36 + 5 + 30. O do
+`_recuperacao_forcada` tem 54 e por isso nunca rebentou. Daí
+`_id_de_chamada()`, o único sítio que constrói ids do servidor, com o tecto
+aplicado: estes ids são CONCATENAÇÕES (`{id}-forced-clarify` sobre um id já
+derivado dá 68) e o tecto num chamador só não fecha a classe.
+
+**O defeito do ARNÊS, que é o mais grave e fica declarado.** O
+`evals/runner.py:333` marca `limitado_pelo_provider` quando
+`terminal_reason == "llm_timeout"`, e o `agent_step` escreve esse MESMO
+`llm_timeout` para três coisas diferentes: o timeout real, o `SchemaRefused` e
+qualquer `openai.APIError`. Consequência: um 400 causado pelo NOSSO código é
+reportado como "o provider limitou-nos", isto é, como "não foi o sistema" — e
+`provider_rate_limit` é precisamente a categoria que o avaliador NÃO conta
+(`r.nao_avaliado`, ADR 182). Um bug nosso saía do denominador em silêncio. A
+correcção precisa de um valor próprio na taxonomia de falhas, que é vocabulário
+fechado (src/agents/CLAUDE.md) — fica como decisão a tomar, não a assumir.
 
 **O interruptor.** `PRERESOLVE_ENABLED`, LIGADO por omissão — ao contrário das
 flags de avaliação, esta é a configuração que serve pedidos. Existe para a

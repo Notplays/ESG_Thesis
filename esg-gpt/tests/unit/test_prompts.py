@@ -182,7 +182,7 @@ async def test_the_active_orchestrator_prompt_lists_every_dispatchable_tool():
     import pathlib
     import re
 
-    from src.agents import tools_registry
+    from src.agents import orchestrator, tools_registry
 
     ativo = max(
         pathlib.Path("src/agents/prompts").glob("orchestrator_system_v*.md"),
@@ -193,5 +193,16 @@ async def test_the_active_orchestrator_prompt_lists_every_dispatchable_tool():
     # As de resolução são chamadas EM CONSEQUÊNCIA e descritas em prosa, não
     # como entradas da lista.
     implicitas = {"resolve_indicators_in_question", "resolve_countries_in_question"}
-    faltam = set(tools_registry.TOOL_DISPATCH) - listadas - implicitas
+    # E as que estão implementadas mas NÃO são oferecidas: o `compute` ficou
+    # despachável de propósito depois de sair da lista (ADR 268), como o
+    # `run_analysis` sob SANDBOX_ENABLED=false. A excepção é lida da declaração
+    # em código, não escrita outra vez aqui — assim uma ferramenta tirada da
+    # lista sem a declarar continua a fazer este teste falhar.
+    faltam = set(tools_registry.TOOL_DISPATCH) - listadas - implicitas - orchestrator._FORA_DA_LISTA
     assert not faltam, (ativo.name, sorted(faltam))
+
+    # E o INVERSO, que é o confundimento que o ADR 260 documentou e que esteve
+    # vivo entre a remoção do `compute` da lista e a 1.37.0 do prompt: descrever
+    # ao modelo uma ferramenta que ele não pode chamar.
+    descritas_e_nao_oferecidas = listadas & orchestrator._FORA_DA_LISTA
+    assert not descritas_e_nao_oferecidas, (ativo.name, sorted(descritas_e_nao_oferecidas))

@@ -57,6 +57,14 @@ PROMPT_REGISTRY = [
     # 2.9.0: a língua da resposta passa a ser decidida por quem lê o texto, e
     # não por um modelo de n-gramas sem sinal num seguimento curto (ADR 252).
     ("contextualizer_rewrite", "2.9.0", "contextualizer_rewrite_v2.9.0.md"),
+    # 2.10.0: a frase do indicador passa a vir TAMBEM em ingles (`indicator_en`),
+    # como os paises ja vinham. Custa zero — e um campo a mais no output que
+    # este agente ja produz, na mesma chamada — e e o que permite ao servidor
+    # antecipar a resolucao do indicador em perguntas nao-inglesas sem gastar a
+    # ida ao modelo que a antecipacao esta a poupar (ADR 269). O conjunto de
+    # avaliacao e 54% portugues, pelo que isto e a diferenca entre 24% e 33%
+    # das idas poupadas.
+    ("contextualizer_rewrite", "2.10.0", "contextualizer_rewrite_v2.10.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),

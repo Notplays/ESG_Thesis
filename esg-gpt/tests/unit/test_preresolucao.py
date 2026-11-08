@@ -328,3 +328,127 @@ async def test_a_iteracao_antecipada_nao_conta_uma_ida(mock_agent_llm):
     # A terceira é do modelo, e essa conta.
     assert terceiro["orchestrator_llm_calls"] == 1
     assert terceiro["iteration_count"] == estado["iteration_count"] + 3
+
+
+# --- o tecto do id ---------------------------------------------------------
+
+
+def test_o_id_cabe_no_tecto_da_api():
+    """O teste que faltava, e que custou quatro casos `degraded` rotulados como
+    429. O id de uma tool_call tem um máximo de 64 caracteres do lado da API, e
+    passar dos 64 é um 400 — que o arnês classifica como
+    `provider_rate_limit`, porque o `terminal_reason` é o mesmo `llm_timeout`
+    para o timeout, o schema recusado e qualquer APIError."""
+    trace = "5470b8e3-62a4-4d66-8424-52a48f744f01"  # um uuid real, 36 chars
+    assert len(orchestrator._id_de_chamada(trace, "pre-i")) <= 64
+    assert len(orchestrator._id_de_chamada(trace, "forced-retrieval")) <= 64
+    # A concatenação sobre um id JÁ derivado é o caso que ninguém vê: o
+    # `-forced-clarify` sobre um `-forced-retrieval` dá 68 sem o tecto.
+    derivado = orchestrator._id_de_chamada(trace, "forced-retrieval")
+    assert len(orchestrator._id_de_chamada(derivado, "forced-clarify")) <= 64
+
+
+def test_ids_diferentes_continuam_diferentes_depois_do_corte():
+    """Cortar não pode colidir: o `execute_tool` casa a mensagem `tool` com a
+    `assistant` pelo id, e dois ids iguais trocavam resultados."""
+    trace = "5470b8e3-62a4-4d66-8424-52a48f744f01"
+    ids = {
+        orchestrator._id_de_chamada(trace, sufixo)
+        for sufixo in ("pre-i", "pre-c", "forced-retrieval", "forced-clarify")
+    }
+    assert len(ids) == 4
+
+
+@pytest.mark.asyncio
+async def test_a_chamada_antecipada_tem_um_id_valido():
+    with (
+        patch.dict("os.environ", _env()),
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_prompt())),
+        patch("src.tools.llm_agent.agent_step", AsyncMock()),
+    ):
+        estado = _estado()
+        estado["trace_id"] = "5470b8e3-62a4-4d66-8424-52a48f744f01"
+        resultado = await orchestrator.agent_step(estado)
+    assert len(resultado["pending_tool_call"]["id"]) <= 64
+
+
+# --- a tradução vinda do Contextualizador (ADR 269) -------------------------
+
+
+@pytest.mark.asyncio
+async def test_com_indicator_en_a_pergunta_portuguesa_tambem_antecipa():
+    """O que fecha a lacuna dos 54% do conjunto que estão em português. A
+    tradução custa zero: é um campo a mais no output que o Contextualizador já
+    produz, na mesma chamada — igual ao que ele já faz com os países."""
+    with (
+        patch.dict("os.environ", _env()),
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_prompt())),
+        patch("src.tools.llm_agent.agent_step", AsyncMock()) as llm,
+    ):
+        resultado = await orchestrator.agent_step(
+            _estado(
+                language="pt",
+                intents=[
+                    QuestionIntent(
+                        text="Quanto variaram as emissões do Brasil?",
+                        in_scope=True,
+                        indicator="emissões de gases com efeito de estufa",
+                        indicator_en="greenhouse gas emissions",
+                        countries=["Brazil"],
+                    )
+                ],
+            )
+        )
+    llm.assert_not_awaited()
+    pendente = resultado["pending_tool_call"]
+    assert pendente["name"] == "resolve_indicators_in_question"
+    # A frase que chega ao catálogo é a INGLESA: é a única razão por que o
+    # portão da língua existia (ADR 257).
+    assert pendente["arguments"] == {"mentions": ["greenhouse gas emissions"]}
+
+
+@pytest.mark.asyncio
+async def test_uma_traducao_em_falta_trava_a_lista_inteira(mock_agent_llm):
+    mock_agent_llm.queue_tool_call(
+        "resolve_countries_in_question", {"mentions": ["Brazil"]}, call_id="call_1"
+    )
+    """`all` e não `any`: antecipar uma lista em que uma das frases ficou na
+    língua original resolvia-a mal e calado. O Contextualizador copia a frase
+    sem traduzir quando não sabe a palavra inglesa, de propósito."""
+    with (
+        patch.dict("os.environ", _env()),
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_prompt())),
+    ):
+        resultado = await orchestrator.agent_step(
+            _estado(
+                language="pt",
+                intents=[
+                    QuestionIntent(
+                        text="a",
+                        in_scope=True,
+                        indicator="área florestal",
+                        indicator_en="forest area",
+                    ),
+                    QuestionIntent(text="b", in_scope=True, indicator="pegada hídrica"),
+                ],
+            )
+        )
+    # Cai no comportamento de hoje: a resolução do indicador volta a ser do
+    # modelo, que traduz a menção antes de chamar.
+    # O indicador NÃO foi antecipado, e por isso a iteração voltou a ser do
+    # modelo — que é o comportamento de hoje, e o lado seguro.
+    assert resultado["orchestrator_llm_calls"] == 1
+    assert resultado["pending_tool_call"]["name"] != "resolve_indicators_in_question"
+
+
+def test_a_frase_inglesa_tem_prioridade_sobre_a_original():
+    estado = _estado(
+        intents=[
+            QuestionIntent(
+                text="a", in_scope=True, indicator="área florestal", indicator_en="forest area"
+            )
+        ]
+    )
+    assert orchestrator._frases_a_resolver(estado, "resolve_indicators_in_question") == [
+        "forest area"
+    ]

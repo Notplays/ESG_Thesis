@@ -486,7 +486,7 @@ async def _forced_clarification_call(
             # not from the call that just failed.
             labels_locale = "en"
     call = ToolCallRequest(
-        id=f"{original_call_id}-forced-clarify",
+        id=_id_de_chamada(original_call_id, "forced-clarify"),
         name="ask_user_to_clarify",
         arguments={
             "mention": mention.get("phrase"),
@@ -716,6 +716,25 @@ def _briefing_de_continuidade(state: ESGQueryState) -> str:
     )
 
 
+# O id de uma tool_call tem um MÁXIMO de 64 caracteres do lado da API, e um id
+# mais longo é um 400 — não um erro de schema, não um 429. Medido: o sufixo com
+# o NOME da ferramenta levava um `trace_id` de 36 a 71 caracteres, e os quatro
+# casos do smoke saíram `degraded` com o arnês a rotulá-los `provider_rate_limit`
+# (ADR 269). Os ids do servidor são concatenações — `{id}-forced-clarify` sobre
+# um id já derivado passa dos 64 sem ninguém reparar — por isso o tecto vive
+# AQUI, no único sítio que os constrói, e não em cada chamador.
+_MAX_TOOL_CALL_ID = 64
+
+
+def _id_de_chamada(*partes: str) -> str:
+    """O id de uma chamada montada pelo servidor, com o tecto da API aplicado.
+
+    Corta pela ESQUERDA: o que distingue duas chamadas é o sufixo que o
+    servidor acrescenta, e o `trace_id` continua a dar unicidade pela cauda."""
+    bruto = "-".join(parte for parte in partes if parte)
+    return bruto if len(bruto) <= _MAX_TOOL_CALL_ID else bruto[-_MAX_TOOL_CALL_ID:]
+
+
 def _paises_da_pergunta(state: ESGQueryState) -> list[str]:
     """Os códigos ISO3 das frases de país da pergunta, só os CONFIANTES.
 
@@ -771,7 +790,7 @@ def _recuperacao_forcada(state: ESGQueryState) -> dict | None:
         return None
     paises = _paises_da_pergunta(state)
     return {
-        "id": f"{state['trace_id']}-forced-retrieval",
+        "id": _id_de_chamada(state["trace_id"], "forced-retrieval"),
         "name": "search_esg_documents",
         "arguments": {
             "query": _servable_question(state["rewritten"]),
@@ -794,6 +813,21 @@ def _lingua_declarada(state: ESGQueryState) -> str | None:
     return lingua.strip().lower() if lingua else None
 
 
+def _ha_mencao_em_ingles(state: ESGQueryState) -> bool:
+    """Todas as menções de indicador trazem a sua tradução.
+
+    Com o `indicator_en` preenchido a língua da PERGUNTA deixa de importar: a
+    frase que chega ao catálogo está em inglês, que é a única razão por que o
+    portão existia. `all` e não `any`: antecipar uma lista em que uma das
+    frases ficou na língua original resolvia-a mal e calado."""
+    indicadores = [
+        intent
+        for intent in (getattr(state.get("rewritten"), "intents", None) or [])
+        if intent.in_scope and intent.indicator
+    ]
+    return bool(indicadores) and all(intent.indicator_en for intent in indicadores)
+
+
 def _frases_a_resolver(state: ESGQueryState, tool_name: str) -> list[str]:
     """As menções que o Contextualizador já escreveu, pela ordem em que apareceram.
 
@@ -807,7 +841,16 @@ def _frases_a_resolver(state: ESGQueryState, tool_name: str) -> list[str]:
     if tool_name == "resolve_countries_in_question":
         frases = [frase for intent in intents for frase in intent.countries]
     else:
-        frases = [intent.indicator for intent in intents if intent.indicator]
+        # O `indicator_en` PRIMEIRO: o catálogo está em inglês e a pontuação
+        # semântica do mesmo acerto cai fora dele (ADR 257). O original só
+        # entra quando a tradução não vem — uma versão antiga do prompt do
+        # Contextualizador, ou uma frase que ele não soube traduzir e por isso
+        # copiou. Nesses casos o portão da língua, abaixo, decide.
+        frases = [
+            intent.indicator_en or intent.indicator
+            for intent in intents
+            if (intent.indicator_en or intent.indicator)
+        ]
     return list(dict.fromkeys(frase.strip() for frase in frases if frase and frase.strip()))
 
 
@@ -841,18 +884,25 @@ def _resolucao_antecipada(state: ESGQueryState) -> dict | None:
     antecipa: o lado seguro é o comportamento de hoje."""
     if not _preresolucao_ligada():
         return None
-    for tool_name in ("resolve_indicators_in_question", "resolve_countries_in_question"):
+    for tool_name, sufixo in (
+        ("resolve_indicators_in_question", "pre-i"),
+        ("resolve_countries_in_question", "pre-c"),
+    ):
         if report._tool_calls_named(state, tool_name):
             # Uma vez por turno. Depois de uma clarificação resumida, as duas já
             # estão no histórico e isto devolve None.
             continue
-        if tool_name == "resolve_indicators_in_question" and _lingua_declarada(state) != "en":
+        if (
+            tool_name == "resolve_indicators_in_question"
+            and not _ha_mencao_em_ingles(state)
+            and _lingua_declarada(state) != "en"
+        ):
             continue
         frases = _frases_a_resolver(state, tool_name)
         if not frases:
             continue
         return {
-            "id": f"{state['trace_id']}-pre-{tool_name}",
+            "id": _id_de_chamada(state["trace_id"], sufixo),
             "name": tool_name,
             "arguments": {"mentions": frases},
         }
@@ -1446,7 +1496,7 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         # surveyed (real results it can still answer from), never
         # model-authored text.
         forced_call = ToolCallRequest(
-            id=f"{pending['id']}-forced-clarify",
+            id=_id_de_chamada(pending["id"], "forced-clarify"),
             name="ask_user_to_clarify",
             arguments={
                 "clarification_type": "topic_broad",
