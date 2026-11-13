@@ -1013,6 +1013,20 @@ def _ano_partilhado(state: ESGQueryState, paises: list[str]) -> str | None:
     return None
 
 
+def _criterio_de_mudanca(state: ESGQueryState) -> bool:
+    """A pergunta pede quem MUDOU mais, e não quem está mais alto.
+
+    Serve para fechar uma lacuna medida no D-08 (ADR 295): com dados de um ano
+    só, o eixo dos países fazia o servidor comparar a Etiópia em 2000 com o
+    Vietname em 2000 e chamar-lhe "qual melhorou mais". Um único ano não tem
+    mudança para medir, e a comparação não significa nada.
+
+    `largest_increase`/`largest_decrease` exigem pelo menos dois anos por
+    candidato; `highest`/`lowest` são sobre o NÍVEL e um ano basta-lhes."""
+    criterio = _criterio_declarado(state)
+    return criterio in ("largest_increase", "largest_decrease")
+
+
 def _anos_comuns(series: list[tuple[str, str, str, dict]], paises: list[str]) -> list[str]:
     """Os anos com dados em TODOS os países pedidos, para o mesmo indicador.
 
@@ -1321,11 +1335,15 @@ def _calculos_da_pergunta(state: ESGQueryState, operacao) -> list[dict]:
     # janela dá, não como ela foi escrita.
     comuns = _anos_comuns(series, paises)
     de_janela = _janela_crua(state, comuns)
-    if len(paises) >= 2 and len(de_janela) == 1:
+    if len(paises) >= 2 and len(de_janela) == 1 and not _criterio_de_mudanca(state):
         eixo, anos = "paises", de_janela
     elif _janela_da_pergunta(state) is not None and series:
         eixo, anos = "anos", []
-    elif len(paises) >= 2 and (partilhado := _ano_partilhado(state, paises)):
+    elif (
+        len(paises) >= 2
+        and not _criterio_de_mudanca(state)
+        and (partilhado := _ano_partilhado(state, paises))
+    ):
         # Sem janela e com vários países: o ano é o PARTILHADO, que o próprio
         # fetch calcula — o último em que TODOS têm dados (ADR 206). É um facto
         # sobre os dados buscados, não um juízo, e é o que o D-06 pede.

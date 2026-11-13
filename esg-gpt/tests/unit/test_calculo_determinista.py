@@ -1093,3 +1093,54 @@ def test_a_serie_de_um_pais_e_a_UNIAO_das_buscas():
         anos = [e["year"] for e in calculo["inputs"]]
         assert anos == ["2000", "2024"]  # os EXTREMOS da janela, até ao mais recente
         assert len({e["country_code"] for e in calculo["inputs"]}) == 1
+
+
+def test_qual_MELHOROU_mais_nao_se_calcula_com_um_ano_so():
+    """Medido ao vivo no D-08 (ADR 295): numa corrida o modelo buscou apenas
+    2000, e o eixo dos países fez o servidor comparar a Etiópia em 2000 com o
+    Vietname em 2000 — 21.627 — e chamar-lhe "qual melhorou mais". Um único ano
+    não tem mudança para medir."""
+    fetch = {
+        "tool_call_id": "call_fetch",
+        "shared_year": 2000,
+        "bundles": [
+            {"country_code": p, "indicator_code": "SH.DYN.MORT", "values": {"2000": v}}
+            for p, v in (("ETH", 140.1), ("VNM", 30.3))
+        ],
+    }
+    estado = _estado(
+        pergunta="Normalise Ethiopia's and Vietnam's under-5 mortality and say which improved more.",
+        operacao="index_to_base",
+        paises=("Ethiopia", "Vietnam"),
+        de=None,
+        ate=None,
+        fetch=fetch,
+    )
+    estado["rewritten"].intents[0].selection_criterion = "largest_decrease"
+    assert orchestrator._criterio_de_mudanca(estado) is True
+    assert orchestrator._calculo_determinista(estado) is None
+
+
+def test_qual_e_o_MAIS_ALTO_calcula_se_com_um_ano():
+    """A outra metade: `highest`/`lowest` são sobre o NÍVEL, e um ano basta."""
+    fetch = {
+        "tool_call_id": "call_fetch",
+        "shared_year": 2024,
+        "bundles": [
+            {"country_code": p, "indicator_code": "SH.DYN.MORT", "values": {"2024": v}}
+            for p, v in (("ETH", 44.5), ("VNM", 17.3))
+        ],
+    }
+    estado = _estado(
+        pergunta="Which of Ethiopia and Vietnam has the highest under-5 mortality?",
+        operacao=None,
+        paises=("Ethiopia", "Vietnam"),
+        de=None,
+        ate=None,
+        fetch=fetch,
+    )
+    estado["rewritten"].intents[0].selection_criterion = "highest"
+    assert orchestrator._criterio_de_mudanca(estado) is False
+    calculos = orchestrator._calculos_da_pergunta(estado, operations.OPERACOES["identity"])
+    assert len(calculos) == 1
+    assert [e["country_code"] for e in calculos[0]["inputs"]] == ["ETH", "VNM"]
