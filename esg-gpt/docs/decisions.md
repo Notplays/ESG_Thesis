@@ -17002,3 +17002,63 @@ estreito e honesto: só o D-08 tem janela de fim aberto onde o modelo escolheu u
 ano velho; os outros casos nomeiam os anos e não derivam. O valor não é o número
 de casos, é o TIPO de falha que deixa de passar calada — e passa a haver guarda
 agora que o fim aberto vai sempre ao mais recente.
+
+## ADR 290 — A recomputação do servidor é autoritária para um valor calculado (2026-11-13)
+
+**A minha formulação do defeito estava errada.** Eu disse que o servidor devia
+afirmar a UNIDADE em palavras. O defeito não é a palavra, é o número. Medido com
+os valores reais do D-05 (Cabo Verde, energia renovável, 2010→2022):
+
+| | valor |
+|---|---|
+| biblioteca do servidor (`cagr`, com o `×100` na fórmula) | **0.2328** |
+| o código que o modelo gerou | 0.002328 — a FRACÇÃO |
+| a prosa | "0.00233**%** ao ano" |
+
+O modelo calcula a fracção e põe-lhe o rótulo da outra unidade. Logo não há
+palavras a verificar: há um número a corrigir.
+
+**A decisão.** Para uma citação `computed` com `inputs` declarados e uma
+operação declarada pela pergunta (ADR 276), o servidor refaz a conta e o SEU
+valor é o que fica. É o invariante #1 aplicado a uma CONTA — "divergência →
+corrigir a partir da fonte, nunca arranjos do LLM" — e a fonte de um valor
+calculado são os seus inputs.
+
+**Não precisou de caminho novo de resolução.** O casamento por MORADAS já tem
+precedência sobre o casamento por valor (ADR 284), pelo que basta o servidor
+inserir o seu cálculo: ele declara `inputs_used`, o do sandbox não, e o primeiro
+ganha. O `_contas_que_faltam` passa a refazer também quando o cálculo que casou
+foi casado pelo VALOR — sinal de que é do sandbox.
+
+**O limite, e é o que o torna seguro:** sem operação declarada o servidor não se
+mete. O D-04 (rácio per capita) e o D-09 (por milhão de dólares) pedem
+quantidades que a biblioteca não tem, o Contextualizador deixa `operation` vazio
+(ADR 281), e refazer com uma operação que não é a pedida substituía um valor
+certo por outro errado.
+
+**Verificado ao vivo:** o D-05 passa com "0.233 % ao ano" — a unidade certa.
+
+## ADR 291 — O FIM de um intervalo de busca também é do servidor (2026-11-13)
+
+**Onde o ADR 289 não chegava.** A correcção do fim aberto repara a citação no
+momento do submit, e no D-08 não tinha 2024 para onde a levar: o modelo buscou
+**2000–2022** e os dados do turno paravam em 2022. O fim tinha sido cortado
+ANTES, na busca.
+
+**O guarda que existia não serve aqui.** O
+`_sem_o_ano_que_a_pergunta_nao_nomeia` (ADR 200) trata só o `year`, e decide com
+uma regex sobre o texto da pergunta. A pergunta do D-08 menciona 2000 — uma
+regex não distingue uma BASE de um FIM — pelo que qualquer ano do modelo passava.
+
+**A decisão.** O `year_range_end` cai quando a janela DECLARADA não tem fim
+(`year_to is None`). Quem distingue a base do fim é o Contextualizador (ADR 280),
+e é esse o sinal usado. Um fim que a pergunta nomeia — "entre 2010 e 2022" — é
+dela e não se toca; sem janela declarada, o comportamento é o de antes.
+
+**O padrão, que foi o terceiro caso do dia.** Três vezes corrigi onde o sintoma
+aparecia e o corte estava um passo antes: os índices iguais do D-08 estavam no
+verificador e a causa era o eixo; o eixo estava no enumerador e a causa era a
+regex dos anos; o ano velho estava na citação e a causa era o `year_range_end` da
+busca. Cada correcção estava certa e nenhuma era suficiente. É um argumento
+sobre onde colocar as defesas: quanto mais a montante, menos há para reparar a
+jusante.

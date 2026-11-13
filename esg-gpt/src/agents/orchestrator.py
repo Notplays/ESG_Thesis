@@ -1212,8 +1212,28 @@ def _contas_que_faltam(state: ESGQueryState) -> dict[str, dict]:
         entradas = [e for e in (cited.get("inputs") or []) if isinstance(e, dict)]
         if not entradas:
             continue
-        if value_refs._matching_analysis({**resultados, **novas}, cited) is not None:
+        casado = value_refs._matching_analysis({**resultados, **novas}, cited)
+        if casado is not None and value_refs._moradas(
+            (resultados.get(casado[0]) or novas.get(casado[0]) or {}).get("inputs_used")
+        ):
+            # Já existe um cálculo que declara ESTAS moradas: é o dele.
             continue
+        if casado is not None:
+            # Casou pelo VALOR, não pela morada — é um resultado do sandbox, que
+            # não declara os inputs que leu. Aí o servidor refaz a conta de
+            # qualquer modo, e o casamento por moradas (que corre primeiro)
+            # passa a preferir a dele (ADR 290).
+            #
+            # Isto é o invariante #1 aplicado a uma CONTA: "divergência →
+            # corrigir a partir da fonte, nunca 'arranjos' do LLM". A fonte de
+            # um valor calculado é a recomputação a partir dos inputs
+            # declarados, e medido no D-05 ela difere por um factor 100 — a
+            # fórmula do `cagr` na biblioteca traz o `×100` e o código gerado
+            # calculava a fracção, que a prosa depois rotulava "%".
+            logger.info(
+                "submit_server_recompute_over_sandbox",
+                extra={"trace_id": state["trace_id"], "sandbox": casado[0]},
+            )
         valores: list[float] = []
         anos: list[int | None] = []
         for entrada in entradas:
@@ -1804,6 +1824,31 @@ def _sem_o_ano_que_a_pergunta_nao_nomeia(state: ESGQueryState, pending: dict) ->
     arguments = pending["arguments"]
     if pending["name"] not in _ANO_DECIDIDO_PELO_SERVIDOR:
         return arguments
+
+    # O FIM de um intervalo, quando a pergunta não nomeia fim nenhum (ADR 291).
+    #
+    # Esta função tratava só o `year`, e o modelo limitava a série pelo
+    # `year_range_end` sem ninguém notar. Medido no D-08: a pergunta é
+    # "normalise to their 2000 level" — sem fim — o modelo buscou 2000-2022, e
+    # como os dados param em 2022 não havia 2024 para onde levar a resposta
+    # (ADR 289). A correcção do fim aberto não chegava porque o fim já tinha
+    # sido cortado ANTES, na busca.
+    #
+    # O guarda do `year` é uma regex sobre o texto e aqui não serve: a pergunta
+    # do D-08 menciona 2000, e uma regex não distingue uma BASE de um fim. Quem
+    # distingue é o Contextualizador, que declara `year_to=None` (ADR 280).
+    janela = _janela_da_pergunta(state)
+    if arguments.get("year_range_end") is not None and janela is not None and not janela["ate"]:
+        logger.info(
+            "execute_tool_year_range_end_dropped",
+            extra={
+                "trace_id": state["trace_id"],
+                "tool_name": pending["name"],
+                "year_range_end": arguments.get("year_range_end"),
+            },
+        )
+        arguments = {**arguments, "year_range_end": None}
+
     if arguments.get("year") is None:
         return arguments
     if _ANO_NA_PERGUNTA.search(_pergunta_do_turno(state)):

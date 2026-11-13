@@ -866,3 +866,104 @@ def test_um_input_que_nao_resolve_deixa_a_lacuna_visivel():
         ],
     }
     assert orchestrator._contas_que_faltam(estado) == {}
+
+
+# --- a recomputação do servidor ganha ao sandbox (ADR 290) ----------------
+
+
+def _estado_d05(saida_do_sandbox):
+    """O D-05 como ele saiu ao vivo: o sandbox calculou a FRACÇÃO e a prosa
+    rotulou-a "%"."""
+    fetch = {
+        "tool_call_id": "f1",
+        "bundles": [
+            {
+                "country_code": "CPV",
+                "indicator_code": "EG.FEC.RNEW.ZS",
+                "values": {"2010": 20.47, "2022": 21.03},
+            }
+        ],
+    }
+    entradas = [
+        {
+            "source_tool_call_id": "f1",
+            "country_code": "CPV",
+            "indicator_code": "EG.FEC.RNEW.ZS",
+            "year": ano,
+        }
+        for ano in ("2010", "2022")
+    ]
+    return {
+        "trace_id": "t-1",
+        "tool_call_results": {
+            "f1": fetch,
+            # Um resultado do SANDBOX: tem `output` e `code`, e NÃO declara
+            # `inputs_used` — ele recebe o bloco de dados inteiro.
+            "call_sandbox": {"output": saida_do_sandbox, "code": "# gerado pelo modelo"},
+        },
+        "cited_values": [
+            {
+                "placeholder": "v1",
+                "value": saida_do_sandbox,
+                "kind": "computed",
+                "country_code": "CPV",
+                "inputs": entradas,
+            }
+        ],
+        "rewritten": RewrittenQuestion(
+            standalone_question="De quanto foi o crescimento anual médio desde 2010?",
+            used_history=False,
+            confidence=1.0,
+            intents=[
+                QuestionIntent(
+                    text="q",
+                    in_scope=True,
+                    countries=["Cabo Verde"],
+                    operation="cagr",
+                    year_from="2010",
+                )
+            ],
+        ),
+        "selection_criterion": None,
+    }
+
+
+def test_o_servidor_refaz_a_conta_que_o_sandbox_deu_em_outra_unidade():
+    """Medido ao vivo no D-05: a fórmula do `cagr` na biblioteca traz o `×100` e
+    dá 0.225 (por cento ao ano); o código gerado calculava a FRACÇÃO, 0.00225, e
+    a prosa rotulava-a "0.00233% ao ano". Número certo na aritmética, unidade
+    falsa na frase.
+
+    Isto é o invariante #1 aplicado a uma CONTA — "divergência → corrigir a
+    partir da fonte, nunca arranjos do LLM" — e a fonte de um valor calculado é
+    a recomputação a partir dos inputs declarados."""
+    novas = orchestrator._contas_que_faltam(_estado_d05(0.0022517))
+    assert len(novas) == 1
+    resultado = next(iter(novas.values()))
+    assert resultado["operation"] == "cagr"
+    assert round(resultado["output"], 5) == 0.22517
+    # E declara as moradas, que é o que a faz ganhar o casamento.
+    assert {e["country_code"] for e in resultado["inputs_used"]} == {"CPV"}
+
+
+def test_um_calculo_do_servidor_que_ja_existe_nao_se_repete():
+    """Se o cálculo que casou JÁ declara as moradas, é dele — não se refaz."""
+    estado = _estado_d05(0.22517)
+    estado["tool_call_results"]["t-1-pre-calc-0"] = {
+        "output": 0.22517,
+        "code": "# cagr",
+        "operation": "cagr",
+        "inputs_used": [{**e, "value": 1.0} for e in estado["cited_values"][0]["inputs"]],
+    }
+    del estado["tool_call_results"]["call_sandbox"]
+    assert orchestrator._contas_que_faltam(estado) == {}
+
+
+def test_sem_operacao_declarada_o_sandbox_fica_com_a_palavra():
+    """O D-04 e o D-09 pedem quantidades que a biblioteca não tem — per capita,
+    por milhão de dólares. Ali o Contextualizador deixa `operation` vazio
+    (ADR 281) e o servidor não se mete: refazer com uma operação que não é a
+    pedida substituía um valor certo por outro errado."""
+    estado = _estado_d05(0.0022517)
+    estado["rewritten"].intents[0].operation = None
+    assert orchestrator._contas_que_faltam(estado) == {}

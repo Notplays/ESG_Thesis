@@ -958,3 +958,55 @@ def test_o_fim_aberto_nunca_passa_de_hoje():
     with patch.object(orchestrator, "_ano_corrente", return_value=2026):
         anos = [str(a) for a in range(2010, 2029)]
         assert orchestrator._janela_crua(estado, anos)[-1] == "2026"
+
+
+# --- o FIM do intervalo também é do servidor (ADR 291) --------------------
+
+
+def _pendente(**args):
+    return {"id": "c1", "name": "fetch_indicator_data", "arguments": args}
+
+
+def test_o_fim_do_intervalo_cai_quando_a_pergunta_nao_nomeia_fim():
+    """Medido no D-08: a pergunta é "normalise to their 2000 level" — sem fim — e
+    o modelo buscou 2000–2022. Como os dados param em 2022, a correcção do fim
+    aberto (ADR 289) não tinha 2024 para onde levar a resposta: o fim já tinha
+    sido cortado ANTES, na busca.
+
+    O guarda do `year` é uma regex sobre o texto e aqui não serve: a pergunta
+    menciona 2000, e uma regex não distingue uma BASE de um fim. Quem distingue
+    é o Contextualizador, com `year_to=None`."""
+    estado = _estado(de="2000", ate=None)
+    saida = orchestrator._sem_o_ano_que_a_pergunta_nao_nomeia(
+        estado, _pendente(indicator_code="X", year_range_start=2000, year_range_end=2022)
+    )
+    assert saida["year_range_end"] is None
+    assert saida["year_range_start"] == 2000  # o início é da pergunta
+
+
+def test_um_fim_DECLARADO_pela_pergunta_mantem_se():
+    """ "Entre 2010 e 2022" nomeia o fim: o 2022 é dela e não se toca."""
+    estado = _estado(de="2010", ate="2022")
+    saida = orchestrator._sem_o_ano_que_a_pergunta_nao_nomeia(
+        estado, _pendente(indicator_code="X", year_range_start=2010, year_range_end=2022)
+    )
+    assert saida["year_range_end"] == 2022
+
+
+def test_sem_janela_declarada_nao_se_mexe_no_intervalo():
+    """Sem o campo preenchido — uma versão antiga do prompt do Contextualizador
+    — o comportamento é o de antes."""
+    estado = _estado(de=None, ate=None)
+    saida = orchestrator._sem_o_ano_que_a_pergunta_nao_nomeia(
+        estado, _pendente(indicator_code="X", year_range_end=2022)
+    )
+    assert saida["year_range_end"] == 2022
+
+
+def test_uma_ferramenta_que_nao_decide_anos_fica_intacta():
+    estado = _estado(de="2000", ate=None)
+    pendente = {"id": "c1", "name": "run_analysis", "arguments": {"year_range_end": 2022}}
+    assert (
+        orchestrator._sem_o_ano_que_a_pergunta_nao_nomeia(estado, pendente)["year_range_end"]
+        == 2022
+    )
