@@ -1062,8 +1062,19 @@ def _series_buscadas(state: ESGQueryState, paises: list[str]) -> list[tuple[str,
     que o modelo foi buscar são os que a pergunta pediu, já resolvidos em
     códigos, e os países são os que o Contextualizador leu — um país que a
     pergunta nunca nomeou (os que a pertença a uma região traz) não entra."""
-    series: list[tuple[str, str, str, dict]] = []
-    vistos: set[tuple[str, str]] = set()
+    # A série de um país é a UNIÃO do que foi buscado para ele, e não a primeira
+    # busca que apareceu (ADR 293).
+    #
+    # Medido no D-08: o modelo buscou a série inteira e DEPOIS uma busca só de
+    # 2000. A versão anterior deduplicava por (indicador, país) guardando a
+    # primeira — se a de 2000 chegasse primeiro, a série completa era
+    # descartada, `_anos_comuns` dava um ano só, e com dois países o eixo virava
+    # "países": o servidor comparou a Etiópia em 2000 com o Vietname em 2000 e
+    # produziu 21.627, outra vez.
+    #
+    # O `source_tool_call_id` guardado é o da busca que trouxe cada ANO, porque
+    # é essa a morada que o `resolve_across` tem de encontrar.
+    por_serie: dict[tuple[str, str], dict[str, tuple[str, float]]] = {}
     for call_id, resultado in (state.get("tool_call_results") or {}).items():
         if not isinstance(resultado, dict) or resultado.get("error"):
             continue
@@ -1075,10 +1086,19 @@ def _series_buscadas(state: ESGQueryState, paises: list[str]) -> list[tuple[str,
             valores = bundle.get("values")
             if pais not in paises or not indicador or not isinstance(valores, dict):
                 continue
-            if (indicador, pais) in vistos:
-                continue
-            vistos.add((indicador, pais))
-            series.append((call_id, indicador, pais, valores))
+            destino = por_serie.setdefault((indicador, pais), {})
+            for ano, valor in valores.items():
+                if valor is not None and str(ano) not in destino:
+                    destino[str(ano)] = (str(call_id), float(valor))
+    series: list[tuple[str, str, str, dict]] = []
+    for (indicador, pais), por_ano in por_serie.items():
+        if not por_ano:
+            continue
+        # Uma só morada por série: a do ano mais recente serve, porque o
+        # `resolve_across` procura pela morada SEMÂNTICA em todos os resultados
+        # do turno (ADR 103) e o id é só uma pista.
+        call_id = por_ano[max(por_ano)][0]
+        series.append((call_id, indicador, pais, {a: v for a, (_, v) in por_ano.items()}))
     return series
 
 
@@ -1850,6 +1870,30 @@ def _sem_o_ano_que_a_pergunta_nao_nomeia(state: ESGQueryState, pending: dict) ->
         arguments = {**arguments, "year_range_end": None}
 
     if arguments.get("year") is None:
+        return arguments
+    # Com uma janela declarada, o `year` só se mantém se for um ano que a
+    # PERGUNTA nomeia (ADR 292).
+    #
+    # A regex abaixo pergunta "a pergunta menciona ALGUM ano?" e isso não
+    # basta: medido no D-08, a pergunta diz "to their 2000 level", a regex
+    # encontra 2000, e por isso mantinha qualquer ano — o modelo buscou 2000 e
+    # depois 2022, e o 2022 passava como se a pergunta o tivesse pedido. É o
+    # mesmo buraco do `year_range_end` (ADR 291) na outra forma de o cortar.
+    if janela is not None:
+        # Um conjunto VAZIO é uma janela relativa ("na última década"): ela não
+        # nomeia ano nenhum, pelo que nenhum ano do modelo é da pergunta.
+        nomeados = {a for a in (janela["de"], janela["ate"]) if a}
+        if str(arguments["year"]) not in nomeados:
+            logger.info(
+                "execute_tool_year_dropped_not_in_window",
+                extra={
+                    "trace_id": state["trace_id"],
+                    "tool_name": pending["name"],
+                    "year": arguments.get("year"),
+                    "nomeados": sorted(nomeados),
+                },
+            )
+            return {**arguments, "year": None}
         return arguments
     if _ANO_NA_PERGUNTA.search(_pergunta_do_turno(state)):
         return arguments
@@ -2967,6 +3011,14 @@ def _rotulo_dos_inputs(cited: dict) -> str | None:
     return anos.pop() if len(anos) == 1 else None
 
 
+def _moradas_de(cited: dict) -> frozenset:
+    """As moradas de uma citação, para reconhecer duas citações do MESMO
+    candidato."""
+    from src.agents import value_refs
+
+    return value_refs._moradas(cited.get("inputs"))
+
+
 def _candidatos_citados(state: ESGQueryState) -> tuple[dict, dict] | None:
     """Os candidatos que a resposta compara, lidos das citações irmãs.
 
@@ -2979,14 +3031,26 @@ def _candidatos_citados(state: ESGQueryState) -> tuple[dict, dict] | None:
     resultados = state.get("tool_call_results") or {}
     candidatos: dict[str, tuple[list[float], list[int | None]]] = {}
     marcadores: dict[str, str] = {}
+    _moradas_do_candidato: dict[str, frozenset] = {}
     for cited in state.get("cited_values") or []:
         if cited.get("kind") != "computed":
             continue
         rotulo = _rotulo_dos_inputs(cited)
         marcador = cited.get("placeholder")
-        if rotulo is None or not marcador or rotulo in candidatos:
-            # Um rótulo repetido torna a comparação ambígua, e desempatá-la aqui
-            # seria o servidor a escolher qual das duas citações conta.
+        if rotulo is None or not marcador:
+            return None
+        if rotulo in candidatos:
+            # Duas citações com as MESMAS moradas são o mesmo candidato, não uma
+            # ambiguidade — e isso acontece: medido no D-08 (ADR 294), o modelo
+            # citou cada índice DUAS vezes, quatro citações para dois
+            # candidatos, e o servidor desistia da comparação inteira. Sem
+            # comparação não há recusa nem veredicto, e a escolha errada
+            # passava: "elegeu VNM quando a resposta é ETH".
+            #
+            # Moradas diferentes com o mesmo rótulo é que são ambíguas, e aí
+            # desempatar seria o servidor a escolher qual das duas conta.
+            if _moradas_de(cited) == _moradas_do_candidato.get(rotulo):
+                continue
             return None
         valores: list[float] = []
         anos: list[int | None] = []
@@ -2999,6 +3063,7 @@ def _candidatos_citados(state: ESGQueryState) -> tuple[dict, dict] | None:
             anos.append(int(ano) if str(ano).isdigit() else None)
         candidatos[rotulo] = (valores, anos)
         marcadores[rotulo] = marcador
+        _moradas_do_candidato[rotulo] = _moradas_de(cited)
     if len(candidatos) < 2:
         return None
     return candidatos, marcadores

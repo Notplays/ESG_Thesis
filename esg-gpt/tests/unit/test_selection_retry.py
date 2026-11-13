@@ -242,3 +242,32 @@ def test_uma_resposta_que_nao_elege_ninguem_nao_e_recusada():
     estado["answer_selects"] = None
 
     assert not orchestrator._should_demand_the_right_selection(estado)
+
+
+def test_duas_citacoes_do_MESMO_candidato_nao_quebram_a_comparacao():
+    """Medido ao vivo no D-08 (ADR 294): o modelo citou cada índice DUAS vezes
+    — quatro citações para dois candidatos — e o servidor desistia da comparação
+    inteira por ver um rótulo repetido. Sem comparação não há recusa nem
+    veredicto, e a escolha errada passava: "elegeu VNM quando a resposta é ETH".
+
+    Duas citações com as MESMAS moradas são o mesmo candidato."""
+    estado = _state("v1")
+    estado["cited_values"] = [
+        *estado["cited_values"],
+        # O mesmo candidato outra vez, com outro marcador.
+        {**_citacao("v4", "AGO", -86268.0)},
+    ]
+    refazivel = orchestrator._candidatos_citados(estado)
+    assert refazivel is not None
+    candidatos, _ = refazivel
+    assert sorted(candidatos) == ["AGO", "ETH", "ZAF"]
+
+
+def test_o_mesmo_rotulo_com_moradas_DIFERENTES_continua_a_ser_ambiguo():
+    """A metade que não pode mudar: aí desempatar seria o servidor a escolher
+    qual das duas citações conta."""
+    estado = _state("v1")
+    outra = _citacao("v4", "AGO", -86268.0)
+    outra["inputs"] = [{**outra["inputs"][0], "year": "2016"}, outra["inputs"][1]]
+    estado["cited_values"] = [*estado["cited_values"], outra]
+    assert orchestrator._candidatos_citados(estado) is None

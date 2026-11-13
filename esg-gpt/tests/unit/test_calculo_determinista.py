@@ -1010,3 +1010,86 @@ def test_uma_ferramenta_que_nao_decide_anos_fica_intacta():
         orchestrator._sem_o_ano_que_a_pergunta_nao_nomeia(estado, pendente)["year_range_end"]
         == 2022
     )
+
+
+def test_um_ano_que_a_pergunta_NAO_nomeia_cai():
+    """O buraco que a sonda ao vivo destapou no D-08. A guarda do
+    `year_range_end` (ADR 291) funcionou — e o modelo fez logo duas buscas de
+    ANO ÚNICO, 2000 e 2022, e o 2022 passou.
+
+    A regex pergunta "a pergunta menciona ALGUM ano?"; ela encontra o 2000 de
+    "to their 2000 level" e por isso mantinha qualquer ano. A pergunta nomeia
+    2000 e nunca 2022."""
+    estado = _estado(de="2000", ate=None)
+    mantido = orchestrator._sem_o_ano_que_a_pergunta_nao_nomeia(
+        estado, _pendente(indicator_code="X", year=2000)
+    )
+    caido = orchestrator._sem_o_ano_que_a_pergunta_nao_nomeia(
+        estado, _pendente(indicator_code="X", year=2022)
+    )
+    assert mantido["year"] == 2000
+    assert caido["year"] is None
+
+
+def test_os_dois_anos_de_uma_janela_fechada_mantem_se():
+    """ "Entre 2010 e 2022" nomeia os dois: ambos são da pergunta."""
+    estado = _estado(de="2010", ate="2022")
+    for ano in (2010, 2022):
+        saida = orchestrator._sem_o_ano_que_a_pergunta_nao_nomeia(
+            estado, _pendente(indicator_code="X", year=ano)
+        )
+        assert saida["year"] == ano
+    fora = orchestrator._sem_o_ano_que_a_pergunta_nao_nomeia(
+        estado, _pendente(indicator_code="X", year=2016)
+    )
+    assert fora["year"] is None
+
+
+def test_sem_janela_declarada_a_regra_antiga_continua():
+    """Uma janela relativa ("na última década") não nomeia anos, e aí a decisão
+    volta a ser a de antes — o servidor decide o ano."""
+    estado = _estado(de=None, ate=None, ultimos=10)
+    saida = orchestrator._sem_o_ano_que_a_pergunta_nao_nomeia(
+        estado, _pendente(indicator_code="X", year=2022)
+    )
+    assert saida["year"] is None
+
+
+def test_a_serie_de_um_pais_e_a_UNIAO_das_buscas():
+    """Medido ao vivo no D-08 (ADR 293): o modelo buscou a série inteira e
+    DEPOIS uma busca só de 2000. A versão anterior deduplicava por (indicador,
+    país) guardando a PRIMEIRA — se a de 2000 chegasse primeiro, a série
+    completa era descartada, os anos comuns davam um só, e com dois países o
+    eixo virava "países": o servidor comparou a Etiópia em 2000 com o Vietname
+    em 2000 e produziu 21.627, outra vez."""
+    estado = _estado(de="2000", ate=None, paises=("Ethiopia", "Vietnam"))
+    estado["tool_call_results"] = {
+        # A busca estreita PRIMEIRO, que é a ordem que destapou o defeito.
+        "call_so_2000": {
+            "bundles": [
+                {"country_code": p, "indicator_code": "SH.DYN.MORT", "values": {"2000": v}}
+                for p, v in (("ETH", 140.1), ("VNM", 30.3))
+            ]
+        },
+        "call_serie": {
+            "bundles": [
+                {
+                    "country_code": p,
+                    "indicator_code": "SH.DYN.MORT",
+                    "values": {"2000": a, "2022": b, "2024": c},
+                }
+                for p, a, b, c in (("ETH", 140.1, 68.1, 44.5), ("VNM", 30.3, 18.4, 17.3))
+            ]
+        },
+    }
+    series = orchestrator._series_buscadas(estado, ["ETH", "VNM"])
+    assert len(series) == 2
+    for _, _, _, valores in series:
+        assert sorted(valores) == ["2000", "2022", "2024"]
+    # E com a série completa o eixo é o TEMPO, uma conta por país.
+    calculos = orchestrator._calculos_da_pergunta(estado, operations.OPERACOES["index_to_base"])
+    assert len(calculos) == 2
+    for calculo in calculos:
+        anos = [e["year"] for e in calculo["inputs"]]
+        assert anos == ["2000", "2024"]  # os EXTREMOS da janela, até ao mais recente
+        assert len({e["country_code"] for e in calculo["inputs"]}) == 1

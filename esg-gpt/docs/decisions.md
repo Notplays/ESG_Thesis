@@ -17062,3 +17062,69 @@ regex dos anos; o ano velho estava na citação e a causa era o `year_range_end`
 busca. Cada correcção estava certa e nenhuma era suficiente. É um argumento
 sobre onde colocar as defesas: quanto mais a montante, menos há para reparar a
 jusante.
+
+## ADR 292 — Um `year` que a pergunta não nomeia também cai (2026-11-13)
+
+**Onde o ADR 291 não chegava.** A guarda do `year_range_end` funcionou — medido
+ao vivo, `range=2000-2022` passou a ser servido como `2000-None` — e o modelo
+fez logo duas buscas de ANO ÚNICO: `year=2000` e `year=2022`. A segunda passou.
+
+**Por que a guarda antiga não a apanha.** O
+`_sem_o_ano_que_a_pergunta_nao_nomeia` (ADR 200) decide com uma regex que
+pergunta "a pergunta menciona ALGUM ano?". A pergunta do D-08 diz "to their 2000
+level": a regex encontra o 2000 e por isso mantinha QUALQUER ano. Uma regex não
+distingue uma BASE de um fim.
+
+**A decisão.** Com uma janela declarada, um `year` só se mantém se for um dos
+anos que a PERGUNTA nomeia (`year_from`/`year_to`, ADR 280). Um conjunto vazio —
+uma janela relativa como "na última década" — não nomeia ano nenhum, pelo que
+nenhum ano do modelo é da pergunta. Sem janela declarada, o comportamento é o de
+antes.
+
+## ADR 293 — A série de um país é a UNIÃO das buscas (2026-11-13)
+
+**Um defeito meu, introduzido hoje.** O `_series_buscadas` deduplicava por
+(indicador, país) guardando a PRIMEIRA busca. Medido ao vivo no D-08: o modelo
+buscou a série inteira e depois uma busca só de 2000; com a estreita a chegar
+primeiro, a série completa era descartada, `_anos_comuns` dava um ano só, e com
+dois países o eixo virava "países" — o servidor comparou a Etiópia em 2000 com o
+Vietname em 2000 e produziu 21.627 outra vez.
+
+**A decisão.** A série de um país é a união dos anos que as buscas trouxeram. O
+`source_tool_call_id` guardado é o da busca mais recente, e isso basta porque o
+`resolve_across` procura pela morada SEMÂNTICA em todos os resultados do turno
+(ADR 103): o id é uma pista, a morada é a chave.
+
+## ADR 294 — Duas citações do mesmo candidato não são uma ambiguidade (2026-11-13)
+
+**O defeito.** O `_candidatos_citados` desistia da comparação inteira ao ver um
+rótulo repetido. Medido ao vivo no D-08: o modelo citou cada índice DUAS vezes —
+quatro citações para dois candidatos — e sem comparação não há recusa (ADR 267)
+nem veredicto (ADR 271). A escolha errada passava: "elegeu VNM quando a resposta
+é ETH", com o servidor a ter os dados para saber que é a Etiópia.
+
+**A decisão.** Duas citações com as MESMAS moradas são o mesmo candidato, e a
+segunda é ignorada. O mesmo rótulo com moradas DIFERENTES continua a ser
+ambíguo — aí desempatar seria o servidor a escolher qual das duas citações conta.
+
+**O estado do D-08 depois destas seis camadas.** A cadeia do ANO fechou,
+verificada ao vivo: `anos usados = ['2000', '2024']` e valores 31.763 e 57.096,
+que são 44.5/140.1 e 17.3/30.3 — os índices reais de 2024. Nenhuma corrida
+anterior chegava lá.
+
+As seis camadas, e três foram minhas:
+
+| camada | o que acontecia | de quem |
+|---|---|---|
+| 1 | uma conta citada para dois países | modelo (ADR 284) |
+| 2 | o eixo errado, pela regex dos anos | **minha** (ADR 285) |
+| 3 | `index_to_base` a ignorar inputs | pré-existente (ADR 286) |
+| 4 | `year_range_end` e `year` fora das guardas | pré-existente (ADR 291, 292) |
+| 5 | a série completa descartada na deduplicação | **minha** (ADR 293) |
+| 6 | rótulos repetidos a matar a comparação | pré-existente (ADR 294) |
+
+As camadas 2 e 5 foram introduzidas ao construir o caminho determinista: são o
+preço de pôr o servidor a decidir o que antes ninguém decidia — cada decisão
+nova precisa de saber de onde vêm os dados, e errei duas vezes nessa parte. As
+duas foram apanhadas pela mesma técnica, e não por raciocínio: instrumentar a
+corrida e comparar o que o modelo PEDE com o que o servidor SERVE.
