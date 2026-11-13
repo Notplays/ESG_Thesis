@@ -36,6 +36,7 @@ import os
 import re
 import time
 import unicodedata
+from datetime import UTC, datetime
 
 import openai
 from babel import Locale
@@ -926,6 +927,13 @@ def _janela_da_pergunta(state: ESGQueryState) -> dict | None:
     return {"de": de, "ate": ate, "ultimos": ultimos}
 
 
+def _ano_corrente() -> int:
+    """O ano de hoje. Numa função própria para os testes o poderem fixar: uma
+    janela relativa ancorada no calendário muda de resposta todos os anos, e um
+    teste que dependa do relógio real falha sozinho em Janeiro."""
+    return datetime.now(tz=UTC).year
+
+
 def _janela_crua(state: ESGQueryState, disponiveis: list[str]) -> list[str]:
     """Todos os anos COM DADOS que caem dentro da janela declarada, sem limite
     de aridade.
@@ -939,9 +947,21 @@ def _janela_crua(state: ESGQueryState, disponiveis: list[str]) -> list[str]:
         return []
     anos = sorted(disponiveis)
     if janela["ultimos"]:
-        return anos[-int(janela["ultimos"]) :]
+        # Ancorada em HOJE e não nos dados (ADR 288). `anos[-10:]` dava "os dez
+        # últimos COM DADOS", e isso não é "a última década": num indicador que
+        # acaba em 2022 dava 2013-2022 e chamava-lhe a última década, em 2026.
+        #
+        # A década são os dez últimos anos COMPLETOS — 2016 a 2025 em 2026 — e o
+        # que a série não tiver é uma lacuna de cobertura, que o `coverage_ratio`
+        # e as notas do `report` já reportam. Encolher a janela em silêncio
+        # respondia a uma pergunta diferente e não dizia que o tinha feito.
+        este_ano = _ano_corrente()
+        n = int(janela["ultimos"])
+        primeiro, ultimo = str(este_ano - n), str(este_ano - 1)
+        return [ano for ano in anos if primeiro <= ano <= ultimo]
     de = janela["de"] or anos[0]
-    ate = janela["ate"] or anos[-1]
+    # O fim aberto vai ao último ano com dados, nunca além de hoje.
+    ate = janela["ate"] or min(anos[-1], str(_ano_corrente()))
     return [ano for ano in anos if de <= ano <= ate]
 
 
@@ -1060,6 +1080,87 @@ def _series_buscadas(state: ESGQueryState, paises: list[str]) -> list[tuple[str,
             vistos.add((indicador, pais))
             series.append((call_id, indicador, pais, valores))
     return series
+
+
+def _com_o_fim_aberto_actualizado(state: ESGQueryState) -> list[dict]:
+    """As citações com o ano de fim levado ao ÚLTIMO ANO COM DADOS, quando a
+    pergunta deixa esse fim aberto (ADR 287).
+
+    O defeito, medido ao vivo no D-08: a pergunta é "normalise to their 2000
+    level and say which improved more" — sem ano de fim — e o modelo responde
+    com **2022** quando a série vai a **2024**. A resposta sai `verified` e
+    passa, porque o `expected_answer` do caso é só o vencedor ("ETH") e a
+    Etiópia ganha nos dois anos: o ANO nunca é confrontado.
+
+    O princípio já está escrito no código para as ferramentas de busca
+    (`_sem_o_ano_que_a_pergunta_nao_nomeia`, ADR 200): o ano que a pergunta não
+    nomeia é decidido pelo SERVIDOR. Isto é o mesmo principio aplicado ao ano
+    que a CITAÇÃO declara.
+
+    Só com o fim ABERTO: se a pergunta diz "entre 2010 e 2022", o 2022 é dela e
+    não se toca. E só para a FRENTE — nunca se recua um ano que o modelo
+    escolheu, porque isso seria responder a menos do que os dados dão.
+
+    Mudar os inputs basta: nenhum cálculo existente corresponde às moradas
+    novas, pelo que o `_contas_que_faltam` faz a conta certa logo a seguir, e o
+    marcador resolve-se para ela."""
+    citadas = list(state.get("cited_values") or [])
+    janela = _janela_da_pergunta(state)
+    if janela is None or janela["ate"] or janela["ultimos"]:
+        return citadas
+    resultados = state.get("tool_call_results") or {}
+    novas: list[dict] = []
+    for cited in citadas:
+        entradas = [e for e in (cited.get("inputs") or []) if isinstance(e, dict)]
+        anos = [str(e.get("year")) for e in entradas if e.get("year")]
+        if cited.get("kind") != "computed" or len(entradas) < 2 or len(anos) != len(entradas):
+            novas.append(cited)
+            continue
+        fim = max(anos)
+        paises = {str(e.get("country_code")) for e in entradas if e.get("country_code")}
+        indicadores = {str(e.get("indicator_code")) for e in entradas if e.get("indicator_code")}
+        if len(paises) != 1 or len(indicadores) != 1:
+            # Uma citação que cruza países ou indicadores não tem um "fim da
+            # série" só dela.
+            novas.append(cited)
+            continue
+        ultimo = _ultimo_ano_com_dados(resultados, paises.pop(), indicadores.pop())
+        if ultimo is None or ultimo <= fim:
+            novas.append(cited)
+            continue
+        logger.info(
+            "citation_open_end_moved_to_latest",
+            extra={"trace_id": state["trace_id"], "de": fim, "para": ultimo},
+        )
+        novas.append(
+            {
+                **cited,
+                "inputs": [
+                    {**e, "year": ultimo} if str(e.get("year")) == fim else e for e in entradas
+                ],
+            }
+        )
+    return novas
+
+
+def _ultimo_ano_com_dados(resultados: dict, pais: str, indicador: str) -> str | None:
+    """O último ano COM VALOR daquele país e indicador, nos dados buscados."""
+    anos: set[str] = set()
+    for resultado in resultados.values():
+        if not isinstance(resultado, dict) or resultado.get("error"):
+            continue
+        for bundle in resultado.get("bundles") or []:
+            if not isinstance(bundle, dict):
+                continue
+            if (
+                str(bundle.get("country_code")) != pais
+                or str(bundle.get("indicator_code")) != indicador
+            ):
+                continue
+            valores = bundle.get("values")
+            if isinstance(valores, dict):
+                anos |= {str(a) for a, v in valores.items() if v is not None}
+    return max(anos) if anos else None
 
 
 def _contas_que_faltam(state: ESGQueryState) -> dict[str, dict]:
@@ -1544,6 +1645,9 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         # ANTES do veredicto: ele compara os candidatos e precisa de que cada
         # citação tenha a sua conta. Com uma conta a faltar, o D-08 elegia sobre
         # dois valores iguais.
+        # ANTES das contas que faltam: mexer no ano de fim muda as moradas, e é
+        # isso que faz a conta certa ser pedida (ADR 287).
+        state_out["cited_values"] = _com_o_fim_aberto_actualizado(state_out)
         if faltavam := _contas_que_faltam(state_out):
             state_out["tool_call_results"] = {**state_out["tool_call_results"], **faltavam}
             logger.info(

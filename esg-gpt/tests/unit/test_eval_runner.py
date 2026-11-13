@@ -7,6 +7,7 @@ demasiado permissivo dá uma tese com números bons e sem conteúdo."""
 import pytest
 import yaml
 
+from evals import runner
 from evals.runner import Observacao, Turno, avaliar
 
 
@@ -795,3 +796,85 @@ def test_the_closed_book_arm_is_judged_on_prose_alone():
 
     assert avaliar(caso, certo).passou
     assert not avaliar(caso, errado).passou
+
+
+# --- o ANO da resposta, que nunca era confrontado (ADR 289) ----------------
+
+
+_CASO_D08 = {
+    "id": "D-08",
+    "inputs": {
+        "SH.DYN.MORT": {
+            "ETH": {2000: 140.1, 2024: 44.5},
+            "VNM": {2000: 30.3, 2024: 17.3},
+        }
+    },
+}
+
+
+def _obs_com_anos(*anos, pais="ETH", indicador="SH.DYN.MORT"):
+    obs = Observacao(id="D-08")
+    obs.citacoes = [
+        {
+            "placeholder": "v1",
+            "kind": "computed",
+            "inputs": [
+                {"country_code": pais, "indicator_code": indicador, "year": a} for a in anos
+            ],
+        }
+    ]
+    return obs
+
+
+def _falhas(caso, obs):
+    r = runner.Resultado(id=caso["id"])
+    runner._a_resposta_nao_e_mais_ANTIGA(caso, obs, r)
+    return r.falhas
+
+
+def test_uma_resposta_desactualizada_passa_a_falhar():
+    """Medido ao vivo no D-08: a pergunta é "normalise to their 2000 level and
+    say which improved more", sem ano de fim; os dados vão a 2024 e o caso
+    declara 2000 e 2024; e o modelo responde com 2022. A resposta saía
+    `verified` e PASSAVA, porque o `expected_answer` do caso é só o vencedor
+    ("ETH") e a Etiópia ganha nos dois anos. O ANO nunca era confrontado."""
+    falhas = _falhas(_CASO_D08, _obs_com_anos("2000", "2022"))
+    assert len(falhas) == 1
+    assert "2022" in falhas[0] and "2024" in falhas[0]
+
+
+def test_a_resposta_com_o_ano_declarado_passa():
+    assert _falhas(_CASO_D08, _obs_com_anos("2000", "2024")) == []
+
+
+def test_uma_resposta_MAIS_RECENTE_passa():
+    """A regra é ASSIMÉTRICA de propósito. O dataset é um instantâneo: o D-03
+    declara a década 2015–2024 porque foi gerado nessa altura, e uma janela
+    ancorada em hoje dá 2016–2025 (ADR 288). Exigir igualdade reprovava o caso
+    por o DATASET ter envelhecido; exigir "não mais antigo" apanha exactamente a
+    obsolescência e nada mais."""
+    assert _falhas(_CASO_D08, _obs_com_anos("2000", "2025")) == []
+
+
+def test_so_se_confronta_o_que_a_resposta_USOU():
+    """Não se exige cobertura: uma resposta que fala de um país só não é
+    reprovada por não falar do outro. Exige-se actualidade do que foi usado."""
+    assert _falhas(_CASO_D08, _obs_com_anos("2000", "2024", pais="ETH")) == []
+
+
+def test_um_caso_sem_inputs_declarados_nao_e_confrontado():
+    """Os casos de lookup não declaram `inputs`, e inventar uma exigência onde o
+    dataset não diz nada era passar a reprovar por omissão."""
+    assert _falhas({"id": "L-01"}, _obs_com_anos("2000", "2022")) == []
+
+
+def test_uma_citacao_sem_inputs_nao_e_confrontada():
+    """Um valor MEDIDO não declara inputs — a morada é a própria citação."""
+    obs = Observacao(id="D-08")
+    obs.citacoes = [{"placeholder": "v1", "kind": "measured", "country_code": "ETH"}]
+    assert _falhas(_CASO_D08, obs) == []
+
+
+def test_um_indicador_diferente_nao_se_confronta_com_o_declarado():
+    """O par é (indicador, país): o ano de uma série não diz nada sobre outra."""
+    assert _falhas(_CASO_D08, _obs_com_anos("2000", "2010", indicador="NY.GDP.MKTP.CD")) == []

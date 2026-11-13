@@ -531,13 +531,19 @@ def test_um_fim_ABERTO_vai_ate_ao_ultimo_ano_com_dados():
     assert forcada["arguments"]["operation"] == "cagr"
 
 
-def test_uma_janela_RELATIVA_conta_para_tras_do_ultimo_ano():
-    """ "Na última década" é `last_n_years=10` — e a década conta-se do último
-    ano com dados, não do ano civil (D-03)."""
+def test_uma_janela_RELATIVA_conta_para_tras_de_HOJE():
+    """ "Na última década" é `last_n_years=10`, e conta-se do CALENDÁRIO — não
+    do último ano com dados (ADR 288).
+
+    A série deste fixture acaba em 2022. A versão anterior devolvia 2013–2022 e
+    chamava-lhe "a última década", em 2026. Agora devolve o que existe dentro
+    da década certa, e o que falta é uma lacuna de cobertura visível nos
+    próprios inputs."""
     estado = _com_janela(ultimos=10, operacao="mean")
-    forcada = orchestrator._calculo_determinista(estado)
+    with patch.object(orchestrator, "_ano_corrente", return_value=2026):
+        forcada = orchestrator._calculo_determinista(estado)
     anos = [e["year"] for e in forcada["arguments"]["inputs"]]
-    assert anos == [str(a) for a in range(2013, 2023)]
+    assert anos == [str(a) for a in range(2016, 2023)]
 
 
 def test_a_ARIDADE_da_operacao_decide_quantos_pontos_saem_da_janela():
@@ -891,3 +897,64 @@ def test_a_constante_e_a_mesma_dos_dois_lados():
     from src.agents import tools_registry
 
     assert tools_registry.ALREADY_COMPUTED == "already_computed"
+
+
+# --- a janela relativa é ancorada em HOJE (ADR 288) -----------------------
+
+
+def _com_ultimos(n, ate_ano):
+    serie = {str(a): float(a) for a in range(2005, ate_ano + 1)}
+    estado = _estado(
+        pergunta="Qual é a média da taxa de desemprego da Polónia na última década?",
+        operacao="mean",
+        paises=("Poland",),
+        de=None,
+        ate=None,
+        ultimos=n,
+        fetch={
+            "tool_call_id": "call_fetch",
+            "bundles": [
+                {"country_code": "POL", "indicator_code": "SL.UEM.TOTL.ZS", "values": serie}
+            ],
+        },
+    )
+    return estado, sorted(serie)
+
+
+def test_a_decada_conta_se_do_CALENDARIO_e_nao_dos_dados():
+    """`anos[-10:]` dava "os dez últimos COM DADOS", e isso não é "a última
+    década": num indicador que acaba em 2022 dava 2013–2022 e chamava-lhe a
+    última década, em 2026.
+
+    A década são os dez últimos anos COMPLETOS. O que a série não tiver é uma
+    lacuna de cobertura — que o `coverage_ratio` e as notas do `report` já
+    reportam — e não uma janela encolhida em silêncio, que responderia a uma
+    pergunta diferente sem o dizer."""
+    with patch.object(orchestrator, "_ano_corrente", return_value=2026):
+        estado, anos = _com_ultimos(10, 2025)
+        assert orchestrator._janela_crua(estado, anos) == [str(a) for a in range(2016, 2026)]
+        # Com dados só até 2022, a janela é a MESMA e o que falta não aparece.
+        estado, anos = _com_ultimos(10, 2022)
+        assert orchestrator._janela_crua(estado, anos) == [str(a) for a in range(2016, 2023)]
+
+
+def test_os_ultimos_cinco_anos_sao_os_cinco_COMPLETOS():
+    with patch.object(orchestrator, "_ano_corrente", return_value=2026):
+        estado, anos = _com_ultimos(5, 2025)
+        assert orchestrator._janela_crua(estado, anos) == ["2021", "2022", "2023", "2024", "2025"]
+
+
+def test_o_ano_corrente_e_isolavel():
+    """Uma janela ancorada no calendário muda de resposta todos os anos, e um
+    teste que dependa do relógio real falha sozinho em Janeiro."""
+    with patch.object(orchestrator, "_ano_corrente", return_value=2030):
+        estado, anos = _com_ultimos(5, 2025)
+        assert orchestrator._janela_crua(estado, anos) == ["2025"]
+
+
+def test_o_fim_aberto_nunca_passa_de_hoje():
+    """Um dado publicado com ano futuro não faz a janela saltar para lá."""
+    estado = _estado(de="2010", ate=None)
+    with patch.object(orchestrator, "_ano_corrente", return_value=2026):
+        anos = [str(a) for a in range(2010, 2029)]
+        assert orchestrator._janela_crua(estado, anos)[-1] == "2026"

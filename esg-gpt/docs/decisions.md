@@ -16936,3 +16936,69 @@ E uma consequência a declarar na tese, que a (1) torna explícita: com fim
 aberto, a resposta MUDA quando o Banco Mundial publica. Isso é desejável num
 produto e incómodo numa medição, e as duas coisas não se resolvem com o mesmo
 número.
+
+## ADR 288 — A janela relativa conta-se do CALENDÁRIO, não dos dados (2026-11-08)
+
+**O defeito.** `_janela_crua` resolvia "na última década" como `anos[-10:]` — os
+dez últimos anos COM DADOS. Num indicador que acaba em 2022 isso dá 2013-2022, e
+chamar-lhe "a última década" em 2026 é responder a uma pergunta diferente sem o
+dizer.
+
+**A decisão.** A década são os dez últimos anos COMPLETOS: `[ano_corrente - n,
+ano_corrente - 1]`, intersectado com os anos que a série tem. Em 2026, 2016-2025.
+O que a série não tiver é uma lacuna de COBERTURA — que o `coverage_ratio` e as
+notas do `report` já reportam — e não uma janela que recua em silêncio.
+
+Medido: com dados até 2025 dá os dez anos; com dados até 2022 dá 2016-2022,
+sete anos, e a falta fica visível nos próprios `inputs` da citação.
+
+**O fim aberto nunca passa de hoje**, e `_ano_corrente()` é uma função própria
+para os testes a poderem fixar: uma janela ancorada no calendário muda de
+resposta todos os anos, e um teste que dependa do relógio real falha sozinho em
+Janeiro. Verificado: em 2026 a década é 2016-2025, em 2027 é 2017-2026, em 2030 é
+2020-2029 — avaliado a cada pedido, sem constante de módulo.
+
+**A consequência a declarar na tese.** Com fim aberto ou janela relativa, a MESMA
+pergunta dá resposta diferente no ano seguinte, e também quando o Banco Mundial
+publica. É o comportamento certo num produto e um incómodo numa medição: o valor
+esperado de um caso envelhece sozinho.
+
+## ADR 289 — O ano de uma resposta deixa de ser invisível (2026-11-08)
+
+**O defeito, e nenhuma das duas metades era visível.** O D-08 pergunta
+"normalise Ethiopia's and Vietnam's under-5 mortality to their 2000 level and say
+which improved more" — sem ano de fim. Os dados vão a **2024**, o próprio caso
+declara os inputs para 2000 e 2024, e o modelo responde com **2022**. A resposta
+saía `verified` e PASSAVA.
+
+Por que a medição não o apanhava: o `expected_answer` do caso é `"ETH"`, e a
+Etiópia ganha em 2022 e em 2024. O vencedor estava certo, e o ANO nunca era
+confrontado. Eu próprio passei a sessão a chamar 48.608 e 60.726 "os valores
+certos" — são os de 2022 — porque o número aparecia repetidamente e tratei a
+repetição como confirmação.
+
+**As duas correcções, de naturezas diferentes.**
+
+1. **O servidor decide o fim aberto** (`_com_o_fim_aberto_actualizado`). Quando a
+   janela não nomeia o fim, a citação é reparada para o último ano COM DADOS. Só
+   com o fim aberto — se a pergunta diz "entre 2010 e 2022", o 2022 é dela — e só
+   para a FRENTE, nunca recuando um ano que o modelo escolheu. Mudar as moradas
+   basta: nenhum cálculo existente lhes corresponde, logo a conta certa é feita
+   (ADR 284) e o marcador resolve-se para ela. É o princípio do
+   `_sem_o_ano_que_a_pergunta_nao_nomeia` (ADR 200) — "o ano que a pergunta não
+   nomeia é decidido pelo servidor" — aplicado ao ano da CITAÇÃO.
+
+2. **O avaliador confronta o ano** (`_a_resposta_nao_e_mais_ANTIGA`). A regra é
+   ASSIMÉTRICA de propósito: mais recente passa, mais antigo falha. O dataset é
+   um instantâneo — o D-03 declara a década 2015-2024 porque foi gerado nessa
+   altura, e a janela do ADR 288 dá 2016-2025 — pelo que exigir igualdade
+   reprovava o caso por o DATASET ter envelhecido. Confronta por par (indicador,
+   país), e só os pares que a resposta REALMENTE usou: não se exige cobertura,
+   exige-se actualidade do que foi usado.
+
+**MEDIDO sobre as corridas de hoje:** a asserção apanha **um** caso — o D-08 — e
+numa das corridas ele estava a **passar** com dados de 2022. É um resultado
+estreito e honesto: só o D-08 tem janela de fim aberto onde o modelo escolheu um
+ano velho; os outros casos nomeiam os anos e não derivam. O valor não é o número
+de casos, é o TIPO de falha que deixa de passar calada — e passa a haver guarda
+agora que o fim aberto vai sempre ao mais recente.

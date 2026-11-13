@@ -829,6 +829,69 @@ def _afirma_a_escolha(caso: dict, obs: Observacao, r: Resultado, esperada: objec
 _AVARIAS_NOSSAS = frozenset({"llm_api_error", "schema_refused"})
 
 
+def _anos_declarados(caso: dict) -> dict[tuple[str, str], str]:
+    """O ÚLTIMO ano que o caso declara para cada (indicador, país).
+
+    O dataset dos casos derivados declara as moradas exactas em `inputs`:
+    `{indicador: {país: {ano: valor}}}`. É a informação de que ano a resposta
+    devia ser — e até aqui o avaliador guardava-a e nunca a confrontava."""
+    ultimos: dict[tuple[str, str], str] = {}
+    for indicador, por_pais in (caso.get("inputs") or {}).items():
+        if not isinstance(por_pais, dict):
+            continue
+        for pais, anos in por_pais.items():
+            if not isinstance(anos, dict):
+                continue
+            quatro = sorted(str(a) for a in anos if str(a).isdigit())
+            if quatro:
+                chave = (str(indicador), str(pais))
+                ultimos[chave] = max(ultimos.get(chave, ""), quatro[-1])
+    return ultimos
+
+
+def _a_resposta_nao_e_mais_ANTIGA(caso: dict, obs: Observacao, r: Resultado) -> None:
+    """Uma resposta que usa dados mais velhos do que o caso declara (ADR 289).
+
+    O defeito que isto fecha, medido no D-08: a pergunta é "normalise to their
+    2000 level and say which improved more", sem ano de fim; os dados vão a
+    2024 e o próprio caso declara 2000 e 2024; e o modelo responde com **2022**.
+    A resposta sai `verified` e PASSA, porque o `expected_answer` do caso é só o
+    vencedor ("ETH") e a Etiópia ganha nos dois anos. O ANO nunca era
+    confrontado, e uma resposta desactualizada passava calada.
+
+    A regra é ASSIMÉTRICA de propósito: mais recente é bom, mais antigo é falha.
+    O dataset é um instantâneo — o D-03 declara a década 2015-2024 porque foi
+    gerado nessa altura, e uma janela ancorada em hoje dá 2016-2025 (ADR 288).
+    Exigir igualdade reprovava o caso por o dataset ter envelhecido; exigir "não
+    mais antigo" apanha exactamente a obsolescência e nada mais.
+
+    Só confronta os pares (indicador, país) que a resposta REALMENTE usou: não
+    se exige cobertura, exige-se actualidade do que foi usado."""
+    declarados = _anos_declarados(caso)
+    if not declarados:
+        return
+    usados: dict[tuple[str, str], str] = {}
+    for citacao in obs.citacoes:
+        for entrada in citacao.get("inputs") or []:
+            if not isinstance(entrada, dict):
+                continue
+            ind, pais, ano = (
+                str(entrada.get("indicator_code") or ""),
+                str(entrada.get("country_code") or ""),
+                str(entrada.get("year") or ""),
+            )
+            if ind and pais and ano.isdigit():
+                usados[(ind, pais)] = max(usados.get((ind, pais), ""), ano)
+    for chave, declarado in declarados.items():
+        usado = usados.get(chave)
+        if usado is not None and usado < declarado:
+            indicador, pais = chave
+            r.falhas.append(
+                f"a resposta usou {usado} para {pais}/{indicador}, e o caso declara "
+                f"dados até {declarado} — resposta desactualizada"
+            )
+
+
 def avaliar(caso: dict, obs: Observacao) -> Resultado:
     """As falhas deste caso. Uma lista vazia é passar; o erro é outra coisa.
 
@@ -961,6 +1024,9 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
     esperada = caso.get("expected_answer")
     if esperada is not None:
         _afirma_a_escolha(caso, obs, r, esperada)
+
+    # O ANO da resposta, que nunca era confrontado (ADR 289).
+    _a_resposta_nao_e_mais_ANTIGA(caso, obs, r)
 
     citacoes = caso.get("expected_citations") or {}
     for campo in citacoes.get("fields") or []:
