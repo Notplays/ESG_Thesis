@@ -17225,3 +17225,22 @@ reescrita 31 → 2,3 s; 10/11 (D-02 passou, D-08 citou 2022 — o caso alterna
 entre corridas). A média total só desceu de 28,3 para 26,5 s porque a mesma
 corrida apanhou 4 respostas 429, que inflaram o orquestrador (2,8 → 4,3 s) e a
 geração de código (3,6 → 18,4 s).
+
+## ADR 301 — Uma operação que só existe no tempo traz a sua janela (2026-11-18)
+
+O D-08 ("normalise … to their 2000 level") saiu com 2022 quando há dados até
+2024. Não foi o esforço `low` do ADR 300: o Contextualizador deixou o
+`year_from` vazio em 3 de 6 corridas, nos dois níveis — o "2000 level" é uma
+BASE e ele umas vezes lê-o como início de janela e outras não. Sem janela, o
+servidor não decidia o fim e o ano do modelo ficava.
+
+Com `index_to_base` ou `cagr` — operações que só existem ao longo do tempo — e
+UM ano nomeado na pergunta, esse ano só pode ser o início e o fim é aberto. Não
+precisa de chamada nenhuma: o `last_year` de cada série já está no resultado do
+fetch. `percent_change` e `difference` ficam de fora porque servem também o
+eixo dos países, onde um ano nomeado é o ano da comparação — o erro do ADR 285
+pelo lado oposto.
+
+Medido, D-08 ×5: 2024 nas cinco. A linha `Answer: Ethiopia.` do servidor certa
+nas cinco; a prosa do modelo afirma "Vietnam improved more" em três (lê o
+índice ao contrário). Esse é o defeito A3/A4, aberto.

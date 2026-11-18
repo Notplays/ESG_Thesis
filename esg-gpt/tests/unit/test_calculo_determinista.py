@@ -1202,3 +1202,46 @@ def test_um_resultado_que_nao_e_de_dados_passa_intacto():
     estado = _estado(de="2000", ate=None)
     mencoes = {"mentions": [{"phrase": "under-5 mortality"}]}
     assert orchestrator._com_a_nota_do_servidor(estado, mencoes) == mencoes
+
+
+# --- a janela que a operação exige (ADR 301) -------------------------------
+
+_D08 = (
+    "Normalise Ethiopia's and Vietnam's under-5 mortality to their 2000 level "
+    "and say which improved more."
+)
+
+
+def test_um_indice_com_um_ano_nomeado_tem_janela_de_fim_aberto():
+    """D-08: o Contextualizador deixou o `year_from` vazio em 3 de 6 corridas.
+    O 2000 de um índice só pode ser a BASE, e o fim é o último ano com dados."""
+    estado = _estado(pergunta=_D08, operacao="index_to_base", de=None, ate=None)
+    assert orchestrator._janela_da_pergunta(estado) == {"de": "2000", "ate": None, "ultimos": None}
+
+
+def test_a_regra_nao_vale_para_operacoes_que_comparam_paises_no_mesmo_ano():
+    """`percent_change` e `difference` servem também o eixo dos países: aí um
+    ano nomeado é O ano da comparação, e torná-lo início de janela reabria o
+    erro do ADR 285 pelo lado oposto."""
+    for operacao in ("percent_change", "difference", None):
+        estado = _estado(pergunta=_D08, operacao=operacao, de=None, ate=None)
+        assert orchestrator._janela_da_pergunta(estado) is None
+
+
+def test_dois_anos_nomeados_nao_dizem_qual_e_a_base():
+    estado = _estado(
+        pergunta="Index Ethiopia's under-5 mortality to 2000 and compare with 2010.",
+        operacao="index_to_base",
+        de=None,
+        ate=None,
+    )
+    assert orchestrator._janela_da_pergunta(estado) is None
+
+
+def test_uma_janela_declarada_continua_a_mandar():
+    estado = _estado(pergunta=_D08, operacao="index_to_base", de="2005", ate="2015")
+    assert orchestrator._janela_da_pergunta(estado) == {
+        "de": "2005",
+        "ate": "2015",
+        "ultimos": None,
+    }

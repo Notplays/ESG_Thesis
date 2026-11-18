@@ -927,10 +927,40 @@ def _janela_da_pergunta(state: ESGQueryState) -> dict | None:
         for intent in (getattr(state.get("rewritten"), "intents", None) or [])
         if intent.in_scope and (intent.year_from or intent.year_to or intent.last_n_years)
     }
+    if not janelas:
+        return _janela_da_base(state)
     if len(janelas) != 1:
         return None
     de, ate, ultimos = janelas.pop()
     return {"de": de, "ate": ate, "ultimos": ultimos}
+
+
+# Operações que só existem AO LONGO DO TEMPO: um índice tem um ano base, uma
+# taxa composta tem um período. `percent_change` e `difference` ficam de fora —
+# servem também para comparar dois países no mesmo ano, e aí um ano nomeado não
+# é o início de janela nenhuma.
+_OPERACOES_SO_NO_TEMPO = frozenset({"index_to_base", "cagr"})
+
+
+def _janela_da_base(state: ESGQueryState) -> dict | None:
+    """A janela quando o Contextualizador não declarou nenhuma, mas a operação a
+    exige (ADR 301).
+
+    Medido no D-08 ("normalise ... to their 2000 level"): o Contextualizador
+    deixou o `year_from` vazio em 3 de 6 corridas, nos dois níveis de esforço — o
+    "2000 level" é uma BASE e ele umas vezes lê-o como início e outras não. Sem
+    janela o servidor não decidia o fim, o modelo escolhia 2022, e a resposta
+    saía com dois anos de atraso.
+
+    Com uma operação que só existe no tempo e UM ano nomeado na pergunta, esse
+    ano só pode ser o início, e o fim é aberto. Dois ou mais anos nomeados não
+    dizem qual é qual, e a decisão volta a não ser do servidor."""
+    if _operacao_da_pergunta(state) not in _OPERACOES_SO_NO_TEMPO:
+        return None
+    anos = {m.group(0) for m in _ANO_NA_PERGUNTA.finditer(_pergunta_do_turno(state))}
+    if len(anos) != 1:
+        return None
+    return {"de": anos.pop(), "ate": None, "ultimos": None}
 
 
 def _ano_corrente() -> int:
