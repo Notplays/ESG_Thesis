@@ -1813,6 +1813,8 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         state_out["answer_selects"] = (
             None if tudo_fora else tool_call.arguments.get("answer_selects") or None
         )
+        if state_out["answer_selects"] is None and not tudo_fora:
+            state_out["answer_selects"] = _selecao_de_um_ano(state_out)
         # Calculado AQUI e guardado: o `report` não pode importar o
         # orquestrador (é ele que importa o `report`), e o veredicto precisa
         # das citações e da biblioteca de operações, que vivem deste lado.
@@ -2201,6 +2203,53 @@ def _com_a_leitura_do_calculo(state: ESGQueryState, pending: dict, content: obje
     if not notas:
         return content
     return {**content, "server_reading": " ".join(notas)}
+
+
+def _selecao_de_um_ano(state: ESGQueryState) -> str | None:
+    """A escolha de uma resposta que É um ano, declarada pelo servidor (ADR 304).
+
+    Medido no D-07 ("qual foi o ano com maior perda de floresta primária na
+    Etiópia?"): duas corridas com a MESMA resposta — "foi {v1}", v1 = ETH/2023,
+    `field: "year"` — e uma passou e a outra não, porque numa o modelo preencheu
+    o `answer_selects` e na outra não. O conteúdo era idêntico; o que variava era
+    um campo que o modelo preenche quando calha.
+
+    O critério do Contextualizador não serve aqui: em três leituras desta
+    pergunta deu vazio uma vez e `largest_decrease` duas — e "maior perda" é o
+    valor MAIS ALTO de uma série de perdas, não a maior queda. Então isto não
+    depende dele.
+
+    Uma resposta com UMA citação, e essa citação um ANO, só pode estar a eleger
+    esse ano. O servidor confirma nos dados que é um extremo da série — o máximo
+    ou o mínimo — antes de o declarar; um ano que não é extremo de nada não é a
+    resposta a um superlativo, e aí não se declara coisa nenhuma."""
+    citados = [c for c in (state.get("cited_values") or []) if isinstance(c, dict)]
+    if len(citados) != 1:
+        return None
+    citado = citados[0]
+    pais, ano = citado.get("country_code"), str(citado.get("year") or "")
+    if citado.get("field") != "year" or not pais or not ano.isdigit():
+        return None
+    series = _series_buscadas(state, [str(pais)])
+    if len({indicador for _, indicador, _, _ in series}) != 1:
+        return None
+    valores = {
+        str(a): float(v) for _, _, _, por_ano in series for a, v in por_ano.items() if v is not None
+    }
+    if ano not in valores or len(valores) < 2:
+        return None
+    extremos = {max(valores.values()), min(valores.values())}
+    if valores[ano] not in extremos or list(valores.values()).count(valores[ano]) > 1:
+        return None
+    logger.info(
+        "answer_selects_set_by_server",
+        extra={
+            "trace_id": state["trace_id"],
+            "year": ano,
+            "placeholder": citado.get("placeholder"),
+        },
+    )
+    return citado.get("placeholder")
 
 
 async def execute_tool(state: ESGQueryState) -> ESGQueryState:

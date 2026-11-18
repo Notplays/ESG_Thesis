@@ -1414,3 +1414,64 @@ def test_a_variacao_nao_entra_na_eleicao():
 def test_a_leitura_do_indice_aponta_para_a_variacao():
     leitura = orchestrator._sentido_de_um_calculo(_indice("ETH", 140.1, 44.5))
     assert "cite the server's percent_change result for ETH" in leitura
+
+
+# --- a escolha de uma resposta que é um ano (ADR 304) ------------------------
+
+_PERDA_ETH = {
+    "tool_call_id": "call_fetch",
+    "bundles": [
+        {
+            "country_code": "ETH",
+            "indicator_code": "PRIMARY.FOREST.LOSS",
+            "values": {"2021": 9000.0, "2022": 12000.0, "2023": 21000.0, "2024": 15000.0},
+        }
+    ],
+}
+
+
+def _estado_d07(citados: list[dict]) -> dict:
+    estado = _estado(
+        pergunta="Qual foi o ano com maior perda de floresta primária na Etiópia?",
+        operacao=None,
+        de=None,
+        ate=None,
+        paises=("Ethiopia",),
+        fetch=_PERDA_ETH,
+    )
+    estado["cited_values"] = citados
+    return estado
+
+
+def _ano(ano: str, campo: str = "year", placeholder: str = "v1") -> dict:
+    return {
+        "placeholder": placeholder,
+        "value": float(ano),
+        "country_code": "ETH",
+        "year": ano,
+        "field": campo,
+        "kind": "measured",
+    }
+
+
+def test_um_ano_citado_que_e_o_maximo_da_serie_e_a_escolha():
+    """D-07: a MESMA resposta passava ou falhava conforme o modelo preenchia o
+    `answer_selects`. Com uma só citação, e um ano, não há mais nada a eleger."""
+    assert orchestrator._selecao_de_um_ano(_estado_d07([_ano("2023")])) == "v1"
+
+
+def test_o_minimo_tambem_e_um_extremo():
+    assert orchestrator._selecao_de_um_ano(_estado_d07([_ano("2021")])) == "v1"
+
+
+def test_um_ano_que_nao_e_extremo_de_nada_nao_e_declarado():
+    assert orchestrator._selecao_de_um_ano(_estado_d07([_ano("2022")])) is None
+
+
+def test_um_valor_e_nao_um_ano_nao_e_declarado():
+    assert orchestrator._selecao_de_um_ano(_estado_d07([_ano("2023", campo="value")])) is None
+
+
+def test_duas_citacoes_nao_dizem_qual_e_a_escolha():
+    citados = [_ano("2023"), _ano("2021", placeholder="v2")]
+    assert orchestrator._selecao_de_um_ano(_estado_d07(citados)) is None

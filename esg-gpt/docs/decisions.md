@@ -17281,3 +17281,16 @@ Medido: D-08 ×5 → 5/5, as cinco a citar −68.237 / −42.904 como variação
 31.763 / 57.096 como índice. Derivados: 10/11, 2,9 idas, 22,9 s de média (3
 respostas 429). O D-07 falhou sem cálculo nenhum — resposta certa, "2023", sem
 `answer_selects` — e alterna entre corridas desde antes desta alteração.
+
+## ADR 304 — Uma resposta que é um ano declara-se escolhida pelo servidor (2026-11-18)
+
+D-07: a MESMA resposta ("foi {v1}", v1 = ETH/2023, `field: "year"`) passou numa
+corrida e falhou noutra, porque o modelo preenche o `answer_selects` quando
+calha. O critério do Contextualizador não serve de portão: deu vazio uma vez e
+`largest_decrease` duas em três leituras, e "maior perda" é o valor mais alto.
+
+Uma resposta com UMA citação, e essa citação um ANO, só pode estar a eleger esse
+ano. O servidor confirma que é o máximo ou o mínimo único da série antes de o
+declarar. Medido D-07 ×5: 5/5 — mas a regra não disparou em nenhuma (o modelo
+preencheu o campo nas cinco, e três citaram também os hectares). Fica coberta
+pelos testes, não demonstrada ao vivo.
