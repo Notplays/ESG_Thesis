@@ -1484,14 +1484,17 @@ def _chave_do_calculo(entradas: list[dict]) -> tuple[str, str]:
     return "+".join(indicadores), "+".join(paises)
 
 
-def _computes_ja_pedidos(state: ESGQueryState) -> set[tuple[str, str]]:
+def _computes_ja_pedidos(state: ESGQueryState, operacao: str | None = None) -> set[tuple[str, str]]:
     """As contas que já têm uma chamada no histórico — para a iteração seguinte
-    forçar a próxima e não repetir."""
+    forçar a próxima e não repetir. Com `operacao`, só as dessa operação: a
+    variação que acompanha um índice (ADR 303) tem os MESMOS inputs que ele."""
     feitos: set[tuple[str, str]] = set()
     for chamada in report._tool_calls_named(state, "compute"):
         try:
             argumentos = json.loads(chamada["function"].get("arguments") or "{}")
         except (TypeError, ValueError):
+            continue
+        if operacao is not None and argumentos.get("operation") != operacao:
             continue
         entradas = [e for e in (argumentos.get("inputs") or []) if isinstance(e, dict)]
         if entradas:
@@ -1545,6 +1548,36 @@ def _calculo_determinista(state: ESGQueryState) -> dict | None:
             "id": _id_de_chamada(state["trace_id"], f"pre-calc-{len(feitos)}"),
             "name": "compute",
             "arguments": {"operation": nome, "inputs": entradas},
+        }
+    return _variacao_que_acompanha(state, nome, operacao)
+
+
+# Operações cujo resultado é um NÍVEL e não o tamanho da mudança (ADR 303).
+_NIVEL_SEM_VARIACAO = frozenset({"index_to_base"})
+
+
+def _variacao_que_acompanha(state: ESGQueryState, nome: str, operacao) -> dict | None:
+    """A variação percentual de cada índice, com os mesmos dois pontos (ADR 303).
+
+    Medido no D-08 ×5 depois do ADR 302: o vencedor certo nas cinco, mas duas
+    escreviam "Ethiopia improved by 31.763 percentage points" — o índice usado
+    como TAMANHO da melhoria. A nota a dizer que não é ("not the size of the
+    change") não chegou, e a razão é simples: o modelo queria dizer quanto
+    melhorou e não tinha nenhum número que o dissesse. Usou o único que havia.
+
+    Corrigir, não recusar: o servidor calcula o número que falta — Etiópia
+    −68,2%, Vietname −42,9% — com morada própria, e o modelo passa a ter o que
+    citar. Zero idas: são passos do servidor como os outros cálculos."""
+    if nome not in _NIVEL_SEM_VARIACAO:
+        return None
+    feitas = _computes_ja_pedidos(state, operacao="percent_change")
+    for calculo in _calculos_da_pergunta(state, operacao):
+        if calculo["chave"] in feitas or len(calculo["inputs"]) != 2:
+            continue
+        return {
+            "id": _id_de_chamada(state["trace_id"], f"pre-calc-var-{len(feitas)}"),
+            "name": "compute",
+            "arguments": {"operation": "percent_change", "inputs": calculo["inputs"]},
         }
     return None
 
@@ -2083,13 +2116,17 @@ def _sentido_de_um_calculo(content: dict) -> str | None:
         return (
             f"{quem}: index {saida} ({inicio} = 100) means the value {direcao} between "
             f"{inicio} and {fim}; this number is the {fim} level as a share of {inicio}, "
-            f"not the size of the change. A LOWER index means a LARGER fall."
+            f"not the size of the change. A LOWER index means a LARGER fall. For how much "
+            f"it fell or rose, cite the server's percent_change result for {quem} instead."
         )
     if operacao == "percent_change":
         if saida == 0:
             return f"{quem}: no change between {inicio} and {fim}."
         direcao = "FELL" if saida < 0 else "ROSE"
-        return f"{quem}: the value {direcao} between {inicio} and {fim}."
+        return (
+            f"{quem}: the value {direcao} between {inicio} and {fim}, and this number is the "
+            f"size of that change in percent — the one to cite for how much it changed."
+        )
     return None
 
 
@@ -2108,13 +2145,16 @@ def _vencedor_dos_calculos(state: ESGQueryState, pending: dict, content: dict) -
     criterio = _criterio_declarado(state)
     if criterio is None:
         return None
+    pedida = _operacao_da_pergunta(state)
     resultados = {**(state.get("tool_call_results") or {}), pending["id"]: content}
     candidatos: dict[str, tuple[list[float], list[int | None]]] = {}
     operacoes = set()
     for id_, resultado in resultados.items():
         if _MARCA_DO_CALCULO not in str(id_) or not isinstance(resultado, dict):
             continue
-        if resultado.get("error") or not resultado.get("operation"):
+        if resultado.get("error") or resultado.get("operation") != pedida:
+            # Só a operação da PERGUNTA elege: a variação que acompanha um
+            # índice (ADR 303) é outra quantidade sobre os mesmos países.
             continue
         entradas = resultado.get("inputs_used") or []
         paises = {e.get("country_code") for e in entradas}

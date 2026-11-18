@@ -17262,3 +17262,22 @@ novos: "caiu 68,2%" seria um valor sem morada (invariante #1).
 Medido, D-08 ×5: 5/5 `verified`, vencedor contraditado 3/5 → 0/5, 2–3 idas,
 13–18 s. Fica um resíduo: 2 de 5 ainda chamam ao índice "improved by 31.763
 percentage points", apesar da nota dizer que não é o tamanho da mudança.
+
+## ADR 303 — Um índice vem com a sua variação, para o modelo ter o que citar (2026-11-18)
+
+Depois do ADR 302 o vencedor do D-08 ficou certo nas cinco corridas, mas duas
+escreviam "Ethiopia improved by 31.763 percentage points": o índice usado como
+TAMANHO da melhoria. A nota a dizer que não era não chegou, e a razão é que o
+modelo queria dizer quanto melhorou e não tinha nenhum número que o dissesse —
+usou o único que havia.
+
+Corrigir em vez de recusar: depois dos índices, o servidor calcula a
+`percent_change` de cada país com os MESMOS dois pontos, com morada própria
+(`-pre-calc-var-N`). A leitura do índice aponta para ela; a da variação diz que
+é esse o número a citar para "quanto mudou". Só a operação da pergunta elege —
+a variação é outra quantidade sobre os mesmos países. Zero idas.
+
+Medido: D-08 ×5 → 5/5, as cinco a citar −68.237 / −42.904 como variação e
+31.763 / 57.096 como índice. Derivados: 10/11, 2,9 idas, 22,9 s de média (3
+respostas 429). O D-07 falhou sem cálculo nenhum — resposta certa, "2023", sem
+`answer_selects` — e alterna entre corridas desde antes desta alteração.

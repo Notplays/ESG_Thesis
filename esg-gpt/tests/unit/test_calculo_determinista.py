@@ -1339,3 +1339,78 @@ def test_a_leitura_so_entra_nos_calculos_do_servidor():
     assert orchestrator._com_a_leitura_do_calculo(estado, {"id": "call_x"}, resultado) == resultado
     lido = orchestrator._com_a_leitura_do_calculo(estado, {"id": "t-pre-calc-0"}, resultado)
     assert "server_reading" in lido
+
+
+# --- a variação que acompanha um índice (ADR 303) ---------------------------
+
+
+def _compute_com(operacao: str, pais: str = "BRA") -> dict:
+    import json
+
+    indicador = "EN.GHG.ALL.MT.CE.AR5"
+    return {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [
+            {
+                "id": f"c-{operacao}",
+                "type": "function",
+                "function": {
+                    "name": "compute",
+                    "arguments": json.dumps(
+                        {
+                            "operation": operacao,
+                            "inputs": [
+                                {"country_code": pais, "indicator_code": indicador, "year": "2010"},
+                                {"country_code": pais, "indicator_code": indicador, "year": "2022"},
+                            ],
+                        }
+                    ),
+                },
+            }
+        ],
+    }
+
+
+def test_depois_do_indice_o_servidor_calcula_a_variacao_com_os_mesmos_pontos():
+    """D-08: duas de cinco respostas usavam o índice como TAMANHO da melhoria,
+    porque não tinham outro número. O servidor dá-lho, com morada."""
+    estado = _estado(operacao="index_to_base")
+    primeiro = orchestrator._calculo_determinista(estado)
+    assert primeiro["arguments"]["operation"] == "index_to_base"
+
+    estado["messages"] = [*estado["messages"], _compute_com("index_to_base")]
+    segundo = orchestrator._calculo_determinista(estado)
+    assert segundo is not None
+    assert segundo["arguments"]["operation"] == "percent_change"
+    assert segundo["arguments"]["inputs"] == primeiro["arguments"]["inputs"]
+    assert "-pre-calc-" in segundo["id"]
+
+    estado["messages"] = [*estado["messages"], _compute_com("percent_change")]
+    assert orchestrator._calculo_determinista(estado) is None
+
+
+def test_outras_operacoes_nao_ganham_variacao():
+    """Uma variação percentual JÁ É o tamanho da mudança."""
+    estado = _estado(operacao="percent_change")
+    estado["messages"] = [*estado["messages"], _compute_com("percent_change")]
+    assert orchestrator._calculo_determinista(estado) is None
+
+
+def test_a_variacao_nao_entra_na_eleicao():
+    """Só a operação da pergunta elege; a variação é outra quantidade."""
+    estado = _estado_d08()
+    estado["tool_call_results"]["t-pre-calc-0"] = _indice("ETH", 140.1, 44.5)
+    estado["tool_call_results"]["t-pre-calc-1"] = _indice("VNM", 30.3, 17.3)
+    variacao = {
+        **_indice("ETH", 140.1, 44.5),
+        "operation": "percent_change",
+        "output": -68.237,
+    }
+    nota = orchestrator._vencedor_dos_calculos(estado, {"id": "t-pre-calc-var-0"}, variacao)
+    assert nota is not None and "the answer is ETH" in nota
+
+
+def test_a_leitura_do_indice_aponta_para_a_variacao():
+    leitura = orchestrator._sentido_de_um_calculo(_indice("ETH", 140.1, 44.5))
+    assert "cite the server's percent_change result for ETH" in leitura
