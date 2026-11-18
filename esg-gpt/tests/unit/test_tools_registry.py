@@ -2629,3 +2629,39 @@ def test_nothing_to_explain_does_not_carry_the_source_claim():
 
     assert "World Bank" not in facts
     assert "NOTHING_TO_EXPLAIN" in facts
+
+
+def _bundle(values: dict[str, float | None]):
+    from src.models.contracts import RawDataBundle
+
+    return RawDataBundle(
+        indicator_code="EG.FEC.RNEW.ZS",
+        country_code="CPV",
+        values=values,
+        coverage_ratio=1.0,
+        first_year=2010,
+        last_year=2021,
+        cache_hit=True,
+        data_snapshot_id="s",
+    )
+
+
+def test_bundle_year_warning_accepts_an_open_range_end():
+    # The orchestrator drops `year_range_end` when the question names no end
+    # year (ADR 291); a start-only range used to crash with `None + 1`, and
+    # the stored error was replayed to every repeat of the call (ADR 299).
+    bundles = [_bundle({"2010": 20.0, "2021": 25.0})]
+    assert (
+        tools_registry._bundle_year_warning(
+            bundles, year=None, year_range_start=2010, year_range_end=None
+        )
+        is None
+    )
+
+
+def test_bundle_year_warning_open_end_still_flags_an_empty_window():
+    bundles = [_bundle({"2000": 1.0, "2005": None, "2006": None})]
+    aviso = tools_registry._bundle_year_warning(
+        bundles, year=None, year_range_start=2005, year_range_end=None
+    )
+    assert aviso is not None and "2005-2006" in aviso

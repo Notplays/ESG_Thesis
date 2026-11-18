@@ -17196,3 +17196,17 @@ A ordem de preferência ficou escrita no `CLAUDE.md` do projecto: o servidor
 DECIDE o que pode determinar; depois DIZ o que sabe, no resultado da ferramenta;
 depois RECUSA (custa uma ida); e pedir pelo prompt é a última opção, medida a
 falhar quatro vezes.
+
+## ADR 299 — Um intervalo sem fim não pode rebentar o aviso de anos (2026-11-18)
+
+Desde a ADR 291 o orquestrador retira o `year_range_end` quando a pergunta não
+nomeia fim. O `_bundle_year_warning` nunca tinha visto um intervalo só com
+início e fazia `year_range_end + 1` — `None + 1`. O fetch saía como
+`tool_execution_error`, a deduplicação devolvia o mesmo erro a cada repetição
+(correcto para um erro determinístico), e o modelo repetiu.
+
+Medido na corrida dos derivados: D-05 com 17 idas e 307 s a responder "não foi
+possível aceder à série"; D-03 a recuar para 2014–2023. Com o fim aberto a ler
+o último ano com dados: D-05 em 2 idas e 10,3 s (0,233%/ano), D-03 em 3 idas e
+15,1 s (2016–2025). Um defeito introduzido pela ADR 291 e só visível ao vivo,
+porque os testes do orquestrador param antes do fetch real.

@@ -640,10 +640,20 @@ def _bundle_year_warning(
     if year is not None and any(b.values.get(str(year)) is None for b in bundles):
         return f"requested year {year} has no real data in at least one series"
     if year_range_start is not None:
-        requested_years = range(year_range_start, year_range_end + 1)
+        # An open end is legitimate: the orchestrator drops `year_range_end`
+        # when the question names no end year (ADR 291). It crashed here with
+        # `None + 1`, and the stored error was then replayed to every repeat
+        # of the call — D-05 looped for 17 round trips (ADR 299).
+        fim = year_range_end
+        if fim is None:
+            anos = [int(y) for b in bundles for y in b.values]
+            if not anos:
+                return None
+            fim = max(anos)
+        requested_years = range(year_range_start, fim + 1)
         if any(all(b.values.get(str(y)) is None for y in requested_years) for b in bundles):
             return (
-                f"requested range {year_range_start}-{year_range_end} has no real data "
+                f"requested range {year_range_start}-{fim} has no real data "
                 "at all in at least one series"
             )
     return None
