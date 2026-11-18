@@ -204,3 +204,22 @@ async def test_a_rewrite_that_keeps_the_wrong_value_changes_nothing():
     # A resposta é a ORIGINAL: a reescrita que não melhora é descartada inteira.
     assert resultado["final_answer"] == "A perda foi de {v1} hectares."
     assert "rephrase" not in resultado["prompt_versions"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.rephrase
+async def test_the_rewrite_runs_at_minimal_reasoning_effort():
+    """Rewriting one sentence spent 2238 output tokens and 31s at the default
+    effort (ADR 300). Without this wire the constant would do nothing."""
+    prompt_mock, llm_mock = _patched(
+        RephrasedClaim(answer_text="O valor foi {v1} hectares.", cited_values=[])
+    )
+    with prompt_mock, llm_mock as mock_complete:
+        await rephrase.rephrase_once(
+            answer_text="O valor foi {v1} hectares.",
+            cited_values=[{"placeholder": "v1", "value": 57136}],
+            desvios=[{"placeholder": "v1", "claimed": 57136, "addressed": 2023}],
+            relacoes=[],
+            trace_id="t",
+        )
+    assert mock_complete.call_args.kwargs["reasoning_effort"] == "minimal"

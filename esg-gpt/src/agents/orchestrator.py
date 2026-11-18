@@ -387,6 +387,9 @@ def _first_unconfident_mention(content: dict, *, state: ESGQueryState | None = N
 
 
 TRANSLATE_INDICATOR_OPTIONS_PROMPT_NAME = "translate_indicator_options"
+# Display-only translation: default effort spent ~1300 output tokens and
+# 11.5s per clarification (ADR 300).
+TRANSLATE_REASONING_EFFORT = os.environ.get("TRANSLATE_REASONING_EFFORT", "minimal").strip()
 
 
 async def _translate_indicator_options(
@@ -409,7 +412,10 @@ async def _translate_indicator_options(
 
     try:
         completion = await llm.complete(
-            prompt, response_model=TranslatedIndicatorOptions, prompt_version=prompt_version
+            prompt,
+            response_model=TranslatedIndicatorOptions,
+            prompt_version=prompt_version,
+            reasoning_effort=TRANSLATE_REASONING_EFFORT,
         )
     except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error("translate_indicator_options_llm_timeout", extra={"trace_id": trace_id})

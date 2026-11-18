@@ -570,7 +570,7 @@ async def test_execute_tool_translates_indicator_clarify_labels_for_non_english_
                     parsed=translated, model_version="mock", token_usage={"total_tokens": 12}
                 )
             ),
-        ),
+        ) as mock_complete,
     ):
         result = await orchestrator.execute_tool(state)
 
@@ -578,6 +578,8 @@ async def test_execute_tool_translates_indicator_clarify_labels_for_non_english_
     assert option["label"] == "Indice de Gini"
     assert option["description"] == "Mesure l'inégalité des revenus."
     assert result["token_usage"]["clarification_translation"] == 12
+    # Display-only translation spent 11.5s at the default effort (ADR 300).
+    assert mock_complete.call_args.kwargs["reasoning_effort"] == "minimal"
 
 
 @pytest.mark.asyncio

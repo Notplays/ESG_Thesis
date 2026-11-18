@@ -17210,3 +17210,18 @@ possível aceder à série"; D-03 a recuar para 2014–2023. Com o fim aberto a 
 o último ano com dados: D-05 em 2 idas e 10,3 s (0,233%/ano), D-03 em 3 idas e
 15,1 s (2016–2025). Um defeito introduzido pela ADR 291 e só visível ao vivo,
 porque os testes do orquestrador param antes do fetch real.
+
+## ADR 300 — Esforço de raciocínio por chamada no Contextualizador, tradução e reescrita (2026-11-18)
+
+Com as idas do orquestrador a 2,8 s, o tempo estava em três chamadas sem
+`reasoning_effort`: o Contextualizador (8,8 s, ~900 tokens de saída para um JSON
+de ~150), a tradução das opções (11,5 s, ~1300) e o `rephrase_claim` (31 s,
+2238). Passam a `low`, `minimal` e `minimal`, cada uma com a sua variável de
+ambiente. O Contextualizador fica em `low` e não `minimal` porque o caminho
+determinista lê a operação, a janela e o critério que ele declara.
+
+Medido nos 11 derivados: Contextualizador 8,8 → 4,5 s, tradução 11,5 → 3,1 s,
+reescrita 31 → 2,3 s; 10/11 (D-02 passou, D-08 citou 2022 — o caso alterna
+entre corridas). A média total só desceu de 28,3 para 26,5 s porque a mesma
+corrida apanhou 4 respostas 429, que inflaram o orquestrador (2,8 → 4,3 s) e a
+geração de código (3,6 → 18,4 s).

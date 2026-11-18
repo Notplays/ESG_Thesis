@@ -13,6 +13,7 @@ apresentar isso como correção.
 """
 
 import logging
+import os
 
 from src.models.contracts import RephrasedClaim
 from src.tools import llm, prompts
@@ -20,6 +21,9 @@ from src.tools import llm, prompts
 logger = logging.getLogger(__name__)
 
 PROMPT_NAME = "rephrase_claim"
+# Rewriting one sentence is mechanical: default effort spent 2238 output
+# tokens and 31s on it (ADR 300).
+REASONING_EFFORT = os.environ.get("REPHRASE_REASONING_EFFORT", "minimal").strip()
 
 
 def _findings_text(
@@ -110,7 +114,10 @@ async def rephrase_once(
         )
         prompt_version = f"{loaded.name}:{loaded.version}"
         completion = await llm.complete(
-            prompt, response_model=RephrasedClaim, prompt_version=prompt_version
+            prompt,
+            response_model=RephrasedClaim,
+            prompt_version=prompt_version,
+            reasoning_effort=REASONING_EFFORT,
         )
     except Exception as exc:  # noqa: BLE001 - uma reescrita indisponível não é um erro do turno
         logger.warning(

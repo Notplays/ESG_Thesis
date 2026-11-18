@@ -380,3 +380,18 @@ async def test_the_detector_still_decides_when_the_agent_says_nothing():
     state = await _run_with("Qual a área florestal do Brasil?", rewritten)
 
     assert state["locale"] == "pt"
+
+
+@pytest.mark.asyncio
+async def test_the_contextualizer_runs_at_low_reasoning_effort():
+    """"low", not "minimal": the deterministic path reads its operation, window
+    and criterion (ADR 300)."""
+    state = _base_state(history_window=None)
+    parsed = RewrittenQuestion(standalone_question="x?", used_history=False, confidence=1.0)
+    completion = MagicMock(parsed=parsed, token_usage={"total_tokens": 10})
+    with (
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_loaded_prompt())),
+        patch("src.tools.llm.complete", AsyncMock(return_value=completion)) as mock_complete,
+    ):
+        await contextualizer.run(state)
+    assert mock_complete.call_args.kwargs["reasoning_effort"] == "low"

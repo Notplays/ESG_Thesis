@@ -16,6 +16,7 @@ come from response.usage after the call.
 """
 
 import logging
+import os
 
 from langgraph.types import interrupt
 
@@ -30,6 +31,10 @@ from src.tools import audit, llm, prompts
 logger = logging.getLogger(__name__)
 
 PROMPT_NAME = "contextualizer_rewrite"
+# "low", not "minimal": the deterministic path reads its operation, window
+# and criterion, so a cheaper guess here is a wrong answer later. Default
+# effort spent ~900 output tokens (8.8s) to write a ~150-token JSON (ADR 300).
+REASONING_EFFORT = os.environ.get("CONTEXTUALIZER_REASONING_EFFORT", "low").strip()
 CONFIDENCE_THRESHOLD = 0.75
 HISTORY_TOKEN_BUDGET = 2000
 _CHARS_PER_TOKEN_ESTIMATE = 4
@@ -126,7 +131,10 @@ async def run(state: ESGQueryState) -> ESGQueryState:
 
     try:
         completion = await llm.complete(
-            prompt, response_model=RewrittenQuestion, prompt_version=prompt_version
+            prompt,
+            response_model=RewrittenQuestion,
+            prompt_version=prompt_version,
+            reasoning_effort=REASONING_EFFORT,
         )
     except (TimeoutError, llm.SchemaRefused) as exc:
         # `SchemaRefused` junta-se ao timeout porque o caminho de degradação é o
