@@ -1852,3 +1852,210 @@ def test_duas_quantidades_sobre_os_mesmos_pontos_ganham_duas_contas():
     valores = [value_refs._matching_analysis(resultados, c)[1] for c in estado["cited_values"]]
     assert round(valores[0], 3) == -11.275
     assert valores[1] == -7910.0
+
+
+# --- citações fora do texto (ADR 313) ---------------------------------------
+
+
+def _g3() -> dict:
+    """D-02, 1 em 10: um `v1` fora do texto, rótulo ZAF, moradas de Angola."""
+    estado = _estado()
+    estado["final_answer"] = "Angola {v2}, Ethiopia {v3}, South Africa {v4}. Answer: South Africa."
+    agos = [e for e in _seis_inputs() if e["country_code"] == "AGO"]
+    zafs = [e for e in _seis_inputs() if e["country_code"] == "ZAF"]
+    estado["cited_values"] = [
+        {"placeholder": "v2", "value": 86268.0, "country_code": "AGO", "inputs": agos},
+        {"placeholder": "v4", "value": -7910.0, "country_code": "ZAF", "inputs": zafs},
+        {"placeholder": "v1", "value": 86268.0, "country_code": "ZAF", "inputs": agos},
+    ]
+    return estado
+
+
+def test_uma_citacao_fora_do_texto_sai():
+    estado = _g3()
+    estado["answer_selects"] = None
+    assert [
+        c["placeholder"] for c in orchestrator._sem_as_citacoes_que_o_texto_nao_usa(estado)
+    ] == [
+        "v2",
+        "v4",
+    ]
+
+
+def test_a_escolha_fora_do_texto_passa_para_a_do_mesmo_pais_no_texto():
+    estado = _g3()
+    estado["answer_selects"] = "v1"
+    estado["answer_selects"] = orchestrator._escolha_dentro_do_texto(estado)
+    assert estado["answer_selects"] == "v4"
+    assert "v1" not in [
+        c["placeholder"] for c in orchestrator._sem_as_citacoes_que_o_texto_nao_usa(estado)
+    ]
+
+
+def test_a_escolha_fora_do_texto_sem_par_fica():
+    """Sem citação do mesmo país no texto, a escolha é a única que diz qual foi."""
+    estado = _g3()
+    estado["final_answer"] = "Angola {v2}. Answer: South Africa."
+    estado["answer_selects"] = "v1"
+    assert orchestrator._escolha_dentro_do_texto(estado) == "v1"
+    assert "v1" in [
+        c["placeholder"] for c in orchestrator._sem_as_citacoes_que_o_texto_nao_usa(estado)
+    ]
+
+
+def test_com_duas_operacoes_no_turno_cada_citacao_diz_a_sua():
+    """ADR 314, N-12: índice e variação já feitos (ADR 303), e os pontos
+    percentuais (71.5 − 19.2 = 52.3) saíam "—"."""
+    from src.agents import value_refs
+
+    ken = [
+        {"country_code": "KEN", "indicator_code": "EG.ELC.ACCS.ZS", "year": a}
+        for a in ("2010", "2020")
+    ]
+    usados = [{**e, "value": v} for e, v in zip(ken, (19.2, 71.5), strict=True)]
+    estado = _estado(operacao="index_to_base")
+    estado["tool_call_results"] = {
+        "call_f": {
+            "bundles": [
+                {
+                    "country_code": "KEN",
+                    "indicator_code": "EG.ELC.ACCS.ZS",
+                    "values": {"2010": 19.2, "2020": 71.5},
+                }
+            ]
+        },
+        "t-pre-calc-0": {
+            "output": 372.396,
+            "code": "#",
+            "operation": "index_to_base",
+            "inputs_used": usados,
+        },
+        "t-pre-calc-var-0": {
+            "output": 272.396,
+            "code": "#",
+            "operation": "percent_change",
+            "inputs_used": usados,
+        },
+    }
+    estado["cited_values"] = [
+        {
+            "placeholder": "v3",
+            "value": 52.3,
+            "country_code": "KEN",
+            "kind": "computed",
+            "inputs": ken,
+        }
+    ]
+    novas = orchestrator._contas_que_faltam(estado)
+    resultados = {**estado["tool_call_results"], **novas}
+    _, valor = value_refs._matching_analysis(resultados, estado["cited_values"][0])
+    assert round(valor, 6) == round(71.5 - 19.2, 6)
+
+
+# --- o ano comum mais recente, quando a pergunta não nomeia ano (ADR 316) ----
+
+
+def _bundle_d09(indicador: str, valores: dict) -> dict:
+    return {"country_code": "POL", "indicator_code": indicador, "values": valores}
+
+
+def test_sem_ano_na_pergunta_dois_indicadores_levam_o_ano_comum():
+    """D-09: "quanto emite a Polónia por cada milhão de dólares de PIB?"."""
+    estado = _estado(
+        pergunta="Quanto emite a Polónia por cada milhão de dólares de PIB?",
+        de=None,
+        ate=None,
+        operacao=None,
+    )
+    estado["tool_call_results"] = {
+        "call_f": {"bundles": [_bundle_d09("GHG", {"2023": 1.0, "2024": 2.0})]}
+    }
+    agora = {"bundles": [_bundle_d09("GDP", {"2023": 3.0, "2024": 4.0, "2025": None})]}
+    nota = orchestrator._com_a_nota_do_servidor(estado, agora)["server_note"]
+    assert "2024" in nota
+
+
+def test_um_indicador_so_nao_leva_a_nota():
+    """Uma consulta a vários países: o ano de cada um já tem dono (ADR 206)."""
+    estado = _estado(pergunta="Qual é o desemprego da Polónia?", de=None, ate=None, operacao=None)
+    estado["tool_call_results"] = {}
+    agora = {"bundles": [_bundle_d09("SL", {"2024": 2.0})]}
+    assert "server_note" not in orchestrator._com_a_nota_do_servidor(estado, agora)
+
+
+def test_uma_pergunta_com_ano_nao_leva_a_nota():
+    estado = _estado(
+        pergunta="Quanto emitia a Polónia por milhão de dólares de PIB em 2020?",
+        de=None,
+        ate=None,
+        operacao=None,
+    )
+    estado["tool_call_results"] = {
+        "call_f": {"bundles": [_bundle_d09("GHG", {"2020": 1.0, "2024": 2.0})]}
+    }
+    agora = {"bundles": [_bundle_d09("GDP", {"2020": 3.0, "2024": 4.0})]}
+    assert "server_note" not in orchestrator._com_a_nota_do_servidor(estado, agora)
+
+
+def test_um_valor_calculado_nunca_passa_a_ano():
+    """ADR 317, D-09: "no ano mais recente com dados comuns, são {v1} Mt", com
+    v1 = emissões ÷ PIB de 2024. A palavra "ano" governa o marcador, mas o v1 é
+    uma conta — saía "2024"."""
+    estado = _estado_ano(
+        "Quanto emite a Polónia por cada milhão de dólares de PIB?",
+        "No ano mais recente com dados comuns, são {v1} Mt por milhão de US$.",
+        [
+            {
+                "placeholder": "v1",
+                "value": 0.000379,
+                "country_code": "POL",
+                "year": "2024",
+                "field": "value",
+                "kind": "computed",
+                "inputs": [
+                    {"country_code": "POL", "indicator_code": "GHG", "year": "2024"},
+                    {"country_code": "POL", "indicator_code": "GDP", "year": "2024"},
+                ],
+            }
+        ],
+    )
+    [cited] = orchestrator._com_o_ano_onde_ele_e_pedido(estado)
+    assert cited["field"] == "value" and cited["value"] == 0.000379
+
+
+def test_um_ano_sem_morada_herda_a_do_calculo():
+    """ADR 317, D-09: "(ano {v2})" sem morada saía "(ano 0.000379)"."""
+    entradas = [
+        {
+            "source_tool_call_id": "c1",
+            "country_code": "POL",
+            "indicator_code": "GHG",
+            "year": "2024",
+        },
+        {
+            "source_tool_call_id": "c2",
+            "country_code": "POL",
+            "indicator_code": "GDP",
+            "year": "2024",
+        },
+    ]
+    estado = _estado()
+    estado["cited_values"] = [
+        {"placeholder": "v1", "value": 0.000379, "kind": "computed", "inputs": entradas},
+        {"placeholder": "v2", "value": 0.000379, "field": "year"},
+    ]
+    _, v2 = orchestrator._com_o_ano_do_calculo(estado)
+    assert v2["year"] == "2024" and v2["country_code"] == "POL"
+
+
+def test_dois_anos_nos_calculos_nao_dizem_qual():
+    entradas = [
+        {"country_code": "POL", "indicator_code": "GHG", "year": "2023"},
+        {"country_code": "POL", "indicator_code": "GDP", "year": "2024"},
+    ]
+    estado = _estado()
+    estado["cited_values"] = [
+        {"placeholder": "v1", "value": 1.0, "kind": "computed", "inputs": entradas},
+        {"placeholder": "v2", "value": 1.0, "field": "year"},
+    ]
+    assert "year" not in orchestrator._com_o_ano_do_calculo(estado)[1]

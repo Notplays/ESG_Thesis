@@ -2819,3 +2819,54 @@ def test_a_future_year_without_an_indicator_stays_servable_by_the_reports():
     )
 
     assert report._unservable_requests(estado) == []
+
+
+def test_a_request_resolved_by_its_english_phrase_is_covered():
+    """ADR 315, D-08: o pedido 2 ("say which improved more") tem
+    `indicator="under-5 mortality"`, e a pré-resolução mandou o `indicator_en`
+    "under-5 mortality rate" uma vez, ligado ao pedido 1."""
+    state = _base_state(
+        rewritten=SimpleNamespace(
+            intents=[
+                QuestionIntent(
+                    text="normalise",
+                    in_scope=True,
+                    indicator="under-5 mortality",
+                    indicator_en="under-5 mortality rate",
+                ),
+                QuestionIntent(
+                    text="say which improved more",
+                    in_scope=True,
+                    indicator="under-5 mortality",
+                    indicator_en="under-5 mortality rate",
+                ),
+            ]
+        ),
+        tool_call_results={
+            "call_r": {
+                "mentions": [
+                    {
+                        "phrase": "under-5 mortality rate",
+                        "request": 1,
+                        "candidates": [{"code": "SH.DYN.MORT"}],
+                    }
+                ]
+            }
+        },
+        messages=[
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "id": "call_f",
+                        "function": {
+                            "name": "fetch_indicator_data",
+                            "arguments": '{"indicator_code": "SH.DYN.MORT"}',
+                        },
+                    }
+                ],
+            }
+        ],
+    )
+
+    assert report.uncovered_intent_entries(state) == []

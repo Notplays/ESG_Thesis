@@ -17413,3 +17413,54 @@ foi revertido.
 
 Medido no fim: D-02 ×10 → 10/10 (de ~5/10 de manhã); D-09 ×3 → 3/3; derivadas
 novas 14/14 (2,4 idas, mediana 10,3 s); originais 11/11 (2,9 idas, mediana 15,1 s).
+
+## ADR 313 — Citações que o texto não usa saem antes da verificação (2026-11-18)
+
+D-02, 1 em 30: um `v1` fora do texto, rótulo ZAF e moradas de Angola, dava um
+desvio de referência e a resposta certa saía `delivered_low_confidence`. Na
+submissão, as citações cujo marcador o texto não usa saem — o leitor não vê
+número nenhum delas. A do `answer_selects` fica, e se estiver fora do texto
+passa para a única citação do mesmo país que o texto usa. Feito no orquestrador
+e não no verificador: lá partia 28 testes que o exercitam com texto sem
+marcadores.
+
+## ADR 314 — Com várias operações no turno, cada citação diz a sua (2026-11-18)
+
+N-12: índice e variação já feitos (ADR 303), e os pontos percentuais que o
+modelo também citou saíam "—" — as contas que faltam desistiam de tudo com duas
+operações no turno. Passa a valer, por ordem: a operação que reproduz o
+declarado (ADR 309), a operação comum se houver uma só, e a que reproduz um
+cálculo do turno (ADR 311). N-12 ×3 → 3/3.
+
+## ADR 315 — A cobertura de um pedido também se procura pela frase em inglês (2026-11-18)
+
+D-08: o Contextualizador partia a pergunta em dois pedidos em 1 de 3 leituras, e
+o segundo ("say which improved more") tinha `indicator="under-5 mortality"`. A
+pré-resolução manda o `indicator_en` ("under-5 mortality rate") uma só vez,
+ligado ao primeiro. O pedido 2 parecia não servido, a resposta era recusada por
+`incomplete_coverage`, e o modelo acabava a declará-lo impossível ao lado do
+veredicto certo. D-08 ×5 → 5/5, zero recusas de cobertura.
+
+## ADR 316 — Sem ano na pergunta, o ano comum mais recente vai na nota (2026-11-18)
+
+D-09 ("quanto emite a Polónia por cada milhão de dólares de PIB?"): seis
+corridas com 2024, a sétima com 2023 — e "(ano mais recente disponível, 2023)"
+por extenso. Corrigir as moradas no fim deixava o número de 2024 debaixo de uma
+frase que diz 2023; por isso DIZ-se antes, no resultado do fetch (ADR 298): o
+ano mais recente comum a todas as séries buscadas. Só com dois indicadores ou
+mais — numerador e denominador têm de ser do mesmo ano; com um indicador e
+vários países, o mais recente de cada um é mais útil.
+
+## ADR 317 — Um cálculo nunca vira ano, e um ano sem morada herda a do cálculo (2026-11-18)
+
+Duas regressões do D-09, ambas expostas pela ADR 316:
+
+- "no ano mais recente com dados comuns, são {v1} Mt": a palavra "ano" governava
+  o marcador e a correcção da ADR 306 trocou o cálculo pelo ano — "são 2024 Mt".
+  Um valor calculado nunca é tratado como ano, nem para corrigir nem para
+  recusar.
+- "(ano {v2})" com v2 sem morada nenhuma saía "(ano 0.000379)". Herda a morada de
+  um input do cálculo da resposta, se todos tiverem o mesmo ano.
+
+Medido no fim: D-09 ×5 → 5/5; derivadas novas 14/14 (2,7 idas, mediana 10,2 s);
+originais 11/11 (2,7 idas, mediana 14,9 s).

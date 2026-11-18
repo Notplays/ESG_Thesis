@@ -1295,12 +1295,12 @@ def _contas_que_faltam(state: ESGQueryState) -> dict[str, dict]:
     nomes = [
         n for n in (irmas | ({_operacao_da_pergunta(state)} - {None})) if n in operations.OPERACOES
     ]
-    if len(nomes) > 1:
-        # Duas operações no turno não dizem qual governa esta citação.
-        return {}
-    # Sem operação nenhuma, cada citação diz a sua pelos DADOS (ADR 309): ver
-    # `_operacao_que_reproduz`.
-    nome_comum = nomes[0] if nomes else None
+    # Com UMA operação no turno, é a de todas as citações que não digam outra.
+    # Com duas ou mais, nenhuma governa — e cada citação diz a sua pelos DADOS
+    # (ADR 309). Medido no N-12 (ADR 314): índice e variação no turno (ADR
+    # 303), e os PONTOS PERCENTUAIS que o modelo também citou saíam "—" porque
+    # esta função desistia de tudo com duas operações.
+    nome_comum = nomes[0] if len(nomes) == 1 else None
     novas: dict[str, dict] = {}
     for cited in state.get("cited_values") or []:
         if cited.get("kind") != "computed":
@@ -1348,9 +1348,12 @@ def _contas_que_faltam(state: ESGQueryState) -> dict[str, dict]:
             anos.append(int(ano) if str(ano).isdigit() else None)
         if not valores:
             continue
+        # O que os DADOS dizem primeiro: o declarado reproduzido por uma
+        # operação é a quantidade que a frase quer (ADR 314). Só depois a
+        # operação comum do turno, e por fim um cálculo já feito (ADR 311).
         nome = (
-            nome_comum
-            or _operacao_que_reproduz(cited.get("value"), valores, anos)
+            _operacao_que_reproduz(cited.get("value"), valores, anos)
+            or nome_comum
             or _operacao_de_um_resultado_do_turno(resultados, valores, anos)
         )
         if nome is None:
@@ -1938,8 +1941,12 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
             None if tudo_fora else tool_call.arguments.get("answer_selects") or None
         )
         if not tudo_fora:
+            state_out["answer_selects"] = _escolha_dentro_do_texto(state_out)
+            state_out["cited_values"] = _sem_as_citacoes_que_o_texto_nao_usa(state_out)
+        if not tudo_fora:
             # ANTES da escolha: ela só reconhece uma citação de ANO (ADR 306).
             state_out["cited_values"] = _com_o_ano_onde_ele_e_pedido(state_out)
+            state_out["cited_values"] = _com_o_ano_do_calculo(state_out)
             state_out["cited_values"] = _com_o_nome_onde_o_numero_se_repete(state_out)
         if state_out["answer_selects"] is None and not tudo_fora:
             state_out["answer_selects"] = _selecao_de_um_ano(state_out)
@@ -2200,7 +2207,9 @@ def _com_a_nota_do_servidor(state: ESGQueryState, content: object) -> object:
     if not isinstance(bundles, list) or not bundles:
         return content
     janela = _janela_da_pergunta(state)
-    if janela is None or janela["ate"] or janela["ultimos"]:
+    if janela is None:
+        return _com_o_ano_comum_mais_recente(state, content)
+    if janela["ate"] or janela["ultimos"]:
         return content
     anos = {
         str(ano)
@@ -2401,6 +2410,55 @@ def _selecao_de_um_ano(state: ESGQueryState) -> str | None:
         },
     )
     return citado.get("placeholder")
+
+
+def _com_o_ano_comum_mais_recente(state: ESGQueryState, content: dict) -> dict:
+    """A nota do ano quando a pergunta não nomeia ano NENHUM (ADR 316).
+
+    A regra "o servidor decide o fim, desde que esteja actualizado" só tinha
+    janelas a quem se aplicar: um ano declarado (ADR 296) ou uma operação que só
+    existe no tempo (ADR 301). Uma pergunta sem ano nenhum ficava ao critério do
+    modelo. Medido no D-09 ("quanto emite a Polónia por cada milhão de dólares
+    de PIB?"): seis corridas com 2024, a sétima com 2023 — e a frase dizia
+    "(ano mais recente disponível, 2023)".
+
+    Dizer e não corrigir, por isso: o ano vai POR EXTENSO na frase, e trocar as
+    moradas no fim deixava o número de 2024 debaixo de uma frase que diz 2023.
+
+    O ano é o mais recente COMUM a todas as séries buscadas até aqui —
+    numerador e denominador têm de ser do mesmo ano —, nunca além de hoje."""
+    if _ANO_NA_PERGUNTA.search(_pergunta_do_turno(state)):
+        return content
+    resultados = {**(state.get("tool_call_results") or {}), "_agora": content}
+    por_serie: dict[tuple[str, str], set[str]] = {}
+    for resultado in resultados.values():
+        if not isinstance(resultado, dict) or resultado.get("error"):
+            continue
+        for b in resultado.get("bundles") or []:
+            if not isinstance(b, dict) or not isinstance(b.get("values"), dict):
+                continue
+            chave = (str(b.get("indicator_code")), str(b.get("country_code")))
+            por_serie.setdefault(chave, set()).update(
+                str(a) for a, v in b["values"].items() if v is not None
+            )
+    # Só com DOIS indicadores ou mais — numerador e denominador têm de ser do
+    # mesmo ano. Com um indicador e vários países, a resposta certa pode ser o
+    # ano mais recente de CADA um, e essa decisão já tem dono (ADR 206).
+    if len({indicador for indicador, _ in por_serie}) < 2:
+        return content
+    comuns = set.intersection(*por_serie.values())
+    comuns = {a for a in comuns if a.isdigit() and int(a) <= _ano_corrente()}
+    if not comuns:
+        return content
+    ultimo = max(comuns)
+    return {
+        **content,
+        "server_note": (
+            f"The question names no year, so the answer must use the most recent year with "
+            f"data in every series fetched so far: {ultimo}. Do not cite an earlier year as "
+            f"if it were the latest."
+        ),
+    }
 
 
 async def execute_tool(state: ESGQueryState) -> ESGQueryState:
@@ -3410,6 +3468,12 @@ def _year_claims(state: ESGQueryState) -> list[str]:
         marcador = cited.get("placeholder")
         if not marcador or cited.get("field") not in (None, "", "value"):
             continue
+        if cited.get("kind") == "computed" or cited.get("inputs"):
+            # Um valor CALCULADO não é um ponto de dados com um ano para mostrar
+            # no lugar dele (ADR 317). Medido no D-09: "no ano mais recente com
+            # dados comuns, são {v1} Mt", com v1 = emissões ÷ PIB — a palavra
+            # "ano" governava o marcador, e o v1 saía "2024".
+            continue
         if not _parece_um_ano(_ano_citado(cited)):
             continue
         _, resolvido = value_refs.resolve_across(resultados, cited)
@@ -3487,6 +3551,116 @@ def _com_o_pais_que_o_valor_reproduz(state: ESGQueryState) -> list[dict]:
                 "computed_citation_country_set_by_server",
                 extra={"trace_id": state["trace_id"], "country": pais},
             )
+    return citados
+
+
+def _escolha_dentro_do_texto(state: ESGQueryState) -> str | None:
+    """A escolha que aponta para uma citação FORA do texto passa para a única
+    citação do mesmo país que o texto usa (ADR 313).
+
+    No D-02 o órfão era um `v1` com rótulo ZAF e moradas de Angola, e a frase
+    citava a África do Sul num `v4`. A escolha nomeia o PAÍS; o marcador era só o
+    veículo, e o que está no texto é o que o leitor vê."""
+    escolhida = state.get("answer_selects")
+    texto = state.get("final_answer") or ""
+    if not escolhida or not texto:
+        return escolhida
+    usadas = set(value_refs.MARCADOR_NA_RESPOSTA.findall(texto))
+    if escolhida in usadas:
+        return escolhida
+    citados = state.get("cited_values") or []
+    rotulo = next(
+        (c.get("country_code") for c in citados if c.get("placeholder") == escolhida), None
+    )
+    if not rotulo:
+        return escolhida
+    no_texto = [
+        c.get("placeholder")
+        for c in citados
+        if c.get("placeholder") in usadas and c.get("country_code") == rotulo
+    ]
+    if len(no_texto) != 1:
+        return escolhida
+    logger.info(
+        "answer_selects_moved_into_the_text",
+        extra={"trace_id": state["trace_id"], "de": escolhida, "para": no_texto[0]},
+    )
+    return no_texto[0]
+
+
+def _sem_as_citacoes_que_o_texto_nao_usa(state: ESGQueryState) -> list[dict]:
+    """As citações cujo marcador o texto usa, mais a que a escolha nomeia (ADR 313).
+
+    Medido no D-02, 1 em 10: um `v1` que não aparece no texto — rótulo ZAF,
+    moradas de Angola — dava um desvio de referência, e a resposta certa saía
+    `delivered_low_confidence`. Uma citação fora do texto não mostra número
+    nenhum ao leitor; verificá-la só pode acrescentar avisos sobre coisas que ele
+    não vê.
+
+    Aqui e não no verificador: lá, ignorá-las partia 28 testes que o exercitam
+    directamente com texto sem marcadores. Aqui só passam respostas reais.
+
+    A do `answer_selects` fica sempre — é ela que diz QUAL foi a escolha, mesmo
+    quando a frase nomeia o país por extenso."""
+    texto = state.get("final_answer") or ""
+    escolhida = state.get("answer_selects")
+    if not texto:
+        return list(state.get("cited_values") or [])
+    usadas = set(value_refs.MARCADOR_NA_RESPOSTA.findall(texto))
+    ficam, saem = [], []
+    for cited in state.get("cited_values") or []:
+        marcador = cited.get("placeholder")
+        if not marcador or marcador in usadas or marcador == escolhida:
+            ficam.append(cited)
+        else:
+            saem.append(marcador)
+    if saem:
+        logger.info(
+            "cited_values_unused_by_the_text_dropped",
+            extra={"trace_id": state["trace_id"], "placeholders": saem},
+        )
+    return ficam
+
+
+def _com_o_ano_do_calculo(state: ESGQueryState) -> list[dict]:
+    """Uma citação de ANO sem morada herda a de um input do cálculo da resposta
+    (ADR 317).
+
+    Medido no D-09: "{v1} Mt CO2e por milhão de US$ (ano {v2})", com v2 a pedir
+    o ano e sem morada nenhuma — nem ano, nem inputs, nem id. Saía "(ano
+    0.000379)". O ano está na própria resposta: os inputs do v1 (emissões e PIB
+    da Polónia) são todos de 2024.
+
+    Só com UM ano em todos os inputs de todos os cálculos citados — dois anos e
+    não se sabe qual a frase quer. A morada herdada é um ponto real dos dados,
+    e o verificador lê dele o ano como lê de qualquer outro (ADR 145)."""
+    citados = [dict(c) for c in (state.get("cited_values") or [])]
+    entradas = [
+        e
+        for c in citados
+        if c.get("kind") == "computed"
+        for e in (c.get("inputs") or [])
+        if isinstance(e, dict) and e.get("year")
+    ]
+    anos = {str(e["year"]) for e in entradas}
+    if len(anos) != 1:
+        return citados
+    origem = entradas[0]
+    for cited in citados:
+        if cited.get("field") != "year" or cited.get("year") or cited.get("inputs"):
+            continue
+        cited.update(
+            {
+                "year": origem["year"],
+                "country_code": cited.get("country_code") or origem.get("country_code"),
+                "indicator_code": origem.get("indicator_code"),
+                "source_tool_call_id": origem.get("source_tool_call_id"),
+            }
+        )
+        logger.info(
+            "year_citation_address_from_the_calculation",
+            extra={"trace_id": state["trace_id"], "placeholder": cited.get("placeholder")},
+        )
     return citados
 
 

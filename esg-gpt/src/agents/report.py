@@ -716,8 +716,17 @@ def uncovered_intent_entries(state: ESGQueryState) -> list[tuple[int, QuestionIn
     for index, intent in enumerate(intents, start=1):
         if not intent.in_scope or not intent.indicator:
             continue
-        candidates = codes_by_request.get(index) or codes_by_phrase.get(
-            _frase_normalizada(intent.indicator) or ""
+        # Também pela frase em INGLÊS (ADR 315): a pré-resolução manda o
+        # `indicator_en` (ADR 269), e uma frase partilhada por dois pedidos vai
+        # uma vez só, ligada ao primeiro. Medido no D-08: "Say which improved
+        # more" era o pedido 2, com `indicator="under-5 mortality"`, e a menção
+        # resolvida era "under-5 mortality rate" — o pedido 2 parecia não
+        # servido, a resposta era recusada, e o modelo acabava a declará-lo
+        # como impossível ao lado do veredicto certo.
+        candidates = (
+            codes_by_request.get(index)
+            or codes_by_phrase.get(_frase_normalizada(intent.indicator) or "")
+            or codes_by_phrase.get(_frase_normalizada(getattr(intent, "indicator_en", None)) or "")
         )
         # No candidates at all means resolution never ran for this request
         # — also uncovered, and the more serious case.
@@ -780,8 +789,7 @@ def _failed_derivations(state: ESGQueryState) -> list[str]:
     # acabara de citar. É o modo de falha das ADR 138, 143 e 251 pela QUARTA
     # vez, e desta a ferramenta nova fui eu.
     if not resultados or any(
-        not r.get("error") or r.get("error") == tools_registry.ALREADY_COMPUTED
-        for r in resultados
+        not r.get("error") or r.get("error") == tools_registry.ALREADY_COMPUTED for r in resultados
     ):
         return []
     rewritten = state.get("rewritten")
