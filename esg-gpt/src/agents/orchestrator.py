@@ -1117,68 +1117,92 @@ def _series_buscadas(state: ESGQueryState, paises: list[str]) -> list[tuple[str,
 
 
 def _com_o_fim_aberto_actualizado(state: ESGQueryState) -> list[dict]:
-    """As citações com o ano de fim levado ao ÚLTIMO ANO COM DADOS, quando a
-    pergunta deixa esse fim aberto (ADR 287).
+    """As citações com os anos RECONSTRUÍDOS da janela, quando a pergunta deixa
+    o fim aberto (ADR 296).
 
     O defeito, medido ao vivo no D-08: a pergunta é "normalise to their 2000
-    level and say which improved more" — sem ano de fim — e o modelo responde
-    com **2022** quando a série vai a **2024**. A resposta sai `verified` e
-    passa, porque o `expected_answer` do caso é só o vencedor ("ETH") e a
-    Etiópia ganha nos dois anos: o ANO nunca é confrontado.
+    level and say which improved more" — sem ano de fim — os dados vão a 2024, e
+    o modelo responde com 2022. O `expected_answer` do caso é só o vencedor
+    ("ETH"), e a Etiópia ganha nos dois anos, pelo que o ANO nunca era
+    confrontado (ADR 289).
 
-    O princípio já está escrito no código para as ferramentas de busca
-    (`_sem_o_ano_que_a_pergunta_nao_nomeia`, ADR 200): o ano que a pergunta não
-    nomeia é decidido pelo SERVIDOR. Isto é o mesmo principio aplicado ao ano
-    que a CITAÇÃO declara.
+    A primeira versão REMENDAVA: trocava o ano de fim que o modelo declarara
+    pelo último com dados. Medido em cinco corridas, isso resolveu **1 de 5** —
+    porque a guarda exigia que TODOS os inputs trouxessem ano, e o modelo emite
+    inputs sem ano com frequência (uma corrida citou `2000, 2024, None`). Com um
+    input sem ano a citação era saltada inteira, e o 2022 ficava.
+
+    Esta versão RECONSTRÓI: os anos passam a ser os que a janela dá contra os
+    dados daquela série, com a aridade da operação a decidir quantos (ADR 280).
+    Deixa de depender do que o modelo declarou — é a mesma escolha que fechou o
+    critério (ADR 273) e a operação (ADR 276): o servidor não pede o que pode
+    determinar.
 
     Só com o fim ABERTO: se a pergunta diz "entre 2010 e 2022", o 2022 é dela e
-    não se toca. E só para a FRENTE — nunca se recua um ano que o modelo
-    escolheu, porque isso seria responder a menos do que os dados dão.
+    esta função devolve as citações como estão. E só para uma citação de UM país
+    e UM indicador — uma que cruze países não tem um "fim da série" só dela.
 
-    Mudar os inputs basta: nenhum cálculo existente corresponde às moradas
-    novas, pelo que o `_contas_que_faltam` faz a conta certa logo a seguir, e o
-    marcador resolve-se para ela."""
+    Mudar as moradas basta: nenhum cálculo existente lhes corresponde, pelo que
+    a conta certa é feita logo a seguir (ADR 284) e o marcador resolve-se para
+    ela. O modelo nunca escreve números."""
     citadas = list(state.get("cited_values") or [])
     janela = _janela_da_pergunta(state)
     if janela is None or janela["ate"] or janela["ultimos"]:
         return citadas
+    nome = _operacao_da_pergunta(state)
+    if nome is None or nome not in operations.OPERACOES:
+        # Sem operação não se sabe quantos pontos a janela deve dar, e
+        # reconstruir às cegas trocava uma conta por outra.
+        return citadas
+    operacao = operations.OPERACOES[nome]
     resultados = state.get("tool_call_results") or {}
     novas: list[dict] = []
     for cited in citadas:
         entradas = [e for e in (cited.get("inputs") or []) if isinstance(e, dict)]
-        anos = [str(e.get("year")) for e in entradas if e.get("year")]
-        if cited.get("kind") != "computed" or len(entradas) < 2 or len(anos) != len(entradas):
+        paises = {str(e["country_code"]) for e in entradas if e.get("country_code")}
+        indicadores = {str(e["indicator_code"]) for e in entradas if e.get("indicator_code")}
+        if cited.get("kind") != "computed" or len(paises) != 1 or len(indicadores) != 1:
             novas.append(cited)
             continue
-        fim = max(anos)
-        paises = {str(e.get("country_code")) for e in entradas if e.get("country_code")}
-        indicadores = {str(e.get("indicator_code")) for e in entradas if e.get("indicator_code")}
-        if len(paises) != 1 or len(indicadores) != 1:
-            # Uma citação que cruza países ou indicadores não tem um "fim da
-            # série" só dela.
+        pais, indicador = paises.pop(), indicadores.pop()
+        com_dados = _anos_com_dados(resultados, pais, indicador)
+        alvo = _anos_da_janela(state, com_dados, operacao)
+        actuais = sorted({str(e.get("year")) for e in entradas if e.get("year")})
+        if not alvo or alvo == actuais:
             novas.append(cited)
             continue
-        ultimo = _ultimo_ano_com_dados(resultados, paises.pop(), indicadores.pop())
-        if ultimo is None or ultimo <= fim:
-            novas.append(cited)
-            continue
+        morada = next(
+            (e.get("source_tool_call_id") for e in entradas if e.get("source_tool_call_id")),
+            None,
+        )
         logger.info(
-            "citation_open_end_moved_to_latest",
-            extra={"trace_id": state["trace_id"], "de": fim, "para": ultimo},
+            "citation_years_rebuilt_from_window",
+            extra={
+                "trace_id": state["trace_id"],
+                "pais": pais,
+                "de": actuais,
+                "para": alvo,
+            },
         )
         novas.append(
             {
                 **cited,
                 "inputs": [
-                    {**e, "year": ultimo} if str(e.get("year")) == fim else e for e in entradas
+                    {
+                        "source_tool_call_id": morada,
+                        "country_code": pais,
+                        "indicator_code": indicador,
+                        "year": ano,
+                    }
+                    for ano in alvo
                 ],
             }
         )
     return novas
 
 
-def _ultimo_ano_com_dados(resultados: dict, pais: str, indicador: str) -> str | None:
-    """O último ano COM VALOR daquele país e indicador, nos dados buscados."""
+def _anos_com_dados(resultados: dict, pais: str, indicador: str) -> list[str]:
+    """Os anos COM VALOR daquele país e indicador, nos dados buscados."""
     anos: set[str] = set()
     for resultado in resultados.values():
         if not isinstance(resultado, dict) or resultado.get("error"):
@@ -1194,7 +1218,7 @@ def _ultimo_ano_com_dados(resultados: dict, pais: str, indicador: str) -> str | 
             valores = bundle.get("values")
             if isinstance(valores, dict):
                 anos |= {str(a) for a, v in valores.items() if v is not None}
-    return max(anos) if anos else None
+    return sorted(anos)
 
 
 def _contas_que_faltam(state: ESGQueryState) -> dict[str, dict]:
@@ -1511,10 +1535,33 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         messages = state["messages"]
 
     iteration_count = state["iteration_count"] + 1
-    if iteration_count > _orcamento(state):
-        logger.error("agent_step_cost_budget_exceeded", extra={"trace_id": state["trace_id"]})
+    # O orçamento é de IDAS AO MODELO, e não de iterações do grafo (ADR 297).
+    #
+    # Até aqui eram a mesma coisa: uma iteração era uma chamada ao LLM. Deixaram
+    # de ser quando o servidor passou a montar chamadas ele próprio — as duas
+    # resoluções (ADR 269), os cálculos (ADR 279) e as reparações (ADR 284) são
+    # iterações do grafo que custam ZERO idas. Medido no D-08: duas de cinco
+    # corridas saíam `degraded` com o tecto esgotado e uma resposta VAZIA,
+    # porque o orçamento, calibrado quando iteração == ida, estava a ser gasto
+    # por passos que não custam nada.
+    #
+    # É o mesmo princípio que a ADR 237 já escrevera para a repetição exacta:
+    # "devolve o lugar em vez de o consumir — não produziu trabalho nenhum".
+    #
+    # O `iteration_count` fica como tecto ABSOLUTO, com margem larga: as
+    # chamadas forçadas são todas "uma vez por turno", logo limitadas, mas um
+    # ciclo delas não deve poder correr sem fim.
+    idas = state.get("orchestrator_llm_calls", 0)
+    orcamento = _orcamento(state)
+    if idas >= orcamento or iteration_count > orcamento * 3:
+        logger.error(
+            "agent_step_cost_budget_exceeded",
+            extra={"trace_id": state["trace_id"], "idas": idas, "iteracoes": iteration_count},
+        )
         await _record_audit_event(
-            state["trace_id"], "cost_budget_exceeded", {"iterations": iteration_count}
+            state["trace_id"],
+            "cost_budget_exceeded",
+            {"iterations": iteration_count, "llm_calls": idas},
         )
         return _degraded(
             state,
@@ -1926,6 +1973,51 @@ def _sem_o_ano_que_a_pergunta_nao_nomeia(state: ESGQueryState, pending: dict) ->
     return {**arguments, "year": None}
 
 
+def _com_a_nota_do_servidor(state: ESGQueryState, content: object) -> object:
+    """O que o servidor JÁ SABE, dito ao modelo no resultado da ferramenta
+    (ADR 298).
+
+    O ano mais recente da série já ia no resultado — cada `bundle` traz
+    `last_year` — e medido em cinco corridas o modelo escolhia 2022 de qualquer
+    modo. A informação estar lá não basta: tem de estar APONTADA.
+
+    Por que no resultado da ferramenta e não no prompt: é o canal a que ele
+    reage. As seis recusas deste sistema funcionam por aí, e quatro versões do
+    prompt do orquestrador não mudaram um hábito (ADR 268). Uma nota local, ao
+    lado dos dados, chega no momento em que a decisão é tomada.
+
+    E serve a latência pelo mesmo motivo: cada correcção evitada é uma ida ao
+    modelo que não acontece.
+
+    Só quando a pergunta deixa o fim ABERTO: se ela nomeia o fim, o ano é dela
+    e não há nada a apontar."""
+    if not isinstance(content, dict) or content.get("error"):
+        return content
+    bundles = content.get("bundles")
+    if not isinstance(bundles, list) or not bundles:
+        return content
+    janela = _janela_da_pergunta(state)
+    if janela is None or janela["ate"] or janela["ultimos"]:
+        return content
+    anos = {
+        str(ano)
+        for b in bundles
+        if isinstance(b, dict) and isinstance(b.get("values"), dict)
+        for ano, valor in b["values"].items()
+        if valor is not None
+    }
+    if not anos:
+        return content
+    ultimo = max(anos)
+    return {
+        **content,
+        "server_note": (
+            f"The question names no end year, so the answer must use the most recent year "
+            f"with data: {ultimo}. Do not cite an earlier year as if it were the latest."
+        ),
+    }
+
+
 async def execute_tool(state: ESGQueryState) -> ESGQueryState:
     pending = state["pending_tool_call"]
     if pending is None:
@@ -2154,7 +2246,8 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
     messages = [
         *state["messages"],
         llm_agent.tool_result_message(
-            pending["id"], _without_server_only_keys(para_o_modelo or content)
+            pending["id"],
+            _com_a_nota_do_servidor(state, _without_server_only_keys(para_o_modelo or content)),
         ),
     ]
     pending_tool_call = None

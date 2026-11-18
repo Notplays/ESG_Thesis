@@ -17128,3 +17128,71 @@ preço de pôr o servidor a decidir o que antes ninguém decidia — cada decis�
 nova precisa de saber de onde vêm os dados, e errei duas vezes nessa parte. As
 duas foram apanhadas pela mesma técnica, e não por raciocínio: instrumentar a
 corrida e comparar o que o modelo PEDE com o que o servidor SERVE.
+
+## ADR 296 — Os anos da citação reconstroem-se da janela, em vez de se remendarem (2026-11-18)
+
+**A primeira correcção era demasiado frágil.** O ADR 289 trocava o ano de fim
+que o modelo declarara pelo último com dados, e exigia que TODOS os inputs da
+citação trouxessem ano. Medido em cinco corridas do D-08: **1 de 5**. O modelo
+emite inputs sem ano com frequência — uma corrida citou `2000, 2024, None` — e
+com um input assim a citação era saltada inteira, deixando o 2022 ficar.
+
+**A decisão.** Reconstruir: os anos da citação passam a ser os que a janela dá
+contra os dados daquela série, com a aridade da operação a decidir quantos
+(ADR 280). Deixa de depender do que o modelo declarou. É a mesma escolha que
+fechou o critério (ADR 273) e a operação (ADR 276): **o servidor não pede o que
+pode determinar.**
+
+**O padrão, e é o do dia ao contrário.** A versão que parecia conservadora — não
+mexer no que não se entende — tinha MAIS condições, e cada condição era uma
+porta de saída. A que reconstrói tem menos condições e menos fugas. O mesmo
+aconteceu com o `compute` fora da lista (ADR 268): tirar a ferramenta em vez de
+pedir que não a usasse.
+
+Limites em teste: um fim DECLARADO não se toca, sem operação não se reconstrói
+às cegas, e uma citação que cruza países não tem um "fim da série" só dela.
+
+## ADR 297 — O orçamento é de IDAS ao modelo, não de iterações do grafo (2026-11-18)
+
+**Um defeito que eu próprio introduzi hoje.** Até aqui uma iteração era uma
+chamada ao LLM, e as duas coisas eram a mesma. Deixaram de ser quando o servidor
+passou a montar chamadas ele próprio: as duas resoluções (ADR 269), os cálculos
+(ADR 279) e as reparações (ADR 284) são iterações do grafo que custam ZERO idas.
+
+Medido no D-08: **duas de cinco** corridas saíam `degraded` com uma resposta
+VAZIA e o tecto esgotado, porque o orçamento — calibrado quando iteração == ida
+— estava a ser gasto por passos que não custam nada.
+
+**A decisão.** O cap compara-se com `orchestrator_llm_calls` (ADR 269), que é
+onde está o custo que ele existe para limitar. O `iteration_count` fica como
+tecto ABSOLUTO com margem larga (3x): as chamadas forçadas são todas "uma vez
+por turno", logo limitadas, mas um ciclo delas não deve poder correr sem fim.
+
+O princípio já estava escrito no código para a repetição exacta (ADR 237):
+"devolve o lugar em vez de o consumir — não produziu trabalho nenhum".
+
+## ADR 298 — O servidor DIZ ao modelo o que sabe, no resultado da ferramenta (2026-11-18)
+
+**Instrução do David:** um sistema que funcione e responda com pouca latência, e
+quando o modelo precisa de mais contexto para acertar, dar-lho — mais variáveis
+do servidor no que ele lê, em vez de o deixar adivinhar e corrigir depois.
+
+**Onde, e isto é medido.** O ano mais recente da série JÁ ia no resultado — cada
+`bundle` traz `last_year` — e em cinco corridas o modelo escolhia 2022 de
+qualquer modo. A informação estar lá não basta: tem de estar APONTADA, no
+momento em que a decisão é tomada. O resultado da ferramenta é o canal a que ele
+reage (as seis recusas deste sistema funcionam por aí), e quatro versões do
+prompt do orquestrador não mudaram um hábito estabelecido (ADR 268).
+
+`_com_a_nota_do_servidor` acrescenta ao resultado de uma busca, quando a
+pergunta deixa o fim ABERTO: *"The question names no end year, so the answer
+must use the most recent year with data: 2024."*
+
+**E serve a latência pela mesma razão:** cada correcção evitada é uma ida ao
+modelo que não acontece. O caminho "modelo erra → servidor repara → recusa →
+nova ida" custa idas; dizer-lhe antes custa zero.
+
+A ordem de preferência ficou escrita no `CLAUDE.md` do projecto: o servidor
+DECIDE o que pode determinar; depois DIZ o que sabe, no resultado da ferramenta;
+depois RECUSA (custa uma ida); e pedir pelo prompt é a última opção, medida a
+falhar quatro vezes.

@@ -154,8 +154,13 @@ async def test_agent_step_degrades_on_llm_timeout(mock_agent_llm):
 
 @pytest.mark.asyncio
 async def test_agent_step_degrades_when_budget_exceeded(mock_agent_llm):
+    """O orçamento é de IDAS AO MODELO (ADR 297): é aí que está o custo que ele
+    existe para limitar."""
     session = MagicMock()
-    state = _seeded_state(iteration_count=orchestrator.MAX_TOOL_ITERATIONS)
+    state = _seeded_state(
+        iteration_count=orchestrator.MAX_TOOL_ITERATIONS,
+        orchestrator_llm_calls=orchestrator.MAX_TOOL_ITERATIONS,
+    )
 
     with _patched_session_factory(orchestrator, session):
         result = await orchestrator.agent_step(state)
@@ -165,6 +170,46 @@ async def test_agent_step_degrades_when_budget_exceeded(mock_agent_llm):
     assert result["fallback_level"] == "no_answer"
     mock_agent_llm.assert_not_awaited()
     assert session.add.call_args[0][0].event_type == "cost_budget_exceeded"
+
+
+@pytest.mark.asyncio
+async def test_as_chamadas_forcadas_nao_gastam_o_orcamento(mock_agent_llm):
+    """O ponto da mudança. Até aqui uma iteração era uma chamada ao LLM, e as
+    duas coisas eram a mesma. Deixaram de ser quando o servidor passou a montar
+    chamadas ele próprio — as resoluções (ADR 269), os cálculos (ADR 279) e as
+    reparações (ADR 284) são iterações do grafo que custam ZERO idas.
+
+    Medido no D-08: duas de cinco corridas saíam `degraded` com o tecto
+    esgotado e uma resposta VAZIA, porque o orçamento — calibrado quando
+    iteração == ida — estava a ser gasto por passos que não custam nada."""
+    mock_agent_llm.queue_tool_call("list_regions", {}, call_id="call_1")
+    session = MagicMock()
+    state = _seeded_state(
+        iteration_count=orchestrator.MAX_TOOL_ITERATIONS,
+        orchestrator_llm_calls=1,
+    )
+
+    with _patched_session_factory(orchestrator, session):
+        result = await orchestrator.agent_step(state)
+
+    assert result["terminal_reason"] is None
+    assert result["pending_tool_call"]["name"] == "list_regions"
+
+
+@pytest.mark.asyncio
+async def test_um_ciclo_de_chamadas_forcadas_tem_tecto_absoluto(mock_agent_llm):
+    """As chamadas forçadas são todas "uma vez por turno", logo limitadas — mas
+    um ciclo delas não deve poder correr sem fim."""
+    session = MagicMock()
+    state = _seeded_state(
+        iteration_count=orchestrator.MAX_TOOL_ITERATIONS * 3 + 1,
+        orchestrator_llm_calls=0,
+    )
+
+    with _patched_session_factory(orchestrator, session):
+        result = await orchestrator.agent_step(state)
+
+    assert result["terminal_reason"] == "cost_budget_exceeded"
 
 
 @pytest.mark.asyncio

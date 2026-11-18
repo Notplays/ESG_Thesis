@@ -967,3 +967,114 @@ def test_sem_operacao_declarada_o_sandbox_fica_com_a_palavra():
     estado = _estado_d05(0.0022517)
     estado["rewritten"].intents[0].operation = None
     assert orchestrator._contas_que_faltam(estado) == {}
+
+
+# --- os anos da citação são RECONSTRUÍDOS da janela (ADR 296) -------------
+
+
+def _estado_fim_aberto(anos_citados):
+    """O D-08: pergunta sem ano de fim, dados até 2024."""
+    serie = {"2000": 140.1, "2010": 95.0, "2022": 68.1, "2024": 44.5}
+    entradas = [
+        {
+            "source_tool_call_id": "f1",
+            "country_code": "ETH",
+            "indicator_code": "SH.DYN.MORT",
+            **({"year": a} if a else {}),
+        }
+        for a in anos_citados
+    ]
+    return {
+        "trace_id": "t-1",
+        "tool_call_results": {
+            "f1": {
+                "tool_call_id": "f1",
+                "bundles": [
+                    {"country_code": "ETH", "indicator_code": "SH.DYN.MORT", "values": serie}
+                ],
+            }
+        },
+        "cited_values": [
+            {
+                "placeholder": "v1",
+                "value": 48.6,
+                "kind": "computed",
+                "country_code": "ETH",
+                "inputs": entradas,
+            }
+        ],
+        "rewritten": RewrittenQuestion(
+            standalone_question="normalise to their 2000 level and say which improved more",
+            used_history=False,
+            confidence=1.0,
+            intents=[
+                QuestionIntent(
+                    text="q",
+                    in_scope=True,
+                    countries=["Ethiopia"],
+                    operation="index_to_base",
+                    year_from="2000",
+                )
+            ],
+        ),
+        "selection_criterion": None,
+    }
+
+
+def _anos_depois(anos_citados):
+    saida = orchestrator._com_o_fim_aberto_actualizado(_estado_fim_aberto(anos_citados))
+    return [e.get("year") for e in saida[0]["inputs"]]
+
+
+def test_um_ano_velho_e_substituido_pelo_mais_recente():
+    """A pergunta não nomeia fim e os dados vão a 2024: a resposta não é de
+    2022."""
+    assert _anos_depois(["2000", "2022"]) == ["2000", "2024"]
+
+
+def test_um_input_SEM_ANO_nao_trava_a_reconstrucao():
+    """O defeito que a medição de cinco corridas destapou (1/5). A versão
+    anterior REMENDAVA o ano de fim e exigia que TODOS os inputs trouxessem ano;
+    o modelo emite inputs sem ano com frequência — uma corrida citou
+    `2000, 2024, None` — e com um input assim a citação era saltada inteira,
+    deixando o 2022 ficar.
+
+    Esta versão RECONSTRÓI: os anos são os que a janela dá, e o que o modelo
+    declarou deixa de ser o ponto de partida."""
+    assert _anos_depois(["2000", None]) == ["2000", "2024"]
+    assert _anos_depois([None, None]) == ["2000", "2024"]
+
+
+def test_os_anos_ja_certos_ficam_como_estao():
+    assert _anos_depois(["2000", "2024"]) == ["2000", "2024"]
+
+
+def test_a_aridade_decide_quantos_anos_a_janela_da():
+    """`index_to_base` lê dois: os EXTREMOS da janela, não os quatro anos da
+    série (ADR 280/286)."""
+    assert _anos_depois(["2000", "2010", "2022"]) == ["2000", "2024"]
+
+
+def test_um_fim_DECLARADO_nao_se_toca():
+    """ "Entre 2010 e 2022" nomeia o fim: é da pergunta."""
+    estado = _estado_fim_aberto(["2000", "2022"])
+    estado["rewritten"].intents[0].year_to = "2022"
+    saida = orchestrator._com_o_fim_aberto_actualizado(estado)
+    assert [e.get("year") for e in saida[0]["inputs"]] == ["2000", "2022"]
+
+
+def test_sem_operacao_nao_se_reconstroi_as_cegas():
+    """Sem operação não se sabe quantos pontos a janela deve dar, e reconstruir
+    trocava uma conta por outra — o caso do D-04 e do D-09 (ADR 281)."""
+    estado = _estado_fim_aberto(["2000", "2022"])
+    estado["rewritten"].intents[0].operation = None
+    saida = orchestrator._com_o_fim_aberto_actualizado(estado)
+    assert [e.get("year") for e in saida[0]["inputs"]] == ["2000", "2022"]
+
+
+def test_uma_citacao_entre_PAISES_nao_se_reconstroi():
+    """Uma citação que cruza países não tem um "fim da série" só dela."""
+    estado = _estado_fim_aberto(["2000", "2022"])
+    estado["cited_values"][0]["inputs"][1]["country_code"] = "VNM"
+    saida = orchestrator._com_o_fim_aberto_actualizado(estado)
+    assert [e.get("year") for e in saida[0]["inputs"]] == ["2000", "2022"]

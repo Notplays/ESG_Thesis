@@ -1109,7 +1109,9 @@ def test_qual_MELHOROU_mais_nao_se_calcula_com_um_ano_so():
         ],
     }
     estado = _estado(
-        pergunta="Normalise Ethiopia's and Vietnam's under-5 mortality and say which improved more.",
+        pergunta=(
+            "Normalise Ethiopia's and Vietnam's under-5 mortality and say which improved more."
+        ),
         operacao="index_to_base",
         paises=("Ethiopia", "Vietnam"),
         de=None,
@@ -1144,3 +1146,59 @@ def test_qual_e_o_MAIS_ALTO_calcula_se_com_um_ano():
     calculos = orchestrator._calculos_da_pergunta(estado, operations.OPERACOES["identity"])
     assert len(calculos) == 1
     assert [e["country_code"] for e in calculos[0]["inputs"]] == ["ETH", "VNM"]
+
+
+# --- o servidor DIZ ao modelo o que sabe (ADR 298) ------------------------
+
+
+_CONTENT = {
+    "indicator_code": "SH.DYN.MORT",
+    "bundles": [
+        {
+            "country_code": "ETH",
+            "indicator_code": "SH.DYN.MORT",
+            "values": {"2000": 140.1, "2022": 68.1, "2024": 44.5},
+            "last_year": 2024,
+        }
+    ],
+}
+
+
+def test_com_fim_aberto_a_nota_aponta_o_ano_mais_recente():
+    """O `last_year` já ia no resultado, e medido em cinco corridas o modelo
+    escolhia 2022 de qualquer modo. A informação estar lá não basta: tem de
+    estar APONTADA.
+
+    No RESULTADO da ferramenta e não no prompt — é o canal a que ele reage. As
+    seis recusas deste sistema funcionam por aí, e quatro versões do prompt do
+    orquestrador não mudaram um hábito (ADR 268)."""
+    estado = _estado(de="2000", ate=None)
+    saida = orchestrator._com_a_nota_do_servidor(estado, _CONTENT)
+    assert "2024" in saida["server_note"]
+    assert "no end year" in saida["server_note"]
+
+
+def test_com_o_fim_NOMEADO_nao_ha_nota():
+    """Se a pergunta diz "entre 2010 e 2022", o ano é dela e não há nada a
+    apontar."""
+    estado = _estado(de="2010", ate="2022")
+    assert "server_note" not in orchestrator._com_a_nota_do_servidor(estado, _CONTENT)
+
+
+def test_sem_janela_declarada_nao_ha_nota():
+    estado = _estado(de=None, ate=None)
+    assert "server_note" not in orchestrator._com_a_nota_do_servidor(estado, _CONTENT)
+
+
+def test_um_resultado_com_erro_nao_leva_nota():
+    estado = _estado(de="2000", ate=None)
+    erro = {"error": "api_timeout", "message": "..."}
+    assert orchestrator._com_a_nota_do_servidor(estado, erro) == erro
+
+
+def test_um_resultado_que_nao_e_de_dados_passa_intacto():
+    """As resoluções e as análises não têm `bundles` — e uma nota sobre anos ali
+    não significaria nada."""
+    estado = _estado(de="2000", ate=None)
+    mencoes = {"mentions": [{"phrase": "under-5 mortality"}]}
+    assert orchestrator._com_a_nota_do_servidor(estado, mencoes) == mencoes

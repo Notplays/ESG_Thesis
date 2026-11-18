@@ -48,6 +48,28 @@ Grounding checks SUPPORT-BY-SOURCES, not truth.
 7. **Verify before release — never stream answer tokens.** SSE streams
    per-step progress events; final text is delivered whole, post-verification.
 
+## Prioridades do produto (instrução do David, 2026-11-18)
+
+**Um sistema que FUNCIONE e responda com pouca latência.** Quando o modelo
+precisa de mais contexto para acertar, dá-lho — mais variáveis do servidor no
+que ele lê, em vez de o deixar adivinhar e corrigir depois.
+
+Onde pôr esse contexto, e isto está medido: **no resultado da ferramenta, não no
+prompt**. É o canal a que ele reage — as recusas deste sistema funcionam todas
+por aí — e quatro versões do prompt do orquestrador não mudaram um hábito
+estabelecido (ADR 268). Uma nota local, ao lado dos dados, chega no momento em
+que a decisão é tomada (`_com_a_nota_do_servidor`, ADR 298).
+
+E serve a latência pela mesma razão: **cada correcção evitada é uma ida ao
+modelo que não acontece.** O caminho "modelo erra → servidor repara → recusa →
+nova ida" custa idas; dizer-lhe antes custa zero.
+
+Ordem de preferência quando há escolha:
+1. o servidor **decide** o que pode determinar (critério, operação, janela, ano)
+2. o servidor **diz** ao modelo o que sabe, no resultado da ferramenta
+3. o servidor **recusa** e manda refazer (custa uma ida)
+4. pedir pelo prompt — última opção, e medida a falhar quatro vezes
+
 ## Repository layout
 - `src/api/` — FastAPI, API key validation, rate limiting, middleware
 - `src/agents/` — LangGraph graph + one module per agent (see src/agents/CLAUDE.md)
