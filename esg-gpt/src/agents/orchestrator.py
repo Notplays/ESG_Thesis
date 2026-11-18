@@ -2054,6 +2054,115 @@ def _com_a_nota_do_servidor(state: ESGQueryState, content: object) -> object:
     }
 
 
+# A marca dos cálculos que o SERVIDOR montou (ADR 279) — ver `_calculo_determinista`.
+_MARCA_DO_CALCULO = "-pre-calc-"
+
+
+def _sentido_de_um_calculo(content: dict) -> str | None:
+    """O que UM resultado quer dizer, em palavras e sem números novos (ADR 302).
+
+    Medido no D-08 ×5: o cálculo devolve o índice certo — Etiópia 31.763,
+    Vietname 57.096, 2000 = 100 — e em três corridas o modelo escreveu "Vietnam
+    improved more", a ler o índice ao contrário. O número estava certo e o
+    sentido não estava escrito em lado nenhum.
+
+    Sem números novos de propósito: "caiu 68,2%" seria um valor que nenhuma
+    citação endereça (invariante #1). A nota dá a DIRECÇÃO; os números são os
+    que o resultado já traz."""
+    operacao = content.get("operation")
+    saida = content.get("output")
+    entradas = content.get("inputs_used") or []
+    if not isinstance(saida, int | float) or len(entradas) != 2:
+        return None
+    quem = entradas[1].get("country_code") or entradas[0].get("country_code") or "this series"
+    inicio, fim = entradas[0].get("year"), entradas[1].get("year")
+    if operacao == "index_to_base":
+        if saida == 100:
+            return f"{quem}: index 100 means the {fim} value equals the {inicio} value."
+        direcao = "FELL" if saida < 100 else "ROSE"
+        return (
+            f"{quem}: index {saida} ({inicio} = 100) means the value {direcao} between "
+            f"{inicio} and {fim}; this number is the {fim} level as a share of {inicio}, "
+            f"not the size of the change. A LOWER index means a LARGER fall."
+        )
+    if operacao == "percent_change":
+        if saida == 0:
+            return f"{quem}: no change between {inicio} and {fim}."
+        direcao = "FELL" if saida < 0 else "ROSE"
+        return f"{quem}: the value {direcao} between {inicio} and {fim}."
+    return None
+
+
+def _vencedor_dos_calculos(state: ESGQueryState, pending: dict, content: dict) -> str | None:
+    """Quem ganha, dito ANTES de o modelo escrever (ADR 302).
+
+    O `_veredicto_do_servidor` escreve a linha `Answer: X.` na submissão, e no
+    D-08 ×5 acertou nas cinco — mas três vezes por baixo de uma frase do modelo a
+    afirmar o contrário. O veredicto chegava depois da prosa. Aqui chega no
+    resultado do último cálculo, que é onde o modelo decide o que escrever.
+
+    Só com os cálculos de TODOS os países da pergunta, um por país, a mesma
+    operação, e um critério declarado: eleger entre um subconjunto respondia a
+    outra pergunta. A selecção é a mesma `operations.selecionar` que a recusa e o
+    veredicto final usam, pelo que os três não podem discordar."""
+    criterio = _criterio_declarado(state)
+    if criterio is None:
+        return None
+    resultados = {**(state.get("tool_call_results") or {}), pending["id"]: content}
+    candidatos: dict[str, tuple[list[float], list[int | None]]] = {}
+    operacoes = set()
+    for id_, resultado in resultados.items():
+        if _MARCA_DO_CALCULO not in str(id_) or not isinstance(resultado, dict):
+            continue
+        if resultado.get("error") or not resultado.get("operation"):
+            continue
+        entradas = resultado.get("inputs_used") or []
+        paises = {e.get("country_code") for e in entradas}
+        if len(paises) != 1 or None in paises:
+            return None
+        pais = paises.pop()
+        valores = [e.get("value") for e in entradas]
+        if not all(isinstance(v, int | float) for v in valores):
+            return None
+        anos = [int(e["year"]) if str(e.get("year")).isdigit() else None for e in entradas]
+        candidatos[pais] = (valores, anos)
+        operacoes.add(resultado["operation"])
+    if len(operacoes) != 1 or len(candidatos) < 2:
+        return None
+    if set(candidatos) != set(_paises_da_pergunta(state)):
+        return None
+    try:
+        selecao = operations.selecionar(operacoes.pop(), candidatos, criterio)
+    except operations.OperacaoInvalida:
+        return None
+    if len(selecao.vencedores) != 1:
+        return None
+    vencedor = selecao.vencedores[0]
+    return (
+        f"Server verdict: under the question's criterion ({criterio}), the answer is "
+        f"{vencedor}. State this conclusion and do not write that another candidate wins."
+    )
+
+
+def _com_a_leitura_do_calculo(state: ESGQueryState, pending: dict, content: object) -> object:
+    """O sentido de um cálculo do servidor e, no último, o vencedor (ADR 302)."""
+    if not isinstance(content, dict) or content.get("error"):
+        return content
+    if _MARCA_DO_CALCULO not in str(pending.get("id")):
+        return content
+    notas = [
+        n
+        for n in (
+            _sentido_de_um_calculo(content),
+            _vencedor_dos_calculos(state, pending, content),
+        )
+        if n
+    ]
+    if not notas:
+        return content
+    return {**content, "server_reading": " ".join(notas)}
+
+
 async def execute_tool(state: ESGQueryState) -> ESGQueryState:
     pending = state["pending_tool_call"]
     if pending is None:
@@ -2283,7 +2392,12 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         *state["messages"],
         llm_agent.tool_result_message(
             pending["id"],
-            _com_a_nota_do_servidor(state, _without_server_only_keys(para_o_modelo or content)),
+            _com_a_nota_do_servidor(
+                state,
+                _com_a_leitura_do_calculo(
+                    state, pending, _without_server_only_keys(para_o_modelo or content)
+                ),
+            ),
         ),
     ]
     pending_tool_call = None

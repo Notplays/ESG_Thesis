@@ -1245,3 +1245,97 @@ def test_uma_janela_declarada_continua_a_mandar():
         "ate": "2015",
         "ultimos": None,
     }
+
+
+# --- a leitura do cálculo, no resultado que o modelo lê (ADR 302) ------------
+
+
+def _indice(pais: str, base: float, fim: float) -> dict:
+    return {
+        "output": round(fim / base * 100, 3),
+        "operation": "index_to_base",
+        "inputs_used": [
+            {"country_code": pais, "indicator_code": "SH.DYN.MORT", "year": "2000", "value": base},
+            {"country_code": pais, "indicator_code": "SH.DYN.MORT", "year": "2024", "value": fim},
+        ],
+    }
+
+
+def _estado_d08(**overrides) -> dict:
+    estado = _estado(
+        pergunta=_D08,
+        operacao="index_to_base",
+        de="2000",
+        ate=None,
+        paises=("Ethiopia", "Vietnam"),
+        **overrides,
+    )
+    intent = (
+        estado["rewritten"]
+        .intents[0]
+        .model_copy(update={"selection_criterion": "largest_decrease"})
+    )
+    estado["rewritten"] = estado["rewritten"].model_copy(update={"intents": [intent]})
+    return estado
+
+
+def test_o_indice_diz_a_direccao_e_que_menor_e_maior_queda():
+    """D-08 ×5: em três corridas o modelo leu 57.096 como "mais melhoria" do que
+    31.763. O sentido não estava escrito em lado nenhum."""
+    leitura = orchestrator._sentido_de_um_calculo(_indice("ETH", 140.1, 44.5))
+    assert "FELL" in leitura
+    assert "LOWER index means a LARGER fall" in leitura
+    assert "not the size of the change" in leitura
+
+
+def test_a_leitura_nao_traz_numeros_novos():
+    """Invariante #1: "caiu 68,2%" seria um valor sem morada. Os únicos
+    números da nota são os que o resultado já traz."""
+    import re
+
+    resultado = _indice("ETH", 140.1, 44.5)
+    leitura = orchestrator._sentido_de_um_calculo(resultado)
+    numeros = set(re.findall(r"\d+(?:\.\d+)?", leitura))
+    assert numeros <= {str(resultado["output"]), "2000", "2024", "100"}
+
+
+def test_no_ultimo_calculo_o_servidor_diz_quem_ganha():
+    estado = _estado_d08()
+    estado["tool_call_results"]["t-pre-calc-0"] = _indice("ETH", 140.1, 44.5)
+    nota = orchestrator._vencedor_dos_calculos(
+        estado, {"id": "t-pre-calc-1"}, _indice("VNM", 30.3, 17.3)
+    )
+    assert nota is not None and "the answer is ETH" in nota
+
+
+def test_sem_todos_os_paises_calculados_nao_ha_vencedor():
+    """Eleger entre um subconjunto respondia a outra pergunta."""
+    estado = _estado_d08()
+    assert (
+        orchestrator._vencedor_dos_calculos(
+            estado, {"id": "t-pre-calc-0"}, _indice("ETH", 140.1, 44.5)
+        )
+        is None
+    )
+
+
+def test_sem_criterio_declarado_nao_ha_vencedor():
+    estado = _estado(
+        pergunta=_D08, operacao="index_to_base", de="2000", ate=None, paises=("Ethiopia", "Vietnam")
+    )
+    estado["tool_call_results"]["t-pre-calc-0"] = _indice("ETH", 140.1, 44.5)
+    assert (
+        orchestrator._vencedor_dos_calculos(
+            estado, {"id": "t-pre-calc-1"}, _indice("VNM", 30.3, 17.3)
+        )
+        is None
+    )
+
+
+def test_a_leitura_so_entra_nos_calculos_do_servidor():
+    """Um `compute` que não é do servidor não tem a marca, e fica como estava."""
+    resultado = _indice("ETH", 140.1, 44.5)
+    estado = _estado_d08()
+    assert orchestrator._com_a_leitura_do_calculo(estado, {"id": "call_x"}, resultado) == resultado
+    lido = orchestrator._com_a_leitura_do_calculo(estado, {"id": "t-pre-calc-0"}, resultado)
+    assert "server_reading" in lido

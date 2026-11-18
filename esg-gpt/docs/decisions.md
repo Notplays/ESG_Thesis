@@ -17244,3 +17244,21 @@ pelo lado oposto.
 Medido, D-08 ×5: 2024 nas cinco. A linha `Answer: Ethiopia.` do servidor certa
 nas cinco; a prosa do modelo afirma "Vietnam improved more" em três (lê o
 índice ao contrário). Esse é o defeito A3/A4, aberto.
+
+## ADR 302 — O cálculo do servidor diz o que quer dizer, e no último quem ganha (2026-11-18)
+
+D-08 ×5 depois do ADR 301: o índice certo nas cinco (Etiópia 31.763, Vietname
+57.096, 2000 = 100) e a linha `Answer: Ethiopia.` certa nas cinco — mas em três
+a prosa do modelo afirmava "Vietnam improved more", a ler o índice ao contrário.
+O veredicto do servidor chegava na submissão, depois de a prosa estar escrita.
+
+Cada resultado de um cálculo do servidor (`-pre-calc-`) passa a levar um
+`server_reading`: a DIRECÇÃO (FELL/ROSE), que o índice é um nível e não o tamanho
+da mudança, e que um índice mais baixo é uma queda maior. No último cálculo,
+com todos os países da pergunta e um critério declarado, leva também o vencedor,
+pela mesma `operations.selecionar` da recusa e do veredicto final. Sem números
+novos: "caiu 68,2%" seria um valor sem morada (invariante #1).
+
+Medido, D-08 ×5: 5/5 `verified`, vencedor contraditado 3/5 → 0/5, 2–3 idas,
+13–18 s. Fica um resíduo: 2 de 5 ainda chamam ao índice "improved by 31.763
+percentage points", apesar da nota dizer que não é o tamanho da mudança.
