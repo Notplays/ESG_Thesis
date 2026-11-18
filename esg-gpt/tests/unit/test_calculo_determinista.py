@@ -1475,3 +1475,132 @@ def test_um_valor_e_nao_um_ano_nao_e_declarado():
 def test_duas_citacoes_nao_dizem_qual_e_a_escolha():
     citados = [_ano("2023"), _ano("2021", placeholder="v2")]
     assert orchestrator._selecao_de_um_ano(_estado_d07(citados)) is None
+
+
+# --- a diferença ao longo do tempo é fim menos início (ADR 305) -------------
+
+
+def test_a_diferenca_no_tempo_passa_a_change_por_ordem_cronologica():
+    """N-13: "quantos pontos aumentou de 18.1 (2005) para 31.3 (2020)" saía
+    −13.2, porque a `difference` é primeiro menos segundo."""
+    entradas = [
+        {"country_code": "PRT", "indicator_code": "X", "year": "2020"},
+        {"country_code": "PRT", "indicator_code": "X", "year": "2005"},
+    ]
+    conta, ordenadas = orchestrator._operacao_no_eixo("difference", entradas)
+    assert conta == "change"
+    assert [e["year"] for e in ordenadas] == ["2005", "2020"]
+    assert operations.calcular("change", [18.1, 31.3], [2005, 2020])[0] == 31.3 - 18.1
+
+
+def test_a_diferenca_entre_paises_fica_na_ordem_da_pergunta():
+    """N-02: "o Chile do que a Bolívia" é CHL − BOL, e passou."""
+    entradas = [
+        {"country_code": "CHL", "indicator_code": "X", "year": "2019"},
+        {"country_code": "BOL", "indicator_code": "X", "year": "2019"},
+    ]
+    assert orchestrator._operacao_no_eixo("difference", entradas) == ("difference", entradas)
+
+
+def test_a_maior_queda_elege_o_mesmo_com_change_e_com_difference():
+    """D-02: o sinal de "maior" vem com a operação, por isso trocar a forma da
+    conta não troca o vencedor."""
+    candidatos = {
+        "AGO": ([161711.0, 247979.0], [2015, 2020]),
+        "ETH": ([10276.0, 17981.0], [2015, 2020]),
+        "ZAF": ([70157.0, 62247.0], [2015, 2020]),
+    }
+    for nome in ("difference", "change"):
+        assert operations.selecionar(nome, candidatos, "largest_decrease").vencedores == ["ZAF"]
+
+
+def test_a_change_e_interna():
+    """É o servidor que a escolhe pelo eixo; a pergunta declara `difference`."""
+    assert "change" in operations.INTERNAS
+
+
+# --- o ano onde a resposta o pede, corrigido pelo servidor (ADR 306) --------
+
+
+def _estado_ano(pergunta: str, resposta: str, citados: list[dict]) -> dict:
+    estado = _estado_d07(citados)
+    estado["rewritten"] = estado["rewritten"].model_copy(update={"standalone_question": pergunta})
+    estado["raw_message"] = pergunta
+    estado["final_answer"] = resposta
+    return estado
+
+
+def _valor(ano: str, valor: float, placeholder: str = "v1") -> dict:
+    return {
+        "placeholder": placeholder,
+        "value": valor,
+        "country_code": "ETH",
+        "year": ano,
+        "field": "value",
+        "kind": "measured",
+    }
+
+
+def test_a_pergunta_pede_o_ano_e_a_unica_citacao_e_a_quantidade():
+    """N-07: "In which year ...?" → "...highest tree cover loss in {v1}", com v1
+    a citar a quantidade de BRA/2016. A frase não diz "ano", a pergunta diz."""
+    estado = _estado_ano(
+        "In which year did Ethiopia record its highest primary forest loss?",
+        "Ethiopia recorded its highest primary forest loss in {v1}.",
+        [_valor("2023", 21000.0)],
+    )
+    [corrigido] = orchestrator._com_o_ano_onde_ele_e_pedido(estado)
+    assert corrigido["field"] == "year" and corrigido["value"] == 2023.0
+
+
+def test_em_portugues_tambem():
+    """N-08: "Em que ano foi mais baixa ...?" → "foi mais baixa em {v1}"."""
+    estado = _estado_ano(
+        "Em que ano foi mais baixa a perda de floresta primária na Etiópia?",
+        "Foi mais baixa em {v1}.",
+        [_valor("2021", 9000.0)],
+    )
+    assert orchestrator._com_o_ano_onde_ele_e_pedido(estado)[0]["field"] == "year"
+
+
+def test_o_ano_e_a_quantidade_juntos_ficam_como_estao():
+    """D-07 nas corridas que passavam: "foi {v1}, com {v2} hectares"."""
+    citados = [_ano("2023"), _valor("2023", 21000.0, placeholder="v2")]
+    estado = _estado_ano(
+        "Qual foi o ano com maior perda de floresta primária na Etiópia?",
+        "Foi {v1}, com {v2} hectares.",
+        citados,
+    )
+    assert orchestrator._com_o_ano_onde_ele_e_pedido(estado) == citados
+
+
+def test_uma_pergunta_que_nao_pede_ano_fica_como_esta():
+    citados = [_valor("2023", 21000.0)]
+    estado = _estado_ano(
+        "Quanto foi a perda de floresta primária na Etiópia em 2023?",
+        "Foi {v1} hectares.",
+        citados,
+    )
+    assert orchestrator._com_o_ano_onde_ele_e_pedido(estado) == citados
+
+
+def test_depois_da_correcao_o_servidor_declara_a_escolha():
+    """A correcção é o que deixa a regra do ADR 304 reconhecer a resposta."""
+    estado = _estado_ano(
+        "In which year did Ethiopia record its highest primary forest loss?",
+        "Ethiopia recorded its highest primary forest loss in {v1}.",
+        [_valor("2023", 21000.0)],
+    )
+    estado["cited_values"] = orchestrator._com_o_ano_onde_ele_e_pedido(estado)
+    assert orchestrator._selecao_de_um_ano(estado) == "v1"
+
+
+def test_o_ano_e_a_quantidade_do_mesmo_ponto_sao_uma_escolha():
+    """D-07, uma corrida em três: "foi {v1}, com {v2} hectares"."""
+    citados = [_ano("2023"), _valor("2023", 21000.0, placeholder="v2")]
+    assert orchestrator._selecao_de_um_ano(_estado_d07(citados)) == "v1"
+
+
+def test_uma_citacao_de_outro_ponto_ja_e_uma_lista():
+    citados = [_ano("2023"), _valor("2021", 9000.0, placeholder="v2")]
+    assert orchestrator._selecao_de_um_ano(_estado_d07(citados)) is None

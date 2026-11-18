@@ -677,6 +677,16 @@ def _cross_country_claims(
                 "addressed_country": cited.get("country_code"),
             }
         )
+    if suspeitas:
+        # O texto ORIGINAL, antes de qualquer reescrita: sem isto, o que fica
+        # registado é a versão do `rephrase`, e não se sabe o que a disparou.
+        logger.info(
+            "cross_country_claims_found",
+            extra={
+                "suspeitas": suspeitas,
+                "frases": [_sentence_with(answer, s["placeholder"]) for s in suspeitas],
+            },
+        )
     return suspeitas
 
 

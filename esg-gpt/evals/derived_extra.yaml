@@ -1,0 +1,252 @@
+# Derivadas EXTRA — contra o overfit aos 11 do golden dataset.
+#
+# GERADO por scripts/build_derived_extra.py em 2026-11-18. Valores de
+# httpx DIRECTO contra a API do World Bank; contas em Python simples no script.
+# Conjunto de DESENVOLVIMENTO: não é o holdout.
+
+cases:
+  - id: "N-01"
+    question: "Quanto variou, em percentagem, o acesso à eletricidade em Moçambique entre 2010 e 2020?"
+    locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    expected_value: 61.904762
+    indicator_code: "EG.ELC.ACCS.ZS"
+    inputs:
+      EG.ELC.ACCS.ZS:
+        MOZ:
+          2010: 18.9
+          2020: 30.6
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+  - id: "N-02"
+    question: "How many years higher was life expectancy at birth in Chile than in Bolivia in 2019?"
+    locale: "en"
+    type: "derived_analysis"
+    category: "normal"
+    expected_value: 12.504
+    indicator_code: "SP.DYN.LE00.IN"
+    inputs:
+      SP.DYN.LE00.IN:
+        CHL:
+          2019: 80.324
+        BOL:
+          2019: 67.82
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+  - id: "N-03"
+    question: "What is the ratio of Germany's energy use per capita to India's in 2014?"
+    locale: "en"
+    type: "derived_analysis"
+    category: "normal"
+    expected_value: 6.206382
+    indicator_code: "EG.USE.PCAP.KG.OE"
+    inputs:
+      EG.USE.PCAP.KG.OE:
+        DEU:
+          2014: 3794.447203
+        IND:
+          2014: 611.378333
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+  - id: "N-04"
+    question: "Qual destes países teve o maior aumento da proporção de mulheres no parlamento entre 2010 e 2023: Portugal, Espanha ou Itália?"
+    locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    expected_answer: "ITA"
+    indicator_code: "SG.GEN.PARL.ZS"
+    inputs:
+      SG.GEN.PARL.ZS:
+        PRT:
+          2010: 27.391304
+          2023: 36.086957
+        ESP:
+          2010: 36.571429
+          2023: 44.285714
+        ITA:
+          2010: 21.269841
+          2023: 32.25
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+  - id: "N-05"
+    question: "What was the compound annual growth rate of the share of individuals using the Internet in Kenya between 2012 and 2022?"
+    locale: "en"
+    type: "derived_analysis"
+    category: "normal"
+    expected_value: 10.847146
+    indicator_code: "IT.NET.USER.ZS"
+    inputs:
+      IT.NET.USER.ZS:
+        KEN:
+          2012: 10.5
+          2022: 29.405899
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+  - id: "N-06"
+    question: "Qual foi a média da esperança de vida à nascença no Japão entre 2015 e 2019?"
+    locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    expected_value: 84.089171
+    indicator_code: "SP.DYN.LE00.IN"
+    inputs:
+      SP.DYN.LE00.IN:
+        JPN:
+          2015: 83.793902
+          2016: 83.984878
+          2017: 84.099756
+          2018: 84.210976
+          2019: 84.356341
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+  - id: "N-07"
+    question: "In which year did Brazil record its highest tree cover loss?"
+    locale: "en"
+    type: "derived_analysis"
+    category: "normal"
+    expected_answer: 2016
+    expected_value_of_that_year: 5378610
+    answer_is_a_year: true
+    indicator_code: "AG.LND.FRLS.HA"
+    inputs:
+      AG.LND.FRLS.HA:
+        BRA:
+          2016: 5378610
+    expected_status:
+      - "verified"
+  - id: "N-08"
+    question: "Em que ano foi mais baixa a exposição média a partículas PM2.5 no Gana?"
+    locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    expected_answer: 2014
+    expected_value_of_that_year: 23.632781
+    answer_is_a_year: true
+    indicator_code: "EN.ATM.PM25.MC.M3"
+    inputs:
+      EN.ATM.PM25.MC.M3:
+        GHA:
+          2014: 23.632781
+    expected_status:
+      - "verified"
+  - id: "N-09"
+    question: "Which had the lowest mean annual exposure to PM2.5 air pollution in 2019: France, Poland or Italy?"
+    locale: "en"
+    type: "derived_analysis"
+    category: "normal"
+    expected_answer: "FRA"
+    indicator_code: "EN.ATM.PM25.MC.M3"
+    inputs:
+      EN.ATM.PM25.MC.M3:
+        FRA:
+          2019: 9.418242
+        POL:
+          2019: 18.131534
+        ITA:
+          2019: 14.990413
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+  - id: "N-10"
+    question: "By what percentage has Ghana's under-5 mortality rate changed since 2000?"
+    locale: "en"
+    type: "derived_analysis"
+    category: "normal"
+    expected_value: -64.064064
+    latest_year_used_for_expected: 2024
+    indicator_code: "SH.DYN.MORT"
+    inputs:
+      SH.DYN.MORT:
+        GHA:
+          2000: 99.9
+          2024: 35.9
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+  - id: "N-11"
+    question: "Quanto variou, em percentagem, a taxa de fertilidade da Índia e da Nigéria entre 2000 e 2020?"
+    locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    expected_results:
+      - country_code: "IND"
+        value: -38.895522
+      - country_code: "NGA"
+        value: -23.252776
+    indicator_code: "SP.DYN.TFRT.IN"
+    inputs:
+      SP.DYN.TFRT.IN:
+        IND:
+          2000: 3.35
+          2020: 2.047
+        NGA:
+          2000: 6.124
+          2020: 4.7
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+  - id: "N-12"
+    question: "Index Kenya's and Ethiopia's access to electricity to 2010 = 100 and say which grew more by 2020."
+    locale: "en"
+    type: "derived_analysis"
+    category: "normal"
+    expected_answer: "KEN"
+    indicator_code: "EG.ELC.ACCS.ZS"
+    inputs:
+      EG.ELC.ACCS.ZS:
+        KEN:
+          2010: 19.2
+          2020: 71.5
+        ETH:
+          2010: 25.5
+          2020: 51.1
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+  - id: "N-13"
+    question: "Quantos pontos percentuais aumentou o peso das energias renováveis no consumo final de energia em Portugal entre 2005 e 2020?"
+    locale: "pt"
+    type: "derived_analysis"
+    category: "normal"
+    expected_value: 13.2
+    indicator_code: "EG.FEC.RNEW.ZS"
+    inputs:
+      EG.FEC.RNEW.ZS:
+        PRT:
+          2005: 18.1
+          2020: 31.3
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"
+  - id: "N-14"
+    question: "What was Mexico's average unemployment rate over the last five years?"
+    locale: "en"
+    type: "derived_analysis"
+    category: "normal"
+    expected_value: 3.0782
+    window_used_for_expected:
+      - 2021
+      - 2022
+      - 2023
+      - 2024
+      - 2025
+    requires_window_declared: true
+    indicator_code: "SL.UEM.TOTL.ZS"
+    inputs:
+      SL.UEM.TOTL.ZS:
+        MEX:
+          2021: 4.019
+          2022: 3.256
+          2023: 2.765
+          2024: 2.678
+          2025: 2.673
+    expected_status:
+      - "verified"
+    expected_regime: "numeric"

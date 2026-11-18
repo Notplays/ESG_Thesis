@@ -17294,3 +17294,38 @@ ano. O servidor confirma que é o máximo ou o mínimo único da série antes de
 declarar. Medido D-07 ×5: 5/5 — mas a regra não disparou em nenhuma (o modelo
 preencheu o campo nas cinco, e três citaram também os hectares). Fica coberta
 pelos testes, não demonstrada ao vivo.
+
+## ADR 305 — A diferença ao longo do tempo é fim menos início (2026-11-18)
+
+Primeiro defeito apanhado pelas 14 derivadas novas (`evals/derived_extra.yaml`,
+gerado por `scripts/build_derived_extra.py` contra a API directa — um segundo
+conjunto de desenvolvimento contra o overfit aos 11, sem tocar no holdout). N-13:
+"quantos pontos aumentou o peso das renováveis em Portugal entre 2005 (18.1) e
+2020 (31.3)?" saiu −13.2. A `difference` é "primeiro menos segundo", certa entre
+países — segue a ordem da pergunta, e o N-02 ("o Chile do que a Bolívia") passa
+— e errada no tempo, onde o servidor passa os anos por ordem.
+
+Nova operação interna `change` (b − a, `maior_significa="aumento"`), escolhida
+pelo servidor quando a conta é um país e dois anos. Como o sentido de "maior"
+vem com a operação, "a maior queda" do D-02 elege o mesmo país pelas duas
+(testado). A nota do vencedor (ADR 302) aceita `change` onde a pergunta declara
+`difference`.
+
+## ADR 306 — O ano onde a pergunta o pede, corrigido pelo servidor (2026-11-18)
+
+N-07 e N-08: "In which year did Brazil record its highest tree cover loss?" saiu
+"...highest tree cover loss in 5378610." — o ponto certo (BRA/2016), o campo
+errado. A recusa do ADR 216 nem disparou (procura uma palavra-"ano" antes do
+marcador, e a frase dizia "in"); no D-07, quando disparou, ficou `unchanged`.
+
+Corrigir em vez de recusar: o servidor põe `field: "year"` quando a frase anuncia
+um ano antes do marcador, ou quando a PERGUNTA pede um ano e a resposta tem uma só
+citação. O ano está na morada que o modelo escreveu. A escolha do ADR 304 passa a
+aceitar o ano e a quantidade do MESMO ponto ("foi {v1}, com {v2} hectares"), a
+forma que fazia o D-07 falhar uma vez em três.
+
+Medido: N-07 + N-08 ×3 → 6/6. Corrida final: derivadas novas 14/14 (2,4 idas,
+16,8 s); originais 10/11. O D-02 falha ~50% desde antes de hoje (adr299, 299b,
+305, 306): o modelo escreve "{v1} had the largest drop", um marcador onde devia
+estar o nome do país — aberto. O verificador passa a registar as frases que o
+detector de comparações apanha, com o texto ORIGINAL (antes do `rephrase`).

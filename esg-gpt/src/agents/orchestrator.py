@@ -1544,12 +1544,32 @@ def _calculo_determinista(state: ESGQueryState) -> dict | None:
             operacao.maximo is not None and len(entradas) > operacao.maximo
         ):
             continue
+        conta, entradas = _operacao_no_eixo(nome, entradas)
         return {
             "id": _id_de_chamada(state["trace_id"], f"pre-calc-{len(feitos)}"),
             "name": "compute",
-            "arguments": {"operation": nome, "inputs": entradas},
+            "arguments": {"operation": conta, "inputs": entradas},
         }
     return _variacao_que_acompanha(state, nome, operacao)
+
+
+def _operacao_no_eixo(nome: str, entradas: list[dict]) -> tuple[str, list[dict]]:
+    """A `difference` de uma conta AO LONGO DO TEMPO é fim menos início (ADR 305).
+
+    A `difference` é "primeiro menos segundo", e entre países isso é o certo: os
+    inputs vêm na ordem da pergunta ("o Chile do que a Bolívia"). No tempo, o
+    servidor passa os anos por ordem, e o primeiro é o mais ANTIGO — medido no
+    N-13, "quantos pontos aumentou de 18.1 (2005) para 31.3 (2020)" saiu −13.2.
+
+    Um país e dois anos distintos é uma conta no tempo; aí a operação passa a
+    `change`, com os inputs por ordem cronológica. Tudo o resto fica como veio."""
+    if nome != "difference":
+        return nome, entradas
+    paises = {e.get("country_code") for e in entradas}
+    anos = [str(e.get("year") or "") for e in entradas]
+    if len(paises) != 1 or len(set(anos)) != 2 or not all(a.isdigit() for a in anos):
+        return nome, entradas
+    return "change", sorted(entradas, key=lambda e: str(e.get("year")))
 
 
 # Operações cujo resultado é um NÍVEL e não o tamanho da mudança (ADR 303).
@@ -1813,6 +1833,9 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         state_out["answer_selects"] = (
             None if tudo_fora else tool_call.arguments.get("answer_selects") or None
         )
+        if not tudo_fora:
+            # ANTES da escolha: ela só reconhece uma citação de ANO (ADR 306).
+            state_out["cited_values"] = _com_o_ano_onde_ele_e_pedido(state_out)
         if state_out["answer_selects"] is None and not tudo_fora:
             state_out["answer_selects"] = _selecao_de_um_ano(state_out)
         # Calculado AQUI e guardado: o `report` não pode importar o
@@ -2121,6 +2144,14 @@ def _sentido_de_um_calculo(content: dict) -> str | None:
             f"not the size of the change. A LOWER index means a LARGER fall. For how much "
             f"it fell or rose, cite the server's percent_change result for {quem} instead."
         )
+    if operacao == "change":
+        if saida == 0:
+            return f"{quem}: no change between {inicio} and {fim}."
+        direcao = "ROSE" if saida > 0 else "FELL"
+        return (
+            f"{quem}: the value {direcao} between {inicio} and {fim}; this number is the "
+            f"later value minus the earlier one, in the indicator's own unit."
+        )
     if operacao == "percent_change":
         if saida == 0:
             return f"{quem}: no change between {inicio} and {fim}."
@@ -2148,13 +2179,15 @@ def _vencedor_dos_calculos(state: ESGQueryState, pending: dict, content: dict) -
     if criterio is None:
         return None
     pedida = _operacao_da_pergunta(state)
+    # A `change` é a `difference` da pergunta escrita no eixo do tempo (ADR 305).
+    aceites = {pedida, "change"} if pedida == "difference" else {pedida}
     resultados = {**(state.get("tool_call_results") or {}), pending["id"]: content}
     candidatos: dict[str, tuple[list[float], list[int | None]]] = {}
     operacoes = set()
     for id_, resultado in resultados.items():
         if _MARCA_DO_CALCULO not in str(id_) or not isinstance(resultado, dict):
             continue
-        if resultado.get("error") or resultado.get("operation") != pedida:
+        if resultado.get("error") or resultado.get("operation") not in aceites:
             # Só a operação da PERGUNTA elege: a variação que acompanha um
             # índice (ADR 303) é outra quantidade sobre os mesmos países.
             continue
@@ -2224,11 +2257,20 @@ def _selecao_de_um_ano(state: ESGQueryState) -> str | None:
     ou o mínimo — antes de o declarar; um ano que não é extremo de nada não é a
     resposta a um superlativo, e aí não se declara coisa nenhuma."""
     citados = [c for c in (state.get("cited_values") or []) if isinstance(c, dict)]
-    if len(citados) != 1:
+    anos_citados = [c for c in citados if c.get("field") == "year"]
+    if len(anos_citados) != 1:
         return None
-    citado = citados[0]
+    citado = anos_citados[0]
     pais, ano = citado.get("country_code"), str(citado.get("year") or "")
-    if citado.get("field") != "year" or not pais or not ano.isdigit():
+    if not pais or not ano.isdigit():
+        return None
+    # O ano E a quantidade do MESMO ponto ("foi {v1}, com {v2} hectares") são
+    # uma escolha só — medido no D-07, uma corrida em três tinha esta forma e
+    # falhava. Uma citação de OUTRO ponto já é uma lista, e aí não se declara.
+    if any(
+        (c.get("country_code"), str(c.get("year") or "")) != (pais, ano) or c.get("inputs")
+        for c in citados
+    ):
         return None
     series = _series_buscadas(state, [str(pais)])
     if len({indicador for _, indicador, _, _ in series}) != 1:
@@ -3267,6 +3309,51 @@ def _year_claims(state: ESGQueryState) -> list[str]:
         if _governa_o_marcador(texto, f"{{{marcador}}}"):
             suspeitos.append(f"{{{marcador}}}")
     return sorted(set(suspeitos))
+
+
+# A pergunta pede um ANO como resposta. Sem acentos e em minúsculas.
+_PERGUNTA_PEDE_UM_ANO = re.compile(
+    r"\b(em que ano|qual (foi )?o ano|que ano|in which year|what year|which year"
+    r"|en que ano|que ano|en quelle annee|quelle annee)\b"
+)
+
+
+def _com_o_ano_onde_ele_e_pedido(state: ESGQueryState) -> list[dict]:
+    """As citações com `field: "year"` onde a resposta pede o ano e cita a
+    quantidade — CORRIGIDAS pelo servidor, não recusadas (ADR 306).
+
+    Medido nas derivadas novas: "In which year did Brazil record its highest
+    tree cover loss?" saiu "...highest tree cover loss in 5378610." O modelo
+    citou o ponto certo — BRA/2016 — e o campo errado. A recusa do ADR 216 nem
+    disparou: ela procura uma palavra-"ano" antes do marcador, e a frase dizia
+    "in". No D-07, quando disparou, o resultado foi `unchanged`.
+
+    O ano está na morada que o modelo escreveu; escolher qual dos dois números
+    do ponto de dados vai para o texto é uma decisão que o servidor pode tomar.
+    Duas condições, cada uma suficiente:
+      - a frase anuncia um ano antes do marcador (o detector do ADR 216);
+      - a PERGUNTA pede um ano, a resposta tem UMA citação, e nenhuma é já o ano.
+    Uma resposta com o ano E a quantidade ("foi 2023, com 12460 hectares") tem
+    duas citações e fica como está."""
+    citados = [dict(c) for c in (state.get("cited_values") or [])]
+    suspeitos = set(_year_claims({**state, "cited_values": citados}))
+    pede = bool(_PERGUNTA_PEDE_UM_ANO.search(_sem_acentos(_pergunta_do_turno(state)).lower()))
+    so_uma = len(citados) == 1 and citados[0].get("field") in (None, "", "value")
+    corrigidos = []
+    for cited in citados:
+        marcador = f"{{{cited.get('placeholder')}}}"
+        if marcador in suspeitos or (
+            pede and so_uma and _parece_um_ano(_ano_citado(cited)) and not cited.get("inputs")
+        ):
+            cited["field"] = "year"
+            cited["value"] = _ano_citado(cited)
+            corrigidos.append(marcador)
+    if corrigidos:
+        logger.info(
+            "year_field_set_by_server",
+            extra={"trace_id": state["trace_id"], "placeholders": corrigidos},
+        )
+    return citados
 
 
 def _ano_citado(cited: dict) -> float | None:

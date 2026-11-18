@@ -139,6 +139,21 @@ OPERACOES: dict[str, Operacao] = {
         calcular=lambda v, _: v[0] - v[1],
         maior_significa="diminuicao",
     ),
+    # A diferença AO LONGO DO TEMPO: fim menos início (ADR 305). A `difference`
+    # é "primeiro menos segundo", que é certa entre países — segue a ordem da
+    # pergunta, "o Chile do que a Bolívia" — e errada no tempo, onde o servidor
+    # passa os anos por ordem: medido no N-13, "quantos pontos AUMENTOU de 18.1
+    # para 31.3" saiu −13.2. O sinal de "maior" vem com ela (`aumento`), e por
+    # isso "a maior queda" continua a eleger o mesmo candidato.
+    "change": Operacao(
+        nome="change",
+        descricao="the later value minus the earlier one, in the unit of the inputs",
+        minimo=2,
+        maximo=2,
+        formula="b - a",
+        calcular=lambda v, _: v[1] - v[0],
+        maior_significa="aumento",
+    ),
     "ratio": Operacao(
         nome="ratio",
         descricao="first divided by second; use it for per-capita and per-GDP figures",
@@ -242,6 +257,7 @@ def _com_valores(operacao: Operacao, valores: list[float], anos: list[int | None
     a, b = valores[0], valores[1]
     return {
         "difference": f"{a} - {b}",
+        "change": f"{b} - {a}",
         "ratio": f"{a} / {b}",
         "percent_change": f"({b} - {a}) / {a} * 100",
         "index_to_base": f"{b} / {a} * 100",
@@ -256,7 +272,9 @@ def _com_valores(operacao: Operacao, valores: list[float], anos: list[int | None
 # está" não é um pedido com sentido para quem chama uma ferramenta de cálculo; o
 # `identity` existe para o selector poder comparar candidatos de um ponto só
 # (ADR 273). O schema do `compute` desconta-as.
-INTERNAS: frozenset[str] = frozenset({"identity"})
+# `change` também: é o SERVIDOR que a escolhe quando a conta é ao longo do tempo
+# (ADR 305), e a pergunta continua a declarar `difference`.
+INTERNAS: frozenset[str] = frozenset({"identity", "change"})
 
 CRITERIOS: dict[str, str] = {
     "largest_increase": "the candidate whose quantity rose the most",
