@@ -1648,9 +1648,207 @@ def test_numeros_iguais_de_pontos_diferentes_ficam_como_estao():
 
 
 def test_o_mesmo_ponto_em_frases_diferentes_fica_como_esta():
+    """Com o nome ESCRITO, os dois marcadores são valores."""
     estado = _estado()
+    estado["tool_call_results"] = {"call_f": _PERDA_TRES}
+    estado["locale"] = "en"
     estado["final_answer"] = "South Africa fell by {v1}. That is {v2} hectares."
     estado["cited_values"] = [_zaf("v1"), _zaf("v2")]
     assert all(
         c["field"] == "value" for c in orchestrator._com_o_nome_onde_o_numero_se_repete(estado)
     )
+
+
+# --- uma citação calculada atribuída ao país que a reproduz (ADR 308) -------
+
+_PERDA_TRES = {
+    "bundles": [
+        {"country_code": p, "indicator_code": "AG.LND.FRLS.HA", "values": v}
+        for p, v in (
+            ("AGO", {"2015": 161711.0, "2020": 247979.0}),
+            ("ETH", {"2015": 10276.0, "2020": 17981.0}),
+            ("ZAF", {"2015": 70157.0, "2020": 62247.0}),
+        )
+    ]
+}
+
+
+def _seis_inputs() -> list[dict]:
+    return [
+        {
+            "source_tool_call_id": "call_f",
+            "country_code": p,
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": a,
+        }
+        for p in ("AGO", "ETH", "ZAF")
+        for a in ("2015", "2020")
+    ]
+
+
+def test_o_valor_do_vencedor_fica_com_o_pais_que_o_reproduz():
+    """D-02: −7910 com os seis inputs e sem país. Só os pontos da África do Sul
+    reproduzem −7910."""
+    estado = _estado()
+    estado["tool_call_results"] = {"call_f": _PERDA_TRES}
+    estado["cited_values"] = [
+        {"placeholder": "v1", "value": -7910.0, "kind": "computed", "inputs": _seis_inputs()}
+    ]
+    [cited] = orchestrator._com_o_pais_que_o_valor_reproduz(estado)
+    assert cited["country_code"] == "ZAF"
+    assert {e["country_code"] for e in cited["inputs"]} == {"ZAF"}
+
+
+def test_um_valor_que_nenhum_pais_reproduz_fica_como_esta():
+    """Uma relação ENTRE países (o D-06) não é de nenhum deles."""
+    estado = _estado()
+    estado["tool_call_results"] = {"call_f": _PERDA_TRES}
+    original = {"placeholder": "v1", "value": 12345.0, "kind": "computed", "inputs": _seis_inputs()}
+    estado["cited_values"] = [original]
+    assert orchestrator._com_o_pais_que_o_valor_reproduz(estado) == [original]
+
+
+def test_em_frases_diferentes_sem_o_nome_escrito_o_primeiro_e_o_nome():
+    """D-02, 1 em 10 depois do ADR 307: "{v1} had the largest drop. The change
+    was {v2} hectares." — o nome da África do Sul não está em lado nenhum."""
+    estado = _estado()
+    estado["tool_call_results"] = {"call_f": _PERDA_TRES}
+    estado["locale"] = "en"
+    estado["final_answer"] = (
+        "Between 2015 and 2020, {v1} had the largest drop in tree cover loss. "
+        "The change was {v2} hectares."
+    )
+    estado["cited_values"] = [_zaf("v1"), _zaf("v2")]
+    v1, v2 = orchestrator._com_o_nome_onde_o_numero_se_repete(estado)
+    assert v1["field"] == "country_name" and v2["field"] == "value"
+
+
+# --- a operação que o valor declarado escolhe (ADR 309) ---------------------
+
+
+def test_a_operacao_que_reproduz_o_valor_declarado():
+    """N-04: Portugal 27.391 → 36.087, declarado 8.696 — é uma `change`."""
+    assert orchestrator._operacao_que_reproduz(8.695653, [27.391304, 36.086957], [2010, 2023]) == (
+        "change"
+    )
+
+
+def test_um_valor_que_nenhuma_operacao_da_fica_sem_operacao():
+    assert orchestrator._operacao_que_reproduz(5.0, [27.391304, 36.086957], [2010, 2023]) is None
+
+
+def test_sem_operacao_declarada_as_contas_que_faltam_fazem_se_pela_que_reproduz():
+    """O número que sai é o do servidor, não o declarado."""
+    estado = _estado(operacao=None)
+    estado["tool_call_results"] = {
+        "call_f": {
+            "bundles": [
+                {
+                    "country_code": "PRT",
+                    "indicator_code": "SG.GEN.PARL.ZS",
+                    "values": {"2010": 27.391304, "2023": 36.086957},
+                }
+            ]
+        }
+    }
+    estado["cited_values"] = [
+        {
+            "placeholder": "v2",
+            "value": 8.6956,
+            "kind": "computed",
+            "inputs": [
+                {"country_code": "PRT", "indicator_code": "SG.GEN.PARL.ZS", "year": a}
+                for a in ("2010", "2023")
+            ],
+        }
+    ]
+    [feita] = orchestrator._contas_que_faltam(estado).values()
+    assert feita["operation"] == "change"
+    assert feita["output"] == 36.086957 - 27.391304
+
+
+# --- estreitar, e depois a conta que dá morada (ADR 311) --------------------
+
+
+def _run_analysis_dos_tres() -> dict:
+    return {
+        "output": -7910.0,
+        "code": "...",
+        "inputs_used": [{**e, "value": 0.0} for e in _seis_inputs()],
+    }
+
+
+def test_uma_citacao_estreitada_ganha_a_sua_conta():
+    """Sem a conta, a citação dos dois pontos da África do Sul deixava de casar
+    com o `run_analysis` dos seis, e o marcador saía "—"."""
+    from src.agents import value_refs
+
+    estado = _estado(operacao=None)
+    estado["tool_call_results"] = {"call_f": _PERDA_TRES, "call_ra": _run_analysis_dos_tres()}
+    estado["cited_values"] = [
+        {
+            "placeholder": "v1",
+            "value": -7910.0,
+            "country_code": "ZAF",
+            "kind": "computed",
+            "inputs": _seis_inputs(),
+        }
+    ]
+    estado["cited_values"] = orchestrator._com_o_pais_que_o_valor_reproduz(estado)
+    novas = orchestrator._contas_que_faltam(estado)
+    resultados = {**estado["tool_call_results"], **novas}
+    _, valor = value_refs._matching_analysis(resultados, estado["cited_values"][0])
+    assert valor == 62247.0 - 70157.0
+
+
+def test_um_valor_declarado_errado_e_corrigido_pela_fonte():
+    """D-02: o modelo declarou −79010; a fonte dá −7910. Nenhuma operação dá
+    −79010, mas a `change` dos pontos reproduz o `run_analysis` do turno."""
+    from src.agents import value_refs
+
+    estado = _estado(operacao=None)
+    estado["tool_call_results"] = {"call_f": _PERDA_TRES, "call_ra": _run_analysis_dos_tres()}
+    estado["cited_values"] = [
+        {
+            "placeholder": "v2",
+            "value": -79010.0,
+            "country_code": "ZAF",
+            "kind": "computed",
+            "inputs": [e for e in _seis_inputs() if e["country_code"] == "ZAF"],
+        }
+    ]
+    novas = orchestrator._contas_que_faltam(estado)
+    resultados = {**estado["tool_call_results"], **novas}
+    _, valor = value_refs._matching_analysis(resultados, estado["cited_values"][0])
+    assert valor == -7910.0
+
+
+def test_duas_quantidades_sobre_os_mesmos_pontos_ganham_duas_contas():
+    """ADR 312, D-02: "fell by {v1} percent (a change of {v2} hectares)" — a
+    percentagem e a diferença dos MESMOS pontos. As duas saíam −11.275."""
+    from src.agents import value_refs
+
+    zaf = [e for e in _seis_inputs() if e["country_code"] == "ZAF"]
+    estado = _estado(operacao=None)
+    estado["tool_call_results"] = {"call_f": _PERDA_TRES}
+    estado["cited_values"] = [
+        {
+            "placeholder": "v1",
+            "value": -11.2747,
+            "country_code": "ZAF",
+            "kind": "computed",
+            "inputs": zaf,
+        },
+        {
+            "placeholder": "v2",
+            "value": -7910.0,
+            "country_code": "ZAF",
+            "kind": "computed",
+            "inputs": zaf,
+        },
+    ]
+    novas = orchestrator._contas_que_faltam(estado)
+    resultados = {**estado["tool_call_results"], **novas}
+    valores = [value_refs._matching_analysis(resultados, c)[1] for c in estado["cited_values"]]
+    assert round(valores[0], 3) == -11.275
+    assert valores[1] == -7910.0

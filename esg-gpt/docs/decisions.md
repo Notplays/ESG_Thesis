@@ -17353,3 +17353,63 @@ Medido, D-02 ×6: 5/6 (antes 2/6). Mas a correcção do servidor disparou ZERO
 vezes — o modelo escreveu o nome nas seis. Pode ser o exemplo novo na descrição
 do schema ou variância; seis corridas não separam os dois. A falha restante é
 outra: a citação eleita é um valor calculado sem `country_code`.
+
+## ADR 308 — Uma citação calculada é do país cujos pontos a reproduzem (2026-11-18)
+
+D-02: o `run_analysis` compara os três países e devolve o valor do vencedor,
+−7910; a citação traz os SEIS inputs e às vezes nenhum `country_code`. O
+avaliador não sabe de que país é a escolha, e o `_computed_level_claims` lê seis
+inputs de três países como uma relação e baixa a confiança da resposta certa.
+
+O servidor estreita a citação ao país cujos pontos reproduzem o valor por alguma
+operação — só um, ou nada. Com `country_code` declarado, só esse país é
+procurado. Corre ANTES das contas que faltam (ADR 311): estreitada, a citação
+deixa de casar com o `run_analysis` dos seis, e é a conta feita a seguir que lhe
+dá morada.
+
+## ADR 309 — Sem operação declarada, o valor declarado escolhe-a (2026-11-18)
+
+N-04 ("qual teve o maior aumento da proporção de mulheres no parlamento"): o
+`run_analysis` devolveu só a Itália; Portugal e Espanha, declarados com as
+moradas certas, saíam "—". As contas que faltam (ADR 284) precisavam de UMA
+operação e não havia nenhuma — o `run_analysis` não a diz, e o Contextualizador
+deixa-a vazia de propósito para proporções (2.14.0).
+
+Cada citação escolhe a única operação da biblioteca que, sobre os seus inputs,
+dá o valor declarado (1e-4 relativo). O declarado só ESCOLHE; o número escrito é
+calculado pelo servidor da fonte. N-04 ×5 → 5/5.
+
+## ADR 310 — Vários cálculos nas mesmas moradas: o declarado escolhe (2026-11-18)
+
+Exposto pela ADR 309 no D-02: "fell by {v1} hectares, a {v2} percent change" e
+as duas saíam −7910, porque `_analise_pelos_inputs` devolvia o PRIMEIRO cálculo
+com aquelas moradas. Com vários e valores diferentes, escolhe o único a 1% do
+declarado (o modelo arredonda: −11.27 por −11.2748); nenhum ou dois, lacuna.
+
+## ADR 311 — Um declarado errado é corrigido pelo cálculo que os pontos reproduzem (2026-11-18)
+
+D-02: o modelo declarou −79010 para a África do Sul (a fonte dá −7910) e a
+citação ficava "—" — nenhuma operação dá −79010. Mas a `change` dos pontos que
+ela aponta reproduz o −7910 que o `run_analysis` do turno produziu. As contas que
+faltam usam essa operação, e o verificador corrige o número da FONTE
+(invariante #1).
+
+## ADR 312 — Duas quantidades nos mesmos pontos, e o ano de um valor calculado (2026-11-18)
+
+Três defeitos da corrida de confirmação:
+
+- D-02: "fell by {v1} percent (a change of {v2} hectares)" e as duas −11.275 —
+  a conta da percentagem casava por morada com o v2. Uma conta casada só serve
+  se der o declarado, ou se NENHUMA operação o der (aí é número errado, ADR
+  311); um declarado reproduzível por outra operação ganha a sua conta.
+- D-02: o estreitamento exigia que o país declarado reproduzisse o declarado; com
+  −79010, falhava. Passa a aceitar os pontos que reproduzem um cálculo do turno.
+- D-09: "(ano {v2})" com v2 a pedir o ano de um valor CALCULADO saía
+  "(ano 0.000379)". O ano vem dos inputs do cálculo, se todos tiverem o mesmo.
+
+Aberto: uma citação que o texto não usa ainda conta para o estado (1 em 10 no
+D-02). Ignorá-la no verificador partia 28 testes que usam texto sem marcador, e
+foi revertido.
+
+Medido no fim: D-02 ×10 → 10/10 (de ~5/10 de manhã); D-09 ×3 → 3/3; derivadas
+novas 14/14 (2,4 idas, mediana 10,3 s); originais 11/11 (2,9 idas, mediana 15,1 s).

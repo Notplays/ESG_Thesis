@@ -644,3 +644,47 @@ def test_as_moradas_ignoram_os_valores():
     com_valor = [{"country_code": "ETH", "indicator_code": "X", "year": "2000", "value": 144.0}]
     sem_valor = [{"country_code": "ETH", "indicator_code": "X", "year": "2000"}]
     assert value_refs._moradas(com_valor) == value_refs._moradas(sem_valor)
+
+
+def _calculo_zaf(output: float, operacao: str) -> dict:
+    return {
+        "output": output,
+        "code": f"# {operacao}",
+        "operation": operacao,
+        "inputs_used": [
+            {"country_code": "ZAF", "indicator_code": "AG.LND.FRLS.HA", "year": a, "value": v}
+            for a, v in (("2015", 70157.0), ("2020", 62247.0))
+        ],
+    }
+
+
+def _citacao_zaf(valor: float) -> dict:
+    return {
+        "placeholder": "v2",
+        "value": valor,
+        "kind": "computed",
+        "source_tool_call_id": "call_fetch",
+        "inputs": [
+            {"country_code": "ZAF", "indicator_code": "AG.LND.FRLS.HA", "year": a}
+            for a in ("2015", "2020")
+        ],
+    }
+
+
+def test_dois_calculos_nas_mesmas_moradas_o_declarado_escolhe():
+    """ADR 310, D-02: "fell by {v1} hectares, a {v2} percent change" — as duas
+    saíam −7910 porque a ligação devolvia o PRIMEIRO cálculo das moradas."""
+    resultados = {
+        "a": _calculo_zaf(-7910.0, "change"),
+        "b": _calculo_zaf(-11.2748, "percent_change"),
+    }
+    assert value_refs._matching_analysis(resultados, _citacao_zaf(-11.27)) == ("b", -11.2748)
+    assert value_refs._matching_analysis(resultados, _citacao_zaf(-7910)) == ("a", -7910.0)
+
+
+def test_dois_calculos_nas_mesmas_moradas_sem_escolha_e_lacuna():
+    resultados = {
+        "a": _calculo_zaf(-7910.0, "change"),
+        "b": _calculo_zaf(-11.2748, "percent_change"),
+    }
+    assert value_refs._matching_analysis(resultados, _citacao_zaf(42.0)) is None

@@ -19,6 +19,7 @@ already been reading (and the recorded cassettes stay valid).
 """
 
 import logging
+import math
 import re
 from typing import Any
 
@@ -253,6 +254,7 @@ def _analise_pelos_inputs(
     pedidas = _moradas(cited.get("inputs"))
     if not pedidas:
         return None
+    mesmas = []
     for rid, resultado in tool_call_results.items():
         if not _is_analysis(resultado):
             continue
@@ -260,8 +262,27 @@ def _analise_pelos_inputs(
         if usadas and usadas == pedidas:
             valor = _as_number(resultado.get("output"))
             if valor is not None:
-                return rid, valor
-    return None
+                mesmas.append((rid, valor))
+    if len({valor for _, valor in mesmas}) <= 1:
+        return mesmas[0] if mesmas else None
+    # VÁRIOS cálculos sobre as mesmas moradas, com valores diferentes (ADR 310):
+    # a variação e o índice do mesmo país (ADR 303), ou a diferença e a variação
+    # percentual que o servidor completou (ADR 309). Medido no D-02: "fell by
+    # {v1} hectares, a {v2} percent change", e as duas saíam −7910 porque isto
+    # devolvia o PRIMEIRO. O valor declarado escolhe QUAL, como no resto deste
+    # módulo; o número escrito continua a vir do resultado. Nenhum, ou mais de
+    # um, e fica lacuna — um número confiante e errado é pior.
+    declarado = _as_number(cited.get("value"))
+    if declarado is None:
+        return None
+    escolhidos = [
+        (rid, valor)
+        for rid, valor in mesmas
+        # 1%: o modelo arredonda (−11.27 por −11.2748), e operações diferentes
+        # sobre os mesmos pontos não dão valores a 1% um do outro.
+        if math.isclose(valor, declarado, rel_tol=1e-2, abs_tol=1e-9)
+    ]
+    return escolhidos[0] if len({v for _, v in escolhidos}) == 1 else None
 
 
 def _matching_analysis(tool_call_results: dict[str, dict], cited: dict) -> tuple[str, float] | None:

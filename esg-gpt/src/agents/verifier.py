@@ -899,6 +899,18 @@ def _computed_level_claims(
     return suspeitas
 
 
+def _ano_dos_inputs(resultado: object) -> float | None:
+    """O ano comum a todos os inputs de um cálculo, ou None (ADR 312)."""
+    if not isinstance(resultado, dict):
+        return None
+    anos = {
+        _year_as_number(e.get("year"))
+        for e in (resultado.get("inputs_used") or [])
+        if isinstance(e, dict)
+    }
+    return anos.pop() if len(anos) == 1 and None not in anos else None
+
+
 def will_resolve(cited: dict, results: dict) -> bool:
     """O servidor vai conseguir preencher este marcador?
 
@@ -1211,6 +1223,12 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
         # exatamente o ano da morada. Fica como rede para o modelo que não
         # use o campo novo.
         ano_da_morada = _year_as_number(cited.get("year"))
+        if ano_da_morada is None and cited.get("field") == "year":
+            # O ano de um valor CALCULADO está nos inputs do cálculo (ADR 312).
+            # Medido no D-09: "(ano {v2})", com v2 a pedir o ano e a apontar
+            # para o `run_analysis` — sem ano na morada, saía "(ano 0.000379)".
+            # Os inputs eram POL/2024 e POL/2024. Um ano só, ou nada.
+            ano_da_morada = _ano_dos_inputs(state["tool_call_results"].get(addressed_id))
         quer_o_ano = cited.get("field") == "year" or (
             ano_da_morada is not None and _matches(cited["value"], ano_da_morada)
         )

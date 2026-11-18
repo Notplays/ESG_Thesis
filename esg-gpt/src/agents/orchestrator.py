@@ -32,6 +32,7 @@ top candidate.
 
 import json
 import logging
+import math
 import os
 import re
 import time
@@ -1294,11 +1295,12 @@ def _contas_que_faltam(state: ESGQueryState) -> dict[str, dict]:
     nomes = [
         n for n in (irmas | ({_operacao_da_pergunta(state)} - {None})) if n in operations.OPERACOES
     ]
-    if len(nomes) != 1:
-        # Sem UMA operação certa não se adivinha qual aplicar: duas no turno
-        # não dizem qual governa esta citação.
+    if len(nomes) > 1:
+        # Duas operações no turno não dizem qual governa esta citação.
         return {}
-    nome = nomes[0]
+    # Sem operação nenhuma, cada citação diz a sua pelos DADOS (ADR 309): ver
+    # `_operacao_que_reproduz`.
+    nome_comum = nomes[0] if nomes else None
     novas: dict[str, dict] = {}
     for cited in state.get("cited_values") or []:
         if cited.get("kind") != "computed":
@@ -1307,8 +1309,12 @@ def _contas_que_faltam(state: ESGQueryState) -> dict[str, dict]:
         if not entradas:
             continue
         casado = value_refs._matching_analysis({**resultados, **novas}, cited)
-        if casado is not None and value_refs._moradas(
-            (resultados.get(casado[0]) or novas.get(casado[0]) or {}).get("inputs_used")
+        if (
+            casado is not None
+            and value_refs._moradas(
+                (resultados.get(casado[0]) or novas.get(casado[0]) or {}).get("inputs_used")
+            )
+            and not _pede_outra_conta(cited, casado[1], entradas, resultados)
         ):
             # Já existe um cálculo que declara ESTAS moradas: é o dele.
             continue
@@ -1342,6 +1348,13 @@ def _contas_que_faltam(state: ESGQueryState) -> dict[str, dict]:
             anos.append(int(ano) if str(ano).isdigit() else None)
         if not valores:
             continue
+        nome = (
+            nome_comum
+            or _operacao_que_reproduz(cited.get("value"), valores, anos)
+            or _operacao_de_um_resultado_do_turno(resultados, valores, anos)
+        )
+        if nome is None:
+            continue
         try:
             resultado, com_valores = operations.calcular(nome, valores, anos)
         except operations.OperacaoInvalida:
@@ -1359,6 +1372,97 @@ def _contas_que_faltam(state: ESGQueryState) -> dict[str, dict]:
             ],
         }
     return novas
+
+
+def _pede_outra_conta(
+    cited: dict, casado_valor: float, entradas: list[dict], resultados: dict
+) -> bool:
+    """A citação casa por morada com uma conta, mas declara OUTRA quantidade
+    sobre os mesmos pontos (ADR 312).
+
+    Medido no D-02: "fell by {v1} percent (a change of {v2} hectares)". O
+    servidor fez a percentagem para o v1 (ADR 309); o v2 encontrou-a nas mesmas
+    moradas e ficou com ela — as duas saíram −11.275. O v2 declarava −7910, que
+    a `change` dos mesmos pontos dá.
+
+    Só quando o declarado é REPRODUZÍVEL por uma operação e difere da conta
+    casada. Um declarado que nenhuma operação dá é um número errado do modelo, e
+    aí a conta casada é a correcção (ADR 311)."""
+    declarado = cited.get("value")
+    if not isinstance(declarado, int | float) or math.isclose(
+        casado_valor, float(declarado), rel_tol=1e-2, abs_tol=1e-9
+    ):
+        return False
+    valores, anos = [], []
+    for entrada in entradas:
+        _, valor = value_refs.resolve_across(resultados, {**entrada, "field": "value"})
+        if valor is None:
+            return False
+        valores.append(float(valor))
+        anos.append(int(entrada["year"]) if str(entrada.get("year")).isdigit() else None)
+    return _operacao_que_reproduz(declarado, valores, anos) is not None
+
+
+def _operacao_que_reproduz(
+    declarado: object, valores: list[float], anos: list[int | None]
+) -> str | None:
+    """A ÚNICA operação da biblioteca que, sobre estes inputs, dá o valor que a
+    citação declara (ADR 309).
+
+    Medido no N-04 ("qual teve o maior aumento da proporção de mulheres no
+    parlamento"): o `run_analysis` devolveu só o vencedor, a Itália, e o modelo
+    declarou Portugal (8.696) e Espanha (7.714) com as moradas certas — números
+    que não estão em resultado nenhum, e que saíam "—" na resposta. As contas que
+    faltam (ADR 284) não corriam porque precisam de saber a operação, e aqui não
+    há nenhuma: o `run_analysis` não a diz, e o Contextualizador deixa-a vazia de
+    propósito, porque "maior aumento de uma proporção" pode ser em pontos ou em
+    percentagem (2.14.0).
+
+    O valor declarado só ESCOLHE a operação, como o `_matching_analysis` escolhe
+    o resultado (ADR 178): o número que sai é calculado aqui a partir da fonte.
+    Nenhuma, ou mais do que uma, e não se escolhe."""
+    if not isinstance(declarado, int | float):
+        return None
+    reproduzem = []
+    for nome in operations.OPERACOES:
+        try:
+            obtido, _ = operations.calcular(nome, valores, anos)
+        except (operations.OperacaoInvalida, ZeroDivisionError, ValueError):
+            continue
+        # 1e-4 e não o 1e-6 do verificador: aqui o declarado só ESCOLHE, e um
+        # modelo que arredonda a quatro casas (8.6956) tem de escolher igual.
+        if math.isclose(obtido, float(declarado), rel_tol=1e-4, abs_tol=1e-9):
+            reproduzem.append(nome)
+    return reproduzem[0] if len(reproduzem) == 1 else None
+
+
+def _operacao_de_um_resultado_do_turno(
+    resultados: dict, valores: list[float], anos: list[int | None]
+) -> str | None:
+    """A operação que, sobre estes pontos, reproduz um cálculo JÁ FEITO no turno
+    (ADR 311).
+
+    Para quando o valor declarado não escolhe nada porque está errado. Medido no
+    D-02: o modelo declarou −79010 para a África do Sul, que tem −7910; nenhuma
+    operação dá −79010 e a citação saía "—". Mas o `run_analysis` do turno
+    produziu −7910, e é exactamente a `change` dos pontos que a citação aponta.
+    Com essa conta feita, o verificador corrige −79010 para −7910 a partir da
+    FONTE — o invariante #1, "divergência → corrigir da fonte"."""
+    saidas = [
+        valor
+        for resultado in resultados.values()
+        if isinstance(resultado, dict) and "output" in resultado and not resultado.get("error")
+        for valor in value_refs._numeros_em(resultado.get("output"))
+    ]
+    reproduzem = set()
+    for nome in operations.OPERACOES:
+        try:
+            obtido, _ = operations.calcular(nome, valores, anos)
+        except (operations.OperacaoInvalida, ZeroDivisionError, ValueError):
+            continue
+        if any(math.isclose(obtido, s, rel_tol=1e-9, abs_tol=1e-6) for s in saidas):
+            reproduzem.add(nome)
+    return reproduzem.pop() if len(reproduzem) == 1 else None
 
 
 def _calculos_da_pergunta(state: ESGQueryState, operacao) -> list[dict]:
@@ -1848,6 +1952,10 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         # ANTES das contas que faltam: mexer no ano de fim muda as moradas, e é
         # isso que faz a conta certa ser pedida (ADR 287).
         state_out["cited_values"] = _com_o_fim_aberto_actualizado(state_out)
+        # ANTES das contas que faltam (ADR 311): uma citação estreitada aos
+        # pontos de um país deixa de casar com o `run_analysis` dos seis, e é
+        # a conta feita aqui a seguir que lhe dá morada. Depois, ficava "—".
+        state_out["cited_values"] = _com_o_pais_que_o_valor_reproduz(state_out)
         if faltavam := _contas_que_faltam(state_out):
             state_out["tool_call_results"] = {**state_out["tool_call_results"], **faltavam}
             logger.info(
@@ -3312,6 +3420,76 @@ def _year_claims(state: ESGQueryState) -> list[str]:
     return sorted(set(suspeitos))
 
 
+def _com_o_pais_que_o_valor_reproduz(state: ESGQueryState) -> list[dict]:
+    """Uma citação calculada sobre vários países, atribuída ao ÚNICO cujos
+    pontos reproduzem o valor (ADR 308).
+
+    Medido no D-02: o `run_analysis` compara os três países e devolve o valor do
+    vencedor, −7910, e a citação traz os SEIS inputs (três países, dois anos) e
+    nenhum `country_code`. Dois sintomas da mesma falta: o avaliador não sabe de
+    que país é a escolha, e o `_computed_level_claims` lê seis inputs de três
+    países como uma RELAÇÃO entre eles e avisa que "South Africa ... −7910" a
+    atribui a um — `delivered_low_confidence` sobre a resposta certa.
+
+    O −7910 é a variação da África do Sul, dos dois pontos dela; os outros quatro
+    serviram para comparar, não para este número. Isto decide-se pelos DADOS:
+    os pontos de cada país, por cada operação da biblioteca, e só um país pode
+    reproduzir o valor. Empate, ou nenhum, fica como estava."""
+    citados = [dict(c) for c in (state.get("cited_values") or [])]
+    resultados = state.get("tool_call_results") or {}
+    for cited in citados:
+        if cited.get("kind") != "computed":
+            continue
+        # COM `country_code` também (D-02 ×10 depois do ADR 309: 2 falhas em 3):
+        # o modelo declara ZAF e deixa os seis inputs, e o detector lê a citação
+        # como uma relação entre três países. Um país declarado só restringe a
+        # procura a esse país.
+        declarado = cited.get("country_code")
+        valor = cited.get("value")
+        entradas = [e for e in (cited.get("inputs") or []) if isinstance(e, dict)]
+        por_pais: dict[str, list[dict]] = {}
+        for entrada in entradas:
+            por_pais.setdefault(str(entrada.get("country_code") or ""), []).append(entrada)
+        if not isinstance(valor, int | float) or len(por_pais) < 2 or "" in por_pais:
+            continue
+        reproduzem = []
+        for pais, dele in por_pais.items():
+            if declarado and pais != declarado:
+                continue
+            dele = sorted(dele, key=lambda e: str(e.get("year")))
+            pontos = [
+                value_refs.resolve_across(resultados, {**e, "field": "value"})[1] for e in dele
+            ]
+            if any(v is None for v in pontos):
+                continue
+            anos = [int(e["year"]) if str(e.get("year")).isdigit() else None for e in dele]
+            pontos_f = [float(v) for v in pontos]
+            for nome in operations.OPERACOES:
+                try:
+                    obtido, _ = operations.calcular(nome, pontos_f, anos)
+                except (operations.OperacaoInvalida, ZeroDivisionError, ValueError):
+                    continue
+                if math.isclose(obtido, float(valor), rel_tol=1e-9, abs_tol=1e-6):
+                    reproduzem.append((pais, dele))
+                    break
+            else:
+                # Com o país DECLARADO, um valor errado do modelo (−79010 por
+                # −7910) não impede o estreitamento se os pontos dele
+                # reproduzem um cálculo do turno (ADR 312) — a conta e a
+                # correcção vêm a seguir, pelas contas que faltam.
+                if declarado and _operacao_de_um_resultado_do_turno(resultados, pontos_f, anos):
+                    reproduzem.append((pais, dele))
+        if len(reproduzem) == 1:
+            pais, dele = reproduzem[0]
+            cited["country_code"] = pais
+            cited["inputs"] = dele
+            logger.info(
+                "computed_citation_country_set_by_server",
+                extra={"trace_id": state["trace_id"], "country": pais},
+            )
+    return citados
+
+
 _FIM_DE_FRASE = re.compile(r"(?<=[.!?])\s+|\n+")
 
 
@@ -3345,7 +3523,22 @@ def _com_o_nome_onde_o_numero_se_repete(state: ESGQueryState) -> list[dict]:
         return (c.get("country_code"), str(c.get("year") or ""), c.get("value"), tuple(entradas))
 
     nomeados = []
-    for frase in _FIM_DE_FRASE.split(state.get("final_answer") or ""):
+    texto = state.get("final_answer") or ""
+    # A resposta INTEIRA conta como uma frase quando o país do ponto não é
+    # nomeado em lado nenhum. Medido no D-02, 1 em 10 depois do ADR 307: "{v1}
+    # had the largest drop. The change was {v2} hectares." — duas frases. Com o
+    # nome escrito ("South Africa fell by {v1}. That is {v2}."), as duas são
+    # valores e ficam como estão.
+    from src.agents import verifier
+
+    candidatos = {c.get("country_code") for c in citados if c.get("country_code")}
+    nomeados_no_texto = verifier._countries_named_in(
+        value_refs.MARCADOR_NA_RESPOSTA.sub("", texto), candidatos, state.get("locale")
+    )
+    # Cada frase, e no fim a resposta inteira — esta só para um ponto cujo país
+    # não aparece escrito em lado nenhum.
+    trechos = [(frase, False) for frase in _FIM_DE_FRASE.split(texto)] + [(texto, True)]
+    for frase, inteira in trechos:
         vistos: dict[tuple, str] = {}
         for marcador in value_refs.MARCADOR_NA_RESPOSTA.findall(frase):
             marcador = f"{{{marcador}}}"
@@ -3355,6 +3548,7 @@ def _com_o_nome_onde_o_numero_se_repete(state: ESGQueryState) -> list[dict]:
                 or cited.get("field") not in (None, "", "value")
                 or not cited.get("country_code")
                 or not isinstance(cited.get("value"), int | float)
+                or (inteira and cited.get("country_code") in nomeados_no_texto)
             ):
                 continue
             chave = ponto(cited)

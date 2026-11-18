@@ -1910,3 +1910,36 @@ async def test_country_name_of_a_country_not_in_the_turn_is_a_gap():
     )
     out = await verifier.run(state)
     assert out["cited_values"][0].get("unresolved") is True
+
+
+@pytest.mark.asyncio
+async def test_the_year_of_a_computed_value_comes_from_its_inputs():
+    """ADR 312, D-09: "(ano {v2})" apontado ao cálculo, sem ano na morada, saía
+    "(ano 0.000379)". Os inputs são todos de 2024."""
+    verifier._verify_enabled = True
+    state = {
+        **_estado_verificacao(
+            [
+                {
+                    "placeholder": "v2",
+                    "value": 2024,
+                    "field": "year",
+                    "source_tool_call_id": "call_calc",
+                    "country_code": "POL",
+                }
+            ]
+        ),
+        "final_answer": "0.000379 Mt por milhão de US$ (ano {v2}).",
+        "tool_call_results": {
+            "call_calc": {
+                "output": 0.000379,
+                "code": "...",
+                "inputs_used": [
+                    {"country_code": "POL", "indicator_code": "A", "year": "2024", "value": 1.0},
+                    {"country_code": "POL", "indicator_code": "B", "year": "2024", "value": 2.0},
+                ],
+            }
+        },
+    }
+    out = await verifier.run(state)
+    assert out["cited_values"][0]["value"] == 2024
