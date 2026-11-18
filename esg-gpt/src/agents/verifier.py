@@ -29,7 +29,7 @@ import unicodedata
 from src.agents import grounding, rephrase, value_refs
 from src.models.contracts import GroundingReport, RankedChunk, VerificationReport
 from src.models.state import ESGQueryState
-from src.tools import operations, sandbox
+from src.tools import operations, resolution, sandbox
 
 logger = logging.getLogger(__name__)
 
@@ -916,6 +916,8 @@ def will_resolve(cited: dict, results: dict) -> bool:
     coleção, atributo de texto, e morada numérica.
     """
     campo = cited.get("field") or ""
+    if campo == "country_name":
+        return cited.get("country_code") in _countries_in_turn(results)
     if campo in _COLLECTION_FIELDS:
         _, lista = _collection_text(results, cited, campo, None)
         return lista is not None
@@ -1093,6 +1095,29 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
                 "verifier_collection_unresolved",
                 extra={"trace_id": state["trace_id"], "field": campo_declarado},
             )
+            corrected_cited_values.append({**cited, "verified": False, "unresolved": True})
+            continue
+
+        if campo_declarado == "country_name":
+            # O NOME do país do ponto de dados (ADR 307) — o terceiro rótulo de
+            # um ponto, ao lado do ano (ADR 145) e do valor. Medido no D-02: o
+            # modelo escrevia "{v1} had the largest drop (change of {v2})", com
+            # v1 e v2 a citar o MESMO número, porque um marcador só sabia ser
+            # um número. O nome vem do código da morada, e só se esse país está
+            # num resultado do turno: é dado lido, como o resto.
+            codigo = cited.get("country_code")
+            if codigo in _countries_in_turn(state["tool_call_results"]):
+                reference_resolved_count += 1
+                verified_count += 1
+                corrected_cited_values.append(
+                    {
+                        **cited,
+                        "value": resolution.localized_country_name(codigo, state.get("locale")),
+                        "verified": True,
+                    }
+                )
+                continue
+            reference_unresolved_count += 1
             corrected_cited_values.append({**cited, "verified": False, "unresolved": True})
             continue
 

@@ -2916,6 +2916,8 @@ TOOL_SCHEMAS: list[dict] = [
                                     "enum": [
                                         "value",
                                         "year",
+                                        # O nome do país do ponto (ADR 307).
+                                        "country_name",
                                         "indicator_code",
                                         "indicator_name",
                                         # Atributos do catálogo, lidos do
@@ -2943,7 +2945,11 @@ TOOL_SCHEMAS: list[dict] = [
                                         '"value" is the number itself. "year" '
                                         "is the year that number belongs to — use it when "
                                         'your sentence says WHEN, as in "the latest data is '
-                                        'from {v1}". Address the same data point either way: '
+                                        'from {v1}". "country_name" is the name of the '
+                                        "country that point belongs to — use it when your "
+                                        'sentence names the country, as in "{v1} had the '
+                                        'largest drop, {v2} hectares". '
+                                        "Address the same data point either way: "
                                         "country_code, indicator_code and year identify it, "
                                         "and this field says what to read from it. "
                                         '"indicator_code" and "indicator_name" are the code '

@@ -1873,3 +1873,40 @@ def test_the_two_counters_are_reported_side_by_side():
     r = VerificationReport(enabled=True, checked_count=2, verified_count=1)
     # O default não inventa governo onde não foi medido.
     assert r.governing_count == 0
+
+
+@pytest.mark.asyncio
+async def test_country_name_reads_the_name_of_the_addressed_country():
+    """ADR 307: o terceiro rótulo do ponto de dados, ao lado do ano e do valor.
+    O nome vem do código da morada, no idioma da resposta."""
+    verifier._verify_enabled = True
+    state = {
+        **_estado_verificacao(
+            [
+                {
+                    "placeholder": "v1",
+                    "value": 57136,
+                    "field": "country_name",
+                    "source_tool_call_id": "call_1",
+                    "country_code": "PRT",
+                    "indicator_code": "AG.LND.FRLS.HA",
+                    "year": "2025",
+                }
+            ]
+        ),
+        "locale": "en",
+    }
+    out = await verifier.run(state)
+    assert out["cited_values"][0]["value"] == "Portugal"
+    assert out["cited_values"][0]["verified"] is True
+
+
+@pytest.mark.asyncio
+async def test_country_name_of_a_country_not_in_the_turn_is_a_gap():
+    """Um país que nenhum resultado trouxe não pode ser lido: fica lacuna."""
+    verifier._verify_enabled = True
+    state = _estado_verificacao(
+        [{"placeholder": "v1", "value": 0, "field": "country_name", "country_code": "ZAF"}]
+    )
+    out = await verifier.run(state)
+    assert out["cited_values"][0].get("unresolved") is True

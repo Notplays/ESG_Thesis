@@ -1836,6 +1836,7 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         if not tudo_fora:
             # ANTES da escolha: ela só reconhece uma citação de ANO (ADR 306).
             state_out["cited_values"] = _com_o_ano_onde_ele_e_pedido(state_out)
+            state_out["cited_values"] = _com_o_nome_onde_o_numero_se_repete(state_out)
         if state_out["answer_selects"] is None and not tudo_fora:
             state_out["answer_selects"] = _selecao_de_um_ano(state_out)
         # Calculado AQUI e guardado: o `report` não pode importar o
@@ -3309,6 +3310,64 @@ def _year_claims(state: ESGQueryState) -> list[str]:
         if _governa_o_marcador(texto, f"{{{marcador}}}"):
             suspeitos.append(f"{{{marcador}}}")
     return sorted(set(suspeitos))
+
+
+_FIM_DE_FRASE = re.compile(r"(?<=[.!?])\s+|\n+")
+
+
+def _com_o_nome_onde_o_numero_se_repete(state: ESGQueryState) -> list[dict]:
+    """Dois marcadores do MESMO ponto na mesma frase: o primeiro é o nome do
+    país (ADR 307).
+
+    Medido no D-02, ~50% das corridas desde antes de hoje:
+
+        "Between 2015 and 2020, {v1} had the largest drop in tree cover loss
+         (change of {v2} hectares)"        v1 = v2 = −7910, ZAF
+
+    O modelo não queria o número duas vezes — queria o NOME e o número, e um
+    marcador só sabia ser número. Saía "−7910 had the largest drop", o detector
+    de comparações apanhava o número repetido, e a reescrita apagava a resposta.
+
+    Corrigir, não recusar: o primeiro passa a `field: "country_name"`, que o
+    verificador lê do código da própria morada — o nome não é adivinhado nem
+    escrito pelo modelo, vem do mesmo ponto de dados. Só com o mesmo país, ano,
+    valor e inputs: dois pontos diferentes que calham no mesmo número continuam
+    a ser o que o detector do ADR 201 procura."""
+    citados = [dict(c) for c in (state.get("cited_values") or [])]
+    por_marcador = {f"{{{c['placeholder']}}}": c for c in citados if c.get("placeholder")}
+
+    def ponto(c: dict) -> tuple:
+        entradas = sorted(
+            (str(e.get("country_code")), str(e.get("year")))
+            for e in (c.get("inputs") or [])
+            if isinstance(e, dict)
+        )
+        return (c.get("country_code"), str(c.get("year") or ""), c.get("value"), tuple(entradas))
+
+    nomeados = []
+    for frase in _FIM_DE_FRASE.split(state.get("final_answer") or ""):
+        vistos: dict[tuple, str] = {}
+        for marcador in value_refs.MARCADOR_NA_RESPOSTA.findall(frase):
+            marcador = f"{{{marcador}}}"
+            cited = por_marcador.get(marcador)
+            if (
+                cited is None
+                or cited.get("field") not in (None, "", "value")
+                or not cited.get("country_code")
+                or not isinstance(cited.get("value"), int | float)
+            ):
+                continue
+            chave = ponto(cited)
+            primeiro = vistos.setdefault(chave, marcador)
+            if primeiro != marcador and por_marcador[primeiro].get("field") != "country_name":
+                por_marcador[primeiro]["field"] = "country_name"
+                nomeados.append(primeiro)
+    if nomeados:
+        logger.info(
+            "country_name_set_by_server",
+            extra={"trace_id": state["trace_id"], "placeholders": nomeados},
+        )
+    return citados
 
 
 # A pergunta pede um ANO como resposta. Sem acentos e em minúsculas.

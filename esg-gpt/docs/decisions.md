@@ -17329,3 +17329,27 @@ Medido: N-07 + N-08 ×3 → 6/6. Corrida final: derivadas novas 14/14 (2,4 idas,
 305, 306): o modelo escreve "{v1} had the largest drop", um marcador onde devia
 estar o nome do país — aberto. O verificador passa a registar as frases que o
 detector de comparações apanha, com o texto ORIGINAL (antes do `rephrase`).
+
+## ADR 307 — O nome do país é o terceiro rótulo de um ponto de dados (2026-11-18)
+
+D-02, ~50% das corridas desde antes de hoje:
+
+    "Between 2015 and 2020, {v1} had the largest drop in tree cover loss
+     (change of {v2} hectares)"         v1 = v2 = −7910, ZAF
+
+O modelo não queria o número duas vezes: queria o NOME e o número, e um marcador
+só sabia ser número (ou ano, ADR 145). Saía "−7910 had the largest drop", o
+detector de comparações apanhava o número repetido, e o `rephrase` apagava a
+resposta certa ("Removed the unsupported comparison").
+
+`field: "country_name"` passa a existir no schema e no verificador: o nome vem do
+código da morada, no idioma da resposta, e só se o país está num resultado do
+turno — dado lido, como o ano. E o servidor CORRIGE em vez de recusar: dois
+marcadores do mesmo ponto (país, ano, valor e inputs) na mesma frase, o primeiro
+passa a `country_name`. Dois pontos diferentes com o mesmo número ficam para o
+detector do ADR 201.
+
+Medido, D-02 ×6: 5/6 (antes 2/6). Mas a correcção do servidor disparou ZERO
+vezes — o modelo escreveu o nome nas seis. Pode ser o exemplo novo na descrição
+do schema ou variância; seis corridas não separam os dois. A falha restante é
+outra: a citação eleita é um valor calculado sem `country_code`.

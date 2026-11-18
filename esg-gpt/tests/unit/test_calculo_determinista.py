@@ -1604,3 +1604,53 @@ def test_o_ano_e_a_quantidade_do_mesmo_ponto_sao_uma_escolha():
 def test_uma_citacao_de_outro_ponto_ja_e_uma_lista():
     citados = [_ano("2023"), _valor("2021", 9000.0, placeholder="v2")]
     assert orchestrator._selecao_de_um_ano(_estado_d07(citados)) is None
+
+
+# --- o nome onde o número se repete (ADR 307) -------------------------------
+
+
+def _zaf(placeholder: str, valor: float = -7910.0) -> dict:
+    return {
+        "placeholder": placeholder,
+        "value": valor,
+        "country_code": "ZAF",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+            {"country_code": "ZAF", "indicator_code": "AG.LND.FRLS.HA", "year": "2015"},
+            {"country_code": "ZAF", "indicator_code": "AG.LND.FRLS.HA", "year": "2020"},
+        ],
+    }
+
+
+def test_dois_marcadores_do_mesmo_ponto_o_primeiro_e_o_nome():
+    """D-02: "{v1} had the largest drop (change of {v2} hectares)", v1 = v2."""
+    estado = _estado()
+    estado["final_answer"] = (
+        "Between 2015 and 2020, {v1} had the largest drop in tree cover loss "
+        "(change of {v2} hectares)."
+    )
+    estado["cited_values"] = [_zaf("v1"), _zaf("v2")]
+    v1, v2 = orchestrator._com_o_nome_onde_o_numero_se_repete(estado)
+    assert v1["field"] == "country_name"
+    assert v2["field"] == "value"
+
+
+def test_numeros_iguais_de_pontos_diferentes_ficam_como_estao():
+    """Dois países com o mesmo valor é o que o detector do ADR 201 procura."""
+    outro = {**_zaf("v2"), "country_code": "AGO"}
+    estado = _estado()
+    estado["final_answer"] = "{v1} and {v2} fell by the same amount."
+    estado["cited_values"] = [_zaf("v1"), outro]
+    assert all(
+        c["field"] == "value" for c in orchestrator._com_o_nome_onde_o_numero_se_repete(estado)
+    )
+
+
+def test_o_mesmo_ponto_em_frases_diferentes_fica_como_esta():
+    estado = _estado()
+    estado["final_answer"] = "South Africa fell by {v1}. That is {v2} hectares."
+    estado["cited_values"] = [_zaf("v1"), _zaf("v2")]
+    assert all(
+        c["field"] == "value" for c in orchestrator._com_o_nome_onde_o_numero_se_repete(estado)
+    )
