@@ -3309,6 +3309,25 @@ TOOL_SCHEMAS = [
 
 # ask_user_to_clarify and submit_final_answer never appear here — routed
 # separately by the orchestrator (see module docstring).
+def unidade_do_calculo(resultados: dict, operacao: str, entradas: list[dict]) -> str | None:
+    """A unidade do resultado de uma conta sobre estas moradas (ADR 330): a de
+    cada input vem do nome do indicador no resultado do fetch que o trouxe."""
+    nomes: dict[str, str] = {}
+    for resultado in resultados.values():
+        if (
+            isinstance(resultado, dict)
+            and resultado.get("indicator_code")
+            and resultado.get("indicator_name")
+        ):
+            nomes.setdefault(resultado["indicator_code"], resultado["indicator_name"])
+    unidades = [
+        operations.unidade_do_nome(nomes.get(str(e.get("indicator_code"))))
+        for e in entradas
+        if isinstance(e, dict)
+    ]
+    return operations.unidade_do_resultado(operacao, unidades)
+
+
 async def compute(arguments: dict, state: ESGQueryState) -> ToolResult:
     """Uma operação derivada da biblioteca, sem gerar código (ADR 264).
 
@@ -3420,6 +3439,13 @@ async def compute(arguments: dict, state: ESGQueryState) -> ToolResult:
     return ToolResult(
         content={
             "output": resultado,
+            # A unidade DITA (ADR 330): o modelo lê-a ao lado do número, e
+            # `{v1:unit}` passa a resolver também para um valor calculado.
+            **(
+                {"unit": unidade}
+                if (unidade := unidade_do_calculo(state["tool_call_results"], nome, entradas))
+                else {}
+            ),
             # `code` porque é assim que um cálculo se reconhece a jusante, e o
             # conteúdo é honesto: a expressão que o servidor avaliou. Nenhum
             # código foi gerado nem executado num contentor, e a linha abaixo é

@@ -495,7 +495,9 @@ def _render_number(value: float | int) -> str:
 LACUNA_VISIVEL = "—"
 
 
-def _fill_placeholders(answer_text: str, cited_values: list[dict]) -> tuple[str, list[str]]:
+def _fill_placeholders(
+    answer_text: str, cited_values: list[dict], resultados: dict | None = None
+) -> tuple[str, list[str]]:
     """Substitutes {vN} placeholders with the verified values (already
     corrected from source by verifier.py where correction was possible).
 
@@ -537,6 +539,17 @@ def _fill_placeholders(answer_text: str, cited_values: list[dict]) -> tuple[str,
         # tal e qual: arredondá-lo não faria sentido, e formatá-lo seria
         # reescrevê-lo.
         escrito = valor if isinstance(valor, str) else _render_number(valor)
+        if not isinstance(valor, str) and _e_em_percentagem(cited, resultados or {}):
+            # Uma variação em % sem o "%" lia-se como a unidade do indicador
+            # (ADR 330, D-01: "aumentaram 15.181 entre 2010 e 2022"). O servidor
+            # escreve o número, e o símbolo faz parte dele — só quando a frase
+            # não o diz já, em nenhuma das formas habituais.
+            filled = re.sub(
+                re.escape(f"{{{name}}}") + r"(?!\s*(%|‰|per ?cent|por ?cento|pour ?cent|"
+                r"per ?cento|prozent|procent|percentage|pontos|points|p\.?p\.?\b))",
+                escrito + "%",
+                filled,
+            )
         filled = filled.replace(f"{{{name}}}", escrito)
     # `l\d+` são os marcadores de coleção (ADR 180): um que não resolva tem de
     # ficar visível e ser reportado como qualquer outro, não desaparecer.
@@ -555,6 +568,14 @@ def _fill_placeholders(answer_text: str, cited_values: list[dict]) -> tuple[str,
 
 # `{v1…}` ou `{l1…}` com qualquer coisa a mais: nunca é texto para o leitor.
 _MARCADOR_MALFORMADO = re.compile(r"\{([vVlL]\d+[^{}\s]{0,40})\}")
+
+
+def _e_em_percentagem(cited: dict, resultados: dict) -> bool:
+    """O valor citado é o resultado de uma conta cuja unidade é "%" (ADR 330)."""
+    if cited.get("field") not in (None, "", "value") or cited.get("kind") != "computed":
+        return False
+    origem = resultados.get(cited.get("source_tool_call_id"))
+    return isinstance(origem, dict) and str(origem.get("unit") or "").startswith("%")
 
 
 def _out_of_scope_note(state: ESGQueryState) -> str | None:
@@ -1829,12 +1850,16 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         }
 
     lineage = _build_lineage(state)
-    _, unresolved = _fill_placeholders(state["final_answer"], state["cited_values"] or [])
+    _, unresolved = _fill_placeholders(
+        state["final_answer"], state["cited_values"] or [], state.get("tool_call_results")
+    )
     # Uma frase cujos marcadores ficaram TODOS por preencher não chega ao leitor
     # (ADR 321): "o maior é —" não é uma resposta. `unresolved` fica o da
     # resposta inteira, para o estado e o aviso continuarem a contá-los.
     sem_vazias, retiradas = _sem_frases_sem_valor(state["final_answer"], unresolved)
-    filled_answer, _ = _fill_placeholders(sem_vazias, state["cited_values"] or [])
+    filled_answer, _ = _fill_placeholders(
+        sem_vazias, state["cited_values"] or [], state.get("tool_call_results")
+    )
     if unresolved:
         logger.warning(
             "report_unresolved_placeholders",

@@ -401,3 +401,35 @@ def test_o_index_to_base_le_exactamente_dois():
     assert operations.OPERACOES["index_to_base"].maximo == 2
     with pytest.raises(operations.OperacaoInvalida):
         operations.calcular("index_to_base", [100.0, 95.0, 48.0], [2000, 2001, 2022])
+
+
+# --- a unidade de um resultado (ADR 330) --------------------------------------
+
+
+def test_a_unidade_vem_do_nome_do_indicador():
+    assert (
+        operations.unidade_do_nome("Total greenhouse gas emissions excluding LULUCF (Mt CO2e)")
+        == "Mt CO2e"
+    )
+    assert (
+        operations.unidade_do_nome("Access to electricity (% of population)") == "% of population"
+    )
+    assert operations.unidade_do_nome("Gini index") is None
+
+
+def test_a_unidade_de_cada_operacao():
+    pct = "% of population"
+    assert operations.unidade_do_resultado("percent_change", [pct, pct]) == "%"
+    assert operations.unidade_do_resultado("cagr", ["hectares", "hectares"]) == "% per year"
+    assert operations.unidade_do_resultado("change", [pct, pct]) == "percentage points"
+    assert operations.unidade_do_resultado("difference", ["Mt CO2e", "Mt CO2e"]) == "Mt CO2e"
+    assert operations.unidade_do_resultado("mean", ["years", "years"]) == "years"
+    assert operations.unidade_do_resultado("index_to_base", [None, None]) == "index (base = 100)"
+    assert operations.unidade_do_resultado("ratio", ["t", "t"]) == "times"
+
+
+def test_sem_saber_a_unidade_nao_se_adivinha():
+    """Unidades diferentes numa diferença, ou um input sem unidade: None."""
+    assert operations.unidade_do_resultado("difference", ["Mt CO2e", "US$"]) is None
+    assert operations.unidade_do_resultado("mean", ["years", None]) is None
+    assert operations.unidade_do_resultado("ratio", ["Mt CO2e", "US$"]) is None

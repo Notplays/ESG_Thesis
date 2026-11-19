@@ -2615,3 +2615,22 @@ def test_o_hash_muda_quando_o_catalogo_muda_o_texto():
     depois = {**antes, "name": "Tree cover loss (hectares)"}
     assert orchestrator._hash_do_texto(antes) == orchestrator._hash_do_texto(dict(antes))
     assert orchestrator._hash_do_texto(antes) != orchestrator._hash_do_texto(depois)
+
+
+def test_o_compute_diz_a_unidade_do_resultado():
+    """ADR 330: a unidade de uma conta deriva da operação e do nome do indicador."""
+    resultados = {
+        "call_f": {
+            "indicator_code": "EG.FEC.RNEW.ZS",
+            "indicator_name": "Renewable energy consumption (% of total final energy consumption)",
+            "bundles": [],
+        }
+    }
+    entradas = [
+        {"indicator_code": "EG.FEC.RNEW.ZS", "country_code": "PRT", "year": a}
+        for a in ("2005", "2020")
+    ]
+    from src.agents import tools_registry
+
+    assert tools_registry.unidade_do_calculo(resultados, "change", entradas) == "percentage points"
+    assert tools_registry.unidade_do_calculo(resultados, "percent_change", entradas) == "%"

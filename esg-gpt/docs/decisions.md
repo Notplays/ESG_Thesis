@@ -17723,3 +17723,27 @@ si não foi confirmada. Um valor do `compute`, ou do `run_analysis` que a
 biblioteca reproduz, não leva nota.
 
 Medido: D-09 → `verified` com a nota; D-01 (conta do servidor) → sem nota.
+
+## ADR 330 — A unidade de um resultado, dita pelo servidor (2026-11-19)
+
+A1 da lista: a unidade nunca era verificada nem dita. Medido no D-05 ("0,00233%
+ao ano" quando era 0,233%) e, nesta frente, no D-01 ("aumentaram 15.181 entre
+2010 e 2022" — sem o "%", lia-se como a unidade do indicador).
+
+O servidor sabe-a sem perguntar: a de um indicador vem do nome do catálogo, entre
+parênteses, por convenção do Banco Mundial; a de uma conta deriva da operação —
+`%` numa variação, `% per year` num CAGR, a do indicador numa diferença ou numa
+média, `percentage points` numa diferença sobre uma percentagem, `times` num
+rácio, `index (base = 100)` num índice. Nunca adivinhada: unidades diferentes
+numa diferença, ou um input sem unidade, dão None.
+
+- Cada cálculo do servidor (`compute` e as contas que faltam) leva `unit` no
+  resultado — o modelo lê-a ao lado do número, e `{v1:unit}` resolve também para
+  um valor calculado (a cópia aponta para o cálculo, não para o fetch).
+- Ao preencher o marcador de uma conta em `%`, o servidor escreve o símbolo
+  quando a frase não o diz já em nenhuma das formas habituais (%, por cento,
+  percent, pontos, points…). Só o "%" — é igual em todas as línguas; as unidades
+  por extenso ficam com o modelo, onde acrescentá-las repetia palavras.
+
+Medido: N-13 "13.2 pontos percentuais", D-05 "0.233 % ao ano" (sem duplicar),
+N-02 "12.504 years", D-02 "-7910 hectares", D-01 "15.181%"; 5/5 `verified`.

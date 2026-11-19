@@ -44,7 +44,7 @@ import openai
 from babel import Locale
 from langgraph.types import interrupt
 
-from src.agents import context_rag, report, value_refs
+from src.agents import context_rag, report, tools_registry, value_refs
 from src.agents.clarification import (
     NONE_OF_THESE_VALUE,
     record_clarification_chosen,
@@ -1656,8 +1656,10 @@ def _contas_que_faltam(state: ESGQueryState) -> dict[str, dict]:
             resultado, com_valores = operations.calcular(nome, valores, anos)
         except operations.OperacaoInvalida:
             continue
+        unidade = tools_registry.unidade_do_calculo(resultados, nome, entradas)
         novas[_id_de_chamada(state["trace_id"], f"pre-falta-{len(novas)}")] = {
             "output": resultado,
+            **({"unit": unidade} if unidade else {}),
             "code": f"# {nome}: {operations.OPERACOES[nome].formula}\nresult = {com_valores}",
             "operation": nome,
             "formula": operations.OPERACOES[nome].formula,
@@ -4232,8 +4234,18 @@ def _com_as_partes_refeitas(state: ESGQueryState) -> list[dict]:
     ponto de que ele partiu. Como as pontas, a cópia passa a apontar para ele."""
     citados = [dict(c) for c in (state.get("cited_values") or [])]
     por_nome = {c.get("placeholder"): c for c in citados}
+    resultados = state.get("tool_call_results") or {}
     for i, copia in enumerate(citados):
         parte = copia.get("parte")
+        if parte == "unit":
+            # A unidade de um valor CALCULADO está no resultado do cálculo, não
+            # no fetch que a morada do modelo nomeia (ADR 330).
+            pai = por_nome.get(copia.get("parte_de")) or copia
+            if pai.get("kind") == "computed" and (
+                casado := value_refs._matching_analysis(resultados, pai)
+            ):
+                citados[i] = {**copia, "source_tool_call_id": casado[0], "indicator_code": None}
+            continue
         if not copia.get("parte_de") or parte not in _PARTES_DE_UM_PONTO:
             continue
         # O pai pode ter saído por não estar no texto (ADR 313) — "foi a

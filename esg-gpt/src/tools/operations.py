@@ -26,6 +26,7 @@ mesma informação que ele já tinha de acertar ao escrever o código, e fica vi
 no `formula_with_values` para auditoria.
 """
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -362,3 +363,49 @@ def selecionar(
         criterio=criterio,
         extremo=extremo,
     )
+
+
+# --------------------------------------------------------------------------
+# A UNIDADE de um resultado (ADR 330)
+# --------------------------------------------------------------------------
+# O servidor sabe-a sem perguntar a ninguém: a do indicador vem do nome do
+# catálogo, entre parênteses, por convenção do Banco Mundial ("… (Mt CO2e)",
+# "… (% of population)"), e a de uma conta deriva da operação. Medido no D-05:
+# "0,00233% ao ano" quando era 0,233% — a unidade de uma conta nunca era dita.
+
+_ENTRE_PARENTESES = re.compile(r"\(([^()]*)\)\s*$")
+
+
+def unidade_do_nome(nome: str | None) -> str | None:
+    """A unidade que o nome do indicador traz no fim, entre parênteses."""
+    if not nome:
+        return None
+    m = _ENTRE_PARENTESES.search(nome.strip())
+    return m.group(1).strip() if m and m.group(1).strip() else None
+
+
+def e_percentagem(unidade: str | None) -> bool:
+    return bool(unidade) and unidade.lstrip().startswith("%")
+
+
+def unidade_do_resultado(operacao: str, unidades: list[str | None]) -> str | None:
+    """A unidade do resultado de `operacao` sobre inputs com estas unidades.
+
+    None quando não se sabe — nunca uma unidade adivinhada."""
+    distintas = {u for u in unidades if u}
+    unica = distintas.pop() if len(distintas) == 1 and all(unidades) else None
+    if operacao == "percent_change":
+        return "%"
+    if operacao == "cagr":
+        return "% per year"
+    if operacao == "index_to_base":
+        return "index (base = 100)"
+    if operacao in ("change", "difference"):
+        if unica is None:
+            return None
+        return "percentage points" if e_percentagem(unica) else unica
+    if operacao in ("mean", "identity"):
+        return unica
+    if operacao == "ratio":
+        return "times" if unica is not None else None
+    return None

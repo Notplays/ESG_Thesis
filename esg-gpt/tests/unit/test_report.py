@@ -2933,3 +2933,40 @@ def test_nothing_shaped_like_a_placeholder_reaches_the_reader():
 def test_braces_in_prose_are_not_placeholders():
     texto, por_preencher = report._fill_placeholders("O conjunto {Portugal, Espanha}.", [])
     assert texto == "O conjunto {Portugal, Espanha}." and por_preencher == []
+
+
+def test_a_percent_change_without_its_symbol_gets_it():
+    """ADR 330, D-01: "aumentaram {v1} entre 2010 e 2022" saía "aumentaram 15.181
+    entre…", que se lia como a unidade do indicador."""
+    citado = [
+        {"placeholder": "v1", "value": 15.181, "kind": "computed", "source_tool_call_id": "c"}
+    ]
+    resultados = {"c": {"output": 15.181, "unit": "%"}}
+    texto, _ = report._fill_placeholders("aumentaram {v1} entre 2010 e 2022", citado, resultados)
+    assert texto == "aumentaram 15.181% entre 2010 e 2022"
+
+
+def test_the_symbol_is_never_doubled():
+    citado = [
+        {"placeholder": "v1", "value": 15.181, "kind": "computed", "source_tool_call_id": "c"}
+    ]
+    resultados = {"c": {"output": 15.181, "unit": "%"}}
+    for frase, esperado in (
+        ("subiu {v1}% no período", "subiu 15.181% no período"),
+        ("subiu {v1} % no período", "subiu 15.181 % no período"),
+        ("rose {v1} percent", "rose 15.181 percent"),
+        ("subiu {v1} por cento", "subiu 15.181 por cento"),
+        ("subiu {v1} pontos percentuais", "subiu 15.181 pontos percentuais"),
+    ):
+        assert report._fill_placeholders(frase, citado, resultados)[0] == esperado
+
+
+def test_a_value_that_is_not_a_percentage_is_left_alone():
+    citado = [
+        {"placeholder": "v1", "value": 7910.0, "kind": "computed", "source_tool_call_id": "c"}
+    ]
+    resultados = {"c": {"output": 7910.0, "unit": "hectares"}}
+    assert (
+        report._fill_placeholders("caiu {v1} hectares", citado, resultados)[0]
+        == "caiu 7910 hectares"
+    )
