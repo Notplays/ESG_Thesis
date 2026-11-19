@@ -17527,3 +17527,35 @@ Medido no fim (1.41.0): derivadas originais 11/11 (2,7 idas, mediana 14,3 s);
 derivadas novas 13/14 (2,8 idas, mediana 13,8 s), sem nenhuma correcção de ano ou
 país pelo servidor. Aberto: N-04 "(de {v2} em 2010 para {v3} em 2023)" — os
 valores das pontas de uma variação sem citação.
+
+## ADR 322 — Os valores das pontas, sinónimos, e nada com cara de marcador chega literal (2026-11-19)
+
+N-04: "aumento de {v1} pontos (de {v2} em 2010 para {v3} em 2023)", com v2 e v3
+nunca citados — os valores das pontas de uma variação não tinham forma de se
+pedir. Ao longo da medição apareceram mais cinco faces do mesmo problema, cada
+uma corrigida e medida:
+
+1. `{v1:start_value}` / `{v1:end_value}` (prompt 1.42.0): a cópia aponta para o
+   PONTO de dados da ponta, que é um input do cálculo. Dois pontos no mesmo ano
+   (uma diferença entre países) não têm ponta e não se adivinha.
+2. A cópia herdava o declarado do pai (10.98, a variação), e a preferência pela
+   análise do ADR 178 trocava o ponto de 2010 pelo cálculo: "subiu de 10.98% em
+   2010 para 10.98% em 2023", `verified`. Uma cópia de parte não declara nada —
+   lê da morada e só.
+3. "foi na {v1:country} … em {v1:start}" saía "foi na — … em —": as cópias de
+   ano e país eram do CÁLCULO, feitas antes de o servidor lhe atribuir o país
+   (ADR 308). Refazem-se no FIM, do pai já corrigido, como pontos de dados dos
+   inputs — para mostrar "2010" ou "Itália" basta um ponto.
+4. "{v1_inputs[0]:value}" — o modelo a pedir um input por índice — chegava
+   LITERAL ao leitor, `verified`. Interpretado pela ponta que o índice é; e
+   qualquer `{v…}` com cara de marcador que sobre vira um marcador sem citação
+   (recusa de órfãos, ADR 321), nunca texto.
+5. O modelo ainda escreve "{v2} em 2010" sem citar, 1 em 3: um órfão colado ao
+   ano de uma ponta do ÚNICO cálculo da frase é o valor dessa ponta.
+
+E sinónimos das partes na língua da resposta (`ano`, `país`, `início`, `fim`,
+`indicador`…), com `placeholder_part_unknown` registado para uma palavra fora da
+lista; uma especificação de formato (`.4f`) cai sem registo.
+
+Medido: N-04 ×3 → 3/3, pontas certas ("de 21.27% em 2010 para 32.25% em 2023");
+N-07/N-08/N-09 3/3, D-02/D-07 4/4, N-10/N-13 2/2, D-02 2/2.

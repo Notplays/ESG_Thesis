@@ -305,6 +305,10 @@ PROMPT_REGISTRY = [
     # {v1:indicator}, {v1:first_year}, {v1:last_year}, {v1:unit}, {v1:count}
     # (ADR 319). Medido no M-14: "valores de {v1} até {v1}".
     ("orchestrator_system", "1.41.0", "orchestrator_system_v1.41.0.md"),
+    # 1.42.0: os VALORES das pontas de uma variação — {v1:start_value} e
+    # {v1:end_value} (ADR 322). Medido no N-04: "(de {v2} em 2010 para {v3} em
+    # 2023)" com v2 e v3 nunca citados.
+    ("orchestrator_system", "1.42.0", "orchestrator_system_v1.42.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),

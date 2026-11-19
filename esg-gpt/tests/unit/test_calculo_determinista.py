@@ -2167,3 +2167,162 @@ def test_as_outras_partes_do_ponto_tambem_se_escolhem_na_frase():
     campos = {c["placeholder"]: c.get("field") for c in citados}
     assert campos["v1_first_year"] == "first_year" and campos["v1_last_year"] == "last_year"
     assert campos["v1_unit"] == "unit" and campos["v1_indicator"] == "indicator_name"
+
+
+# --- os valores das pontas, sinónimos e partes desconhecidas (ADR 322) -------
+
+
+def _variacao_ita() -> dict:
+    return {
+        "placeholder": "v1",
+        "value": 10.98,
+        "country_code": "ITA",
+        "kind": "computed",
+        "inputs": [
+            {
+                "source_tool_call_id": "c",
+                "country_code": "ITA",
+                "indicator_code": "SG.GEN.PARL.ZS",
+                "year": a,
+            }
+            for a in ("2023", "2010")
+        ],
+    }
+
+
+def test_os_valores_das_pontas_apontam_para_os_inputs():
+    """N-04: "(de {v2} em 2010 para {v3} em 2023)" com v2 e v3 nunca citados."""
+    texto, citados = orchestrator._com_as_partes_do_marcador(
+        "aumento de {v1} (de {v1:start_value} em {v1:start} para {v1:end_value} em {v1:end})",
+        [_variacao_ita()],
+        "t",
+    )
+    assert "{v1_start_value}" in texto and "{v1_end_value}" in texto
+    por_nome = {c["placeholder"]: c for c in citados}
+    assert por_nome["v1_start_value"]["year"] == "2010"
+    assert por_nome["v1_start_value"]["kind"] == "measured"
+    assert "inputs" not in por_nome["v1_start_value"]
+    assert por_nome["v1_end_value"]["year"] == "2023"
+
+
+def test_uma_diferenca_entre_paises_nao_tem_ponta():
+    """Dois pontos no mesmo ano: não há "início" para escolher."""
+    pai = {
+        "placeholder": "v1",
+        "value": 12.5,
+        "kind": "computed",
+        "inputs": [
+            {"country_code": "CHL", "indicator_code": "X", "year": "2019"},
+            {"country_code": "BOL", "indicator_code": "X", "year": "2019"},
+        ],
+    }
+    _, citados = orchestrator._com_as_partes_do_marcador("{v1:start_value}", [pai], "t")
+    assert [c["placeholder"] for c in citados] == ["v1"]
+
+
+def test_sinonimos_na_lingua_da_resposta():
+    base = {"placeholder": "v1", "value": 1.0, "country_code": "BRA", "year": "2016"}
+    texto, citados = orchestrator._com_as_partes_do_marcador(
+        "em {v1:ano}, no {v1:país}, de {v1:Início}", [base], "t"
+    )
+    assert texto == "em {v1_year}, no {v1_country}, de {v1_start}"
+
+
+def test_uma_parte_desconhecida_mostra_o_valor_e_regista_se(caplog):
+    base = {"placeholder": "v1", "value": 1.0, "country_code": "BRA", "year": "2016"}
+    with caplog.at_level("WARNING"):
+        texto, _ = orchestrator._com_as_partes_do_marcador("em {v1:mes}", [base], "t")
+    assert texto == "em {v1}"
+    assert any(r.message == "placeholder_part_unknown" for r in caplog.records)
+
+
+def test_um_formato_cai_sem_registo(caplog):
+    base = {"placeholder": "v1", "value": 1.0}
+    with caplog.at_level("WARNING"):
+        texto, _ = orchestrator._com_as_partes_do_marcador("{v1:.4f}", [base], "t")
+    assert texto == "{v1}"
+    assert not any(r.message == "placeholder_part_unknown" for r in caplog.records)
+
+
+def test_as_copias_de_ano_e_pais_refazem_se_do_pai_corrigido():
+    """ADR 322, N-04: "foi na {v1:country} … em {v1:start} … em {v1:end}" com o
+    pai um `run_analysis` sem país — saía "foi na — … em — … em —"."""
+    entradas = [
+        {"source_tool_call_id": "c", "country_code": p, "indicator_code": "X", "year": a}
+        for p in ("PRT", "ITA")
+        for a in ("2010", "2023")
+    ]
+    pai = {"placeholder": "v1", "value": 10.98, "kind": "computed", "inputs": entradas}
+    _, citados = orchestrator._com_as_partes_do_marcador(
+        "{v1:country} subiu {v1} de {v1:start} a {v1:end}", [pai], "t"
+    )
+    # O servidor atribui depois o país ao pai (ADR 308), e estreita os inputs.
+    citados[0] = {**citados[0], "country_code": "ITA", "inputs": entradas[2:]}
+    estado = _estado()
+    estado["cited_values"] = citados
+    refeitos = {c["placeholder"]: c for c in orchestrator._com_as_partes_refeitas(estado)}
+    assert refeitos["v1_country"]["country_code"] == "ITA"
+    assert refeitos["v1_country"]["field"] == "country_name"
+    assert refeitos["v1_start"]["year"] == "2010" and refeitos["v1_start"]["kind"] == "measured"
+    assert refeitos["v1_end"]["year"] == "2023" and "inputs" not in refeitos["v1_end"]
+
+
+def test_sem_o_pai_no_texto_a_copia_usa_a_fotografia():
+    entradas = [{"country_code": "ITA", "indicator_code": "X", "year": a} for a in ("2010", "2023")]
+    pai = {
+        "placeholder": "v1",
+        "value": 10.98,
+        "country_code": "ITA",
+        "kind": "computed",
+        "inputs": entradas,
+    }
+    _, citados = orchestrator._com_as_partes_do_marcador("foi a {v1:country}", [pai], "t")
+    estado = _estado()
+    estado["cited_values"] = [c for c in citados if c["placeholder"] != "v1"]
+    [copia] = orchestrator._com_as_partes_refeitas(estado)
+    assert copia["country_code"] == "ITA" and copia["kind"] == "measured"
+
+
+def test_um_input_pedido_por_indice_vira_a_ponta_certa():
+    """N-04: "(de {v1_inputs[0]:value}% em {v1_inputs[0]:year} para
+    {v1_inputs[1]:value}% em {v1_inputs[1]:year})" chegava literal."""
+    texto, citados = orchestrator._com_as_partes_do_marcador(
+        "de {v1_inputs[0]:value}% em {v1_inputs[0]:year} "
+        "para {v1_inputs[1]:value}% em {v1_inputs[1]:year}",
+        [_variacao_ita()],
+        "t",
+    )
+    # _variacao_ita lista 2023 PRIMEIRO: o índice 0 é a ponta final.
+    assert texto == "de {v1_end_value}% em {v1_end} para {v1_start_value}% em {v1_start}"
+    assert {c["placeholder"] for c in citados} >= {"v1_end_value", "v1_start_value"}
+
+
+def test_nada_com_cara_de_marcador_chega_literal():
+    texto, _ = orchestrator._com_as_partes_do_marcador("o valor {v1.total} e {v2-x}", [], "t")
+    assert "{v1.total}" not in texto and "{v2-x}" not in texto
+    assert "{v1_total}" in texto and "{v2_x}" in texto
+
+
+def test_chavetas_legitimas_na_prosa_ficam():
+    texto, _ = orchestrator._com_as_partes_do_marcador("o conjunto {Portugal, Espanha}", [], "t")
+    assert texto == "o conjunto {Portugal, Espanha}"
+
+
+def test_orfaos_colados_ao_ano_de_uma_ponta_viram_essa_ponta():
+    """N-04, 1 em 3: "aumento de {v1} pontos (de {v2} em 2010 para {v3} em
+    2023)" com v2 e v3 nunca citados."""
+    texto, citados = orchestrator._com_as_partes_do_marcador(
+        "Aumento de {v1} pontos (de {v2}% em 2010 para {v3}% em 2023).", [_variacao_ita()], "t"
+    )
+    assert (
+        texto
+        == "Aumento de {v1} pontos (de {v1_start_value}% em 2010 para {v1_end_value}% em 2023)."
+    )
+    assert {c["placeholder"] for c in citados} == {"v1", "v1_start_value", "v1_end_value"}
+
+
+def test_um_orfao_junto_de_um_ano_que_nao_e_ponta_fica():
+    texto, _ = orchestrator._com_as_partes_do_marcador(
+        "Aumento de {v1} pontos ({v2} em 2015).", [_variacao_ita()], "t"
+    )
+    assert "{v2}" in texto

@@ -379,9 +379,17 @@ def resolve_across(
         # escrito continua a vir do resultado. Só dispara quando a morada
         # nomeada dá um número DIFERENTE do output de uma análise do turno — se
         # coincidirem, não há nada a decidir.
-        if not _is_analysis(preferred) and (
-            (hit := _matching_analysis(tool_call_results, cited)) is not None
-            and abs(hit[1] - value) > 1e-6
+        # Uma cópia de PARTE ({v1:start_value}) não declara nada seu — o valor
+        # que traz é o do pai, e deixá-lo escolher a análise trocava o ponto de
+        # 2010 pela variação. Medido no N-04 (ADR 322): "subiu de 10.98% em 2010
+        # para 10.98% em 2023", `verified`. Ela lê da morada, e só.
+        if (
+            not cited.get("e_parte")
+            and not _is_analysis(preferred)
+            and (
+                (hit := _matching_analysis(tool_call_results, cited)) is not None
+                and abs(hit[1] - value) > 1e-6
+            )
         ):
             logger.info("value_refs_preferred_the_analysis", extra={"addressed": named})
             return hit
@@ -401,7 +409,10 @@ def resolve_across(
     #
     # Chegar aqui já significa que a morada nomeada não deu valor: o ramo
     # anterior devolve quando dá.
-    if (hit := _matching_analysis(tool_call_results, cited)) is not None:
+    if (
+        not cited.get("e_parte")
+        and (hit := _matching_analysis(tool_call_results, cited)) is not None
+    ):
         return hit
 
     found: list[tuple[str, float]] = []

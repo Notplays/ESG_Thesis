@@ -706,3 +706,32 @@ def test_an_address_serving_several_series_is_chosen_by_the_declared_value():
     citacao = {"placeholder": "v1", "value": 1292345, "country_code": "BRA", "year": "2021"}
     assert value_refs.resolve_across(resultados, citacao) == ("call_a", 1292345.0)
     assert value_refs.resolve_across(resultados, {**citacao, "value": 42}) == (None, None)
+
+
+def test_a_part_copy_reads_its_address_never_the_analysis():
+    """ADR 322, N-04: {v1:start_value} herdava o declarado do pai (10.98, a
+    variação), que casava com o output da análise — "subiu de 10.98% em 2010
+    para 10.98% em 2023", `verified`."""
+    resultados = {
+        "call_f": {
+            "bundles": [
+                {
+                    "country_code": "ITA",
+                    "indicator_code": "SG.GEN.PARL.ZS",
+                    "values": {"2010": 21.269841, "2023": 32.25},
+                }
+            ]
+        },
+        "call_ra": {"output": 10.980159, "code": "result = b - a"},
+    }
+    copia = {
+        "placeholder": "v1_start_value",
+        "value": 10.980159,
+        "kind": "measured",
+        "e_parte": True,
+        "country_code": "ITA",
+        "indicator_code": "SG.GEN.PARL.ZS",
+        "year": "2010",
+        "source_tool_call_id": "call_f",
+    }
+    assert value_refs.resolve_across(resultados, copia) == ("call_f", 21.269841)

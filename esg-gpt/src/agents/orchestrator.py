@@ -1976,6 +1976,8 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
                 extra={"trace_id": state["trace_id"], "quantas": len(faltavam)},
             )
         state_out["selection_verdict"] = _veredicto_do_servidor(state_out)
+        # Por ÚLTIMO: as cópias de parte refazem-se do pai JÁ corrigido (ADR 322).
+        state_out["cited_values"] = _com_as_partes_refeitas(state_out)
         state_out["unsupported_parts"] = tool_call.arguments.get("unsupported_parts", [])
         state_out["unservable_requests"] = tool_call.arguments.get("unservable_requests", [])
         state_out["suggested_follow_ups"] = tool_call.arguments.get("suggested_follow_ups", [])
@@ -3707,15 +3709,208 @@ _CAMPO_DA_PARTE = {
     "indicator_code": "indicator_code",
     "unit": "unit",
     "count": "count",
+    # Os VALORES das pontas de uma variação (ADR 322). Medido no N-04: "um
+    # aumento de {v1} pontos (de {v2} em 2010 para {v3} em 2023)", com v2 e v3
+    # nunca citados — os dois pontos são os inputs do próprio v1.
+    "start_value": "value",
+    "end_value": "value",
 }
-_PARTES = "|".join(sorted(_CAMPO_DA_PARTE, key=len, reverse=True))
-_MARCADOR_COM_PARTE = re.compile(r"\{([A-Za-z][A-Za-z0-9_]*):(" + _PARTES + r")\}")
-# Qualquer outra coisa depois dos dois pontos é uma especificação de FORMATO —
-# `{v1:.4f}` é a sintaxe do Python, e o modelo conhece-a. Medido no D-01 com a
-# 1.39.0: "aumentaram {v1:.4f}%" chegava literal. Formatar é do servidor.
-_MARCADOR_COM_FORMATO = re.compile(
-    r"\{([A-Za-z][A-Za-z0-9_]*):(?!(?:" + "|".join(_CAMPO_DA_PARTE) + r")\})[^{}]*\}"
+
+# Sinónimos (ADR 322): o modelo responde em várias línguas e pode escrever a
+# parte na língua da resposta. Comparados SEM acentos e em minúsculas.
+_SINONIMOS_DA_PARTE = {
+    "ano": "year",
+    "ano_": "year",
+    "anno": "year",
+    "annee": "year",
+    "jahr": "year",
+    "inicio": "start",
+    "start_year": "start",
+    "from": "start",
+    "desde": "start",
+    "fim": "end",
+    "end_year": "end",
+    "to": "end",
+    "fin": "end",
+    "ate": "end",
+    "pais": "country",
+    "pays": "country",
+    "paese": "country",
+    "land": "country",
+    "indicador": "indicator",
+    "indicateur": "indicator",
+    "indicatore": "indicator",
+    "unidade": "unit",
+    "unidad": "unit",
+    "unite": "unit",
+    "unita": "unit",
+    "primeiro_ano": "first_year",
+    "primer_ano": "first_year",
+    "ultimo_ano": "last_year",
+    "valor_inicial": "start_value",
+    "start_val": "start_value",
+    "from_value": "start_value",
+    "valor_final": "end_value",
+    "end_val": "end_value",
+    "to_value": "end_value",
+    "contagem": "count",
+    "conteo": "count",
+}
+
+# `{v1_inputs[0]:value}` — o modelo a pedir um input por ÍNDICE (ADR 322).
+_MARCADOR_POR_INDICE = re.compile(r"\{([A-Za-z][A-Za-z0-9]*?)_?inputs?\[(\d+)\](?:[:.](\w+))?\}")
+# Qualquer outra coisa entre chavetas que comece como um marcador: nunca pode
+# chegar literal ao leitor.
+_PARECE_MARCADOR = re.compile(r"\{([vVlL]\d+[A-Za-z0-9_]*[^A-Za-z0-9_{}][^{}]*)\}")
+# Qualquer `{nome:coisa}`. O que a coisa é decide-se depois, em `_parte_canonica`.
+_MARCADOR_COM_DOIS_PONTOS = re.compile(r"\{([A-Za-z][A-Za-z0-9_]*):([^{}]*)\}")
+
+
+def _parte_canonica(bruta: str) -> str | None:
+    """A parte da lista a que `bruta` corresponde, ou None.
+
+    None para uma especificação de FORMATO (`{v1:.4f}`, ADR 318) e para uma
+    palavra que não está na lista — a diferença entre as duas é só se se
+    regista: uma palavra desconhecida é o modelo a tentar pedir uma parte que
+    não existe, e isso quer-se ver (`placeholder_part_unknown`)."""
+    chave = _sem_acentos(bruta).strip().lower().replace(" ", "_").replace("-", "_")
+    if chave in _CAMPO_DA_PARTE:
+        return chave
+    return _SINONIMOS_DA_PARTE.get(chave)
+
+
+def _ponta_da_variacao(citacao: dict, parte: str) -> dict | None:
+    """A morada do ponto de início ou de fim de um cálculo, ou None.
+
+    None quando o cálculo não tem inputs, ou quando o ano extremo tem mais do
+    que um ponto — uma diferença ENTRE países no mesmo ano não tem "início"."""
+    entradas = [
+        e
+        for e in (citacao.get("inputs") or [])
+        if isinstance(e, dict) and str(e.get("year") or "").isdigit()
+    ]
+    if not entradas:
+        return None
+    anos = sorted(str(e["year"]) for e in entradas)
+    alvo = anos[0] if parte == "start_value" else anos[-1]
+    pontas = [e for e in entradas if str(e["year"]) == alvo]
+    return pontas[0] if len(pontas) == 1 else None
+
+
+# As partes que se mostram a partir de UM ponto de dados dos inputs do pai.
+_PARTES_DE_UM_PONTO = frozenset({"year", "start", "end", "country", "country_name"})
+
+
+def _com_as_partes_refeitas(state: ESGQueryState) -> list[dict]:
+    """Cada cópia de ano ou país de um CÁLCULO refeita como um ponto de dados
+    dos inputs do pai, depois de o pai estar corrigido (ADR 322).
+
+    Medido no N-04: "foi na {v1:country}, … (de {v1:start_value} em {v1:start}
+    para {v1:end_value} em {v1:end})" saiu "foi na —, … (de 21.27% em — para
+    32.25% em —)". Os VALORES das pontas saíam porque apontam para um ponto; o
+    país e os anos eram cópias do CÁLCULO — um `run_analysis` sem
+    `country_code`, que o servidor só corrige depois (ADR 308), quando as
+    cópias já estavam feitas com a versão antiga.
+
+    Para mostrar "2010" ou "Itália" não é preciso o número do cálculo: basta um
+    ponto de que ele partiu. Como as pontas, a cópia passa a apontar para ele."""
+    citados = [dict(c) for c in (state.get("cited_values") or [])]
+    por_nome = {c.get("placeholder"): c for c in citados}
+    for i, copia in enumerate(citados):
+        parte = copia.get("parte")
+        if not copia.get("parte_de") or parte not in _PARTES_DE_UM_PONTO:
+            continue
+        # O pai pode ter saído por não estar no texto (ADR 313) — "foi a
+        # {v1:country}" sem nenhum {v1}. A cópia nasceu como {**pai}, e é essa
+        # fotografia que serve então.
+        pai = por_nome.get(copia["parte_de"]) or copia
+        entradas = [
+            e
+            for e in (pai.get("inputs") or [])
+            if isinstance(e, dict) and str(e.get("year") or "").isdigit()
+        ]
+        if not entradas:
+            # Um pai sem inputs é um ponto: a cópia já aponta para ele, só
+            # herda o país corrigido.
+            citados[i] = {
+                **copia,
+                "country_code": pai.get("country_code") or copia.get("country_code"),
+            }
+            continue
+        pais = pai.get("country_code")
+        if pais:
+            entradas = [e for e in entradas if e.get("country_code") == pais] or entradas
+        anos = sorted(str(e["year"]) for e in entradas)
+        alvo = anos[0] if parte == "start" else anos[-1]
+        ponto = next(e for e in entradas if str(e["year"]) == alvo)
+        citados[i] = {
+            "placeholder": copia["placeholder"],
+            "value": copia.get("value"),
+            "kind": "measured",
+            "field": _CAMPO_DA_PARTE[parte],
+            "country_code": ponto.get("country_code"),
+            "indicator_code": ponto.get("indicator_code"),
+            "year": ponto.get("year"),
+            "source_tool_call_id": ponto.get("source_tool_call_id"),
+            "e_parte": True,
+            "parte_de": copia.get("parte_de"),
+            "parte": parte,
+        }
+    return citados
+
+
+# Um marcador seguido de perto por um ano: "{v2} em 2010", "{v3} in 2023".
+_MARCADOR_ANTES_DE_UM_ANO = re.compile(
+    r"\{([A-Za-z][A-Za-z0-9_]*)\}([^{}.;\d]{0,20}?)\b((?:19|20)\d{2})\b"
 )
+
+
+def _orfaos_colados_a_uma_ponta(texto: str, por_nome: dict) -> str:
+    """Um marcador SEM citação colado ao ano de uma ponta do único cálculo da
+    frase é o valor dessa ponta (ADR 322).
+
+    Medido no N-04, 1 em 3 mesmo com `{v1:start_value}` no prompt: "aumento de
+    {v1} pontos (de {v2} em 2010 para {v3} em 2023)", com v2 e v3 nunca citados
+    e v1 o cálculo sobre 2010 e 2023. O ano está escrito ao lado do marcador;
+    a ponta com esse ano é um ponto de dados que o servidor já conhece.
+
+    Só com UM cálculo na frase com duas pontas, e o ano igual a uma delas."""
+    frases = re.split(r"(?<=[.!?])\s+|\n+", texto)
+    for frase in frases:
+        marcadores = value_refs.MARCADOR_NA_RESPOSTA.findall(frase)
+        calculos = [
+            n
+            for n in marcadores
+            if n in por_nome
+            and len(
+                {
+                    str(e.get("year"))
+                    for e in (por_nome[n].get("inputs") or [])
+                    if isinstance(e, dict) and str(e.get("year") or "").isdigit()
+                }
+            )
+            >= 2
+        ]
+        if len(set(calculos)) != 1:
+            continue
+        pai = calculos[0]
+        anos = sorted(
+            {
+                str(e["year"])
+                for e in por_nome[pai]["inputs"]
+                if isinstance(e, dict) and str(e.get("year") or "").isdigit()
+            }
+        )
+        nova = frase
+        for m in _MARCADOR_ANTES_DE_UM_ANO.finditer(frase):
+            nome, ano = m.group(1), m.group(3)
+            if nome in por_nome or ano not in (anos[0], anos[-1]):
+                continue
+            ponta = "start_value" if ano == anos[0] else "end_value"
+            nova = nova.replace(f"{{{nome}}}", f"{{{pai}:{ponta}}}", 1)
+        if nova != frase:
+            texto = texto.replace(frase, nova, 1)
+    return texto
 
 
 def _com_as_partes_do_marcador(texto: str, citados: list[dict], trace_id: str) -> tuple[str, list]:
@@ -3738,13 +3933,41 @@ def _com_as_partes_do_marcador(texto: str, citados: list[dict], trace_id: str) -
     por_nome = {c.get("placeholder"): c for c in citados if c.get("placeholder")}
     novos = list(citados)
     vistos = set(por_nome)
+    expandidas: list[tuple[str, str]] = []
+    desconhecidas: list[str] = []
 
     def trocar(m: re.Match) -> str:
-        nome, parte = m.group(1), m.group(2)
+        nome, bruta = m.group(1), m.group(2)
+        parte = _parte_canonica(bruta)
+        if parte is None:
+            # Formato (`.4f`) cai em silêncio; uma PALAVRA desconhecida regista-se.
+            if re.fullmatch(r"[^\W\d_][\w ]*", bruta.strip()):
+                desconhecidas.append(bruta)
+            return f"{{{nome}}}"
         novo = f"{nome}_{parte}"
-        if novo not in vistos and nome in por_nome:
+        expandidas.append((nome, parte))
+        if novo in vistos or nome not in por_nome:
+            return f"{{{novo}}}"
+        pai = por_nome[nome]
+        if parte in ("start_value", "end_value"):
+            ponta = _ponta_da_variacao(pai, parte)
+            if ponta is None:
+                return f"{{{novo}}}"
+            # Um ponto MEDIDO, não uma cópia do cálculo: a morada é o input.
             copia = {
-                **por_nome[nome],
+                "placeholder": novo,
+                "value": pai.get("value"),
+                "kind": "measured",
+                "field": "value",
+                "country_code": ponta.get("country_code"),
+                "indicator_code": ponta.get("indicator_code"),
+                "year": ponta.get("year"),
+                "source_tool_call_id": ponta.get("source_tool_call_id"),
+                "e_parte": True,
+            }
+        else:
+            copia = {
+                **pai,
                 "placeholder": novo,
                 "field": _CAMPO_DA_PARTE[parte],
                 # Uma cópia não AFIRMA nada: o valor declarado é o do pai, e
@@ -3764,24 +3987,60 @@ def _com_as_partes_do_marcador(texto: str, citados: list[dict], trace_id: str) -
             elif anos and parte == "start":
                 # E uma variação tem DOIS anos: "de {v1:start} a {v1:end}".
                 copia["year"] = anos[0]
-            novos.append(copia)
-            vistos.add(novo)
-            if _CAMPO_DA_PARTE[parte] == "year":
-                # Com o ANO num marcador próprio, o {v1} é o VALOR, sem
-                # ambiguidade (ADR 318). Medido no N-08: "em {v1:year} foi de
-                # {v1} microgramas", com o v1 declarado 2014 — a rede do ADR 144
-                # (declarado == ano da morada → é o ano) fazia sair "foi de 2014".
-                indice = next(i for i, c in enumerate(novos) if c.get("placeholder") == nome)
-                novos[indice] = {**novos[indice], "e_o_valor": True}
+        copia["parte_de"] = nome
+        copia["parte"] = parte
+        novos.append(copia)
+        vistos.add(novo)
+        if _CAMPO_DA_PARTE[parte] == "year":
+            # Com o ANO num marcador próprio, o {v1} é o VALOR, sem
+            # ambiguidade (ADR 318). Medido no N-08: "em {v1:year} foi de
+            # {v1} microgramas", com o v1 declarado 2014 — a rede do ADR 144
+            # (declarado == ano da morada → é o ano) fazia sair "foi de 2014".
+            indice = next(i for i, c in enumerate(novos) if c.get("placeholder") == nome)
+            novos[indice] = {**novos[indice], "e_o_valor": True}
         return f"{{{novo}}}"
 
-    texto_original = texto
-    texto = _MARCADOR_COM_FORMATO.sub(r"{\1}", texto)
-    expandido = _MARCADOR_COM_PARTE.sub(trocar, texto)
-    if expandido != texto_original:
-        logger.info(
-            "placeholder_parts_expanded",
-            extra={"trace_id": trace_id, "parts": _MARCADOR_COM_PARTE.findall(texto)},
+    def por_indice(m: re.Match) -> str:
+        """`{v1_inputs[0]:value}` → `{v1:start_value}` quando o input 0 é a
+        ponta mais antiga. Medido no N-04: "(de {v1_inputs[0]:value}% em
+        {v1_inputs[0]:year} para …)" chegava LITERAL ao leitor, `verified`."""
+        nome, indice, bruta = m.group(1), int(m.group(2)), (m.group(3) or "value")
+        entradas = [
+            e
+            for e in (por_nome.get(nome, {}).get("inputs") or [])
+            if isinstance(e, dict) and str(e.get("year") or "").isdigit()
+        ]
+        anos = sorted({str(e["year"]) for e in entradas})
+        if indice >= len(entradas) or len(anos) < 2:
+            return m.group(0)
+        ano = str(entradas[indice]["year"])
+        ponta = "start" if ano == anos[0] else "end" if ano == anos[-1] else None
+        parte = _parte_canonica(bruta) or "value"
+        if ponta is None:
+            return m.group(0)
+        if parte in ("value", "start_value", "end_value"):
+            return f"{{{nome}:{ponta}_value}}"
+        if parte in ("year", "start", "end"):
+            return f"{{{nome}:{ponta}}}"
+        return f"{{{nome}:{parte}}}"
+
+    texto = _MARCADOR_POR_INDICE.sub(por_indice, texto)
+    texto = _orfaos_colados_a_uma_ponta(texto, por_nome)
+    expandido = _MARCADOR_COM_DOIS_PONTOS.sub(trocar, texto)
+
+    def por_preencher(m: re.Match) -> str:
+        """O que sobrou com cara de marcador vira um marcador SEM citação: entra
+        na recusa dos órfãos e na regra da frase sem valores (ADR 321), em vez
+        de chegar literal."""
+        desconhecidas.append(m.group(1))
+        return "{" + re.sub(r"[^A-Za-z0-9_]+", "_", m.group(1)).strip("_") + "}"
+
+    expandido = _PARECE_MARCADOR.sub(por_preencher, expandido)
+    if expandidas:
+        logger.info("placeholder_parts_expanded", extra={"trace_id": trace_id, "parts": expandidas})
+    if desconhecidas:
+        logger.warning(
+            "placeholder_part_unknown", extra={"trace_id": trace_id, "parts": desconhecidas}
         )
     return expandido, novos
 
