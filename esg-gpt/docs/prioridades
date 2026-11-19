@@ -242,3 +242,25 @@ O QUE PRECISO DO UTILIZADOR
   escrevi, e as 7 perguntas novas também. Ver [A4].
 - Escolher a saída do [A2]: correr o A/B dos prompts, ou aceitá-los como
   ativados sem medição isolada e escrevê-lo como limite.
+
+================================================================================
+PENDENTES — 2026-11-19 (sessão de latência e marcadores, ADRs 300-325)
+================================================================================
+[N1] T-04 "Porque é que [o desemprego da África do Sul] está tão alta?" — 2.ª
+     volta de uma conversa. Espera `grounded` e sai `knowledge_mode`: o modelo
+     PESQUISA (`search_esg_documents`), a pesquisa devolve 3 candidatos abaixo do
+     limiar (`search_esg_documents_low_context`), e a resposta cai em
+     conhecimento próprio. Alterna entre corridas (falhou em sombra e ligado na
+     amostra de 2026-11-19, passou nas duas da corrida limpa). Recuperação (H3),
+     não das alterações de hoje. Ver: o que a pesquisa recebe como query na 2.ª
+     volta, e se o relatório da África do Sul cobre as causas do desemprego.
+[N2] Latência < 10 s (pedido do utilizador). Medido com a quota a 200k: mediana
+     13,0 s com o fetch do servidor (ADR 325). Falta ~3 s. Próximo: o
+     Contextualizador em `minimal` (4,4 s em todas as perguntas), comparado
+     campo a campo com `low` antes de mudar.
+[N3] M-07: um rácio calculado (1.646) citado sem `kind: computed` nem `inputs` —
+     sai `low_confidence` com o número certo. Família ainda não tratada.
+[N4] Encurtar as descrições do schema do `submit_final_answer` (~1 000 tokens por
+     ida). Opcional: cada descrição tem regras medidas que só existem ali.
+[N5] O teste inteiro (golden 96 + derivadas 14) DEPOIS de todas as alterações
+     desta frente, e não antes (decisão do utilizador).
