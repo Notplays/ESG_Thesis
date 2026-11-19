@@ -2089,3 +2089,24 @@ def test_a_value_from_the_compute_library_is_never_flagged():
         "call_c": {"output": 375.0, "code": "#", "operation": "ratio"},
     }
     assert verifier._calculos_so_do_codigo([_calculada(375.0, "call_c")], resultados) == []
+
+
+@pytest.mark.asyncio
+async def test_restating_the_same_value_for_the_one_country_named_is_not_a_claim():
+    """ADR 331, D-05: "foi de {v1} (ou seja, cerca de {v2}% ao ano); esse valor
+    refere-se apenas a Cabo Verde" — o mesmo ponto, reformulado, e o aviso dizia
+    "frases que comparam países" sobre uma frase com um país só."""
+    verifier._verify_enabled = True
+    citacao = {
+        "value": 57136,
+        "source_tool_call_id": "call_1",
+        "country_code": "PRT",
+        "indicator_code": "AG.LND.FRLS.HA",
+        "year": "2025",
+    }
+    state = {
+        **_estado_verificacao([{**citacao, "placeholder": "v1"}, {**citacao, "placeholder": "v2"}]),
+        "final_answer": "Foi {v1} (ou seja, {v2} ha); refere-se apenas a Portugal.",
+        "locale": "pt",
+    }
+    assert (await verifier.run(state))["verification"].cross_country_claims == []

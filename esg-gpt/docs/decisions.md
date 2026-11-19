@@ -17747,3 +17747,25 @@ numa diferença, ou um input sem unidade, dão None.
 
 Medido: N-13 "13.2 pontos percentuais", D-05 "0.233 % ao ano" (sem duplicar),
 N-02 "12.504 years", D-02 "-7910 hectares", D-01 "15.181%"; 5/5 `verified`.
+
+## ADR 331 — Reformular o mesmo valor não é comparar países (2026-11-19)
+
+A4 da lista dizia "o detector não distingue afirmar de negar". O caso real (D-05)
+não era a negação: "…em Cabo Verde … foi de {v1} (ou seja, cerca de {v2}% ao
+ano); esse valor refere-se apenas a Cabo Verde e não constitui uma comparação" —
+um país só, e o aviso disparou pela regra do ADR 229 (o MESMO número citado duas
+vezes na frase). Era o mesmo ponto, reformulado, e o aviso dizia "frases que
+comparam países".
+
+A regra do ADR 229 quer o número a fazer DOIS papéis — o valor do Vietname
+debaixo da Polónia, a contagem de regiões como valor da UE e da Ásia. É uma
+reformulação, e não se avisa, quando as citações têm a MESMA morada, a morada tem
+país, e a frase não nomeia nenhum OUTRO país (o nome pode ficar do outro lado de
+um ";", como no D-05). Os três testes dos casos verdadeiros continuam a disparar.
+
+E a mesma família na ADR 307: "dois marcadores do mesmo ponto na mesma frase → o
+primeiro é o nome do país" fazia "foi de Cabo Verde (ou seja, 0,00233%…)". Com o
+nome do país escrito, nenhum marcador é o nome — agora em qualquer frase, não só
+entre frases diferentes.
+
+Medido: D-05, D-02, D-08 → 3/3 `verified`, nenhuma frase assinalada.

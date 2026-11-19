@@ -575,6 +575,32 @@ def _uncited_normalisations(cited_values: list[dict], results: dict) -> list[dic
     return esquecidas
 
 
+def _morada_de(cited: dict) -> tuple:
+    """A morada semântica de uma citação: país, indicador, ano, campo e inputs."""
+    entradas = tuple(
+        sorted(
+            (str(e.get("country_code")), str(e.get("indicator_code")), str(e.get("year")))
+            for e in (cited.get("inputs") or [])
+            if isinstance(e, dict)
+        )
+    )
+    return (
+        cited.get("country_code"),
+        cited.get("indicator_code"),
+        str(cited.get("year") or ""),
+        cited.get("field") or "value",
+        entradas,
+    )
+
+
+def _paises_da_morada(morada: tuple) -> set[str]:
+    """O país de uma morada — o da citação, ou o único dos seus inputs."""
+    pais, _, _, _, entradas = morada
+    if pais:
+        return {pais}
+    return {e[0] for e in entradas} if len({e[0] for e in entradas}) == 1 else set()
+
+
 def _cross_country_claims(
     answer: str,
     cited_values: list[dict],
@@ -648,9 +674,30 @@ def _cross_country_claims(
                 and isinstance(c.get("value"), int | float)
                 and not c.get("unresolved")
             }
+            # O MESMO ponto citado duas vezes é uma reformulação, não um número a
+            # fazer dois papéis (ADR 331). Medido no D-05: "foi de {v1} (ou
+            # seja, cerca de {v2}% ao ano); esse valor refere-se apenas a Cabo
+            # Verde" — v1 e v2 com a mesma morada, e o aviso dizia "frases que
+            # comparam países" sobre uma frase com um país só. Moradas
+            # DIFERENTES com o mesmo número continuam a ser a suspeita.
+            moradas = {
+                _morada_de(c)
+                for c in cited_values
+                if f"{{{c.get('placeholder')}}}" in marcadores_na_frase
+                and isinstance(c.get("value"), int | float)
+                and not c.get("unresolved")
+            }
+            nomeados_na_frase = _countries_named_in(frase, candidatos, locale)
+            # Uma morada com país, e a frase sem nenhum OUTRO país: a frase pode
+            # cortar-se num ";" e deixar o nome do outro lado (o D-05 faz isso).
+            # Sem país na morada — a contagem de regiões do ADR 229 — não é
+            # reformulação nenhuma.
+            pais_da_morada = _paises_da_morada(next(iter(moradas))) if len(moradas) == 1 else set()
+            reformulacao = bool(pais_da_morada) and nomeados_na_frase <= pais_da_morada
             if (
                 len(resolvidos) >= 2
                 and len(set(resolvidos)) == 1
+                and not reformulacao
                 and (
                     len(_countries_named_in(frase, candidatos, locale)) >= 2
                     or len(mesma_chamada) == 1

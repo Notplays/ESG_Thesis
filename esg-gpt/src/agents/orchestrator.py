@@ -4521,7 +4521,7 @@ def _com_o_nome_onde_o_numero_se_repete(state: ESGQueryState) -> list[dict]:
     # Cada frase, e no fim a resposta inteira — esta só para um ponto cujo país
     # não aparece escrito em lado nenhum.
     trechos = [(frase, False) for frase in _FIM_DE_FRASE.split(texto)] + [(texto, True)]
-    for frase, inteira in trechos:
+    for frase, _inteira in trechos:
         vistos: dict[tuple, str] = {}
         for marcador in value_refs.MARCADOR_NA_RESPOSTA.findall(frase):
             marcador = f"{{{marcador}}}"
@@ -4531,7 +4531,10 @@ def _com_o_nome_onde_o_numero_se_repete(state: ESGQueryState) -> list[dict]:
                 or cited.get("field") not in (None, "", "value")
                 or not cited.get("country_code")
                 or not isinstance(cited.get("value"), int | float)
-                or (inteira and cited.get("country_code") in nomeados_no_texto)
+                # Com o nome do país ESCRITO, nenhum dos marcadores é o nome — é
+                # uma reformulação do mesmo valor (ADR 331, D-05: "foi de {v1}
+                # (ou seja, cerca de {v2}% ao ano) … Cabo Verde").
+                or cited.get("country_code") in nomeados_no_texto
             ):
                 continue
             chave = ponto(cited)

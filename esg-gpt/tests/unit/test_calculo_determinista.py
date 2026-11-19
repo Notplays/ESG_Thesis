@@ -2634,3 +2634,16 @@ def test_o_compute_diz_a_unidade_do_resultado():
 
     assert tools_registry.unidade_do_calculo(resultados, "change", entradas) == "percentage points"
     assert tools_registry.unidade_do_calculo(resultados, "percent_change", entradas) == "%"
+
+
+def test_com_o_nome_escrito_a_reformulacao_na_mesma_frase_fica():
+    """ADR 331, D-05: "foi de {v1} (ou seja, cerca de {v2}%) … Cabo Verde" — com
+    o nome escrito, nenhum marcador é o nome; saía "foi de Cabo Verde (…)"."""
+    estado = _estado()
+    estado["tool_call_results"] = {"call_f": _PERDA_TRES}
+    estado["locale"] = "en"
+    estado["final_answer"] = "It fell by {v1} (that is, about {v2}) in South Africa."
+    estado["cited_values"] = [_zaf("v1"), _zaf("v2")]
+    assert all(
+        c["field"] == "value" for c in orchestrator._com_o_nome_onde_o_numero_se_repete(estado)
+    )
