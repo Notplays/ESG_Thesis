@@ -17790,3 +17790,23 @@ Medido: M-07 ×3 → 3/3 `verified`, valores certos, zero reparações pela fras
 Aberto: `{v1:country}` sai em português do Brasil ("Polônia") numa resposta em
 português europeu, e o modelo às vezes escreve o nome E o marcador ("Polónia
 Polônia").
+
+## ADR 333 — Um país nunca sai escrito duas vezes (2026-11-19)
+
+M-07: "Polónia {v1:country} 2024 = {v1}" saía "Polónia Polônia". O modelo
+aplicava as duas regras do prompt 1.42.0 ao mesmo tempo — o país que a pergunta
+nomeou é texto, o país que vem dos dados é `{v1:country}` — e numa comparação
+lado a lado rotulava cada linha com os dois.
+
+Duas camadas:
+1. Prompt 1.43.0, uma frase: o país escreve-se EM TEXTO ou como
+   `{v1:country}`, nunca os dois lado a lado (o mesmo para o ano). Medido na
+   última ida gravada do M-07, 10 respostas cada: nome + marcador em 4/10 com a
+   1.42.0, 2/10 com a 1.43.0. Custo: no N-09 ("qual destes"), onde o país É a
+   resposta, o modelo deixou de usar `{v1:country}` (4/10 → 0/10) e escreve o
+   nome em texto — o que as regras de país do verifier (ADRs 170/331/332) já
+   conferem contra a morada.
+2. Servidor (`_nome_ja_escrito_ao_lado`, report): um `{vN:country}` com o nome
+   desse país já escrito até 30 caracteres antes ou depois (nomes localizados em
+   pt/en/es/fr/de/it, comparados sem acentos nem espaços) é retirado em vez de
+   preenchido. Apanha o resto, em qualquer língua da resposta.

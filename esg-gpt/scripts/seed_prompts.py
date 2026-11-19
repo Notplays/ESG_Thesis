@@ -309,6 +309,12 @@ PROMPT_REGISTRY = [
     # {v1:end_value} (ADR 322). Medido no N-04: "(de {v2} em 2010 para {v3} em
     # 2023)" com v2 e v3 nunca citados.
     ("orchestrator_system", "1.42.0", "orchestrator_system_v1.42.0.md"),
+    # 1.43.0: "escreve o país EM TEXTO ou como {v1:country}, nunca os dois lado a
+    # lado" (ADR 333). Medido na última ida do M-07, 10 respostas cada: o nome e
+    # o marcador juntos ("Polónia {v1:country}") em 4/10 com a 1.42.0, 2/10 com
+    # esta; o N-09, onde o país É a resposta, sem repetição nas duas. O resto
+    # fica com o servidor, que não escreve um nome já escrito ao lado.
+    ("orchestrator_system", "1.43.0", "orchestrator_system_v1.43.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),
