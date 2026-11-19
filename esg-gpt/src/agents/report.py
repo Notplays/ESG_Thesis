@@ -539,13 +539,6 @@ def _fill_placeholders(
         # tal e qual: arredondá-lo não faria sentido, e formatá-lo seria
         # reescrevê-lo.
         escrito = valor if isinstance(valor, str) else _render_number(valor)
-        if cited.get("field") == "country_name" and _nome_ja_escrito_ao_lado(
-            filled, f"{{{name}}}", cited.get("country_code")
-        ):
-            # O modelo escreveu o nome E o marcador: "Polónia {v1:country}" saía
-            # "Polónia Polônia" (ADR 333). O nome já está lá — o marcador sai.
-            filled = re.sub(r"\s*" + re.escape(f"{{{name}}}"), "", filled)
-            continue
         if not isinstance(valor, str) and _e_em_percentagem(cited, resultados or {}):
             # Uma variação em % sem o "%" lia-se como a unidade do indicador
             # (ADR 330, D-01: "aumentaram 15.181 entre 2010 e 2022"). O servidor
@@ -575,37 +568,6 @@ def _fill_placeholders(
 
 # `{v1…}` ou `{l1…}` com qualquer coisa a mais: nunca é texto para o leitor.
 _MARCADOR_MALFORMADO = re.compile(r"\{([vVlL]\d+[^{}\s]{0,40})\}")
-
-
-_LINGUAS_DOS_NOMES = ("pt", "en", "es", "fr", "de", "it")
-
-
-def _compacto(texto: str) -> str:
-    """Minúsculas, sem acentos, sem espaços nem hífens — "Viet Nam" = "vietnam"."""
-    import unicodedata
-
-    sem = "".join(c for c in unicodedata.normalize("NFD", texto) if unicodedata.category(c) != "Mn")
-    return re.sub(r"[\s\-]+", "", sem.lower())
-
-
-def _nome_ja_escrito_ao_lado(texto: str, marcador: str, codigo: str | None) -> bool:
-    """O nome deste país está escrito colado ao marcador, antes ou depois (ADR 333)."""
-    if not codigo or marcador not in texto:
-        return False
-    from src.tools import resolution
-
-    i = texto.index(marcador)
-    vizinhanca = (
-        _compacto(texto[max(0, i - 30) : i])
-        + "|"
-        + _compacto(texto[i + len(marcador) : i + len(marcador) + 30])
-    )
-    antes, depois = vizinhanca.split("|")
-    for lingua in _LINGUAS_DOS_NOMES:
-        nome = _compacto(resolution.localized_country_name(codigo, lingua) or "")
-        if len(nome) >= 4 and (antes.endswith(nome) or depois.startswith(nome)):
-            return True
-    return False
 
 
 def _e_em_percentagem(cited: dict, resultados: dict) -> bool:

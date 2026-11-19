@@ -17798,15 +17798,16 @@ aplicava as duas regras do prompt 1.42.0 ao mesmo tempo — o país que a pergun
 nomeou é texto, o país que vem dos dados é `{v1:country}` — e numa comparação
 lado a lado rotulava cada linha com os dois.
 
-Duas camadas:
-1. Prompt 1.43.0, uma frase: o país escreve-se EM TEXTO ou como
-   `{v1:country}`, nunca os dois lado a lado (o mesmo para o ano). Medido na
-   última ida gravada do M-07, 10 respostas cada: nome + marcador em 4/10 com a
-   1.42.0, 2/10 com a 1.43.0. Custo: no N-09 ("qual destes"), onde o país É a
-   resposta, o modelo deixou de usar `{v1:country}` (4/10 → 0/10) e escreve o
-   nome em texto — o que as regras de país do verifier (ADRs 170/331/332) já
-   conferem contra a morada.
-2. Servidor (`_nome_ja_escrito_ao_lado`, report): um `{vN:country}` com o nome
-   desse país já escrito até 30 caracteres antes ou depois (nomes localizados em
-   pt/en/es/fr/de/it, comparados sem acentos nem espaços) é retirado em vez de
-   preenchido. Apanha o resto, em qualquer língua da resposta.
+Correcção pelo prompt, sem regra no servidor:
+- 1.43.0 ("em texto OU como `{v1:country}`, nunca os dois"): nome + marcador
+  4/10 → 2/10 na última ida gravada do M-07, mas o N-09 ("qual destes") deixou
+  de usar o marcador (4/10 → 0/10).
+- **1.44.0**: um país com valor citado escreve-se SEMPRE como `{vN:country}`,
+  nunca pelo nome — o servidor escreve o nome. Medido: M-07 0/13 duplicados,
+  N-09 5/5 com o marcador. Só um país sem valor citado é texto.
+
+Uma rede no servidor (comparar o nome escrito ao lado do marcador com os nomes
+do catálogo) foi feita e retirada: ao vivo falhou em "Vietname Vietnã" — a
+grafia pt-PT não está no catálogo — e cada grafia nova pedia mais uma regra de
+semelhança, com o risco de tomar "Nigéria" pelo Níger. Tirar ao modelo a
+escrita do nome resolve a causa em vez de adivinhar grafias.

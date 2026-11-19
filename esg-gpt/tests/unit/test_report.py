@@ -2972,23 +2972,6 @@ def test_a_value_that_is_not_a_percentage_is_left_alone():
     )
 
 
-def test_a_country_already_written_next_to_its_placeholder_is_not_repeated():
-    """ADR 333, M-07: "Polónia {v1_country} 2024" saía "Polónia Polônia 2024"."""
-    citado = [
-        {
-            "placeholder": "v1_country",
-            "value": "Polônia",
-            "field": "country_name",
-            "country_code": "POL",
-        }
-    ]
-    assert report._fill_placeholders("Polónia {v1_country} 2024", citado)[0] == "Polónia 2024"
-    # Noutra língua também: o nome é o mesmo país.
-    assert report._fill_placeholders("in Poland {v1_country}: 9.524", citado)[0] == (
-        "in Poland: 9.524"
-    )
-
-
 def test_a_country_placeholder_alone_is_filled():
     citado = [
         {

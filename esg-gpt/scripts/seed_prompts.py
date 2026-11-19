@@ -315,6 +315,11 @@ PROMPT_REGISTRY = [
     # esta; o N-09, onde o país É a resposta, sem repetição nas duas. O resto
     # fica com o servidor, que não escreve um nome já escrito ao lado.
     ("orchestrator_system", "1.43.0", "orchestrator_system_v1.43.0.md"),
+    # 1.44.0: um país com valor citado escreve-se SEMPRE como {v1:country},
+    # nunca pelo nome (ADR 333). Na última ida do M-07, nome + marcador
+    # ("Polónia Polônia"): 4/10 com a 1.42.0, 2/10 com a 1.43.0, 0/13 com esta;
+    # o N-09 ("qual destes") usa o marcador em 5/5 (0/10 com a 1.43.0).
+    ("orchestrator_system", "1.44.0", "orchestrator_system_v1.44.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),
