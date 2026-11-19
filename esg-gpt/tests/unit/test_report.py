@@ -2983,3 +2983,63 @@ def test_a_country_placeholder_alone_is_filled():
     ]
     texto = report._fill_placeholders("{v1_country} teve a maior queda", citado)[0]
     assert texto == "África do Sul teve a maior queda"
+
+
+def _pais(nome: str, codigo: str, marcador: str = "v1_country") -> list[dict]:
+    return [
+        {"placeholder": marcador, "value": nome, "field": "country_name", "country_code": codigo}
+    ]
+
+
+def test_a_bare_preposition_before_a_country_takes_its_article():
+    # ADR 335, M-07: "em Polônia" / "do que Vietnã" — o marcador é só o nome.
+    f = report._fill_placeholders
+    assert (
+        f("emissões em {v1_country}", _pais("Polónia", "POL"), None, "pt")[0]
+        == "emissões na Polónia"
+    )
+    assert (
+        f("Em {v1_country}, 9.524", _pais("Polónia", "POL"), None, "pt")[0] == "Na Polónia, 9.524"
+    )
+    assert (
+        f("acima de {v1_country}", _pais("Vietname", "VNM"), None, "pt")[0] == "acima do Vietname"
+    )
+    assert (
+        f("para {v1_country}", _pais("Estados Unidos", "USA"), None, "pt")[0]
+        == "para os Estados Unidos"
+    )
+    assert f("pelo menos por {v1_country}", _pais("Filipinas", "PHL"), None, "pt")[0] == (
+        "pelo menos pelas Filipinas"
+    )
+
+
+def test_a_country_without_article_or_an_article_already_written_is_left_alone():
+    f = report._fill_placeholders
+    assert f("em {v1_country}", _pais("Portugal", "PRT"), None, "pt")[0] == "em Portugal"
+    assert f("na {v1_country}", _pais("Polónia", "POL"), None, "pt")[0] == "na Polónia"
+    # Só em português: noutra língua a preposição é outra palavra.
+    assert f("de {v1_country}", _pais("Polonia", "POL"), None, "es")[0] == "de Polonia"
+    # Uma palavra que ACABA em "em" não é a preposição: leva o artigo, não "na".
+    assert f("também {v1_country}", _pais("Polónia", "POL"), None, "pt")[0] == "também a Polónia"
+
+
+def test_a_country_as_subject_takes_its_article_but_a_label_does_not():
+    f = report._fill_placeholders
+    pol, vnm = _pais("Polónia", "POL", "v1_country"), _pais("Vietname", "VNM", "v2_country")
+    # M-07 ao vivo, 1.44.0: "Polónia teve…, enquanto Vietname teve…".
+    assert (
+        f("{v1_country} teve 9.524, enquanto {v2_country} teve 5.785.", pol + vnm, None, "pt")[0]
+        == "A Polónia teve 9.524, enquanto o Vietname teve 5.785."
+    )
+    assert f("mais altas do que {v2_country}", vnm, None, "pt")[0] == "mais altas do que o Vietname"
+    assert f("em {v1_country} e {v2_country}", pol + vnm, None, "pt")[0] == (
+        "na Polónia e no Vietname"
+    )
+    # Ao vivo: com mais palavras antes, a contracção era procurada longe demais.
+    assert f("emissões per capita em {v1_country} e {v2_country}", pol + vnm, None, "pt")[0] == (
+        "emissões per capita na Polónia e no Vietname"
+    )
+    # Rótulo de lista: sem artigo.
+    assert f("- {v1_country}: 9.524\n- {v2_country} = 5.785", pol + vnm, None, "pt")[0] == (
+        "- Polónia: 9.524\n- Vietname = 5.785"
+    )

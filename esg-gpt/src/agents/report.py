@@ -29,8 +29,10 @@ the agent sees mid-loop (API down, no data, unresolved indicator) is
 normally explained by the model itself in its own `submit_final_answer`
 prose."""
 
+import functools
 import json
 import logging
+import pathlib
 import re
 import unicodedata
 from typing import Any
@@ -496,7 +498,10 @@ LACUNA_VISIVEL = "—"
 
 
 def _fill_placeholders(
-    answer_text: str, cited_values: list[dict], resultados: dict | None = None
+    answer_text: str,
+    cited_values: list[dict],
+    resultados: dict | None = None,
+    locale: str | None = None,
 ) -> tuple[str, list[str]]:
     """Substitutes {vN} placeholders with the verified values (already
     corrected from source by verifier.py where correction was possible).
@@ -539,6 +544,8 @@ def _fill_placeholders(
         # tal e qual: arredondá-lo não faria sentido, e formatá-lo seria
         # reescrevê-lo.
         escrito = valor if isinstance(valor, str) else _render_number(valor)
+        if cited.get("field") == "country_name":
+            filled = _com_o_artigo_do_pais(filled, f"{{{name}}}", cited.get("country_code"), locale)
         if not isinstance(valor, str) and _e_em_percentagem(cited, resultados or {}):
             # Uma variação em % sem o "%" lia-se como a unidade do indicador
             # (ADR 330, D-01: "aumentaram 15.181 entre 2010 e 2022"). O servidor
@@ -564,6 +571,122 @@ def _fill_placeholders(
         filled = _MARCADOR_MALFORMADO.sub(LACUNA_VISIVEL, filled)
         unresolved = sorted(set(unresolved) | set(malformados))
     return filled, unresolved
+
+
+_ARTIGOS_PT_PATH = (
+    pathlib.Path(__file__).resolve().parents[2] / "scripts" / "country_articles_pt.json"
+)
+
+# preposição + artigo → contração. "para" não contrai na escrita: "para a".
+_CONTRACOES_PT = {
+    "em": {"o": "no", "a": "na", "os": "nos", "as": "nas"},
+    "de": {"o": "do", "a": "da", "os": "dos", "as": "das"},
+    "por": {"o": "pelo", "a": "pela", "os": "pelos", "as": "pelas"},
+    "para": {"o": "para o", "a": "para a", "os": "para os", "as": "para as"},
+}
+
+
+@functools.cache
+def _artigos_pt() -> dict[str, str]:
+    """ISO3 → artigo definido do país em português europeu ("" = sem artigo)."""
+    try:
+        return json.loads(_ARTIGOS_PT_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+_PREPOSICAO_DA_CONTRACAO = {
+    contr.split()[-1] if prep == "para" else contr: prep
+    for prep, por_artigo in _CONTRACOES_PT.items()
+    if prep != "para"
+    for contr in por_artigo.values()
+}
+
+# O que, escrito antes do nome, já É o artigo (ou o contém).
+_JA_COM_ARTIGO_PT = frozenset(
+    [
+        "o",
+        "a",
+        "os",
+        "as",
+        "no",
+        "na",
+        "nos",
+        "nas",
+        "do",
+        "da",
+        "dos",
+        "das",
+        "pelo",
+        "pela",
+        "pelos",
+        "pelas",
+        "ao",
+        "à",
+        "aos",
+        "às",
+        "num",
+        "numa",
+        "nuns",
+        "numas",
+        "dum",
+        "duma",
+    ]
+)
+
+
+def _com_o_artigo_do_pais(texto: str, marcador: str, codigo: str | None, locale: str | None) -> str:
+    """O artigo que o país leva, antes do marcador (ADR 335).
+
+    "Polónia teve" → "A Polónia teve", "do que Vietname" → "do que o Vietname",
+    "em Polónia" → "na Polónia". O marcador é só o nome, e o modelo não escreve o
+    artigo antes dele — medido, 0/10 com duas redacções do prompt a pedi-lo. O
+    género de um país é um dado, não uma adivinha: vem da tabela.
+
+    Fica como está: só em português; um artigo já escrito ("na {v1:country}");
+    e o nome como RÓTULO — "Polónia: 9.524", "Polónia = 9.524", "(Polónia)" —
+    onde o português também não o põe.
+    """
+    if not codigo or not (locale or "").lower().startswith("pt"):
+        return texto
+    artigo = _artigos_pt().get(codigo)
+    if not artigo:
+        return texto
+    pos = 0
+    while (i := texto.find(marcador, pos)) >= 0:
+        antes, depois = texto[:i], texto[i + len(marcador) :]
+        pos = i + len(marcador)
+        if re.match(r"\s*[:=)]", depois) or antes.rstrip().endswith("("):
+            continue
+        anterior = re.search(r"(\w+)(\s+)$", antes)
+        palavra = anterior.group(1) if anterior else ""
+        if palavra.lower() in _JA_COM_ARTIGO_PT:
+            continue
+        prep = palavra.lower() if palavra.lower() in _CONTRACOES_PT else None
+        if palavra.lower() in ("e", "ou"):
+            # "na Polónia e {v2}" → "na Polónia e no Vietname": a preposição
+            # do primeiro país vale para o segundo.
+            # Do nome mais curto para o mais longo ("Polónia", "Coreia do Sul"):
+            # a primeira palavra antes dele que seja uma contracção.
+            prep = None
+            for extra in range(3):
+                par = re.search(r"(\w+)\s+\w+" + r"[\s-]+\w+" * extra + r"\s+(?:e|ou)\s+$", antes)
+                if par and (prep := _PREPOSICAO_DA_CONTRACAO.get(par.group(1).lower())):
+                    break
+            novo = f"{_CONTRACOES_PT[prep][artigo]} " if prep else f"{artigo} "
+            antes = antes + novo
+        elif prep:
+            nova = _CONTRACOES_PT[prep][artigo]
+            if palavra[0].isupper():
+                nova = nova[0].upper() + nova[1:]
+            antes = antes[: anterior.start(1)] + nova + anterior.group(2)
+        elif re.search(r"(?:^|[.!?\n]|\n\s*[-*•])\s*$", antes):
+            antes += artigo.capitalize() + " "  # início de frase: "A Polónia teve…"
+        else:
+            antes += artigo + " "
+        texto = antes + marcador + depois
+        pos = len(antes) + len(marcador)
+    return texto
 
 
 # `{v1…}` ou `{l1…}` com qualquer coisa a mais: nunca é texto para o leitor.
@@ -1851,14 +1974,17 @@ async def run(state: ESGQueryState) -> ESGQueryState:
 
     lineage = _build_lineage(state)
     _, unresolved = _fill_placeholders(
-        state["final_answer"], state["cited_values"] or [], state.get("tool_call_results")
+        state["final_answer"],
+        state["cited_values"] or [],
+        state.get("tool_call_results"),
+        _locale(state),
     )
     # Uma frase cujos marcadores ficaram TODOS por preencher não chega ao leitor
     # (ADR 321): "o maior é —" não é uma resposta. `unresolved` fica o da
     # resposta inteira, para o estado e o aviso continuarem a contá-los.
     sem_vazias, retiradas = _sem_frases_sem_valor(state["final_answer"], unresolved)
     filled_answer, _ = _fill_placeholders(
-        sem_vazias, state["cited_values"] or [], state.get("tool_call_results")
+        sem_vazias, state["cited_values"] or [], state.get("tool_call_results"), _locale(state)
     )
     if unresolved:
         logger.warning(

@@ -17824,3 +17824,21 @@ Tentado e NÃO adoptado: pedir no prompt o artigo antes do marcador ("na
 {v1:country}", não "em {v1:country}"). Duas redacções, uma com o contra-exemplo
 explícito da Polónia, 0/10 na última ida gravada do M-07 — o modelo escreve
 sempre "em {v1:country}" / "para {v1:country}". O prompt fica na 1.44.0.
+
+## ADR 335 — O artigo do país, a partir de uma tabela (2026-11-19)
+
+Com o país sempre em `{vN:country}` (ADR 333) o marcador é só o nome, e o modelo
+não escreve o artigo antes dele: "em Polónia", "do que Vietname". Pedido no
+prompt, 0/10 (ADR 334). O género de um país não é uma adivinha, é um dado:
+`scripts/country_articles_pt.json` dá o artigo definido de cada um dos 221
+códigos em português europeu ("" para Portugal, Cuba, Israel, Moçambique…),
+gerado por regra e revisto à mão. No preenchimento, só em respostas `pt*`:
+- preposição solta antes do marcador contrai: em→na, de→do, por→pela, para→"para a";
+- "e"/"ou" entre dois países repete a contracção do primeiro: "na Polónia e no
+  Vietname" (medido ao vivo: saía "na Polónia e o Vietname");
+- de resto o artigo entra, maiúsculo no início de frase: "A Polónia teve…",
+  "do que o Vietname";
+- fica como está um artigo já escrito ("na {v1:country}") e o nome como
+  RÓTULO — "Polónia: 9.524", "Polónia = 9.524", "(Polónia)".
+
+Medido: M-07 ×3 ao vivo, 3/3 `verified`, os países todos com artigo.
