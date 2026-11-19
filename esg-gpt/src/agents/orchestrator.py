@@ -38,6 +38,7 @@ import re
 import time
 import unicodedata
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import openai
 from babel import Locale
@@ -404,26 +405,45 @@ async def _translate_indicator_options(
     never fail to render because translation did. Returns (candidates,
     tokens_used) so the caller can fold the cost into token_usage."""
     language_name = Locale.parse(locale).get_display_name("en")
-    candidates_text = "\n".join(
-        f"{c['code']} | {c['name']} | {c.get('description') or ''}" for c in candidates
-    )
     loaded = await prompts.get_active_prompt(TRANSLATE_INDICATOR_OPTIONS_PROMPT_NAME)
-    prompt = loaded.template.format(locale=language_name, candidates=candidates_text)
     prompt_version = f"{loaded.name}:{loaded.version}"
 
-    try:
-        completion = await llm.complete(
-            prompt,
-            response_model=TranslatedIndicatorOptions,
-            prompt_version=prompt_version,
-            reasoning_effort=TRANSLATE_REASONING_EFFORT,
+    # Da cache primeiro (ADR 328): os nomes vêm do catálogo e não mudam, e a
+    # tradução é só para MOSTRAR. Medido: 3,2 s de mediana, até 6,9 s, numa
+    # clarificação — sempre a mesma tradução para as mesmas opções.
+    guardadas = await _traducoes_guardadas(candidates, locale, prompt_version)
+    faltam = [c for c in candidates if c["code"] not in guardadas]
+    tokens = 0
+    if faltam:
+        candidates_text = "\n".join(
+            f"{c['code']} | {c['name']} | {c.get('description') or ''}" for c in faltam
         )
-    except (TimeoutError, llm.SchemaRefused) as exc:
-        logger.error("translate_indicator_options_llm_timeout", extra={"trace_id": trace_id})
-        await _record_audit_event(trace_id, "llm_timeout", {"error": str(exc)})
-        return candidates, 0, False
+        prompt = loaded.template.format(locale=language_name, candidates=candidates_text)
+        try:
+            completion = await llm.complete(
+                prompt,
+                response_model=TranslatedIndicatorOptions,
+                prompt_version=prompt_version,
+                reasoning_effort=TRANSLATE_REASONING_EFFORT,
+            )
+        except (TimeoutError, llm.SchemaRefused) as exc:
+            logger.error("translate_indicator_options_llm_timeout", extra={"trace_id": trace_id})
+            await _record_audit_event(trace_id, "llm_timeout", {"error": str(exc)})
+            if not guardadas:
+                return candidates, 0, False
+        else:
+            tokens = completion.token_usage["total_tokens"]
+            novas = {
+                t.code: {"name": t.name, "description": t.description}
+                for t in completion.parsed.candidates
+            }
+            await _guardar_traducoes(novas, locale, prompt_version)
+            guardadas = {**guardadas, **novas}
 
-    translated_by_code = {t.code: t for t in completion.parsed.candidates}
+    translated_by_code = {
+        codigo: SimpleNamespace(name=t["name"], description=t["description"])
+        for codigo, t in guardadas.items()
+    }
     translated = [
         {
             "code": c["code"],
@@ -438,7 +458,46 @@ async def _translate_indicator_options(
         }
         for c in candidates
     ]
-    return translated, completion.token_usage["total_tokens"], True
+    return translated, tokens, True
+
+
+_TRADUCAO_TTL_SEGUNDOS = 30 * 24 * 3600
+
+
+def _chave_da_traducao(codigo: str, locale: str, prompt_version: str) -> str:
+    return f"translate_option:{prompt_version}:{locale}:{codigo}"
+
+
+async def _traducoes_guardadas(
+    candidates: list[dict], locale: str, prompt_version: str
+) -> dict[str, dict]:
+    """As traduções já feitas destas opções, ou {} — uma cache que falha nunca
+    impede a clarificação de sair (ADR 328)."""
+    try:
+        from src.api.db import get_redis
+
+        chaves = [_chave_da_traducao(c["code"], locale, prompt_version) for c in candidates]
+        brutos = await get_redis().mget(chaves)
+    except Exception:  # noqa: BLE001 - sem cache, traduz-se como antes
+        return {}
+    return {
+        c["code"]: json.loads(bruto) for c, bruto in zip(candidates, brutos, strict=True) if bruto
+    }
+
+
+async def _guardar_traducoes(novas: dict[str, dict], locale: str, prompt_version: str) -> None:
+    try:
+        from src.api.db import get_redis
+
+        redis = get_redis()
+        for codigo, traducao in novas.items():
+            await redis.set(
+                _chave_da_traducao(codigo, locale, prompt_version),
+                json.dumps(traducao, ensure_ascii=False),
+                ex=_TRADUCAO_TTL_SEGUNDOS,
+            )
+    except Exception:  # noqa: BLE001 - a cache é uma optimização, não um requisito
+        return
 
 
 def _asks_which_indicator(state: ESGQueryState, mention: dict) -> bool:
@@ -908,6 +967,13 @@ def _escolhas_do_utilizador(state: ESGQueryState) -> set[str]:
     return escolhas
 
 
+_FERRAMENTAS_DE_FETCH = (
+    "fetch_indicator_data",
+    "fetch_indicator_across_countries",
+    "fetch_denominator",
+)
+
+
 def _fetch_antecipado(state: ESGQueryState) -> dict | None:
     """O primeiro `fetch_indicator_data`, montado pelo servidor quando já sabe
     tudo o que ele leva (ADR 325).
@@ -930,15 +996,26 @@ def _fetch_antecipado(state: ESGQueryState) -> dict | None:
     quando ela os nomeia, a série inteira quando não."""
     if not _preresolucao_ligada() or PREFETCH_MODE not in ("shadow", "on"):
         return None
-    if any(
-        report._tool_calls_named(state, nome)
+    feitos = [
+        chamada
         for nome in (
             "fetch_indicator_data",
             "fetch_indicator_across_countries",
             "fetch_denominator",
         )
-    ):
+        for chamada in report._tool_calls_named(state, nome)
+    ]
+    if any("pre-f" not in str(c.get("id")) for c in feitos):
+        # O modelo já foi buscar por conta própria: o caminho é dele.
         return None
+    ja_buscados = set()
+    for chamada in feitos:
+        try:
+            ja_buscados.add(
+                json.loads(chamada["function"].get("arguments") or "{}").get("indicator_code")
+            )
+        except (TypeError, ValueError):
+            continue
     pedidos = [
         intent
         for intent in (getattr(state.get("rewritten"), "intents", None) or [])
@@ -959,23 +1036,31 @@ def _fetch_antecipado(state: ESGQueryState) -> dict | None:
     # por clarificação e a regra, por exigir `confident`, devolvia o fetch ao
     # modelo com o código já conhecido.
     escolhas = _escolhas_do_utilizador(state)
-    codigos = []
+    # (código, pedido) por menção de indicador, pela ordem da pergunta.
+    codigos: list[tuple[str, object]] = []
     for mencao in indicadores:
         candidatos = [c.get("code") for c in mencao.get("candidates") or []]
         if mencao.get("confident") and candidatos:
-            codigos.append(candidatos[0])
+            codigos.append((candidatos[0], mencao.get("request")))
             continue
         escolhidos = [c for c in candidatos if c in escolhas]
         if len(escolhidos) != 1:
             return _sem_antecipar(state, "um indicador não está resolvido nem escolhido")
-        codigos.append(escolhidos[0])
-    codigos = list(dict.fromkeys(codigos))
-    if len(codigos) != 1:
-        # Vários indicadores: a ordem e o par de cada um são do modelo, por agora.
-        return _sem_antecipar(state, "vários indicadores")
+        codigos.append((escolhidos[0], mencao.get("request")))
+    # Vários indicadores (ADR 327): um fetch por indicador, um por iteração, como
+    # as resoluções. Medido no D-12 ("emissões E área florestal do Brasil"), a
+    # regra desistia com dois e as duas buscas ficavam para o modelo.
+    pendentes = [(c, r) for c, r in dict.fromkeys(codigos) if c not in ja_buscados]
+    if not pendentes:
+        return None
+    codigo, pedido = pendentes[0]
+    # Os países do MESMO pedido, quando a resolução os marca; senão, todos.
+    do_pedido = [m for m in paises if pedido is not None and m.get("request") == pedido]
     argumentos: dict = {
-        "indicator_code": codigos[0],
-        "country_codes": list(dict.fromkeys(m["candidates"][0]["code"] for m in paises)),
+        "indicator_code": codigo,
+        "country_codes": list(
+            dict.fromkeys(m["candidates"][0]["code"] for m in (do_pedido or paises))
+        ),
     }
     janela = _janela_da_pergunta(state)
     if janela and janela.get("de") and not janela.get("ultimos"):
@@ -987,8 +1072,9 @@ def _fetch_antecipado(state: ESGQueryState) -> dict | None:
             argumentos["year_range_start"] = int(janela["de"])
             if janela.get("ate"):
                 argumentos["year_range_end"] = int(janela["ate"])
+    sufixo = "pre-f" if not feitos else f"pre-f{len(feitos)}"
     return {
-        "id": _id_de_chamada(state["trace_id"], "pre-f"),
+        "id": _id_de_chamada(state["trace_id"], sufixo),
         "name": "fetch_indicator_data",
         "arguments": argumentos,
     }

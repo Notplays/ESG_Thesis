@@ -17669,3 +17669,23 @@ antecipa se ver.
 
 Medido, uma corrida por caso: D-02 2 → 1 ida, 11,2 → 8,8 s; N-04 → 1 ida, 10,5 s;
 N-07 → 1 ida, 5,9 s; 3/3 certos.
+
+### ADR 327 — também com vários indicadores
+
+O fetch do servidor desistia com dois indicadores. Passa a montar um por
+indicador, um por iteração, como as resoluções, cada um com os países do MESMO
+pedido (o `request` da menção); se o modelo já foi buscar por conta própria, o
+servidor não insiste. Medido no D-12 ("emissões E área florestal do Brasil"): os
+dois fetches pelo servidor, uma ida. O D-07 ("o ano com maior perda") fica de
+fora por desenho: o Contextualizador lê "maior perda" como `largest_decrease`, e
+distinguir o valor mais alto de uma série de perdas da maior queda de um ano para
+o outro é ler o sentido das palavras — o `run_analysis` acerta, em duas idas.
+
+## ADR 328 — A tradução das opções de uma clarificação fica em cache (2026-11-19)
+
+A tradução das opções é só para MOSTRAR (a resolução continua em inglês), e os
+nomes do catálogo não mudam — mas custava 3,2 s de mediana, até 6,9 s, em cada
+clarificação, sempre a mesma. Fica no Redis por língua, código e versão do prompt
+de tradução (uma versão nova não reaproveita traduções antigas), 30 dias. Só se
+traduz o que falta; uma cache que falha não impede a clarificação de sair.
+Medido no D-12: 3,8 s na primeira vez; as seguintes saem da cache.

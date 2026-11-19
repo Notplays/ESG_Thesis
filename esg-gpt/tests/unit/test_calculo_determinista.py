@@ -2535,3 +2535,75 @@ def test_um_indicador_escolhido_numa_clarificacao_esta_resolvido():
         },
     ]
     assert orchestrator._fetch_antecipado(estado)["arguments"]["indicator_code"] == "AG.LND.FRLS.HA"
+
+
+def test_dois_indicadores_um_fetch_do_servidor_cada():
+    """ADR 327, D-12: "emissões E área florestal do Brasil" — a regra desistia
+    com dois indicadores e as duas buscas ficavam para o modelo."""
+    import json
+
+    ghg = {**_confiante("EN.GHG.ALL.MT.CE.AR5"), "request": 1}
+    floresta = {**_confiante("AG.LND.FRST.ZS"), "request": 2}
+    estado = _com_resolucoes(_estado(), [ghg, floresta], [_confiante("BRA")])
+    primeiro = orchestrator._fetch_antecipado(estado)
+    assert primeiro["arguments"]["indicator_code"] == "EN.GHG.ALL.MT.CE.AR5"
+
+    estado["messages"] = [
+        *estado["messages"],
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": primeiro["id"],
+                    "type": "function",
+                    "function": {
+                        "name": "fetch_indicator_data",
+                        "arguments": json.dumps(primeiro["arguments"]),
+                    },
+                }
+            ],
+        },
+    ]
+    segundo = orchestrator._fetch_antecipado(estado)
+    assert segundo["arguments"]["indicator_code"] == "AG.LND.FRST.ZS"
+    assert segundo["id"] != primeiro["id"]
+
+    estado["messages"] = [
+        *estado["messages"],
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": segundo["id"],
+                    "type": "function",
+                    "function": {
+                        "name": "fetch_indicator_data",
+                        "arguments": json.dumps(segundo["arguments"]),
+                    },
+                }
+            ],
+        },
+    ]
+    assert orchestrator._fetch_antecipado(estado) is None
+
+
+@pytest.mark.asyncio
+async def test_opcoes_ja_traduzidas_nao_chamam_o_modelo():
+    """ADR 328: a tradução das opções é só para mostrar e os nomes do catálogo
+    não mudam — 3,2 s de mediana numa clarificação, sempre a mesma."""
+    guardadas = {
+        "AG.LND.FRLS.HA": {"name": "Perda de cobertura arbórea", "description": "hectares"}
+    }
+    chamada = AsyncMock()
+    with (
+        patch.object(orchestrator, "_traducoes_guardadas", AsyncMock(return_value=guardadas)),
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_prompt())),
+        patch("src.tools.llm.complete", chamada),
+    ):
+        traduzidas, tokens, ok = await orchestrator._translate_indicator_options(
+            [{"code": "AG.LND.FRLS.HA", "name": "Tree Cover Loss", "description": "ha"}], "pt", "t"
+        )
+    chamada.assert_not_awaited()
+    assert traduzidas[0]["name"] == "Perda de cobertura arbórea" and tokens == 0 and ok
