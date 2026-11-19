@@ -1740,6 +1740,60 @@ def _computes_ja_pedidos(state: ESGQueryState, operacao: str | None = None) -> s
     return feitos
 
 
+def _operacao_da_escolha(state: ESGQueryState) -> str | None:
+    """A operação de um "qual destes teve a maior queda/aumento" que não declara
+    COMO se mede, quando as duas leituras dão o MESMO vencedor (ADR 326).
+
+    Medido nas corridas de 2026-11-19: o D-02 ("Which of Angola, Ethiopia and
+    South Africa had the largest drop…") e o N-04 vão ao `run_analysis` — uma
+    ida e ~3 s de código gerado — porque o Contextualizador deixa a operação
+    vazia de propósito: "a maior queda" pode ser em unidades ou em percentagem
+    (2.14.0). Sem operação, o caminho determinista nem arranca.
+
+    Mas o servidor tem os dados e pode fazer as DUAS contas. Quando a diferença
+    em unidades e a variação percentual elegem o mesmo país, a ambiguidade não
+    muda a resposta, e a conta é do servidor. Quando discordam, a pergunta é
+    mesmo ambígua e fica tudo como estava. O ADR 277 tentou isto sem esta
+    condição, com um âmbito de 1 caso em 11, e foi revertido.
+
+    Devolve `difference` — no tempo, o servidor escreve-a como `change` (ADR
+    305), e o sinal de "maior" vem com ela."""
+    criterio = _criterio_declarado(state)
+    if criterio not in ("largest_increase", "largest_decrease"):
+        return None
+    paises = _paises_da_pergunta(state)
+    janela = _janela_da_pergunta(state)
+    if len(paises) < 2 or not janela or not janela.get("de") or not janela.get("ate"):
+        return None
+    de, ate = str(janela["de"]), str(janela["ate"])
+    series = _series_buscadas(state, paises)
+    if len({indicador for _, indicador, _, _ in series}) != 1:
+        return None
+    candidatos: dict[str, tuple[list[float], list[int | None]]] = {}
+    for _, _, pais, valores in series:
+        if valores.get(de) is None or valores.get(ate) is None:
+            return None
+        candidatos[pais] = ([float(valores[de]), float(valores[ate])], [int(de), int(ate)])
+    if set(candidatos) != set(paises):
+        return None
+    vencedores = set()
+    for nome in ("change", "percent_change"):
+        try:
+            selecao = operations.selecionar(nome, candidatos, criterio)
+        except (operations.OperacaoInvalida, ZeroDivisionError):
+            return None
+        if len(selecao.vencedores) != 1:
+            return None
+        vencedores.add(selecao.vencedores[0])
+    if len(vencedores) != 1:
+        logger.info(
+            "which_one_readings_disagree",
+            extra={"trace_id": state["trace_id"], "criterio": criterio},
+        )
+        return None
+    return "difference"
+
+
 def _calculo_determinista(state: ESGQueryState) -> dict | None:
     """A conta de uma pergunta derivada, montada pelo SERVIDOR a partir dos
     dados já buscados — sem gerar código nenhum (ADR 279).
@@ -1765,7 +1819,7 @@ def _calculo_determinista(state: ESGQueryState) -> dict | None:
         # Se ele já escreveu o código, o resultado é dele: refazer a conta aqui
         # duplicava-a e dava duas moradas para o mesmo número.
         return None
-    nome = _operacao_da_pergunta(state)
+    nome = _operacao_da_pergunta(state) or _operacao_da_escolha(state)
     if nome is None or nome in operations.INTERNAS:
         # Sem operação declarada o servidor não adivinha a unidade: "quanto
         # variou" em hectares e em percentagem são respostas diferentes.
@@ -2328,6 +2382,65 @@ def _sem_o_ano_que_a_pergunta_nao_nomeia(state: ESGQueryState, pending: dict) ->
     return {**arguments, "year": None}
 
 
+def _com_o_extremo(state: ESGQueryState, content: object) -> object:
+    """O mais alto / mais baixo, dito pelo servidor no resultado do fetch (ADR 326).
+
+    Medido no N-09 ("Which had the lowest … in 2019: France, Poland or Italy?")
+    e no N-08 ("em que ano foi mais baixa …?"): o modelo ia ao `run_analysis`
+    — uma ida e código gerado — para encontrar o mínimo de três números ou de
+    uma série. Não há ambiguidade de unidade num extremo do PRÓPRIO valor, e o
+    servidor tem os dados: diz-se, e o modelo só escreve a frase.
+
+    Entre PAÍSES num ano só, ou entre ANOS de um país (dentro da janela, se a
+    houver). Um empate não elege ninguém, e não se diz nada."""
+    if not isinstance(content, dict) or content.get("error") or not content.get("bundles"):
+        return content
+    criterio = _criterio_declarado(state)
+    if criterio not in ("highest", "lowest") or _operacao_da_pergunta(state):
+        return content
+    paises = _paises_da_pergunta(state)
+    janela = _janela_da_pergunta(state) or {}
+    series = [
+        b for b in content["bundles"] if isinstance(b, dict) and isinstance(b.get("values"), dict)
+    ]
+    candidatos: dict[str, tuple[list[float], list[int | None]]] = {}
+    if len(paises) >= 2 and janela.get("de") and janela.get("de") == janela.get("ate"):
+        ano = str(janela["de"])
+        for b in series:
+            if b.get("country_code") in paises and b["values"].get(ano) is not None:
+                candidatos[b["country_code"]] = ([float(b["values"][ano])], [int(ano)])
+        if set(candidatos) != set(paises):
+            return content
+        sobre = f"in {ano}, among {', '.join(sorted(candidatos))}"
+    elif len(paises) == 1 and len(series) == 1:
+        anos = (
+            _janela_crua(state, list(series[0]["values"])) if janela else list(series[0]["values"])
+        )
+        for ano in anos:
+            valor = series[0]["values"].get(str(ano))
+            if valor is not None and str(ano).isdigit():
+                candidatos[str(ano)] = ([float(valor)], [int(ano)])
+        if len(candidatos) < 2:
+            return content
+        sobre = f"across the years of {paises[0]}'s series"
+    else:
+        return content
+    try:
+        selecao = operations.selecionar("identity", candidatos, criterio)
+    except operations.OperacaoInvalida:
+        return content
+    if len(selecao.vencedores) != 1:
+        return content
+    lado = "highest" if criterio == "highest" else "lowest"
+    return {
+        **content,
+        "server_reading": (
+            f"Server verdict: {sobre}, the {lado} value is {selecao.vencedores[0]}. "
+            f"State this as the answer and cite that point."
+        ),
+    }
+
+
 def _com_a_nota_do_servidor(state: ESGQueryState, content: object) -> object:
     """O que o servidor JÁ SABE, dito ao modelo no resultado da ferramenta
     (ADR 298).
@@ -2441,7 +2554,7 @@ def _vencedor_dos_calculos(state: ESGQueryState, pending: dict, content: dict) -
     criterio = _criterio_declarado(state)
     if criterio is None:
         return None
-    pedida = _operacao_da_pergunta(state)
+    pedida = _operacao_da_pergunta(state) or _operacao_da_escolha(state)
     # A `change` é a `difference` da pergunta escrita no eixo do tempo (ADR 305).
     aceites = {pedida, "change"} if pedida == "difference" else {pedida}
     resultados = {**(state.get("tool_call_results") or {}), pending["id"]: content}
@@ -2854,10 +2967,13 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         *state["messages"],
         llm_agent.tool_result_message(
             pending["id"],
-            _com_a_nota_do_servidor(
+            _com_o_extremo(
                 state,
-                _com_a_leitura_do_calculo(
-                    state, pending, _without_server_only_keys(para_o_modelo or content)
+                _com_a_nota_do_servidor(
+                    state,
+                    _com_a_leitura_do_calculo(
+                        state, pending, _without_server_only_keys(para_o_modelo or content)
+                    ),
                 ),
             ),
         ),

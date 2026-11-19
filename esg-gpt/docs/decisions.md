@@ -17637,3 +17637,22 @@ desliga). O teste inteiro fica para o fim desta frente (prioridades, N5).
 A quota do deployment subiu de 50 000 para 200 000 tokens por minuto (e 50 →
 200 pedidos) a 2026-11-19 — confirmado no cabeçalho `x-ratelimit-limit-tokens`.
 As corridas com 200k não têm 429.
+
+## ADR 326 — "Qual destes" sem `run_analysis`: duas leituras para a maior variação, e o extremo dito (2026-11-19)
+
+As perguntas "qual destes" iam ao `run_analysis` — uma ida e código gerado —
+porque o Contextualizador deixa a operação vazia de propósito: "a maior queda"
+pode ser em unidades ou em percentagem (2.14.0), e sem operação o caminho
+determinista não arranca.
+
+- Maior queda/aumento entre países: o servidor faz as DUAS contas (`change` e
+  `percent_change`) com os dados que já tem; quando elegem o mesmo país, a
+  ambiguidade não muda a resposta e a conta é do servidor; quando discordam,
+  fica tudo como antes. O ADR 277 tentou isto sem esta condição e foi revertido.
+- O mais alto/baixo do próprio valor — entre países num ano, ou entre anos de
+  um país — não tem ambiguidade de unidade: o servidor encontra-o e diz-o no
+  resultado do fetch (`server_reading`). Um empate não elege ninguém.
+
+Medido, uma corrida por caso: D-02 4 → 2 idas, 20,4 → 11,2 s; N-04 → 2 idas,
+13,2 s; N-08 3 → 1 ida, 7,2 s; N-09 → 1 ida, 7,2 s; N-07 2 idas, 8,6 s. Nenhum
+chamou o `run_analysis`; 5/5 com a resposta certa.

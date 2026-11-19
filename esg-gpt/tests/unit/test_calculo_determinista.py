@@ -2417,3 +2417,98 @@ def test_um_ano_so_pede_se_como_year():
     )
     argumentos = orchestrator._fetch_antecipado(estado)["arguments"]
     assert argumentos["year"] == 2023 and "year_range_start" not in argumentos
+
+
+# --- "qual destes teve a maior queda/aumento", decidido pelo servidor (ADR 326) --
+
+
+def _qual_destes(valores: dict[str, dict[str, float]], criterio: str = "largest_decrease") -> dict:
+    nomes = {"AGO": "Angola", "ETH": "Ethiopia", "ZAF": "South Africa"}
+    estado = _estado(
+        pergunta="Which of these had the largest drop between 2015 and 2020?",
+        operacao=None,
+        de="2015",
+        ate="2020",
+        paises=tuple(nomes[p] for p in valores),
+        fetch={
+            "bundles": [
+                {"country_code": p, "indicator_code": "AG.LND.FRLS.HA", "values": v}
+                for p, v in valores.items()
+            ]
+        },
+    )
+    intent = estado["rewritten"].intents[0].model_copy(update={"selection_criterion": criterio})
+    estado["rewritten"] = estado["rewritten"].model_copy(update={"intents": [intent]})
+    return estado
+
+
+def test_as_duas_leituras_concordam_e_o_servidor_faz_a_conta():
+    """D-02: em hectares e em percentagem, a maior queda é da África do Sul."""
+    estado = _qual_destes(
+        {
+            "AGO": {"2015": 161711.0, "2020": 247979.0},
+            "ETH": {"2015": 10276.0, "2020": 17981.0},
+            "ZAF": {"2015": 70157.0, "2020": 62247.0},
+        }
+    )
+    assert orchestrator._operacao_da_escolha(estado) == "difference"
+    chamada = orchestrator._calculo_determinista(estado)
+    assert chamada is not None and chamada["arguments"]["operation"] == "change"
+
+
+def test_as_duas_leituras_discordam_e_fica_para_o_modelo():
+    """A cai 50 (−50%), E cai 100 (−10%): em unidades ganha E, em percentagem A."""
+    estado = _qual_destes(
+        {"AGO": {"2015": 100.0, "2020": 50.0}, "ETH": {"2015": 1000.0, "2020": 900.0}}
+    )
+    assert orchestrator._operacao_da_escolha(estado) is None
+    assert orchestrator._calculo_determinista(estado) is None
+
+
+def _extremo(pergunta: str, paises: tuple, de, ate, bundles: list[dict], criterio: str) -> dict:
+    estado = _estado(pergunta=pergunta, operacao=None, de=de, ate=ate, paises=paises, fetch=None)
+    intent = estado["rewritten"].intents[0].model_copy(update={"selection_criterion": criterio})
+    estado["rewritten"] = estado["rewritten"].model_copy(update={"intents": [intent]})
+    return orchestrator._com_o_extremo(estado, {"bundles": bundles})
+
+
+def test_o_mais_baixo_entre_paises_num_ano():
+    """N-09: "Which had the lowest … in 2019: France, Poland or Italy?"."""
+    lido = _extremo(
+        "Which had the lowest PM2.5 in 2019: France, Poland or Italy?",
+        ("France", "Poland", "Italy"),
+        "2019",
+        "2019",
+        [
+            {"country_code": "FRA", "values": {"2019": 9.4}},
+            {"country_code": "POL", "values": {"2019": 18.1}},
+            {"country_code": "ITA", "values": {"2019": 15.0}},
+        ],
+        "lowest",
+    )
+    assert "the lowest value is FRA" in lido["server_reading"]
+
+
+def test_o_ano_mais_alto_de_uma_serie():
+    """N-07: "In which year did Brazil record its highest tree cover loss?"."""
+    lido = _extremo(
+        "In which year did Brazil record its highest tree cover loss?",
+        ("Brazil",),
+        None,
+        None,
+        [{"country_code": "BRA", "values": {"2015": 3.0, "2016": 5.4, "2017": 4.5}}],
+        "highest",
+    )
+    assert "the highest value is 2016" in lido["server_reading"]
+
+
+def test_um_empate_nao_elege_ninguem():
+    lido = _extremo(
+        "Which year was highest?",
+        ("Brazil",),
+        None,
+        None,
+        [{"country_code": "BRA", "values": {"2015": 5.0, "2016": 5.0}}],
+        "highest",
+    )
+    assert "server_reading" not in lido
