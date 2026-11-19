@@ -543,7 +543,18 @@ def _fill_placeholders(answer_text: str, cited_values: list[dict]) -> tuple[str,
     unresolved = sorted(set(value_refs.MARCADOR_NA_RESPOSTA.findall(filled)))
     if unresolved:
         filled = value_refs.MARCADOR_NA_RESPOSTA.sub(LACUNA_VISIVEL, filled)
+    # E o que tem FORMA de marcador sem o ser — `{v1_inputs[0]:year}`,
+    # `{v1:year}` vindo da reescrita depois da expansão (ADR 323). Medido no D-02
+    # e no N-04: chegava literal ao leitor, e o caso passava `verified`.
+    malformados = sorted(set(_MARCADOR_MALFORMADO.findall(filled)))
+    if malformados:
+        filled = _MARCADOR_MALFORMADO.sub(LACUNA_VISIVEL, filled)
+        unresolved = sorted(set(unresolved) | set(malformados))
     return filled, unresolved
+
+
+# `{v1…}` ou `{l1…}` com qualquer coisa a mais: nunca é texto para o leitor.
+_MARCADOR_MALFORMADO = re.compile(r"\{([vVlL]\d+[^{}\s]{0,40})\}")
 
 
 def _out_of_scope_note(state: ESGQueryState) -> str | None:

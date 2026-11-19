@@ -384,7 +384,7 @@ async def test_the_detector_still_decides_when_the_agent_says_nothing():
 
 @pytest.mark.asyncio
 async def test_the_contextualizer_runs_at_low_reasoning_effort():
-    """"low", not "minimal": the deterministic path reads its operation, window
+    """ "low", not "minimal": the deterministic path reads its operation, window
     and criterion (ADR 300)."""
     state = _base_state(history_window=None)
     parsed = RewrittenQuestion(standalone_question="x?", used_history=False, confidence=1.0)

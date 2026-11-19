@@ -406,7 +406,11 @@ def test_a_year_answer_counts_as_text_or_as_a_citation():
     caso = {"id": "D-07", "expected_answer": 2023, "answer_is_a_year": True}
 
     assert avaliar(caso, _obs(resposta="O ano foi 2023.")).passou
-    assert avaliar(caso, _obs(resposta="O ano foi {v1}.", valores_citados=[2023.0])).passou
+    # Só pela citação: o texto não traz o ano por extenso. Sem `{v1}` — um
+    # marcador por preencher no texto final é uma falha própria (ADR 323).
+    assert avaliar(
+        caso, _obs(resposta="O ano foi o de maior perda.", valores_citados=[2023.0])
+    ).passou
     assert not avaliar(caso, _obs(resposta="O ano foi 2019.")).passou
 
 
@@ -878,3 +882,14 @@ def test_uma_citacao_sem_inputs_nao_e_confrontada():
 def test_um_indicador_diferente_nao_se_confronta_com_o_declarado():
     """O par é (indicador, país): o ano de uma série não diz nada sobre outra."""
     assert _falhas(_CASO_D08, _obs_com_anos("2000", "2010", indicador="NY.GDP.MKTP.CD")) == []
+
+
+def test_a_literal_placeholder_in_the_answer_fails_the_case():
+    """ADR 323: D-02 e N-04 passavam `verified` com `{v1_inputs[0]:year}` no texto."""
+    from evals import runner
+
+    assert runner._MARCADOR_LITERAL.findall("de {v1_inputs[0]:year} a {v2}") == [
+        "{v1_inputs[0]:year}",
+        "{v2}",
+    ]
+    assert runner._MARCADOR_LITERAL.findall("o conjunto {Portugal, Espanha}") == []

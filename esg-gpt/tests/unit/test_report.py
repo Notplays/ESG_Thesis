@@ -2917,3 +2917,19 @@ async def test_an_answer_with_nothing_left_says_what_was_not_answered():
     assert "O maior é" not in out["final_answer"]
     assert "Qual dos três tem as maiores emissões?" in out["final_answer"]
     assert out["status"] != "verified"
+
+
+def test_nothing_shaped_like_a_placeholder_reaches_the_reader():
+    """ADR 323: `{v1_inputs[0]:year}` chegava literal ao leitor (D-02, N-04), e
+    um `{v1:year}` escrito pela reescrita, depois da expansão, também."""
+    texto, por_preencher = report._fill_placeholders(
+        "Subiu {v1} de {v1_inputs[0]:value} em {v1:year}.",
+        [{"placeholder": "v1", "value": 10.98}],
+    )
+    assert texto == "Subiu 10.98 de — em —."
+    assert set(por_preencher) == {"v1_inputs[0]:value", "v1:year"}
+
+
+def test_braces_in_prose_are_not_placeholders():
+    texto, por_preencher = report._fill_placeholders("O conjunto {Portugal, Espanha}.", [])
+    assert texto == "O conjunto {Portugal, Espanha}." and por_preencher == []

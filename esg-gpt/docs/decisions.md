@@ -17559,3 +17559,20 @@ lista; uma especificação de formato (`.4f`) cai sem registo.
 
 Medido: N-04 ×3 → 3/3, pontas certas ("de 21.27% em 2010 para 32.25% em 2023");
 N-07/N-08/N-09 3/3, D-02/D-07 4/4, N-10/N-13 2/2, D-02 2/2.
+
+## ADR 323 — Nenhum marcador chega literal ao leitor, e o avaliador vê-o (2026-11-19)
+
+Procurados nas respostas de todas as corridas de hoje os marcadores que chegaram
+ao texto final: `{v1_inputs[0]:year}` no D-02 (1.41.0, 2 corridas) e
+`{v1_inputs[0]:value}` no N-04 — os dois casos PASSARAM. Nenhuma asserção olhava
+para a forma do texto, só para os valores citados.
+
+A ADR 322 trata isto na submissão, mas a reescrita (`rephrase`) corre DEPOIS e
+também escreve marcadores. Duas defesas no fim da linha:
+- `report._fill_placeholders`: qualquer `{v1…}`/`{l1…}` com algo a mais vira
+  lacuna e conta como por preencher (o estado deixa de ser `verified`). Chavetas
+  na prosa ("{Portugal, Espanha}") não são marcadores e ficam.
+- `evals/runner.py`: um marcador literal na resposta é uma FALHA.
+
+Medido: N-04 ×3 e D-02 ×3 → 6/6, nenhum marcador literal; um órfão no D-02,
+recusado e corrigido pelo modelo à segunda.

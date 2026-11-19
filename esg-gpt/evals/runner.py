@@ -849,6 +849,10 @@ def _anos_declarados(caso: dict) -> dict[tuple[str, str], str]:
     return ultimos
 
 
+# Um marcador que chegou ao texto final sem ser preenchido — qualquer forma.
+_MARCADOR_LITERAL = re.compile(r"\{[vVlL]\d+[^{}\s]{0,40}\}")
+
+
 def _a_resposta_nao_e_mais_ANTIGA(caso: dict, obs: Observacao, r: Resultado) -> None:
     """Uma resposta que usa dados mais velhos do que o caso declara (ADR 289).
 
@@ -1027,6 +1031,12 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
 
     # O ANO da resposta, que nunca era confrontado (ADR 289).
     _a_resposta_nao_e_mais_ANTIGA(caso, obs, r)
+
+    # Código nunca é resposta (ADR 323). `{v1_inputs[0]:year}` chegou ao leitor
+    # no D-02 e no N-04, e os dois casos PASSARAM — nenhuma asserção olhava
+    # para a forma do texto, só para os valores citados.
+    if literais := _MARCADOR_LITERAL.findall(obs.resposta or ""):
+        r.falhas.append(f"marcador(es) literal(is) na resposta: {sorted(set(literais))}")
 
     citacoes = caso.get("expected_citations") or {}
     for campo in citacoes.get("fields") or []:
