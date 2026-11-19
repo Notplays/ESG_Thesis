@@ -862,6 +862,137 @@ def _frases_a_resolver(state: ESGQueryState, tool_name: str) -> list[str]:
     return list(dict.fromkeys(frase.strip() for frase in frases if frase and frase.strip()))
 
 
+# O fetch que o servidor pode montar sozinho (ADR 325). `shadow` só REGISTA o que
+# teria pedido, para se comparar com o que o modelo pede; `on` executa; `off`
+# não faz nada.
+PREFETCH_MODE = os.environ.get("PREFETCH_MODE", "on").strip().lower()
+
+
+def _mencoes_do_turno(state: ESGQueryState, ferramenta: str) -> list[dict] | None:
+    """As menções de UMA resolução deste turno, de quem a tiver chamado — o
+    servidor (ADR 269) ou o modelo, quando a pergunta não é em inglês."""
+    chamadas = report._tool_calls_named(state, ferramenta)
+    if not chamadas:
+        return None
+    resultados = state.get("tool_call_results") or {}
+    mencoes: list[dict] = []
+    for chamada in chamadas:
+        resultado = resultados.get(chamada["id"])
+        if not isinstance(resultado, dict) or resultado.get("error"):
+            return None
+        mencoes += [m for m in resultado.get("mentions") or [] if isinstance(m, dict)]
+    return mencoes
+
+
+def _fetch_antecipado(state: ESGQueryState) -> dict | None:
+    """O primeiro `fetch_indicator_data`, montado pelo servidor quando já sabe
+    tudo o que ele leva (ADR 325).
+
+    Medido nos 25 derivados: TODOS abrem com um fetch, e a pergunta mediana é
+    `fetch → submit` — duas idas, ~2,9 s cada. A primeira não decide nada: o
+    indicador e os países já foram resolvidos, os anos vêm da janela que o
+    Contextualizador declarou. É o mesmo caso da pré-resolução (ADR 269), um
+    passo adiante.
+
+    Só quando TUDO se verifica — e qualquer falha devolve o turno ao modelo,
+    como hoje:
+    - um pedido em âmbito nomeia um indicador e não pergunta QUAL indicador;
+    - esse indicador resolveu com confiança;
+    - nomeia países, todos resolvidos com confiança — uma região não é
+      confiante (`is_region`), e uma frase que não resolve também não;
+    - ainda não houve nenhum fetch neste turno.
+
+    Uma chamada por indicador, com todos os países; os anos são os da janela
+    quando ela os nomeia, a série inteira quando não."""
+    if not _preresolucao_ligada() or PREFETCH_MODE not in ("shadow", "on"):
+        return None
+    if any(
+        report._tool_calls_named(state, nome)
+        for nome in (
+            "fetch_indicator_data",
+            "fetch_indicator_across_countries",
+            "fetch_denominator",
+        )
+    ):
+        return None
+    pedidos = [
+        intent
+        for intent in (getattr(state.get("rewritten"), "intents", None) or [])
+        if intent.in_scope and intent.indicator and not intent.asks_which_indicator
+    ]
+    if not pedidos:
+        return None
+    indicadores = _mencoes_do_turno(state, "resolve_indicators_in_question")
+    paises = _mencoes_do_turno(state, "resolve_countries_in_question")
+    if not indicadores or not paises:
+        return None
+    if not all(m.get("confident") and m.get("candidates") for m in indicadores + paises):
+        return None
+    codigos = list(dict.fromkeys(m["candidates"][0]["code"] for m in indicadores))
+    if len(codigos) != 1:
+        # Vários indicadores: a ordem e o par de cada um são do modelo, por agora.
+        return None
+    argumentos: dict = {
+        "indicator_code": codigos[0],
+        "country_codes": list(dict.fromkeys(m["candidates"][0]["code"] for m in paises)),
+    }
+    janela = _janela_da_pergunta(state)
+    if janela and janela.get("de") and not janela.get("ultimos"):
+        if janela.get("ate") == janela["de"]:
+            # Um ano só pede-se como o modelo o pede — `year` —, e não como um
+            # intervalo de um ano: medido em sombra, L-01 e L-05.
+            argumentos["year"] = int(janela["de"])
+        else:
+            argumentos["year_range_start"] = int(janela["de"])
+            if janela.get("ate"):
+                argumentos["year_range_end"] = int(janela["ate"])
+    return {
+        "id": _id_de_chamada(state["trace_id"], "pre-f"),
+        "name": "fetch_indicator_data",
+        "arguments": argumentos,
+    }
+
+
+def _comparar_com_o_antecipado(
+    state: ESGQueryState, antecipado: dict | None, tool_call: ToolCallRequest
+) -> None:
+    """Modo sombra (ADR 325): o que o servidor TERIA pedido ao lado do que o
+    modelo pediu, para se ver antes de activar se os dois coincidem.
+
+    Regista também quando o servidor NÃO teria pedido e o modelo foi buscar —
+    são os casos em que a regra deixa uma ida por poupar."""
+    if tool_call.name != "fetch_indicator_data" or any(
+        report._tool_calls_named(state, nome)
+        for nome in ("fetch_indicator_data", "fetch_denominator")
+    ):
+        return
+    modelo = tool_call.arguments or {}
+    servidor = (antecipado or {}).get("arguments") or {}
+    logger.info(
+        "prefetch_shadow_compare",
+        extra={
+            "trace_id": state["trace_id"],
+            "servidor_pediria": bool(antecipado),
+            "mesmo_indicador": servidor.get("indicator_code") == modelo.get("indicator_code"),
+            "mesmos_paises": set(servidor.get("country_codes") or [])
+            == set(modelo.get("country_codes") or []),
+            "servidor": servidor,
+            "modelo": {
+                k: modelo.get(k)
+                for k in (
+                    "indicator_code",
+                    "country_codes",
+                    "year_range_start",
+                    "year_range_end",
+                    "year",
+                    "region_code",
+                )
+                if modelo.get(k) is not None
+            },
+        },
+    )
+
+
 def _resolucao_antecipada(state: ESGQueryState) -> dict | None:
     """As duas chamadas de resolução que o agente faz SEMPRE, montadas pelo
     servidor — e portanto sem ida ao modelo.
@@ -1767,8 +1898,12 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
             terminal_reason="cost_budget_exceeded",
         )
 
+    antecipado = _fetch_antecipado(state)
     if forcada := (
-        _recuperacao_forcada(state) or _resolucao_antecipada(state) or _calculo_determinista(state)
+        _recuperacao_forcada(state)
+        or _resolucao_antecipada(state)
+        or (antecipado if PREFETCH_MODE == "on" else None)
+        or _calculo_determinista(state)
     ):
         logger.info(
             "agent_step_forced_tool_call",
@@ -1881,6 +2016,8 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         return result
 
     tool_call = turn.tool_call
+    if PREFETCH_MODE == "shadow":
+        _comparar_com_o_antecipado(state, antecipado, tool_call)
     messages = [*messages, llm_agent.assistant_tool_call_message(tool_call)]
     pending_tool_call = {
         "id": tool_call.id,

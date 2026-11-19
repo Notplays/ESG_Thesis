@@ -17614,3 +17614,26 @@ a resolução de volta deixava o ganho em ~350 tokens. Não compensa o risco:
 revertida a pedido do utilizador. O que pesa a partir da ida 2 são os
 resultados das séries na conversa (~1 250 tokens por série), e é aí que se
 actua a seguir.
+
+## ADR 325 — O primeiro fetch, montado pelo servidor quando já sabe tudo (2026-11-19)
+
+Nos 25 derivados TODOS abrem com um `fetch_indicator_data`, e a pergunta mediana
+é `fetch → submit`. A primeira ida não decide nada: o indicador e os países já
+foram resolvidos (ADR 269, ou pelo próprio modelo fora do inglês) e os anos vêm
+da janela do Contextualizador. O servidor monta-a quando um pedido em âmbito
+nomeia um indicador e não pergunta QUAL, o indicador e todos os países
+resolveram com confiança (uma região não é confiante), e ainda não houve fetch.
+Um indicador só, por agora; um ano só pede-se como `year`, como o modelo pede.
+Qualquer falha deixa o turno ao modelo, como antes.
+
+Medido em sombra, numa amostra por tipo de pergunta: o servidor teria pedido o
+MESMO indicador e os mesmos países em 10 de 11; o 11.º era o T-01, 2.ª volta,
+onde o modelo trocou a percentagem da 1.ª volta por km² — o servidor teria
+mantido a percentagem. Ligado, com a quota a 200k (sem 429): 16/16 contra 15/16
+desligado; 3,19 → 2,12 idas; mediana 14,5 → 13,0 s; média 16,5 → 14,5 s.
+Ligado por omissão (`PREFETCH_MODE=on`; `shadow` regista e compara, `off`
+desliga). O teste inteiro fica para o fim desta frente (prioridades, N5).
+
+A quota do deployment subiu de 50 000 para 200 000 tokens por minuto (e 50 →
+200 pedidos) a 2026-11-19 — confirmado no cabeçalho `x-ratelimit-limit-tokens`.
+As corridas com 200k não têm 429.

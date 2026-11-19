@@ -2326,3 +2326,94 @@ def test_um_orfao_junto_de_um_ano_que_nao_e_ponta_fica():
         "Aumento de {v1} pontos ({v2} em 2015).", [_variacao_ita()], "t"
     )
     assert "{v2}" in texto
+
+
+# --- o fetch que o servidor pode montar sozinho (ADR 325) --------------------
+
+
+def _com_resolucoes(estado: dict, indicadores: list[dict], paises: list[dict]) -> dict:
+    estado["tool_call_results"] = {
+        "c-resolve_indicators_in_question": {"mentions": indicadores},
+        "c-resolve_countries_in_question": {"mentions": paises},
+    }
+    return estado
+
+
+def _confiante(codigo: str) -> dict:
+    return {"phrase": codigo, "confident": True, "candidates": [{"code": codigo}]}
+
+
+def test_tudo_resolvido_com_janela_o_servidor_monta_o_fetch():
+    estado = _com_resolucoes(_estado(), [_confiante("EN.GHG.ALL.MT.CE.AR5")], [_confiante("BRA")])
+    chamada = orchestrator._fetch_antecipado(estado)
+    assert chamada["name"] == "fetch_indicator_data"
+    assert chamada["arguments"] == {
+        "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+        "country_codes": ["BRA"],
+        "year_range_start": 2010,
+        "year_range_end": 2022,
+    }
+
+
+def test_sem_janela_busca_a_serie_inteira():
+    estado = _com_resolucoes(
+        _estado(de=None, ate=None, operacao=None),
+        [_confiante("SL.UEM.TOTL.ZS")],
+        [_confiante("ZAF")],
+    )
+    assert "year_range_start" not in orchestrator._fetch_antecipado(estado)["arguments"]
+
+
+def test_um_indicador_ambiguo_fica_para_a_clarificacao():
+    ambiguo = {
+        "phrase": "emissões",
+        "confident": False,
+        "candidates": [{"code": "A"}, {"code": "B"}],
+    }
+    estado = _com_resolucoes(_estado(), [ambiguo], [_confiante("BRA")])
+    assert orchestrator._fetch_antecipado(estado) is None
+
+
+def test_uma_regiao_fica_para_o_modelo():
+    regiao = {
+        "phrase": "Small States",
+        "confident": False,
+        "is_region": True,
+        "candidates": [{"code": "SST"}],
+    }
+    estado = _com_resolucoes(_estado(), [_confiante("AG.LND.FRST.ZS")], [regiao])
+    assert orchestrator._fetch_antecipado(estado) is None
+
+
+def test_uma_pergunta_sobre_qual_indicador_fica_para_o_modelo():
+    estado = _com_resolucoes(_estado(), [_confiante("SI.POV.DDAY")], [_confiante("ETH")])
+    intent = estado["rewritten"].intents[0].model_copy(update={"asks_which_indicator": True})
+    estado["rewritten"] = estado["rewritten"].model_copy(update={"intents": [intent]})
+    assert orchestrator._fetch_antecipado(estado) is None
+
+
+def test_depois_de_um_fetch_nao_se_antecipa_outro():
+    estado = _com_resolucoes(_estado(), [_confiante("EN.GHG.ALL.MT.CE.AR5")], [_confiante("BRA")])
+    estado["messages"] = [
+        *estado["messages"],
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": "f1",
+                    "type": "function",
+                    "function": {"name": "fetch_indicator_data", "arguments": "{}"},
+                }
+            ],
+        },
+    ]
+    assert orchestrator._fetch_antecipado(estado) is None
+
+
+def test_um_ano_so_pede_se_como_year():
+    estado = _com_resolucoes(
+        _estado(de="2023", ate="2023"), [_confiante("AG.LND.FRST.ZS")], [_confiante("BRA")]
+    )
+    argumentos = orchestrator._fetch_antecipado(estado)["arguments"]
+    assert argumentos["year"] == 2023 and "year_range_start" not in argumentos
