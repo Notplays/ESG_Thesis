@@ -17689,3 +17689,18 @@ clarificação, sempre a mesma. Fica no Redis por língua, código e versão do 
 de tradução (uma versão nova não reaproveita traduções antigas), 30 dias. Só se
 traduz o que falta; uma cache que falha não impede a clarificação de sair.
 Medido no D-12: 3,8 s na primeira vez; as seguintes saem da cache.
+
+### ADR 328 — no Postgres, permanente
+
+A tradução depende só do texto inglês do catálogo e do prompt de tradução, e
+nunca há razão para a deitar fora — o Redis com 30 dias trocado por uma tabela
+permanente, `indicator_option_translation` (migração a7d3e9f1c2b4), com chave
+(código, língua, versão do prompt, hash do nome e da descrição em inglês). Se o
+Banco Mundial renomear um indicador, o hash muda e traduz-se de novo sozinho; uma
+versão nova do prompt, idem. Uma base que falha não impede a clarificação.
+
+Não é a mesma tradução que o Contextualizador faz: ele traduz a frase do
+utilizador PARA inglês, para resolver; esta traduz os nomes do catálogo DO inglês,
+para mostrar — e as opções só existem depois da resolução, que precisa do
+Contextualizador. Medido no D-12, duas corridas seguidas: 1 tradução e 16,8 s;
+0 traduções e 13,8 s.

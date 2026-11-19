@@ -2607,3 +2607,11 @@ async def test_opcoes_ja_traduzidas_nao_chamam_o_modelo():
         )
     chamada.assert_not_awaited()
     assert traduzidas[0]["name"] == "Perda de cobertura arbórea" and tokens == 0 and ok
+
+
+def test_o_hash_muda_quando_o_catalogo_muda_o_texto():
+    """ADR 328: o Banco Mundial a renomear um indicador traduz de novo, sozinho."""
+    antes = {"code": "X", "name": "Tree Cover Loss", "description": "hectares"}
+    depois = {**antes, "name": "Tree cover loss (hectares)"}
+    assert orchestrator._hash_do_texto(antes) == orchestrator._hash_do_texto(dict(antes))
+    assert orchestrator._hash_do_texto(antes) != orchestrator._hash_do_texto(depois)

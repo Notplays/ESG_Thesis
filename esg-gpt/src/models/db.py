@@ -269,6 +269,25 @@ class BulkApiCache(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class IndicatorOptionTranslation(Base):
+    """A tradução de uma opção de clarificação, PERMANENTE (ADR 328).
+
+    Só para mostrar: a resolução continua em inglês. A chave inclui a versão do
+    prompt de tradução e um hash do texto inglês do catálogo — uma versão nova
+    do prompt, ou o Banco Mundial a renomear um indicador, traduz de novo sem
+    ninguém ter de limpar nada."""
+
+    __tablename__ = "indicator_option_translation"
+
+    indicator_code: Mapped[str] = mapped_column(String(32), primary_key=True)
+    locale: Mapped[str] = mapped_column(String(16), primary_key=True)
+    prompt_version: Mapped[str] = mapped_column(String(64), primary_key=True)
+    source_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class DataSnapshot(Base):
     """Immutable — INSERT only, never UPDATE: replaying the same
     data_snapshot_id must always reproduce the same output."""

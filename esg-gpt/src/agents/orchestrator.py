@@ -408,7 +408,7 @@ async def _translate_indicator_options(
     loaded = await prompts.get_active_prompt(TRANSLATE_INDICATOR_OPTIONS_PROMPT_NAME)
     prompt_version = f"{loaded.name}:{loaded.version}"
 
-    # Da cache primeiro (ADR 328): os nomes vêm do catálogo e não mudam, e a
+    # Do Postgres primeiro (ADR 328): os nomes vêm do catálogo e não mudam, e a
     # tradução é só para MOSTRAR. Medido: 3,2 s de mediana, até 6,9 s, numa
     # clarificação — sempre a mesma tradução para as mesmas opções.
     guardadas = await _traducoes_guardadas(candidates, locale, prompt_version)
@@ -437,7 +437,7 @@ async def _translate_indicator_options(
                 t.code: {"name": t.name, "description": t.description}
                 for t in completion.parsed.candidates
             }
-            await _guardar_traducoes(novas, locale, prompt_version)
+            await _guardar_traducoes(novas, faltam, locale, prompt_version)
             guardadas = {**guardadas, **novas}
 
     translated_by_code = {
@@ -461,41 +461,77 @@ async def _translate_indicator_options(
     return translated, tokens, True
 
 
-_TRADUCAO_TTL_SEGUNDOS = 30 * 24 * 3600
+def _hash_do_texto(candidato: dict) -> str:
+    """O texto inglês da opção, resumido: se o catálogo mudar o nome ou a
+    descrição, a tradução guardada deixa de valer sozinha (ADR 328)."""
+    import hashlib
 
-
-def _chave_da_traducao(codigo: str, locale: str, prompt_version: str) -> str:
-    return f"translate_option:{prompt_version}:{locale}:{codigo}"
+    texto = f"{candidato.get('name') or ''}\x1f{candidato.get('description') or ''}"
+    return hashlib.sha256(texto.encode("utf-8")).hexdigest()
 
 
 async def _traducoes_guardadas(
     candidates: list[dict], locale: str, prompt_version: str
 ) -> dict[str, dict]:
-    """As traduções já feitas destas opções, ou {} — uma cache que falha nunca
-    impede a clarificação de sair (ADR 328)."""
+    """As traduções já feitas destas opções, do Postgres — PERMANENTES, porque o
+    texto do catálogo e o prompt fazem parte da chave (ADR 328). Uma base que
+    falha nunca impede a clarificação de sair: traduz-se como antes."""
+    if not candidates:
+        return {}
     try:
-        from src.api.db import get_redis
+        from sqlalchemy import select, tuple_
 
-        chaves = [_chave_da_traducao(c["code"], locale, prompt_version) for c in candidates]
-        brutos = await get_redis().mget(chaves)
+        from src.api.db import get_session_factory
+        from src.models.db import IndicatorOptionTranslation as T
+
+        chaves = [(c["code"], _hash_do_texto(c)) for c in candidates]
+        async with get_session_factory()() as session:
+            linhas = (
+                await session.execute(
+                    select(T).where(
+                        T.locale == locale,
+                        T.prompt_version == prompt_version,
+                        tuple_(T.indicator_code, T.source_hash).in_(chaves),
+                    )
+                )
+            ).scalars()
+            return {
+                linha.indicator_code: {"name": linha.name, "description": linha.description}
+                for linha in linhas
+            }
     except Exception:  # noqa: BLE001 - sem cache, traduz-se como antes
         return {}
-    return {
-        c["code"]: json.loads(bruto) for c, bruto in zip(candidates, brutos, strict=True) if bruto
-    }
 
 
-async def _guardar_traducoes(novas: dict[str, dict], locale: str, prompt_version: str) -> None:
+async def _guardar_traducoes(
+    novas: dict[str, dict], candidates: list[dict], locale: str, prompt_version: str
+) -> None:
+    if not novas:
+        return
     try:
-        from src.api.db import get_redis
+        from sqlalchemy.dialects.postgresql import insert
 
-        redis = get_redis()
-        for codigo, traducao in novas.items():
-            await redis.set(
-                _chave_da_traducao(codigo, locale, prompt_version),
-                json.dumps(traducao, ensure_ascii=False),
-                ex=_TRADUCAO_TTL_SEGUNDOS,
-            )
+        from src.api.db import get_session_factory
+        from src.models.db import IndicatorOptionTranslation as T
+
+        hashes = {c["code"]: _hash_do_texto(c) for c in candidates}
+        linhas = [
+            {
+                "indicator_code": codigo,
+                "locale": locale,
+                "prompt_version": prompt_version,
+                "source_hash": hashes[codigo],
+                "name": traducao["name"],
+                "description": traducao.get("description"),
+            }
+            for codigo, traducao in novas.items()
+            if codigo in hashes and traducao.get("name")
+        ]
+        if not linhas:
+            return
+        async with get_session_factory()() as session:
+            await session.execute(insert(T).values(linhas).on_conflict_do_nothing())
+            await session.commit()
     except Exception:  # noqa: BLE001 - a cache é uma optimização, não um requisito
         return
 
