@@ -17576,3 +17576,27 @@ também escreve marcadores. Duas defesas no fim da linha:
 
 Medido: N-04 ×3 e D-02 ×3 → 6/6, nenhum marcador literal; um órfão no D-02,
 recusado e corrigido pelo modelo à segunda.
+
+## ADR 324 — As ferramentas de cada fase do turno (2026-11-19)
+
+A quota do deployment é de 50 000 tokens por minuto (`x-ratelimit-limit-tokens`
+no cabeçalho de resposta) e 50 pedidos; cada ida do orquestrador mandava ~10 400
+tokens — uma pergunta de três idas gastava 70-80% de um minuto, e a seguinte
+esperava ~30 s pelo 429. Medido nos 25 derivados: 9 respostas 429, ≈300 s de
+espera, metade de todo o tempo, e o `run_analysis` lento (32 s) era 429 — sem
+ele, 2,8 s.
+
+Depois de haver dados, a lista passa a buscar, denominador, `run_analysis`,
+explicar, pesquisar e responder; com as contas feitas pelo servidor, a buscar,
+pesquisar e responder. Depois de um erro ou de uma recusa, a lista completa
+volta.
+
+Medido: corta os ~1 600 tokens previstos na ida 2, mas a mediana por ida quase
+não mexe (10 451 → 10 330) — no mesmo momento entra o primeiro resultado de um
+fetch, ~1 250 tokens por série, que fica na conversa até ao fim (o D-10, com 6
+fetches, chegou a 21 000 por ida). O ganho é relativo ao contrafactual, ~15%.
+A próxima alavanca são os resultados das séries mostrados ao modelo.
+
+Derivadas novas 14/14 (2,3 idas, mediana 11,8 s), originais 11/11 (2,6 idas,
+mediana 16,0 s), casos de risco 11/12 (M-07: um rácio citado sem `kind` nem
+`inputs`, variação já vista a passar).
