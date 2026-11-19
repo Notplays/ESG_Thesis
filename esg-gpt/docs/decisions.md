@@ -17769,3 +17769,24 @@ nome do país escrito, nenhum marcador é o nome — agora em qualquer frase, n�
 entre frases diferentes.
 
 Medido: D-05, D-02, D-08 → 3/3 `verified`, nenhuma frase assinalada.
+
+## ADR 332 — O mesmo marcador duas vezes, e uma lista lado a lado nunca troca países (2026-11-19)
+
+M-07 ("Compara as emissões per capita da Polónia e do Vietname"), dois defeitos:
+
+1. "A razão é {v3} (ou seja, a Polónia emitiu cerca de {v3} vezes mais)" — o
+   MESMO marcador escrito duas vezes caía na regra do número repetido (ADR 229) e
+   saía "compara países sobre um valor". Contam-se marcadores DISTINTOS.
+2. Grave: "Polónia {v1} e Viet Nam {v2}" saiu "Viet Nam 9.524" — o valor da
+   Polónia. O v2 apontava para o Vietname; a reparação de país pela frase (ADR
+   170) só repara quando a frase nomeia UM país, mas não reconhecia "Viet Nam"
+   (a grafia do Banco Mundial; o nome localizado é "Vietnam"), viu só a Polónia,
+   e trocou a morada. Duas correcções: os nomes comparam-se também sem espaços
+   nem hífens; e, estruturalmente, uma frase com citações de OUTROS países é uma
+   lista lado a lado e nunca repara a morada — mesmo que um nome não seja
+   reconhecido, a troca deixa de ser possível.
+
+Medido: M-07 ×3 → 3/3 `verified`, valores certos, zero reparações pela frase.
+Aberto: `{v1:country}` sai em português do Brasil ("Polônia") numa resposta em
+português europeu, e o modelo às vezes escreve o nome E o marcador ("Polónia
+Polônia").

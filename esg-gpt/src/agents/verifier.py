@@ -416,6 +416,21 @@ def _sentence_with(answer: str, placeholder: str) -> str:
     return answer[inicio + 1 : fim_frase]
 
 
+def _lista_lado_a_lado(answer: str, cited: dict, cited_values: list[dict]) -> bool:
+    """A frase deste marcador tem citações de OUTROS países (ADR 332)."""
+    frase = _sentence_with(answer, cited.get("placeholder") or "")
+    if not frase:
+        return False
+    return any(
+        outra.get("placeholder")
+        and outra.get("placeholder") != cited.get("placeholder")
+        and outra.get("country_code")
+        and outra.get("country_code") != cited.get("country_code")
+        and f"{{{outra['placeholder']}}}" in frase
+        for outra in cited_values
+    )
+
+
 def _country_named_in_sentence(
     answer: str, placeholder: str, candidatos: set[str], locale: str | None
 ) -> str | None:
@@ -487,6 +502,13 @@ def _countries_named_in(frase: str, candidatos: set[str], locale: str | None) ->
             # Mascarado com espaços e não removido: preserva as posições, que é o
             # que impede 'niger' de casar dentro do 'nigeria' já contado.
             restante = restante.replace(nome, " " * len(nome))
+    # E sem espaços nem hífens, para o que ficou por casar (ADR 332): o Banco
+    # Mundial escreve "Viet Nam", e o nome localizado é "Vietnam" — medido no
+    # M-07, a frase "Polónia {v1} e Viet Nam {v2}" contava UM país.
+    compacto = re.sub(r"[\s\-]+", "", restante)
+    for nome, codigo in pares:
+        if codigo not in nomeados and len(nome) >= 5 and re.sub(r"[\s\-]+", "", nome) in compacto:
+            nomeados.add(codigo)
     return nomeados
 
 
@@ -638,7 +660,11 @@ def _cross_country_claims(
         if not placeholder:
             continue
         frase = _sentence_with(answer, placeholder)
-        marcadores_na_frase = _MARCADOR.findall(frase)
+        # Marcadores DISTINTOS: o mesmo {v3} escrito duas vezes é uma citação
+        # só, não dois números iguais a fazer dois papéis (ADR 332). Medido no
+        # M-07: "a razão é {v3} (ou seja, emitiu cerca de {v3} vezes mais)" caía
+        # na regra do número repetido e saía "compara países sobre um valor".
+        marcadores_na_frase = list(dict.fromkeys(_MARCADOR.findall(frase)))
         if len(marcadores_na_frase) != 1:
             # Dois países e dois números é um relato lado a lado, que é legítimo
             # — e é o caso comum, por isso tem de passar sem aviso.
@@ -1342,6 +1368,14 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
             _countries_in_turn(state["tool_call_results"]),
             state.get("locale"),
         )
+        if pais_da_frase is not None and _lista_lado_a_lado(
+            state["final_answer"] or "", cited, cited_values
+        ):
+            # Uma frase com citações de OUTROS países é uma lista lado a lado
+            # ("Polónia {v1} e Viet Nam {v2}"), e a frase não diz qual país é
+            # deste marcador (ADR 332). Medido no M-07: o v2 apontava para o
+            # Vietname e foi "reparado" para a Polónia — "Viet Nam 9.524".
+            pais_da_frase = None
         if pais_da_frase is not None and pais_da_frase != cited.get("country_code"):
             corrigida = {**cited, "country_code": pais_da_frase}
             outro_id, outro_valor = value_refs.resolve_across(state["tool_call_results"], corrigida)

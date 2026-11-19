@@ -2110,3 +2110,67 @@ async def test_restating_the_same_value_for_the_one_country_named_is_not_a_claim
         "locale": "pt",
     }
     assert (await verifier.run(state))["verification"].cross_country_claims == []
+
+
+@pytest.mark.asyncio
+async def test_the_same_placeholder_written_twice_is_one_citation():
+    """ADR 332, M-07: "a razão Polónia/Vietname é {v3} (ou seja, a Polónia emitiu
+    cerca de {v3} vezes mais)" — um marcador, duas vezes. Saía como o mesmo número
+    a fazer dois papéis."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        final_answer="A razão Polónia/Vietname é {v3} (ou seja, a Polónia emitiu {v3} vezes mais).",
+        cited_values=[
+            {
+                "placeholder": "v3",
+                "value": 1.6462261848453414,
+                "source_tool_call_id": "call_ra",
+                "kind": "computed",
+            }
+        ],
+        tool_call_results={
+            **_DOIS_PER_CAPITA,
+            "call_ra": {"output": 1.6462261848453414, "code": "x = pol / vnm"},
+        },
+        locale="pt",
+    )
+    assert (await verifier.run(state))["verification"].cross_country_claims == []
+
+
+@pytest.mark.asyncio
+async def test_a_side_by_side_list_never_moves_a_value_to_the_other_country():
+    """ADR 332, M-07: "Polónia {v1} e Viet Nam {v2}" — o v2 apontava para o
+    Vietname, a frase só "nomeava" a Polónia (não reconhecia "Viet Nam"), e a
+    reparação da ADR 170 trocou-o: "Viet Nam 9.524"."""
+    verifier._verify_enabled = True
+    state = _base_state(
+        final_answer="Emissões per capita em 2024: Polónia {v1} e Viet Nam {v2}.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": 9.524,
+                "source_tool_call_id": "call_1",
+                "country_code": "POL",
+                "year": "2024",
+            },
+            {
+                "placeholder": "v2",
+                "value": 5.785,
+                "source_tool_call_id": "call_1",
+                "country_code": "VNM",
+                "year": "2024",
+            },
+        ],
+        tool_call_results=_DOIS_PER_CAPITA,
+        locale="pt",
+    )
+    out = await verifier.run(state)
+    v2 = next(c for c in out["cited_values"] if c["placeholder"] == "v2")
+    assert v2["country_code"] == "VNM" and v2["value"] == 5.78543407757655
+
+
+def test_viet_nam_with_a_space_is_vietnam():
+    assert verifier._countries_named_in("Polónia e Viet Nam em 2024", {"POL", "VNM"}, "pt") == {
+        "POL",
+        "VNM",
+    }
