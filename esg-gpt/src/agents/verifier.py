@@ -455,8 +455,9 @@ _MARCADOR = re.compile(value_refs.MARCADOR_NA_RESPOSTA.pattern.replace("(", "").
 def _sem_acentos(texto: str) -> str:
     """O texto sem diacríticos, para comparar nomes de país.
 
-    Os nomes localizados vêm em português do BRASIL — "Polônia", "Vietnã" — e o
-    sistema responde em português europeu: "Polónia", "Vietname". A comparação
+    Os nomes localizados vinham em português do BRASIL — "Polônia", "Vietnã" — e o
+    sistema responde em português europeu: "Polónia", "Vietname" (desde a ADR
+    334, "pt" dá os nomes europeus; os acentos continuam a variar entre línguas). A comparação
     por substring falhava em silêncio, e com ela a reparação de país da ADR 170 e
     a verificação da ADR 190: nenhuma das duas via Portugal numa resposta em pt
     (ADR 201). Sem acentos, "Polonia" casa com "Polonia" e "Vietna" é substring

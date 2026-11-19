@@ -155,9 +155,15 @@ def localized_country_name(code: str, locale: str | None) -> str:
     iso2 = (_countries_iso2_cache or {}).get(code)
     if iso2 is None:
         return fallback
+    # "pt" sozinho é, para a CLDR, português do Brasil ("Polônia", "Vietnã"), e
+    # o modelo escreve português europeu: a mesma resposta trazia as duas
+    # grafias (ADR 334). Um "pt-BR" explícito continua a dar o do Brasil.
+    normalizado = locale.replace("-", "_")
+    if normalizado.lower() == "pt":
+        normalizado = "pt_PT"
     try:
-        parsed_locale = Locale.parse(locale)
-    except UnknownLocaleError:
+        parsed_locale = Locale.parse(normalizado)
+    except (UnknownLocaleError, ValueError):
         return fallback
     return parsed_locale.territories.get(iso2, fallback)
 

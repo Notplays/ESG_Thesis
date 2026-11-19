@@ -390,6 +390,16 @@ def test_localized_country_name_returns_the_translation_for_a_locale(
     assert localized_country_name("DEU", "fr") == "Allemagne"
 
 
+def test_localized_country_name_bare_pt_is_european_portuguese(tmp_path, monkeypatch):
+    """ADR 334: "pt" sozinho dava "Polônia" (CLDR = Brasil) ao lado do
+    "Polónia" que o modelo escreve. "pt-BR" explícito continua brasileiro."""
+    paises = {"POL": {"name": "Poland", "iso2": "PL", "name_pt": "Polónia"}}
+    _patch_countries_file(tmp_path, paises, monkeypatch)
+    assert localized_country_name("POL", "pt") == "Polónia"
+    assert localized_country_name("POL", "pt-PT") == "Polónia"
+    assert localized_country_name("POL", "pt-BR") == "Polônia"
+
+
 def test_localized_country_name_falls_back_to_english_when_locale_is_none(
     tmp_path, monkeypatch, _fake_countries
 ):

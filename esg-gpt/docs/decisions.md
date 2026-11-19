@@ -17811,3 +17811,16 @@ do catálogo) foi feita e retirada: ao vivo falhou em "Vietname Vietnã" — a
 grafia pt-PT não está no catálogo — e cada grafia nova pedia mais uma regra de
 semelhança, com o risco de tomar "Nigéria" pelo Níger. Tirar ao modelo a
 escrita do nome resolve a causa em vez de adivinhar grafias.
+
+## ADR 334 — "pt" dá os nomes de país em português europeu (2026-11-19)
+
+Para a CLDR, `pt` é português do Brasil: `{v1:country}` saía "Polônia",
+"Vietnã", e o modelo, que responde em português europeu, escrevia "Polónia",
+"Vietname" na frase seguinte — duas grafias na mesma resposta (M-07, prompt
+1.44.0). `localized_country_name` passa a ler `pt` como `pt_PT`; um `pt-BR`
+explícito continua brasileiro. Uma linha nos dados, nenhuma regra nova.
+
+Tentado e NÃO adoptado: pedir no prompt o artigo antes do marcador ("na
+{v1:country}", não "em {v1:country}"). Duas redacções, uma com o contra-exemplo
+explícito da Polónia, 0/10 na última ida gravada do M-07 — o modelo escreve
+sempre "em {v1:country}" / "para {v1:country}". O prompt fica na 1.44.0.

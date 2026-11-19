@@ -1254,7 +1254,7 @@ async def test_region_members_are_named_in_the_user_locale():
     result = await tools_registry.fetch_region_membership({"region_code": "EU"}, state)
 
     assert result.content["members"]["DEU"] == "Alemanha"
-    assert result.content["members"]["CZE"] == "Tchéquia"  # grafia do CLDR
+    assert result.content["members"]["CZE"] == "Chéquia"  # CLDR pt_PT (ADR 334)
     # the codes that drive the fetches are untouched
     assert set(result.content["members"]) == set(regions.get_region_members("EU"))
 
