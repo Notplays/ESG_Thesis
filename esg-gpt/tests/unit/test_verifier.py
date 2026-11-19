@@ -1943,3 +1943,97 @@ async def test_the_year_of_a_computed_value_comes_from_its_inputs():
     }
     out = await verifier.run(state)
     assert out["cited_values"][0]["value"] == 2024
+
+
+@pytest.mark.asyncio
+async def test_with_the_year_in_its_own_placeholder_the_base_is_the_value():
+    """ADR 318, N-08: "em {v1:year} foi de {v1}", com o v1 declarado 2014. A
+    rede do ADR 144 fazia sair "foi de 2014"."""
+    verifier._verify_enabled = True
+    base = {
+        "placeholder": "v1",
+        "value": 2025,
+        "field": "value",
+        "e_o_valor": True,
+        "source_tool_call_id": "call_1",
+        "country_code": "PRT",
+        "indicator_code": "AG.LND.FRLS.HA",
+        "year": "2025",
+    }
+    ano = {**base, "placeholder": "v1_year", "field": "year", "e_o_valor": False}
+    state = {
+        **_estado_verificacao([base, ano]),
+        "final_answer": "Em {v1_year} foram {v1} hectares.",
+    }
+    out = await verifier.run(state)
+    valores = {c["placeholder"]: c["value"] for c in out["cited_values"]}
+    assert valores == {"v1": 57136, "v1_year": 2025}
+    assert out["verification"].reference_mismatch_count == 0
+
+
+@pytest.mark.asyncio
+async def test_country_name_from_an_earlier_turn_resolves():
+    """ADR 319, T-12: "Só o maior" numa segunda volta, com os dados da primeira."""
+    verifier._verify_enabled = True
+    state = {
+        **_estado_verificacao(
+            [
+                {
+                    "placeholder": "v1_country",
+                    "value": 0,
+                    "field": "country_name",
+                    "country_code": "BRA",
+                }
+            ]
+        ),
+        "final_answer": "{v1_country}.",
+        "tool_call_results": {},
+        "history_call_results": [
+            {
+                "call_old": {
+                    "bundles": [
+                        {"country_code": "BRA", "indicator_code": "X", "values": {"2019": 1.0}}
+                    ]
+                }
+            }
+        ],
+        "locale": "pt",
+    }
+    out = await verifier.run(state)
+    assert out["cited_values"][0]["value"] == "Brasil"
+
+
+@pytest.mark.asyncio
+async def test_a_part_copy_declares_nothing_so_it_is_never_a_mismatch():
+    """ADR 319, M-14: {v1:last_year} herdava o valor declarado do pai (1990) e o
+    verificador contava um desvio contra 2025 — `low_confidence` sobre o certo."""
+    verifier._verify_enabled = True
+    parte = {
+        "placeholder": "v1_last_year",
+        "value": 1990,
+        "field": "last_year",
+        "e_parte": True,
+        "source_tool_call_id": "call_1",
+        "country_code": "PRT",
+        "indicator_code": "AG.LND.FRLS.HA",
+    }
+    state = {
+        **_estado_verificacao([parte]),
+        "final_answer": "até {v1_last_year}.",
+        "tool_call_results": {
+            "call_1": {
+                "bundles": [
+                    {
+                        "indicator_code": "AG.LND.FRLS.HA",
+                        "country_code": "PRT",
+                        "values": {"1990": 1.0, "2025": 2.0},
+                        "first_year": 1990,
+                        "last_year": 2025,
+                    }
+                ]
+            }
+        },
+    }
+    out = await verifier.run(state)
+    assert out["cited_values"][0]["value"] == 2025
+    assert out["verification"].reference_mismatch_count == 0

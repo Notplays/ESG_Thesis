@@ -1975,12 +1975,21 @@ def test_sem_ano_na_pergunta_dois_indicadores_levam_o_ano_comum():
     assert "2024" in nota
 
 
-def test_um_indicador_so_nao_leva_a_nota():
-    """Uma consulta a vários países: o ano de cada um já tem dono (ADR 206)."""
-    estado = _estado(pergunta="Qual é o desemprego da Polónia?", de=None, ate=None, operacao=None)
+def test_um_indicador_so_leva_o_ano_mais_recente_de_cada_pais():
+    """ADR 319, L-03: "qual é a taxa de desemprego da África do Sul?" respondida
+    com 2023, com dados até 2025. Por país, não comum."""
+    estado = _estado(
+        pergunta="Qual é o desemprego da Polónia e da Hungria?", de=None, ate=None, operacao=None
+    )
     estado["tool_call_results"] = {}
-    agora = {"bundles": [_bundle_d09("SL", {"2024": 2.0})]}
-    assert "server_note" not in orchestrator._com_a_nota_do_servidor(estado, agora)
+    agora = {
+        "bundles": [
+            _bundle_d09("SL", {"2023": 2.0, "2025": 2.1}),
+            {"country_code": "HUN", "indicator_code": "SL", "values": {"2024": 4.0, "2025": None}},
+        ]
+    }
+    nota = orchestrator._com_a_nota_do_servidor(estado, agora)["server_note"]
+    assert "HUN 2024" in nota and "POL 2025" in nota
 
 
 def test_uma_pergunta_com_ano_nao_leva_a_nota():
@@ -2059,3 +2068,102 @@ def test_dois_anos_nos_calculos_nao_dizem_qual():
         {"placeholder": "v2", "value": 1.0, "field": "year"},
     ]
     assert "year" not in orchestrator._com_o_ano_do_calculo(estado)[1]
+
+
+# --- a parte do ponto escolhida na frase (ADR 318) ---------------------------
+
+
+def test_v1_year_e_v1_country_viram_copias_da_mesma_citacao():
+    base = {
+        "placeholder": "v1",
+        "value": 9.418,
+        "country_code": "FRA",
+        "year": "2019",
+        "field": "value",
+    }
+    texto, citados = orchestrator._com_as_partes_do_marcador(
+        "{v1:country} had the lowest exposure in {v1:year}, at {v1}.", [base], "t"
+    )
+    assert texto == "{v1_country} had the lowest exposure in {v1_year}, at {v1}."
+    por_nome = {c["placeholder"]: c for c in citados}
+    assert por_nome["v1_country"]["field"] == "country_name"
+    assert por_nome["v1_year"]["field"] == "year"
+    assert por_nome["v1_year"]["country_code"] == "FRA" and por_nome["v1_year"]["year"] == "2019"
+    assert por_nome["v1"]["field"] == "value"
+
+
+def test_a_mesma_parte_duas_vezes_e_uma_copia_so():
+    base = {"placeholder": "v1", "value": 1.0, "country_code": "FRA", "year": "2019"}
+    _, citados = orchestrator._com_as_partes_do_marcador("{v1:year} … {v1:year}", [base], "t")
+    assert [c["placeholder"] for c in citados] == ["v1", "v1_year"]
+
+
+def test_a_parte_de_um_marcador_sem_citacao_fica_orfa():
+    texto, citados = orchestrator._com_as_partes_do_marcador("in {v9:year}", [], "t")
+    assert texto == "in {v9_year}" and citados == []
+
+
+def test_o_ano_de_uma_variacao_e_o_ano_em_que_termina():
+    """N-10: "between 2000 and {v1:year}", com v1 a variação 2000→2024."""
+    base = {
+        "placeholder": "v1",
+        "value": -64.064,
+        "country_code": "GHA",
+        "kind": "computed",
+        "inputs": [
+            {"country_code": "GHA", "indicator_code": "SH.DYN.MORT", "year": "2000"},
+            {"country_code": "GHA", "indicator_code": "SH.DYN.MORT", "year": "2024"},
+        ],
+    }
+    _, citados = orchestrator._com_as_partes_do_marcador("between 2000 and {v1:year}", [base], "t")
+    assert citados[1]["year"] == "2024"
+
+
+def test_uma_especificacao_de_formato_vira_marcador_simples():
+    """D-01 com a 1.39.0: "aumentaram {v1:.4f}%" chegava literal ao leitor."""
+    base = {"placeholder": "v1", "value": 15.18, "country_code": "BRA"}
+    texto, citados = orchestrator._com_as_partes_do_marcador(
+        "aumentaram {v1:.4f}% e {v1:,} e em {v1:year}", [base], "t"
+    )
+    assert texto == "aumentaram {v1}% e {v1} e em {v1_year}"
+    assert [c["placeholder"] for c in citados] == ["v1", "v1_year"]
+
+
+def test_uma_variacao_mostra_os_dois_anos():
+    """ "de {v1:start} a {v1:end}" — uma variação tem dois anos, e a frase pode
+    precisar dos dois quando foi o servidor a decidi-los ("desde 2000")."""
+    base = {
+        "placeholder": "v1",
+        "value": -64.064,
+        "country_code": "GHA",
+        "kind": "computed",
+        "inputs": [
+            {"country_code": "GHA", "indicator_code": "SH.DYN.MORT", "year": a}
+            for a in ("2013", "2018")
+        ],
+    }
+    texto, citados = orchestrator._com_as_partes_do_marcador(
+        "caiu {v1}% de {v1:start} a {v1:end}", [base], "t"
+    )
+    assert texto == "caiu {v1}% de {v1_start} a {v1_end}"
+    por_nome = {c["placeholder"]: c for c in citados}
+    assert por_nome["v1_start"]["year"] == "2013" and por_nome["v1_start"]["field"] == "year"
+    assert por_nome["v1_end"]["year"] == "2018"
+
+
+def test_as_outras_partes_do_ponto_tambem_se_escolhem_na_frase():
+    """ADR 319, M-14: "valores de {v1} até {v1}" — o primeiro e o último ano no
+    mesmo marcador, porque o campo JSON só deixava escolher um."""
+    base = {
+        "placeholder": "v1",
+        "value": 1990,
+        "country_code": "BRA",
+        "indicator_code": "AG.LND.FRST.ZS",
+    }
+    texto, citados = orchestrator._com_as_partes_do_marcador(
+        "de {v1:first_year} até {v1:last_year}, em {v1:unit} ({v1:indicator})", [base], "t"
+    )
+    assert texto == "de {v1_first_year} até {v1_last_year}, em {v1_unit} ({v1_indicator})"
+    campos = {c["placeholder"]: c.get("field") for c in citados}
+    assert campos["v1_first_year"] == "first_year" and campos["v1_last_year"] == "last_year"
+    assert campos["v1_unit"] == "unit" and campos["v1_indicator"] == "indicator_name"

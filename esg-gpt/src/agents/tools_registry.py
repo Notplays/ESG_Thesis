@@ -1505,9 +1505,25 @@ async def compare_indicator_coverage(arguments: dict, state: ESGQueryState) -> T
         if com_dados
         else None
     )
+    # O indicador mais recente DITO ao topo, com nome e último ano (ADR 319): é a
+    # resposta a "que indicador tem dados mais recentes?", e o verificador lê
+    # atributos de texto do topo do resultado. Medido no M-02: só com códigos
+    # dentro de `coverage`, "o indicador é {v1:indicator}" saía "o indicador é —".
+    nomes = await resolution.names_for(list(cobertura))
+    sobre_o_mais_recente = (
+        {
+            "indicator_code": mais_recente,
+            "indicator_name": nomes.get(mais_recente),
+            "last_year": int(com_dados[mais_recente]["latest_year_with_data"]),
+        }
+        if mais_recente
+        else {}
+    )
     return ToolResult(
         content={
             "country_code": country_code,
+            **sobre_o_mais_recente,
+            "indicator_names": nomes,
             "coverage": cobertura,
             # Calculado aqui, não pelo modelo: comparar anos é aritmética, e
             # aritmética feita pelo modelo é exatamente o que este sistema
@@ -2777,7 +2793,18 @@ TOOL_SCHEMAS: list[dict] = [
                         "description": (
                             "The answer, with every numeric value written as a {vN} placeholder "
                             'instead of the digits themselves — e.g. "Life expectancy in '
-                            'Portugal was {v1} years in 2023."'
+                            'Portugal was {v1} years in 2023." A placeholder shows the VALUE of '
+                            "the data point it cites; write {vN:year} where your sentence needs "
+                            "that point's YEAR and {vN:country} where it needs its COUNTRY — the "
+                            "same citation, no second entry. For a CHANGE between two years, "
+                            "{vN:start} and {vN:end} show its two years. The other parts work "
+                            "the same way: {vN:indicator} (its indicator's name), {vN:unit}, "
+                            "{vN:first_year} and {vN:last_year} (how far its series reaches), "
+                            "{vN:count}. Use them whenever the "
+                            'year or the country IS the answer, or the server chose it: "the '
+                            'highest loss was in {v1:year}, at {v1} hectares"; "{v1:country} had '
+                            'the lowest exposure, {v1}"; "it fell {v1}% from {v1:start} to '
+                            '{v1:end}".'
                         ),
                     },
                     "cited_values": {

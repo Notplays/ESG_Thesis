@@ -688,3 +688,21 @@ def test_dois_calculos_nas_mesmas_moradas_sem_escolha_e_lacuna():
         "b": _calculo_zaf(-11.2748, "percent_change"),
     }
     assert value_refs._matching_analysis(resultados, _citacao_zaf(42.0)) is None
+
+
+def test_an_address_serving_several_series_is_chosen_by_the_declared_value():
+    """ADR 320, T-12: "BRA, 2021" sem indicador, num turno com várias séries de
+    emissões — a morada era ambígua e o marcador saía "—"."""
+    resultados = {
+        "call_a": {
+            "bundles": [
+                {"country_code": "BRA", "indicator_code": "A", "values": {"2021": 1292345.0}}
+            ]
+        },
+        "call_b": {
+            "bundles": [{"country_code": "BRA", "indicator_code": "B", "values": {"2021": 6.1}}]
+        },
+    }
+    citacao = {"placeholder": "v1", "value": 1292345, "country_code": "BRA", "year": "2021"}
+    assert value_refs.resolve_across(resultados, citacao) == ("call_a", 1292345.0)
+    assert value_refs.resolve_across(resultados, {**citacao, "value": 42}) == (None, None)

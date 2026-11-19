@@ -1118,7 +1118,13 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
             # um número. O nome vem do código da morada, e só se esse país está
             # num resultado do turno: é dado lido, como o resto.
             codigo = cited.get("country_code")
-            if codigo in _countries_in_turn(state["tool_call_results"]):
+            # E nos turnos ANTERIORES (ADR 319): medido no T-12, "Só o maior"
+            # numa segunda volta, com os dados vindos da primeira — o país
+            # estava nos resultados, só não nos deste turno.
+            conhecidos = _countries_in_turn(state["tool_call_results"])
+            for anteriores in state.get("history_call_results") or []:
+                conhecidos |= _countries_in_turn(anteriores)
+            if codigo in conhecidos:
                 reference_resolved_count += 1
                 verified_count += 1
                 corrected_cited_values.append(
@@ -1230,8 +1236,18 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
             # Os inputs eram POL/2024 e POL/2024. Um ano só, ou nada.
             ano_da_morada = _ano_dos_inputs(state["tool_call_results"].get(addressed_id))
         quer_o_ano = cited.get("field") == "year" or (
-            ano_da_morada is not None and _matches(cited["value"], ano_da_morada)
+            not cited.get("e_o_valor")
+            and ano_da_morada is not None
+            and _matches(cited["value"], ano_da_morada)
         )
+        if (
+            cited.get("e_o_valor")
+            and ano_da_morada is not None
+            and _matches(cited["value"], ano_da_morada)
+        ):
+            # O declarado era o ANO copiado, não uma afirmação de valor (ADR
+            # 318): a frase já mostra o ano noutro marcador. Não é desvio.
+            cited = {**cited, "value": addressed}
         if quer_o_ano and ano_da_morada is not None:
             addressed = ano_da_morada
             cited_year_count += 1
@@ -1292,6 +1308,10 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
         # prova de que a frase está errada — a frase passou a estar certa.
         # Medido ao construir o exemplo: uma comparação trocada saía reparada E
         # com dois avisos, a avisar sobre o que acabara de ser consertado.
+        if cited.get("e_parte"):
+            # Uma parte escrita na frase ({v1:last_year}) não declara valor
+            # nenhum seu (ADR 319): o que herdou do pai não é uma afirmação.
+            cited = {**cited, "value": addressed}
         if not pais_reparado and not _matches(cited["value"], addressed):
             # Apontou para um sítio e escreveu outro número. O leitor nunca
             # vê o que ele escreveu; isto conta-o — e agora também mede quanto.

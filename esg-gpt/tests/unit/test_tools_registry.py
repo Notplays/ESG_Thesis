@@ -2665,3 +2665,28 @@ def test_bundle_year_warning_open_end_still_flags_an_empty_window():
         bundles, year=None, year_range_start=2005, year_range_end=None
     )
     assert aviso is not None and "2005-2006" in aviso
+
+
+@pytest.mark.asyncio
+async def test_coverage_says_the_newest_indicators_name_and_last_year_at_the_top():
+    """ADR 319, M-02: só com códigos dentro de `coverage`, "o indicador é
+    {v1:indicator}" saía "o indicador é —" — o verificador lê o topo."""
+
+    async def _fake(code, country_code, **kwargs):
+        return {"indicator_code": code, "values": {"2021": 1.0} if code == "A" else {"2019": 2.0}}
+
+    async def _nomes(codes):
+        return {"A": "Poverty headcount", "B": "Gini index"}
+
+    state = {"trace_id": "t", "resolved_indicator_codes": ["A", "B"]}
+    with (
+        patch.object(tools_registry.worldbank, "get_cached_or_fetch", _fake),
+        patch.object(tools_registry.resolution, "names_for", _nomes),
+    ):
+        result = await tools_registry.compare_indicator_coverage(
+            {"indicator_codes": ["A", "B"], "country_code": "ETH"}, state
+        )
+
+    assert result.content["indicator_code"] == "A"
+    assert result.content["indicator_name"] == "Poverty headcount"
+    assert result.content["last_year"] == 2021

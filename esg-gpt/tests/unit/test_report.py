@@ -1815,7 +1815,9 @@ async def test_both_warnings_fit_in_one_caveat_block():
     cabeçalho é um só, para a resposta não levar dois blocos de aviso."""
     session = MagicMock()
     state = _com_valor_verificado(
-        final_answer="A cobertura é {v9} e a queda deveu-se ao mix energético.",
+        # Com um valor verificado na MESMA frase: uma frase só de buracos sai
+        # inteira (ADR 321), e o que se mede aqui é o cabeçalho partilhado.
+        final_answer="A cobertura é {v1}, a meta {v9}, e a queda deveu-se ao mix energético.",
         grounding=_grounding(0.3),
     )
 
@@ -2039,7 +2041,7 @@ async def test_two_caveats_share_one_header():
     """Um marcador por preencher e um desvio material são avisos diferentes; o
     cabeçalho é um só."""
     session = MagicMock()
-    state = _com_desvio(rounding=False, final_answer="A cobertura é {v9} e o valor foi 36.155.")
+    state = _com_desvio(rounding=False, final_answer="A cobertura é {v9} e o valor foi {v1}.")
 
     with _patched_session_factory(session):
         result = await report.run(state)
@@ -2870,3 +2872,48 @@ def test_a_request_resolved_by_its_english_phrase_is_covered():
     )
 
     assert report.uncovered_intent_entries(state) == []
+
+
+def test_a_sentence_whose_every_placeholder_failed_is_not_delivered():
+    """ADR 321, T-12: "O país com o maior valor é {v1_country}, com {v1} toneladas
+    no ano {v1_year}." com os três por preencher saía "é —, com — … no ano —"."""
+    texto, saiu = report._sem_frases_sem_valor(
+        "Comparei os três países. O maior é {v1_country}, com {v1} toneladas no ano {v1_year}.",
+        ["v1_country", "v1", "v1_year"],
+    )
+    assert saiu is True
+    assert texto == "Comparei os três países."
+
+
+def test_a_sentence_with_one_good_value_keeps_its_gap():
+    """D-10: "Portugal {v1}, Singapura {v2}, Argentina {v3}" com o v2 vazio ainda
+    dá dois valores verificados."""
+    texto, saiu = report._sem_frases_sem_valor(
+        "Portugal {v1}, Singapura {v2}, Argentina {v3}.", ["v2"]
+    )
+    assert saiu is False
+    assert "{v2}" in texto
+
+
+def test_an_em_dash_in_the_prose_is_never_a_gap():
+    """O travessão é pontuação do modelo; só um marcador por preencher é lacuna."""
+    texto, saiu = report._sem_frases_sem_valor("O Brasil — o maior — emitiu {v1}.", [])
+    assert saiu is False and texto == "O Brasil — o maior — emitiu {v1}."
+
+
+@pytest.mark.asyncio
+async def test_an_answer_with_nothing_left_says_what_was_not_answered():
+    state = _base_state(
+        final_answer="O maior é {v1_country}, com {v1}.",
+        cited_values=[],
+        rewritten=SimpleNamespace(
+            standalone_question="Qual dos três tem as maiores emissões?",
+            used_history=False,
+            interpretation_note=None,
+            intents=[QuestionIntent(text="Qual dos três tem as maiores emissões?", in_scope=True)],
+        ),
+    )
+    out = await report.run(state)
+    assert "O maior é" not in out["final_answer"]
+    assert "Qual dos três tem as maiores emissões?" in out["final_answer"]
+    assert out["status"] != "verified"

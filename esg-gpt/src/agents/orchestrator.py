@@ -1927,6 +1927,12 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
                 if colecao.get("placeholder") and colecao.get("collection")
             ]
         state_out["cited_values"] = citados
+        if not tudo_fora:
+            # PRIMEIRO de tudo: a parte de um ponto escolhida DENTRO da frase
+            # (ADR 318). Tudo o que vem a seguir vê marcadores simples.
+            state_out["final_answer"], state_out["cited_values"] = _com_as_partes_do_marcador(
+                state_out["final_answer"] or "", state_out["cited_values"], state["trace_id"]
+            )
         # Preenchido das intenções, não do que o modelo declarou: ele já não
         # conhece estes textos, e uma métrica não pode depender de o modelo
         # classificar corretamente o seu próprio output.
@@ -2445,7 +2451,26 @@ def _com_o_ano_comum_mais_recente(state: ESGQueryState, content: dict) -> dict:
     # mesmo ano. Com um indicador e vários países, a resposta certa pode ser o
     # ano mais recente de CADA um, e essa decisão já tem dono (ADR 206).
     if len({indicador for indicador, _ in por_serie}) < 2:
-        return content
+        # Um indicador só: o mais recente de CADA país (ADR 319). Medido no
+        # L-03 ("qual é a taxa de desemprego da África do Sul?"): a resposta
+        # usou 2023 com dados até 2025. Por país e não comum: numa consulta a
+        # vários, o dado mais novo de cada um é o mais útil.
+        ultimos = {
+            pais: max(a for a in anos if a.isdigit() and int(a) <= _ano_corrente())
+            for (_, pais), anos in sorted(por_serie.items())
+            if any(a.isdigit() and int(a) <= _ano_corrente() for a in anos)
+        }
+        if not ultimos:
+            return content
+        lista = ", ".join(f"{pais} {ano}" for pais, ano in ultimos.items())
+        return {
+            **content,
+            "server_note": (
+                f"The question names no year, so the answer must use the most recent year "
+                f"with data for each country: {lista}. Do not cite an earlier year as if it "
+                f"were the latest."
+            ),
+        }
     comuns = set.intersection(*por_serie.values())
     comuns = {a for a in comuns if a.isdigit() and int(a) <= _ano_corrente()}
     if not comuns:
@@ -3662,6 +3687,103 @@ def _com_o_ano_do_calculo(state: ESGQueryState) -> list[dict]:
             extra={"trace_id": state["trace_id"], "placeholder": cited.get("placeholder")},
         )
     return citados
+
+
+# `{v1:year}` e `{v1:country}`: a PARTE do ponto escolhida na própria frase.
+_CAMPO_DA_PARTE = {
+    "year": "year",
+    "start": "year",
+    "end": "year",
+    "country": "country_name",
+    "country_name": "country_name",
+    # As outras partes que já existiam como `field` em JSON (ADR 319): o mesmo
+    # desencontro entre a frase e o campo. Medido no M-14: "valores de {v1} até
+    # {v1}" — o primeiro e o último ano no MESMO marcador, porque o campo só
+    # deixava escolher um.
+    "first_year": "first_year",
+    "last_year": "last_year",
+    "indicator": "indicator_name",
+    "indicator_name": "indicator_name",
+    "indicator_code": "indicator_code",
+    "unit": "unit",
+    "count": "count",
+}
+_PARTES = "|".join(sorted(_CAMPO_DA_PARTE, key=len, reverse=True))
+_MARCADOR_COM_PARTE = re.compile(r"\{([A-Za-z][A-Za-z0-9_]*):(" + _PARTES + r")\}")
+# Qualquer outra coisa depois dos dois pontos é uma especificação de FORMATO —
+# `{v1:.4f}` é a sintaxe do Python, e o modelo conhece-a. Medido no D-01 com a
+# 1.39.0: "aumentaram {v1:.4f}%" chegava literal. Formatar é do servidor.
+_MARCADOR_COM_FORMATO = re.compile(
+    r"\{([A-Za-z][A-Za-z0-9_]*):(?!(?:" + "|".join(_CAMPO_DA_PARTE) + r")\})[^{}]*\}"
+)
+
+
+def _com_as_partes_do_marcador(texto: str, citados: list[dict], trace_id: str) -> tuple[str, list]:
+    """`{v1:year}` → `{v1_year}`, com uma cópia da citação v1 que mostra o ano
+    (ADR 318).
+
+    O modelo escolhia a parte de um ponto — valor, ano ou país — num campo JSON
+    SEPARADO da frase, e as duas desencontravam-se. Medido com o `field`
+    obrigatório e o prompt a explicá-lo (1.38.0): o ano da resposta ainda saía
+    como valor em 3 de 6 corridas do N-07/N-08, e o N-09 passou a escrever "the
+    country with the lowest exposure was {v1}" com `field: "value"`. Escrever a
+    parte NO MARCADOR põe a escolha no sítio onde a frase é escrita.
+
+    Uma citação — a morada — mostrada de várias formas: `{v1}` o valor,
+    `{v1:year}` o ano, `{v1:country}` o nome do país. A cópia passa pelo mesmo
+    verificador que lê o ano (ADR 145) e o nome (ADR 307) da morada.
+
+    Uma parte de um marcador que ninguém citou fica como marcador simples sem
+    citação, e o `placeholder_retry` trata-o como qualquer outro órfão."""
+    por_nome = {c.get("placeholder"): c for c in citados if c.get("placeholder")}
+    novos = list(citados)
+    vistos = set(por_nome)
+
+    def trocar(m: re.Match) -> str:
+        nome, parte = m.group(1), m.group(2)
+        novo = f"{nome}_{parte}"
+        if novo not in vistos and nome in por_nome:
+            copia = {
+                **por_nome[nome],
+                "placeholder": novo,
+                "field": _CAMPO_DA_PARTE[parte],
+                # Uma cópia não AFIRMA nada: o valor declarado é o do pai, e
+                # compará-lo com a parte lida deu dois desvios falsos no M-14.
+                "e_parte": True,
+            }
+            anos = sorted(
+                str(e["year"])
+                for e in (copia.get("inputs") or [])
+                if isinstance(e, dict) and str(e.get("year") or "").isdigit()
+            )
+            if anos and parte in ("year", "end"):
+                # O ano de uma VARIAÇÃO, sem mais, é o ano em que ela termina.
+                # Medido no N-10: "decreased by {v1} percent between 2000 and
+                # {v1:year}", com v1 sobre 2000 e 2024 — saía "…and −64.064".
+                copia["year"] = anos[-1]
+            elif anos and parte == "start":
+                # E uma variação tem DOIS anos: "de {v1:start} a {v1:end}".
+                copia["year"] = anos[0]
+            novos.append(copia)
+            vistos.add(novo)
+            if _CAMPO_DA_PARTE[parte] == "year":
+                # Com o ANO num marcador próprio, o {v1} é o VALOR, sem
+                # ambiguidade (ADR 318). Medido no N-08: "em {v1:year} foi de
+                # {v1} microgramas", com o v1 declarado 2014 — a rede do ADR 144
+                # (declarado == ano da morada → é o ano) fazia sair "foi de 2014".
+                indice = next(i for i, c in enumerate(novos) if c.get("placeholder") == nome)
+                novos[indice] = {**novos[indice], "e_o_valor": True}
+        return f"{{{novo}}}"
+
+    texto_original = texto
+    texto = _MARCADOR_COM_FORMATO.sub(r"{\1}", texto)
+    expandido = _MARCADOR_COM_PARTE.sub(trocar, texto)
+    if expandido != texto_original:
+        logger.info(
+            "placeholder_parts_expanded",
+            extra={"trace_id": trace_id, "parts": _MARCADOR_COM_PARTE.findall(texto)},
+        )
+    return expandido, novos
 
 
 _FIM_DE_FRASE = re.compile(r"(?<=[.!?])\s+|\n+")

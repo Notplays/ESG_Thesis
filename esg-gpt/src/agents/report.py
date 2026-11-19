@@ -797,6 +797,53 @@ def _failed_derivations(state: ESGQueryState) -> list[str]:
     return [intent.text for intent in intents] or [state.get("raw_message") or ""]
 
 
+_SEPARADOR_DE_FRASES = re.compile(r"((?<=[.!?])\s+|\n+)")
+
+
+def _sem_frases_sem_valor(texto: str, por_preencher: list[str]) -> tuple[str, bool]:
+    """O texto sem as frases cujos marcadores ficaram TODOS por preencher (ADR 321).
+
+    Medido no T-12: "O país com o maior valor é —, com — toneladas no ano —."
+    O traço é honesto (ADR 249) — melhor do que um número sem fonte —, mas uma
+    frase que só tinha buracos não diz nada ao leitor a não ser que a resposta
+    falta. Sai, e a nota do que ficou por responder diz porquê.
+
+    Só quando TODOS os marcadores da frase falham: "Portugal {v1}, Singapura
+    {v2}, Argentina {v3}" com o v2 vazio ainda dá dois valores verificados, e
+    apagá-la deitava-os fora. Uma frase sem marcadores nunca sai."""
+    if not por_preencher or not texto:
+        return texto, False
+    vazios = set(por_preencher)
+    partes = _SEPARADOR_DE_FRASES.split(texto)
+    ficam, retirou = [], False
+    for i in range(0, len(partes), 2):
+        frase = partes[i]
+        separador = partes[i + 1] if i + 1 < len(partes) else ""
+        marcadores = value_refs.MARCADOR_NA_RESPOSTA.findall(frase)
+        if marcadores and all(m in vazios for m in marcadores):
+            retirou = True
+            continue
+        ficam.append(frase + separador)
+    return "".join(ficam).strip(), retirou
+
+
+def _parte_sem_valor_note(state: ESGQueryState) -> str | None:
+    """A nota de "esta parte não foi respondida" quando uma frase saiu por não
+    ter valor nenhum e nenhuma outra nota o diz já (ADR 321)."""
+    pedidos = [
+        intent.text
+        for intent in (getattr(state.get("rewritten"), "intents", None) or [])
+        if intent.in_scope
+    ]
+    if not pedidos:
+        return None
+    return (
+        catalog.get("note_uncovered", _locale(state))
+        + "\n"
+        + "\n".join(f"- {pedido}" for pedido in pedidos)
+    )
+
+
 def _uncovered_note(state: ESGQueryState) -> str | None:
     """Three wordings, because the absences are not the same thing.
 
@@ -1750,9 +1797,12 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         }
 
     lineage = _build_lineage(state)
-    filled_answer, unresolved = _fill_placeholders(
-        state["final_answer"], state["cited_values"] or []
-    )
+    _, unresolved = _fill_placeholders(state["final_answer"], state["cited_values"] or [])
+    # Uma frase cujos marcadores ficaram TODOS por preencher não chega ao leitor
+    # (ADR 321): "o maior é —" não é uma resposta. `unresolved` fica o da
+    # resposta inteira, para o estado e o aviso continuarem a contá-los.
+    sem_vazias, retiradas = _sem_frases_sem_valor(state["final_answer"], unresolved)
+    filled_answer, _ = _fill_placeholders(sem_vazias, state["cited_values"] or [])
     if unresolved:
         logger.warning(
             "report_unresolved_placeholders",
@@ -1767,10 +1817,13 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     # Nada em `_status_for` depende da resposta final, pelo que subir a chamada
     # não muda o que ela devolve.
     status = _status_for(state, unresolved, uncovered)
+    nota_por_responder = _uncovered_note(state) or (
+        _parte_sem_valor_note(state) if retiradas else None
+    )
     final_answer = (
         filled_answer
         + (_verdict_note(state) or "")
-        + (_uncovered_note(state) or "")
+        + (nota_por_responder or "")
         + (
             _knowledge_mode_note(state, status)
             if knowledge_mode
@@ -1787,7 +1840,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             or ""
         )
         + (caveat or "")
-    )
+    ).lstrip()
     fallback_level = _fallback_level_for(state, uncovered)
 
     # A decomposição por passo é o que permite dizer QUAL passo custa — a

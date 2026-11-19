@@ -419,6 +419,22 @@ def resolve_across(
     if not found:
         return None, None
     if len({value for _, value in found}) > 1:
+        # A morada serve VÁRIOS pontos com valores diferentes — no T-12, "BRA,
+        # 2021" sem indicador, num turno que buscou várias séries de emissões.
+        # O declarado escolhe QUAL (ADR 320), como no resto deste módulo; o
+        # número escrito continua a vir do resultado. Só um a 1%, ou nada.
+        declarado = _as_number(cited.get("value"))
+        escolhidos = (
+            [
+                (rid, valor)
+                for rid, valor in found
+                if math.isclose(valor, declarado, rel_tol=1e-2, abs_tol=1e-9)
+            ]
+            if declarado is not None
+            else []
+        )
+        if len({valor for _, valor in escolhidos}) == 1:
+            return escolhidos[0]
         logger.warning("value_refs_ambiguous_address", extra={"candidates": len(found)})
         return None, None
     return found[0]

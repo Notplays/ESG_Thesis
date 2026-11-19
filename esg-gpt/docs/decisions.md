@@ -17464,3 +17464,66 @@ Duas regressões do D-09, ambas expostas pela ADR 316:
 
 Medido no fim: D-09 ×5 → 5/5; derivadas novas 14/14 (2,7 idas, mediana 10,2 s);
 originais 11/11 (2,7 idas, mediana 14,9 s).
+
+## ADR 318 — A parte de um ponto escolhe-se NA FRASE: {v1:year}, {v1:country}, {v1:start}, {v1:end} (2026-11-19)
+
+O modelo confundia valor, ano e país: "Brazil recorded its highest tree cover
+loss in 5378610" (N-07), "−7910 had the largest drop" (D-02). A camada 3
+corrigia o sintoma; a causa era o contrato. O prompt dizia "NEVER write a number"
+— e um ano é um número — e logo a seguir "Years ... are ordinary text"; o
+`field` "year"/"country_name" nunca era mencionado; e a escolha da parte vivia
+num campo JSON separado da frase.
+
+Medido em três versões, nas perguntas de ano (correcções do servidor):
+- 1.37.0: 6 de 6;
+- 1.38.0 (`field` obrigatório + prompt a explicá-lo): 3 de 6, e o N-09 REGREDIU
+  para "the country with the lowest exposure was {v1}" com `field: "value"`;
+- 1.39.0/1.40.0 (a parte escrita no marcador): 0 em 17 corridas.
+
+O servidor expande `{v1:year}` em `{v1_year}` com uma cópia da citação v1 —
+tudo a jusante vê marcadores simples. `{v1:start}`/`{v1:end}` são os dois anos
+de uma variação, e `{v1:year}` de uma variação é o ano em que termina (N-10).
+Qualquer outra coisa depois dos dois pontos é uma especificação de formato e cai
+(`{v1:.4f}`, D-01: o modelo conhece a sintaxe do Python). Com o ano num marcador
+próprio, o `{v1}` é o VALOR — a rede do ADR 144 já não o lê como ano (N-08:
+"em 2014 foi de 2014 microgramas"). O exemplo do prompt é a Mongólia, que não
+está em nenhum conjunto de avaliação. 1.38.0 fica registada como histórica.
+
+## ADR 319 — As outras partes de um ponto, e o que cada caso de risco pedia (2026-11-19)
+
+Revisão dos 96 casos de desenvolvimento à procura da mesma família:
+- M-14 "de que ano até que ano há valores?" → "de 1990 até 1990": `{v1:first_year}`,
+  `{v1:last_year}`, e também `{v1:indicator}`, `{v1:unit}`, `{v1:count}` (1.41.0).
+  Uma cópia de parte não afirma valor — o declarado herdado do pai dava desvios
+  falsos e `low_confidence`.
+- M-02 "que indicador de pobreza tem dados mais recentes?" → "é —": o
+  `compare_indicator_coverage` só devolvia códigos; passa a dizer, ao topo, o
+  código, o nome e o último ano do mais recente.
+- T-12 "Só o maior" (2.ª volta): o nome do país procura-se também nos turnos
+  anteriores.
+- L-03 "qual é a taxa de desemprego da África do Sul?" → 2023 com dados até
+  2025: a nota do ano mais recente (ADR 316) passa a valer com um indicador só,
+  POR PAÍS.
+
+## ADR 320 — Uma morada que serve várias séries, escolhida pelo declarado (2026-11-19)
+
+T-12: "BRA, 2021" sem indicador, num turno que buscou várias séries de
+emissões — morada ambígua, marcador "—". O declarado escolhe a série (1%), e o
+número escrito vem da fonte. O próprio caso T-12 não dizia que emissões o
+utilizador queria; o arnês recusava todas as opções. Ganha `resume:
+[EN.GHG.ALL.MT.CE.AR5]`, como os outros casos com "emissões" ambíguas.
+
+## ADR 321 — Uma frase só de buracos não chega ao leitor (2026-11-19)
+
+"O país com o maior valor é —, com — toneladas no ano —." O traço é honesto
+(ADR 249), mas uma frase cujos marcadores falharam TODOS não diz nada a não ser
+que a resposta falta. Sai, e a resposta leva a nota "esta parte do seu pedido não
+foi respondida", com o pedido. Uma frase com algum valor verificado fica com o
+traço — "Portugal 1.27, Singapura —, Argentina 0.44" ainda dá dois valores. O
+estado continua a contar os marcadores por preencher. Medido no cenário de
+recusa do T-12, ×3: nenhuma resposta com "é —".
+
+Medido no fim (1.41.0): derivadas originais 11/11 (2,7 idas, mediana 14,3 s);
+derivadas novas 13/14 (2,8 idas, mediana 13,8 s), sem nenhuma correcção de ano ou
+país pelo servidor. Aberto: N-04 "(de {v2} em 2010 para {v3} em 2023)" — os
+valores das pontas de uma variação sem citação.

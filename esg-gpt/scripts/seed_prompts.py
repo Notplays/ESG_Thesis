@@ -285,6 +285,26 @@ PROMPT_REGISTRY = [
     # prompt uma ferramenta que a lista já não oferece era o confundimento que
     # o ADR 260 documentou, e é isto que o fecha.
     ("orchestrator_system", "1.37.0", "orchestrator_system_v1.37.0.md"),
+    # 1.38.0: a regra dos números contradizia-se (ADR 318). "NEVER write a
+    # number" empurrava o ANO da resposta para um marcador, e "Years ... are
+    # ordinary text" dizia o contrário; o `field` "year"/"country_name" nunca
+    # era mencionado. Medido no N-07/N-08: o modelo citava o VALOR onde a
+    # pergunta pedia o ano em 6 de 6 corridas. Uma regra só, com um exemplo
+    # que não está em nenhum conjunto de avaliação (Mongólia).
+    ("orchestrator_system", "1.38.0", "orchestrator_system_v1.38.0.md"),
+    # 1.39.0: a parte do ponto escolhe-se NA FRASE — {v1:year}, {v1:country}
+    # (ADR 318). A 1.38.0 explicava o `field` e mesmo obrigatório o modelo
+    # escolhia mal num JSON separado da frase: o ano saía valor em 3 de 6, e o
+    # N-09 regrediu para "the country ... was {v1}". Parte da 1.37.0, não da
+    # 1.38.0; a regra contraditória dos anos sai.
+    ("orchestrator_system", "1.39.0", "orchestrator_system_v1.39.0.md"),
+    # 1.40.0: uma variação tem DOIS anos — {v1:start} e {v1:end} (ADR 318).
+    # A 1.39.0 só tinha {v1:year}, e "de 2013 a 2018" ficava sem o primeiro.
+    ("orchestrator_system", "1.40.0", "orchestrator_system_v1.40.0.md"),
+    # 1.41.0: as outras partes de um ponto também se escrevem na frase —
+    # {v1:indicator}, {v1:first_year}, {v1:last_year}, {v1:unit}, {v1:count}
+    # (ADR 319). Medido no M-14: "valores de {v1} até {v1}".
+    ("orchestrator_system", "1.41.0", "orchestrator_system_v1.41.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),

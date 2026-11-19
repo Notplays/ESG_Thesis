@@ -1013,6 +1013,8 @@ cases:
     turns:
       - "Emissões de Angola, Brasil e Vietname."
       - "Só o maior."
+    resume:
+      - "EN.GHG.ALL.MT.CE.AR5"
     locale: "pt"
     category: "multi_turn"
     standalone: "Qual dos três países — Angola, Brasil e Vietname — tem as maiores emissões?"
