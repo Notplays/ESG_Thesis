@@ -2326,39 +2326,3 @@ def test_um_orfao_junto_de_um_ano_que_nao_e_ponta_fica():
         "Aumento de {v1} pontos ({v2} em 2015).", [_variacao_ita()], "t"
     )
     assert "{v2}" in texto
-
-
-# --- as ferramentas de cada fase do turno (ADR 324) ---------------------------
-
-
-def test_sem_dados_ainda_a_lista_e_completa():
-    estado = _estado(fetch=None)
-    assert orchestrator._ferramentas_da_fase(estado) is None
-
-
-def test_com_dados_a_resolucao_e_a_clarificacao_saem():
-    estado = _estado(operacao=None)
-    fase = orchestrator._ferramentas_da_fase(estado)
-    assert fase == orchestrator._FASE_COM_DADOS
-    nomes = {e["function"]["name"] for e in orchestrator._ferramentas_para(estado)}
-    assert "submit_final_answer" in nomes and "fetch_indicator_data" in nomes
-    assert not nomes & {"resolve_indicators_in_question", "ask_user_to_clarify", "list_regions"}
-
-
-def test_com_as_contas_feitas_pelo_servidor_fica_responder_ou_buscar():
-    estado = _estado()
-    estado["tool_call_results"]["t-pre-calc-0"] = {"output": 15.18, "operation": "percent_change"}
-    estado["messages"] = [*estado["messages"], _compute_feito("EN.GHG.ALL.MT.CE.AR5", "BRA")]
-    assert orchestrator._ferramentas_da_fase(estado) == orchestrator._FASE_CONTAS_FEITAS
-
-
-def test_depois_de_um_erro_a_lista_volta_a_ser_completa():
-    """O caminho mudou: esconder uma ferramenta podia deixar o modelo sem saída."""
-    import json
-
-    estado = _estado(operacao=None)
-    estado["messages"] = [
-        *estado["messages"],
-        {"role": "tool", "tool_call_id": "x", "content": json.dumps({"error": "capability_gap"})},
-    ]
-    assert orchestrator._ferramentas_da_fase(estado) is None

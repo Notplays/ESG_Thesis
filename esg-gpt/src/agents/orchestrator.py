@@ -689,63 +689,7 @@ def _ferramentas_para(state: ESGQueryState) -> list[dict]:
         # não resolve, recusar resolve, e foi isso que a ADR 196 mediu 0/9 no
         # sentido oposto.
         disponiveis = [e for e in disponiveis if e["function"]["name"] != "run_analysis"]
-    fase = _ferramentas_da_fase(state)
-    if fase is not None:
-        disponiveis = [e for e in disponiveis if e["function"]["name"] in fase]
     return disponiveis
-
-
-# Depois de haver DADOS, o que ainda pode fazer falta (ADR 324): mais dados, um
-# denominador, uma conta, o que um indicador mede, os documentos (uma pergunta
-# mista, como o T-04, pede-os depois do valor), e responder.
-_FASE_COM_DADOS = frozenset(
-    {
-        "fetch_indicator_data",
-        "fetch_denominator",
-        "run_analysis",
-        "explain_indicator",
-        "search_esg_documents",
-        "submit_final_answer",
-    }
-)
-# Com as contas da pergunta FEITAS pelo servidor (ADR 279): responder, ou ir
-# buscar o que ainda falte.
-_FASE_CONTAS_FEITAS = frozenset(
-    {"fetch_indicator_data", "search_esg_documents", "submit_final_answer"}
-)
-
-
-def _ferramentas_da_fase(state: ESGQueryState) -> frozenset[str] | None:
-    """As ferramentas que esta fase do turno pode precisar, ou None para todas
-    (ADR 324).
-
-    Cada ida mandava as catorze, ~6 000 tokens de schemas, e a quota do
-    deployment é de 50 000 tokens por minuto (lido do cabeçalho
-    `x-ratelimit-limit-tokens`) — uma pergunta de três idas gastava 70-80% de
-    um minuto e a seguinte esperava ~30 s pelo 429. Depois de haver dados, a
-    resolução, as regiões, o inventário e a clarificação já não fazem falta.
-
-    A lista COMPLETA volta sempre que a última coisa que o modelo leu foi um
-    erro ou uma recusa: aí o caminho mudou, e esconder-lhe uma ferramenta é o
-    que podia deixá-lo sem saída."""
-    mensagens = state.get("messages") or []
-    if mensagens and mensagens[-1].get("role") == "tool":
-        try:
-            ultimo = json.loads(mensagens[-1].get("content") or "{}")
-        except (TypeError, ValueError):
-            ultimo = {}
-        if isinstance(ultimo, dict) and ultimo.get("error"):
-            return None
-    resultados = state.get("tool_call_results") or {}
-    tem_dados = any(
-        isinstance(r, dict) and not r.get("error") and r.get("bundles") for r in resultados.values()
-    )
-    if not tem_dados:
-        return None
-    contas_feitas = any(_MARCA_DO_CALCULO in str(i) for i in resultados) and (
-        _calculo_determinista(state) is None
-    )
-    return _FASE_CONTAS_FEITAS if contas_feitas else _FASE_COM_DADOS
 
 
 def _briefing_de_continuidade(state: ESGQueryState) -> str:

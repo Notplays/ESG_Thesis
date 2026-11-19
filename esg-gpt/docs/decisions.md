@@ -17600,3 +17600,17 @@ A próxima alavanca são os resultados das séries mostrados ao modelo.
 Derivadas novas 14/14 (2,3 idas, mediana 11,8 s), originais 11/11 (2,6 idas,
 mediana 16,0 s), casos de risco 11/12 (M-07: um rácio citado sem `kind` nem
 `inputs`, variação já vista a passar).
+
+### ADR 324 — revertida (2026-11-19)
+
+Medida na MESMA posição e nos mesmos 25 derivados, a poupança é de 680 tokens na
+ida 2 (10 484 → 9 804, −6,5%), não os ~1 600 estimados, e −156 na ida 3. A
+mediana global (10 451 → 10 330) escondia-o, porque a ida 1 não muda.
+
+E tem um risco que os derivados não cobrem: depois de haver dados, as
+ferramentas de resolução saem da lista, e uma pergunta com dois pedidos cujo
+segundo indicador só se resolve depois do primeiro fetch ficaria sem saída. Pôr
+a resolução de volta deixava o ganho em ~350 tokens. Não compensa o risco:
+revertida a pedido do utilizador. O que pesa a partir da ida 2 são os
+resultados das séries na conversa (~1 250 tokens por série), e é aí que se
+actua a seguir.
