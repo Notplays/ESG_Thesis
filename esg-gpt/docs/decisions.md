@@ -17704,3 +17704,22 @@ utilizador PARA inglês, para resolver; esta traduz os nomes do catálogo DO ing
 para mostrar — e as opções só existem depois da resolução, que precisa do
 Contextualizador. Medido no D-12, duas corridas seguidas: 1 tradução e 16,8 s;
 0 traduções e 13,8 s.
+
+## ADR 329 — Uma conta que o servidor não refaz diz-se "calculada com ajuda de IA" (2026-11-19)
+
+A2 da lista: quando o servidor não consegue verificar uma conta, nada o dizia. No
+D-09 ("quanto emite a Polónia por cada milhão de dólares de PIB?") a divisão com
+a escala é feita pelo código que o modelo escreve no `run_analysis`; os números
+de partida vêm da fonte, mas a conta não existe na biblioteca de operações, e a
+resposta saía `verified` igual a uma conta refeita pelo servidor.
+
+O verificador aplica a `_recomputavel_dos_inputs` (que até aqui só servia o braço
+H1b) a cada valor calculado do `run_analysis`: se nenhuma operação da biblioteca o
+reproduz a partir dos inputs, entra em `code_only_calculations`, e a resposta leva
+uma linha curta no bloco de avisos — "calculado(s) com ajuda de IA", nas 47
+línguas do catálogo. Texto mínimo por decisão do utilizador. O estado NÃO muda: o
+número veio de código executado sobre dados verificados; diz-se só que a conta em
+si não foi confirmada. Um valor do `compute`, ou do `run_analysis` que a
+biblioteca reproduz, não leva nota.
+
+Medido: D-09 → `verified` com a nota; D-01 (conta do servidor) → sem nota.

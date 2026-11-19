@@ -547,6 +547,12 @@ class VerificationReport(BaseModel):
     # ninguém confronta o número. Não significa errado — significa não explicado
     # pelos inputs declarados, e isso é uma dúvida, não um veredicto.
     unexplained_calculations: list[dict] = Field(default_factory=list)
+    # Valores do `run_analysis` — código gerado e executado — que nenhuma
+    # operação da biblioteca reproduz a partir dos inputs declarados (ADR 329).
+    # Os dados de partida foram verificados; a CONTA não foi refeita pelo
+    # servidor. Não muda o estado: diz-se ao leitor o que foi e o que não foi
+    # confirmado, em vez de calar as duas coisas.
+    code_only_calculations: list[dict] = Field(default_factory=list)
     computed_inputs_unresolved: int = 0
     uncited_normalisations: list[dict] = Field(default_factory=list)
 

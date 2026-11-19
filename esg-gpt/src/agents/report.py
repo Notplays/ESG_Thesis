@@ -1254,7 +1254,15 @@ def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
     desvios = _material_mismatches(state)
     relacoes = _cross_country_claims(state) + _uncited_normalisations(state)
     niveis = _computed_level_claims(state)
-    if not unresolved and fundamentacao is None and not desvios and not relacoes and not niveis:
+    so_codigo = _code_only_calculations(state)
+    if (
+        not unresolved
+        and fundamentacao is None
+        and not desvios
+        and not relacoes
+        and not niveis
+        and not so_codigo
+    ):
         return None
     locale = _locale(state)
     linhas = catalog.get("caveat_header", locale)
@@ -1293,6 +1301,11 @@ def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
         # que não compara.
         linhas += ("" if primeira else "\n") + catalog.get(
             "caveat_computed_as_level", locale, n=str(niveis)
+        )
+        primeira = False
+    if so_codigo:
+        linhas += ("" if primeira else "\n") + catalog.get(
+            "caveat_code_only", locale, n=str(so_codigo)
         )
     return linhas
 
@@ -1416,6 +1429,14 @@ def _computed_inputs_unresolved(state: ESGQueryState) -> int:
     if verification is None or not verification.enabled:
         return 0
     return verification.computed_inputs_unresolved
+
+
+def _code_only_calculations(state: ESGQueryState) -> int:
+    """Valores calculados por código gerado que o servidor não refez (ADR 329)."""
+    verification = state.get("verification")
+    if verification is None or not verification.enabled:
+        return 0
+    return len(verification.code_only_calculations)
 
 
 def _computed_level_claims(state: ESGQueryState) -> int:

@@ -813,6 +813,30 @@ def _recomputavel_dos_inputs(cited: dict, results: dict) -> str | None:
     return None
 
 
+def _calculos_so_do_codigo(cited_values: list[dict], results: dict) -> list[dict]:
+    """Valores calculados pelo `run_analysis` que o servidor NÃO consegue refazer
+    pela biblioteca de operações (ADR 329).
+
+    Medido no D-09 ("quanto emite a Polónia por cada milhão de dólares de PIB?"):
+    a conta é emissões ÷ PIB com uma escala, feita pelo código que o modelo
+    escreve. Os dois números de partida vêm da fonte e estão verificados; a
+    divisão com a escala não existe na biblioteca, e a resposta saía `verified`
+    igual a uma conta refeita pelo servidor — sem nada que distinguisse as duas.
+
+    Um valor do `compute` não entra: é a biblioteca. Um do `run_analysis` que a
+    biblioteca reproduz também não: a conta foi confirmada (ADR 264)."""
+    suspeitas = []
+    for cited in cited_values:
+        if cited.get("kind") != "computed" or not cited.get("verified"):
+            continue
+        origem = results.get(cited.get("source_tool_call_id"))
+        if not isinstance(origem, dict) or not _e_um_calculo(origem) or origem.get("operation"):
+            continue
+        if _recomputavel_dos_inputs(cited, results) is None:
+            suspeitas.append({"placeholder": cited.get("placeholder"), "value": cited.get("value")})
+    return suspeitas
+
+
 def _calculos_nao_explicados(cited_values: list[dict], results: dict) -> list[dict]:
     """Valores calculados pelo MODELO que nenhuma operação sobre os seus próprios
     inputs reproduz.
@@ -1371,6 +1395,9 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
             _countries_in_turn(state["tool_call_results"]),
             state.get("locale"),
             state["tool_call_results"],
+        ),
+        code_only_calculations=_calculos_so_do_codigo(
+            corrected_cited_values, state["tool_call_results"]
         ),
         computed_level_claims=_computed_level_claims(
             state["final_answer"] or "",

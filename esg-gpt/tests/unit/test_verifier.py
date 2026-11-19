@@ -2037,3 +2037,55 @@ async def test_a_part_copy_declares_nothing_so_it_is_never_a_mismatch():
     out = await verifier.run(state)
     assert out["cited_values"][0]["value"] == 2025
     assert out["verification"].reference_mismatch_count == 0
+
+
+def _bundle_pol() -> dict:
+    return {
+        "call_f": {
+            "bundles": [
+                {"indicator_code": "GHG", "country_code": "POL", "values": {"2024": 300.0}},
+                {"indicator_code": "GDP", "country_code": "POL", "values": {"2024": 800000.0}},
+            ]
+        }
+    }
+
+
+def _calculada(valor: float, origem: str) -> dict:
+    return {
+        "placeholder": "v1",
+        "value": valor,
+        "kind": "computed",
+        "verified": True,
+        "source_tool_call_id": origem,
+        "inputs": [
+            {
+                "source_tool_call_id": "call_f",
+                "country_code": "POL",
+                "indicator_code": i,
+                "year": "2024",
+            }
+            for i in ("GHG", "GDP")
+        ],
+    }
+
+
+def test_a_value_from_generated_code_the_library_cannot_redo_is_flagged():
+    """ADR 329, D-09: emissões ÷ PIB por milhão de dólares — a escala não existe
+    na biblioteca, e a conta saía `verified` igual a uma refeita pelo servidor."""
+    resultados = {**_bundle_pol(), "call_ra": {"output": 375.0, "code": "x = ghg / gdp * 1e6"}}
+    assert verifier._calculos_so_do_codigo([_calculada(375.0, "call_ra")], resultados) == [
+        {"placeholder": "v1", "value": 375.0}
+    ]
+
+
+def test_a_value_from_generated_code_the_library_reproduces_is_not_flagged():
+    resultados = {**_bundle_pol(), "call_ra": {"output": 0.000375, "code": "x = ghg / gdp"}}
+    assert verifier._calculos_so_do_codigo([_calculada(0.000375, "call_ra")], resultados) == []
+
+
+def test_a_value_from_the_compute_library_is_never_flagged():
+    resultados = {
+        **_bundle_pol(),
+        "call_c": {"output": 375.0, "code": "#", "operation": "ratio"},
+    }
+    assert verifier._calculos_so_do_codigo([_calculada(375.0, "call_c")], resultados) == []
