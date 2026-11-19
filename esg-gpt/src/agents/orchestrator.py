@@ -884,6 +884,30 @@ def _mencoes_do_turno(state: ESGQueryState, ferramenta: str) -> list[dict] | Non
     return mencoes
 
 
+def _sem_antecipar(state: ESGQueryState, motivo: str) -> None:
+    """Regista PORQUÊ o servidor deixou o fetch ao modelo (ADR 327): sem isto,
+    um caso que devia antecipar e não antecipa não se distingue de um que não
+    devia."""
+    logger.info("prefetch_skipped", extra={"trace_id": state["trace_id"], "motivo": motivo})
+    return None
+
+
+def _escolhas_do_utilizador(state: ESGQueryState) -> set[str]:
+    """Os códigos que o utilizador escolheu nas clarificações deste turno."""
+    escolhas: set[str] = set()
+    for mensagem in state.get("messages") or []:
+        if mensagem.get("role") != "tool":
+            continue
+        try:
+            conteudo = json.loads(mensagem.get("content") or "{}")
+        except (TypeError, ValueError):
+            continue
+        escolha = conteudo.get("chosen_value") if isinstance(conteudo, dict) else None
+        if isinstance(escolha, str) and escolha != NONE_OF_THESE_VALUE:
+            escolhas.add(escolha)
+    return escolhas
+
+
 def _fetch_antecipado(state: ESGQueryState) -> dict | None:
     """O primeiro `fetch_indicator_data`, montado pelo servidor quando já sabe
     tudo o que ele leva (ADR 325).
@@ -921,17 +945,34 @@ def _fetch_antecipado(state: ESGQueryState) -> dict | None:
         if intent.in_scope and intent.indicator and not intent.asks_which_indicator
     ]
     if not pedidos:
-        return None
+        return _sem_antecipar(state, "nenhum pedido nomeia um indicador")
     indicadores = _mencoes_do_turno(state, "resolve_indicators_in_question")
     paises = _mencoes_do_turno(state, "resolve_countries_in_question")
     if not indicadores or not paises:
+        # Ainda não: as resoluções vêm nas iterações seguintes. Não é uma
+        # decisão, e registá-la enchia o log a cada iteração.
         return None
-    if not all(m.get("confident") and m.get("candidates") for m in indicadores + paises):
-        return None
-    codigos = list(dict.fromkeys(m["candidates"][0]["code"] for m in indicadores))
+    if not all(m.get("confident") and m.get("candidates") for m in paises):
+        return _sem_antecipar(state, "um país não resolveu com confiança, ou é uma região")
+    # Um indicador ambíguo que o utilizador ESCOLHEU numa clarificação está
+    # resolvido (ADR 327): medido no D-02 e no N-07, "tree cover loss" passava
+    # por clarificação e a regra, por exigir `confident`, devolvia o fetch ao
+    # modelo com o código já conhecido.
+    escolhas = _escolhas_do_utilizador(state)
+    codigos = []
+    for mencao in indicadores:
+        candidatos = [c.get("code") for c in mencao.get("candidates") or []]
+        if mencao.get("confident") and candidatos:
+            codigos.append(candidatos[0])
+            continue
+        escolhidos = [c for c in candidatos if c in escolhas]
+        if len(escolhidos) != 1:
+            return _sem_antecipar(state, "um indicador não está resolvido nem escolhido")
+        codigos.append(escolhidos[0])
+    codigos = list(dict.fromkeys(codigos))
     if len(codigos) != 1:
         # Vários indicadores: a ordem e o par de cada um são do modelo, por agora.
-        return None
+        return _sem_antecipar(state, "vários indicadores")
     argumentos: dict = {
         "indicator_code": codigos[0],
         "country_codes": list(dict.fromkeys(m["candidates"][0]["code"] for m in paises)),

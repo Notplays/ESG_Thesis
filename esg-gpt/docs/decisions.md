@@ -17656,3 +17656,16 @@ determinista não arranca.
 Medido, uma corrida por caso: D-02 4 → 2 idas, 20,4 → 11,2 s; N-04 → 2 idas,
 13,2 s; N-08 3 → 1 ida, 7,2 s; N-09 → 1 ida, 7,2 s; N-07 2 idas, 8,6 s. Nenhum
 chamou o `run_analysis`; 5/5 com a resposta certa.
+
+## ADR 327 — Um indicador escolhido na clarificação também abre o fetch do servidor (2026-11-19)
+
+Depois da ADR 326, o D-02, o N-04 e o N-07 ainda faziam duas idas: o fetch do
+servidor (ADR 325) não se aplicava. No D-02 e no N-07, "tree cover loss" passa por
+clarificação e a regra exigia `confident` — mas o código já estava escolhido pelo
+utilizador (`chosen_value` no resultado da clarificação). Passa a valer como
+resolvido. E o servidor regista porquê deixa um fetch ao modelo
+(`prefetch_skipped`, com o motivo), para um caso que devia antecipar e não
+antecipa se ver.
+
+Medido, uma corrida por caso: D-02 2 → 1 ida, 11,2 → 8,8 s; N-04 → 1 ida, 10,5 s;
+N-07 → 1 ida, 5,9 s; 3/3 certos.

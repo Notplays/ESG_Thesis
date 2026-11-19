@@ -2512,3 +2512,26 @@ def test_um_empate_nao_elege_ninguem():
         "highest",
     )
     assert "server_reading" not in lido
+
+
+def test_um_indicador_escolhido_numa_clarificacao_esta_resolvido():
+    """ADR 327, D-02/N-07: "tree cover loss" passava por clarificação, e o fetch
+    ficava para o modelo com o código já escolhido."""
+    import json
+
+    ambiguo = {
+        "phrase": "tree cover loss",
+        "confident": False,
+        "candidates": [{"code": "AG.LND.FRLS.HA"}, {"code": "AG.LND.PFLS.HA"}],
+    }
+    estado = _com_resolucoes(_estado(), [ambiguo], [_confiante("BRA")])
+    assert orchestrator._fetch_antecipado(estado) is None
+    estado["messages"] = [
+        *estado["messages"],
+        {
+            "role": "tool",
+            "tool_call_id": "clar",
+            "content": json.dumps({"chosen_value": "AG.LND.FRLS.HA"}),
+        },
+    ]
+    assert orchestrator._fetch_antecipado(estado)["arguments"]["indicator_code"] == "AG.LND.FRLS.HA"
