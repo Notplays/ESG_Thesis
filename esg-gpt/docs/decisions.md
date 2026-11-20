@@ -17845,3 +17845,23 @@ Medido ao vivo, 9 corridas: M-07 (pt) ×3, D-06 (es) ×2, L-08 (fr) ×2, N-09 (e
 "mayor en Sudáfrica que en Polonia", "en Afrique du Sud"). O L-08 falhou 2/2
 por OUTRA razão — citou 2023/2024 com a nota do servidor a dizer 2025 (ADR 319)
 —, igual com a 1.44.0, por isso não é desta mudança.
+
+## ADR 337 — O ponto mais recente, decidido pelo servidor (2026-11-20)
+
+L-08 ("Quel est le taux de participation des femmes… en Afrique du Sud ?"): a
+série vai a 2025, a nota do servidor diz "ZAF 2025" (ADR 319), e o modelo citou
+2023 e 2024 em duas corridas ao vivo; repetindo a última ida com o esforço de
+produção, 1 em 5. Dizer não chegou — o servidor decide (`_com_o_ano_mais_recente`).
+
+Troca a morada do ponto (valor e ano, em todas as citações dele) para o ano mais
+recente da série, só quando é a única leitura possível. As condições não leem a
+pergunta em nenhuma língua além do detector de ano que já existia: a pergunta
+não nomeia nem pede ano; nenhuma intenção tem operação ou janela; nenhum
+cálculo; um ponto por série (dois são uma evolução); o valor citado não é
+extremo da série ("o mais alto" é outro ano); e o ano antigo não está escrito
+na frase, só pelo marcador.
+
+Medido ao vivo, 9 corridas, 9/9: L-08 ×3 (2025), L-03 ×2 (2025), D-07 ×2 (2023,
+o máximo, intacto), N-07 (2016, intacto), D-01 (2010–2022, intacto). Nestas
+corridas o modelo acertou o L-08 sozinho e a troca não disparou: o caminho que
+ela corrige está coberto pelos testes unitários, com a submissão gravada.

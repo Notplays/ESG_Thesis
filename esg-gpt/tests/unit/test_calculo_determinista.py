@@ -2647,3 +2647,84 @@ def test_com_o_nome_escrito_a_reformulacao_na_mesma_frase_fica():
     assert all(
         c["field"] == "value" for c in orchestrator._com_o_nome_onde_o_numero_se_repete(estado)
     )
+
+
+# ADR 337 — o ponto mais recente quando a pergunta não pede outro.
+_TAXA_ZAF = {
+    "tool_call_id": "call_fetch",
+    "bundles": [
+        {
+            "country_code": "ZAF",
+            "indicator_code": "SL.TLF.CACT.FM.ZS",
+            "values": {"2022": 78.0, "2023": 79.81, "2024": 80.6, "2025": 80.79},
+        }
+    ],
+}
+
+
+def _estado_l08(resposta: str, citados: list[dict], **kw) -> dict:
+    pergunta = kw.pop(
+        "pergunta", "Quel est le taux de participation des femmes en Afrique du Sud ?"
+    )
+    estado = _estado(
+        pergunta=pergunta,
+        operacao=kw.pop("operacao", None),
+        de=None,
+        ate=None,
+        paises=("South Africa",),
+        fetch=_TAXA_ZAF,
+    )
+    estado["final_answer"] = resposta
+    estado["cited_values"] = citados
+    return estado
+
+
+def _zaf_l08(ano: str, campo: str = "value", placeholder: str = "v1", **extra) -> dict:
+    valores = _TAXA_ZAF["bundles"][0]["values"]
+    return {
+        "placeholder": placeholder,
+        "value": float(ano) if campo == "year" else valores[ano],
+        "country_code": "ZAF",
+        "indicator_code": "SL.TLF.CACT.FM.ZS",
+        "year": ano,
+        "field": campo,
+        "kind": "measured",
+        **extra,
+    }
+
+
+def test_um_ponto_antigo_sem_ano_pedido_passa_ao_mais_recente():
+    """L-08 ao vivo: citou 2024 com a série a ir a 2025 e a nota a dizê-lo."""
+    copia_do_ano = {**_zaf_l08("2024", "year", "v1_year")}
+    del copia_do_ano["indicator_code"]
+    estado = _estado_l08("Le taux est {v1} en {v1_year}.", [_zaf_l08("2024"), copia_do_ano])
+    v1, ano = orchestrator._com_o_ano_mais_recente(estado)
+    assert (v1["year"], v1["value"]) == ("2025", 80.79)
+    assert (ano["year"], ano["value"]) == ("2025", 2025.0)
+
+
+def test_o_ano_escrito_na_frase_nao_e_trocado():
+    estado = _estado_l08("Le taux est {v1} en 2024.", [_zaf_l08("2024")])
+    assert orchestrator._com_o_ano_mais_recente(estado)[0]["year"] == "2024"
+
+
+def test_uma_pergunta_com_ano_ou_que_pede_o_ano_fica():
+    for pergunta in ("Quel était le taux en 2024 ?", "En quelle année le taux était-il de 80 ?"):
+        estado = _estado_l08("{v1}", [_zaf_l08("2024")], pergunta=pergunta)
+        assert orchestrator._com_o_ano_mais_recente(estado)[0]["year"] == "2024"
+
+
+def test_uma_evolucao_ou_um_extremo_ou_uma_operacao_ficam():
+    # Dois pontos da série: uma evolução.
+    dois = orchestrator._com_o_ano_mais_recente(
+        _estado_l08("de {v1} a {v2}", [_zaf_l08("2023"), _zaf_l08("2024", placeholder="v2")])
+    )
+    assert [c["year"] for c in dois] == ["2023", "2024"]
+    # 2022 é o mínimo: "o mais baixo" é a resposta, não um atraso.
+    assert (
+        orchestrator._com_o_ano_mais_recente(_estado_l08("{v1}", [_zaf_l08("2022")]))[0]["year"]
+        == "2022"
+    )
+    # O Contextualizador leu uma operação.
+    estado = _estado_l08("{v1}", [_zaf_l08("2024")], operacao="max")
+    assert orchestrator._com_o_ano_mais_recente(estado)[0]["year"] == "2024"

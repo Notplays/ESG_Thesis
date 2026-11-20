@@ -2310,6 +2310,7 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
             state_out["cited_values"] = _com_o_ano_onde_ele_e_pedido(state_out)
             state_out["cited_values"] = _com_o_ano_do_calculo(state_out)
             state_out["cited_values"] = _com_o_nome_onde_o_numero_se_repete(state_out)
+            state_out["cited_values"] = _com_o_ano_mais_recente(state_out)
         if state_out["answer_selects"] is None and not tudo_fora:
             state_out["answer_selects"] = _selecao_de_um_ano(state_out)
         # Calculado AQUI e guardado: o `report` não pode importar o
@@ -4547,6 +4548,85 @@ def _com_o_nome_onde_o_numero_se_repete(state: ESGQueryState) -> list[dict]:
             "country_name_set_by_server",
             extra={"trace_id": state["trace_id"], "placeholders": nomeados},
         )
+    return citados
+
+
+def _com_o_ano_mais_recente(state: ESGQueryState) -> list[dict]:
+    """O ponto mais recente da série, quando a pergunta não pede outro (ADR 337).
+
+    Medido no L-08 ("Quel est le taux de participation des femmes… en Afrique du
+    Sud ?"): a série vai a 2025, a nota do servidor diz "ZAF 2025" (ADR 319), e o
+    modelo citou 2023 numa corrida e 2024 na outra — 1 em 5 nas condições de
+    produção. Dizer não chegou; o servidor decide.
+
+    Só onde o ano mais recente é a ÚNICA leitura possível, e isso sem ler a
+    pergunta em nenhuma língua — tudo vem do que já foi interpretado ou buscado:
+      - a pergunta não nomeia ano nem o pede ("em que ano…");
+      - nenhuma intenção tem operação ou janela (o Contextualizador leu-as);
+      - nenhum cálculo na resposta — uma conta fixa os seus anos;
+      - UM ponto citado por série — dois são uma evolução;
+      - o valor citado não é extremo da série — "o mais alto" é outro ano;
+      - o ano antigo não está escrito na frase, só pelo marcador — trocar o
+        número deixava a frase a dizer outro ano.
+    Muda a morada inteira: o valor e o ano de todas as citações desse ponto."""
+    citados = [dict(c) for c in (state.get("cited_values") or []) if isinstance(c, dict)]
+    pergunta = _pergunta_do_turno(state)
+    if _ANO_NA_PERGUNTA.search(pergunta) or _PERGUNTA_PEDE_UM_ANO.search(
+        _sem_acentos(pergunta).lower()
+    ):
+        return citados
+    intents = getattr(state.get("rewritten"), "intents", None) or []
+    if any(i.operation or i.year_from or i.year_to or i.last_n_years for i in intents) or any(
+        c.get("kind") == "computed" or c.get("inputs") for c in citados
+    ):
+        return citados
+    pontos: dict[tuple[str, str], set[str]] = {}
+    for c in citados:
+        if c.get("country_code") and c.get("indicator_code") and str(c.get("year") or "").isdigit():
+            pontos.setdefault((str(c["indicator_code"]), str(c["country_code"])), set()).add(
+                str(c["year"])
+            )
+    texto = state.get("final_answer") or ""
+    series = {
+        (indicador, pais): valores
+        for _, indicador, pais, valores in _series_buscadas(state, [p for _, p in pontos])
+    }
+    trocas: dict[tuple[str, str, str], tuple[str, float]] = {}
+    for (indicador, pais), anos in pontos.items():
+        valores = {
+            a: v
+            for a, v in (series.get((indicador, pais)) or {}).items()
+            if a.isdigit() and int(a) <= _ano_corrente()
+        }
+        if len(anos) != 1 or len(valores) < 2:
+            continue
+        [ano] = anos
+        ultimo = max(valores)
+        if ano == ultimo or ano not in valores or re.search(rf"\b{ano}\b", texto):
+            continue
+        if valores[ano] in (max(valores.values()), min(valores.values())):
+            continue
+        trocas[(indicador, pais, ano)] = (ultimo, valores[ultimo])
+    if not trocas:
+        return citados
+    # As cópias das partes do marcador ({v1:year} → v1_year) podem vir sem o
+    # indicador: casam pelo país e ano, que com um ponto por série é o mesmo.
+    por_ponto = {(p, a): t for (_, p, a), t in trocas.items()}
+    for c in citados:
+        chave = (str(c.get("indicator_code")), str(c.get("country_code")), str(c.get("year")))
+        troca = trocas.get(chave) or (None if c.get("indicator_code") else por_ponto.get(chave[1:]))
+        if troca is None:
+            continue
+        ultimo, valor = troca
+        c["year"] = ultimo
+        c["value"] = float(ultimo) if c.get("field") == "year" else valor
+    logger.info(
+        "latest_year_set_by_server",
+        extra={
+            "trace_id": state["trace_id"],
+            "from_to": {f"{i}/{p}": f"{a}->{trocas[(i, p, a)][0]}" for i, p, a in trocas},
+        },
+    )
     return citados
 
 
