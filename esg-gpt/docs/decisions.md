@@ -17824,3 +17824,24 @@ Tentado e NÃO adoptado: pedir no prompt o artigo antes do marcador ("na
 {v1:country}", não "em {v1:country}"). Duas redacções, uma com o contra-exemplo
 explícito da Polónia, 0/10 na última ida gravada do M-07 — o modelo escreve
 sempre "em {v1:country}" / "para {v1:country}". O prompt fica na 1.44.0.
+
+## ADR 336 — O país é escrito pelo modelo, em qualquer língua (2026-11-20)
+
+O `{vN:country}` (ADRs 333–335) obrigava o servidor a escrever nomes de país, e
+um nome sozinho não é gramática: "em Polónia", "do que Vietname". Dar o artigo
+por tabela (ADR 335, revertida) só servia o português — em francês, espanhol ou
+alemão o problema voltava. O modelo sabe a gramática de todas as línguas;
+o servidor não.
+
+Prompt 1.45.0: os países são palavras, não dados — o modelo escreve cada nome
+em texto, na língua e gramática da resposta, e nomeia o país cujo valor o
+marcador cita. `{vN:country}` sai do prompt (o servidor continua a aceitá-lo).
+O que impedia o país trocado continua do lado do servidor, e é independente da
+língua: a frase é conferida contra a morada de cada valor, com os nomes do país
+em todas as línguas (ADRs 170, 331, 332).
+
+Medido ao vivo, 9 corridas: M-07 (pt) ×3, D-06 (es) ×2, L-08 (fr) ×2, N-09 (en)
+×2 — nenhum nome repetido, artigos certos ("a Polónia teve… do que o Vietname",
+"mayor en Sudáfrica que en Polonia", "en Afrique du Sud"). O L-08 falhou 2/2
+por OUTRA razão — citou 2023/2024 com a nota do servidor a dizer 2025 (ADR 319)
+—, igual com a 1.44.0, por isso não é desta mudança.

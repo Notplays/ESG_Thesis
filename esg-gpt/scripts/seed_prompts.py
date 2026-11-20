@@ -320,6 +320,12 @@ PROMPT_REGISTRY = [
     # ("Polónia Polônia"): 4/10 com a 1.42.0, 2/10 com a 1.43.0, 0/13 com esta;
     # o N-09 ("qual destes") usa o marcador em 5/5 (0/10 com a 1.43.0).
     ("orchestrator_system", "1.44.0", "orchestrator_system_v1.44.0.md"),
+    # 1.45.0: o país é escrito pelo modelo, em texto, na gramática da língua da
+    # resposta; {v1:country} sai do prompt (ADR 336). Com o marcador o servidor
+    # escrevia só o nome e o artigo faltava ("em Polónia") — e dar-lho por tabela
+    # só servia uma língua. Contexto gravado: M-07 4/4 e N-09 4/4 sem marcador
+    # de país, sem nome repetido, artigos certos.
+    ("orchestrator_system", "1.45.0", "orchestrator_system_v1.45.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),
