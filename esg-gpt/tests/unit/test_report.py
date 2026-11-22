@@ -2592,6 +2592,53 @@ def test_one_indicator_can_serve_more_than_one_request():
     assert report.uncovered_intent_entries(state) == []
 
 
+def test_a_request_naming_a_split_list_is_served_by_its_parts():
+    """ADR 339, D-10 ao vivo: o pedido "explica cada um" nomeava a LISTA, a
+    resolução partiu-a, e as menções tinham os nomes das partes — o pedido
+    parecia por servir depois das seis explicações."""
+    lista = "Voice and Accountability, Rule of Law"
+    state = _base_state(
+        rewritten=SimpleNamespace(
+            intents=[
+                QuestionIntent(text="compara", in_scope=True, indicator=lista),
+                QuestionIntent(text="explica cada um", in_scope=True, indicator=lista),
+            ]
+        ),
+        tool_call_results={
+            "call_r": {
+                "mentions": [
+                    {
+                        "phrase": parte,
+                        "request": 1,
+                        "split_from": lista,
+                        "candidates": [{"code": codigo}],
+                    }
+                    for parte, codigo in (
+                        ("Voice and Accountability", "GOV_WGI_VA.EST"),
+                        ("Rule of Law", "GOV_WGI_RL.EST"),
+                    )
+                ]
+            }
+        },
+        messages=[
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "id": "call_e",
+                        "function": {
+                            "name": "explain_indicator",
+                            "arguments": '{"indicator_code": "GOV_WGI_RL.EST"}',
+                        },
+                    }
+                ],
+            }
+        ],
+    )
+
+    assert report.uncovered_intent_entries(state) == []
+
+
 def test_an_indicator_that_was_never_resolved_is_still_uncovered():
     """A correcção não pode apagar a regra: um pedido cujo indicador nunca foi
     resolvido continua por cobrir, que é o caso sério."""

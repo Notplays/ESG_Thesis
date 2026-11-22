@@ -2690,3 +2690,90 @@ async def test_coverage_says_the_newest_indicators_name_and_last_year_at_the_top
     assert result.content["indicator_code"] == "A"
     assert result.content["indicator_name"] == "Poverty headcount"
     assert result.content["last_year"] == 2021
+
+
+# ADR 339 — uma frase que é uma lista de indicadores, partida quando as partes resolvem.
+_WGI = {
+    "Voice and Accountability": "GOV_WGI_VA.EST",
+    "Political Stability": "GOV_WGI_PV.EST",
+    "Rule of Law": "GOV_WGI_RL.EST",
+    "Control of Corruption": "GOV_WGI_CC.EST",
+}
+
+
+def _mencoes_falsas(frase: str, *_args):
+    if frase in _WGI:
+        return [ScoredMatch(code=_WGI[frase], name=frase, score=1.0, method="exact")]
+    return [ScoredMatch(code="GOV_WGI_VA.EST", name="x", score=0.4, method="fuzzy")]
+
+
+@pytest.mark.asyncio
+async def test_uma_lista_de_indicadores_passa_a_uma_mencao_por_elemento():
+    frase = "Voice and Accountability, Political Stability, Rule of Law and Control of Corruption"
+    with (
+        patch(
+            "src.agents.tools_registry._indicator_mentions", AsyncMock(side_effect=_mencoes_falsas)
+        ),
+        patch("src.tools.resolution.short_descriptions_for", AsyncMock(return_value={})),
+    ):
+        result = await tools_registry.resolve_indicators_in_question(
+            {"mentions": [frase]}, _base_state()
+        )
+    mencoes = result.content["mentions"]
+    assert [m["phrase"] for m in mencoes] == list(_WGI)
+    assert all(m["split_from"] == frase for m in mencoes)
+    assert all(m["confident"] for m in mencoes)
+    assert [m["candidates"][0]["code"] for m in mencoes] == list(_WGI.values())
+
+
+@pytest.mark.asyncio
+async def test_uma_lista_com_uma_parte_que_nao_resolve_fica_inteira():
+    frase = "Voice and Accountability, something unknown"
+    with (
+        patch(
+            "src.agents.tools_registry._indicator_mentions", AsyncMock(side_effect=_mencoes_falsas)
+        ),
+        patch("src.tools.resolution.short_descriptions_for", AsyncMock(return_value={})),
+    ):
+        result = await tools_registry.resolve_indicators_in_question(
+            {"mentions": [frase]}, _base_state()
+        )
+    [mencao] = result.content["mentions"]
+    assert mencao["phrase"] == frase and not mencao["confident"]
+
+
+@pytest.mark.asyncio
+async def test_uma_frase_sem_virgula_nunca_e_partida():
+    # "Voice and Accountability" tem um "and" mas não é uma lista.
+    with (
+        patch(
+            "src.agents.tools_registry._indicator_mentions",
+            AsyncMock(return_value=[ScoredMatch(code="X", name="x", score=0.4, method="fuzzy")]),
+        ) as mock,
+        patch("src.tools.resolution.short_descriptions_for", AsyncMock(return_value={})),
+    ):
+        await tools_registry.resolve_indicators_in_question(
+            {"mentions": ["Research and development expenditure"]}, _base_state()
+        )
+    assert mock.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_a_conjuncao_do_ultimo_elemento_noutra_lingua():
+    """Sem lista de conjunções: o russo "и" separa como o "and"."""
+    frase = "Voice and Accountability, Rule of Law и Control of Corruption"
+    with (
+        patch(
+            "src.agents.tools_registry._indicator_mentions",
+            AsyncMock(side_effect=_mencoes_falsas),
+        ),
+        patch("src.tools.resolution.short_descriptions_for", AsyncMock(return_value={})),
+    ):
+        result = await tools_registry.resolve_indicators_in_question(
+            {"mentions": [frase]}, _base_state()
+        )
+    assert [m["phrase"] for m in result.content["mentions"]] == [
+        "Voice and Accountability",
+        "Rule of Law",
+        "Control of Corruption",
+    ]

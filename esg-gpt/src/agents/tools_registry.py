@@ -495,6 +495,81 @@ def _intent_index_for(state: ESGQueryState, phrase: str, *, as_country: bool) ->
     return parciais[0] if len(parciais) == 1 else None
 
 
+# Separadores de uma LISTA de indicadores: a vírgula e o ponto e vírgula, em
+# qualquer língua que os use. A conjunção do último elemento ("…, Rule of Law
+# and Control of Corruption") não vem de uma lista de palavras por língua: é
+# uma palavra CURTA entre duas metades que resolvem as duas (ver `partes_de`).
+_VIRGULA = re.compile(r"\s*[,;，、؛]\s*")
+
+
+async def _com_as_listas_partidas(
+    phrases: list[str], matches_per_phrase: list, state: ESGQueryState
+) -> tuple[list[str], list, dict[str, object], dict[str, str]]:
+    """Uma frase que é uma LISTA de indicadores passa a uma menção por elemento
+    (ADR 339).
+
+    Medido no D-10: o Contextualizador ora partia os seis WGI em seis intenções,
+    ora os juntava numa frase só — "Voice and Accountability, Political
+    Stability, … and Control of Corruption". Essa frase não é nenhum indicador,
+    a resolução não tinha confiança, abria uma clarificação sem sentido, e o
+    turno acabava no ReAct: 12 idas, 190k tokens.
+
+    Só se parte uma frase que (1) NÃO resolveu com confiança inteira — "Agri-
+    culture, forestry, and fishing, value added" resolve inteira e nunca chega
+    aqui —, (2) tem uma vírgula ou ponto e vírgula, e (3) cujas partes resolvem
+    TODAS com confiança. Senão fica como estava, e a clarificação abre como
+    antes: partir só é aceite quando os dados o confirmam."""
+
+    async def resolver(texto: str) -> list:
+        return await _indicator_mentions(texto, state["trace_id"], state.get("locale"))
+
+    async def partes_de(pedaco: str) -> list[tuple[str, list]] | None:
+        inteiro = await resolver(pedaco)
+        if _indicator_is_confident(inteiro):
+            return [(pedaco, inteiro)]
+        # Sem lista de conjunções por língua: uma palavra de até 3 letras no
+        # meio ("and", "und", "y", "и", "و") separa duas metades, e a divisão só
+        # vale se as DUAS resolverem com confiança. "Rule of Law" tem um "of",
+        # mas "Rule" e "Law" não resolvem, e fica inteiro.
+        palavras = pedaco.split()
+        for i in range(1, len(palavras) - 1):
+            if len(palavras[i]) > 3:
+                continue
+            metades = [" ".join(palavras[:i]), " ".join(palavras[i + 1 :])]
+            resolvidas = await asyncio.gather(*(resolver(m) for m in metades))
+            if all(_indicator_is_confident(r) for r in resolvidas):
+                return list(zip(metades, resolvidas, strict=True))
+        return None
+
+    pedido_de: dict[str, object] = {}
+    origem_de: dict[str, str] = {}
+    novas_frases: list[str] = []
+    novos: list = []
+    for frase, matches in zip(phrases, matches_per_phrase, strict=True):
+        pedacos = [p.strip() for p in _VIRGULA.split(frase) if p and p.strip()]
+        if _indicator_is_confident(matches) or len(pedacos) < 2:
+            novas_frases.append(frase)
+            novos.append(matches)
+            continue
+        por_pedaco = await asyncio.gather(*(partes_de(p) for p in pedacos))
+        if any(r is None for r in por_pedaco):
+            novas_frases.append(frase)
+            novos.append(matches)
+            continue
+        partes = [par for r in por_pedaco for par in r]
+        pedido = _intent_index_for(state, frase, as_country=False)
+        logger.info(
+            "indicator_list_split",
+            extra={"trace_id": state["trace_id"], "phrase": frase, "parts": [p for p, _ in partes]},
+        )
+        for parte, m in partes:
+            novas_frases.append(parte)
+            novos.append(m)
+            pedido_de[parte] = pedido
+            origem_de[parte] = frase
+    return novas_frases, novos, pedido_de, origem_de
+
+
 async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) -> ToolResult:
     resolved_codes = set(state.get("resolved_indicator_codes", []))
     phrases = arguments["mentions"]
@@ -505,6 +580,10 @@ async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) 
     # trip's worth of latency, not len(phrases).
     matches_per_phrase = await asyncio.gather(
         *(_indicator_mentions(phrase, state["trace_id"], state.get("locale")) for phrase in phrases)
+    )
+
+    phrases, matches_per_phrase, pedido_de, origem_de = await _com_as_listas_partidas(
+        phrases, list(matches_per_phrase), state
     )
 
     mention_data = []
@@ -535,10 +614,14 @@ async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) 
     mention_results = [
         {
             "phrase": phrase,
-            "request": _intent_index_for(state, phrase, as_country=False),
+            "request": pedido_de.get(phrase, _intent_index_for(state, phrase, as_country=False)),
             "confident": confident,
             "low_confidence": low_confidence,
             "candidates": candidates,
+            # A frase inteira de onde esta parte saiu (ADR 339): a cobertura do
+            # `report` procura o pedido pela frase que o Contextualizador
+            # escreveu, e essa é a lista, não a parte.
+            **({"split_from": origem_de[phrase]} if phrase in origem_de else {}),
         }
         for phrase, (confident, low_confidence, candidates) in zip(
             phrases, mention_data, strict=True

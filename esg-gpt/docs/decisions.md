@@ -17885,3 +17885,31 @@ Medido ao vivo, D-10 ×3, 3/3: duas corridas com 2 idas e 6 explicações,
 pela geração. A terceira teve 12 idas: um nome WGI abriu uma clarificação, o
 avaliador escolheu "nenhuma destas", e o turno caiu no ReAct — o caminho que
 esta regra não cobre.
+
+## ADR 339 — Uma lista de indicadores numa frase só é partida quando as partes resolvem (2026-11-22)
+
+D-10: o Contextualizador ora partia os seis WGI em seis intenções, ora os
+juntava numa frase — "Voice and Accountability, Political Stability, … and
+Control of Corruption". Essa frase não é nenhum indicador: a resolução não
+tinha confiança, abria uma clarificação sem sentido, o avaliador respondia
+"nenhuma destas", e o turno acabava no ReAct — 12 idas, 190k tokens.
+
+`_com_as_listas_partidas` (resolve_indicators_in_question): uma frase que NÃO
+resolve inteira e tem separadores de lista (`, ; ， 、 ؛`) é partida; um pedaço
+que também não resolve inteiro tenta separar-se numa palavra curta do meio
+(até 3 letras — "and", "und", "y", "и", "و"), sem lista de conjunções por
+língua. A divisão só é aceite se TODAS as partes resolverem com confiança;
+senão a frase fica e a clarificação abre como antes. Uma frase que resolve
+inteira ("Agriculture, forestry, and fishing, value added") nunca é partida.
+
+Cada parte leva `split_from` com a lista de onde saiu, e a cobertura do
+`report` conta também por ela. Sem isso, medido ao vivo: o pedido "explica cada
+um" nomeava a LISTA, as menções tinham os nomes das partes, e a resposta — com
+as seis explicações — saía `delivered_incomplete` a dizer que essa parte não
+pôde ser respondida.
+
+Medido ao vivo: D-10 em espanhol, francês, alemão e russo, 4/4 com 2 idas, 6
+fetches e 6 explicações; em português ×3, a cobertura passou nas três (nenhum
+`incomplete_coverage`). As três falharam por OUTRA razão, em aberto: duas com o
+modelo a declarar afirmações sem fonte (`delivered_unverified_content`) e uma
+com uma recusa de marcador sem citação (`delivered_low_confidence`).

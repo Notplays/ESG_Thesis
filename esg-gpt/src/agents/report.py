@@ -699,8 +699,12 @@ def uncovered_intent_entries(state: ESGQueryState) -> list[tuple[int, QuestionIn
                 # corrido para eles. Observado ao vivo (ADR 238): as seis
                 # explicações reportadas por servir com o `explain_indicator`
                 # chamado para as seis.
-                if frase := _frase_normalizada(mention.get("phrase")):
-                    codes_by_phrase.setdefault(frase, set()).update(codes)
+                for chave in ("phrase", "split_from"):
+                    # `split_from`: a lista de onde esta menção foi partida
+                    # (ADR 339). Os pedidos que nomeiam a lista inteira são
+                    # servidos pelas partes.
+                    if frase := _frase_normalizada(mention.get(chave)):
+                        codes_by_phrase.setdefault(frase, set()).update(codes)
 
     # "Servido" não é "tem valores": uma pergunta explicativa ("qual a
     # diferença entre estes três indicadores") é servida pelo
