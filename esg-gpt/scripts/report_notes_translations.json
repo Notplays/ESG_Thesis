@@ -16,7 +16,8 @@
   "note_undocumented_periodicity": "- فهرس World Bank لا يوثق دورية: {indicators}.",
   "note_undocumented_aggregation": "- فهرس World Bank لا يوثق كيفية تجميعها لـ: {indicators}.",
   "note_undocumented_unit": "- فهرس World Bank لا يوثق وحدة القياس لـ: {indicators}.",
-  "note_undocumented_relevance": "- فهرس World Bank لا يوثق أهمية: {indicators}."
+  "note_undocumented_relevance": "- فهرس World Bank لا يوثق أهمية: {indicators}.",
+  "note_undocumented_model_knowledge": "- أي شيء يذكره هذا الجواب عنه ناتج عن المعرفة العامة للنموذج ولم يتم التحقق منه."
  },
  "be": {
   "status_answered_from_model_knowledge": "ℹ️ **Веданне мадэлі** — у карпусе няма дакумента, які гэта ахоплівае, таму тлумачэнне — уласнае мадэлі. Лічбы ўсё ж правераныя праз World Bank.",
@@ -35,7 +36,8 @@
   "note_undocumented_periodicity": "- Каталог World Bank не дакументуе перыядычнасці для: {indicators}.",
   "note_undocumented_aggregation": "- Каталог World Bank не дакументуе, як гэта агрэгуецца для: {indicators}.",
   "note_undocumented_unit": "- Каталог World Bank не дакументуе адзінкі вымярэння для: {indicators}.",
-  "note_undocumented_relevance": "- Каталог World Bank не дакументуе актуальнасць для: {indicators}."
+  "note_undocumented_relevance": "- Каталог World Bank не дакументуе актуальнасць для: {indicators}.",
+  "note_undocumented_model_knowledge": "- Усё, што ў гэтым адказе сказана пра гэта, паходзіць з агульных ведаў мадэлі і не было праверана."
  },
  "bg": {
   "status_answered_from_model_knowledge": "ℹ️ **Model knowledge** — няма документ в корпуса, който да покрива това, така че обяснението е собствено на модела. Числата все пак бяха проверени спрямо World Bank.",
@@ -54,7 +56,8 @@
   "note_undocumented_periodicity": "- Каталогът на World Bank не документира периодичността на: {indicators}.",
   "note_undocumented_aggregation": "- Каталогът на World Bank не документира как се агрегира за: {indicators}.",
   "note_undocumented_unit": "- Каталогът на World Bank не документира мерната единица на: {indicators}.",
-  "note_undocumented_relevance": "- Каталогът на World Bank не документира релевантността на: {indicators}."
+  "note_undocumented_relevance": "- Каталогът на World Bank не документира релевантността на: {indicators}.",
+  "note_undocumented_model_knowledge": "- Всичко, което този отговор казва за това, произхожда от общите знания на модела и не е проверено."
  },
  "bn": {
   "status_answered_from_model_knowledge": "ℹ️ **মডেল জ্ঞান** — কর্পাসে কোনো নথি এটি কভার করেনি, সুতরাং ব্যাখ্যাটি মডেলের নিজস্ব। সংখ্যাগুলো এখনও World Bank-এর বিরুদ্ধে যাচাই করা হয়েছে।",
@@ -73,7 +76,8 @@
   "note_undocumented_periodicity": "- World Bank ক্যাটালগে পুনরাবৃত্তির সময়কাল নথিভুক্ত নয়: {indicators}.",
   "note_undocumented_aggregation": "- World Bank ক্যাটালগে সমষ্টিকরণ পদ্ধতি নথিভুক্ত নয়: {indicators}.",
   "note_undocumented_unit": "- World Bank ক্যাটালগে একক নথিভুক্ত নয়: {indicators}.",
-  "note_undocumented_relevance": "- World Bank ক্যাটালগে প্রাসঙ্গিকতা নথিভুক্ত নয়: {indicators}."
+  "note_undocumented_relevance": "- World Bank ক্যাটালগে প্রাসঙ্গিকতা নথিভুক্ত নয়: {indicators}.",
+  "note_undocumented_model_knowledge": "- এই উত্তরে যেটা বলা হয়েছে তা মডেলের সাধারণ জ্ঞানের ওপর ভিত্তি করে এবং যাচাই করা হয় নি।"
  },
  "bs": {
   "status_answered_from_model_knowledge": "ℹ️ **Znanje modela** — nijedan dokument u korpusu nije pokrivao ovo, pa je objašnjenje modelovo. Bilo koji brojevi su i dalje provjereni prema podacima World Bank.",
@@ -92,7 +96,8 @@
   "note_undocumented_periodicity": "- Katalog World Bank ne dokumentira periodičnost za: {indicators}.",
   "note_undocumented_aggregation": "- Katalog World Bank ne dokumentira kako se agregira za: {indicators}.",
   "note_undocumented_unit": "- Katalog World Bank ne dokumentira jedinicu za: {indicators}.",
-  "note_undocumented_relevance": "- Katalog World Bank ne dokumentira relevantnost za: {indicators}."
+  "note_undocumented_relevance": "- Katalog World Bank ne dokumentira relevantnost za: {indicators}.",
+  "note_undocumented_model_knowledge": "- Sve što ovaj odgovor navodi o tome potiče iz općeg znanja modela i nije provjereno."
  },
  "cs": {
   "status_answered_from_model_knowledge": "ℹ️ **Znalosti modelu** — žádný dokument v korpusu to nepokrýval, takže vysvětlení je dílem modelu. Jakákoli čísla byla přesto ověřena vůči World Bank.",
@@ -111,7 +116,8 @@
   "note_undocumented_periodicity": "- Katalog World Bank nedokumentuje periodicitu: {indicators}.",
   "note_undocumented_aggregation": "- Katalog World Bank nedokumentuje, jak se to agreguje pro: {indicators}.",
   "note_undocumented_unit": "- Katalog World Bank nedokumentuje jednotku pro: {indicators}.",
-  "note_undocumented_relevance": "- Katalog World Bank nedokumentuje relevanci: {indicators}."
+  "note_undocumented_relevance": "- Katalog World Bank nedokumentuje relevanci: {indicators}.",
+  "note_undocumented_model_knowledge": "- Všechno, co tato odpověď o tom uvádí, pochází z obecných znalostí modelu a nebylo ověřeno."
  },
  "da": {
   "status_answered_from_model_knowledge": "ℹ️ **Modellens viden** — intet dokument i korpuset dækkede dette, så forklaringen er modellens egen. Eventuelle tal blev stadig kontrolleret mod World Bank.",
@@ -130,7 +136,8 @@
   "note_undocumented_periodicity": "- World Bank-kataloget dokumenterer ikke periodiciteten for: {indicators}.",
   "note_undocumented_aggregation": "- World Bank-kataloget dokumenterer ikke, hvordan det aggregeres for: {indicators}.",
   "note_undocumented_unit": "- World Bank-kataloget dokumenterer ikke enheden for: {indicators}.",
-  "note_undocumented_relevance": "- World Bank-kataloget dokumenterer ikke relevansen af: {indicators}."
+  "note_undocumented_relevance": "- World Bank-kataloget dokumenterer ikke relevansen af: {indicators}.",
+  "note_undocumented_model_knowledge": "- Alt, hvad dette svar siger om det, kommer fra modellens generelle viden og er ikke blevet verificeret."
  },
  "el": {
   "status_answered_from_model_knowledge": "ℹ️ **Γνώση μοντέλου** — κανένα έγγραφο στο corpus δεν κάλυπτε αυτό, οπότε η εξήγηση προέρχεται από το μοντέλο. Οι αριθμοί ελέγχθηκαν πάντως έναντι του World Bank.",
@@ -149,7 +156,8 @@
   "note_undocumented_periodicity": "- Ο κατάλογος του World Bank δεν τεκμηριώνει την περιοδικότητα για: {indicators}.",
   "note_undocumented_aggregation": "- Ο κατάλογος του World Bank δεν τεκμηριώνει πώς αθροίζεται για: {indicators}.",
   "note_undocumented_unit": "- Ο κατάλογος του World Bank δεν τεκμηριώνει τη μονάδα μέτρησης για: {indicators}.",
-  "note_undocumented_relevance": "- Ο κατάλογος του World Bank δεν τεκμηριώνει τη συνάφεια για: {indicators}."
+  "note_undocumented_relevance": "- Ο κατάλογος του World Bank δεν τεκμηριώνει τη συνάφεια για: {indicators}.",
+  "note_undocumented_model_knowledge": "- Οτιδήποτε λέει αυτή η απάντηση γι' αυτό προέρχεται από τη γενική γνώση του μοντέλου και δεν έχει επαληθευτεί."
  },
  "et": {
   "status_answered_from_model_knowledge": "ℹ️ **Mudeli teadmised** — ükski dokument korpuses ei hõlmanud seda, seega on selgitus mudeli oma. Kõiki numbreid kontrolliti siiski World Bank andmetega.",
@@ -168,7 +176,8 @@
   "note_undocumented_periodicity": "- World Bank kataloog ei dokumenteeri perioodilisust: {indicators}.",
   "note_undocumented_aggregation": "- World Bank kataloog ei dokumenteeri, kuidas seda koondatakse: {indicators}.",
   "note_undocumented_unit": "- World Bank kataloog ei dokumenteeri ühikut: {indicators}.",
-  "note_undocumented_relevance": "- World Bank kataloog ei dokumenteeri asjakohasust: {indicators}."
+  "note_undocumented_relevance": "- World Bank kataloog ei dokumenteeri asjakohasust: {indicators}.",
+  "note_undocumented_model_knowledge": "- Kõik, mida selles vastuses selle kohta öeldakse, pärineb mudeli üldteadmistest ja ei ole kontrollitud."
  },
  "fi": {
   "status_answered_from_model_knowledge": "ℹ️ **Mallin tieto** — korpuksessa ei ollut dokumenttia tästä, joten selitys on mallin oma. Numerot tarkistettiin silti World Bankista.",
@@ -187,7 +196,8 @@
   "note_undocumented_periodicity": "- World Bankin luettelo ei dokumentoi periodisuutta: {indicators}.",
   "note_undocumented_aggregation": "- World Bankin luettelo ei dokumentoi, miten se aggregoidaan: {indicators}.",
   "note_undocumented_unit": "- World Bankin luettelo ei dokumentoi yksikköä: {indicators}.",
-  "note_undocumented_relevance": "- World Bankin luettelo ei dokumentoi merkitystä: {indicators}."
+  "note_undocumented_relevance": "- World Bankin luettelo ei dokumentoi merkitystä: {indicators}.",
+  "note_undocumented_model_knowledge": "- Kaikki tässä vastauksessa siitä kerrottu perustuu mallin yleiseen tietoon eikä sitä ole vahvistettu."
  },
  "ga": {
   "status_answered_from_model_knowledge": "ℹ️ **Eolas an mhúnla** — níor chlúdaigh aon doiciméad sa chorpas é seo, mar sin is ón múnla féin an míniú. Rinneadh seiceáil fós ar na huimhreacha in aghaidh an World Bank.",
@@ -206,7 +216,8 @@
   "note_undocumented_periodicity": "- Ní doiciméadálann catalóg an World Bank minicíocht: {indicators}.",
   "note_undocumented_aggregation": "- Ní doiciméadálann catalóg an World Bank conas a chomhcheanglaítear é do: {indicators}.",
   "note_undocumented_unit": "- Ní doiciméadálann catalóg an World Bank an t-aonad de: {indicators}.",
-  "note_undocumented_relevance": "- Ní doiciméadálann catalóg an World Bank ábharthacht: {indicators}."
+  "note_undocumented_relevance": "- Ní doiciméadálann catalóg an World Bank ábharthacht: {indicators}.",
+  "note_undocumented_model_knowledge": "- Tagann aon rud a deir an freagra seo faoi as eolas ginearálta an mhúnla agus níor dhearbhaíodh é."
  },
  "hi": {
   "status_answered_from_model_knowledge": "ℹ️ **मॉडल ज्ञान** — संग्रह में कोई दस्तावेज़ इस विषय को कवर नहीं करता, इसलिए यह व्याख्या मॉडल की अपनी है। किसी भी संख्याओं की जाँच अभी भी World Bank से की गई।",
@@ -225,7 +236,8 @@
   "note_undocumented_periodicity": "- The World Bank कैटलॉग इनकी आवधिकता का दस्तावेज़ीकरण नहीं करता: {indicators}.",
   "note_undocumented_aggregation": "- The World Bank कैटलॉग समेकन का दस्तावेज़ीकरण नहीं करता: {indicators}.",
   "note_undocumented_unit": "- The World Bank कैटलॉग इनकी इकाई का दस्तावेज़ीकरण नहीं करता: {indicators}.",
-  "note_undocumented_relevance": "- The World Bank कैटलॉग इनकी प्रासंगिकता का दस्तावेज़ीकरण नहीं करता: {indicators}."
+  "note_undocumented_relevance": "- The World Bank कैटलॉग इनकी प्रासंगिकता का दस्तावेज़ीकरण नहीं करता: {indicators}.",
+  "note_undocumented_model_knowledge": "- इस बारे में यह उत्तर जो कुछ भी कहता है, वह मॉडल के सामान्य ज्ञान से आया है और सत्यापित नहीं किया गया था।"
  },
  "hr": {
   "status_answered_from_model_knowledge": "ℹ️ **Znanje modela** — nijedan dokument u korpusu to nije pokrivao, pa je objašnjenje modela. Brojevi su ipak provjereni prema World Bank.",
@@ -244,7 +256,8 @@
   "note_undocumented_periodicity": "- Katalog World Bank ne dokumentira periodičnost za: {indicators}.",
   "note_undocumented_aggregation": "- Katalog World Bank ne dokumentira kako se agregira za: {indicators}.",
   "note_undocumented_unit": "- Katalog World Bank ne dokumentira jedinicu za: {indicators}.",
-  "note_undocumented_relevance": "- Katalog World Bank ne dokumentira relevantnost za: {indicators}."
+  "note_undocumented_relevance": "- Katalog World Bank ne dokumentira relevantnost za: {indicators}.",
+  "note_undocumented_model_knowledge": "- Sve što ovaj odgovor o tome navodi potječe iz općeg znanja modela i nije verificirano."
  },
  "hu": {
   "status_answered_from_model_knowledge": "ℹ️ **A modell tudása** — a korpuszban nem volt olyan dokumentum, amely ezt lefedte, így a magyarázat a modell sajátja. A számokat továbbra is ellenőriztük a World Bank adataival.",
@@ -263,7 +276,8 @@
   "note_undocumented_periodicity": "- A World Bank katalógusa nem dokumentálja az időbeli gyakoriságát: {indicators}.",
   "note_undocumented_aggregation": "- A World Bank katalógusa nem dokumentálja, hogyan aggregálják: {indicators}.",
   "note_undocumented_unit": "- A World Bank katalógusa nem dokumentálja a mértékegységét: {indicators}.",
-  "note_undocumented_relevance": "- A World Bank katalógusa nem dokumentálja a relevanciáját: {indicators}."
+  "note_undocumented_relevance": "- A World Bank katalógusa nem dokumentálja a relevanciáját: {indicators}.",
+  "note_undocumented_model_knowledge": "- Minden, amit ez a válasz róla állít, a modell általános tudásán alapul, és nem lett ellenőrizve."
  },
  "id": {
   "status_answered_from_model_knowledge": "ℹ️ **Pengetahuan model** — tidak ada dokumen dalam korpus yang membahas ini, jadi penjelasan berasal dari model. Angka-angkanya tetap diperiksa terhadap World Bank.",
@@ -282,7 +296,8 @@
   "note_undocumented_periodicity": "- Katalog World Bank tidak mendokumentasikan frekuensi dari: {indicators}.",
   "note_undocumented_aggregation": "- Katalog World Bank tidak mendokumentasikan bagaimana agregasinya untuk: {indicators}.",
   "note_undocumented_unit": "- Katalog World Bank tidak mendokumentasikan satuan dari: {indicators}.",
-  "note_undocumented_relevance": "- Katalog World Bank tidak mendokumentasikan relevansi dari: {indicators}."
+  "note_undocumented_relevance": "- Katalog World Bank tidak mendokumentasikan relevansi dari: {indicators}.",
+  "note_undocumented_model_knowledge": "- Apa pun yang dikatakan jawaban ini tentangnya berasal dari pengetahuan umum model dan tidak diverifikasi."
  },
  "is": {
   "status_answered_from_model_knowledge": "ℹ️ **Þekking líkansins** — ekkert skjal í gagnasafninu fjallaði um þetta, svo útskýringin er frá sjálfu líkaninu. Öll tölur voru samt staðfestar hjá World Bank.",
@@ -301,7 +316,8 @@
   "note_undocumented_periodicity": "- World Bank katalógurinn skráir ekki tíðni fyrir: {indicators}.",
   "note_undocumented_aggregation": "- World Bank katalógurinn skráir ekki hvernig það er samantekið fyrir: {indicators}.",
   "note_undocumented_unit": "- World Bank katalógurinn skráir ekki einingu fyrir: {indicators}.",
-  "note_undocumented_relevance": "- World Bank katalógurinn skráir ekki mikilvægi fyrir: {indicators}."
+  "note_undocumented_relevance": "- World Bank katalógurinn skráir ekki mikilvægi fyrir: {indicators}.",
+  "note_undocumented_model_knowledge": "- Allt sem þetta svar segir um það kemur frá almennri þekkingu líkansins og var ekki staðfest."
  },
  "ja": {
   "status_answered_from_model_knowledge": "ℹ️ **モデル知識** — コーパス内にこの件を扱う文書はありませんでした。したがって説明はモデル自身のものです。数値は引き続き World Bank で確認しました。",
@@ -320,7 +336,8 @@
   "note_undocumented_periodicity": "- World Bankカタログは {indicators} の周期性を文書化していません。",
   "note_undocumented_aggregation": "- World Bankカタログは {indicators} の集計方法を文書化していません。",
   "note_undocumented_unit": "- World Bankカタログは {indicators} の単位を文書化していません。",
-  "note_undocumented_relevance": "- World Bankカタログは {indicators} の関連性を文書化していません。"
+  "note_undocumented_relevance": "- World Bankカタログは {indicators} の関連性を文書化していません。",
+  "note_undocumented_model_knowledge": "- この回答でそれについて述べていることはすべてモデルの一般知識に基づくもので、検証されていません。"
  },
  "ko": {
   "status_answered_from_model_knowledge": "ℹ️ **모델 지식** — 코퍼스의 어떤 문서도 이를 다루지 않았으므로 설명은 모델 자체의 것입니다. 수치는 여전히 World Bank를 기준으로 확인되었습니다.",
@@ -339,7 +356,8 @@
   "note_undocumented_periodicity": "- World Bank 카탈로그는 다음의 주기를 문서화하지 않습니다: {indicators}.",
   "note_undocumented_aggregation": "- World Bank 카탈로그는 다음의 집계 방식을 문서화하지 않습니다: {indicators}.",
   "note_undocumented_unit": "- World Bank 카탈로그는 다음의 단위를 문서화하지 않습니다: {indicators}.",
-  "note_undocumented_relevance": "- World Bank 카탈로그는 다음의 관련성을 문서화하지 않습니다: {indicators}."
+  "note_undocumented_relevance": "- World Bank 카탈로그는 다음의 관련성을 문서화하지 않습니다: {indicators}.",
+  "note_undocumented_model_knowledge": "- 이 답변에서 그것에 대해 말하는 모든 내용은 모델의 일반 지식에 따른 것이며 검증되지 않았습니다."
  },
  "lt": {
   "status_answered_from_model_knowledge": "ℹ️ **Modelio žinios** — korpuse nebuvo dokumento, kuris tai apimtų, todėl paaiškinimas yra modelio. Skaičiai vis tiek buvo patikrinti pagal World Bank.",
@@ -358,7 +376,8 @@
   "note_undocumented_periodicity": "- The World Bank katalogas nedokumentuoja periodiškumo: {indicators}.",
   "note_undocumented_aggregation": "- The World Bank katalogas nedokumentuoja kaip tai agreguojama: {indicators}.",
   "note_undocumented_unit": "- The World Bank katalogas nedokumentuoja matavimo vieneto: {indicators}.",
-  "note_undocumented_relevance": "- The World Bank katalogas nedokumentuoja aktualumo: {indicators}."
+  "note_undocumented_relevance": "- The World Bank katalogas nedokumentuoja aktualumo: {indicators}.",
+  "note_undocumented_model_knowledge": "- Bet koks teiginys šiame atsakyme apie tai grindžiamas modelio bendrosiomis žiniomis ir nebuvo patikrintas."
  },
  "lv": {
   "status_answered_from_model_knowledge": "ℹ️ **Modeļa zināšanas** — korpusā nebija neviena dokumenta, kas to aptvertu, tāpēc skaidrojums ir modeļa paša. Jebkuri skaitļi tomēr tika pārbaudīti pret World Bank.",
@@ -377,7 +396,8 @@
   "note_undocumented_periodicity": "- World Bank katalogā nav dokumentēts {indicators} periodiskums.",
   "note_undocumented_aggregation": "- World Bank katalogā nav dokumentēts, kā {indicators} tiek apkopoti.",
   "note_undocumented_unit": "- World Bank katalogā nav dokumentēta {indicators} mērvienība.",
-  "note_undocumented_relevance": "- World Bank katalogā nav dokumentēta {indicators} nozīmīgums."
+  "note_undocumented_relevance": "- World Bank katalogā nav dokumentēta {indicators} nozīmīgums.",
+  "note_undocumented_model_knowledge": "- Viss, ko šī atbilde par to saka, izriet no modeļa vispārējām zināšanām un netika pārbaudīts."
  },
  "mk": {
   "status_answered_from_model_knowledge": "ℹ️ **Знаење на моделот** — ниту еден документ во корпусот не го опфати ова, така што објаснувањето е од моделот. Сепак, бројките беа проверени според World Bank.",
@@ -396,7 +416,8 @@
   "note_undocumented_periodicity": "- Каталогот на World Bank не ја документира периодичноста на: {indicators}.",
   "note_undocumented_aggregation": "- Каталогот на World Bank не ја документира начинот на агрегирање за: {indicators}.",
   "note_undocumented_unit": "- Каталогот на World Bank не ја документира единицата на: {indicators}.",
-  "note_undocumented_relevance": "- Каталогот на World Bank не ја документира релевантноста на: {indicators}."
+  "note_undocumented_relevance": "- Каталогот на World Bank не ја документира релевантноста на: {indicators}.",
+  "note_undocumented_model_knowledge": "- Сè што овој одговор кажува за тоа доаѓа од општите знаења на моделот и не е потврдено."
  },
  "mr": {
   "status_answered_from_model_knowledge": "ℹ️ **मॉडेल ज्ञान** — या संग्रहातील कोणतेही दस्तऐवज यावर कव्हर करत नव्हते, त्यामुळे स्पष्टीकरण मॉडेलचे स्वतःचे आहे. सर्व संख्या अद्याप World Bank कडून तपासल्या गेल्या.",
@@ -415,7 +436,8 @@
   "note_undocumented_periodicity": "- The World Bank कॅटलॉग खालील बाबींची वारंवारता दस्तऐवजीकरण करत नाही: {indicators}.",
   "note_undocumented_aggregation": "- The World Bank कॅटलॉग खालील बाबी कशाप्रकारे एकत्र केल्या जातात हे दस्तऐवजीकरण करत नाही: {indicators}.",
   "note_undocumented_unit": "- The World Bank कॅटलॉग खालील बाबींचे एकक दस्तऐवजीकरण करत नाही: {indicators}.",
-  "note_undocumented_relevance": "- The World Bank कॅटलॉग खालील बाबींची प्रासंगिकता दस्तऐवजीकरण करत नाही: {indicators}."
+  "note_undocumented_relevance": "- The World Bank कॅटलॉग खालील बाबींची प्रासंगिकता दस्तऐवजीकरण करत नाही: {indicators}.",
+  "note_undocumented_model_knowledge": "- या उत्तरात त्याबद्दल जे काही म्हटले आहे ते मॉडेलच्या सर्वसाधारण ज्ञानावरून आहे आणि सत्यापित केलेले नाही."
  },
  "mt": {
   "status_answered_from_model_knowledge": "ℹ️ **Għarfien tal-mudell** — l-ebda dokument fil-korpus ma kkopri dan, għalhekk l-ispjegazzjoni hija tal-mudell innifsu. In-numri ġew ivverifikati kontra l-World Bank.",
@@ -434,7 +456,8 @@
   "note_undocumented_periodicity": "- Il-katalgu tal-World Bank ma jidokumentax il-perjodiċità ta': {indicators}.",
   "note_undocumented_aggregation": "- Il-katalgu tal-World Bank ma jidokumentax kif jiġi aggregat għal: {indicators}.",
   "note_undocumented_unit": "- Il-katalgu tal-World Bank ma jidokumentax l-unità ta': {indicators}.",
-  "note_undocumented_relevance": "- Il-katalgu tal-World Bank ma jidokumentax ir-rilevanza ta': {indicators}."
+  "note_undocumented_relevance": "- Il-katalgu tal-World Bank ma jidokumentax ir-rilevanza ta': {indicators}.",
+  "note_undocumented_model_knowledge": "- Dak kollu li din it-tweġiba tgħid dwaru huwa mill-għarfien ġenerali tal-mudell u ma ġie vverifikatx."
  },
  "nl": {
   "status_answered_from_model_knowledge": "ℹ️ **Modelkennis** — geen document in het corpus behandelde dit, dus de uitleg is van het model zelf. Eventuele cijfers werden nog gecontroleerd aan de hand van de World Bank.",
@@ -453,7 +476,8 @@
   "note_undocumented_periodicity": "- De World Bank-catalogus documenteert niet de periodiciteit van: {indicators}.",
   "note_undocumented_aggregation": "- De World Bank-catalogus documenteert niet hoe het wordt geaggregeerd voor: {indicators}.",
   "note_undocumented_unit": "- De World Bank-catalogus documenteert niet de eenheid van: {indicators}.",
-  "note_undocumented_relevance": "- De World Bank-catalogus documenteert niet de relevantie van: {indicators}."
+  "note_undocumented_relevance": "- De World Bank-catalogus documenteert niet de relevantie van: {indicators}.",
+  "note_undocumented_model_knowledge": "- Alles wat dit antwoord erover zegt komt uit de algemene kennis van het model en is niet geverifieerd."
  },
  "no": {
   "status_answered_from_model_knowledge": "ℹ️ **Modellkunnskap** — intet dokument i korpuset dekket dette, så forklaringen er modellens egen. Tallene ble likevel kontrollert mot World Bank.",
@@ -472,7 +496,8 @@
   "note_undocumented_periodicity": "- World Bank-katalogen dokumenterer ikke periodisiteten til: {indicators}.",
   "note_undocumented_aggregation": "- World Bank-katalogen dokumenterer ikke hvordan det aggregeres for: {indicators}.",
   "note_undocumented_unit": "- World Bank-katalogen dokumenterer ikke enheten for: {indicators}.",
-  "note_undocumented_relevance": "- World Bank-katalogen dokumenterer ikke relevansen av: {indicators}."
+  "note_undocumented_relevance": "- World Bank-katalogen dokumenterer ikke relevansen av: {indicators}.",
+  "note_undocumented_model_knowledge": "- Alt dette svaret sier om det kommer fra modellens generelle kunnskap og ble ikke verifisert."
  },
  "pl": {
   "status_answered_from_model_knowledge": "ℹ️ **Wiedza modelu** — żaden dokument w korpusie nie obejmował tego, więc wyjaśnienie pochodzi od modelu. Wszelkie liczby mimo to zostały sprawdzone w World Bank.",
@@ -491,7 +516,8 @@
   "note_undocumented_periodicity": "- Katalog World Bank nie dokumentuje częstotliwości dla: {indicators}.",
   "note_undocumented_aggregation": "- Katalog World Bank nie dokumentuje, jak jest agregowane dla: {indicators}.",
   "note_undocumented_unit": "- Katalog World Bank nie dokumentuje jednostki dla: {indicators}.",
-  "note_undocumented_relevance": "- Katalog World Bank nie dokumentuje istotności dla: {indicators}."
+  "note_undocumented_relevance": "- Katalog World Bank nie dokumentuje istotności dla: {indicators}.",
+  "note_undocumented_model_knowledge": "- Informacje zawarte w tej odpowiedzi pochodzą z ogólnej wiedzy modelu i nie zostały zweryfikowane."
  },
  "ro": {
   "status_answered_from_model_knowledge": "ℹ️ **Cunoștințele modelului** — niciun document din corpus nu a acoperit acest lucru, așa că explicația este proprie modelului. Orice cifre au fost totuși verificate în World Bank.",
@@ -510,7 +536,8 @@
   "note_undocumented_periodicity": "- Catalogul World Bank nu documentează periodicitatea pentru: {indicators}.",
   "note_undocumented_aggregation": "- Catalogul World Bank nu documentează cum este agregat pentru: {indicators}.",
   "note_undocumented_unit": "- Catalogul World Bank nu documentează unitatea de măsură pentru: {indicators}.",
-  "note_undocumented_relevance": "- Catalogul World Bank nu documentează relevanța pentru: {indicators}."
+  "note_undocumented_relevance": "- Catalogul World Bank nu documentează relevanța pentru: {indicators}.",
+  "note_undocumented_model_knowledge": "- Orice informație pe care o oferă acest răspuns despre subiect provine din cunoștințele generale ale modelului și nu a fost verificată."
  },
  "ru": {
   "status_answered_from_model_knowledge": "ℹ️ **Знания модели** — в корпусе не найден документ, который это покрывал, поэтому объяснение является собственным выводом модели. Любые числовые данные всё же проверялись по World Bank.",
@@ -529,7 +556,8 @@
   "note_undocumented_periodicity": "- Каталог World Bank не документирует периодичность: {indicators}.",
   "note_undocumented_aggregation": "- Каталог World Bank не документирует, как это агрегируется для: {indicators}.",
   "note_undocumented_unit": "- Каталог World Bank не документирует единицу измерения: {indicators}.",
-  "note_undocumented_relevance": "- Каталог World Bank не документирует релевантность: {indicators}."
+  "note_undocumented_relevance": "- Каталог World Bank не документирует релевантность: {indicators}.",
+  "note_undocumented_model_knowledge": "- Всё, что в этом ответе говорится об этом, основано на общих знаниях модели и не было проверено."
  },
  "sk": {
   "status_answered_from_model_knowledge": "ℹ️ **Znalosti modelu** — v korpuse nebol žiadny dokument, ktorý by toto pokrýval, takže vysvetlenie je dielom modelu. Akékoľvek čísla boli stále overené prostredníctvom World Bank.",
@@ -548,7 +576,8 @@
   "note_undocumented_periodicity": "- Katalóg World Bank nedokumentuje periodicitu pre: {indicators}.",
   "note_undocumented_aggregation": "- Katalóg World Bank nedokumentuje, ako sa to agreguje pre: {indicators}.",
   "note_undocumented_unit": "- Katalóg World Bank nedokumentuje jednotku pre: {indicators}.",
-  "note_undocumented_relevance": "- Katalóg World Bank nedokumentuje relevanciu pre: {indicators}."
+  "note_undocumented_relevance": "- Katalóg World Bank nedokumentuje relevanciu pre: {indicators}.",
+  "note_undocumented_model_knowledge": "- Čokoľvek, čo táto odpoveď o tom uvádza, pochádza z všeobecných znalostí modelu a nebolo overené."
  },
  "sl": {
   "status_answered_from_model_knowledge": "ℹ️ **Model knowledge** — noben dokument v korpusu tega ni pokrival, zato je razlaga modelova. Vsa števila so bila še vedno preverjena pri World Bank.",
@@ -567,7 +596,8 @@
   "note_undocumented_periodicity": "- Katalog World Bank ne dokumentira periodičnosti za: {indicators}.",
   "note_undocumented_aggregation": "- Katalog World Bank ne dokumentira kako se agregira za: {indicators}.",
   "note_undocumented_unit": "- Katalog World Bank ne dokumentira enote za: {indicators}.",
-  "note_undocumented_relevance": "- Katalog World Bank ne dokumentira relevantnosti za: {indicators}."
+  "note_undocumented_relevance": "- Katalog World Bank ne dokumentira relevantnosti za: {indicators}.",
+  "note_undocumented_model_knowledge": "- Vse, kar ta odgovor o tem pravi, izhaja iz splošnega znanja modela in ni bilo preverjeno."
  },
  "sq": {
   "status_answered_from_model_knowledge": "ℹ️ **Njohuritë e modelit** — asnjë dokument në korpus nuk mbuloi këtë, kështu që shpjegimi është i modelit. Çdo numër u kontrollua ende kundrejt World Bank.",
@@ -586,7 +616,8 @@
   "note_undocumented_periodicity": "- Katalogu i World Bank nuk dokumenton periodicitetin e: {indicators}.",
   "note_undocumented_aggregation": "- Katalogu i World Bank nuk dokumenton se si agregohet për: {indicators}.",
   "note_undocumented_unit": "- Katalogu i World Bank nuk dokumenton njësinë e: {indicators}.",
-  "note_undocumented_relevance": "- Katalogu i World Bank nuk dokumenton rëndësinë e: {indicators}."
+  "note_undocumented_relevance": "- Katalogu i World Bank nuk dokumenton rëndësinë e: {indicators}.",
+  "note_undocumented_model_knowledge": "- Çdo gjë që kjo përgjigje thotë për të vjen nga njohuria e përgjithshme e modelit dhe nuk është verifikuar."
  },
  "sr": {
   "status_answered_from_model_knowledge": "ℹ️ **Znanje modela** — nijedan dokument u korpusu nije obuhvatao ovo, pa je objašnjenje delo modela. Brojke su ipak proverene u World Bank.",
@@ -605,7 +636,8 @@
   "note_undocumented_periodicity": "- Katalog World Bank-a ne dokumentuje periodičnost za: {indicators}.",
   "note_undocumented_aggregation": "- Katalog World Bank-a ne dokumentuje kako se agregira za: {indicators}.",
   "note_undocumented_unit": "- Katalog World Bank-a ne dokumentuje jedinicu za: {indicators}.",
-  "note_undocumented_relevance": "- Katalog World Bank-a ne dokumentuje relevantnost za: {indicators}."
+  "note_undocumented_relevance": "- Katalog World Bank-a ne dokumentuje relevantnost za: {indicators}.",
+  "note_undocumented_model_knowledge": "- Sve što ovaj odgovor kaže o tome potiče iz opšteg znanja modela i nije provereno."
  },
  "sv": {
   "status_answered_from_model_knowledge": "ℹ️ **Modellkunskap** — inget dokument i korpusen täckte detta, så förklaringen är modellens egen. Alla siffror kontrollerades fortfarande mot World Bank.",
@@ -624,7 +656,8 @@
   "note_undocumented_periodicity": "- World Bank-katalogen dokumenterar inte periodiciteten för: {indicators}.",
   "note_undocumented_aggregation": "- World Bank-katalogen dokumenterar inte hur det aggregeras för: {indicators}.",
   "note_undocumented_unit": "- World Bank-katalogen dokumenterar inte enheten för: {indicators}.",
-  "note_undocumented_relevance": "- World Bank-katalogen dokumenterar inte relevansen för: {indicators}."
+  "note_undocumented_relevance": "- World Bank-katalogen dokumenterar inte relevansen för: {indicators}.",
+  "note_undocumented_model_knowledge": "- Allt som detta svar säger om det kommer från modellens allmänna kunskap och har inte verifierats."
  },
  "sw": {
   "status_answered_from_model_knowledge": "ℹ️ **Ujuzi wa modeli** — hakuna hati katika korpasi iliyofunika hili, hivyo maelezo ni ya modeli mwenyewe. Nambari zozote zilihakikiwa dhidi ya World Bank.",
@@ -643,7 +676,8 @@
   "note_undocumented_periodicity": "- Katalogi ya World Bank haielezi vipindi vya: {indicators}.",
   "note_undocumented_aggregation": "- Katalogi ya World Bank haielezi jinsi vinavyojumuishwa kwa: {indicators}.",
   "note_undocumented_unit": "- Katalogi ya World Bank haielezi kitengo cha: {indicators}.",
-  "note_undocumented_relevance": "- Katalogi ya World Bank haielezi umuhimu wa: {indicators}."
+  "note_undocumented_relevance": "- Katalogi ya World Bank haielezi umuhimu wa: {indicators}.",
+  "note_undocumented_model_knowledge": "- Kila kitu ambacho jibu hili linasema kuhusu hilo linatokana na maarifa ya jumla ya modeli na halijathibitishwa."
  },
  "ta": {
   "status_answered_from_model_knowledge": "ℹ️ **மாதிரி அறிவு** — காப்பகத்தில் எந்த ஆவணமும் இதை உள்ளடக்கவில்லை, ஆகவே விளக்கம் மாதிரியின் சொந்தமாகும். எண்கள் இன்னும் World Bank மூலம் சரிபார்க்கப்பட்டன.",
@@ -662,7 +696,8 @@
   "note_undocumented_periodicity": "- World Bank பட்டியல் {indicators} இன் கால இடைவெளியை ஆவணப்படுத்தப்படவில்லை.",
   "note_undocumented_aggregation": "- World Bank பட்டியல் {indicators} எவ்வாறு தொகுக்கப்படுகிறதென்பதை ஆவணப்படுத்தப்படவில்லை.",
   "note_undocumented_unit": "- World Bank பட்டியல் {indicators} இன் அலகை ஆவணப்படுத்தப்படவில்லை.",
-  "note_undocumented_relevance": "- World Bank பட்டியல் {indicators} இன் பொருத்தத்தை ஆவணப்படுத்தப்படவில்லை."
+  "note_undocumented_relevance": "- World Bank பட்டியல் {indicators} இன் பொருத்தத்தை ஆவணப்படுத்தப்படவில்லை.",
+  "note_undocumented_model_knowledge": "- அதைப் பற்றி இந்த பதில் கூறுவது அனைத்தும் மாடலின் பொதுவான அறிவிலிருந்து வந்தவை மற்றும் சரிபார்க்கப்படவில்லை."
  },
  "te": {
   "status_answered_from_model_knowledge": "ℹ️ **మోడల్ జ్ఞానం** — కార్పస్‌లో ఏ డాక్యుమెంట్ ఇది కవర్ చేయలేదు, కాబట్టి వివరణ మోడల్ స్వంతం. ఏ సంఖ్యలు ఉన్నా కూడా World Bank తో తనిఖీ చేయబడ్డాయి.",
@@ -681,7 +716,8 @@
   "note_undocumented_periodicity": "- World Bank క్యాటలాగ్ {indicators} యొక్క పునరావృతిని డాక్యుమెంట్ చేయలేదు.",
   "note_undocumented_aggregation": "- World Bank క్యాటలాగ్ {indicators} కోసం ఇది ఎలా సమీకరించబడుతుందో డాక్యుమెంట్ చేయలేదు.",
   "note_undocumented_unit": "- World Bank క్యాటలాగ్ {indicators} యొక్క యూనిట్‌ను డాక్యుమెంట్ చేయలేదు.",
-  "note_undocumented_relevance": "- World Bank క్యాటలాగ్ {indicators} యొక్క సంబంధితతను డాక్యుమెంట్ చేయలేదు."
+  "note_undocumented_relevance": "- World Bank క్యాటలాగ్ {indicators} యొక్క సంబంధితతను డాక్యుమెంట్ చేయలేదు.",
+  "note_undocumented_model_knowledge": "- ఈ సమాధానం గురించి ఇది ఏమైనా చెబితే అవి మోడల్ యొక్క సాధారణ జ్ఞానంలోనుండి మాత్రమే వచ్చాయి మరియు ధృవీకరించబడలేదు."
  },
  "tr": {
   "status_answered_from_model_knowledge": "ℹ️ **Model bilgisi** — korpusta bu konuyu kapsayan hiçbir belge yoktu, bu yüzden açıklama modelin kendisine ait. Sayılar yine de World Bank verilerine göre kontrol edildi.",
@@ -700,7 +736,8 @@
   "note_undocumented_periodicity": "- World Bank kataloğu periyodunu belgelemiyor: {indicators}.",
   "note_undocumented_aggregation": "- World Bank kataloğu nasıl toplandığını belgelemiyor: {indicators}.",
   "note_undocumented_unit": "- World Bank kataloğu birimini belgelemiyor: {indicators}.",
-  "note_undocumented_relevance": "- World Bank kataloğu önemini belgelemiyor: {indicators}."
+  "note_undocumented_relevance": "- World Bank kataloğu önemini belgelemiyor: {indicators}.",
+  "note_undocumented_model_knowledge": "- Bu yanıtın bunun hakkında söylediği her şey modelin genel bilgisinden gelmektedir ve doğrulanmamıştır."
  },
  "uk": {
   "status_answered_from_model_knowledge": "ℹ️ **Знання моделі** — жоден документ у корпусі не охоплював це, тож пояснення — власне моделі. Будь-які числа все одно були перевірені через World Bank.",
@@ -719,7 +756,8 @@
   "note_undocumented_periodicity": "- Каталог World Bank не документує періодичність: {indicators}.",
   "note_undocumented_aggregation": "- Каталог World Bank не документує, як це агрегується для: {indicators}.",
   "note_undocumented_unit": "- Каталог World Bank не документує одиницю: {indicators}.",
-  "note_undocumented_relevance": "- Каталог World Bank не документує релевантність: {indicators}."
+  "note_undocumented_relevance": "- Каталог World Bank не документує релевантність: {indicators}.",
+  "note_undocumented_model_knowledge": "- Усе, що ця відповідь каже про це, походить із загальних знань моделі і не було перевірено."
  },
  "ur": {
   "status_answered_from_model_knowledge": "ℹ️ **ماڈل کا علم** — کارپس میں کوئی دستاویز اس کا احاطہ نہیں کرتی، اس لیے یہ وضاحت ماڈل کی اپنی ہے۔ اعداد و شمار پھر بھی World Bank کے خلاف چیک کیے گئے۔",
@@ -738,7 +776,8 @@
   "note_undocumented_periodicity": "- World Bank کی فہرست میں درج نہیں ہے کہ تکرار کیا ہے: {indicators}.",
   "note_undocumented_aggregation": "- World Bank کی فہرست میں درج نہیں ہے کہ اسے کس طرح تجمیع کیا جاتا ہے: {indicators}.",
   "note_undocumented_unit": "- World Bank کی فہرست میں درج نہیں ہے کہ اکائی کیا ہے: {indicators}.",
-  "note_undocumented_relevance": "- World Bank کی فہرست میں درج نہیں ہے کہ ان کی اہمیت کیا ہے: {indicators}."
+  "note_undocumented_relevance": "- World Bank کی فہرست میں درج نہیں ہے کہ ان کی اہمیت کیا ہے: {indicators}.",
+  "note_undocumented_model_knowledge": "- اس جواب میں جو کچھ بھی اس کے بارے میں کہا گیا ہے وہ ماڈل کے عمومی علم پر مبنی ہے اور اس کی تصدیق نہیں ہوئی۔"
  },
  "vi": {
   "status_answered_from_model_knowledge": "ℹ️ **Kiến thức của mô hình** — không có tài liệu nào trong kho tài liệu đề cập đến điều này, nên phần giải thích là của chính mô hình. Mọi con số vẫn được kiểm tra với World Bank.",
@@ -757,7 +796,8 @@
   "note_undocumented_periodicity": "- Danh mục của World Bank không ghi chép tần suất của: {indicators}.",
   "note_undocumented_aggregation": "- Danh mục của World Bank không ghi chép cách tổng hợp cho: {indicators}.",
   "note_undocumented_unit": "- Danh mục của World Bank không ghi chép đơn vị của: {indicators}.",
-  "note_undocumented_relevance": "- Danh mục của World Bank không ghi chép tính liên quan của: {indicators}."
+  "note_undocumented_relevance": "- Danh mục của World Bank không ghi chép tính liên quan của: {indicators}.",
+  "note_undocumented_model_knowledge": "- Mọi thông tin mà câu trả lời này nêu về điều đó đều xuất phát từ kiến thức chung của mô hình và chưa được xác minh."
  },
  "zh": {
   "status_answered_from_model_knowledge": "ℹ️ **模型知识** — 语料库中没有文档涵盖此内容，因此解释为模型自身的说明。任何数值仍已通过 World Bank 核实。",
@@ -776,6 +816,7 @@
   "note_undocumented_periodicity": "- World Bank 目录未记录这些指标的周期: {indicators}.",
   "note_undocumented_aggregation": "- World Bank 目录未记录这些指标的聚合方式: {indicators}.",
   "note_undocumented_unit": "- World Bank 目录未记录这些指标的单位: {indicators}.",
-  "note_undocumented_relevance": "- World Bank 目录未记录这些指标的相关性: {indicators}."
+  "note_undocumented_relevance": "- World Bank 目录未记录这些指标的相关性: {indicators}.",
+  "note_undocumented_model_knowledge": "- 本回答中关于它的任何陈述都来自模型的一般知识，未经核实。"
  }
 }

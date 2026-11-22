@@ -17944,3 +17944,30 @@ o texto do catálogo. Separa no D-10 (cópias do catálogo 0.83–0.88, memória
 0.10–0.38), mas uma tradução FIEL da definição verdadeira dá 0.26–0.29 em
 pt/es/de — igual à memória. O catálogo está em inglês; só servia respostas em
 inglês.
+
+## ADR 341 — Pedido e não documentado: o estado deixa de ser `verified` (2026-11-22)
+
+A ADR 340 deixou o modelo a escrever as limitações dos WGI de memória ao lado da
+frase do servidor. Duas tentativas de lho impedir, medidas na última ida gravada
+do D-10: a nota `asked_but_undocumented` ao lado dos dados, e — sugestão do
+David — o campo `limitations_and_exceptions` PREENCHIDO com "Not documented: the
+World Bank catalog cites no limitations for this indicator." Nas duas o modelo
+escreveu-as de memória: 14 de 14 respostas, nenhuma a usar a frase, uma a
+dizê-las "baseadas na documentação do WGI". Juiz LLM excluído (decisão do
+David).
+
+O servidor não precisa de ler a resposta para decidir: sabe que a pergunta pediu
+o atributo (`asks_about`) e que o catálogo não o tem. Então:
+- a nota ganha uma segunda frase, verdadeira quer o modelo o tenha escrito quer
+  não: "O que esta resposta disser sobre isso vem do conhecimento geral do
+  modelo e não foi verificado." (47 línguas);
+- o estado é `delivered_unverified_content`, como uma afirmação declarada sem
+  fonte.
+
+O caso errado seria o modelo não escrever nada sobre o atributo e o estado sair
+`unverified` na mesma — 0 de 14 nas medições, e a frase continuava verdadeira.
+O `expected_status` do D-10 passa a `delivered_unverified_content`: com este
+catálogo, `verified` premiava a resposta que não declara.
+
+Medido ao vivo: D-10 pt ×2 e fr ×1, 3/3 `delivered_unverified_content`, as
+duas frases na língua da resposta, 2 idas, 36–38 s.

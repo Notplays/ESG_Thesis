@@ -3062,7 +3062,20 @@ def test_what_was_asked_and_the_catalog_does_not_document_is_said_by_the_server(
     )
     assert nota == (
         "\n\n- O catálogo do Banco Mundial não documenta as limitações de: Rule of Law: Estimate."
+        "\n- O que esta resposta disser sobre isso vem do conhecimento geral do modelo e não foi "
+        "verificado."
     )
+
+
+def test_an_undocumented_attribute_that_was_asked_makes_the_answer_unverified():
+    """ADR 341: o modelo escreveu-o de memória em 14 de 14 — o selo `verified`
+    cobria prosa sem fonte."""
+    estado = _estado_d10(["limitations"], ["limitations_and_exceptions"])
+    estado["verification"] = _empty_verification(checked_count=1, verified_count=1)
+    assert report._status_for(estado, [], []) == "delivered_unverified_content"
+    estado_ok = _estado_d10(["limitations"], ["unit"])
+    estado_ok["verification"] = estado["verification"]
+    assert report._status_for(estado_ok, [], []) != "delivered_unverified_content"
 
 
 def test_nothing_is_said_when_it_was_not_asked_or_is_documented():

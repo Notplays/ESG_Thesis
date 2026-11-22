@@ -629,6 +629,10 @@ def _undocumented_note(state: ESGQueryState) -> str | None:
         catalog.get(f"note_undocumented_{atributo}", _locale(state), indicators="; ".join(nomes))
         for atributo, nomes in em_falta.items()
     ]
+    # E o que o modelo escreveu sobre isso não tem fonte (ADR 341): com a nota
+    # ao lado dos dados, e até com o campo preenchido a dizê-lo, escreveu-o de
+    # memória em 14 de 14 respostas. Verdadeira nos dois casos.
+    linhas.append(catalog.get("note_undocumented_model_knowledge", _locale(state)))
     return "\n\n" + "\n".join(linhas)
 
 
@@ -1755,7 +1759,10 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         return "delivered_low_confidence"
     if verification is None or not verification.enabled:
         return "completed"
-    if _unsupported_claims(state):
+    if _unsupported_claims(state) or _o_que_o_catalogo_nao_documenta(state):
+        # O segundo caso (ADR 341): a pergunta pediu um atributo que o
+        # catálogo não tem, e o que a resposta diz dele vem da memória do
+        # modelo — declarado ou não, medido em 14 de 14.
         # Every cited number checked out — but calling this "verified"
         # would extend a guarantee that only covers the numbers to prose
         # that has no source at all.
