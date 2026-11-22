@@ -17913,3 +17913,34 @@ fetches e 6 explicações; em português ×3, a cobertura passou nas três (nenh
 `incomplete_coverage`). As três falharam por OUTRA razão, em aberto: duas com o
 modelo a declarar afirmações sem fonte (`delivered_unverified_content`) e uma
 com uma recusa de marcador sem citação (`delivered_low_confidence`).
+
+## ADR 340 — O que a pergunta pede e o catálogo não documenta, dito pelo servidor (2026-11-22)
+
+D-10 ("explica o significado de cada indicador e identifica as limitações"): o
+catálogo não tem `limitations_and_exceptions` para os WGI, e a `long_definition`
+é só o nome ("Voice and Accountability - Governance estimate (approx. -2.5 to
++2.5)"). O resultado do `explain_indicator` dizia-o, e o modelo escrevia as
+limitações de memória em 4 de 4 respostas sem as declarar — `verified`. As
+corridas que "passavam" eram as piores; as que falhavam tinham-no declarado.
+
+Três peças:
+- `QuestionIntent.asks_about` (Contextualizador 2.15.0): os atributos do catálogo
+  que o pedido quer — definition, methodology, limitations, source, periodicity,
+  aggregation, unit, relevance —, lidos na pergunta em qualquer língua.
+- `explain_indicator` acrescenta `asked_but_undocumented` quando um atributo
+  pedido não está documentado, e diz ao modelo que o servidor o declara.
+- `report._undocumented_note`: o servidor escreve a frase — "O catálogo do Banco
+  Mundial não documenta as limitações de: …" — em 47 línguas (6 à mão, 41 pelo
+  `translate_report_notes.py`).
+
+Medido ao vivo, D-10 pt ×3 e fr ×1: a frase do servidor nas 4, 4/4 `verified`,
+2 idas. **O buraco continua**: nas 3 portuguesas o modelo escreveu as limitações
+de memória na mesma, ao lado da frase que diz que não estão documentadas, e em
+duas afirmou que as definições — também de memória — eram "extraídas da
+documentação do WGI".
+
+Tentado e rejeitado para fechar o buraco: a fundamentação por embeddings contra
+o texto do catálogo. Separa no D-10 (cópias do catálogo 0.83–0.88, memória
+0.10–0.38), mas uma tradução FIEL da definição verdadeira dá 0.26–0.29 em
+pt/es/de — igual à memória. O catálogo está em inglês; só servia respostas em
+inglês.

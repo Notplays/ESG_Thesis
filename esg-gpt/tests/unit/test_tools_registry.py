@@ -2777,3 +2777,42 @@ async def test_a_conjuncao_do_ultimo_elemento_noutra_lingua():
         "Rule of Law",
         "Control of Corruption",
     ]
+
+
+@pytest.mark.asyncio
+async def test_explain_indicator_says_what_was_asked_and_is_undocumented():
+    """ADR 340: o servidor diz a verdade na resposta; o modelo é avisado para não
+    a preencher de memória."""
+    from src.models.contracts import QuestionIntent, RewrittenQuestion
+
+    state = _base_state(resolved_indicator_codes=["EN.ATM.CO2E.PC"])
+    state["rewritten"] = RewrittenQuestion(
+        standalone_question="q",
+        used_history=False,
+        confidence=1.0,
+        intents=[
+            QuestionIntent(
+                text="q", in_scope=True, indicator="x", asks_about=["limitations", "unit"]
+            )
+        ],
+    )
+    session = MagicMock()
+    session.scalar = AsyncMock(return_value=_catalog_row(limitations_and_exceptions=None))
+    with _patched_session_factory(session):
+        result = await tools_registry.explain_indicator({"indicator_code": "EN.ATM.CO2E.PC"}, state)
+    # "unit" também não está documentado e foi pedido; "limitations" idem.
+    assert result.content["asked_but_undocumented"] == ["limitations", "unit"]
+    assert (
+        "do not describe it from your own knowledge"
+        in result.content["asked_but_undocumented_note"]
+    )
+
+
+@pytest.mark.asyncio
+async def test_explain_indicator_without_asks_about_has_no_extra_note():
+    state = _base_state(resolved_indicator_codes=["EN.ATM.CO2E.PC"])
+    session = MagicMock()
+    session.scalar = AsyncMock(return_value=_catalog_row(limitations_and_exceptions=None))
+    with _patched_session_factory(session):
+        result = await tools_registry.explain_indicator({"indicator_code": "EN.ATM.CO2E.PC"}, state)
+    assert "asked_but_undocumented" not in result.content

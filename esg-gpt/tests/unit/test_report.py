@@ -3030,3 +3030,50 @@ def test_a_country_placeholder_alone_is_filled():
     ]
     texto = report._fill_placeholders("{v1_country} teve a maior queda", citado)[0]
     assert texto == "África do Sul teve a maior queda"
+
+
+def _estado_d10(asks_about: list[str], indefinidos: list[str], locale: str = "pt") -> dict:
+    return _base_state(
+        locale=locale,
+        rewritten=SimpleNamespace(
+            intents=[
+                QuestionIntent(
+                    text="explica e diz as limitações",
+                    in_scope=True,
+                    indicator="Rule of Law",
+                    asks_about=asks_about,
+                )
+            ]
+        ),
+        tool_call_results={
+            "call_e": {
+                "indicator_code": "GOV_WGI_RL.EST",
+                "name": "Rule of Law: Estimate",
+                "undocumented_fields": indefinidos,
+            }
+        },
+    )
+
+
+def test_what_was_asked_and_the_catalog_does_not_document_is_said_by_the_server():
+    """ADR 340, D-10: as limitações dos WGI não estão no catálogo."""
+    nota = report._undocumented_note(
+        _estado_d10(["definition", "limitations"], ["limitations_and_exceptions"])
+    )
+    assert nota == (
+        "\n\n- O catálogo do Banco Mundial não documenta as limitações de: Rule of Law: Estimate."
+    )
+
+
+def test_nothing_is_said_when_it_was_not_asked_or_is_documented():
+    assert report._undocumented_note(_estado_d10([], ["limitations_and_exceptions"])) is None
+    assert report._undocumented_note(_estado_d10(["limitations"], ["unit"])) is None
+
+
+def test_every_undocumented_note_exists_in_every_supported_language():
+    from src.i18n import catalog
+    from src.models.contracts import CATALOG_FIELD_OF
+
+    for atributo in CATALOG_FIELD_OF:
+        traducoes = catalog._REPORT_MESSAGES[f"note_undocumented_{atributo}"]
+        assert set(catalog.SUPPORTED_LOCALES) <= set(traducoes), atributo

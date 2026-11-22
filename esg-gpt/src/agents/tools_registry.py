@@ -42,6 +42,7 @@ from src.agents import context_rag, value_refs
 from src.agents.clarification import with_decline_option
 from src.api.db import get_session_factory
 from src.models.contracts import (
+    CATALOG_FIELD_OF,
     ClarificationOption,
     ClarificationRequest,
     ExplainPreviousAnswer,
@@ -1198,6 +1199,16 @@ async def explain_indicator(arguments: dict, state: ESGQueryState) -> ToolResult
     # A lista fica porque "não documentado" é uma resposta legítima e o prompt
     # pede-a; sem ela, omitir a chave tiraria ao modelo a forma de o dizer.
     em_falta = sorted(nome for nome, valor in atributos.items() if valor in (None, "", []))
+    # O que a PERGUNTA pede e este indicador não documenta (ADR 340): o
+    # servidor escreve isso na resposta, e o modelo não o preenche de memória.
+    pedidos_em_falta = sorted(
+        {
+            atributo
+            for intent in (getattr(state.get("rewritten"), "intents", None) or [])
+            for atributo in (getattr(intent, "asks_about", None) or [])
+            if CATALOG_FIELD_OF.get(atributo) in em_falta
+        }
+    )
     return ToolResult(
         content={
             "indicator_code": row.indicator_code,
@@ -1212,6 +1223,19 @@ async def explain_indicator(arguments: dict, state: ESGQueryState) -> ToolResult
                     ),
                 }
                 if em_falta
+                else {}
+            ),
+            **(
+                {
+                    "asked_but_undocumented": pedidos_em_falta,
+                    "asked_but_undocumented_note": (
+                        f"The question asks for {', '.join(pedidos_em_falta)} and the catalog "
+                        "does not document it for this indicator. The server adds that "
+                        "statement to the answer itself: do not describe it from your own "
+                        "knowledge, and do not repeat the statement."
+                    ),
+                }
+                if pedidos_em_falta
                 else {}
             ),
         },

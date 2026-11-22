@@ -8,7 +8,15 @@
   "clarification_hint": "أجب بإحدى الخيارات أعلاه — رمزها، أو تسميتها، أو موضعها.",
   "clarification_prompt_indicator": "أي مؤشر قصدت بـ “{mention}”؟",
   "clarification_prompt_country": "أي دولة قصدت بـ “{mention}”؟",
-  "caveat_computed_as_level": "- {n} قيمة/قيم ناتجة عن حساب لكنها مكتوبة كقيمة تخص دولة واحدة: قد تكون الحسابات صحيحة، لكن الجملة المحيطة بها غير مدعومة. اعتبر هذا الادعاء غير متحقق منه."
+  "caveat_computed_as_level": "- {n} قيمة/قيم ناتجة عن حساب لكنها مكتوبة كقيمة تخص دولة واحدة: قد تكون الحسابات صحيحة، لكن الجملة المحيطة بها غير مدعومة. اعتبر هذا الادعاء غير متحقق منه.",
+  "note_undocumented_limitations": "- فهرس World Bank لا يوثق القيود المتعلقة بـ: {indicators}.",
+  "note_undocumented_methodology": "- فهرس World Bank لا يوثق كيفية احتساب ذلك لـ: {indicators}.",
+  "note_undocumented_definition": "- فهرس World Bank لا يوثق ما يتم قياسه بواسطة: {indicators}.",
+  "note_undocumented_source": "- فهرس World Bank لا يوثق مصدر: {indicators}.",
+  "note_undocumented_periodicity": "- فهرس World Bank لا يوثق دورية: {indicators}.",
+  "note_undocumented_aggregation": "- فهرس World Bank لا يوثق كيفية تجميعها لـ: {indicators}.",
+  "note_undocumented_unit": "- فهرس World Bank لا يوثق وحدة القياس لـ: {indicators}.",
+  "note_undocumented_relevance": "- فهرس World Bank لا يوثق أهمية: {indicators}."
  },
  "be": {
   "status_answered_from_model_knowledge": "ℹ️ **Веданне мадэлі** — у карпусе няма дакумента, які гэта ахоплівае, таму тлумачэнне — уласнае мадэлі. Лічбы ўсё ж правераныя праз World Bank.",
@@ -19,7 +27,15 @@
   "clarification_hint": "Адкажыце адным з варыянтаў вышэй — кодам, пазнакай або пазіцыяй.",
   "clarification_prompt_indicator": "Які паказчык вы мелі на ўвазе пад «{mention}»?",
   "clarification_prompt_country": "Якую краіну вы мелі на ўвазе пад «{mention}»?",
-  "caveat_computed_as_level": "- {n} лічба(ы) атрыманы ў выніку разліку, але пазначаны як уласнае значэнне адной краіны: вылічэнні могуць быць правільнымі, але сцверджанне вакол іх не падмацавана. Разглядайце гэтае сцверджанне як непацверджанае."
+  "caveat_computed_as_level": "- {n} лічба(ы) атрыманы ў выніку разліку, але пазначаны як уласнае значэнне адной краіны: вылічэнні могуць быць правільнымі, але сцверджанне вакол іх не падмацавана. Разглядайце гэтае сцверджанне як непацверджанае.",
+  "note_undocumented_limitations": "- Каталог World Bank не дакументуе абмежаванняў для: {indicators}.",
+  "note_undocumented_methodology": "- Каталог World Bank не дакументуе, як гэта разлічваецца для: {indicators}.",
+  "note_undocumented_definition": "- Каталог World Bank не дакументуе, што вымяраецца для: {indicators}.",
+  "note_undocumented_source": "- Каталог World Bank не дакументуе крыніцы для: {indicators}.",
+  "note_undocumented_periodicity": "- Каталог World Bank не дакументуе перыядычнасці для: {indicators}.",
+  "note_undocumented_aggregation": "- Каталог World Bank не дакументуе, як гэта агрэгуецца для: {indicators}.",
+  "note_undocumented_unit": "- Каталог World Bank не дакументуе адзінкі вымярэння для: {indicators}.",
+  "note_undocumented_relevance": "- Каталог World Bank не дакументуе актуальнасць для: {indicators}."
  },
  "bg": {
   "status_answered_from_model_knowledge": "ℹ️ **Model knowledge** — няма документ в корпуса, който да покрива това, така че обяснението е собствено на модела. Числата все пак бяха проверени спрямо World Bank.",
@@ -30,7 +46,15 @@
   "clarification_hint": "Отговорете с една от опциите по-горе — нейния код, етикет или позиция.",
   "clarification_prompt_indicator": "Кой индикатор имахте предвид с „{mention}”?",
   "clarification_prompt_country": "Коя държава имахте предвид с „{mention}”?",
-  "caveat_computed_as_level": "- {n} стойност(и) са получени чрез изчисление, но са представени като стойност на една държава: аритметиката може да е правилна, но твърдението около нея не е подкрепено. Третирайте това твърдение като непотвърдено."
+  "caveat_computed_as_level": "- {n} стойност(и) са получени чрез изчисление, но са представени като стойност на една държава: аритметиката може да е правилна, но твърдението около нея не е подкрепено. Третирайте това твърдение като непотвърдено.",
+  "note_undocumented_limitations": "- Каталогът на World Bank не документира ограниченията на: {indicators}.",
+  "note_undocumented_methodology": "- Каталогът на World Bank не документира как се изчислява това за: {indicators}.",
+  "note_undocumented_definition": "- Каталогът на World Bank не документира какво се измерва от: {indicators}.",
+  "note_undocumented_source": "- Каталогът на World Bank не документира източника на: {indicators}.",
+  "note_undocumented_periodicity": "- Каталогът на World Bank не документира периодичността на: {indicators}.",
+  "note_undocumented_aggregation": "- Каталогът на World Bank не документира как се агрегира за: {indicators}.",
+  "note_undocumented_unit": "- Каталогът на World Bank не документира мерната единица на: {indicators}.",
+  "note_undocumented_relevance": "- Каталогът на World Bank не документира релевантността на: {indicators}."
  },
  "bn": {
   "status_answered_from_model_knowledge": "ℹ️ **মডেল জ্ঞান** — কর্পাসে কোনো নথি এটি কভার করেনি, সুতরাং ব্যাখ্যাটি মডেলের নিজস্ব। সংখ্যাগুলো এখনও World Bank-এর বিরুদ্ধে যাচাই করা হয়েছে।",
@@ -41,7 +65,15 @@
   "clarification_hint": "উপরের কোনো একটি বিকল্পের সাথে উত্তর দিন — তার কোড, তার লেবেল, বা তার অবস্থান।",
   "clarification_prompt_indicator": "“{mention}” দ্বারা আপনি কোন সূচকটি বোঝাতে চেয়েছিলেন?",
   "clarification_prompt_country": "“{mention}” দ্বারা আপনি কোন দেশটি বোঝাতে চেয়েছিলেন?",
-  "caveat_computed_as_level": "- {n} সংখ্যা(গুলি) একটি গণনা থেকে এসেছে কিন্তু একটি দেশের নিজস্ব মান হিসেবে লেখা হয়েছে: গাণিতিক হিসাবটি সঠিক হতে পারে, কিন্তু তার আশেপাশের বাক্যটি সমর্থিত নয়। ঐ দাবিটিকে যাচাইহীন হিসেবে বিবেচনা করুন।"
+  "caveat_computed_as_level": "- {n} সংখ্যা(গুলি) একটি গণনা থেকে এসেছে কিন্তু একটি দেশের নিজস্ব মান হিসেবে লেখা হয়েছে: গাণিতিক হিসাবটি সঠিক হতে পারে, কিন্তু তার আশেপাশের বাক্যটি সমর্থিত নয়। ঐ দাবিটিকে যাচাইহীন হিসেবে বিবেচনা করুন।",
+  "note_undocumented_limitations": "- World Bank ক্যাটালগে সীমাবদ্ধতা নথিভুক্ত নয়: {indicators}.",
+  "note_undocumented_methodology": "- World Bank ক্যাটালগে গণনা পদ্ধতি নথিভুক্ত নয়: {indicators}.",
+  "note_undocumented_definition": "- World Bank ক্যাটালগে কী মাপা হয় তা নথিভুক্ত নয়: {indicators}.",
+  "note_undocumented_source": "- World Bank ক্যাটালগে উৎস নথিভুক্ত নয়: {indicators}.",
+  "note_undocumented_periodicity": "- World Bank ক্যাটালগে পুনরাবৃত্তির সময়কাল নথিভুক্ত নয়: {indicators}.",
+  "note_undocumented_aggregation": "- World Bank ক্যাটালগে সমষ্টিকরণ পদ্ধতি নথিভুক্ত নয়: {indicators}.",
+  "note_undocumented_unit": "- World Bank ক্যাটালগে একক নথিভুক্ত নয়: {indicators}.",
+  "note_undocumented_relevance": "- World Bank ক্যাটালগে প্রাসঙ্গিকতা নথিভুক্ত নয়: {indicators}."
  },
  "bs": {
   "status_answered_from_model_knowledge": "ℹ️ **Znanje modela** — nijedan dokument u korpusu nije pokrivao ovo, pa je objašnjenje modelovo. Bilo koji brojevi su i dalje provjereni prema podacima World Bank.",
@@ -52,7 +84,15 @@
   "clarification_hint": "Odgovorite jednom od opcija iznad — njenim kodom, njenim nazivom ili njenom pozicijom.",
   "clarification_prompt_indicator": "Koji indikator ste mislili pod “{mention}”?",
   "clarification_prompt_country": "Koju državu ste mislili pod “{mention}”?",
-  "caveat_computed_as_level": "- {n} podatak(a) potiče iz izračuna, ali je napisan kao vrijednost jedne države: aritmetika može biti tačna, ali navod oko toga nije potkrijepljen. Smatrajte tu tvrdnju neprovjerenom."
+  "caveat_computed_as_level": "- {n} podatak(a) potiče iz izračuna, ali je napisan kao vrijednost jedne države: aritmetika može biti tačna, ali navod oko toga nije potkrijepljen. Smatrajte tu tvrdnju neprovjerenom.",
+  "note_undocumented_limitations": "- Katalog World Bank ne dokumentira ograničenja za: {indicators}.",
+  "note_undocumented_methodology": "- Katalog World Bank ne dokumentira kako se ovo izračunava za: {indicators}.",
+  "note_undocumented_definition": "- Katalog World Bank ne dokumentira što se mjeri za: {indicators}.",
+  "note_undocumented_source": "- Katalog World Bank ne dokumentira izvor za: {indicators}.",
+  "note_undocumented_periodicity": "- Katalog World Bank ne dokumentira periodičnost za: {indicators}.",
+  "note_undocumented_aggregation": "- Katalog World Bank ne dokumentira kako se agregira za: {indicators}.",
+  "note_undocumented_unit": "- Katalog World Bank ne dokumentira jedinicu za: {indicators}.",
+  "note_undocumented_relevance": "- Katalog World Bank ne dokumentira relevantnost za: {indicators}."
  },
  "cs": {
   "status_answered_from_model_knowledge": "ℹ️ **Znalosti modelu** — žádný dokument v korpusu to nepokrýval, takže vysvětlení je dílem modelu. Jakákoli čísla byla přesto ověřena vůči World Bank.",
@@ -63,7 +103,15 @@
   "clarification_hint": "Odpovězte jednou z výše uvedených možností — jejím kódem, jejím popiskem nebo jejím pořadím.",
   "clarification_prompt_indicator": "Který ukazatel jste měl na mysli pod “{mention}”?",
   "clarification_prompt_country": "Kterou zemi jste měl na mysli pod “{mention}”?",
-  "caveat_computed_as_level": "- {n} údaj(ů) pochází z výpočtu, ale jsou uvedeny jako hodnota jediného státu: aritmetika může být správná, okolní tvrzení není podloženo. Považujte toto tvrzení za neověřené."
+  "caveat_computed_as_level": "- {n} údaj(ů) pochází z výpočtu, ale jsou uvedeny jako hodnota jediného státu: aritmetika může být správná, okolní tvrzení není podloženo. Považujte toto tvrzení za neověřené.",
+  "note_undocumented_limitations": "- Katalog World Bank nedokumentuje omezení: {indicators}.",
+  "note_undocumented_methodology": "- Katalog World Bank nedokumentuje, jak je to vypočítáno pro: {indicators}.",
+  "note_undocumented_definition": "- Katalog World Bank nedokumentuje, co se měří pro: {indicators}.",
+  "note_undocumented_source": "- Katalog World Bank nedokumentuje zdroj pro: {indicators}.",
+  "note_undocumented_periodicity": "- Katalog World Bank nedokumentuje periodicitu: {indicators}.",
+  "note_undocumented_aggregation": "- Katalog World Bank nedokumentuje, jak se to agreguje pro: {indicators}.",
+  "note_undocumented_unit": "- Katalog World Bank nedokumentuje jednotku pro: {indicators}.",
+  "note_undocumented_relevance": "- Katalog World Bank nedokumentuje relevanci: {indicators}."
  },
  "da": {
   "status_answered_from_model_knowledge": "ℹ️ **Modellens viden** — intet dokument i korpuset dækkede dette, så forklaringen er modellens egen. Eventuelle tal blev stadig kontrolleret mod World Bank.",
@@ -74,7 +122,15 @@
   "clarification_hint": "Svar med en af mulighederne ovenfor — dens kode, dens etiket eller dens position.",
   "clarification_prompt_indicator": "Hvilken indikator mente du med “{mention}”?",
   "clarification_prompt_country": "Hvilket land mente du med “{mention}”?",
-  "caveat_computed_as_level": "- {n} tal stammer fra en beregning, men fremstår som et enkelt lands egen værdi: regnestykket kan være korrekt, men udsagnet omkring det er ikke underbygget. Betragt denne påstand som uverificeret."
+  "caveat_computed_as_level": "- {n} tal stammer fra en beregning, men fremstår som et enkelt lands egen værdi: regnestykket kan være korrekt, men udsagnet omkring det er ikke underbygget. Betragt denne påstand som uverificeret.",
+  "note_undocumented_limitations": "- World Bank-kataloget dokumenterer ikke begrænsningerne for: {indicators}.",
+  "note_undocumented_methodology": "- World Bank-kataloget dokumenterer ikke, hvordan det beregnes for: {indicators}.",
+  "note_undocumented_definition": "- World Bank-kataloget dokumenterer ikke, hvad der måles af: {indicators}.",
+  "note_undocumented_source": "- World Bank-kataloget dokumenterer ikke kilden til: {indicators}.",
+  "note_undocumented_periodicity": "- World Bank-kataloget dokumenterer ikke periodiciteten for: {indicators}.",
+  "note_undocumented_aggregation": "- World Bank-kataloget dokumenterer ikke, hvordan det aggregeres for: {indicators}.",
+  "note_undocumented_unit": "- World Bank-kataloget dokumenterer ikke enheden for: {indicators}.",
+  "note_undocumented_relevance": "- World Bank-kataloget dokumenterer ikke relevansen af: {indicators}."
  },
  "el": {
   "status_answered_from_model_knowledge": "ℹ️ **Γνώση μοντέλου** — κανένα έγγραφο στο corpus δεν κάλυπτε αυτό, οπότε η εξήγηση προέρχεται από το μοντέλο. Οι αριθμοί ελέγχθηκαν πάντως έναντι του World Bank.",
@@ -85,7 +141,15 @@
   "clarification_hint": "Απαντήστε με μία από τις επιλογές παραπάνω — τον κωδικό της, την ετικέτα της ή τη θέση της.",
   "clarification_prompt_indicator": "Ποιον δείκτη εννοούσατε με “{mention}”;",
   "clarification_prompt_country": "Ποια χώρα εννοούσατε με “{mention}”;",
-  "caveat_computed_as_level": "- {n} αριθμοί προκύπτουν από υπολογισμό αλλά παρουσιάζονται ως η τιμή ενός μεμονωμένου κράτους: η αριθμητική μπορεί να είναι σωστή, η πρόταση γύρω της δεν υποστηρίζεται. Θεωρήστε αυτόν τον ισχυρισμό μη επαληθευμένο."
+  "caveat_computed_as_level": "- {n} αριθμοί προκύπτουν από υπολογισμό αλλά παρουσιάζονται ως η τιμή ενός μεμονωμένου κράτους: η αριθμητική μπορεί να είναι σωστή, η πρόταση γύρω της δεν υποστηρίζεται. Θεωρήστε αυτόν τον ισχυρισμό μη επαληθευμένο.",
+  "note_undocumented_limitations": "- Ο κατάλογος του World Bank δεν τεκμηριώνει τους περιορισμούς για: {indicators}.",
+  "note_undocumented_methodology": "- Ο κατάλογος του World Bank δεν τεκμηριώνει πώς υπολογίζεται για: {indicators}.",
+  "note_undocumented_definition": "- Ο κατάλογος του World Bank δεν τεκμηριώνει τι μετράται για: {indicators}.",
+  "note_undocumented_source": "- Ο κατάλογος του World Bank δεν τεκμηριώνει την πηγή για: {indicators}.",
+  "note_undocumented_periodicity": "- Ο κατάλογος του World Bank δεν τεκμηριώνει την περιοδικότητα για: {indicators}.",
+  "note_undocumented_aggregation": "- Ο κατάλογος του World Bank δεν τεκμηριώνει πώς αθροίζεται για: {indicators}.",
+  "note_undocumented_unit": "- Ο κατάλογος του World Bank δεν τεκμηριώνει τη μονάδα μέτρησης για: {indicators}.",
+  "note_undocumented_relevance": "- Ο κατάλογος του World Bank δεν τεκμηριώνει τη συνάφεια για: {indicators}."
  },
  "et": {
   "status_answered_from_model_knowledge": "ℹ️ **Mudeli teadmised** — ükski dokument korpuses ei hõlmanud seda, seega on selgitus mudeli oma. Kõiki numbreid kontrolliti siiski World Bank andmetega.",
@@ -96,7 +160,15 @@
   "clarification_hint": "Vasta ühega ülaltoodud valikutest — selle koodiga, sildiga või positsiooniga.",
   "clarification_prompt_indicator": "Millist indikaatorit te mõtlesite sõnaga “{mention}”?",
   "clarification_prompt_country": "Millist riiki te mõtlesite sõnaga “{mention}”?",
-  "caveat_computed_as_level": "- {n} arv(ud) pärinevad arvutusest, kuid on esitatud ühe riigi enda väärtusena: aritmeetika võib olla õige, kuid seda väidet ei toetata. Tõlgenda see väide kinnitamata."
+  "caveat_computed_as_level": "- {n} arv(ud) pärinevad arvutusest, kuid on esitatud ühe riigi enda väärtusena: aritmeetika võib olla õige, kuid seda väidet ei toetata. Tõlgenda see väide kinnitamata.",
+  "note_undocumented_limitations": "- World Bank kataloog ei dokumenteeri piiranguid: {indicators}.",
+  "note_undocumented_methodology": "- World Bank kataloog ei dokumenteeri, kuidas seda arvutatakse: {indicators}.",
+  "note_undocumented_definition": "- World Bank kataloog ei dokumenteeri, mida mõõdetakse: {indicators}.",
+  "note_undocumented_source": "- World Bank kataloog ei dokumenteeri allikat: {indicators}.",
+  "note_undocumented_periodicity": "- World Bank kataloog ei dokumenteeri perioodilisust: {indicators}.",
+  "note_undocumented_aggregation": "- World Bank kataloog ei dokumenteeri, kuidas seda koondatakse: {indicators}.",
+  "note_undocumented_unit": "- World Bank kataloog ei dokumenteeri ühikut: {indicators}.",
+  "note_undocumented_relevance": "- World Bank kataloog ei dokumenteeri asjakohasust: {indicators}."
  },
  "fi": {
   "status_answered_from_model_knowledge": "ℹ️ **Mallin tieto** — korpuksessa ei ollut dokumenttia tästä, joten selitys on mallin oma. Numerot tarkistettiin silti World Bankista.",
@@ -107,7 +179,15 @@
   "clarification_hint": "Vastaa jollakin yllä olevista vaihtoehdoista — sen koodilla, sen nimikkeellä tai sen sijainnilla.",
   "clarification_prompt_indicator": "Mitä indikaattoria tarkoitit “{mention}”?",
   "clarification_prompt_country": "Mitä maata tarkoitit “{mention}”?",
-  "caveat_computed_as_level": "- {n} luku(a) perustuu laskelmaan mutta on esitetty yhden maan omana arvona: aritmetiikka voi olla oikea, mutta väitettä sen ympärillä ei tueta. Käsittele väite vahvistamattomana."
+  "caveat_computed_as_level": "- {n} luku(a) perustuu laskelmaan mutta on esitetty yhden maan omana arvona: aritmetiikka voi olla oikea, mutta väitettä sen ympärillä ei tueta. Käsittele väite vahvistamattomana.",
+  "note_undocumented_limitations": "- World Bankin luettelo ei dokumentoi rajoituksia: {indicators}.",
+  "note_undocumented_methodology": "- World Bankin luettelo ei dokumentoi, miten tämä lasketaan: {indicators}.",
+  "note_undocumented_definition": "- World Bankin luettelo ei dokumentoi, mitä mitataan: {indicators}.",
+  "note_undocumented_source": "- World Bankin luettelo ei dokumentoi lähdettä: {indicators}.",
+  "note_undocumented_periodicity": "- World Bankin luettelo ei dokumentoi periodisuutta: {indicators}.",
+  "note_undocumented_aggregation": "- World Bankin luettelo ei dokumentoi, miten se aggregoidaan: {indicators}.",
+  "note_undocumented_unit": "- World Bankin luettelo ei dokumentoi yksikköä: {indicators}.",
+  "note_undocumented_relevance": "- World Bankin luettelo ei dokumentoi merkitystä: {indicators}."
  },
  "ga": {
   "status_answered_from_model_knowledge": "ℹ️ **Eolas an mhúnla** — níor chlúdaigh aon doiciméad sa chorpas é seo, mar sin is ón múnla féin an míniú. Rinneadh seiceáil fós ar na huimhreacha in aghaidh an World Bank.",
@@ -118,7 +198,15 @@
   "clarification_hint": "Freagair le ceann de na roghanna thuas — a chód, a lipéad, nó a shuíomh.",
   "clarification_prompt_indicator": "Cén táscaire a chiallaigh tú le “{mention}”?",
   "clarification_prompt_country": "Cén tír a chiallaigh tú le “{mention}”?",
-  "caveat_computed_as_level": "- {n} figiúr(í) tagann ó ríomh ach tá siad scríofa mar luach tíre amháin: d'fhéadfadh an ríomh a bheith ceart, ach níl an abairt atá timpeall orthu sin tacaithe. Déan an éileamh sin neamh-deimhnithe."
+  "caveat_computed_as_level": "- {n} figiúr(í) tagann ó ríomh ach tá siad scríofa mar luach tíre amháin: d'fhéadfadh an ríomh a bheith ceart, ach níl an abairt atá timpeall orthu sin tacaithe. Déan an éileamh sin neamh-deimhnithe.",
+  "note_undocumented_limitations": "- Ní doiciméadálann catalóg an World Bank teorainneacha: {indicators}.",
+  "note_undocumented_methodology": "- Ní doiciméadálann catalóg an World Bank conas a ríomhtar é do: {indicators}.",
+  "note_undocumented_definition": "- Ní doiciméadálann catalóg an World Bank cad a thomsaítear ag: {indicators}.",
+  "note_undocumented_source": "- Ní doiciméadálann catalóg an World Bank an fhoinse de: {indicators}.",
+  "note_undocumented_periodicity": "- Ní doiciméadálann catalóg an World Bank minicíocht: {indicators}.",
+  "note_undocumented_aggregation": "- Ní doiciméadálann catalóg an World Bank conas a chomhcheanglaítear é do: {indicators}.",
+  "note_undocumented_unit": "- Ní doiciméadálann catalóg an World Bank an t-aonad de: {indicators}.",
+  "note_undocumented_relevance": "- Ní doiciméadálann catalóg an World Bank ábharthacht: {indicators}."
  },
  "hi": {
   "status_answered_from_model_knowledge": "ℹ️ **मॉडल ज्ञान** — संग्रह में कोई दस्तावेज़ इस विषय को कवर नहीं करता, इसलिए यह व्याख्या मॉडल की अपनी है। किसी भी संख्याओं की जाँच अभी भी World Bank से की गई।",
@@ -129,7 +217,15 @@
   "clarification_hint": "ऊपर दिए गए विकल्पों में से किसी एक का उत्तर दें — इसका कोड, इसका लेबल, या इसकी स्थिति.",
   "clarification_prompt_indicator": "“{mention}” से आपका तात्पर्य किस संकेतक का था?",
   "clarification_prompt_country": "“{mention}” से आपका तात्पर्य किस देश का था?",
-  "caveat_computed_as_level": "- {n} आंकड़ा(ओं) गणना से हैं पर एक देश के अपने मान के रूप में प्रस्तुत किए गए हैं: अंकगणित सही हो सकती है, पर इसे घेरने वाला वाक्य समर्थित नहीं है। उस दावे को असत्यापित मानें।"
+  "caveat_computed_as_level": "- {n} आंकड़ा(ओं) गणना से हैं पर एक देश के अपने मान के रूप में प्रस्तुत किए गए हैं: अंकगणित सही हो सकती है, पर इसे घेरने वाला वाक्य समर्थित नहीं है। उस दावे को असत्यापित मानें।",
+  "note_undocumented_limitations": "- The World Bank कैटलॉग सीमाओं का दस्तावेज़ीकरण नहीं करता: {indicators}.",
+  "note_undocumented_methodology": "- The World Bank कैटलॉग यह दर्ज नहीं करता कि इसकी गणना किस तरह की जाती है: {indicators}.",
+  "note_undocumented_definition": "- The World Bank कैटलॉग यह दर्ज नहीं करता कि क्या मापा जाता है: {indicators}.",
+  "note_undocumented_source": "- The World Bank कैटलॉग इनका स्रोत दस्तावेज़ीकरण नहीं करता: {indicators}.",
+  "note_undocumented_periodicity": "- The World Bank कैटलॉग इनकी आवधिकता का दस्तावेज़ीकरण नहीं करता: {indicators}.",
+  "note_undocumented_aggregation": "- The World Bank कैटलॉग समेकन का दस्तावेज़ीकरण नहीं करता: {indicators}.",
+  "note_undocumented_unit": "- The World Bank कैटलॉग इनकी इकाई का दस्तावेज़ीकरण नहीं करता: {indicators}.",
+  "note_undocumented_relevance": "- The World Bank कैटलॉग इनकी प्रासंगिकता का दस्तावेज़ीकरण नहीं करता: {indicators}."
  },
  "hr": {
   "status_answered_from_model_knowledge": "ℹ️ **Znanje modela** — nijedan dokument u korpusu to nije pokrivao, pa je objašnjenje modela. Brojevi su ipak provjereni prema World Bank.",
@@ -140,7 +236,15 @@
   "clarification_hint": "Odgovorite jednom od gornjih opcija — njezinim kodom, njezinom oznakom ili njezinim položajem.",
   "clarification_prompt_indicator": "Koji indikator ste mislili pod “{mention}”?",
   "clarification_prompt_country": "Koju ste zemlju mislili pod “{mention}”?",
-  "caveat_computed_as_level": "- {n} vrijednost(i) potječe iz izračuna, ali je prikazana kao vrijednost pojedine zemlje: aritmetika može biti točna, no izjava oko toga nije potkrijepljena. Smatrajte tu tvrdnju nepotvrđenom."
+  "caveat_computed_as_level": "- {n} vrijednost(i) potječe iz izračuna, ali je prikazana kao vrijednost pojedine zemlje: aritmetika može biti točna, no izjava oko toga nije potkrijepljena. Smatrajte tu tvrdnju nepotvrđenom.",
+  "note_undocumented_limitations": "- Katalog World Bank ne dokumentira ograničenja za: {indicators}.",
+  "note_undocumented_methodology": "- Katalog World Bank ne dokumentira kako se ovo izračunava za: {indicators}.",
+  "note_undocumented_definition": "- Katalog World Bank ne dokumentira što se mjeri za: {indicators}.",
+  "note_undocumented_source": "- Katalog World Bank ne dokumentira izvor za: {indicators}.",
+  "note_undocumented_periodicity": "- Katalog World Bank ne dokumentira periodičnost za: {indicators}.",
+  "note_undocumented_aggregation": "- Katalog World Bank ne dokumentira kako se agregira za: {indicators}.",
+  "note_undocumented_unit": "- Katalog World Bank ne dokumentira jedinicu za: {indicators}.",
+  "note_undocumented_relevance": "- Katalog World Bank ne dokumentira relevantnost za: {indicators}."
  },
  "hu": {
   "status_answered_from_model_knowledge": "ℹ️ **A modell tudása** — a korpuszban nem volt olyan dokumentum, amely ezt lefedte, így a magyarázat a modell sajátja. A számokat továbbra is ellenőriztük a World Bank adataival.",
@@ -151,7 +255,15 @@
   "clarification_hint": "Válasz a fenti lehetőségek egyikével — annak kódjával, címkéjével vagy pozíciójával.",
   "clarification_prompt_indicator": "A “{mention}” alatt melyik indikátorra gondolt?",
   "clarification_prompt_country": "A “{mention}” alatt melyik országra gondolt?",
-  "caveat_computed_as_level": "- {n} érték(ek) számításból származnak, de egyetlen ország saját értékeként vannak feltüntetve: az aritmetika lehet helyes, de a hozzá fűzött mondat nincs alátámasztva. Tekintse ezt az állítást ellenőrizetlennek."
+  "caveat_computed_as_level": "- {n} érték(ek) számításból származnak, de egyetlen ország saját értékeként vannak feltüntetve: az aritmetika lehet helyes, de a hozzá fűzött mondat nincs alátámasztva. Tekintse ezt az állítást ellenőrizetlennek.",
+  "note_undocumented_limitations": "- A World Bank katalógusa nem dokumentálja a korlátait: {indicators}.",
+  "note_undocumented_methodology": "- A World Bank katalógusa nem dokumentálja, hogyan számítják ki ezt: {indicators}.",
+  "note_undocumented_definition": "- A World Bank katalógusa nem dokumentálja, mit mér: {indicators}.",
+  "note_undocumented_source": "- A World Bank katalógusa nem dokumentálja a forrást: {indicators}.",
+  "note_undocumented_periodicity": "- A World Bank katalógusa nem dokumentálja az időbeli gyakoriságát: {indicators}.",
+  "note_undocumented_aggregation": "- A World Bank katalógusa nem dokumentálja, hogyan aggregálják: {indicators}.",
+  "note_undocumented_unit": "- A World Bank katalógusa nem dokumentálja a mértékegységét: {indicators}.",
+  "note_undocumented_relevance": "- A World Bank katalógusa nem dokumentálja a relevanciáját: {indicators}."
  },
  "id": {
   "status_answered_from_model_knowledge": "ℹ️ **Pengetahuan model** — tidak ada dokumen dalam korpus yang membahas ini, jadi penjelasan berasal dari model. Angka-angkanya tetap diperiksa terhadap World Bank.",
@@ -162,7 +274,15 @@
   "clarification_hint": "Balas dengan salah satu opsi di atas — kode, label, atau posisinya.",
   "clarification_prompt_indicator": "Indikator mana yang Anda maksud dengan “{mention}”?",
   "clarification_prompt_country": "Negara mana yang Anda maksud dengan “{mention}”?",
-  "caveat_computed_as_level": "- {n} angka(s) berasal dari perhitungan tetapi ditulis sebagai nilai milik satu negara: aritmetika mungkin benar, kalimat sekitarnya tidak didukung. Anggap klaim itu belum diverifikasi."
+  "caveat_computed_as_level": "- {n} angka(s) berasal dari perhitungan tetapi ditulis sebagai nilai milik satu negara: aritmetika mungkin benar, kalimat sekitarnya tidak didukung. Anggap klaim itu belum diverifikasi.",
+  "note_undocumented_limitations": "- Katalog World Bank tidak mendokumentasikan batasan dari: {indicators}.",
+  "note_undocumented_methodology": "- Katalog World Bank tidak mendokumentasikan bagaimana ini dihitung untuk: {indicators}.",
+  "note_undocumented_definition": "- Katalog World Bank tidak mendokumentasikan apa yang diukur oleh: {indicators}.",
+  "note_undocumented_source": "- Katalog World Bank tidak mendokumentasikan sumber dari: {indicators}.",
+  "note_undocumented_periodicity": "- Katalog World Bank tidak mendokumentasikan frekuensi dari: {indicators}.",
+  "note_undocumented_aggregation": "- Katalog World Bank tidak mendokumentasikan bagaimana agregasinya untuk: {indicators}.",
+  "note_undocumented_unit": "- Katalog World Bank tidak mendokumentasikan satuan dari: {indicators}.",
+  "note_undocumented_relevance": "- Katalog World Bank tidak mendokumentasikan relevansi dari: {indicators}."
  },
  "is": {
   "status_answered_from_model_knowledge": "ℹ️ **Þekking líkansins** — ekkert skjal í gagnasafninu fjallaði um þetta, svo útskýringin er frá sjálfu líkaninu. Öll tölur voru samt staðfestar hjá World Bank.",
@@ -173,7 +293,15 @@
   "clarification_hint": "Svaraðu með einum af valkostunum hér að ofan — kóðann, merkinguna eða stöðuna.",
   "clarification_prompt_indicator": "Hvaða vísir áttu við með „{mention}“?",
   "clarification_prompt_country": "Hvaða land áttu við með „{mention}“?",
-  "caveat_computed_as_level": "- {n} tölu(r) koma úr útreikningi en eru skrifaðar sem gildi eins lands: útreikningurinn gæti verið réttur, en setningin í kring er ekki studd. Takið þá staðhæfingu sem óstaðfesta."
+  "caveat_computed_as_level": "- {n} tölu(r) koma úr útreikningi en eru skrifaðar sem gildi eins lands: útreikningurinn gæti verið réttur, en setningin í kring er ekki studd. Takið þá staðhæfingu sem óstaðfesta.",
+  "note_undocumented_limitations": "- World Bank katalógurinn skráir ekki takmarkanir fyrir: {indicators}.",
+  "note_undocumented_methodology": "- World Bank katalógurinn skráir ekki hvernig þetta er reiknað fyrir: {indicators}.",
+  "note_undocumented_definition": "- World Bank katalógurinn skráir ekki hvað er mælt af: {indicators}.",
+  "note_undocumented_source": "- World Bank katalógurinn skráir ekki heimild fyrir: {indicators}.",
+  "note_undocumented_periodicity": "- World Bank katalógurinn skráir ekki tíðni fyrir: {indicators}.",
+  "note_undocumented_aggregation": "- World Bank katalógurinn skráir ekki hvernig það er samantekið fyrir: {indicators}.",
+  "note_undocumented_unit": "- World Bank katalógurinn skráir ekki einingu fyrir: {indicators}.",
+  "note_undocumented_relevance": "- World Bank katalógurinn skráir ekki mikilvægi fyrir: {indicators}."
  },
  "ja": {
   "status_answered_from_model_knowledge": "ℹ️ **モデル知識** — コーパス内にこの件を扱う文書はありませんでした。したがって説明はモデル自身のものです。数値は引き続き World Bank で確認しました。",
@@ -184,7 +312,15 @@
   "clarification_hint": "上の選択肢のいずれかで返信してください — コード、ラベル、または位置。",
   "clarification_prompt_indicator": "“{mention}”とはどの指標を指しますか?",
   "clarification_prompt_country": "“{mention}”とはどの国を指しますか?",
-  "caveat_computed_as_level": "- {n} 件の数値は計算によるもので、単一国の値として記載されています: 算術は正しい場合がありますが、それを示す説明文は裏付けられていません。主張は未検証として扱ってください。"
+  "caveat_computed_as_level": "- {n} 件の数値は計算によるもので、単一国の値として記載されています: 算術は正しい場合がありますが、それを示す説明文は裏付けられていません。主張は未検証として扱ってください。",
+  "note_undocumented_limitations": "- World Bankカタログは {indicators} の制限を文書化していません。",
+  "note_undocumented_methodology": "- World Bankカタログは {indicators} の算出方法を文書化していません。",
+  "note_undocumented_definition": "- World Bankカタログは {indicators} の測定対象を文書化していません。",
+  "note_undocumented_source": "- World Bankカタログは {indicators} の出典を文書化していません。",
+  "note_undocumented_periodicity": "- World Bankカタログは {indicators} の周期性を文書化していません。",
+  "note_undocumented_aggregation": "- World Bankカタログは {indicators} の集計方法を文書化していません。",
+  "note_undocumented_unit": "- World Bankカタログは {indicators} の単位を文書化していません。",
+  "note_undocumented_relevance": "- World Bankカタログは {indicators} の関連性を文書化していません。"
  },
  "ko": {
   "status_answered_from_model_knowledge": "ℹ️ **모델 지식** — 코퍼스의 어떤 문서도 이를 다루지 않았으므로 설명은 모델 자체의 것입니다. 수치는 여전히 World Bank를 기준으로 확인되었습니다.",
@@ -195,7 +331,15 @@
   "clarification_hint": "위의 옵션 중 하나로 응답하세요 — 코드, 레이블 또는 순서.",
   "clarification_prompt_indicator": "“{mention}”로 어떤 지표를 의미했나요?",
   "clarification_prompt_country": "“{mention}”로 어떤 국가를 의미했나요?",
-  "caveat_computed_as_level": "- {n}개의 수치는 계산에서 나온 것이지만 단일 국가의 자체 값으로 표기되어 있습니다: 산술은 맞을 수 있으나 그 문장은 근거가 없습니다. 해당 주장은 검증되지 않은 것으로 간주하십시오."
+  "caveat_computed_as_level": "- {n}개의 수치는 계산에서 나온 것이지만 단일 국가의 자체 값으로 표기되어 있습니다: 산술은 맞을 수 있으나 그 문장은 근거가 없습니다. 해당 주장은 검증되지 않은 것으로 간주하십시오.",
+  "note_undocumented_limitations": "- World Bank 카탈로그는 다음의 한계를 문서화하지 않습니다: {indicators}.",
+  "note_undocumented_methodology": "- World Bank 카탈로그는 다음의 계산 방법을 문서화하지 않습니다: {indicators}.",
+  "note_undocumented_definition": "- World Bank 카탈로그는 다음 항목이 무엇을 측정하는지 문서화하지 않습니다: {indicators}.",
+  "note_undocumented_source": "- World Bank 카탈로그는 다음의 출처를 문서화하지 않습니다: {indicators}.",
+  "note_undocumented_periodicity": "- World Bank 카탈로그는 다음의 주기를 문서화하지 않습니다: {indicators}.",
+  "note_undocumented_aggregation": "- World Bank 카탈로그는 다음의 집계 방식을 문서화하지 않습니다: {indicators}.",
+  "note_undocumented_unit": "- World Bank 카탈로그는 다음의 단위를 문서화하지 않습니다: {indicators}.",
+  "note_undocumented_relevance": "- World Bank 카탈로그는 다음의 관련성을 문서화하지 않습니다: {indicators}."
  },
  "lt": {
   "status_answered_from_model_knowledge": "ℹ️ **Modelio žinios** — korpuse nebuvo dokumento, kuris tai apimtų, todėl paaiškinimas yra modelio. Skaičiai vis tiek buvo patikrinti pagal World Bank.",
@@ -206,7 +350,15 @@
   "clarification_hint": "Atsakykite vienu iš aukščiau pateiktų variantų — jo kodu, jo etikete arba jo pozicija.",
   "clarification_prompt_indicator": "Kurį rodiklį turėjote omenyje sakydami “{mention}”?",
   "clarification_prompt_country": "Kurią šalį turėjote omenyje sakydami “{mention}”?",
-  "caveat_computed_as_level": "- {n} skaičius(-iai) gauti apskaičiavimu, bet pateikti kaip vienos šalies nuosavas rodiklis: aritmetika gali būti teisinga, tačiau su tuo susijęs sakinys nėra pagrįstas. Laikykite tą teiginį nepatvirtintu."
+  "caveat_computed_as_level": "- {n} skaičius(-iai) gauti apskaičiavimu, bet pateikti kaip vienos šalies nuosavas rodiklis: aritmetika gali būti teisinga, tačiau su tuo susijęs sakinys nėra pagrįstas. Laikykite tą teiginį nepatvirtintu.",
+  "note_undocumented_limitations": "- The World Bank katalogas nedokumentuoja apribojimų: {indicators}.",
+  "note_undocumented_methodology": "- The World Bank katalogas nedokumentuoja kaip tai apskaičiuojama: {indicators}.",
+  "note_undocumented_definition": "- The World Bank katalogas nedokumentuoja ką matuoja: {indicators}.",
+  "note_undocumented_source": "- The World Bank katalogas nedokumentuoja šaltinio: {indicators}.",
+  "note_undocumented_periodicity": "- The World Bank katalogas nedokumentuoja periodiškumo: {indicators}.",
+  "note_undocumented_aggregation": "- The World Bank katalogas nedokumentuoja kaip tai agreguojama: {indicators}.",
+  "note_undocumented_unit": "- The World Bank katalogas nedokumentuoja matavimo vieneto: {indicators}.",
+  "note_undocumented_relevance": "- The World Bank katalogas nedokumentuoja aktualumo: {indicators}."
  },
  "lv": {
   "status_answered_from_model_knowledge": "ℹ️ **Modeļa zināšanas** — korpusā nebija neviena dokumenta, kas to aptvertu, tāpēc skaidrojums ir modeļa paša. Jebkuri skaitļi tomēr tika pārbaudīti pret World Bank.",
@@ -217,7 +369,15 @@
   "clarification_hint": "Atbildiet ar vienu no iepriekšējām opcijām — tās kodu, tās nosaukumu vai tās pozīciju.",
   "clarification_prompt_indicator": "Kuru indikatoru jūs domājāt ar “{mention}”?",
   "clarification_prompt_country": "Kuru valsti jūs domājāt ar “{mention}”?",
-  "caveat_computed_as_level": "- {n} rādītājs(-i) iegūti ar aprēķinu, bet uzrādīti kā vienas valsts vērtība: aritmētika var būt pareiza, taču teikums ap to nav pamatots. Uzskatiet šo apgalvojumu par neapstiprinātu."
+  "caveat_computed_as_level": "- {n} rādītājs(-i) iegūti ar aprēķinu, bet uzrādīti kā vienas valsts vērtība: aritmētika var būt pareiza, taču teikums ap to nav pamatots. Uzskatiet šo apgalvojumu par neapstiprinātu.",
+  "note_undocumented_limitations": "- World Bank katalogā nav dokumentēti {indicators} ierobežojumi.",
+  "note_undocumented_methodology": "- World Bank katalogā nav dokumentēts, kā {indicators} tiek aprēķināti.",
+  "note_undocumented_definition": "- World Bank katalogā nav dokumentēts, kas tiek mērīts ar {indicators}.",
+  "note_undocumented_source": "- World Bank katalogā nav dokumentēts {indicators} avots.",
+  "note_undocumented_periodicity": "- World Bank katalogā nav dokumentēts {indicators} periodiskums.",
+  "note_undocumented_aggregation": "- World Bank katalogā nav dokumentēts, kā {indicators} tiek apkopoti.",
+  "note_undocumented_unit": "- World Bank katalogā nav dokumentēta {indicators} mērvienība.",
+  "note_undocumented_relevance": "- World Bank katalogā nav dokumentēta {indicators} nozīmīgums."
  },
  "mk": {
   "status_answered_from_model_knowledge": "ℹ️ **Знаење на моделот** — ниту еден документ во корпусот не го опфати ова, така што објаснувањето е од моделот. Сепак, бројките беа проверени според World Bank.",
@@ -228,7 +388,15 @@
   "clarification_hint": "Одговорете со една од опциите погоре — нејзиниот код, нејзината етикета или нејзината позиција.",
   "clarification_prompt_indicator": "Кој индикатор мислевте со „{mention}”?",
   "clarification_prompt_country": "Која земја мислевте со „{mention}”?",
-  "caveat_computed_as_level": "- {n} податоци произлегуваат од пресметка, но се запишани како вредност на една земја: аритметиката може да е точна, но реченицата околу неа не е поткрепена. Сметајте го тоа тврдење за непотврдено."
+  "caveat_computed_as_level": "- {n} податоци произлегуваат од пресметка, но се запишани како вредност на една земја: аритметиката може да е точна, но реченицата околу неа не е поткрепена. Сметајте го тоа тврдење за непотврдено.",
+  "note_undocumented_limitations": "- Каталогот на World Bank не ги документира ограничувањата на: {indicators}.",
+  "note_undocumented_methodology": "- Каталогот на World Bank не ја документира методологијата за пресметување на: {indicators}.",
+  "note_undocumented_definition": "- Каталогот на World Bank не ја документира што се мери со: {indicators}.",
+  "note_undocumented_source": "- Каталогот на World Bank не ги документира изворите на: {indicators}.",
+  "note_undocumented_periodicity": "- Каталогот на World Bank не ја документира периодичноста на: {indicators}.",
+  "note_undocumented_aggregation": "- Каталогот на World Bank не ја документира начинот на агрегирање за: {indicators}.",
+  "note_undocumented_unit": "- Каталогот на World Bank не ја документира единицата на: {indicators}.",
+  "note_undocumented_relevance": "- Каталогот на World Bank не ја документира релевантноста на: {indicators}."
  },
  "mr": {
   "status_answered_from_model_knowledge": "ℹ️ **मॉडेल ज्ञान** — या संग्रहातील कोणतेही दस्तऐवज यावर कव्हर करत नव्हते, त्यामुळे स्पष्टीकरण मॉडेलचे स्वतःचे आहे. सर्व संख्या अद्याप World Bank कडून तपासल्या गेल्या.",
@@ -239,7 +407,15 @@
   "clarification_hint": "वरील पर्यायांपैकी एक उत्तर द्या — त्याचा कोड, त्याचे लेबल किंवा त्याची स्थिती.",
   "clarification_prompt_indicator": "तुम्ही “{mention}” म्हणताना कोणता संकेतक अभिप्रेत होता?",
   "clarification_prompt_country": "तुम्ही “{mention}” म्हणताना कोणता देश अभिप्रेत होता?",
-  "caveat_computed_as_level": "- {n} आकडे गणनेवरून आलेले आहेत परंतु एका देशाच्या स्वतःच्या मूल्याप्रमाणे लिहिलेले आहेत: गणित बरोबर असू शकते, परंतु त्याभोवतीचे वाक्य समर्थित नाही. त्या दाव्याला अप्रमाणित समजा."
+  "caveat_computed_as_level": "- {n} आकडे गणनेवरून आलेले आहेत परंतु एका देशाच्या स्वतःच्या मूल्याप्रमाणे लिहिलेले आहेत: गणित बरोबर असू शकते, परंतु त्याभोवतीचे वाक्य समर्थित नाही. त्या दाव्याला अप्रमाणित समजा.",
+  "note_undocumented_limitations": "- The World Bank कॅटलॉग खालील बाबींच्या मर्यादा दस्तऐवजीकरण करत नाही: {indicators}.",
+  "note_undocumented_methodology": "- The World Bank कॅटलॉग खालील बाबीसाठी कसे गणना केले जाते हे दस्तऐवजीकरण करत नाही: {indicators}.",
+  "note_undocumented_definition": "- The World Bank कॅटलॉग खालील बाबींसाठी काय मोजले जाते हे दस्तऐवजीकरण करत नाही: {indicators}.",
+  "note_undocumented_source": "- The World Bank कॅटलॉग खालील बाबींचा स्रोत दस्तऐवजीकरण करत नाही: {indicators}.",
+  "note_undocumented_periodicity": "- The World Bank कॅटलॉग खालील बाबींची वारंवारता दस्तऐवजीकरण करत नाही: {indicators}.",
+  "note_undocumented_aggregation": "- The World Bank कॅटलॉग खालील बाबी कशाप्रकारे एकत्र केल्या जातात हे दस्तऐवजीकरण करत नाही: {indicators}.",
+  "note_undocumented_unit": "- The World Bank कॅटलॉग खालील बाबींचे एकक दस्तऐवजीकरण करत नाही: {indicators}.",
+  "note_undocumented_relevance": "- The World Bank कॅटलॉग खालील बाबींची प्रासंगिकता दस्तऐवजीकरण करत नाही: {indicators}."
  },
  "mt": {
   "status_answered_from_model_knowledge": "ℹ️ **Għarfien tal-mudell** — l-ebda dokument fil-korpus ma kkopri dan, għalhekk l-ispjegazzjoni hija tal-mudell innifsu. In-numri ġew ivverifikati kontra l-World Bank.",
@@ -250,7 +426,15 @@
   "clarification_hint": "Irrispondi b'waħda mill-għażliet hawn fuq — il-kodiċi tagħha, il-etiketta tagħha, jew il-pożizzjoni tagħha.",
   "clarification_prompt_indicator": "Liema indikatur kont qed tirreferi għal “{mention}”?",
   "clarification_prompt_country": "Liema pajjiż kont qed tirreferi għal “{mention}”?",
-  "caveat_computed_as_level": "- {n} figuri jiġu minn kalkolu iżda huma miktuba bħala valur ta' pajjiż wieħed: l-aritmetika tista' tkun korretta, iżda l-kliem madwarha mhuwiex appoġġjat. Ikkunsidra dik id-dikjarazzjoni bħala mhux ivverifikata."
+  "caveat_computed_as_level": "- {n} figuri jiġu minn kalkolu iżda huma miktuba bħala valur ta' pajjiż wieħed: l-aritmetika tista' tkun korretta, iżda l-kliem madwarha mhuwiex appoġġjat. Ikkunsidra dik id-dikjarazzjoni bħala mhux ivverifikata.",
+  "note_undocumented_limitations": "- Il-katalgu tal-World Bank ma jidokumentax il-limitazzjonijiet ta': {indicators}.",
+  "note_undocumented_methodology": "- Il-katalgu tal-World Bank ma jidokumentax kif dan jiġi kkalkulat għal: {indicators}.",
+  "note_undocumented_definition": "- Il-katalgu tal-World Bank ma jidokumentax x'jiġi mkejjel minn: {indicators}.",
+  "note_undocumented_source": "- Il-katalgu tal-World Bank ma jidokumentax is-sors ta': {indicators}.",
+  "note_undocumented_periodicity": "- Il-katalgu tal-World Bank ma jidokumentax il-perjodiċità ta': {indicators}.",
+  "note_undocumented_aggregation": "- Il-katalgu tal-World Bank ma jidokumentax kif jiġi aggregat għal: {indicators}.",
+  "note_undocumented_unit": "- Il-katalgu tal-World Bank ma jidokumentax l-unità ta': {indicators}.",
+  "note_undocumented_relevance": "- Il-katalgu tal-World Bank ma jidokumentax ir-rilevanza ta': {indicators}."
  },
  "nl": {
   "status_answered_from_model_knowledge": "ℹ️ **Modelkennis** — geen document in het corpus behandelde dit, dus de uitleg is van het model zelf. Eventuele cijfers werden nog gecontroleerd aan de hand van de World Bank.",
@@ -261,7 +445,15 @@
   "clarification_hint": "Antwoord met een van de bovenstaande opties — de code, het label of de positie ervan.",
   "clarification_prompt_indicator": "Welke indicator bedoelde u met “{mention}”?",
   "clarification_prompt_country": "Welk land bedoelde u met “{mention}”?",
-  "caveat_computed_as_level": "- {n} cijfer(s) komen uit een berekening maar worden gepresenteerd als de waarde van één land: de rekenkundige uitkomst kan juist zijn, de omliggende zin wordt niet ondersteund. Behandel die bewering als niet-geverifieerd."
+  "caveat_computed_as_level": "- {n} cijfer(s) komen uit een berekening maar worden gepresenteerd als de waarde van één land: de rekenkundige uitkomst kan juist zijn, de omliggende zin wordt niet ondersteund. Behandel die bewering als niet-geverifieerd.",
+  "note_undocumented_limitations": "- De World Bank-catalogus documenteert niet de beperkingen van: {indicators}.",
+  "note_undocumented_methodology": "- De World Bank-catalogus documenteert niet hoe dit wordt berekend voor: {indicators}.",
+  "note_undocumented_definition": "- De World Bank-catalogus documenteert niet wat wordt gemeten door: {indicators}.",
+  "note_undocumented_source": "- De World Bank-catalogus documenteert niet de bron van: {indicators}.",
+  "note_undocumented_periodicity": "- De World Bank-catalogus documenteert niet de periodiciteit van: {indicators}.",
+  "note_undocumented_aggregation": "- De World Bank-catalogus documenteert niet hoe het wordt geaggregeerd voor: {indicators}.",
+  "note_undocumented_unit": "- De World Bank-catalogus documenteert niet de eenheid van: {indicators}.",
+  "note_undocumented_relevance": "- De World Bank-catalogus documenteert niet de relevantie van: {indicators}."
  },
  "no": {
   "status_answered_from_model_knowledge": "ℹ️ **Modellkunnskap** — intet dokument i korpuset dekket dette, så forklaringen er modellens egen. Tallene ble likevel kontrollert mot World Bank.",
@@ -272,7 +464,15 @@
   "clarification_hint": "Svar med ett av alternativene over — dets kode, dets etikett, eller dets posisjon.",
   "clarification_prompt_indicator": "Hvilken indikator mente du med “{mention}”?",
   "clarification_prompt_country": "Hvilket land mente du med “{mention}”?",
-  "caveat_computed_as_level": "- {n} tall kommer fra en beregning, men er skrevet som et enkelt lands egen verdi: regnestykket kan være riktig, setningen rundt det er ikke støttet. Behandle den påstanden som uverifisert."
+  "caveat_computed_as_level": "- {n} tall kommer fra en beregning, men er skrevet som et enkelt lands egen verdi: regnestykket kan være riktig, setningen rundt det er ikke støttet. Behandle den påstanden som uverifisert.",
+  "note_undocumented_limitations": "- World Bank-katalogen dokumenterer ikke begrensningene for: {indicators}.",
+  "note_undocumented_methodology": "- World Bank-katalogen dokumenterer ikke hvordan dette beregnes for: {indicators}.",
+  "note_undocumented_definition": "- World Bank-katalogen dokumenterer ikke hva som måles av: {indicators}.",
+  "note_undocumented_source": "- World Bank-katalogen dokumenterer ikke kilden til: {indicators}.",
+  "note_undocumented_periodicity": "- World Bank-katalogen dokumenterer ikke periodisiteten til: {indicators}.",
+  "note_undocumented_aggregation": "- World Bank-katalogen dokumenterer ikke hvordan det aggregeres for: {indicators}.",
+  "note_undocumented_unit": "- World Bank-katalogen dokumenterer ikke enheten for: {indicators}.",
+  "note_undocumented_relevance": "- World Bank-katalogen dokumenterer ikke relevansen av: {indicators}."
  },
  "pl": {
   "status_answered_from_model_knowledge": "ℹ️ **Wiedza modelu** — żaden dokument w korpusie nie obejmował tego, więc wyjaśnienie pochodzi od modelu. Wszelkie liczby mimo to zostały sprawdzone w World Bank.",
@@ -283,7 +483,15 @@
   "clarification_hint": "Odpowiedz jedną z powyższych opcji — jej kodem, jej etykietą lub jej pozycją.",
   "clarification_prompt_indicator": "Który wskaźnik miałeś na myśli, mówiąc „{mention}”?",
   "clarification_prompt_country": "Który kraj miałeś na myśli, mówiąc „{mention}”?",
-  "caveat_computed_as_level": "- {n} wartość(-i) pochodzi z obliczenia, ale jest przypisana jednemu krajowi: rachunek może być poprawny, lecz zdanie wokół niego nie jest poparte. Traktuj to twierdzenie jako niezweryfikowane."
+  "caveat_computed_as_level": "- {n} wartość(-i) pochodzi z obliczenia, ale jest przypisana jednemu krajowi: rachunek może być poprawny, lecz zdanie wokół niego nie jest poparte. Traktuj to twierdzenie jako niezweryfikowane.",
+  "note_undocumented_limitations": "- Katalog World Bank nie dokumentuje ograniczeń dla: {indicators}.",
+  "note_undocumented_methodology": "- Katalog World Bank nie dokumentuje, jak to jest obliczane dla: {indicators}.",
+  "note_undocumented_definition": "- Katalog World Bank nie dokumentuje, co jest mierzone dla: {indicators}.",
+  "note_undocumented_source": "- Katalog World Bank nie dokumentuje źródła dla: {indicators}.",
+  "note_undocumented_periodicity": "- Katalog World Bank nie dokumentuje częstotliwości dla: {indicators}.",
+  "note_undocumented_aggregation": "- Katalog World Bank nie dokumentuje, jak jest agregowane dla: {indicators}.",
+  "note_undocumented_unit": "- Katalog World Bank nie dokumentuje jednostki dla: {indicators}.",
+  "note_undocumented_relevance": "- Katalog World Bank nie dokumentuje istotności dla: {indicators}."
  },
  "ro": {
   "status_answered_from_model_knowledge": "ℹ️ **Cunoștințele modelului** — niciun document din corpus nu a acoperit acest lucru, așa că explicația este proprie modelului. Orice cifre au fost totuși verificate în World Bank.",
@@ -294,7 +502,15 @@
   "clarification_hint": "Răspunde cu una dintre opțiunile de mai sus — codul, eticheta sau poziția acesteia.",
   "clarification_prompt_indicator": "La ce indicator v-ați referit prin “{mention}”?",
   "clarification_prompt_country": "La ce țară v-ați referit prin “{mention}”?",
-  "caveat_computed_as_level": "- {n} cifre provin dintr-un calcul, dar sunt prezentate drept valoarea unei singure țări: aritmetica poate fi corectă, dar propoziția care le însoțește nu este susținută. Tratați acea afirmație ca neconfirmată."
+  "caveat_computed_as_level": "- {n} cifre provin dintr-un calcul, dar sunt prezentate drept valoarea unei singure țări: aritmetica poate fi corectă, dar propoziția care le însoțește nu este susținută. Tratați acea afirmație ca neconfirmată.",
+  "note_undocumented_limitations": "- Catalogul World Bank nu documentează limitările pentru: {indicators}.",
+  "note_undocumented_methodology": "- Catalogul World Bank nu documentează cum este calculat pentru: {indicators}.",
+  "note_undocumented_definition": "- Catalogul World Bank nu documentează ce este măsurat de: {indicators}.",
+  "note_undocumented_source": "- Catalogul World Bank nu documentează sursa pentru: {indicators}.",
+  "note_undocumented_periodicity": "- Catalogul World Bank nu documentează periodicitatea pentru: {indicators}.",
+  "note_undocumented_aggregation": "- Catalogul World Bank nu documentează cum este agregat pentru: {indicators}.",
+  "note_undocumented_unit": "- Catalogul World Bank nu documentează unitatea de măsură pentru: {indicators}.",
+  "note_undocumented_relevance": "- Catalogul World Bank nu documentează relevanța pentru: {indicators}."
  },
  "ru": {
   "status_answered_from_model_knowledge": "ℹ️ **Знания модели** — в корпусе не найден документ, который это покрывал, поэтому объяснение является собственным выводом модели. Любые числовые данные всё же проверялись по World Bank.",
@@ -305,7 +521,15 @@
   "clarification_hint": "Ответьте одним из вариантов выше — кодом, меткой или позицией.",
   "clarification_prompt_indicator": "Какой индикатор вы имели в виду под “{mention}”?",
   "clarification_prompt_country": "Какую страну вы имели в виду под “{mention}”?",
-  "caveat_computed_as_level": "- {n} значение(й) получено путём вычисления, но представлено как собственное значение одной страны: арифметика может быть верной, однако утверждение в тексте не подтверждается. Считайте это утверждение непроверенным."
+  "caveat_computed_as_level": "- {n} значение(й) получено путём вычисления, но представлено как собственное значение одной страны: арифметика может быть верной, однако утверждение в тексте не подтверждается. Считайте это утверждение непроверенным.",
+  "note_undocumented_limitations": "- Каталог World Bank не документирует ограничения: {indicators}.",
+  "note_undocumented_methodology": "- Каталог World Bank не документирует, как это рассчитывается для: {indicators}.",
+  "note_undocumented_definition": "- Каталог World Bank не документирует, что измеряется: {indicators}.",
+  "note_undocumented_source": "- Каталог World Bank не документирует источник: {indicators}.",
+  "note_undocumented_periodicity": "- Каталог World Bank не документирует периодичность: {indicators}.",
+  "note_undocumented_aggregation": "- Каталог World Bank не документирует, как это агрегируется для: {indicators}.",
+  "note_undocumented_unit": "- Каталог World Bank не документирует единицу измерения: {indicators}.",
+  "note_undocumented_relevance": "- Каталог World Bank не документирует релевантность: {indicators}."
  },
  "sk": {
   "status_answered_from_model_knowledge": "ℹ️ **Znalosti modelu** — v korpuse nebol žiadny dokument, ktorý by toto pokrýval, takže vysvetlenie je dielom modelu. Akékoľvek čísla boli stále overené prostredníctvom World Bank.",
@@ -316,7 +540,15 @@
   "clarification_hint": "Odpovedzte jednou z vyššie uvedených možností — jej kódom, jej označením alebo jej pozíciou.",
   "clarification_prompt_indicator": "Ktorý ukazovateľ ste mali na mysli “{mention}”?",
   "clarification_prompt_country": "Ktorú krajinu ste mali na mysli “{mention}”?",
-  "caveat_computed_as_level": "- {n} údaj(ov) pochádza z výpočtu, ale sú uvedené ako hodnota jednej krajiny: aritmetika môže byť správna, text okolo nej však nie je podložený. Považujte toto tvrdenie za neoverené."
+  "caveat_computed_as_level": "- {n} údaj(ov) pochádza z výpočtu, ale sú uvedené ako hodnota jednej krajiny: aritmetika môže byť správna, text okolo nej však nie je podložený. Považujte toto tvrdenie za neoverené.",
+  "note_undocumented_limitations": "- Katalóg World Bank nedokumentuje obmedzenia týkajúce sa: {indicators}.",
+  "note_undocumented_methodology": "- Katalóg World Bank nedokumentuje, ako sa to počíta pre: {indicators}.",
+  "note_undocumented_definition": "- Katalóg World Bank nedokumentuje, čo sa meria pre: {indicators}.",
+  "note_undocumented_source": "- Katalóg World Bank nedokumentuje zdroj pre: {indicators}.",
+  "note_undocumented_periodicity": "- Katalóg World Bank nedokumentuje periodicitu pre: {indicators}.",
+  "note_undocumented_aggregation": "- Katalóg World Bank nedokumentuje, ako sa to agreguje pre: {indicators}.",
+  "note_undocumented_unit": "- Katalóg World Bank nedokumentuje jednotku pre: {indicators}.",
+  "note_undocumented_relevance": "- Katalóg World Bank nedokumentuje relevanciu pre: {indicators}."
  },
  "sl": {
   "status_answered_from_model_knowledge": "ℹ️ **Model knowledge** — noben dokument v korpusu tega ni pokrival, zato je razlaga modelova. Vsa števila so bila še vedno preverjena pri World Bank.",
@@ -327,7 +559,15 @@
   "clarification_hint": "Odgovorite z eno od zgornjih možnosti — z njeno kodo, oznako ali mestom.",
   "clarification_prompt_indicator": "Na kateri kazalnik ste mislili z “{mention}”?",
   "clarification_prompt_country": "Katero državo ste mislili z “{mention}”?",
-  "caveat_computed_as_level": "- {n} številka/številke izhajajo iz izračuna, vendar so zapisane kot lastna vrednost posamezne države: aritmetika je morda pravilna, poved okoli nje ni podprta. Obravnavajte to trditev kot nepreverjeno."
+  "caveat_computed_as_level": "- {n} številka/številke izhajajo iz izračuna, vendar so zapisane kot lastna vrednost posamezne države: aritmetika je morda pravilna, poved okoli nje ni podprta. Obravnavajte to trditev kot nepreverjeno.",
+  "note_undocumented_limitations": "- Katalog World Bank ne dokumentira omejitev za: {indicators}.",
+  "note_undocumented_methodology": "- Katalog World Bank ne dokumentira kako se izračuna za: {indicators}.",
+  "note_undocumented_definition": "- Katalog World Bank ne dokumentira kaj meri: {indicators}.",
+  "note_undocumented_source": "- Katalog World Bank ne dokumentira vira za: {indicators}.",
+  "note_undocumented_periodicity": "- Katalog World Bank ne dokumentira periodičnosti za: {indicators}.",
+  "note_undocumented_aggregation": "- Katalog World Bank ne dokumentira kako se agregira za: {indicators}.",
+  "note_undocumented_unit": "- Katalog World Bank ne dokumentira enote za: {indicators}.",
+  "note_undocumented_relevance": "- Katalog World Bank ne dokumentira relevantnosti za: {indicators}."
  },
  "sq": {
   "status_answered_from_model_knowledge": "ℹ️ **Njohuritë e modelit** — asnjë dokument në korpus nuk mbuloi këtë, kështu që shpjegimi është i modelit. Çdo numër u kontrollua ende kundrejt World Bank.",
@@ -338,7 +578,15 @@
   "clarification_hint": "Përgjigju me njërën nga opsionet më sipër — kodin, etiketën ose pozicionin e tij.",
   "clarification_prompt_indicator": "Cilin tregues keni nënkuptuar me “{mention}”?",
   "clarification_prompt_country": "Cilin vend keni nënkuptuar me “{mention}”?",
-  "caveat_computed_as_level": "- {n} shifër(a) vijnë nga një llogaritje, por janë shkruar si vlera e një vendi të vetëm: aritmetika mund të jetë e saktë, por fjalia që e rrethon nuk mbështetet. Trajtoni atë pretendim si të pavërtetuar."
+  "caveat_computed_as_level": "- {n} shifër(a) vijnë nga një llogaritje, por janë shkruar si vlera e një vendi të vetëm: aritmetika mund të jetë e saktë, por fjalia që e rrethon nuk mbështetet. Trajtoni atë pretendim si të pavërtetuar.",
+  "note_undocumented_limitations": "- Katalogu i World Bank nuk dokumenton kufizimet për: {indicators}.",
+  "note_undocumented_methodology": "- Katalogu i World Bank nuk dokumenton se si kjo llogaritet për: {indicators}.",
+  "note_undocumented_definition": "- Katalogu i World Bank nuk dokumenton se çfarë matet nga: {indicators}.",
+  "note_undocumented_source": "- Katalogu i World Bank nuk dokumenton burimin e: {indicators}.",
+  "note_undocumented_periodicity": "- Katalogu i World Bank nuk dokumenton periodicitetin e: {indicators}.",
+  "note_undocumented_aggregation": "- Katalogu i World Bank nuk dokumenton se si agregohet për: {indicators}.",
+  "note_undocumented_unit": "- Katalogu i World Bank nuk dokumenton njësinë e: {indicators}.",
+  "note_undocumented_relevance": "- Katalogu i World Bank nuk dokumenton rëndësinë e: {indicators}."
  },
  "sr": {
   "status_answered_from_model_knowledge": "ℹ️ **Znanje modela** — nijedan dokument u korpusu nije obuhvatao ovo, pa je objašnjenje delo modela. Brojke su ipak proverene u World Bank.",
@@ -349,7 +597,15 @@
   "clarification_hint": "Odgovorite jednom od opcija iznad — njenim kodom, njenim nazivom ili njenim položajem.",
   "clarification_prompt_indicator": "Koji indikator ste mislili pod “{mention}”?",
   "clarification_prompt_country": "Koju zemlju ste mislili pod “{mention}”?",
-  "caveat_computed_as_level": "- {n} вредност(и) потичу из израчунавања али су написане као вредност једне државе: арифметика можда јесте тачна, али тврдња у тексту око ње није поткрепљена. Сматрајте ту тврдњу непотврђеном."
+  "caveat_computed_as_level": "- {n} вредност(и) потичу из израчунавања али су написане као вредност једне државе: арифметика можда јесте тачна, али тврдња у тексту око ње није поткрепљена. Сматрајте ту тврдњу непотврђеном.",
+  "note_undocumented_limitations": "- Katalog World Bank-a ne dokumentuje ograničenja za: {indicators}.",
+  "note_undocumented_methodology": "- Katalog World Bank-a ne dokumentuje kako se ovo izračunava za: {indicators}.",
+  "note_undocumented_definition": "- Katalog World Bank-a ne dokumentuje šta se meri za: {indicators}.",
+  "note_undocumented_source": "- Katalog World Bank-a ne dokumentuje izvor za: {indicators}.",
+  "note_undocumented_periodicity": "- Katalog World Bank-a ne dokumentuje periodičnost za: {indicators}.",
+  "note_undocumented_aggregation": "- Katalog World Bank-a ne dokumentuje kako se agregira za: {indicators}.",
+  "note_undocumented_unit": "- Katalog World Bank-a ne dokumentuje jedinicu za: {indicators}.",
+  "note_undocumented_relevance": "- Katalog World Bank-a ne dokumentuje relevantnost za: {indicators}."
  },
  "sv": {
   "status_answered_from_model_knowledge": "ℹ️ **Modellkunskap** — inget dokument i korpusen täckte detta, så förklaringen är modellens egen. Alla siffror kontrollerades fortfarande mot World Bank.",
@@ -360,7 +616,15 @@
   "clarification_hint": "Svara med ett av alternativen ovan — dess kod, dess etikett eller dess position.",
   "clarification_prompt_indicator": "Vilken indikator menade du med “{mention}”?",
   "clarification_prompt_country": "Vilket land menade du med “{mention}”?",
-  "caveat_computed_as_level": "- {n} siffra(er) kommer från en beräkning men är angivna som ett enskilt lands eget värde: aritmetiken kan vara korrekt, men den omgivande meningen stöds inte. Behandla påståendet som obevisat."
+  "caveat_computed_as_level": "- {n} siffra(er) kommer från en beräkning men är angivna som ett enskilt lands eget värde: aritmetiken kan vara korrekt, men den omgivande meningen stöds inte. Behandla påståendet som obevisat.",
+  "note_undocumented_limitations": "- World Bank-katalogen dokumenterar inte begränsningarna för: {indicators}.",
+  "note_undocumented_methodology": "- World Bank-katalogen dokumenterar inte hur detta beräknas för: {indicators}.",
+  "note_undocumented_definition": "- World Bank-katalogen dokumenterar inte vad som mäts för: {indicators}.",
+  "note_undocumented_source": "- World Bank-katalogen dokumenterar inte källan för: {indicators}.",
+  "note_undocumented_periodicity": "- World Bank-katalogen dokumenterar inte periodiciteten för: {indicators}.",
+  "note_undocumented_aggregation": "- World Bank-katalogen dokumenterar inte hur det aggregeras för: {indicators}.",
+  "note_undocumented_unit": "- World Bank-katalogen dokumenterar inte enheten för: {indicators}.",
+  "note_undocumented_relevance": "- World Bank-katalogen dokumenterar inte relevansen för: {indicators}."
  },
  "sw": {
   "status_answered_from_model_knowledge": "ℹ️ **Ujuzi wa modeli** — hakuna hati katika korpasi iliyofunika hili, hivyo maelezo ni ya modeli mwenyewe. Nambari zozote zilihakikiwa dhidi ya World Bank.",
@@ -371,7 +635,15 @@
   "clarification_hint": "Jibu kwa moja ya chaguzi zilizo hapo juu — msimbo wake, lebo yake, au nafasi yake.",
   "clarification_prompt_indicator": "Unamaanisha kiashiria gani kwa “{mention}”?",
   "clarification_prompt_country": "Unamaanisha nchi gani kwa “{mention}”?",
-  "caveat_computed_as_level": "- {n} takwimu zinatokana na hesabu lakini zimeandikwa kama thamani ya nchi moja: mahesabu yanaweza kuwa sahihi, sentensi inayozunguka haikuungwa mkono. Chukulia dai hilo kama lisilothibitishwa."
+  "caveat_computed_as_level": "- {n} takwimu zinatokana na hesabu lakini zimeandikwa kama thamani ya nchi moja: mahesabu yanaweza kuwa sahihi, sentensi inayozunguka haikuungwa mkono. Chukulia dai hilo kama lisilothibitishwa.",
+  "note_undocumented_limitations": "- Katalogi ya World Bank haielezi mapungufu ya: {indicators}.",
+  "note_undocumented_methodology": "- Katalogi ya World Bank haielezi jinsi hii inavyohesabiwa kwa: {indicators}.",
+  "note_undocumented_definition": "- Katalogi ya World Bank haielezi kinachopimwa na: {indicators}.",
+  "note_undocumented_source": "- Katalogi ya World Bank haielezi chanzo cha: {indicators}.",
+  "note_undocumented_periodicity": "- Katalogi ya World Bank haielezi vipindi vya: {indicators}.",
+  "note_undocumented_aggregation": "- Katalogi ya World Bank haielezi jinsi vinavyojumuishwa kwa: {indicators}.",
+  "note_undocumented_unit": "- Katalogi ya World Bank haielezi kitengo cha: {indicators}.",
+  "note_undocumented_relevance": "- Katalogi ya World Bank haielezi umuhimu wa: {indicators}."
  },
  "ta": {
   "status_answered_from_model_knowledge": "ℹ️ **மாதிரி அறிவு** — காப்பகத்தில் எந்த ஆவணமும் இதை உள்ளடக்கவில்லை, ஆகவே விளக்கம் மாதிரியின் சொந்தமாகும். எண்கள் இன்னும் World Bank மூலம் சரிபார்க்கப்பட்டன.",
@@ -382,7 +654,15 @@
   "clarification_hint": "மேலே உள்ள விருப்பங்களில் ஒன்றைத் தேர்ந்தெடுத்து பதில் அளிக்கவும் — அதன் குறியீடு, அதன் லேபிள், அல்லது அதன் இடம்.",
   "clarification_prompt_indicator": "“{mention}” என்றால் நீங்கள் எந்த குறியீட்டை குறிப்பிட விரும்பினீர்கள்?",
   "clarification_prompt_country": "“{mention}” என்றால் நீங்கள் எந்த நாட்டை குறிப்பிட விரும்பினீர்கள்?",
-  "caveat_computed_as_level": "- {n} எண்(கள்) ஒரு கணக்கீட்டிலிருந்து வந்தவை ஆனால் ஒரு நாட்டின் சொந்த மதிப்பாக எழுதப்பட்டுள்ளன: கணக்கியல் சரியாக இருக்கலாம், அதைச் சுற்றிய வாக்கியம் ஆதரிக்கப்படவில்லை. அந்தக் கூற்றை சரிபார்க்கப்படாததாக கருதவும்."
+  "caveat_computed_as_level": "- {n} எண்(கள்) ஒரு கணக்கீட்டிலிருந்து வந்தவை ஆனால் ஒரு நாட்டின் சொந்த மதிப்பாக எழுதப்பட்டுள்ளன: கணக்கியல் சரியாக இருக்கலாம், அதைச் சுற்றிய வாக்கியம் ஆதரிக்கப்படவில்லை. அந்தக் கூற்றை சரிபார்க்கப்படாததாக கருதவும்.",
+  "note_undocumented_limitations": "- World Bank பட்டியல் {indicators} இன் குறைபாடுகளை ஆவணப்படுத்தப்படவில்லை.",
+  "note_undocumented_methodology": "- World Bank பட்டியல் {indicators} இன் கணக்கீட்டு முறையை ஆவணப்படுத்தப்படவில்லை.",
+  "note_undocumented_definition": "- World Bank பட்டியல் {indicators} இன் என்ன அளவிடப்படுகிறது என்பதை ஆவணப்படுத்தப்படவில்லை.",
+  "note_undocumented_source": "- World Bank பட்டியல் {indicators} இன் ஆதாரத்தை ஆவணப்படுத்தப்படவில்லை.",
+  "note_undocumented_periodicity": "- World Bank பட்டியல் {indicators} இன் கால இடைவெளியை ஆவணப்படுத்தப்படவில்லை.",
+  "note_undocumented_aggregation": "- World Bank பட்டியல் {indicators} எவ்வாறு தொகுக்கப்படுகிறதென்பதை ஆவணப்படுத்தப்படவில்லை.",
+  "note_undocumented_unit": "- World Bank பட்டியல் {indicators} இன் அலகை ஆவணப்படுத்தப்படவில்லை.",
+  "note_undocumented_relevance": "- World Bank பட்டியல் {indicators} இன் பொருத்தத்தை ஆவணப்படுத்தப்படவில்லை."
  },
  "te": {
   "status_answered_from_model_knowledge": "ℹ️ **మోడల్ జ్ఞానం** — కార్పస్‌లో ఏ డాక్యుమెంట్ ఇది కవర్ చేయలేదు, కాబట్టి వివరణ మోడల్ స్వంతం. ఏ సంఖ్యలు ఉన్నా కూడా World Bank తో తనిఖీ చేయబడ్డాయి.",
@@ -393,7 +673,15 @@
   "clarification_hint": "పై ఎంపికలలో ఒకదాన్ని జవాబుగా ఇవ్వండి — దాని కోడ్, దాని లేబుల్, లేదా దాని స్థానం.",
   "clarification_prompt_indicator": "“{mention}” అని మీరు ఉద్దేశించిన సూచిక ఏది?",
   "clarification_prompt_country": "“{mention}” అని మీరు ఉద్దేశించిన దేశం ఏది?",
-  "caveat_computed_as_level": "- {n} సంఖ్య(లు) గణన ద్వారా లభించాయి కానీ వాటిని ఒకే దేశపు స్వంత విలువగా చూపించారు: గణితం సరైనదే కావచ్చు, కానీ దాని చుట్టూ ఉన్న వాక్యం మద్దతు పొందలేదు. ఆ వాదనను నిర్ధారించబడని వంటివిగా పరిగణించండి."
+  "caveat_computed_as_level": "- {n} సంఖ్య(లు) గణన ద్వారా లభించాయి కానీ వాటిని ఒకే దేశపు స్వంత విలువగా చూపించారు: గణితం సరైనదే కావచ్చు, కానీ దాని చుట్టూ ఉన్న వాక్యం మద్దతు పొందలేదు. ఆ వాదనను నిర్ధారించబడని వంటివిగా పరిగణించండి.",
+  "note_undocumented_limitations": "- World Bank క్యాటలాగ్ {indicators} యొక్క పరిమితులను డాక్యుమెంట్ చేయలేదు.",
+  "note_undocumented_methodology": "- World Bank క్యాటలాగ్ {indicators} కోసం ఇది ఎలా లెక్కించబడుతుందో డాక్యుమెంట్ చేయలేదు.",
+  "note_undocumented_definition": "- World Bank క్యాటలాగ్ {indicators} ద్వారా ఏమి కొలవబడుతున్నదో డాక్యుమెంట్ చేయలేదు.",
+  "note_undocumented_source": "- World Bank క్యాటలాగ్ {indicators} యొక్క మూలాన్ని డాక్యుమెంట్ చేయలేదు.",
+  "note_undocumented_periodicity": "- World Bank క్యాటలాగ్ {indicators} యొక్క పునరావృతిని డాక్యుమెంట్ చేయలేదు.",
+  "note_undocumented_aggregation": "- World Bank క్యాటలాగ్ {indicators} కోసం ఇది ఎలా సమీకరించబడుతుందో డాక్యుమెంట్ చేయలేదు.",
+  "note_undocumented_unit": "- World Bank క్యాటలాగ్ {indicators} యొక్క యూనిట్‌ను డాక్యుమెంట్ చేయలేదు.",
+  "note_undocumented_relevance": "- World Bank క్యాటలాగ్ {indicators} యొక్క సంబంధితతను డాక్యుమెంట్ చేయలేదు."
  },
  "tr": {
   "status_answered_from_model_knowledge": "ℹ️ **Model bilgisi** — korpusta bu konuyu kapsayan hiçbir belge yoktu, bu yüzden açıklama modelin kendisine ait. Sayılar yine de World Bank verilerine göre kontrol edildi.",
@@ -404,7 +692,15 @@
   "clarification_hint": "Yukarıdaki seçeneklerden biriyle yanıt verin — kodu, etiketi veya sırası.",
   "clarification_prompt_indicator": "“{mention}” ile hangi göstergeden bahsetmek istediniz?",
   "clarification_prompt_country": "“{mention}” ile hangi ülkeyi kastettiniz?",
-  "caveat_computed_as_level": "- {n} rakam(lar) bir hesaplamadan geliyor ancak tek bir ülkenin kendi değeriymiş gibi yazılmıştır: aritmetik doğru olabilir, çevresindeki cümle bunu desteklemiyor. Bu iddiayı doğrulanmamış kabul edin."
+  "caveat_computed_as_level": "- {n} rakam(lar) bir hesaplamadan geliyor ancak tek bir ülkenin kendi değeriymiş gibi yazılmıştır: aritmetik doğru olabilir, çevresindeki cümle bunu desteklemiyor. Bu iddiayı doğrulanmamış kabul edin.",
+  "note_undocumented_limitations": "- World Bank kataloğu şunların sınırlamalarını belgelemiyor: {indicators}.",
+  "note_undocumented_methodology": "- World Bank kataloğu bunun nasıl hesaplandığını belgelemiyor: {indicators}.",
+  "note_undocumented_definition": "- World Bank kataloğu neyin ölçüldüğünü belgelemiyor: {indicators}.",
+  "note_undocumented_source": "- World Bank kataloğu kaynağını belgelemiyor: {indicators}.",
+  "note_undocumented_periodicity": "- World Bank kataloğu periyodunu belgelemiyor: {indicators}.",
+  "note_undocumented_aggregation": "- World Bank kataloğu nasıl toplandığını belgelemiyor: {indicators}.",
+  "note_undocumented_unit": "- World Bank kataloğu birimini belgelemiyor: {indicators}.",
+  "note_undocumented_relevance": "- World Bank kataloğu önemini belgelemiyor: {indicators}."
  },
  "uk": {
   "status_answered_from_model_knowledge": "ℹ️ **Знання моделі** — жоден документ у корпусі не охоплював це, тож пояснення — власне моделі. Будь-які числа все одно були перевірені через World Bank.",
@@ -415,7 +711,15 @@
   "clarification_hint": "Відповідайте одним із наведених вище варіантів — його кодом, його міткою або його позицією.",
   "clarification_prompt_indicator": "Який показник ви мали на увазі під “{mention}”?",
   "clarification_prompt_country": "Яку країну ви мали на увазі під “{mention}”?",
-  "caveat_computed_as_level": "- {n} показник(и) походять із обчислення, але подані як власне значення однієї країни: арифметика може бути правильною, проте супровідне твердження не підтверджується. Вважайте це твердження неперевіреним."
+  "caveat_computed_as_level": "- {n} показник(и) походять із обчислення, але подані як власне значення однієї країни: арифметика може бути правильною, проте супровідне твердження не підтверджується. Вважайте це твердження неперевіреним.",
+  "note_undocumented_limitations": "- Каталог World Bank не документує обмеження для: {indicators}.",
+  "note_undocumented_methodology": "- Каталог World Bank не документує, як це обчислюється для: {indicators}.",
+  "note_undocumented_definition": "- Каталог World Bank не документує, що вимірюється: {indicators}.",
+  "note_undocumented_source": "- Каталог World Bank не документує джерело: {indicators}.",
+  "note_undocumented_periodicity": "- Каталог World Bank не документує періодичність: {indicators}.",
+  "note_undocumented_aggregation": "- Каталог World Bank не документує, як це агрегується для: {indicators}.",
+  "note_undocumented_unit": "- Каталог World Bank не документує одиницю: {indicators}.",
+  "note_undocumented_relevance": "- Каталог World Bank не документує релевантність: {indicators}."
  },
  "ur": {
   "status_answered_from_model_knowledge": "ℹ️ **ماڈل کا علم** — کارپس میں کوئی دستاویز اس کا احاطہ نہیں کرتی، اس لیے یہ وضاحت ماڈل کی اپنی ہے۔ اعداد و شمار پھر بھی World Bank کے خلاف چیک کیے گئے۔",
@@ -426,7 +730,15 @@
   "clarification_hint": "اوپر کے اختیارات میں سے کسی ایک کے ساتھ جواب دیں — اس کا کوڈ، اس کا لیبل، یا اس کی پوزیشن۔",
   "clarification_prompt_indicator": "آپ نے “{mention}” سے کون سا اشاریہ مراد لیا؟",
   "clarification_prompt_country": "آپ نے “{mention}” سے کون سا ملک مراد لیا؟",
-  "caveat_computed_as_level": "- {n} عدد ایک حساب سے آئے ہیں مگر انہیں ایک ملک کی اپنی قدر کے طور پر لکھا گیا ہے: حساب درست ہو سکتا ہے، لیکن اس کے متعلق جملہ تائید شدہ نہیں ہے۔ اس دعوے کو غیر تصدیق شدہ سمجھیں۔"
+  "caveat_computed_as_level": "- {n} عدد ایک حساب سے آئے ہیں مگر انہیں ایک ملک کی اپنی قدر کے طور پر لکھا گیا ہے: حساب درست ہو سکتا ہے، لیکن اس کے متعلق جملہ تائید شدہ نہیں ہے۔ اس دعوے کو غیر تصدیق شدہ سمجھیں۔",
+  "note_undocumented_limitations": "- World Bank کی فہرست میں درج نہیں ہے کہ درج ذیل کی محدودیات کیا ہیں: {indicators}.",
+  "note_undocumented_methodology": "- World Bank کی فہرست میں درج نہیں ہے کہ یہ کس طرح شمار کیا جاتا ہے: {indicators}.",
+  "note_undocumented_definition": "- World Bank کی فہرست میں درج نہیں ہے کہ کیا ماپا جاتا ہے: {indicators}.",
+  "note_undocumented_source": "- World Bank کی فہرست میں درج نہیں ہے کہ ماخذ کیا ہے: {indicators}.",
+  "note_undocumented_periodicity": "- World Bank کی فہرست میں درج نہیں ہے کہ تکرار کیا ہے: {indicators}.",
+  "note_undocumented_aggregation": "- World Bank کی فہرست میں درج نہیں ہے کہ اسے کس طرح تجمیع کیا جاتا ہے: {indicators}.",
+  "note_undocumented_unit": "- World Bank کی فہرست میں درج نہیں ہے کہ اکائی کیا ہے: {indicators}.",
+  "note_undocumented_relevance": "- World Bank کی فہرست میں درج نہیں ہے کہ ان کی اہمیت کیا ہے: {indicators}."
  },
  "vi": {
   "status_answered_from_model_knowledge": "ℹ️ **Kiến thức của mô hình** — không có tài liệu nào trong kho tài liệu đề cập đến điều này, nên phần giải thích là của chính mô hình. Mọi con số vẫn được kiểm tra với World Bank.",
@@ -437,7 +749,15 @@
   "clarification_hint": "Trả lời bằng một trong các tùy chọn ở trên — mã của nó, nhãn của nó, hoặc vị trí của nó.",
   "clarification_prompt_indicator": "Bạn muốn nói chỉ số nào với “{mention}”?",
   "clarification_prompt_country": "Bạn muốn nói quốc gia nào với “{mention}”?",
-  "caveat_computed_as_level": "- {n} số liệu được tính toán nhưng lại được ghi là giá trị riêng của một quốc gia: phép tính có thể đúng, nhưng câu văn kèm theo thì không có cơ sở. Xem tuyên bố đó là chưa được xác minh."
+  "caveat_computed_as_level": "- {n} số liệu được tính toán nhưng lại được ghi là giá trị riêng của một quốc gia: phép tính có thể đúng, nhưng câu văn kèm theo thì không có cơ sở. Xem tuyên bố đó là chưa được xác minh.",
+  "note_undocumented_limitations": "- Danh mục của World Bank không ghi chép các hạn chế của: {indicators}.",
+  "note_undocumented_methodology": "- Danh mục của World Bank không ghi chép cách tính cho: {indicators}.",
+  "note_undocumented_definition": "- Danh mục của World Bank không ghi chép điều gì được đo bởi: {indicators}.",
+  "note_undocumented_source": "- Danh mục của World Bank không ghi chép nguồn của: {indicators}.",
+  "note_undocumented_periodicity": "- Danh mục của World Bank không ghi chép tần suất của: {indicators}.",
+  "note_undocumented_aggregation": "- Danh mục của World Bank không ghi chép cách tổng hợp cho: {indicators}.",
+  "note_undocumented_unit": "- Danh mục của World Bank không ghi chép đơn vị của: {indicators}.",
+  "note_undocumented_relevance": "- Danh mục của World Bank không ghi chép tính liên quan của: {indicators}."
  },
  "zh": {
   "status_answered_from_model_knowledge": "ℹ️ **模型知识** — 语料库中没有文档涵盖此内容，因此解释为模型自身的说明。任何数值仍已通过 World Bank 核实。",
@@ -448,6 +768,14 @@
   "clarification_hint": "请用上述选项之一回复 — 可使用其代码、标签或位置。",
   "clarification_prompt_indicator": "您指的“{mention}”是哪个指标？",
   "clarification_prompt_country": "您指的“{mention}”是哪个国家？",
-  "caveat_computed_as_level": "- {n} 个数字来自计算，但被写成单一国家的自身数值：算术可能正确，但围绕它的陈述不被支持。将该说法视为未核实。"
+  "caveat_computed_as_level": "- {n} 个数字来自计算，但被写成单一国家的自身数值：算术可能正确，但围绕它的陈述不被支持。将该说法视为未核实。",
+  "note_undocumented_limitations": "- World Bank 目录未记录以下指标的局限性: {indicators}.",
+  "note_undocumented_methodology": "- World Bank 目录未记录这些指标的计算方法: {indicators}.",
+  "note_undocumented_definition": "- World Bank 目录未记录这些指标所衡量的内容: {indicators}.",
+  "note_undocumented_source": "- World Bank 目录未记录这些指标的来源: {indicators}.",
+  "note_undocumented_periodicity": "- World Bank 目录未记录这些指标的周期: {indicators}.",
+  "note_undocumented_aggregation": "- World Bank 目录未记录这些指标的聚合方式: {indicators}.",
+  "note_undocumented_unit": "- World Bank 目录未记录这些指标的单位: {indicators}.",
+  "note_undocumented_relevance": "- World Bank 目录未记录这些指标的相关性: {indicators}."
  }
 }

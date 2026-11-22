@@ -40,7 +40,12 @@ from sqlalchemy.exc import IntegrityError
 from src.agents import grounding, tools_registry, value_refs
 from src.api.db import get_session_factory
 from src.i18n import catalog
-from src.models.contracts import GroundingReport, LineageEntry, QuestionIntent
+from src.models.contracts import (
+    CATALOG_FIELD_OF,
+    GroundingReport,
+    LineageEntry,
+    QuestionIntent,
+)
 from src.models.db import AnalysisQueueEntry, QuestionTrace
 from src.models.state import ESGQueryState
 from src.tools import audit, regions, resolution, token_meter
@@ -576,6 +581,55 @@ def _e_em_percentagem(cited: dict, resultados: dict) -> bool:
         return False
     origem = resultados.get(cited.get("source_tool_call_id"))
     return isinstance(origem, dict) and str(origem.get("unit") or "").startswith("%")
+
+
+def _o_que_o_catalogo_nao_documenta(state: ESGQueryState) -> dict[str, list[str]]:
+    """Atributo pedido → nomes dos indicadores explicados que não o têm (ADR 340).
+
+    "Pedido" vem do `asks_about` das intenções, lido pelo Contextualizador em
+    qualquer língua; "não tem" vem do `undocumented_fields` do resultado do
+    `explain_indicator`. Nenhum dos dois é do modelo que escreve a resposta."""
+    pedidos = {
+        atributo
+        for intent in (getattr(state.get("rewritten"), "intents", None) or [])
+        if intent.in_scope
+        for atributo in (getattr(intent, "asks_about", None) or [])
+    }
+    if not pedidos:
+        return {}
+    explicados = [
+        resultado
+        for resultado in (state.get("tool_call_results") or {}).values()
+        if isinstance(resultado, dict) and "undocumented_fields" in resultado
+    ]
+    em_falta: dict[str, list[str]] = {}
+    for atributo in sorted(pedidos):
+        campo = CATALOG_FIELD_OF[atributo]
+        nomes = [
+            str(r.get("name") or r.get("indicator_code"))
+            for r in explicados
+            if campo in (r.get("undocumented_fields") or [])
+        ]
+        if nomes:
+            em_falta[atributo] = list(dict.fromkeys(nomes))
+    return em_falta
+
+
+def _undocumented_note(state: ESGQueryState) -> str | None:
+    """A verdade sobre o que foi pedido e o catálogo não documenta (ADR 340).
+
+    Medido no D-10: o catálogo não tem as limitações dos WGI, o resultado da
+    ferramenta dizia-o, e o modelo escrevia-as de memória em 4 de 4 respostas,
+    sem as declarar. A frase é do servidor, na língua da resposta — dizer ao
+    modelo que a dissesse acertou 2 em 4."""
+    em_falta = _o_que_o_catalogo_nao_documenta(state)
+    if not em_falta:
+        return None
+    linhas = [
+        catalog.get(f"note_undocumented_{atributo}", _locale(state), indicators="; ".join(nomes))
+        for atributo, nomes in em_falta.items()
+    ]
+    return "\n\n" + "\n".join(linhas)
 
 
 def _out_of_scope_note(state: ESGQueryState) -> str | None:
@@ -1891,6 +1945,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             else (_unsupported_note(state) or "")
         )
         + (_out_of_scope_note(state) or "")
+        + (_undocumented_note(state) or "")
         + (
             _follow_up_note(
                 state,

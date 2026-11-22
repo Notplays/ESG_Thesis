@@ -92,6 +92,10 @@ PROMPT_REGISTRY = [
     # numero que ele produziu nao responde a pergunta, e se fosse citado a
     # resposta diria "per capita" sobre um racio que nao o e (ADR 193).
     ("contextualizer_rewrite", "2.14.0", "contextualizer_rewrite_v2.14.0.md"),
+    # 2.15.0: `asks_about` — os atributos do catálogo que o pedido quer saber
+    # (definição, metodologia, limitações…), para o servidor dizer a verdade
+    # quando o catálogo não os documenta (ADR 340, D-10).
+    ("contextualizer_rewrite", "2.15.0", "contextualizer_rewrite_v2.15.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),

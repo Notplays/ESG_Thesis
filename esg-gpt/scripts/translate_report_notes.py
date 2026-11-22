@@ -90,7 +90,7 @@ async def main() -> None:
     # mensagens inteiro (ADR 130). Sem pausa, a partir da terceira língua o
     # script levava 429 e morria a meio, deixando o catálogo incompleto — o
     # que o teste do invariante apanha, mas só depois de gastar as chamadas.
-    PAUSA_ENTRE_LINGUAS = 20
+    PAUSA_ENTRE_LINGUAS = 3  # 200k TPM desde 2026-11-19
     llm.RETRY_ATTEMPTS = 6
 
     falhadas: list[str] = []

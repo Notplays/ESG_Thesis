@@ -28,6 +28,30 @@ class Turn(BaseModel):
     timestamp: datetime
 
 
+# Os atributos do catálogo que uma pergunta pode pedir, e o campo do
+# `explain_indicator` de cada um (ADR 340).
+CatalogAttribute = Literal[
+    "definition",
+    "methodology",
+    "limitations",
+    "source",
+    "periodicity",
+    "aggregation",
+    "unit",
+    "relevance",
+]
+CATALOG_FIELD_OF: dict[str, str] = {
+    "definition": "long_definition",
+    "methodology": "statistical_methodology",
+    "limitations": "limitations_and_exceptions",
+    "source": "source_organization",
+    "periodicity": "periodicity",
+    "aggregation": "aggregation_method",
+    "unit": "unit",
+    "relevance": "development_relevance",
+}
+
+
 class QuestionIntent(BaseModel):
     """One distinct request inside a user message.
 
@@ -149,6 +173,19 @@ class QuestionIntent(BaseModel):
     # Default False: enquanto a versão do prompt que o preenche não estiver
     # ativa, o comportamento é exatamente o de antes.
     asks_which_indicator: bool = False
+    # Os atributos do CATÁLOGO que o pedido quer saber sobre o indicador —
+    # o que mede, como se calcula, as limitações, a fonte… (ADR 340).
+    #
+    # Existe para o servidor poder dizer a verdade quando o catálogo não os
+    # documenta. Medido no D-10 ("identifica as limitações destas
+    # estimativas"): o catálogo não tem as limitações dos WGI, o resultado do
+    # `explain_indicator` dizia-o, e o modelo escrevia-as de memória em 4 de 4
+    # respostas — sem as declarar, e a resposta saía `verified`. Lido aqui,
+    # na pergunta e em qualquer língua, o servidor sabe o que foi pedido sem
+    # procurar palavras.
+    #
+    # Default vazio: sem a versão do prompt que o preenche, nada muda.
+    asks_about: list[CatalogAttribute] = Field(default_factory=list)
 
 
 class RewrittenQuestion(BaseModel):
