@@ -1116,6 +1116,48 @@ def _fetch_antecipado(state: ESGQueryState) -> dict | None:
     }
 
 
+def _explicacoes_encadeadas(state: ESGQueryState) -> dict | None:
+    """O `explain_indicator` dos OUTROS indicadores buscados, depois de o modelo
+    pedir o primeiro (ADR 338).
+
+    Medido no D-10 (seis indicadores WGI, "explica o significado de cada um"):
+    o servidor já fazia os seis fetches, e o modelo pedia as explicações uma a
+    uma, uma ida cada — seis idas, 37 s, 123k tokens. Ou pedia uma e escrevia as
+    outras cinco de memória.
+
+    Decidir SE a pergunta quer explicações continua a ser do modelo: nada corre
+    antes de ele pedir uma. Quando pede, os outros indicadores que o turno buscou
+    seguem, montados aqui, um por iteração e sem LLM — o mesmo caminho dos
+    fetches antecipados. O custo de errar é texto do catálogo a mais no contexto,
+    nunca uma ida."""
+    if not _preresolucao_ligada() or PREFETCH_MODE != "on":
+        return None
+    explicacoes = report._tool_calls_named(state, "explain_indicator")
+    if not explicacoes:
+        return None
+
+    def codigo_de(chamada: dict) -> str | None:
+        try:
+            return json.loads(chamada["function"].get("arguments") or "{}").get("indicator_code")
+        except (TypeError, ValueError, KeyError):
+            return None
+
+    explicados = {codigo_de(c) for c in explicacoes}
+    buscados = [
+        codigo_de(c)
+        for nome in ("fetch_indicator_data", "fetch_indicator_across_countries")
+        for c in report._tool_calls_named(state, nome)
+    ]
+    pendentes = [c for c in dict.fromkeys(buscados) if c and c not in explicados]
+    if not pendentes:
+        return None
+    return {
+        "id": _id_de_chamada(state["trace_id"], f"pre-e{len(explicacoes)}"),
+        "name": "explain_indicator",
+        "arguments": {"indicator_code": pendentes[0]},
+    }
+
+
 def _comparar_com_o_antecipado(
     state: ESGQueryState, antecipado: dict | None, tool_call: ToolCallRequest
 ) -> None:
@@ -2123,6 +2165,7 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         or _resolucao_antecipada(state)
         or (antecipado if PREFETCH_MODE == "on" else None)
         or _calculo_determinista(state)
+        or _explicacoes_encadeadas(state)
     ):
         logger.info(
             "agent_step_forced_tool_call",

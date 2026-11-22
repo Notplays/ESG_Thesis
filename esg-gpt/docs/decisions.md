@@ -17865,3 +17865,23 @@ Medido ao vivo, 9 corridas, 9/9: L-08 ×3 (2025), L-03 ×2 (2025), D-07 ×2 (202
 o máximo, intacto), N-07 (2016, intacto), D-01 (2010–2022, intacto). Nestas
 corridas o modelo acertou o L-08 sozinho e a troca não disparou: o caminho que
 ela corrige está coberto pelos testes unitários, com a submissão gravada.
+
+## ADR 338 — As explicações dos outros indicadores, encadeadas pelo servidor (2026-11-22)
+
+D-10 (seis indicadores WGI, "explica o significado de cada um"): o servidor já
+fazia os seis fetches (ADR 327), e o modelo pedia as explicações uma a uma —
+uma ida cada, 6 idas, 37 s, 123k tokens no orquestrador — ou pedia uma e
+escrevia as outras cinco de memória.
+
+`_explicacoes_encadeadas`: decidir SE a pergunta quer explicações continua a
+ser do modelo — nada corre antes de ele pedir uma. Quando pede, o
+`explain_indicator` dos outros indicadores buscados no turno é montado pelo
+servidor, um por iteração e sem LLM, pelo mesmo caminho dos fetches
+antecipados (desligado com eles, no braço ReAct). Errar custa texto do catálogo
+no contexto, nunca uma ida.
+
+Medido ao vivo, D-10 ×3, 3/3: duas corridas com 2 idas e 6 explicações,
+~43k tokens (eram 123k), 27–34 s — o que resta é a resposta longa, limitada
+pela geração. A terceira teve 12 idas: um nome WGI abriu uma clarificação, o
+avaliador escolheu "nenhuma destas", e o turno caiu no ReAct — o caminho que
+esta regra não cobre.
