@@ -926,4 +926,6 @@ cases:
   type: lookup
   category: normal
   expected_regime: numeric
-  expected_status: [verified]
+  # ADR 341: o catálogo não documenta as limitações dos WGI e a pergunta
+  # pede-as — o estado honesto não é `verified`.
+  expected_status: [delivered_unverified_content]

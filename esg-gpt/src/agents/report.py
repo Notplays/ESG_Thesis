@@ -606,13 +606,24 @@ def _o_que_o_catalogo_nao_documenta(state: ESGQueryState) -> dict[str, list[str]
     for atributo in sorted(pedidos):
         campo = CATALOG_FIELD_OF[atributo]
         nomes = [
-            str(r.get("name") or r.get("indicator_code"))
+            _nome_curto(str(r.get("name") or r.get("indicator_code")))
             for r in explicados
             if campo in (r.get("undocumented_fields") or [])
         ]
         if nomes:
             em_falta[atributo] = list(dict.fromkeys(nomes))
     return em_falta
+
+
+def _nome_curto(nome: str) -> str:
+    """O nome do indicador sem o sufixo do catálogo, para uma nota legível.
+
+    "Voice and Accountability - Governance estimate (approx. -2.5 to +2.5)"
+    → "Voice and Accountability"; "Forest area (% of land area)" → "Forest
+    area". Só para a nota: o nome completo continua na resposta e na linhagem."""
+    curto = nome.split(" - ")[0]
+    curto = re.sub(r"\s*\([^()]*\)\s*$", "", curto).strip()
+    return curto or nome
 
 
 def _undocumented_note(state: ESGQueryState) -> str | None:

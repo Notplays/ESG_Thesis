@@ -3090,3 +3090,12 @@ def test_every_undocumented_note_exists_in_every_supported_language():
     for atributo in CATALOG_FIELD_OF:
         traducoes = catalog._REPORT_MESSAGES[f"note_undocumented_{atributo}"]
         assert set(catalog.SUPPORTED_LOCALES) <= set(traducoes), atributo
+
+
+def test_the_undocumented_note_uses_the_short_indicator_name():
+    assert (
+        report._nome_curto("Voice and Accountability - Governance estimate (approx. -2.5 to +2.5)")
+        == "Voice and Accountability"
+    )
+    assert report._nome_curto("Forest area (% of land area)") == "Forest area"
+    assert report._nome_curto("Rule of Law: Estimate") == "Rule of Law: Estimate"
