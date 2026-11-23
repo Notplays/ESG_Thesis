@@ -18192,3 +18192,30 @@ negar cobertura. Agora, quando o modelo não passa `countries`, o filtro é o do
 países que o turno resolveu, e o resultado diz-o (`countries_filter_from_question`).
 Uma pergunta transversal não resolve países e fica sem filtro. Ao vivo: K-02
 3/3, I-08 (transversal) e I-10 (dois países) a passar.
+
+## ADR 351 — Um fluxo de recuperação: a pergunta em inglês, um reranker, a consulta do modelo como nova tentativa (2026-11-23)
+
+Pedido do David: o fluxo da ADR 348 (duas traduções, duas passagens do reranker,
+a consulta do modelo a ordenar e a pergunta a decidir) era confuso. Agora:
+
+    Contextualizador (pergunta em inglês + países) -> [HyDE] -> pesquisa híbrida
+      com o filtro de país -> reranker UMA vez, contra a pergunta -> ordem + regime
+
+- **O Contextualizador traduz** (`standalone_question_en`, prompt 2.16.0),
+  literalmente, na mesma chamada. Acaba a tradução à parte: 0 chamadas
+  `rerank_translation` nos 8 casos ao vivo. `in_english` fica como recurso quando
+  o campo falta. Com `RERANK_TRANSLATE=false` (ablação) a pesquisa usa a pergunta
+  na língua original.
+- **Uma passagem do reranker, contra a pergunta**: é exactamente o que a
+  calibração mede, por isso o limiar e as métricas aplicam-se sem tradução.
+- **A consulta do modelo é a nova tentativa**: só quando nada da primeira passa o
+  limiar, o estágio 1 corre com ela e os candidatos NOVOS são pontuados contra a
+  mesma pergunta. Recupera o que a redação da pergunta não alcançou (um sub-tema,
+  outras palavras) sem a redação do modelo decidir o regime, e sem ida ao modelo.
+- **HyDE medido e deixado desligado** (mesmo fluxo, v4, 13 perguntas): R@10
+  0.813 → 0.707, R@3 normalizado 0.800 → 0.717, MRR 0.900 → 0.820, hit@3 1.0 →
+  0.9, latência mediana 3.0 → 6.4 s. Continua um interruptor da H3. Corre em
+  `minimal`.
+- Ao vivo, 8 casos: 7/8; `search_esg_documents` 2.4–4.5 s (eram 7–20 s), p50 do
+  turno 16.1 s (eram 22–33 s). A falha é o I-03 ("Amazónia" não resolve como
+  país e o modelo pede esclarecimento sem pesquisar), anterior a esta mudança.

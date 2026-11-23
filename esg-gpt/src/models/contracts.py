@@ -213,6 +213,11 @@ class RewrittenQuestion(BaseModel):
     # Default None: enquanto a versão do prompt que o preenche não estiver
     # ativa, o `detect_locale` continua a decidir, exactamente como antes.
     language: str | None = None
+    # A pergunta autónoma em inglês, traduzida LITERALMENTE (ADR 351): é o que a
+    # pesquisa ao corpus usa e contra o que o reranker pontua. Vem na mesma
+    # chamada, e evita a tradução à parte (~0.9 s por pesquisa). None numa
+    # versão do prompt que não o preenche: a pesquisa traduz ela própria.
+    standalone_question_en: str | None = None
 
 
 class ClarificationOption(BaseModel):

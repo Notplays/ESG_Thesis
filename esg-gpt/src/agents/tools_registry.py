@@ -1368,11 +1368,18 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
             c for c in _paises_resolvidos(state) if not vocab.COUNTRIES or c in vocab.COUNTRIES
         )
         filtro_do_servidor = bool(paises)
-    # O regime decide-se pela pergunta do TURNO, não pela consulta do modelo
-    # (ADR 348). Traduzida uma vez aqui: com dois países há duas recuperações.
+    # A pesquisa e o reranker trabalham sobre a pergunta do TURNO, em inglês, que
+    # o Contextualizador já escreve (ADR 351). A consulta do modelo fica como
+    # segunda tentativa quando a primeira não passa o limiar. Sem tradução
+    # (condição da ablação), a pergunta vai na língua original.
     rewritten = state.get("rewritten")
-    pergunta = getattr(rewritten, "standalone_question", None) or state.get("raw_message")
-    regime = await context_rag.in_english(pergunta) if pergunta else None
+    pergunta = (
+        (context_rag.translate_for_scoring() and getattr(rewritten, "standalone_question_en", None))
+        or getattr(rewritten, "standalone_question", None)
+        or state.get("raw_message")
+        or query
+    )
+    alternativa = query if query.strip() != pergunta.strip() else None
 
     try:
         if len(paises) > 1:
@@ -1385,7 +1392,7 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
             # que o servidor pode garantir não se pede ao modelo.
             resultados = await asyncio.gather(
                 *(
-                    context_rag.retrieve(query, countries=[pais], regime_question=regime)
+                    context_rag.retrieve(pergunta, countries=[pais], alternative_query=alternativa)
                     for pais in paises
                 )
             )
@@ -1401,7 +1408,7 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
             low_context = all(baixo for _, baixo in resultados)
         else:
             excertos, low_context = await context_rag.retrieve(
-                query, countries=paises or None, regime_question=regime
+                pergunta, countries=paises or None, alternative_query=alternativa
             )
         if paises and not excertos:
             # O corpus é curado e por isso esparso: um país sem documento
@@ -1409,7 +1416,9 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
             # mantém a pergunta servida — um relatório regional pode
             # responder — e `filter_relaxed` diz ao modelo que o que ele vê
             # não está restrito ao país que pediu, para o não afirmar.
-            excertos, low_context = await context_rag.retrieve(query, regime_question=regime)
+            excertos, low_context = await context_rag.retrieve(
+                pergunta, alternative_query=alternativa
+            )
             filtro_relaxado = bool(excertos)
     except Exception as exc:  # noqa: BLE001 - uma falha do índice não é uma falha do turno
         logger.exception("search_esg_documents_failed")

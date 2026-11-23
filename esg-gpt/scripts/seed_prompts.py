@@ -96,6 +96,9 @@ PROMPT_REGISTRY = [
     # (definição, metodologia, limitações…), para o servidor dizer a verdade
     # quando o catálogo não os documenta (ADR 340, D-10).
     ("contextualizer_rewrite", "2.15.0", "contextualizer_rewrite_v2.15.0.md"),
+    # 2.16.0: `standalone_question_en` — a pergunta em inglês, literal, para a
+    # pesquisa e o reranker; substitui a chamada de tradução à parte (ADR 351).
+    ("contextualizer_rewrite", "2.16.0", "contextualizer_rewrite_v2.16.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),

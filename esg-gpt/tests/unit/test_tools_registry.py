@@ -2820,21 +2820,19 @@ async def test_explain_indicator_without_asks_about_has_no_extra_note():
 
 
 @pytest.mark.asyncio
-async def test_search_esg_documents_decides_the_regime_with_the_turn_question():
-    """ADR 348: a consulta do modelo escolhe os excertos; a pergunta do turno,
-    traduzida, decide o Knowledge Mode."""
-    state = _base_state(rewritten=SimpleNamespace(standalone_question="Porquê tão alto?"))
-    with (
-        patch(
-            "src.agents.context_rag.in_english",
-            AsyncMock(side_effect=lambda q: "Why so high?" if q.startswith("Porquê") else q),
-        ),
-        patch("src.agents.context_rag.retrieve", AsyncMock(return_value=([], False))) as recuperar,
-    ):
+async def test_search_esg_documents_searches_with_the_english_turn_question():
+    """ADR 351: a pergunta em inglês do Contextualizador é o que se pesquisa e
+    pontua; a consulta do modelo fica como segunda tentativa."""
+    state = _base_state(
+        rewritten=SimpleNamespace(
+            standalone_question="Porquê tão alto?", standalone_question_en="Why so high?"
+        )
+    )
+    with patch("src.agents.context_rag.retrieve", AsyncMock(return_value=([], False))) as recuperar:
         await tools_registry.search_esg_documents({"query": "causes keywords"}, state)
 
-    assert recuperar.await_args.args[0] == "causes keywords"
-    assert recuperar.await_args.kwargs["regime_question"] == "Why so high?"
+    assert recuperar.await_args.args[0] == "Why so high?"
+    assert recuperar.await_args.kwargs["alternative_query"] == "causes keywords"
 
 
 def _turno_sobre(*codigos: str) -> dict:

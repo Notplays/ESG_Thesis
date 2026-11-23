@@ -356,52 +356,77 @@ def _ja_em_ingles():
     return patch("src.agents.context_rag.in_english", AsyncMock(side_effect=lambda q: q))
 
 
-async def _notas_por_consulta(consulta: str, textos: list[str]) -> list[float]:
-    # O T-04 (ADR 348): as palavras-chave do modelo pontuam alto, a pergunta não.
-    return [0.96, 0.10] if consulta == "unemployment causes labor market" else [0.40, 0.05]
+def _brutos(*ids: str) -> list[dict]:
+    return [_bruto(i) for i in ids]
 
 
 @pytest.mark.asyncio
-async def test_the_turn_question_decides_the_regime_not_the_model_query():
+async def test_the_question_is_searched_and_scored_once():
+    """ADR 351: a pesquisa e o reranker usam a pergunta do turno — uma passagem."""
     with (
         _condicao(),
         _ja_em_ingles(),
-        _corpus("c1", "c2"),
-        patch("src.tools.reranker.score", AsyncMock(side_effect=_notas_por_consulta)),
+        _corpus("c1", "c2") as busca,
+        patch("src.tools.reranker.score", AsyncMock(return_value=[0.4, 0.9])) as pontuar,
     ):
         excertos, low_context = await context_rag.retrieve(
-            "unemployment causes labor market",
-            regime_question="Why is South Africa's unemployment rate so high?",
+            "Why is unemployment so high?", alternative_query="unemployment causes"
         )
 
-    assert low_context is True
-    # A ordem e as notas entregues continuam as da consulta do modelo.
-    assert [e.chunk_id for e in excertos] == ["c1", "c2"]
-    assert excertos[0].rerank_score == pytest.approx(0.96)
-
-
-@pytest.mark.asyncio
-async def test_without_a_turn_question_the_model_query_decides_and_scores_once():
-    with (
-        _condicao(),
-        _ja_em_ingles(),
-        _corpus("c1", "c2"),
-        patch("src.tools.reranker.score", AsyncMock(side_effect=_notas_por_consulta)) as p,
-    ):
-        _, low_context = await context_rag.retrieve("unemployment causes labor market")
-
-    assert low_context is False
-    assert p.await_count == 1
-
-
-@pytest.mark.asyncio
-async def test_the_same_question_is_not_scored_twice():
-    with (
-        _condicao(),
-        _ja_em_ingles(),
-        _corpus("c1"),
-        patch("src.tools.reranker.score", AsyncMock(return_value=[0.9])) as pontuar,
-    ):
-        await context_rag.retrieve("why?", regime_question="why?")
-
+    assert busca.await_args.args[0] == "Why is unemployment so high?"
     assert pontuar.await_count == 1
+    assert pontuar.await_args.args[0] == "Why is unemployment so high?"
+    assert [e.chunk_id for e in excertos] == ["c2", "c1"]
+    assert low_context is False
+
+
+@pytest.mark.asyncio
+async def test_below_the_threshold_the_model_query_retries_judged_by_the_question():
+    """A consulta do modelo traz candidatos NOVOS, mas quem os julga é a pergunta."""
+    pesquisas = AsyncMock(side_effect=[_brutos("c1"), _brutos("c1", "c9")])
+    notas = AsyncMock(side_effect=[[0.1], [0.8]])
+    with (
+        _condicao(),
+        _ja_em_ingles(),
+        patch("src.tools.qdrant.search_corpus", pesquisas),
+        patch("src.tools.reranker.score", notas),
+    ):
+        excertos, low_context = await context_rag.retrieve(
+            "Why so high?", alternative_query="labor market keywords"
+        )
+
+    assert pesquisas.await_args_list[1].args[0] == "labor market keywords"
+    # Só o candidato novo é pontuado na segunda vez, e contra a pergunta.
+    assert notas.await_args_list[1].args == ("Why so high?", ["Capítulo 3\n\nexcerto"])
+    assert [e.chunk_id for e in excertos] == ["c9", "c1"]
+    assert low_context is False
+
+
+@pytest.mark.asyncio
+async def test_no_retry_when_the_question_already_passes():
+    pesquisas = AsyncMock(return_value=_brutos("c1"))
+    with (
+        _condicao(),
+        _ja_em_ingles(),
+        patch("src.tools.qdrant.search_corpus", pesquisas),
+        patch("src.tools.reranker.score", AsyncMock(return_value=[0.9])),
+    ):
+        await context_rag.retrieve("Why?", alternative_query="other words")
+
+    assert pesquisas.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_the_retry_finding_nothing_better_stays_low_context():
+    with (
+        _condicao(),
+        _ja_em_ingles(),
+        patch(
+            "src.tools.qdrant.search_corpus",
+            AsyncMock(side_effect=[_brutos("c1"), _brutos("c2")]),
+        ),
+        patch("src.tools.reranker.score", AsyncMock(side_effect=[[0.1], [0.2]])),
+    ):
+        _, low_context = await context_rag.retrieve("Why?", alternative_query="kw")
+
+    assert low_context is True

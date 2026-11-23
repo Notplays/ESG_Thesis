@@ -182,6 +182,7 @@ async def _hyde(query: str) -> str:
             _HYDE_PROMPT.format(question=query),
             response_model=HydeRewrite,
             prompt_version="hyde:1.0.0",
+            reasoning_effort=TRANSLATE_REASONING_EFFORT or None,
         )
     except Exception:  # noqa: BLE001 - a recuperação continua sem o HyDE
         logger.exception("hyde_failed")
@@ -191,108 +192,96 @@ async def _hyde(query: str) -> str:
 
 
 async def retrieve(
-    query: str,
+    question: str,
     *,
     countries: list[str] | None = None,
     final_top_k: int | None = None,
     collection: str | None = None,
-    regime_question: str | None = None,
+    alternative_query: str | None = None,
 ) -> tuple[list[RankedChunk], bool]:
-    """(excertos, low_context) para uma pergunta.
+    """(excertos, low_context) para a pergunta do turno.
 
-    `low_context` é verdadeiro quando NENHUM candidato passa o limiar de
-    relevância — o ramo da §6.8 que leva ao Knowledge Mode (ADR 155). Sem
-    reranker é sempre falso, e declaradamente: a pontuação do estágio 1 não
-    serve para o afirmar, porque o RRF funde POSIÇÕES e a posição 1 de um
-    conjunto irrelevante continua a ser a posição 1.
+    Um fluxo, uma pontuação (ADR 351):
 
-    Os excertos são devolvidos mesmo quando `low_context` é verdadeiro: quem
-    decide o que fazer com eles é quem chama, e o registo da corrida precisa de
-    saber o que foi recuperado para a §7.1 poder medir o Recall@10.
+      pergunta em inglês -> [HyDE] -> pesquisa híbrida (filtro de país)
+        -> reranker UMA vez, contra a pergunta -> ordem + low_context
 
-    `regime_question` é a pergunta do TURNO, já em inglês (ADR 348). Quando
-    vem, é a nota DELA que decide `low_context`; a `query` do modelo só escolhe
-    e ordena os excertos. Medido no T-04, sobre os mesmos candidatos: a pergunta
-    dá 0.407 e as palavras-chave que o modelo escreve dão 0.841–0.963 — o
-    limiar foi calibrado sobre perguntas, e a forma da consulta decidia o regime."""
-    # `final_top_k` existe para a AVALIAÇÃO, não para o serviço: a folha de
-    # anotação dos chunks-ouro precisa da janela inteira sobre a qual a §7.1
-    # reporta Recall@10, e não dos três que chegam ao modelo. Quem serve
-    # perguntas nunca o passa.
+    `question` é a pergunta do TURNO, em inglês (o Contextualizador escreve-a,
+    `standalone_question_en`); se não vier em inglês, traduz-se aqui. É contra
+    ela que o reranker pontua, e foi assim que o limiar foi calibrado — a
+    consulta que o modelo escreve dava 0.84–0.96 em palavras-chave onde a
+    pergunta dava 0.35 (T-04, ADR 348).
+
+    `alternative_query` é a consulta do modelo, e serve de NOVA TENTATIVA: só
+    quando nada da primeira passa o limiar, o estágio 1 corre outra vez com ela
+    e os candidatos novos são pontuados contra a MESMA pergunta. Encontra
+    material que a redação da pergunta não alcançou, sem deixar a redação do
+    modelo decidir o regime, e sem uma ida ao modelo.
+
+    `low_context` é verdadeiro quando NENHUM candidato passa o limiar — o ramo
+    da §6.8 que leva ao Knowledge Mode (ADR 155). Sem reranker é sempre falso:
+    o RRF funde POSIÇÕES, e a posição 1 de um conjunto irrelevante continua a
+    ser a posição 1. Os excertos são devolvidos mesmo com `low_context`: quem
+    chama decide, e a §7.1 precisa de saber o que foi recuperado."""
+    # `final_top_k` e `collection` existem para a AVALIAÇÃO (a janela de
+    # Recall@10; a coleção adversarial do X-08). Quem serve perguntas não os passa.
     corte = final_top_k or FINAL_TOP_K
     rerank = reranker.is_enabled()
     stage1 = STAGE1_TOP_K_WITH_RERANK if rerank else STAGE1_TOP_K_WITHOUT_RERANK
+    pergunta = await in_english(question)
 
-    # O estágio 1 pesquisa em INGLÊS, pela mesma razão que o rerank pontua em
-    # inglês (ADR 168) — e a tradução já estava paga nesta função. Faltava
-    # aplicá-la onde os candidatos são ESCOLHIDOS: o reranker só pode ordenar o
-    # que o estágio 1 lhe dá, e numa pergunta não-inglesa não lhe chegava o
-    # excerto que responde.
-    #
-    # Medido sobre o limiar de 0.55 (ADR 257), estágio 1 na língua -> em inglês:
-    #   T-04 "porque é que o desemprego da Polónia é tão baixo"  0.095 -> 0.815
-    #   K-02 "o papel dos regimes políticos em Angola"           0.378 -> 0.602
-    #   I-03 e K-03, que já são em inglês                        inalterados
-    # O excerto que responde ao T-04 passa de ausente do top-10 a posição 1.
-    #
-    # O HyDE, quando ligado, já escreve o documento hipotético em inglês e
-    # dispensa isto. Sob o mesmo interruptor que a pontuação: desligar a
-    # tradução devolve as duas pontas ao estado anterior, de uma vez.
-    if hyde_enabled():
-        consulta = await _hyde(query)
-    elif translate_for_scoring():
-        consulta = await in_english(query)
-    else:
-        consulta = query
-    # `collection` existe para a AVALIAÇÃO, tal como `final_top_k`: o caso X-08
-    # do golden dataset corre contra a coleção adversarial, que nunca é a de
-    # produção. Quem serve perguntas não o passa e fica no alias.
-    brutos = await qdrant.search_corpus(
-        consulta,
-        top_k=stage1,
-        hybrid=retrieval_mode() != "dense",
-        countries=countries,
-        **({"collection": collection} if collection else {}),
-    )
-    if not brutos:
+    async def _estagio1(texto: str) -> list[dict]:
+        return await qdrant.search_corpus(
+            texto,
+            top_k=stage1,
+            hybrid=retrieval_mode() != "dense",
+            countries=countries,
+            **({"collection": collection} if collection else {}),
+        )
+
+    # O HyDE dirige a RECUPERAÇÃO, nunca a pontuação (ADR 158): julgar contra
+    # um texto inventado premiaria o excerto que se parece com a invenção.
+    brutos = await _estagio1(await _hyde(pergunta) if hyde_enabled() else pergunta)
+    if not brutos and not alternative_query:
         return [], False
-
     if not rerank:
         return [_as_ranked(bruto, rerank_score=0.0) for bruto in brutos], False
 
-    # A pontuação NÃO usa a reescrita do HyDE: o HyDE serve para encontrar
-    # candidatos, e julgá-los contra um texto inventado premiaria o excerto que
-    # se parece com a invenção. Usa a pergunta do utilizador, traduzida para
-    # inglês quando não o é — o que é uma reescrita do que ele escreveu, não
-    # conteúdo novo (ADR 168).
-    consulta_pontuada = await in_english(query)
     try:
-        pontuacoes = await reranker.score(
-            consulta_pontuada, [_o_que_o_reranker_le(bruto) for bruto in brutos]
-        )
+        ordenados = await _pontuar(pergunta, brutos)
+        if (not ordenados or ordenados[0].rerank_score < LOW_CONTEXT_THRESHOLD) and (
+            alternative_query and alternative_query.strip() != question.strip()
+        ):
+            vistos = {b.get("chunk_id") for b in brutos}
+            novos = [
+                b
+                for b in await _estagio1(await in_english(alternative_query))
+                if b.get("chunk_id") not in vistos
+            ]
+            if novos:
+                ordenados = sorted(
+                    [*ordenados, *await _pontuar(pergunta, novos)],
+                    key=lambda chunk: chunk.rerank_score,
+                    reverse=True,
+                )
     except Exception:  # noqa: BLE001 - sem rerank a ordem do estágio 1 ainda serve
         logger.exception("rerank_failed")
         return [_as_ranked(bruto, rerank_score=0.0) for bruto in brutos[:corte]], False
 
-    ordenados = sorted(
-        (
-            _as_ranked(bruto, rerank_score=pontuacao)
-            for bruto, pontuacao in zip(brutos, pontuacoes, strict=True)
-        ),
+    if not ordenados:
+        return [], False
+    return ordenados[:corte], ordenados[0].rerank_score < LOW_CONTEXT_THRESHOLD
+
+
+async def _pontuar(pergunta: str, brutos: list[dict]) -> list[RankedChunk]:
+    if not brutos:
+        return []
+    notas = await reranker.score(pergunta, [_o_que_o_reranker_le(b) for b in brutos])
+    return sorted(
+        (_as_ranked(b, rerank_score=n) for b, n in zip(brutos, notas, strict=True)),
         key=lambda chunk: chunk.rerank_score,
         reverse=True,
     )
-    melhor = ordenados[0].rerank_score
-    if regime_question and regime_question != consulta_pontuada:
-        try:
-            melhor = max(
-                await reranker.score(
-                    regime_question, [_o_que_o_reranker_le(bruto) for bruto in brutos]
-                )
-            )
-        except Exception:  # noqa: BLE001 - sem a segunda passagem, decide a primeira
-            logger.exception("rerank_regime_failed")
-    return ordenados[:corte], melhor < LOW_CONTEXT_THRESHOLD
 
 
 def _o_que_o_reranker_le(bruto: dict) -> str:
