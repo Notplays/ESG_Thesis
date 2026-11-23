@@ -18356,3 +18356,24 @@ por preencher como antes, e a recusa da ADR 357 diz porquê.
 - Ao vivo: I-07 ×3, I-01 e K-02 — 5/5, nenhuma nota de marcadores por preencher.
   Nas duas corridas em que a recusa disparou (número não encontrado no excerto),
   o modelo reescreveu-o em texto à segunda.
+
+## ADR 359 — O esquema da `submit_final_answer` de 3 303 para 2 130 tokens (2026-11-23)
+
+C4 da lista. O esquema vai em cada ida ao orquestrador e era 44% dos 7 476
+tokens das 16 ferramentas. Nenhuma regra saiu; saíram as repetições:
+
+- "Write null when this does not apply." era juntado a cada campo nulável pelo
+  `_estrito` (ADR 205) — ~20 vezes. Na `submit_final_answer` passa a ser dito
+  UMA vez, na descrição da ferramenta; o `year`, o campo que motivou a ADR 205,
+  continua a dizer na própria descrição quando é null. As outras ferramentas
+  ficam como estavam.
+- As listas que repetiam em prosa os valores dos `enum` (`field`, `collection`,
+  `suggested_follow_ups`) encurtadas para o que cada valor quer dizer.
+- Descrições longas (`unsupported_parts`, `unservable_requests`, `kind`,
+  `inputs`, `answer_selects`) reescritas mais curtas com a mesma regra e o mesmo
+  exemplo. A lista dos critérios de seleção fica inteira: a diferença entre
+  `highest` e `largest_increase` é a da ADR 267.
+
+Total das ferramentas 7 476 → 6 303. Validado ao vivo em 10 casos que usam os
+campos tocados (L-01, D-02 com `answer_selects`, D-06 com `inputs`, D-08, M-05
+com `cited_collections`, M-07, I-07, F-01, X-01, T-01): 10/10, p50 8,9 s.

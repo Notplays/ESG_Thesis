@@ -21,7 +21,10 @@ runs. Grounding = support-by-sources, not truth.
 The threshold is 0.547 (ADR 347; 0.775 on v2 without the country filter, ADR 342; 0.55 when the reranker read only the excerpt), not the 0.4 the proposal planned (§6.9 declares all
 thresholds provisional and changes as ADRs; calibrated against the gold set
 with the reranker scoring context + excerpt, the same text stage 1 embeds:
-with the production country filter on the 12-document v4: worst question WITH an answer 0.718, best WITHOUT 0.376 — ADR 347).
+with the production country filter on the 12-document v4: worst question WITH an answer 0.694–0.783 depending on translation (K-02), best WITHOUT 0.418 (K-06), five unanswerable questions — ADRs 347, 356).
+Since ADR 351 the reranker scores the user's question (the Contextualizer's
+literal English translation), never the agent's query; the agent's query is
+only a second stage-1 attempt inside the same call when nothing clears it.
 And it does not deliver "top-1 + flag": handing over weak excerpts with a
 warning not to trust them was the alternative design and is worse, so
 search_esg_documents drops them and zero excerpts is what states the case

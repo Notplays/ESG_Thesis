@@ -2964,13 +2964,11 @@ TOOL_SCHEMAS: list[dict] = [
         "function": {
             "name": "submit_final_answer",
             "description": (
-                "Submit the final answer to the user. Ends the conversation loop. Numbers go in "
-                "answer_text as placeholders ({v1}, {v2}, ...), never written out. Each one is "
-                "ADDRESSED in cited_values — the tool call it came from, plus the country, "
-                "indicator and year that identify it there — and the server reads the number "
-                "out of that result. Point at the number; do not retype it. "
-                "cited_values may be empty when the honest answer is that no tool covers this "
-                "question."
+                "Submit the final answer; ends the loop. Numbers go in answer_text as "
+                "placeholders ({v1}, {v2}, ...), never written out. Each is ADDRESSED in "
+                "cited_values (tool call + country, indicator, year) and the server reads the "
+                "number from that result: point at it, do not retype it. cited_values may be "
+                "empty when no tool covers the question. A field that does not apply is null."
             ),
             "parameters": {
                 "type": "object",
@@ -2978,21 +2976,15 @@ TOOL_SCHEMAS: list[dict] = [
                     "answer_text": {
                         "type": "string",
                         "description": (
-                            "The answer, with every numeric value written as a {vN} placeholder "
-                            'instead of the digits themselves — e.g. "Life expectancy in '
-                            'Portugal was {v1} years in 2023." A placeholder shows the VALUE of '
-                            "the data point it cites; write {vN:year} where your sentence needs "
-                            "that point's YEAR and {vN:country} where it needs its COUNTRY — the "
-                            "same citation, no second entry. For a CHANGE between two years, "
-                            "{vN:start} and {vN:end} show its two years and {vN:start_value} and "
-                            "{vN:end_value} the values at those two ends. The other parts work "
-                            "the same way: {vN:indicator} (its indicator's name), {vN:unit}, "
-                            "{vN:first_year} and {vN:last_year} (how far its series reaches), "
-                            "{vN:count}. Use them whenever the "
-                            'year or the country IS the answer, or the server chose it: "the '
-                            'highest loss was in {v1:year}, at {v1} hectares"; "{v1:country} had '
-                            'the lowest exposure, {v1}"; "it fell {v1}% from {v1:start} to '
-                            '{v1:end}".'
+                            'The answer, every number as a {vN} placeholder: "Life expectancy '
+                            'in Portugal was {v1} years in 2023." {vN} shows the cited VALUE. '
+                            "Other parts of the SAME citation, no second entry: {vN:year}, "
+                            "{vN:country}, {vN:indicator}, {vN:unit}, {vN:first_year}, "
+                            "{vN:last_year}, {vN:count}; for a CHANGE, {vN:start}/{vN:end} (its "
+                            "two years) and {vN:start_value}/{vN:end_value}. Use them whenever "
+                            'the year or country IS the answer or the server chose it: "the '
+                            'highest loss was in {v1:year}, at {v1} hectares"; "it fell {v1}% '
+                            'from {v1:start} to {v1:end}".'
                         ),
                     },
                     "cited_values": {
@@ -3010,9 +3002,8 @@ TOOL_SCHEMAS: list[dict] = [
                                 "value": {
                                     "type": "number",
                                     "description": (
-                                        "The number you read, for cross-checking only. The "
-                                        "answer shows the value read from the tool result "
-                                        "itself, never this one."
+                                        "The number you read, for cross-checking only; the "
+                                        "answer shows the one read from the result."
                                     ),
                                 },
                                 "source_tool_call_id": {"type": "string"},
@@ -3020,16 +3011,12 @@ TOOL_SCHEMAS: list[dict] = [
                                     "type": "string",
                                     "enum": ["measured", "computed"],
                                     "description": (
-                                        "What this number IS, not where it lives. "
-                                        '"measured" = a value that exists in a fetch result as '
-                                        'it stands. "computed" = a quantity that had to be '
-                                        "CALCULATED: a difference between two countries or "
-                                        "years, a ratio, a per-capita or per-GDP figure, a "
-                                        "growth rate, an average. A computed number must "
-                                        "address a run_analysis result — no raw data point is "
-                                        "the gap between two others, however close it looks. "
-                                        "The server checks this against the address you give, "
-                                        "so declaring one and addressing the other is caught."
+                                        'What the number IS. "measured": a value in a fetch '
+                                        'result as it stands. "computed": CALCULATED — a '
+                                        "difference, ratio, per-capita or per-GDP figure, "
+                                        "growth rate, average; it addresses the calculation's "
+                                        "result, never a raw data point. Checked against the "
+                                        "address."
                                     ),
                                 },
                                 "country_code": {
@@ -3049,14 +3036,11 @@ TOOL_SCHEMAS: list[dict] = [
                                 "year": {
                                     "type": "string",
                                     "description": (
-                                        "Which year's number: ONE year, copied from a key of "
-                                        "the result's values — never a range like "
-                                        '"2010-2022", which addresses nothing and cannot be '
-                                        "checked. null when there is no single year: a computed "
-                                        "value over a window (a growth rate, an average) has "
-                                        "none, and the window belongs in your sentence as "
-                                        "ordinary text, not here. null too when the series "
-                                        "holds a single value."
+                                        "ONE year, copied from a key of the result's values — "
+                                        'never a range like "2010-2022", which addresses '
+                                        "nothing. null when there is no single year (a value "
+                                        "computed over a window: list its points in inputs) "
+                                        "or the series holds a single value."
                                     ),
                                 },
                                 # O que um valor CALCULADO é sobre (ADR 259).
@@ -3082,20 +3066,13 @@ TOOL_SCHEMAS: list[dict] = [
                                 "inputs": {
                                     "type": "array",
                                     "description": (
-                                        'ONLY for kind="computed": the data points your '
-                                        "calculation started FROM, one entry each. A "
-                                        "difference or a ratio between two countries lists "
-                                        "TWO entries; a change between two years for one "
-                                        "country lists TWO; an average over a window lists "
-                                        "the points it averaged. Copy each address from the "
-                                        "result you read it in, exactly as you would a single "
-                                        "citation. "
-                                        "This is what says what the number is ABOUT: the "
-                                        "country_code and year above cannot express a "
-                                        "difference between two countries, and whichever one "
-                                        "you put there is read as that country's own value. "
-                                        "The server reads these points back out of the "
-                                        "results, so they are checked, not taken on trust."
+                                        'ONLY for kind="computed": the data points the '
+                                        "calculation started FROM, one entry each, addressed "
+                                        "as a single citation would be — two countries or two "
+                                        "years give TWO entries, an average lists every point. "
+                                        "This says what the number is ABOUT: country_code and "
+                                        "year above cannot express a difference between two "
+                                        "countries. The server reads these points back."
                                     ),
                                     "items": {
                                         "type": "object",
@@ -3117,10 +3094,7 @@ TOOL_SCHEMAS: list[dict] = [
                                             "year": {
                                                 "type": "string",
                                                 "description": (
-                                                    "Which year, copied from a key of the "
-                                                    "result's values. ONE year per entry — a "
-                                                    "window is several entries, never a range "
-                                                    "in one."
+                                                    "ONE year per entry, never a range."
                                                 ),
                                             },
                                         },
@@ -3156,40 +3130,17 @@ TOOL_SCHEMAS: list[dict] = [
                                         "last_year",
                                     ],
                                     "description": (
-                                        "WHICH PART of the data point you are citing. "
-                                        '"value" is the number itself. "year" '
-                                        "is the year that number belongs to — use it when "
-                                        'your sentence says WHEN, as in "the latest data is '
-                                        'from {v1}". "country_name" is the name of the '
-                                        "country that point belongs to — use it when your "
-                                        'sentence names the country, as in "{v1} had the '
-                                        'largest drop, {v2} hectares". '
-                                        "Address the same data point either way: "
-                                        "country_code, indicator_code and year identify it, "
-                                        "and this field says what to read from it. "
-                                        '"indicator_code" and "indicator_name" are the code '
-                                        "and the catalog name of the indicator that point "
-                                        "belongs to — use them instead of typing either into "
-                                        "the answer, exactly as you do with numbers. "
-                                        "The remaining values are catalog attributes of the "
-                                        "indicator, read from an explain_indicator result: its "
-                                        "unit, periodicity, aggregation_method, "
-                                        "source_organization, source_note, long_definition, "
-                                        "development_relevance, limitations_and_exceptions, "
-                                        "statistical_methodology and other_notes. Cite them the "
-                                        "same way rather than typing them out, and address them "
-                                        'with indicator_code. Finally, "count" and '
-                                        '"coverage_ratio" are numbers the result itself carries '
-                                        "about the whole set — how many regions or members it "
-                                        "holds, how complete a series is, the first and last "
-                                        "year a series has any value for — addressed by naming "
-                                        "that result, plus country_code/indicator_code when the "
-                                        'result covers more than one. Use "first_year" and '
-                                        '"last_year" when your sentence says how far a series '
-                                        'REACHES; "year" is for the year of one particular '
-                                        "number. Never invent a separate citation for any of "
-                                        "these. A LIST of names does not belong here at all — "
-                                        "see cited_collections."
+                                        "WHICH PART of the addressed data point to read: "
+                                        '"value" the number; "year" its year; "country_name" '
+                                        'its country; "indicator_code"/"indicator_name" its '
+                                        "indicator — cite these instead of typing them. The "
+                                        "catalog attributes (unit … other_notes) come from an "
+                                        "explain_indicator result, addressed with "
+                                        'indicator_code. "count", "coverage_ratio", '
+                                        '"first_year", "last_year" are carried by the result '
+                                        "about the whole set or series (how far it REACHES; "
+                                        '"year" is one number\'s year). A LIST of names goes '
+                                        "in cited_collections, never here."
                                     ),
                                 },
                             },
@@ -3214,16 +3165,10 @@ TOOL_SCHEMAS: list[dict] = [
                     "answer_selects": {
                         "type": "string",
                         "description": (
-                            "ONLY when the question asks WHICH ONE — which country, which "
-                            "year, which indicator — out of several: the placeholder name "
-                            '(without braces, e.g. "v3") of the cited value that your answer '
-                            "ELECTS. Not the first one you fetched and not the largest "
-                            "number: the one your sentence names as the answer. Omit it when "
-                            "the question does not ask you to pick one. "
-                            "A superlative is a CLAIM, and this is where it becomes "
-                            "checkable: listing three values and naming a winner in prose "
-                            "leaves the winner unverifiable, because the sign that makes a "
-                            "value the best depends on the operation you chose."
+                            "ONLY when the question asks WHICH ONE (country, year, indicator) "
+                            'out of several: the placeholder (e.g. "v3") your sentence names '
+                            "as the answer — not the first fetched, not the largest number. "
+                            "This is what makes the superlative checkable."
                         ),
                     },
                     # O CRITÉRIO, que é a parte que o modelo acerta (ADR 267).
@@ -3237,46 +3182,28 @@ TOOL_SCHEMAS: list[dict] = [
                         "type": "string",
                         "enum": sorted(operations.CRITERIOS),
                         "description": (
-                            "Required whenever you set answer_selects: what makes the "
-                            "candidate you elected the answer, said about the QUANTITY and "
-                            "never about the sign of a result.\n"
+                            "Required with answer_selects: what the question asks for, about "
+                            "the QUANTITY, never the sign of a result.\n"
                             + "\n".join(
                                 f"- {nome}: {texto}"
                                 for nome, texto in sorted(operations.CRITERIOS.items())
                             )
-                            + "\nThe server re-runs the comparison across your cited "
-                            "candidates under this criterion and checks your pick against "
-                            "it. You say what the question asks for; it works out which "
-                            "value wins, because that depends on the formula."
+                            + "\nThe server re-runs the comparison under it and checks your "
+                            "pick."
                         ),
                     },
                     "unsupported_parts": {
                         "type": "array",
                         "items": {"type": "string"},
                         "description": (
-                            "CLAIMS you wrote from your own knowledge instead of a tool "
-                            "result — causes, mechanisms, policy judgments, advice, "
-                            "definitions the catalog did not give you. Quote or summarize "
-                            "each.\n"
-                            "READING the numbers you fetched is NOT one of these. That a "
-                            "series fell since 1990, that two countries are close, that one "
-                            "is higher than the other, that a value is the most recent "
-                            "available — these are in the tool result, and the reader can "
-                            "check them against it. Listing them here tells the user their "
-                            "answer is unsourced when its source is right there.\n"
-                            "The line is WHAT the data shows versus WHY it shows it: "
-                            '"emissions fell 30% between 2010 and 2020" reads the series; '
-                            '"they fell because of the carbon tax" needs knowledge no tool '
-                            "here gave you, and belongs in this field.\n"
-                            "Never list wording: not the language, labels, units, headings, "
-                            "bullets, ordering, or the prose that presents tool results. An "
-                            "answer whose every factual statement traces back to a tool "
-                            "result leaves this empty, however much prose it took to "
-                            "present it.\n"
-                            "Write each entry in the SAME LANGUAGE as answer_text: the "
-                            "system prints them under the answer, and a Portuguese answer "
-                            "followed by an English bullet reads as a system error to the "
-                            "person who asked."
+                            "CLAIMS from your own knowledge, not a tool result — causes, "
+                            "mechanisms, policy judgments, advice, definitions the catalog did "
+                            "not give. Quote or summarize each. The line is WHAT the data "
+                            'shows ("emissions fell 30%" — not listed: it is in the result) '
+                            'versus WHY ("because of the carbon tax" — listed). Never list '
+                            "wording, labels, units or presentation; an answer whose every fact "
+                            "traces to a tool leaves this empty. Same LANGUAGE as answer_text: "
+                            "the system prints them under the answer."
                         ),
                     },
                     # Uma LISTA não é um número, e foi essa a lição medida
@@ -3289,14 +3216,11 @@ TOOL_SCHEMAS: list[dict] = [
                     "cited_collections": {
                         "type": "array",
                         "description": (
-                            "Lists that the SERVER writes out for you. Use one entry wherever "
-                            "your sentence would enumerate groups or countries that came from a "
-                            "tool: write a placeholder ({l1}, {l2}, ...) where the list "
-                            "belongs and name the collection here. Never type the names "
-                            "yourself, and never put a list where a single number goes. e.g. "
-                            'answer_text "I can analyse these groups: {l1}." with '
-                            'cited_collections [{"placeholder": "l1", "collection": "regions", '
-                            '"source_tool_call_id": "call_abc"}].'
+                            "Lists the SERVER writes out: where your sentence would enumerate "
+                            "groups, countries or indicators from a tool, write {l1}, {l2}, ... "
+                            "and name the collection here; never type the names. e.g. "
+                            '"I can analyse these groups: {l1}." with [{"placeholder": "l1", '
+                            '"collection": "regions", "source_tool_call_id": "call_abc"}].'
                         ),
                         "items": {
                             "type": "object",
@@ -3319,15 +3243,11 @@ TOOL_SCHEMAS: list[dict] = [
                                         "indicators_without_data",
                                     ],
                                     "description": (
-                                        'WHICH list to write out. "regions" is the groups a '
-                                        'list_regions result holds; "members" is the countries '
-                                        'in a fetch_region_membership result; "indicator_names" '
-                                        "is the indicators a fetch_indicator_survey result "
-                                        'covers; "topics" is the catalog topics of an '
-                                        'explain_indicator result; "coverage" and '
-                                        '"indicators_without_data" are the per-indicator spans '
-                                        "and the empty series of a compare_indicator_coverage "
-                                        "result."
+                                        "regions: list_regions; members: "
+                                        "fetch_region_membership; indicator_names: "
+                                        "fetch_indicator_survey; topics: explain_indicator; "
+                                        "coverage, indicators_without_data: "
+                                        "compare_indicator_coverage."
                                     ),
                                 },
                                 "source_tool_call_id": {"type": "string"},
@@ -3340,10 +3260,8 @@ TOOL_SCHEMAS: list[dict] = [
                         "type": "array",
                         "items": {"type": "string"},
                         "description": (
-                            "Parts of the user's request this system cannot answer, copied "
-                            "from the briefing in the system message. The system writes its "
-                            "own explanation for these — never write one yourself, and never "
-                            "answer them."
+                            "Out-of-scope parts, copied from the briefing. The system explains "
+                            "them; never answer or explain them yourself."
                         ),
                     },
                     "suggested_follow_ups": {
@@ -3359,35 +3277,24 @@ TOOL_SCHEMAS: list[dict] = [
                             ],
                         },
                         "description": (
-                            "What you can offer to do next, chosen ONLY from this list — each "
-                            "value maps to a tool that exists. Never write an offer in "
-                            "answer_text ('I can generate a CSV', 'I can check for newer "
-                            "values'): the system writes the wording for whatever you pick "
-                            "here, and drops anything that does not apply to this turn. "
-                            "full_series = show every year already fetched; other_countries = "
-                            "the same indicator for more countries; derived_calculation = a "
-                            "change, average or ranking over data already fetched; "
-                            "indicator_details = what the indicator measures and how; "
-                            "region_membership = which countries a group contains."
+                            "Offers for a next step, ONLY from this list; the system writes "
+                            "the wording. Never write an offer in answer_text ('I can generate "
+                            "a CSV'). full_series: every year already fetched; "
+                            "other_countries: same indicator, more countries; "
+                            "derived_calculation: change/average/ranking over fetched data; "
+                            "indicator_details: what it measures; region_membership: a "
+                            "group's countries."
                         ),
                     },
                     "unservable_requests": {
                         "type": "array",
                         "items": {"type": "string"},
                         "description": (
-                            "Parts of the request that ARE about World Bank ESG indicators but "
-                            "that no tool here can serve — a chart, an export, forcing a data "
-                            "refresh, a comparison this system has no way to compute. Different "
-                            "from out_of_scope, which is about requests outside the domain "
-                            "entirely. Quote each. A human reviews these to decide whether the "
-                            "system should gain a tool for them, so err towards listing: a "
-                            "wrongly listed request costs a glance, a missing one is never "
-                            "seen.\n"
-                            "NEVER list something you just answered. If your answer_text "
-                            "serves that part of the request, it was served — by you, using "
-                            "what the tools gave you — and listing it tells the reader their "
-                            "question went unanswered right above the answer to it.\n"
-                            "Write each entry in the SAME LANGUAGE as answer_text."
+                            "In-domain parts no tool can serve (a chart, an export, a forced "
+                            "refresh, an uncomputable comparison) — unlike out_of_scope. Quote "
+                            "each; a human reviews them, so err towards listing. NEVER list "
+                            "what answer_text serves: that tells the reader it went unanswered "
+                            "right above the answer. Same LANGUAGE as answer_text."
                         ),
                     },
                 },
@@ -3401,7 +3308,7 @@ TOOL_SCHEMAS: list[dict] = [
 _TIPOS_NULAVEIS = ("string", "integer", "number", "boolean", "array", "object")
 
 
-def _nulavel(esquema: dict) -> dict:
+def _nulavel(esquema: dict, *, com_nota: bool = True) -> dict:
     """O mesmo esquema, a aceitar `null`.
 
     Em strict mode a opcionalidade NÃO se expressa deixando a propriedade fora de
@@ -3423,6 +3330,10 @@ def _nulavel(esquema: dict) -> dict:
     # nada e não há como verificar (ADR 205). Acrescentado a todos e não só aos
     # que mentiam, porque metade dos vinte campos nuláveis não tinha descrição.
     nota = "Write null when this does not apply."
+    if not com_nota:
+        # A `submit_final_answer` di-lo UMA vez, na descrição da ferramenta, em vez
+        # de vinte (ADR 359): eram ~180 dos 3 300 tokens do esquema, em cada ida.
+        return esquema
     descricao = esquema.get("description")
     if not descricao:
         return {**esquema, "description": nota}
@@ -3441,7 +3352,7 @@ def _e_do_tipo(esquema: dict, tipo: str) -> bool:
     return declarado == tipo or (isinstance(declarado, list) and tipo in declarado)
 
 
-def _estrito(esquema: dict) -> dict:
+def _estrito(esquema: dict, *, com_nota: bool = True) -> dict:
     """O mesmo esquema, válido para `strict: true`, a fundo.
 
     Três regras do Structured Outputs, e as três são sobre o esquema INTEIRO e
@@ -3462,12 +3373,15 @@ def _estrito(esquema: dict) -> dict:
             "additionalProperties": False,
             "required": sorted(propriedades),
             "properties": {
-                nome: _estrito(sub if nome in obrigatorias else _nulavel(sub))
+                nome: _estrito(
+                    sub if nome in obrigatorias else _nulavel(sub, com_nota=com_nota),
+                    com_nota=com_nota,
+                )
                 for nome, sub in propriedades.items()
             },
         }
     if _e_do_tipo(esquema, "array") and isinstance(esquema.get("items"), dict):
-        esquema = {**esquema, "items": _estrito(esquema["items"])}
+        esquema = {**esquema, "items": _estrito(esquema["items"], com_nota=com_nota)}
     return esquema
 
 
@@ -3487,7 +3401,10 @@ TOOL_SCHEMAS = [
         "function": {
             **entrada["function"],
             "strict": True,
-            "parameters": _estrito(entrada["function"]["parameters"]),
+            "parameters": _estrito(
+                entrada["function"]["parameters"],
+                com_nota=entrada["function"]["name"] != "submit_final_answer",
+            ),
         },
     }
     for entrada in TOOL_SCHEMAS
