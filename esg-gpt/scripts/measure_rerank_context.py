@@ -27,6 +27,7 @@ import statistics
 
 import yaml
 
+from evals import metricas_recuperacao
 from src.agents import context_rag
 from src.api.logging_config import configure_logging
 from src.tools import qdrant, reranker
@@ -52,22 +53,6 @@ def _o_que_pontuar(bruto: dict, condicao: str) -> str:
     if condicao == "texto":
         return texto
     return f"{bruto['context']}\n\n{texto}" if bruto.get("context") else texto
-
-
-def metricas(posicoes: list[list[int]]) -> dict:
-    r10 = r3 = mrr = 0.0
-    for pos in posicoes:
-        if not pos:
-            continue
-        r10 += len([p for p in pos if p <= 10]) / len(pos)
-        r3 += len([p for p in pos if p <= 3]) / len(pos)
-        mrr += 1 / min(pos)
-    n = len(posicoes)
-    return {
-        "recall_at_10": round(r10 / n, 3),
-        "recall_at_3": round(r3 / n, 3),
-        "mrr": round(mrr / n, 3),
-    }
 
 
 async def _medir(consultas: list[str], ouro: set[str]) -> dict:
@@ -129,7 +114,9 @@ async def main() -> None:
 
     print("\n=== ORDEM (interpretativas, contra o conjunto-ouro)")
     for condicao in CONDICOES:
-        m = metricas([resultados[i][condicao]["gold_positions"] for i in interpretativas])
+        m = metricas_recuperacao.todas(
+            [resultados[i][condicao]["gold_positions"] for i in interpretativas]
+        )
         print(f"  {condicao:15} {m}")
 
     print("\n=== ESCALA (top-1: separa as 10 com resposta das 3 sem?)")

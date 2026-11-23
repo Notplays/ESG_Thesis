@@ -18010,3 +18010,23 @@ Ao vivo: I-02, I-03, I-05, I-09 `grounded` (4/4); K-01 `knowledge_mode`, K-02
 alternar. O relatório da África do Sul é sobre clima e fala do desemprego de
 passagem; o T-04 pontua 0.348, longe do limiar. A expectativa `grounded` do
 T-04 fica para decidir (alteração ao golden set).
+
+## ADR 343 — Recall@3 normalizado nas métricas da H3 (2026-11-23)
+
+O Recall@3 divide os chunks-ouro no top-3 pelo TOTAL de ouro da pergunta. Com
+mais ouro do que lugares o máximo não é 1: a I-05, com seis chunks-ouro e os
+três primeiros lugares todos ouro, vale 0.5. O teto do conjunto, com os chunks
+propostos na revisão de 2026-11-23, é 0.87 — o número penalizava o sistema por
+um limite do corte, não do ranking (pedido do David).
+
+Acrescentado o **Recall@3 normalizado** — o R_cap@k do BEIR (Thakur et al.,
+2021): divide por min(3, |ouro|). Não substitui o Recall@3, reporta-se ao lado,
+com o MRR e o hit@3 (perguntas com pelo menos um ouro no top-3). As quatro
+vivem em `evals/metricas_recuperacao.py`, com testes, e o
+`scripts/measure_rerank_context.py` passa a usá-las; os scripts de medição
+anteriores ficam como estavam, por serem o registo do que mediram.
+
+| conjunto-ouro | R@10 | R@3 | R@3 normalizado | MRR | hit@3 |
+|---|---|---|---|---|---|
+| actual | 1.0 | 0.633 | 0.650 | 0.803 | 0.9 |
+| + os chunks propostos (por decidir) | 1.0 | 0.667 | 0.783 | 0.950 | 1.0 |
