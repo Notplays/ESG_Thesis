@@ -1,7 +1,7 @@
 {
   "I-01": {
     "translated": [
-      "What are the most serious climatic risks for Cabo Verde?"
+      "What are the most serious climatic risks for Cape Verde?"
     ],
     "texto": {
       "gold_positions": [
@@ -11,7 +11,7 @@
       ],
       "top1": 0.9998,
       "top1_context": "From the Cabo Verde Country Climate and Development Report (2025-01-15), in the section discussing disaster risks, climate vulnerability, and impacts on develop",
-      "median": 0.8803
+      "median": 0.8953
     },
     "contexto+texto": {
       "gold_positions": [
@@ -21,8 +21,9 @@
       ],
       "top1": 0.9994,
       "top1_context": "From the Cabo Verde Country Climate and Development Report (2025-01-15), in the section discussing disaster risks, climate vulnerability, and impacts on develop",
-      "median": 0.9382
-    }
+      "median": 0.9454
+    },
+    "gold_total": 3
   },
   "I-02": {
     "translated": [
@@ -45,28 +46,32 @@
       "top1": 0.8342,
       "top1_context": "From the Ethiopia Country Climate and Development Report (2024-02-02), section 1.3 Challenges and opportunities of a green transition: discussion of climate-dri",
       "median": 0.5376
-    }
+    },
+    "gold_total": 2
   },
   "I-03": {
     "translated": [
-      "How is deforestation linked to the economy of Amazonia?"
+      "How is deforestation linked to the economy of the Amazon?"
     ],
     "texto": {
       "gold_positions": [
-        5
+        1,
+        4
       ],
-      "top1": 0.8676,
+      "top1": 0.9535,
       "top1_context": "From the Brazil Country Climate and Development Report (2023-05-02). In the section discussing a mix of policies to curb deforestation, this passage explains ho",
-      "median": 0.3331
+      "median": 0.4879
     },
     "contexto+texto": {
       "gold_positions": [
+        1,
         5
       ],
-      "top1": 0.9203,
+      "top1": 0.9789,
       "top1_context": "From the Brazil Country Climate and Development Report (2023-05-02). In the section discussing a mix of policies to curb deforestation, this passage explains ho",
-      "median": 0.245
-    }
+      "median": 0.435
+    },
+    "gold_total": 3
   },
   "I-04": {
     "translated": [
@@ -87,7 +92,8 @@
       "top1": 0.899,
       "top1_context": "From the Country Climate and Development Report: Poland (2024-11-01), in the section on climate proofing Poland’s economy and society discussing labor markets, ",
       "median": 0.4007
-    }
+    },
+    "gold_total": 1
   },
   "I-05": {
     "translated": [
@@ -97,7 +103,10 @@
       "gold_positions": [
         1,
         3,
-        5
+        5,
+        6,
+        7,
+        9
       ],
       "top1": 0.9964,
       "top1_context": "From the report \"The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet\" (2023-11-30), in the section discussing the vulnerab",
@@ -106,13 +115,17 @@
     "contexto+texto": {
       "gold_positions": [
         1,
+        2,
         3,
+        4,
+        5,
         7
       ],
       "top1": 0.9968,
       "top1_context": "From the report \"The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet\" (2023-11-30), in the section discussing the vulnerab",
       "median": 0.9688
-    }
+    },
+    "gold_total": 6
   },
   "I-06": {
     "translated": [
@@ -135,20 +148,21 @@
       "top1": 0.9993,
       "top1_context": "From the Vietnam Country Climate and Development Report (2022-07-01), in the Recommendations section for the Mekong Delta describing measures and a coordinated ",
       "median": 0.9309
-    }
+    },
+    "gold_total": 2
   },
   "I-07": {
     "translated": [
-      "How does the drought affect water security in Angola?"
+      "How is it that the drought affects water security in Angola?"
     ],
     "texto": {
       "gold_positions": [
         1,
         2
       ],
-      "top1": 0.9995,
+      "top1": 0.9994,
       "top1_context": "From the Angola Country Climate and Development Report (2022-11-24): situates in a section on climate impacts and risks, describing severe drought and flood imp",
-      "median": 0.9752
+      "median": 0.969
     },
     "contexto+texto": {
       "gold_positions": [
@@ -157,8 +171,9 @@
       ],
       "top1": 0.9995,
       "top1_context": "From the Angola Country Climate and Development Report (2022-11-24): situates in a section on climate impacts and risks, describing severe drought and flood imp",
-      "median": 0.9956
-    }
+      "median": 0.9926
+    },
+    "gold_total": 2
   },
   "I-08": {
     "translated": [
@@ -171,17 +186,18 @@
       ],
       "top1": 0.9642,
       "top1_context": "From Country Climate and Development Report: South Africa (2022-10-01), section 2.2 \"Why climate action matters for SA’s development–the cost of inaction\": argu",
-      "median": 0.0596
+      "median": 0.1141
     },
     "contexto+texto": {
       "gold_positions": [
         1,
-        7
+        8
       ],
       "top1": 0.9903,
       "top1_context": "From Country Climate and Development Report: South Africa (2022-10-01), section 2.2 \"Why climate action matters for SA’s development–the cost of inaction\": argu",
       "median": 0.6488
-    }
+    },
+    "gold_total": 2
   },
   "I-09": {
     "translated": [
@@ -189,6 +205,9 @@
     ],
     "texto": {
       "gold_positions": [
+        1,
+        2,
+        3,
         5,
         7
       ],
@@ -198,58 +217,66 @@
     },
     "contexto+texto": {
       "gold_positions": [
+        1,
+        2,
         3,
+        5,
         7
       ],
       "top1": 1.0,
       "top1_context": "From The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet (2023-11-30) — section on climate-development financing needs and",
       "median": 0.999
-    }
+    },
+    "gold_total": 5
   },
   "I-10": {
     "translated": [
       "What measures does Brazil have to stop the loss of forest?",
-      "What measures does Vietnam have to stop the loss of forest?"
+      "What measures does Vietnam have to stop forest loss?"
     ],
     "texto": {
       "gold_positions": [
         1,
+        2,
         3,
-        4,
-        8
+        6,
+        7
       ],
       "top1": 0.9905,
       "top1_context": "From the Brazil Country Climate and Development Report (2023-05-02), section 4.1 Curbing illegal deforestation and boosting agricultural productivity — about Br",
-      "median": 0.7407
+      "median": 0.5954
     },
     "contexto+texto": {
       "gold_positions": [
         1,
+        2,
         3,
-        7,
-        9
+        5,
+        12
       ],
       "top1": 0.997,
       "top1_context": "From the Brazil Country Climate and Development Report (2023-05-02), section 4.1 Curbing illegal deforestation and boosting agricultural productivity — about Br",
-      "median": 0.8279
-    }
+      "median": 0.7912
+    },
+    "gold_total": 5
   },
   "K-01": {
     "translated": [
-      "Why is it that Portugal has reduced deforestation in the last decade?"
+      "Why has Portugal reduced deforestation in the last decade?"
     ],
     "texto": {
       "gold_positions": [],
-      "top1": 0.3345,
+      "top1": 0.3891,
       "top1_context": "Brazil Country Climate and Development Report (2023-05-02) — section on reducing land use change and boosting agricultural productivity, discussing agricultural",
-      "median": 0.0028
+      "median": 0.0036
     },
     "contexto+texto": {
       "gold_positions": [],
-      "top1": 0.161,
+      "top1": 0.1754,
       "top1_context": "Brazil Country Climate and Development Report (2023-05-02) — section on reducing land use change and boosting agricultural productivity, discussing agricultural",
-      "median": 0.0027
-    }
+      "median": 0.0038
+    },
+    "gold_total": 0
   },
   "K-02": {
     "translated": [
@@ -266,7 +293,8 @@
       "top1": 0.718,
       "top1_context": "Angola Country Climate and Development Report (2022-11-24) — section on climate governance and resilience: description of institutional roles (MCTA and INAMET) ",
       "median": 0.1408
-    }
+    },
+    "gold_total": 0
   },
   "K-03": {
     "translated": [
@@ -283,7 +311,8 @@
       "top1": 0.3756,
       "top1_context": "From the Cabo Verde Country Climate and Development Report (2025-01-15): section on water resources and desalination, discussing drip irrigation, desalination p",
       "median": 0.2058
-    }
+    },
+    "gold_total": 0
   },
   "T-04": {
     "translated": [

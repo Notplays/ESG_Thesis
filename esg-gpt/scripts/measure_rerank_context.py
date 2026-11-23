@@ -96,6 +96,7 @@ async def main() -> None:
         caso = casos[ident]
         consultas = SUBCONSULTAS.get(ident) or [caso["question"]]
         resultados[ident] = await _medir(consultas, set(caso.get("gold_chunks") or []))
+        resultados[ident]["gold_total"] = len(set(caso.get("gold_chunks") or []))
         r = resultados[ident]
         print(
             f"{ident}: texto top1={r['texto']['top1']:.3f} pos={r['texto']['gold_positions']} | "
@@ -115,7 +116,10 @@ async def main() -> None:
     print("\n=== ORDEM (interpretativas, contra o conjunto-ouro)")
     for condicao in CONDICOES:
         m = metricas_recuperacao.todas(
-            [resultados[i][condicao]["gold_positions"] for i in interpretativas]
+            [
+                (resultados[i][condicao]["gold_positions"], resultados[i]["gold_total"])
+                for i in interpretativas
+            ]
         )
         print(f"  {condicao:15} {m}")
 

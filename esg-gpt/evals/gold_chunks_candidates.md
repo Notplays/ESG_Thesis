@@ -402,7 +402,7 @@ low_context: **False** | candidatos: 10
 
 > If displaced workers cannot move quickly into new jobs, the welfare impacts of the transition will be more severe. The cost of the measures required to support a just transition of the labor market is estimated at about 0.3 percent of GDP per year or R581 billion in net present value from 2022 to 2050 .57 Such costs will raise the total financing requirements of the transition, but they could be partially leveraged from efficiency gains within current social and labor programs. Recommendations • Strengthen support to workers exiting the labor market involuntarily . Measures could include the following: (i) scaling up transition services provided by public and private employment services, whi
 
-### [ ] I-05.6  `8d0c09a5-8a2b-57b4-9875-94e1bcabd103`
+### [X] I-05.6  `8d0c09a5-8a2b-57b4-9875-94e1bcabd103`
 
 - documento: **Country Climate and Development Report: South Africa** (`ccdr_south_africa_2022.pdf`)
 - onde: From the Country Climate and Development Report: South Africa (2022-10-01). In the labour and just-transition recommendations section discussing how to ensure employment gains from the low-carbon tran
@@ -410,7 +410,7 @@ low_context: **False** | candidatos: 10
 
 > First, it should ensure that the employment gains obtained from the low-carbon transition materialize in the private sector. Efforts could include leveling the playing field between startups and existing firms, implementing measures to enhance competitiveness, improving the business climate, and facilitating access to finance and other inputs for both startups and growing firms. SA’s rigid labor markets will make it difficult to absorb new workers and to facilitate movement across sectors and locations. While significant reforms are needed such as improving collective bargaining processes and reducing hiring costs, enhancing labor market mobility through better labor market intermediation se
 
-### [ ] I-05.7  `a3260487-b596-59b3-bc39-f9e42e2b6473`
+### [X] I-05.7  `a3260487-b596-59b3-bc39-f9e42e2b6473`
 
 - documento: **Country Climate and Development Report: South Africa** (`ccdr_south_africa_2022.pdf`)
 - onde: From Country Climate and Development Report: South Africa (2022-10-01), in section 5.1.2 Supporting the transition to a low-carbon economy through labor mobility, skills development, and MSME support;
@@ -426,7 +426,7 @@ low_context: **False** | candidatos: 10
 
 > 52 See, Fankhauser, Samuel, Sehlleier, Friedel, and Stern, Nicholas. 2008. “Climate Change, Innovation and Jobs.” Climate Policy , Earthscan ISSN. 80513. 5.1.2 Supporting the transition to a low-carbon economy through labor mobility, skills development, and MSME support The low-carbon transition is expected to have a modest effect on the net number of jobs in SA over the period 2022–2050. Using the SAGE model, about 500,000 (net) direct jobs could be created in climate-related sectors, which would be a small share of the 16 million (net) jobs that are expected to be created in SA over the period. This small but positive result on jobs is similar to what has been found in the literature in ot
 
-### [ ] I-05.9  `eb8fa5f7-2fee-5c52-b983-4430a3ecb2a2`
+### [X] I-05.9  `eb8fa5f7-2fee-5c52-b983-4430a3ecb2a2`
 
 - documento: **Country Climate and Development Report: South Africa** (`ccdr_south_africa_2022.pdf`)
 - onde: Country Climate and Development Report: South Africa (2022-10-01) — discussion of labour impacts of the energy transition, projecting job creation and losses as low‑carbon shifts and plant closures oc
@@ -706,7 +706,7 @@ low_context: **False** | candidatos: 10
 
 low_context: **False** | candidatos: 10
 
-### [ ] I-09.1  `288cacc3-a228-5093-9b4e-d5b0981994a8`
+### [X] I-09.1  `288cacc3-a228-5093-9b4e-d5b0981994a8`
 
 - documento: **The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet** (`ccdr_synthesis_2023.pdf`)
 - onde: From The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet (2023-11-30) — section on climate-development financing needs and the role of the private sector in meeti
@@ -937,3 +937,44 @@ Pesquisado com UMA consulta por país: uma consulta combinada cai na vizinhança
 - consulta: _Que medidas o Vietname tem para travar a perda de floresta?_
 
 > using different povery thresholds Disposable income per capita, 2017 in Polish Zloty (PLN) (monthly) Real GDP per capita, share of EU15 50 40 30 20 10 0 40 30 20 10 0 2000 1500 1000 500 0 2005 2007 2009 2011 2013 2015 2017 2019 2021 2000 2001 2002 2003 2004 2005 2006 2007 2008 2009 2010 2011 2012 2013 2014 2015 2016 2017 2018 2019 2020 2021 Bułgaria Chorwacja Polska Czechy Łotwa Rumunia Estonia Ubodzy, krajowa miara skrajnego ubóstwa (minimum egzystencji) Ubodzy, 6,85 dol. PNS (BBGD) Zagrożeni ubóstwem (na podst. 2017 r., BBGD) Mediana dochodów Węgry Słowacja Liczba osób, według różnych miar ubóstwa Dochód do dyspozycji na mieszkańca, w zł w 2017 r. (miesięcznie) Realny PKB na mieszkańca, ud
+
+---
+
+## Adenda 2026-11-23 — chunks-ouro acrescentados na revisão
+
+Excertos que a recuperação com o reranker sobre contexto + excerto (ADR 342) pôs à frente do ouro
+anotado e que respondem à pergunta. Revistos em `evals/gold_chunks_revisao_2026-11-23.md` e
+aceites pelo David. Não estavam nesta folha: ela foi gerada com o reranker antigo.
+
+### [X] I-03+  `0dbbff52-03a4-5558-b653-36e3eb1b4fbd`
+
+- documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
+- onde: From the Brazil Country Climate and Development Report (2023-05-02). In the section discussing a mix of policies to curb deforestation, this passage explains how sectoral policies (e.g., moratoria and
+- rerank (contexto + excerto): 0.9310
+
+> The strength of a mix of sectoral policies in curbing deforestation can be reinforced with certain macroeconomic conditions. An econometric analysis done for the CCDR identifies the impacts of sector policies—such as moratoria on agricultural commodities and the PPCDAm—and the effect of macroeconomic variables (commodity prices, exchange rates) on total deforestation in the Legal Amazon (Figure 13). It used proxies for policies that control for time‑varying influences on deforestation (such as prices, exchange rates, etc.) and estimated what deforestation would have been in the absence of different policies and macroeconomic conditions. For instance, deforestation would have been higher by m
+
+### [X] I-09+  `795928a2-99e5-5d4f-a034-3f70c3f95a0f`
+
+- documento: **The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet** (`ccdr_synthesis_2023.pdf`)
+- onde: From The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet (2023-11-30), section 4.3 on the role of the private sector and foreign direct investment: discussion of 
+- rerank (contexto + excerto): 1.0000
+
+> The private sector needs to be allowed to participate in energy generation, transmission, and distribution. Regulatory policies such as building codes, as highlighted in the Nepal CCDR, or energy performance standards, as seen in the Philippines, Cambodia, and many other countries, 32 should give clarity to private firms and investors and reassure them that long-run returns will not be disrupted by excessive mid-course changes in the rules of the game. FDI and other cross-border capital flows will also play a key role in meeting infrastructure investment needs and providing the green solutions and new business models needed to align development with climate objectives. They can be a source o
+
+### [X] I-09+  `17cf0ee9-16a0-5b11-9e87-912a3bba969f`
+
+- documento: **The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet** (`ccdr_synthesis_2023.pdf`)
+- onde: From The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet (2023-11-30) — Section 4.3: the role of the private sector and foreign direct investment beyond providing
+- rerank (contexto + excerto): 0.9990
+
+> 4.3. The role of the private sector and foreign direct investment goes beyond providing capital To align development with climate objectives, the role of the private sector must go beyond private capital to include efforts to develop new business models, improve green technologies, and build climate resilience into all investments and operations. Firm surveys show that, while foreign-owned and large firms increasingly include climate change in their planning, very few small or medium-sized enterprises are able to do so. In Côte d’Ivoire, a firm-level survey shows that 80 percent of companies believe that climate change has already had an impact on their revenues, but only a small percentage 
+
+### [X] I-10+  `81a4e074-174a-5412-a484-f2b4bb4326df`
+
+- documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
+- onde: From the Brazil Country Climate and Development Report (2023-05-02), in the section on land regularization and measures to reduce deforestation: discusses accelerating validation of the Rural Environm
+- rerank (contexto + excerto): 0.9820
+
+> 159 Support to accelerate validation of the Rural Environmental Registry (CAR) would help reinforce this effort. The latter would enable the use of incentives and instruments in the current Forest Code, including the mechanism involving trading forest certificates (CRAs). CRAs allow landowners to offset their restoration obligations by paying to protect native vegetation elsewhere, including on other private property where the landowner has maintained more native forest area within the Legal Forest Reserves than obliged by the 2012 Forest Code.160 Another key complementary measure is changing the parameters of the land tax (ITR). The latter could reward adoption of good practices and efficie
+

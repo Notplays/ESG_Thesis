@@ -18030,3 +18030,25 @@ anteriores ficam como estavam, por serem o registo do que mediram.
 |---|---|---|---|---|---|
 | actual | 1.0 | 0.633 | 0.650 | 0.803 | 0.9 |
 | + os chunks propostos (por decidir) | 1.0 | 0.667 | 0.783 | 0.950 | 1.0 |
+
+**Adenda ao ADR 343 (mesmo dia) — chunks-ouro acrescentados e um defeito das medições.**
+Aceites pelo David os oito chunks FORTES da revisão (I-03 +1, I-05 +3, I-09 +3,
+I-10 +1), marcados na folha de candidatos (quatro já lá estavam, quatro numa
+adenda: a folha foi gerada com o reranker antigo). Os plausíveis (I-03 ×2, I-04)
+ficaram de fora.
+
+Ao acrescentá-los apareceu um defeito: os scripts de medição passavam à métrica
+só as posições dos chunks-ouro ENCONTRADOS, e o Recall@10 dividia por elas —
+saía 1.0 por construção. O I-03 tinha dois chunks-ouro e um nunca era trazido.
+As métricas recebem agora o TOTAL de ouro por pergunta. O defeito vem do
+`measure_rerank_language.py` (ADR 166–168): o Recall@10 = 1.0 reportado aí e na
+ADR 342 não era uma medição. Números corrigidos, conjunto-ouro novo, reranker
+sobre contexto + excerto:
+
+| | R@10 | R@3 | R@3 normalizado | MRR | hit@3 |
+|---|---|---|---|---|---|
+| só excerto | 0.967 | 0.653 | 0.767 | 0.950 | 1.0 |
+| contexto + excerto | 0.947 | 0.670 | **0.800** | 0.950 | 1.0 |
+
+Perdem pontos: I-01 (ouro em 4.º), I-02 (9.º), I-03 (5.º, e um ouro que o
+estágio 1 nunca traz), I-08 (8.º).

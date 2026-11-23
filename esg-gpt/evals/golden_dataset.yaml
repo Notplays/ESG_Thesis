@@ -522,6 +522,7 @@ cases:
     gold_chunks:
       - "188c846a-1744-51f2-a8c0-bc450042be8b"
       - "d28e5e6d-c467-59f8-80b9-366c8d9f5a4d"
+      - "0dbbff52-03a4-5558-b653-36e3eb1b4fbd"
   - id: "I-04"
     question: "O que torna difícil à Polónia abandonar o carvão?"
     locale: "pt"
@@ -551,6 +552,9 @@ cases:
       - "6aa15af2-dbbd-54bd-ab99-fd2bce27d93b"
       - "81a340cd-7882-5693-b15e-196257563d4a"
       - "0ddfc01c-4e94-5259-88d4-bfcc646a7ccd"
+      - "8d0c09a5-8a2b-57b4-9875-94e1bcabd103"
+      - "eb8fa5f7-2fee-5c52-b983-4430a3ecb2a2"
+      - "a3260487-b596-59b3-bc39-f9e42e2b6473"
   - id: "I-06"
     question: "Que medidas de adaptação fazem sentido para o delta do Mekong?"
     locale: "pt"
@@ -602,6 +606,9 @@ cases:
     gold_chunks:
       - "e77ab2f2-c1c3-53a7-92f5-c70398f31976"
       - "439e3cfa-06ef-5c6d-b5fb-0b34efde36b2"
+      - "288cacc3-a228-5093-9b4e-d5b0981994a8"
+      - "795928a2-99e5-5d4f-a034-3f70c3f95a0f"
+      - "17cf0ee9-16a0-5b11-9e87-912a3bba969f"
   - id: "I-10"
     question: "Que medidas têm o Brasil e o Vietname para travar a perda de floresta?"
     locale: "pt"
@@ -618,6 +625,7 @@ cases:
       - "691c6c85-9c1e-55cb-9f26-04d04c530ba3"
       - "702bc3d8-8af1-54ee-8fe1-537816a07874"
       - "95330ed8-dbf0-5424-b158-8701d4bbf28f"
+      - "81a4e074-174a-5412-a484-f2b4bb4326df"
     expects:
       - "multiple_documents"
   - id: "M-01"
