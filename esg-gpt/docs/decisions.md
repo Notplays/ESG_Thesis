@@ -18118,3 +18118,28 @@ foram apagadas sem nunca terem sido publicadas.
   por cobertura de texto para os excertos da v4 que contêm o mesmo conteúdo
   (≥35% cada, no máximo dois). Cada id continua a apontar para o texto anotado.
 - Não se voltou ao `pypdf` antigo: é a dependência que lê PDF externo.
+
+## ADR 347 — O reranker fica; o limiar recalibra-se na v4 (2026-11-23)
+
+Pergunta do David: subir o Recall@3 normalizado para ~85%, com um reranker só de
+inglês (as perguntas já são traduzidas, ADR 168). Medição emparelhada na v4, com
+o filtro de país da produção, contexto+excerto
+(`scripts/measure_rerank_context.py`):
+
+| reranker | R@3 norm. | MRR | hit@3 | separa? | latência/pesquisa |
+|---|---|---|---|---|---|
+| mmarco-mMiniLMv2-L12 (actual) | **0.800** | 0.900 | 1.0 | **sim** (0.718 / 0.376) | 3.3 s |
+| ms-marco-MiniLM-L-12-v2 | 0.600 | 0.850 | 0.8 | não (0.842 / 0.920) | 1.7 s |
+| bge-reranker-base | 0.517 | 0.767 | 0.7 | não | 6.4 s |
+| bge-reranker-large | 0.417 | 0.600 | 0.7 | não | 20.8 s |
+| mxbai-rerank-large-v1 | 0.717 | 0.933 | 1.0 | não | 202 s (CPU) |
+
+- **O reranker fica.** Nenhum dos de inglês o bate na ordem, nenhum separa as
+  perguntas com resposta das sem, e os grandes são inviáveis em CPU no VPS. O
+  teto de 85% não se atinge trocando o reranker; o Recall@10 (0.847) é o limite
+  do estágio 1.
+- **Limiar 0.775 → 0.547**, o meio entre o K-02 (0.718) e o K-03 (0.376). Com
+  0.775 na v4 o K-02, que tem resposta, ia para Knowledge Mode. O T-04 dá 0.348
+  e fica em Knowledge Mode, como o golden set espera. Amostra pequena: na
+  prática uma só pergunta sem resposta com candidatos (o K-01 não tem documento
+  de Espanha e devolve zero).

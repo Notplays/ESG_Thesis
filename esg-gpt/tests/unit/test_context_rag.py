@@ -299,10 +299,10 @@ async def test_the_translation_can_be_switched_off_for_the_ablation():
 
 
 def test_the_threshold_sits_between_the_measured_extremes():
-    """0.834 é a pior pergunta COM resposta e 0.718 a melhor SEM, pontuadas em
-    inglês sobre o contexto e o excerto (ADR 342; era 0.624/0.508 só com o
-    excerto, ADR 168). Um limiar fora deste intervalo não separa nada."""
-    assert 0.718 < context_rag.LOW_CONTEXT_THRESHOLD < 0.834
+    """0.718 é a pior pergunta COM resposta (K-02) e 0.376 a melhor SEM (K-03),
+    pontuadas em inglês sobre o contexto e o excerto, com o filtro de país, na
+    v4 (ADR 347). Um limiar fora deste intervalo não separa nada."""
+    assert 0.376 < context_rag.LOW_CONTEXT_THRESHOLD < 0.718
 
 
 def test_the_condition_records_whether_the_scoring_was_translated():

@@ -47,14 +47,15 @@ STAGE1_TOP_K_WITHOUT_RERANK = 5
 FINAL_TOP_K = 3
 
 # §6.8: abaixo disto o contexto é fraco. CALIBRADO contra o conjunto-ouro e as
-# três perguntas de Knowledge Mode, com o reranker a pontuar o CONTEXTO e o
-# excerto (ADR 342; `scripts/measure_rerank_context.py`): a pior pergunta COM
-# resposta dá 0.834 e a melhor SEM resposta 0.718. 0.775 fica no meio.
+# perguntas de Knowledge Mode, com o reranker a pontuar o CONTEXTO e o excerto
+# (ADR 342) e com o filtro de país da produção, na v4 (12 documentos, ADR 347;
+# `scripts/measure_rerank_context.py`): a pior pergunta COM resposta (K-02) dá
+# 0.718 e a melhor SEM resposta (K-03) 0.376. 0.547 fica no meio.
 #
-# Era 0.55 (ADR 168) com o reranker a ver só o excerto, e aí a margem era
-# 0.022 — a melhor SEM resposta (K-02) a 0.602, a pior COM (I-02) a 0.624.
-# Continua uma amostra pequena (13 perguntas), declarada como tal.
-LOW_CONTEXT_THRESHOLD = 0.775
+# Foi 0.55 (ADR 168, só o excerto) e 0.775 (ADR 342, na v2 SEM filtro de país e
+# com o K-02 mal classificado como sem resposta). Continua uma amostra pequena
+# (13 perguntas, uma só sem resposta com candidatos), declarada como tal.
+LOW_CONTEXT_THRESHOLD = 0.547
 
 
 # A pontuação do reranker é feita sobre a pergunta em INGLÊS. Medido (ADR 168):

@@ -13,15 +13,15 @@ Shared state in `src/models/state.py` (ESGQueryState).
 ## Three regimes (proposal §5.2 — read before touching verifier/report)
 Lookup: no RAG, deterministic numeric verify only. RAG mode: grounding runs;
 <0.75 → deliver WITH low-confidence warning + audit + analysis_queue (never
-blocks, never sync human review). Knowledge mode (reranker top-1 < 0.775 ->
+blocks, never sync human review). Knowledge mode (reranker top-1 < 0.547 ->
 the excerpts are DROPPED, so retrieval reaches the agent empty): grounding
 skipped (`no_corpus_coverage`), MANDATORY user flag, numeric verifier STILL
 runs. Grounding = support-by-sources, not truth.
 
-The threshold is 0.775 (ADR 342; 0.55 until the reranker read only the excerpt), not the 0.4 the proposal planned (§6.9 declares all
+The threshold is 0.547 (ADR 347; 0.775 on v2 without the country filter, ADR 342; 0.55 when the reranker read only the excerpt), not the 0.4 the proposal planned (§6.9 declares all
 thresholds provisional and changes as ADRs; calibrated against the gold set
 with the reranker scoring context + excerpt, the same text stage 1 embeds:
-worst question WITH an answer 0.834, best WITHOUT 0.718 — ADR 342).
+with the production country filter on the 12-document v4: worst question WITH an answer 0.718, best WITHOUT 0.376 — ADR 347).
 And it does not deliver "top-1 + flag": handing over weak excerpts with a
 warning not to trust them was the alternative design and is worse, so
 search_esg_documents drops them and zero excerpts is what states the case
@@ -55,7 +55,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
 | structured_retrieval | cache freshness | 30 days | flag stale_data |
 | analysis | sandbox success | — | supervisor falls back to textual |
 | context_rag (stage 1) | top-1 retrieval score pre-rerank | low | flag estimated_recall_risk |
-| context_rag (stage 2) | reranker top-1 | **0.775** (ADR 342) | excerpts DROPPED → empty retrieval → Knowledge Mode (ADR 158) |
+| context_rag (stage 2) | reranker top-1 | **0.547** (ADR 347) | excerpts DROPPED → empty retrieval → Knowledge Mode (ADR 158) |
 | verifier (numeric) | exact match | 100% | auto-correct from source |
 | verifier (grounding) | citation score | 0.75 | deliver + low-confidence warning + analysis_queue |
 
