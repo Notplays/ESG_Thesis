@@ -647,6 +647,54 @@ def _undocumented_note(state: ESGQueryState) -> str | None:
     return "\n\n" + "\n".join(linhas)
 
 
+def _fontes_consultadas(state: ESGQueryState) -> list[str]:
+    """As linhas da nota de fontes: documento (ano) — secção (ADR 345).
+
+    Só os excertos que o modelo RECEBEU (não os retidos pelo limiar de contexto
+    baixo) e, quando a fundamentação correu, só os que são o melhor suporte de
+    pelo menos uma frase da resposta. Sem limiar na pontuação: medido, uma
+    tradução fiel de um excerto inglês pontua ~0.28, e numa resposta em
+    português quase nenhuma frase o passaria — a lista ficava vazia sem razão.
+    Sem links, por decisão do David: o leitor recebe o nome do documento e da
+    secção, que é o que se cita."""
+    recebidos = [
+        c
+        for c in state.get("retrieved_chunks") or []
+        if isinstance(c, dict) and not c.get("withheld")
+    ]
+    if not recebidos:
+        return []
+    relatorio = state.get("grounding")
+    frases = getattr(relatorio, "sentences", None) or []
+    usados = {f.best_chunk_id for f in frases if getattr(f, "best_chunk_id", None)}
+    if usados:
+        recebidos = [c for c in recebidos if c.get("chunk_id") in usados]
+    linhas: list[str] = []
+    for c in recebidos:
+        md = c.get("metadata") or {}
+        titulo = md.get("title")
+        if not titulo:
+            continue
+        ano = str(md.get("publication_date") or "")[:4]
+        seccao = md.get("section_title")
+        linha = f"- {titulo}" + (f" ({ano})" if ano else "") + (f" — {seccao}" if seccao else "")
+        if linha not in linhas:
+            linhas.append(linha)
+    return linhas
+
+
+def _sources_note(state: ESGQueryState) -> str | None:
+    """A nota de fontes de uma resposta que usou o corpus, escrita pelo servidor.
+
+    Até aqui a atribuição era só a que o modelo escrevia na prosa, quando a
+    escrevia — "segundo os relatórios do World Bank" na I-03 — e ao nível do
+    documento, nunca da secção, e sem ninguém a verificar."""
+    linhas = _fontes_consultadas(state)
+    if not linhas:
+        return None
+    return "\n\n" + catalog.get("note_sources", _locale(state)) + "\n" + "\n".join(linhas)
+
+
 def _out_of_scope_note(state: ESGQueryState) -> str | None:
     """Fixed text, written here and never by the model.
 
@@ -1964,6 +2012,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         )
         + (_out_of_scope_note(state) or "")
         + (_undocumented_note(state) or "")
+        + (_sources_note(state) or "")
         + (
             _follow_up_note(
                 state,

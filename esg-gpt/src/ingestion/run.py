@@ -15,6 +15,7 @@ inventou um título de relatório plausível num excerto em cinco.
 
 import argparse
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -84,12 +85,21 @@ def _save_context_cache(cache: dict[str, str]) -> None:
     CONTEXT_CACHE_PATH.write_text(json.dumps(cache, ensure_ascii=False, indent=1))
 
 
-def _cached_describer(descrever, cache: dict[str, str], chunks: list[pipeline.Chunk]):
-    """Envolve `descrever` para não repetir o que já foi pago.
+def cache_key(chunk: pipeline.Chunk) -> str:
+    """A chave da cache: o `chunk_id` E um hash do texto (ADR 346).
 
-    A chave é o `chunk_id`, que é determinístico (hash da fonte e da
-    posição), logo reingerir o mesmo corpus reaproveita tudo."""
-    por_texto = {c.text: c.chunk_id for c in chunks}
+    Só o `chunk_id` não chegava. Ele é o hash da fonte e da POSIÇÃO, e a mesma
+    posição pode ter outro texto: medido a 2026-11-23, depois de o `pypdf`
+    subir de 6.19 para 6.21 (CVEs), 535 de 1786 excertos dos documentos antigos
+    mudaram de texto com o mesmo id, e a cache deu-lhes contextos escritos para o
+    texto antigo — sem erro, sem aviso. Com o texto na chave, um contexto nunca é
+    reaproveitado para outro texto: falha a cache e paga-se de novo."""
+    return f"{chunk.chunk_id}:{hashlib.sha256(chunk.text.encode()).hexdigest()[:16]}"
+
+
+def _cached_describer(descrever, cache: dict[str, str], chunks: list[pipeline.Chunk]):
+    """Envolve `descrever` para não repetir o que já foi pago, pela `cache_key`."""
+    por_texto = {c.text: cache_key(c) for c in chunks}
 
     async def envolvido(cabecalho: str, seccao: str, excerto: str) -> str:
         chave = por_texto.get(excerto)

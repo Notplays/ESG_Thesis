@@ -1413,6 +1413,9 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
             # ingestão a partir da secção, não pelo modelo (ADR 129).
             "where": e.metadata.get("context", ""),
             "document_title": e.metadata.get("title"),
+            # O título da secção, lido da numeração do documento na ingestão
+            # (ADR 345). O mesmo que a nota de fontes da resposta nomeia.
+            "section": e.metadata.get("section_title") or None,
             "published": e.metadata.get("publication_date"),
             "source_url": e.metadata.get("source_url"),
         }

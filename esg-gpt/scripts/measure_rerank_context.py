@@ -36,7 +36,28 @@ from src.tools import qdrant, reranker
 
 DATASET = pathlib.Path("evals/golden_dataset.yaml")
 SAIDA = pathlib.Path(os.environ.get("SAIDA", "evals/rerank_context_results.json"))
-SEM_RESPOSTA = ("K-01", "K-02", "K-03")
+SEM_RESPOSTA = ("K-01", "K-03")
+# O K-02 TEM resposta no corpus — o CCDR de Angola discute política ambiental e
+# governança, e o golden dataset espera-o `grounded` (ADR 182). Até 2026-11-23
+# estava em SEM_RESPOSTA e era ele a "melhor pergunta sem resposta" que fixava o
+# limiar (ADR 344). Não tem chunks-ouro: entra na ESCALA, não na ORDEM.
+COM_RESPOSTA_SEM_OURO = ("K-02",)
+# A coleção a medir: por omissão o alias de produção; uma versão nova mede-se
+# ANTES de publicar (COLLECTION=esg_corpus_v4).
+COLLECTION = os.environ.get("COLLECTION") or None
+# O filtro de país que a PRODUÇÃO aplica: o modelo passa `countries` à pesquisa
+# (ADR 342). Sem ele, com 12 documentos, os de outros países ocupavam o top-10
+# — medido na v4, Recall@10 0.947 -> 0.743. As transversais (I-08, I-09) ficam
+# sem filtro, como em produção; o K-01 (Espanha) não tem documento e devolve
+# zero candidatos, que é o caminho real do Knowledge Mode.
+FILTRO_PAIS = os.environ.get("FILTRO_PAIS", "true").lower() in {"1", "true", "yes"}
+PAISES_DE = {
+    "I-08": [None],
+    "I-09": [None],
+    "I-10": [["BRA"], ["VNM"]],
+    "K-01": [["ESP"]],
+    "K-03": [["CPV"]],
+}
 SUBCONSULTAS = {
     "I-10": [
         "Que medidas o Brasil tem para travar a perda de floresta?",
@@ -58,13 +79,28 @@ def _o_que_pontuar(bruto: dict, condicao: str) -> str:
     return f"{bruto['context']}\n\n{texto}" if bruto.get("context") else texto
 
 
-async def _medir(consultas: list[str], ouro: set[str]) -> dict:
+def _paises_do_caso(ident: str, caso: dict, manifesto: dict) -> list[list[str] | None]:
+    """O filtro de país de cada sub-consulta, como a produção o passaria."""
+    if ident in PAISES_DE:
+        return PAISES_DE[ident]
+    paises = [p for d in caso.get("expected_documents") or [] for p in manifesto.get(d, [])]
+    return [sorted(set(paises)) or None]
+
+
+async def _medir(
+    consultas: list[str], ouro: set[str], paises: list[list[str] | None] | None = None
+) -> dict:
     traduzidas = [await context_rag.in_english(c) for c in consultas]
     candidatos: list[tuple[int, dict]] = []
     vistos: set[str] = set()
     for indice, consulta in enumerate(consultas):
+        filtro = (paises or [None] * len(consultas))[indice] if FILTRO_PAIS else None
         for bruto in await qdrant.search_corpus(
-            await context_rag.in_english(consulta), top_k=STAGE1, hybrid=True
+            await context_rag.in_english(consulta),
+            top_k=STAGE1,
+            hybrid=True,
+            countries=filtro,
+            **({"collection": COLLECTION} if COLLECTION else {}),
         ):
             if bruto["chunk_id"] in vistos:
                 continue
@@ -83,13 +119,13 @@ async def _medir(consultas: list[str], ouro: set[str]) -> dict:
         # A latência de PRODUÇÃO: um lote por pesquisa, como o `retrieve` faz.
         _TEMPOS.setdefault(condicao, []).append(time.perf_counter() - inicio)
         ordenado = sorted(zip(candidatos, pontuacoes, strict=True), key=lambda t: -t[1])
-        escala = sorted(pontuacoes, reverse=True)
+        escala = sorted(pontuacoes, reverse=True) or [0.0]
         entrada[condicao] = {
             "gold_positions": [
                 i + 1 for i, ((_, b), _) in enumerate(ordenado) if b["chunk_id"] in ouro
             ],
             "top1": round(escala[0], 4),
-            "top1_context": (ordenado[0][0][1].get("context") or "")[:160],
+            "top1_context": (ordenado[0][0][1].get("context") or "")[:160] if ordenado else "",
             "median": round(statistics.median(escala), 4),
         }
     return entrada
@@ -98,13 +134,19 @@ async def _medir(consultas: list[str], ouro: set[str]) -> dict:
 async def main() -> None:
     configure_logging()
     casos = {c["id"]: c for c in yaml.safe_load(DATASET.read_text())["cases"]}
+    manifesto = {
+        d["file"]: d["countries"]
+        for d in yaml.safe_load(pathlib.Path("data/corpus/manifest.yaml").read_text())["documents"]
+    }
     interpretativas = [f"I-{i:02d}" for i in range(1, 11)]
 
     resultados: dict[str, dict] = {}
-    for ident in [*interpretativas, *SEM_RESPOSTA]:
+    for ident in [*interpretativas, *COM_RESPOSTA_SEM_OURO, *SEM_RESPOSTA]:
         caso = casos[ident]
         consultas = SUBCONSULTAS.get(ident) or [caso["question"]]
-        resultados[ident] = await _medir(consultas, set(caso.get("gold_chunks") or []))
+        resultados[ident] = await _medir(
+            consultas, set(caso.get("gold_chunks") or []), _paises_do_caso(ident, caso, manifesto)
+        )
         resultados[ident]["gold_total"] = len(set(caso.get("gold_chunks") or []))
         r = resultados[ident]
         print(
@@ -114,7 +156,7 @@ async def main() -> None:
             flush=True,
         )
     for ident, pergunta in EXTRA.items():
-        resultados[ident] = await _medir([pergunta], set())
+        resultados[ident] = await _medir([pergunta], set(), [["ZAF"]])
         r = resultados[ident]
         print(
             f"{ident} (fora da calibração): texto top1={r['texto']['top1']:.3f} "
@@ -134,7 +176,9 @@ async def main() -> None:
 
     print("\n=== ESCALA (top-1: separa as 10 com resposta das 3 sem?)")
     for condicao in CONDICOES:
-        com = min(resultados[i][condicao]["top1"] for i in interpretativas)
+        com = min(
+            resultados[i][condicao]["top1"] for i in [*interpretativas, *COM_RESPOSTA_SEM_OURO]
+        )
         sem = max(resultados[k][condicao]["top1"] for k in SEM_RESPOSTA)
         meio = (com + sem) / 2
         print(

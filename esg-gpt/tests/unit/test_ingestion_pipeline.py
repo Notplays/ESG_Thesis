@@ -471,3 +471,47 @@ def test_prose_with_a_url_and_a_year_survives():
     prosa = "O relatório está em https://exemplo.org e descreve a evolução desde 2010."
 
     assert pipeline.strip_reference_lines(prosa)[1] == 0
+
+
+# ADR 345 — o título da secção de cada folha, lido da numeração no corpo.
+def test_numbered_headings_are_found_and_footnotes_are_not():
+    from src.ingestion import pipeline
+
+    texto = "\n".join(
+        [
+            "Executive summary text.",
+            "4.1. Curbing illegal deforestation and boosting agricultural productivity",
+            "Body sentence about deforestation.",
+            "7 See https://example.org for the definition.",
+            "4. Soil erosion adaptation. Historical erosion risk maps show more.",
+            "CHAPTER 6: MAKING IT ALL HAPPEN 41",
+            "1. Angola’s Climate and",
+            "Development Challenge",
+        ]
+    )
+    titulos = [t for _, t in pipeline.section_headings(texto)]
+    assert titulos == [
+        "4.1. Curbing illegal deforestation and boosting agricultural productivity",
+        "CHAPTER 6: MAKING IT ALL HAPPEN",
+        "1. Angola’s Climate and Development Challenge",
+    ]
+
+
+def test_a_leaf_takes_the_last_heading_before_it():
+    from src.ingestion import pipeline
+
+    titulos = [(10, "1. A"), (50, "1.1. B")]
+    assert pipeline._titulo_da_posicao(5, titulos) == ""
+    assert pipeline._titulo_da_posicao(10, titulos) == "1. A"
+    assert pipeline._titulo_da_posicao(70, titulos) == "1.1. B"
+    assert pipeline._titulo_da_posicao(None, titulos) == ""
+
+
+def test_the_context_cache_key_changes_when_the_text_changes():
+    """ADR 346: o mesmo chunk_id com outro texto não pode reaproveitar o contexto."""
+    from src.ingestion import pipeline, run
+
+    a = pipeline.Chunk(chunk_id="c1", text="tantalum and lithium deposits")
+    b = pipeline.Chunk(chunk_id="c1", text="education systems can also help")
+    assert run.cache_key(a) != run.cache_key(b)
+    assert run.cache_key(a) == run.cache_key(pipeline.Chunk(chunk_id="c1", text=a.text))

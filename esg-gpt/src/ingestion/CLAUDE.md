@@ -60,10 +60,15 @@ from here; the only shared artifact is the Qdrant collection + its schema.
    or section boundary is not something a caller can opt into. `page` is NOT
    produced yet: it depends on PDF extraction that has not been calibrated
    against the 8 CCDRs in `data/corpus/` (the corpus EXISTS — this file said
-   "no real corpus" until 2026-10-12, which was wrong). `section_title` is not
-   coming: the reader already gets the situating sentence written at ingestion
-   time, the contextualize stage already reads the section's whole text, and a
-   PDF heading is a less reliable field saying less than both. Country/theme come from a controlled
+   "no real corpus" until 2026-10-12, which was wrong). `section_title` IS
+   produced since 2026-11-23 (ADR 345), reversing the earlier "not coming": the
+   answer now carries a server-written sources note, and it needs the section's
+   NAME, which the situating sentence describes but does not give. It is read
+   from the NUMBERED headings in the body text ("4.1. Curbing illegal
+   deforestation…"), not from the PDF outline (usable in 4 of 12 documents) nor
+   the table of contents (one format per document); measured 95–99% of leaves
+   titled per document, with some noise (list items, truncated headings).
+   Country/theme come from a controlled
    vocabulary in `src/ingestion/vocab.py` — never free-text metadata.
 5. **Index** — upsert to Qdrant collection `esg_corpus_v{N}` with BOTH vectors
    per chunk: dense (semantic embedding) and sparse (BM25-style via fastembed) —

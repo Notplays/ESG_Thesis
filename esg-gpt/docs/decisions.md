@@ -18052,3 +18052,69 @@ sobre contexto + excerto:
 
 Perdem pontos: I-01 (ouro em 4.º), I-02 (9.º), I-03 (5.º, e um ouro que o
 estágio 1 nunca traz), I-08 (8.º).
+
+## ADR 344 — Corpus dos países de língua portuguesa, e o K-02 no grupo certo da calibração (2026-11-23)
+
+Pedido da orientadora: documentos dos países de língua portuguesa. Já estavam
+Brasil, Angola e Cabo Verde. Entram os CCDR de Moçambique (2023), Guiné-Bissau
+(2024) e São Tomé e Príncipe (2026) e, para Portugal — o Banco Mundial não faz
+CCDR para rendimento elevado —, a **OECD Environmental Performance Reviews:
+Portugal 2023** (CC BY 4.0), o único documento do corpus que não é do Banco
+Mundial. Fora: Timor-Leste (sem CCDR; só uma avaliação de clima e saúde) e a
+Guiné Equatorial, por decisão do David. O K-01, que precisava de um país sem
+documento, passou de Portugal a Espanha. Corpus `esg_corpus_v4`: 12 documentos,
+2687 excertos.
+
+Dois defeitos da calibração do limiar (`scripts/measure_rerank_context.py`):
+- o **K-02** estava no grupo SEM resposta, mas o golden set espera-o `grounded`
+  — o CCDR de Angola discute política ambiental e governança (ADR 182). Era ele
+  a "melhor pergunta sem resposta" (0.718) que fixava o limiar em 0.775 (ADR
+  342). Passa ao grupo COM resposta, só na escala (não tem chunks-ouro);
+- a pesquisa do script não tinha **filtro de país** e a produção tem: com 12
+  documentos, os de outros países ocupavam o top-10 (Recall@10 0.947 → 0.743).
+  Passa a filtrar como a produção — o país do documento esperado, nenhum nas
+  transversais (I-08, I-09), Espanha no K-01 (zero candidatos).
+
+Na v4, contexto + excerto: R@10 0.847, R@3 0.640, R@3 normalizado 0.800, MRR
+0.900, hit@3 1.0; pior COM 0.718 (K-02), melhor SEM 0.376 (K-03) — limiar a
+meio 0.547. A escolha do reranker e do limiar fica para a ADR 347.
+
+## ADR 345 — O título da secção de cada excerto, e a nota de fontes da resposta (2026-11-23)
+
+A atribuição às fontes era só a que o modelo escrevia na prosa, quando escrevia
+— "segundo os relatórios do World Bank" (I-03) — e ao nível do documento, nunca
+da secção, sem ninguém a verificar. Pedido do David: a secção, e sem links.
+
+- **Ingestão**: `section_title` por excerto, lido dos títulos NUMERADOS no corpo
+  do documento ("4.1. Curbing illegal deforestation…"). Os marcadores do PDF só
+  servem em 4 de 12 documentos e o índice tem um formato por documento. A
+  posição de cada folha é procurada no texto do documento — o `start_char_idx`
+  do llama-index é relativo ao nó-pai, e com ele 0 de 210 folhas da Etiópia
+  tinham título. 88% dos excertos com título (95–99% na maioria dos
+  documentos); ruído declarado: itens de listas numeradas, títulos cortados.
+  Inverte a nota "section_title is not coming" do `src/ingestion/CLAUDE.md`.
+- **Pesquisa**: o resultado do `search_esg_documents` leva `section`.
+- **Resposta**: `report._sources_note` — "Fontes consultadas:" e, por excerto
+  que o modelo recebeu e que é o melhor suporte de alguma frase (sem limiar: uma
+  tradução fiel pontua ~0.28), "documento (ano) — secção". Escrita pelo
+  servidor, em 47 línguas, sem links.
+
+## ADR 346 — A cache de contextos indexada também pelo texto (2026-11-23)
+
+Ao calibrar na v4, o mesmo `chunk_id` tinha texto DIFERENTE do da v2 (Etiópia,
+posição 146: "tantalum and lithium…" contra "Education systems…"). O `pypdf`
+subiu de 6.19 para 6.21 a 5 de novembro (18 CVEs, commit 6b6d012) e mudou a
+extração: 535 de 1786 excertos dos documentos antigos mudaram de texto com o
+mesmo id. A cache de contextos era indexada só pelo `chunk_id` e deu-lhes, sem
+erro, contextos escritos para o texto antigo — a v3 e a v4 ficaram assim, e
+foram apagadas sem nunca terem sido publicadas.
+
+- **Chave** = `chunk_id` + hash do texto (`run.cache_key`): um contexto nunca é
+  reaproveitado para outro texto. Migração: mantidos os 1251 excertos antigos
+  com o texto igual ao da v2 e os 892 dos documentos novos (gerados para o texto
+  actual); 544 regenerados. Na v4 reconstruída, 2685 de 2687 excertos têm o
+  contexto do próprio texto (os 2 restantes são textos repetidos no documento).
+- **Chunks-ouro**: 13 de 31 mudaram de posição ou foram divididos; remapeados
+  por cobertura de texto para os excertos da v4 que contêm o mesmo conteúdo
+  (≥35% cada, no máximo dois). Cada id continua a apontar para o texto anotado.
+- Não se voltou ao `pypdf` antigo: é a dependência que lê PDF externo.

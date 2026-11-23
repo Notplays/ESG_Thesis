@@ -3099,3 +3099,54 @@ def test_the_undocumented_note_uses_the_short_indicator_name():
     )
     assert report._nome_curto("Forest area (% of land area)") == "Forest area"
     assert report._nome_curto("Rule of Law: Estimate") == "Rule of Law: Estimate"
+
+
+def _excerto(cid: str, titulo: str, seccao: str = "", retido: bool = False) -> dict:
+    return {
+        "chunk_id": cid,
+        "text": "x",
+        "score": 0.5,
+        "rerank_score": 0.9,
+        "metadata": {"title": titulo, "publication_date": "2023-05-02", "section_title": seccao},
+        **({"withheld": True} if retido else {}),
+    }
+
+
+def test_the_sources_note_names_document_year_and_section_without_links():
+    """ADR 345: escrita pelo servidor; até aqui a atribuição era só a da prosa."""
+    from src.models.contracts import GroundingReport, SentenceGrounding
+
+    estado = _base_state(
+        locale="pt",
+        retrieved_chunks=[
+            _excerto("c1", "Brazil CCDR", "4.1. Curbing illegal deforestation"),
+            _excerto("c2", "Brazil CCDR", "6. Big opportunities"),
+            _excerto("c3", "Angola CCDR", "1. Intro", retido=True),
+        ],
+        grounding=GroundingReport(
+            enabled=True,
+            score=0.4,
+            sentences=[
+                SentenceGrounding(sentence="a", score=0.3, best_chunk_id="c1"),
+                SentenceGrounding(sentence="b", score=0.2, best_chunk_id="c1"),
+            ],
+        ),
+    )
+    nota = report._sources_note(estado)
+    assert nota == (
+        "\n\nFontes consultadas:\n- Brazil CCDR (2023) — 4.1. Curbing illegal deforestation"
+    )
+    assert "http" not in nota
+
+
+def test_without_grounding_every_received_excerpt_is_listed_and_none_without_corpus():
+    estado = _base_state(
+        locale="en",
+        retrieved_chunks=[_excerto("c1", "Brazil CCDR"), _excerto("c2", "Angola CCDR", "1. Intro")],
+    )
+    assert report._sources_note(estado) == (
+        "\n\nSources consulted:\n- Brazil CCDR (2023)\n- Angola CCDR (2023) — 1. Intro"
+    )
+    assert report._sources_note(_base_state(retrieved_chunks=[])) is None
+    retido = _base_state(retrieved_chunks=[_excerto("c1", "X", retido=True)])
+    assert report._sources_note(retido) is None

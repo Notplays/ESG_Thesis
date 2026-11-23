@@ -24,6 +24,7 @@ As três decisões que não são óbvias, e porquê:
    a fusão híbrida com RRF, que É a condição C2 da ablação de H3.
 """
 
+import bisect
 import hashlib
 import json
 import logging
@@ -284,6 +285,62 @@ def strip_reference_lines(texto: str) -> tuple[str, int]:
     return "\n".join(ficam).strip(), len(linhas) - len(ficam)
 
 
+# Um título de secção NUMERADO, sozinho na linha: "4.1. Curbing illegal
+# deforestation", "2.1 High development ambitions", "Chapter 2: Development…",
+# "CHAPTER 6: MAKING IT ALL HAPPEN" (ADR 345). A numeração com PONTO é o que o
+# separa de uma nota de rodapé ("7 See https://…", "8 Christophe Briere…").
+_TITULO_NUMERADO = re.compile(
+    r"^(?:(?P<num>\d{1,2}(?:\.\d{1,2}){1,3})\.?|(?P<cap1>\d{1,2})\.|(?P<cap>Chapter|CHAPTER)"
+    r"\s+\d{1,2}[.:]?)\s+(?P<t>[A-Z][^\n]{3,160})$"
+)
+# Um título partido em duas linhas acaba numa palavra que não fecha frase.
+_CONTINUA = re.compile(
+    r"\b(and|of|the|for|to|in|on|with|a|an|from|by|its|their|e|de|da|do|y|et)$|[-–—,]$", re.I
+)
+_PAGINA_NO_FIM = re.compile(r"(\s+\d{1,3}|\s*>>)\s*$")
+
+
+def section_headings(texto: str) -> list[tuple[int, str]]:
+    """(posição, título) de cada título de secção numerado, pela ordem do texto.
+
+    Lido do CORPO do documento e não do índice nem dos marcadores do PDF:
+    medido nos 12 documentos do corpus, só 4 têm marcadores utilizáveis e o
+    índice tem um formato por documento, enquanto a numeração das secções está
+    nos 12. Rejeitado: o que tem mais de uma frase ("4. Soil erosion adaptation.
+    Historical erosion…"), números de tabela, e uma linha sem duas palavras."""
+    titulos: list[tuple[int, str]] = []
+    linhas = list(re.finditer(r"^.*$", texto, re.M))
+    for i, m in enumerate(linhas):
+        linha = m.group(0).strip()
+        t = _TITULO_NUMERADO.match(linha)
+        if not t:
+            continue
+        resto = _PAGINA_NO_FIM.sub("", t["t"]).strip()
+        if _CONTINUA.search(resto) and i + 1 < len(linhas):
+            seguinte = linhas[i + 1].group(0).strip()
+            if seguinte and len(seguinte) <= 100 and not _TITULO_NUMERADO.match(seguinte):
+                resto = _PAGINA_NO_FIM.sub("", f"{resto} {seguinte}").strip()
+        palavras = re.findall(r"[A-Za-zÀ-ÿ’']{2,}", resto)
+        if len(palavras) < 2 or re.search(r"\.\s+[A-Z]|\d{3,}|%|\.{4,}|https?:", resto):
+            continue
+        if resto.endswith((".", ",", ";", ":")) and not t["cap"]:
+            continue
+        numero = t["num"] or t["cap1"]
+        if numero and int(numero.split(".")[0]) > 12:
+            continue
+        titulo = re.sub(r"\s+", " ", linha.split(t["t"])[0] + resto).strip()
+        titulos.append((m.start(), titulo))
+    return titulos
+
+
+def _titulo_da_posicao(posicao: int | None, titulos: list[tuple[int, str]]) -> str:
+    """O último título antes desta posição do texto, ou "" sem nenhum."""
+    if posicao is None or not titulos:
+        return ""
+    i = bisect.bisect_right([p for p, _ in titulos], posicao) - 1
+    return titulos[i][1] if i >= 0 else ""
+
+
 def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict], list[dict]]:
     """Folhas da árvore, os rejeitados com motivo, e os fragmentos fundidos.
 
@@ -313,6 +370,13 @@ def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict
     )
     nos = parser.get_nodes_from_documents([Document(text=texto)])
     folhas = get_leaf_nodes(nos)
+    titulos = section_headings(texto)
+    # Onde cada folha começa NO DOCUMENTO. O `start_char_idx` do llama-index é
+    # relativo ao nó-pai na árvore hierárquica, não ao texto inteiro — medido:
+    # com ele, 0 de 210 folhas da Etiópia tinham título. As folhas vêm pela
+    # ordem do texto, e procurar a partir da anterior (menos a sobreposição de
+    # 32 caracteres do divisor) mantém a correspondência certa.
+    cursor = 0
 
     # A árvore existe só aqui dentro; sem isto seria construída e deitada
     # fora, e a folha chegaria ao índice sem saber a que secção pertence.
@@ -338,7 +402,14 @@ def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict
         section_position = dentro_da_seccao.get(parent_id, 0)
         dentro_da_seccao[parent_id] = section_position + 1
 
-        conteudo, linhas_removidas = strip_reference_lines(no.get_content())
+        bruto = no.get_content()
+        inicio = texto.find(bruto[:120], max(0, cursor - 200)) if bruto else -1
+        if inicio < 0 and bruto:
+            inicio = texto.find(bruto[:120])
+        if inicio >= 0:
+            cursor = inicio + 1
+        inicio = inicio if inicio >= 0 else None
+        conteudo, linhas_removidas = strip_reference_lines(bruto)
         if linhas_removidas:
             referencias_removidas += linhas_removidas
         if not conteudo:
@@ -373,6 +444,9 @@ def chunk_document(texto: str, source_file: str) -> tuple[list[Chunk], list[dict
                     "position": posicao,
                     "parent_id": parent_id,
                     "section_position": section_position,
+                    # O título da secção em que a folha COMEÇA (ADR 345): é o que
+                    # a nota de fontes da resposta nomeia.
+                    "section_title": _titulo_da_posicao(inicio, titulos),
                 },
             )
         )

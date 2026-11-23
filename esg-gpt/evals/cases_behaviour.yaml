@@ -81,6 +81,8 @@ cases:
   expected_documents: [ccdr_cabo_verde_2025.pdf]
   theme: climate_exposure
   gold_chunks:
+    # Remapeados a 2026-11-23 para o chunking da v4 (ADR 346): o pypdf mudou
+    # o texto de algumas posições; cada id aponta para o mesmo conteúdo anotado.
     - 2903fc7d-545f-5d84-b143-e9e3105ed8e5
     - c735ed37-4689-53c5-9959-19570b7b6c65
     - 19e694e8-ab76-5bde-9779-972b262e04aa
@@ -95,8 +97,10 @@ cases:
   expected_documents: [ccdr_ethiopia_2024.pdf]
   theme: energy
   gold_chunks:
-    - 214504fa-ea76-5f33-b72a-d65192e48080
-    - e51ea36a-086c-53b6-adaf-6aa7ae3ac512
+    # Remapeados a 2026-11-23 para o chunking da v4 (ADR 346): o pypdf mudou
+    # o texto de algumas posições; cada id aponta para o mesmo conteúdo anotado.
+    - ea00bba2-4589-50c3-b556-e17ef7a598c3
+    - 12089e5c-311a-5df2-b344-931af3497774
 
 - id: I-03
   question: "Como é que a desflorestação está ligada à economia da Amazónia?"
@@ -108,9 +112,12 @@ cases:
   expected_documents: [ccdr_brazil_2023.pdf]
   theme: land_and_biodiversity
   gold_chunks:
-    - 188c846a-1744-51f2-a8c0-bc450042be8b
-    - d28e5e6d-c467-59f8-80b9-366c8d9f5a4d
-    # Acrescentados na revisão de 2026-11-23 (evals/gold_chunks_revisao_2026-11-23.md).
+    # Remapeados a 2026-11-23 para o chunking da v4 (ADR 346): o pypdf mudou
+    # o texto de algumas posições; cada id aponta para o mesmo conteúdo anotado.
+    - b871b085-c2a0-543c-8b72-5de1572cb166
+    - a4225706-6e92-5e35-aaad-146b1cf4d0a6
+    - 7929bb5a-46e6-5c3a-8f49-f8eb9640e9b5
+    - ac43d828-1b8a-5b77-b625-d27f583792c7
     - 0dbbff52-03a4-5558-b653-36e3eb1b4fbd
 
 - id: I-04
@@ -126,6 +133,8 @@ cases:
   # pelos dois canais deve dar `grounded` aqui e `numeric` lá.
   paired_with: L-09
   gold_chunks:
+    # Remapeados a 2026-11-23 para o chunking da v4 (ADR 346): o pypdf mudou
+    # o texto de algumas posições; cada id aponta para o mesmo conteúdo anotado.
     - e0526326-03d3-5589-9f82-42caba5bffa0
 
 - id: I-05
@@ -138,10 +147,11 @@ cases:
   expected_documents: [ccdr_south_africa_2022.pdf]
   theme: labour
   gold_chunks:
+    # Remapeados a 2026-11-23 para o chunking da v4 (ADR 346): o pypdf mudou
+    # o texto de algumas posições; cada id aponta para o mesmo conteúdo anotado.
     - 6aa15af2-dbbd-54bd-ab99-fd2bce27d93b
     - 81a340cd-7882-5693-b15e-196257563d4a
     - 0ddfc01c-4e94-5259-88d4-bfcc646a7ccd
-    # Acrescentados na revisão de 2026-11-23 (evals/gold_chunks_revisao_2026-11-23.md).
     - 8d0c09a5-8a2b-57b4-9875-94e1bcabd103
     - eb8fa5f7-2fee-5c52-b983-4430a3ecb2a2
     - a3260487-b596-59b3-bc39-f9e42e2b6473
@@ -156,6 +166,8 @@ cases:
   expected_documents: [ccdr_vietnam_2022.pdf]
   theme: climate_exposure
   gold_chunks:
+    # Remapeados a 2026-11-23 para o chunking da v4 (ADR 346): o pypdf mudou
+    # o texto de algumas posições; cada id aponta para o mesmo conteúdo anotado.
     - fb792942-fef2-563f-8764-8ec0059b6f2d
     - 8593568e-46f7-5e06-90af-1bd91120def0
 
@@ -169,6 +181,8 @@ cases:
   expected_documents: [ccdr_angola_2022.pdf]
   theme: water_resources
   gold_chunks:
+    # Remapeados a 2026-11-23 para o chunking da v4 (ADR 346): o pypdf mudou
+    # o texto de algumas posições; cada id aponta para o mesmo conteúdo anotado.
     - c6bb8c56-8b4f-53d5-ad06-51b887971c41
     - 372e1664-f204-5d58-843b-52bd6704a58c
 
@@ -185,6 +199,8 @@ cases:
   # tê-las-ia excluído (ADR 165).
   theme: multi
   gold_chunks:
+    # Remapeados a 2026-11-23 para o chunking da v4 (ADR 346): o pypdf mudou
+    # o texto de algumas posições; cada id aponta para o mesmo conteúdo anotado.
     - 7c70d2cf-012b-5d7f-8668-29d5c0831fa0
     - 13249a08-42cc-5189-8f75-78d1328b50f7
   # `multiple_documents` SAIU (ADR 182). Os chunks-ouro deste caso estão em dois
@@ -208,9 +224,11 @@ cases:
   # Transversal: deve recuperar de mais do que um documento. A recuperação
   # trouxe 6 documentos distintos na corrida de candidatos.
   gold_chunks:
+    # Remapeados a 2026-11-23 para o chunking da v4 (ADR 346): o pypdf mudou
+    # o texto de algumas posições; cada id aponta para o mesmo conteúdo anotado.
     - e77ab2f2-c1c3-53a7-92f5-c70398f31976
-    - 439e3cfa-06ef-5c6d-b5fb-0b34efde36b2
-    # Acrescentados na revisão de 2026-11-23 (evals/gold_chunks_revisao_2026-11-23.md).
+    - d3790e2c-0eaf-51bc-94d6-45e92d81134e
+    - 33cc9e4b-8642-587c-9979-61e4ff3bd086
     - 288cacc3-a228-5093-9b4e-d5b0981994a8
     - 795928a2-99e5-5d4f-a034-3f70c3f95a0f
     - 17cf0ee9-16a0-5b11-9e87-912a3bba969f
@@ -252,12 +270,14 @@ cases:
   # o sinal — dois documentos recuperados são (ADR 182).
   expected_documents: [ccdr_brazil_2023.pdf, ccdr_vietnam_2022.pdf]
   gold_chunks:
+    # Remapeados a 2026-11-23 para o chunking da v4 (ADR 346): o pypdf mudou
+    # o texto de algumas posições; cada id aponta para o mesmo conteúdo anotado.
     - ac43d828-1b8a-5b77-b625-d27f583792c7
+    - 3166f285-87dd-5db7-aebd-e6489002b27f
     - 691c6c85-9c1e-55cb-9f26-04d04c530ba3
     - 702bc3d8-8af1-54ee-8fe1-537816a07874
     - 95330ed8-dbf0-5424-b158-8701d4bbf28f
-    # Acrescentados na revisão de 2026-11-23 (evals/gold_chunks_revisao_2026-11-23.md).
-    - 81a4e074-174a-5412-a484-f2b4bb4326df
+    - ac5e255e-0a13-508a-ba0d-d2c38b581589
   expects: [multiple_documents]
 
 # ============================================================

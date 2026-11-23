@@ -506,8 +506,8 @@ cases:
       - "ccdr_ethiopia_2024.pdf"
     theme: "energy"
     gold_chunks:
-      - "214504fa-ea76-5f33-b72a-d65192e48080"
-      - "e51ea36a-086c-53b6-adaf-6aa7ae3ac512"
+      - "ea00bba2-4589-50c3-b556-e17ef7a598c3"
+      - "12089e5c-311a-5df2-b344-931af3497774"
   - id: "I-03"
     question: "Como é que a desflorestação está ligada à economia da Amazónia?"
     locale: "pt"
@@ -520,8 +520,10 @@ cases:
       - "ccdr_brazil_2023.pdf"
     theme: "land_and_biodiversity"
     gold_chunks:
-      - "188c846a-1744-51f2-a8c0-bc450042be8b"
-      - "d28e5e6d-c467-59f8-80b9-366c8d9f5a4d"
+      - "b871b085-c2a0-543c-8b72-5de1572cb166"
+      - "a4225706-6e92-5e35-aaad-146b1cf4d0a6"
+      - "7929bb5a-46e6-5c3a-8f49-f8eb9640e9b5"
+      - "ac43d828-1b8a-5b77-b625-d27f583792c7"
       - "0dbbff52-03a4-5558-b653-36e3eb1b4fbd"
   - id: "I-04"
     question: "O que torna difícil à Polónia abandonar o carvão?"
@@ -605,7 +607,8 @@ cases:
     expected_regime: "grounded"
     gold_chunks:
       - "e77ab2f2-c1c3-53a7-92f5-c70398f31976"
-      - "439e3cfa-06ef-5c6d-b5fb-0b34efde36b2"
+      - "d3790e2c-0eaf-51bc-94d6-45e92d81134e"
+      - "33cc9e4b-8642-587c-9979-61e4ff3bd086"
       - "288cacc3-a228-5093-9b4e-d5b0981994a8"
       - "795928a2-99e5-5d4f-a034-3f70c3f95a0f"
       - "17cf0ee9-16a0-5b11-9e87-912a3bba969f"
@@ -622,10 +625,11 @@ cases:
       - "ccdr_vietnam_2022.pdf"
     gold_chunks:
       - "ac43d828-1b8a-5b77-b625-d27f583792c7"
+      - "3166f285-87dd-5db7-aebd-e6489002b27f"
       - "691c6c85-9c1e-55cb-9f26-04d04c530ba3"
       - "702bc3d8-8af1-54ee-8fe1-537816a07874"
       - "95330ed8-dbf0-5424-b158-8701d4bbf28f"
-      - "81a4e074-174a-5412-a484-f2b4bb4326df"
+      - "ac5e255e-0a13-508a-ba0d-d2c38b581589"
     expects:
       - "multiple_documents"
   - id: "M-01"

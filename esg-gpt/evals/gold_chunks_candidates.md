@@ -978,3 +978,53 @@ aceites pelo David. Não estavam nesta folha: ela foi gerada com o reranker anti
 
 > 159 Support to accelerate validation of the Rural Environmental Registry (CAR) would help reinforce this effort. The latter would enable the use of incentives and instruments in the current Forest Code, including the mechanism involving trading forest certificates (CRAs). CRAs allow landowners to offset their restoration obligations by paying to protect native vegetation elsewhere, including on other private property where the landowner has maintained more native forest area within the Legal Forest Reserves than obliged by the 2012 Forest Code.160 Another key complementary measure is changing the parameters of the land tax (ITR). The latter could reward adoption of good practices and efficie
 
+
+---
+
+## Adenda 2026-11-23 (2) — remapeamento para a v4
+
+O pypdf 6.21 mudou o texto de algumas posições (ADR 346). Estes ids são os excertos da v4
+que cobrem o texto dos chunks-ouro anotados; texto abaixo tal como está na v4.
+
+### [X] I-02~  `12089e5c-311a-5df2-b344-931af3497774`
+
+- documento: **Ethiopia Country Climate and Development Report** (`ccdr_ethiopia_2024.pdf`)
+- secção: 4.2.2 Enabling the private sector
+
+> Slow PPP uptake, including in climate-critical sectors such as renewable energy, is due to investor concerns about exchange rate availability, convertibility, and transferability.99 Recent amendments to the PPP Proclamation allowing for directly negotiated projects have created opportunities for private developers such as MASDAR (solar) and AMEA Power (wind), but come at the cost of undermining competitiveness and transparency. Going forward, it is important that the government maintain transparency and a level playing field in all PPP transactions, monitor and incorporate related contingent l
+
+### [X] I-03~  `a4225706-6e92-5e35-aaad-146b1cf4d0a6`
+
+- documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
+- secção: 4.1. Curbing illegal deforestation and boosting agricultural productivity
+
+> Under the law, the Government could approve their claim, and they had to pay the Government the bare land value (VTN). The VTN was often below market value in some areas by as much as 82 percent.146 In 2019, there were 32,490 parcels of land, accounting for 8.6 million hectares in the Brazilian Amazon, that were being processed for land titles to the occupants.147 The new law effectively encourages clearing native forests to acquire land rights, a historical practice. Further enabling land‑grabbing is the slowdown in the demarcation of Indigenous lands and in the creation of conservation units
+
+### [X] I-09~  `d3790e2c-0eaf-51bc-94d6-45e92d81134e`
+
+- documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
+- secção: 5.2. Multiple sources to finance climate resilience and reach net‑zero emissions
+
+> Climate finance will continue to play a key role in Brazil Brazil could continue to access a mix of available climate financing. This includes dedicated climate finance, financing from the domestic and international private sector, climate markets and offsets, multilateral development bank (MDB) lending, and government spending. Brazil is currently tapping into more than R$500 million (US$100 million) in targeted finance from the Climate Investment Funds. 230 Brazil also received more than R$480 million (US$96 million) from the Green Climate Fund for Reducing Emissions from Deforestation and F
+
+### [X] I-09~  `33cc9e4b-8642-587c-9979-61e4ff3bd086`
+
+- documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
+- secção: 5.2. Multiple sources to finance climate resilience and reach net‑zero emissions
+
+> A few industries in Brazil in which private sector companies have led innovation include agribusiness, forestry, 228 renewable energy,229 public transportation arrangements with electric vehicles, green buildings, green retrofitting, and waste‑to‑energy plants. Sanitation services are expected to also go through an important disruption by developing performance‑based contracts and the local treatment of sewage. The consolidation of a solid concession and PPP framework and a clear indication by the government of the priority projects provide an enabling environment for private investment. Recen
+
+### [X] I-10~  `3166f285-87dd-5db7-aebd-e6489002b27f`
+
+- documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
+- secção: 4. Three Key Sectoral Policies and Investments to Align Development
+
+> The decarbonization of auto‑generation and isolated power systems is assumed to generally follow the same path as the national grid. » Emission reductions across sectors, through electrification, fuel‑switching, and modal shifts: Modal shifts from road freight to rail and waterways, and from private vehicles to public transit in urban areas, help reduce transport emissions. Ministry of Science and Technology assumptions of emission reductions from 2020 to 2050 were used for waste (16 percent), energy use in industry and agriculture (10 to 20 percent), fuel production (23.5 percent), buildings 
+
+### [X] I-10~  `ac5e255e-0a13-508a-ba0d-d2c38b581589`
+
+- documento: **Brazil Country Climate and Development Report** (`ccdr_brazil_2023.pdf`)
+- secção: 4.1. Curbing illegal deforestation and boosting agricultural productivity
+
+> The latter would enable the use of incentives and instruments in the current Forest Code, including the mechanism involving trading forest certificates (CRAs). CRAs allow landowners to offset their restoration obligations by paying to protect native vegetation elsewhere, including on other private property where the landowner has maintained more native forest area within the Legal Forest Reserves than obliged by the 2012 Forest Code.160 Another key complementary measure is changing the parameters of the land tax (ITR). The latter could reward adoption of good practices and efficient use of are
+

@@ -118,3 +118,15 @@ documents:
     publication_date: 2026-10-15
     countries: [STP]
     themes: [climate_exposure, land_and_biodiversity, water_resources, energy, poverty_and_inequality]
+
+  # Portugal (pedido da orientadora, países de língua portuguesa). O Banco
+  # Mundial não publica CCDR para países de rendimento elevado; o equivalente
+  # mais próximo é a revisão ambiental da OCDE — o ÚNICO documento do corpus que
+  # não é do Banco Mundial. Licença CC BY 4.0. O K-01, que precisava de um país
+  # sem documento, passou a Espanha.
+  - file: oecd_epr_portugal_2023.pdf
+    title: "OECD Environmental Performance Reviews: Portugal 2023"
+    source_url: https://doi.org/10.1787/d9783cbf-en
+    publication_date: 2023-03-14
+    countries: [PRT]
+    themes: [emissions, energy, climate_exposure, water_resources, land_and_biodiversity]
