@@ -58,7 +58,18 @@ def cache_enabled() -> bool:
 
 REDIS_CACHE_TTL_SECONDS = 24 * 3600  # hot layer — turnover diário, não é a garantia de frescura
 POSTGRES_CACHE_TTL_SECONDS = 7 * 24 * 3600  # camada durável — cadência real dos indicadores WDI
-RETRY_ATTEMPTS = 3
+# Cinco tentativas curtas em vez de três longas (ADR 354).
+#
+# Medido a 2026-11-18, com a API degradada: um pedido ou responde em menos de
+# 0,2 s — 0,04 s para uma série de 14 KB, que só pode vir da borda da
+# Cloudflare — ou NUNCA responde. Não há nada pelo meio. Esperar 20 s por
+# tentativa era esperar por uma resposta que, quando existe, chega em
+# milissegundos; e três tentativas davam três oportunidades em 63 s.
+#
+# Com 8 s e cinco tentativas o tecto é parecido (~55 s com o backoff) e as
+# oportunidades passam a cinco. O que isto compra é PROBABILIDADE de acertar
+# numa borda quente, que é a forma desta avaria.
+RETRY_ATTEMPTS = 5
 # Medido a 2026-10-23, contra a API real e com a cache fria (ADR 244):
 #
 #     um país,   uma série          0.25 s
@@ -74,7 +85,10 @@ RETRY_ATTEMPTS = 3
 # 20 s é ~3x o pior caso medido. Não é generosidade: o custo de esperar é
 # latência num pedido que ia falhar de qualquer forma, e o custo de não esperar
 # é dizer ao leitor que não há dados quando há.
-REQUEST_TIMEOUT_SECONDS = 20.0
+# 8 s e não 20: ver o comentário do RETRY_ATTEMPTS. Quarenta vezes a latência
+# de uma resposta saudável observada, e nenhuma resposta legítima medida passou
+# de 0,5 s.
+REQUEST_TIMEOUT_SECONDS = 8.0
 
 
 class RawWorldBankData(TypedDict):

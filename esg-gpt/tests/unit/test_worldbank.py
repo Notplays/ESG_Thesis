@@ -301,8 +301,11 @@ async def test_fetch_indicator_backs_off_exponentially_between_retries():
     ):
         await fetch_indicator("SP.POP.TOTL", "BR")
 
-    # RETRY_ATTEMPTS failures -> sleeps between attempts, never after the last
-    assert mock_sleep.await_args_list == [call(1), call(2)]
+    # RETRY_ATTEMPTS failures -> sleeps between attempts, never after the last.
+    # DERIVADO e não escrito à mão: o número de tentativas mudou (ADR 354) e um
+    # literal aqui quebrava o teste por uma razão que não é a que ele mede.
+    esperados = [call(2**i) for i in range(worldbank.RETRY_ATTEMPTS - 1)]
+    assert mock_sleep.await_args_list == esperados
 
 
 @pytest.mark.asyncio

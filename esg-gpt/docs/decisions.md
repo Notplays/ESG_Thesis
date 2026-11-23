@@ -18239,3 +18239,24 @@ resposta vem dos documentos e a pesquisa não precisa de país.
 - Num pedido com indicador nada muda: "Polnad" continua a oferecer a Polónia.
 - Ao vivo: I-03 3/3, sem `ask_user_to_clarify` (antes, 2 de 3 corridas abriam o
   menu); I-04 a passar.
+
+## ADR 353 — O modelo deixa de escrever a sua lista de fontes (2026-11-23)
+
+Desde a ADR 345 a resposta acaba com "Fontes consultadas", escrita pelo
+servidor. No I-10 e no K-02 o modelo escrevia a sua por cima ("Fontes (trechos
+atribuídos)…", "Trechos citados: …"), e a resposta saía com duas. O prompt não a
+pede; o modelo fazia-o por iniciativa. Cortar o bloco na resposta só funcionaria
+numa língua, por isso o servidor DIZ (CLAUDE.md, "o servidor diz"): o resultado
+do `search_esg_documents` com excertos leva `sources_list_note` — o sistema
+acrescenta a lista, não escrevas a tua; nomear um relatório numa frase continua
+bem. Ao vivo, I-07, I-10 e K-02 ×2: 6/6, uma só lista em todas.
+
+## ADR 354 — World Bank: cinco tentativas de 8 s em vez de três de 20 s (2026-11-18, escrita a 2026-11-23)
+
+Medido a 2026-11-18 com a API degradada: um pedido ou responde em menos de
+0,2 s (0,04 s para 14 KB, da borda da Cloudflare) ou nunca responde. Esperar
+20 s por tentativa era esperar por uma resposta que, quando existe, chega em
+milissegundos. Com 8 s e cinco tentativas o tecto é parecido (~55 s com o
+backoff) e as oportunidades de acertar numa borda quente passam de três para
+cinco. O teste do backoff passa a derivar as esperas de `RETRY_ATTEMPTS`. O
+código citava "ADR 299", que é outra decisão; esta ficou por escrever até hoje.
