@@ -18143,3 +18143,23 @@ o filtro de país da produção, contexto+excerto
   e fica em Knowledge Mode, como o golden set espera. Amostra pequena: na
   prática uma só pergunta sem resposta com candidatos (o K-01 não tem documento
   de Espanha e devolve zero).
+
+## ADR 348 — O regime decide-se pela pergunta do turno, não pela consulta do modelo (2026-11-23)
+
+Ao vivo na v4, o T-04 saiu `grounded`. Sobre os mesmos candidatos da África do
+Sul, a pergunta pontua 0.348–0.407, e as palavras-chave que o modelo escreve na
+pesquisa 0.841–0.963 ("South Africa high unemployment reasons labor market"). O
+limiar (ADR 347) foi calibrado sobre perguntas: era a FORMA da consulta do
+modelo que decidia o regime, não o corpus.
+
+- `context_rag.retrieve(..., regime_question=)`: a consulta do modelo (ou o
+  HyDE) continua a escolher e ordenar os excertos; o `low_context` sai da nota
+  da pergunta reescrita pelo Contextualizador, traduzida para inglês — a mesma
+  forma da calibração. Uma passagem extra do reranker (~1.5 s), saltada quando
+  as duas coincidem. É o desenho do CRAG (Yan et al., 2024): o avaliador
+  julga os documentos contra a pergunta de entrada.
+- Ao vivo, 6 casos × 2: T-04 em Knowledge Mode 2/2 (era `grounded`), I-01,
+  I-07, I-10 e K-02 `grounded` 2/2, K-03 em Knowledge Mode 2/2 (numa das
+  corridas o modelo perguntou em vez de responder — comportamento, não regime).
+  O `search_esg_documents` ficou ~2–4 s mais lento nos mesmos casos, dentro do
+  ruído das traduções (uma tradução chegou a 10 s).

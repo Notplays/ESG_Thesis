@@ -1356,6 +1356,11 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
     paises = [c for c in pedidos if not vocab.COUNTRIES or c in vocab.COUNTRIES]
     ignorados = [c for c in pedidos if c not in paises]
     filtro_relaxado = False
+    # O regime decide-se pela pergunta do TURNO, não pela consulta do modelo
+    # (ADR 348). Traduzida uma vez aqui: com dois países há duas recuperações.
+    rewritten = state.get("rewritten")
+    pergunta = getattr(rewritten, "standalone_question", None) or state.get("raw_message")
+    regime = await context_rag.in_english(pergunta) if pergunta else None
 
     try:
         if len(paises) > 1:
@@ -1367,7 +1372,10 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
             # deixa de depender de ele obedecer. É a mesma escolha da ADR 66: o
             # que o servidor pode garantir não se pede ao modelo.
             resultados = await asyncio.gather(
-                *(context_rag.retrieve(query, countries=[pais]) for pais in paises)
+                *(
+                    context_rag.retrieve(query, countries=[pais], regime_question=regime)
+                    for pais in paises
+                )
             )
             excertos, vistos = [], set()
             for lote, _ in resultados:
@@ -1380,14 +1388,16 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
             # nada, e a resposta diz de que país é cada excerto.
             low_context = all(baixo for _, baixo in resultados)
         else:
-            excertos, low_context = await context_rag.retrieve(query, countries=paises or None)
+            excertos, low_context = await context_rag.retrieve(
+                query, countries=paises or None, regime_question=regime
+            )
         if paises and not excertos:
             # O corpus é curado e por isso esparso: um país sem documento
             # indexado é o caso normal, não um erro. Repetir sem filtro
             # mantém a pergunta servida — um relatório regional pode
             # responder — e `filter_relaxed` diz ao modelo que o que ele vê
             # não está restrito ao país que pediu, para o não afirmar.
-            excertos, low_context = await context_rag.retrieve(query)
+            excertos, low_context = await context_rag.retrieve(query, regime_question=regime)
             filtro_relaxado = bool(excertos)
     except Exception as exc:  # noqa: BLE001 - uma falha do índice não é uma falha do turno
         logger.exception("search_esg_documents_failed")

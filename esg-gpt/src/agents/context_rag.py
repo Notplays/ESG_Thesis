@@ -189,6 +189,7 @@ async def retrieve(
     countries: list[str] | None = None,
     final_top_k: int | None = None,
     collection: str | None = None,
+    regime_question: str | None = None,
 ) -> tuple[list[RankedChunk], bool]:
     """(excertos, low_context) para uma pergunta.
 
@@ -200,7 +201,13 @@ async def retrieve(
 
     Os excertos são devolvidos mesmo quando `low_context` é verdadeiro: quem
     decide o que fazer com eles é quem chama, e o registo da corrida precisa de
-    saber o que foi recuperado para a §7.1 poder medir o Recall@10."""
+    saber o que foi recuperado para a §7.1 poder medir o Recall@10.
+
+    `regime_question` é a pergunta do TURNO, já em inglês (ADR 348). Quando
+    vem, é a nota DELA que decide `low_context`; a `query` do modelo só escolhe
+    e ordena os excertos. Medido no T-04, sobre os mesmos candidatos: a pergunta
+    dá 0.407 e as palavras-chave que o modelo escreve dão 0.841–0.963 — o
+    limiar foi calibrado sobre perguntas, e a forma da consulta decidia o regime."""
     # `final_top_k` existe para a AVALIAÇÃO, não para o serviço: a folha de
     # anotação dos chunks-ouro precisa da janela inteira sobre a qual a §7.1
     # reporta Recall@10, e não dos três que chegam ao modelo. Quem serve
@@ -251,9 +258,10 @@ async def retrieve(
     # se parece com a invenção. Usa a pergunta do utilizador, traduzida para
     # inglês quando não o é — o que é uma reescrita do que ele escreveu, não
     # conteúdo novo (ADR 168).
+    consulta_pontuada = await in_english(query)
     try:
         pontuacoes = await reranker.score(
-            await in_english(query), [_o_que_o_reranker_le(bruto) for bruto in brutos]
+            consulta_pontuada, [_o_que_o_reranker_le(bruto) for bruto in brutos]
         )
     except Exception:  # noqa: BLE001 - sem rerank a ordem do estágio 1 ainda serve
         logger.exception("rerank_failed")
@@ -268,6 +276,15 @@ async def retrieve(
         reverse=True,
     )
     melhor = ordenados[0].rerank_score
+    if regime_question and regime_question != consulta_pontuada:
+        try:
+            melhor = max(
+                await reranker.score(
+                    regime_question, [_o_que_o_reranker_le(bruto) for bruto in brutos]
+                )
+            )
+        except Exception:  # noqa: BLE001 - sem a segunda passagem, decide a primeira
+            logger.exception("rerank_regime_failed")
     return ordenados[:corte], melhor < LOW_CONTEXT_THRESHOLD
 
 

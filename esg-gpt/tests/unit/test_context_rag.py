@@ -338,3 +338,59 @@ async def test_an_excerpt_without_context_is_scored_alone():
         await context_rag.retrieve("why?")
 
     assert pontuar.await_args.args[1] == ["excerto"]
+
+
+def _ja_em_ingles():
+    # Sem LLM: a deteção de língua sobre palavras-chave soltas não é estável.
+    return patch("src.agents.context_rag.in_english", AsyncMock(side_effect=lambda q: q))
+
+
+async def _notas_por_consulta(consulta: str, textos: list[str]) -> list[float]:
+    # O T-04 (ADR 348): as palavras-chave do modelo pontuam alto, a pergunta não.
+    return [0.96, 0.10] if consulta == "unemployment causes labor market" else [0.40, 0.05]
+
+
+@pytest.mark.asyncio
+async def test_the_turn_question_decides_the_regime_not_the_model_query():
+    with (
+        _condicao(),
+        _ja_em_ingles(),
+        _corpus("c1", "c2"),
+        patch("src.tools.reranker.score", AsyncMock(side_effect=_notas_por_consulta)),
+    ):
+        excertos, low_context = await context_rag.retrieve(
+            "unemployment causes labor market",
+            regime_question="Why is South Africa's unemployment rate so high?",
+        )
+
+    assert low_context is True
+    # A ordem e as notas entregues continuam as da consulta do modelo.
+    assert [e.chunk_id for e in excertos] == ["c1", "c2"]
+    assert excertos[0].rerank_score == pytest.approx(0.96)
+
+
+@pytest.mark.asyncio
+async def test_without_a_turn_question_the_model_query_decides_and_scores_once():
+    with (
+        _condicao(),
+        _ja_em_ingles(),
+        _corpus("c1", "c2"),
+        patch("src.tools.reranker.score", AsyncMock(side_effect=_notas_por_consulta)) as p,
+    ):
+        _, low_context = await context_rag.retrieve("unemployment causes labor market")
+
+    assert low_context is False
+    assert p.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_the_same_question_is_not_scored_twice():
+    with (
+        _condicao(),
+        _ja_em_ingles(),
+        _corpus("c1"),
+        patch("src.tools.reranker.score", AsyncMock(return_value=[0.9])) as pontuar,
+    ):
+        await context_rag.retrieve("why?", regime_question="why?")
+
+    assert pontuar.await_count == 1
