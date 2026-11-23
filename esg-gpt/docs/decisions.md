@@ -18282,3 +18282,23 @@ Acrescentar "Brazil" a uma pergunta sobre a Amazónia desviou a pesquisa; uma
 pergunta que não nomeia o país fica como está. Custo declarado: no I-10 "Vietnam"
 passa a "Viet Nam" e um chunk-ouro desce de 8.º para 11.º — o relatório escreve
 "Vietnam", e o nome oficial nem sempre é o do documento.
+
+## ADR 356 — Cinco perguntas sem resposta na calibração do limiar (2026-11-23)
+
+O limiar 0.547 (ADR 347) assentava numa só pergunta sem resposta com candidatos
+(o K-03); o K-01 não tem documento e dá zero candidatos. Acrescentados três casos
+`out_of_corpus` (K-04 a K-06), escolhidos ANTES de medir: temas ESG que os CCDR
+não tratam, em países que ESTÃO no corpus — florestas das igrejas ortodoxas
+(Etiópia), Black Economic Empowerment nos conselhos de administração (África do
+Sul, em pt), código de governo societário e comissões de auditoria (Polónia).
+
+Medido na v4: 0.050, 0.009 e 0.418. O K-06 é o difícil: o CCDR da Polónia tem
+uma secção vizinha (a diretiva CSRD) que não responde. A melhor SEM resposta
+passa de 0.376 para 0.418; a pior COM resposta é o K-02, 0.694–0.783 conforme a
+tradução. 0.547 fica dentro, com ~0.13 de margem de cada lado, e não se mexe:
+o ponto médio (0.556–0.601) varia só com a tradução. O teste do limiar passa a
+exigir 0.418 < limiar < 0.694. Ao vivo, K-04 a K-06 em Knowledge Mode, 3/3.
+
+O golden set foi acrescentado à mão nos dois ficheiros: o construtor vai à API
+do Banco Mundial buscar os valores esperados e ela estava a dar 502; estes casos
+não têm valores numéricos.

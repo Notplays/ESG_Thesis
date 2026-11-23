@@ -1,0 +1,125 @@
+[
+  {
+    "id": "K-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Ethiopian Orthodox church forests are small, sacred remnant forests managed around churches that act as important refuges for native plants and animals, help preserve soil and water, and maintain local ecological knowledge and cultural practices. The World Bank reports in this corpus did not contain a passage directly addressing them, so the summary above is drawn from general knowledge and not a quoted document.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 30.69,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.434,
+      "search_esg_documents": 21.068
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4507,
+      "orchestrator": 19512
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "K-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "A legislação de Black Economic Empowerment (B-BBEE) na África do Sul incentiva a presença de membros negros e a diversidade nos conselhos de administração através de requisitos e pontuações que empresas usam para obter uma melhor classificação B-BBEE. O relatório da World Bank que eu procurei no corpus não traz um trecho relevante sobre esse efeito; por isso a explicação abaixo baseia-se em conhecimento geral e não em citações do repositório. Resumo do efeito principal: - A B-BBEE é usada para avaliar empresas e influencia vantagens comerciais e de contratação públicas e privadas; empresas procuram melhorar a sua pontuação B-BBEE tornando os seus conselhos mais representativos (mais membros negros, mulheres negras, e representação de beneficiários economicamente desfavorecidos). - Na prática, isso leva muitas empresas a nomear diretores independentes ou não-executivos que cumpram critérios de diversidade racial e de género para melhorar a pontuação. - Há debates sobre efeito real: apoiantes dizem que aumenta representação e cria oportunidades; críticos apontam para nomeações simbólicas (\"tokenism\"), capacitação insuficiente e falta de influência real desses dirigentes. Importante: o meu resumo acima não foi encontrado como citação direta nos relatórios CCDR disponíveis neste sistema; essas afirmações são da minha memória e expertize geral. Se quiser, posso: - procurar outro tipo de documento (relatórios de governança corporativa da África do Sul) do corpus; - ou fornecer excertos e citações de documentos externos se autorizar procura fora do corpus.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 18.926,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.0,
+      "search_esg_documents": 7.667
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4477,
+      "orchestrator": 19990
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "K-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "I could not find a passage in the World Bank CCDR corpus that directly describes changes to Poland’s corporate governance code on audit committee independence. Based on other sources (not in the World Bank corpus), Poland’s code was updated to tighten independence requirements for audit committee members by clarifying who counts as independent and reducing acceptable links to the company (for example limiting recent employment, significant business ties, or close family relationships). It also encouraged a majority of independent directors on the audit committee and stronger disclosure about committee independence and members’ qualifications. These explanatory statements come from sources outside the World Bank reports and are therefore unsupported by the system’s corpus.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 14.546,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.0,
+      "search_esg_documents": 5.458
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4575,
+      "orchestrator": 19681
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  }
+]

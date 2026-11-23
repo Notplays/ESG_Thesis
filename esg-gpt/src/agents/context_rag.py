@@ -54,8 +54,10 @@ FINAL_TOP_K = 3
 # 0.718 e a melhor SEM resposta (K-03) 0.376. 0.547 fica no meio.
 #
 # Foi 0.55 (ADR 168, só o excerto) e 0.775 (ADR 342, na v2 SEM filtro de país e
-# com o K-02 mal classificado como sem resposta). Continua uma amostra pequena
-# (13 perguntas, uma só sem resposta com candidatos), declarada como tal.
+# com o K-02 mal classificado como sem resposta). Revisto com CINCO perguntas sem
+# resposta (ADR 356): a melhor é o K-06 a 0.418, a pior com resposta o K-02 a
+# 0.694–0.783 conforme a tradução — 0.547 fica dentro, com ~0.13 de cada lado, e
+# não se mexe por ruído de tradução. Amostra pequena (16 perguntas), declarada.
 LOW_CONTEXT_THRESHOLD = 0.547
 
 

@@ -36,7 +36,7 @@ from src.tools import qdrant, reranker
 
 DATASET = pathlib.Path("evals/golden_dataset.yaml")
 SAIDA = pathlib.Path(os.environ.get("SAIDA", "evals/rerank_context_results.json"))
-SEM_RESPOSTA = ("K-01", "K-03")
+SEM_RESPOSTA = ("K-01", "K-03", "K-04", "K-05", "K-06")
 # O K-02 TEM resposta no corpus — o CCDR de Angola discute política ambiental e
 # governança, e o golden dataset espera-o `grounded` (ADR 182). Até 2026-11-23
 # estava em SEM_RESPOSTA e era ele a "melhor pergunta sem resposta" que fixava o
@@ -57,6 +57,9 @@ PAISES_DE = {
     "I-10": [["BRA"], ["VNM"]],
     "K-01": [["ESP"]],
     "K-03": [["CPV"]],
+    "K-04": [["ETH"]],
+    "K-05": [["ZAF"]],
+    "K-06": [["POL"]],
 }
 SUBCONSULTAS = {
     "I-10": [

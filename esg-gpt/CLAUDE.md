@@ -15,7 +15,9 @@ has history; interpretation ALWAYS shown when used) → Supervisor routes
 fuzzy → semantic over indicator-metadata collection; ambiguous → interrupt()
 + resumable clarification) → Structured Retrieval (World Bank API, Redis
 cache, Postgres snapshots, explicit coverage_ratio) → [derived] sandboxed
-code exec / [interpretive] RAG (HyDE → hybrid RRF → reranker) → Guardrails +
+code exec / [interpretive] RAG (English question → hybrid RRF, country
+filter → reranker ONCE against the question; HyDE measured and off by
+default, ADR 351) → Guardrails +
 Verifier → Report with per-number lineage. Ingestion is a SEPARATE LlamaIndex
 pipeline (one-shot compose service) — never mix into the serving path.
 

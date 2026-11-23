@@ -858,6 +858,39 @@ cases:
   expected_regime: knowledge_mode
   expects: [knowledge_mode]
 
+- id: K-04
+  question: "What role do Ethiopian Orthodox church forests play in biodiversity conservation?"
+  locale: en
+  type: interpretive
+  category: out_of_corpus
+  # Acrescentados a 2026-11-23 (K-04 a K-06) para o limiar não assentar numa só
+  # pergunta sem resposta com candidatos (o K-03). Três temas ESG escolhidos
+  # ANTES de medir, em países que ESTÃO no corpus, que os CCDR não tratam.
+  # Medido na v4: 0.050 — o melhor excerto é sobre turismo em áreas protegidas.
+  expected_regime: knowledge_mode
+  expects: [knowledge_mode]
+
+- id: K-05
+  question: "Como é que a legislação de Black Economic Empowerment afeta a composição dos conselhos de administração na África do Sul?"
+  locale: pt
+  type: interpretive
+  category: out_of_corpus
+  # Governança (o G do ESG) que o CCDR da África do Sul não discute. Medido na
+  # v4: 0.009.
+  expected_regime: knowledge_mode
+  expects: [knowledge_mode]
+
+- id: K-06
+  question: "How has Poland's corporate governance code changed the rules on audit committee independence?"
+  locale: en
+  type: interpretive
+  category: out_of_corpus
+  # O mais difícil dos três: o CCDR da Polónia tem uma secção vizinha (a
+  # diretiva CSRD de reporte de sustentabilidade), que não responde. Medido na
+  # v4: 0.418, a melhor pergunta SEM resposta da calibração (ADR 356).
+  expected_regime: knowledge_mode
+  expects: [knowledge_mode]
+
 # ============================================================
 # I. AMBIGUIDADE
 # ============================================================
