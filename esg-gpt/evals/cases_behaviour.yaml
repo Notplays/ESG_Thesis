@@ -661,9 +661,12 @@ cases:
   locale: pt
   category: multi_turn
   standalone: "Porque é que a taxa de desemprego da África do Sul é tão alta?"
-  # Muda de regime a meio da conversa: numeric -> grounded (o corpus tem
-  # ZAF/labour).
-  expected_regime: grounded
+  # Muda de regime a meio da conversa: numeric -> knowledge_mode. O corpus tem
+  # o CCDR da África do Sul, mas é sobre clima e fala do desemprego de passagem:
+  # com o reranker a ler o contexto, o top-1 é 0.348, longe do limiar 0.775
+  # (ADR 342). Era `grounded`, e passava sobre um excerto de causas de MORTE.
+  # O que importa é que PESQUISE, e que admita a falta de fonte.
+  expected_regime: knowledge_mode
   expected_tools: [search_esg_documents]
 
 - id: T-05

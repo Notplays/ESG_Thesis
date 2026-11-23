@@ -936,7 +936,7 @@ cases:
     locale: "pt"
     category: "multi_turn"
     standalone: "Porque é que a taxa de desemprego da África do Sul é tão alta?"
-    expected_regime: "grounded"
+    expected_regime: "knowledge_mode"
     expected_tools:
       - "search_esg_documents"
   - id: "T-05"
