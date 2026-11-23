@@ -246,6 +246,17 @@ async def test_a_portuguese_question_is_scored_in_english():
 
 
 @pytest.mark.asyncio
+async def test_the_translation_runs_with_minimal_reasoning():
+    """ADR 349: uma tradução literal não precisa de raciocínio — ~2.8 s -> ~0.9 s."""
+    with patch(
+        "src.tools.llm.complete", AsyncMock(return_value=_traducao("Why so high?"))
+    ) as completar:
+        await context_rag.in_english("Porque é que está tão alto?")
+
+    assert completar.await_args.kwargs["reasoning_effort"] == "minimal"
+
+
+@pytest.mark.asyncio
 async def test_the_retrieval_also_searches_in_english():
     """Invertido, e por medição (ADR 257). A versão anterior afirmava que "o
     índice é multilingue por construção" — meia verdade que deixou de bastar

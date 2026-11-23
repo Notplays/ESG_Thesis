@@ -2176,10 +2176,10 @@ async def test_a_country_the_corpus_does_not_cover_is_said_to_be_absent():
 
 
 @pytest.mark.asyncio
-async def test_a_country_the_corpus_covers_is_told_to_try_other_wording():
-    """Medido no K-02: o mesmo documento é recuperado nas quatro formulações e o
-    top-1 do reranker vai de 0.38 a 0.99 só pela redação, com o limiar a 0.55 no
-    meio. Desistir aqui perde material que existe."""
+async def test_a_country_the_corpus_covers_is_told_rewording_will_not_help():
+    """ADR 349: o regime decide-se pela pergunta do turno (ADR 348), por isso
+    reformular a pesquisa já não o muda. Até aqui a nota mandava reformular, e
+    no K-03 isso deu duas pesquisas e uma pergunta ao utilizador."""
     state = _base_state()
     with (
         patch.object(tools_registry.context_rag, "retrieve", AsyncMock(return_value=([], True))),
@@ -2192,7 +2192,8 @@ async def test_a_country_the_corpus_covers_is_told_to_try_other_wording():
         )
 
     assert result.content["countries_in_corpus"] == ["AGO"]
-    assert "The material exists" in result.content["coverage_note"]
+    assert "will not change it" in result.content["coverage_note"]
+    assert "do not ask the user to choose" in result.content["coverage_note"]
 
 
 @pytest.mark.asyncio
@@ -2834,3 +2835,38 @@ async def test_search_esg_documents_decides_the_regime_with_the_turn_question():
 
     assert recuperar.await_args.args[0] == "causes keywords"
     assert recuperar.await_args.kwargs["regime_question"] == "Why so high?"
+
+
+def _turno_sobre(*codigos: str) -> dict:
+    return {"r1": {"mentions": [{"confident": True, "candidates": [{"code": c}]} for c in codigos]}}
+
+
+@pytest.mark.asyncio
+async def test_a_search_without_countries_uses_the_countries_the_turn_resolved():
+    """ADR 350, medido no K-02: sem filtro, a consulta do modelo trazia outros
+    países e o turno saía em Knowledge Mode com o CCDR de Angola no corpus."""
+    state = _base_state(tool_call_results=_turno_sobre("AGO"))
+    with (
+        patch("src.tools.qdrant.search_corpus", AsyncMock(return_value=[_excerpt()])) as search,
+        patch("src.ingestion.vocab.COUNTRIES", {"AGO", "BRA"}),
+    ):
+        result = await tools_registry.search_esg_documents(
+            {"query": "environmental policy political regimes"}, state
+        )
+
+    assert search.await_args.kwargs["countries"] == ["AGO"]
+    assert result.content["countries_filter_from_question"] is True
+
+
+@pytest.mark.asyncio
+async def test_a_transversal_question_stays_unfiltered():
+    with (
+        patch("src.tools.qdrant.search_corpus", AsyncMock(return_value=[_excerpt()])) as search,
+        patch("src.ingestion.vocab.COUNTRIES", {"AGO", "BRA"}),
+    ):
+        result = await tools_registry.search_esg_documents(
+            {"query": "private sector climate finance"}, _base_state()
+        )
+
+    assert search.await_args.kwargs["countries"] is None
+    assert "countries_filter_from_question" not in result.content

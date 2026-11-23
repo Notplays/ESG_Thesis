@@ -1356,6 +1356,18 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
     paises = [c for c in pedidos if not vocab.COUNTRIES or c in vocab.COUNTRIES]
     ignorados = [c for c in pedidos if c not in paises]
     filtro_relaxado = False
+    # Sem `countries`, o filtro é o dos países que o TURNO resolveu (ADR 350). O
+    # servidor sabe de que país a pergunta fala; o modelo esquecia-o. Medido no
+    # K-02: "environmental policy political regimes" sem filtro trazia Brasil,
+    # Polónia e Portugal, a pergunta pontuava 0.009 sobre eles, e um turno com
+    # resposta no CCDR de Angola saía em Knowledge Mode. Uma pergunta
+    # transversal não resolve países e continua sem filtro.
+    filtro_do_servidor = False
+    if not pedidos:
+        paises = sorted(
+            c for c in _paises_resolvidos(state) if not vocab.COUNTRIES or c in vocab.COUNTRIES
+        )
+        filtro_do_servidor = bool(paises)
     # O regime decide-se pela pergunta do TURNO, não pela consulta do modelo
     # (ADR 348). Traduzida uma vez aqui: com dois países há duas recuperações.
     rewritten = state.get("rewritten")
@@ -1487,8 +1499,12 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
             "query": query,
             "excerpt_count": len(documentos),
             **({"low_context": True} if low_context else {}),
-            # Dois factos opostos, e o modelo precisa de os distinguir para saber
-            # se vale a pena reformular (ADR 198).
+            # Dois factos, e o modelo precisa de os distinguir (ADR 198). Até à ADR
+            # 349 o segundo mandava reformular "uma vez": as palavras-chave subiam a
+            # nota do reranker. Desde a ADR 348 o regime decide-se pela pergunta do
+            # turno, a reformulação já não o muda, e custava uma pesquisa e uma ida
+            # ao modelo — no K-03, duas pesquisas e depois uma pergunta ao
+            # utilizador em vez da resposta.
             **(
                 {
                     "countries_not_in_corpus": sem_documento,
@@ -1509,11 +1525,11 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
                     "coverage_note": (
                         "The corpus DOES hold a report for "
                         + ", ".join(com_documento)
-                        + ", but nothing in it cleared the relevance bar for this query. "
-                        "Measured: the same question scores far higher as a short list of "
-                        "topic terms than as a full sentence — try the country name plus the "
-                        "key nouns of the topic, once. The material exists; this phrasing "
-                        "did not reach it."
+                        + ", but no passage in it addresses this question. That was judged "
+                        "against the user's question itself, not your search wording, so "
+                        "searching again with other words will not change it. Answer now "
+                        "from your own knowledge — do not ask the user to choose — and list "
+                        "those claims in unsupported_parts."
                     ),
                 }
                 if com_documento and not documentos
@@ -1536,6 +1552,7 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
             ),
             "excerpts": documentos,
             "countries_filter": [] if filtro_relaxado else paises,
+            **({"countries_filter_from_question": True} if filtro_do_servidor else {}),
             # Dito no resultado e não só no schema: o modelo vê o resultado
             # imediatamente antes de escrever, e um número que ele copie
             # daqui para um {vN} não tem como ser verificado — o verificador

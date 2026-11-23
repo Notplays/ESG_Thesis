@@ -18163,3 +18163,32 @@ modelo que decidia o regime, não o corpus.
   corridas o modelo perguntou em vez de responder — comportamento, não regime).
   O `search_esg_documents` ficou ~2–4 s mais lento nos mesmos casos, dentro do
   ruído das traduções (uma tradução chegou a 10 s).
+
+## ADR 349 — Tradução em minimal, e a nota de cobertura deixa de mandar reformular (2026-11-23)
+
+- **Tradução do rerank em `minimal`** (`RERANK_TRANSLATE_REASONING_EFFORT`). No
+  padrão gastava ~2.8 s por pergunta, em minimal ~0.9 s; corre duas vezes por
+  pesquisa desde a ADR 348. Recalibrado na v4: pior COM 0.694 (K-02), melhor SEM
+  0.376 (K-03) — o limiar 0.547 continua no intervalo e fica. R@3 normalizado
+  0.800 e MRR 0.900 iguais; R@10 0.847 → 0.813, por um caso: o minimal traduz
+  "Cabo Verde" para "Cape Verde", o documento escreve "Cabo Verde", e o ramo BM25
+  perde um chunk-ouro do I-01. Declarado, não corrigido no prompt (uma regra
+  de nomes próprios não é universal: "Vietname" tem de virar "Vietnam").
+- **A nota de cobertura** (país com documento, nada passou o limiar) mandava
+  "try the country name plus the key nouns of the topic, once" (ADR 198), porque
+  as palavras-chave subiam a nota. Com a ADR 348 a reformulação já não muda o
+  regime. Ao vivo, o K-03 fazia duas a três pesquisas e numa corrida perguntou ao
+  utilizador em vez de responder. Agora a nota diz que reformular não muda nada
+  e que responda já, do próprio conhecimento, sem pedir ao utilizador que
+  escolha. K-03 2/2, com UMA pesquisa e 12–16 s (eram 24–50 s).
+
+## ADR 350 — Sem `countries`, a pesquisa filtra pelos países do turno (2026-11-23)
+
+Ao vivo, o K-02 saiu uma vez em Knowledge Mode. Reproduzido: a consulta
+"environmental policy political regimes" SEM filtro traz Brasil, Polónia e
+Portugal, e a pergunta pontua 0.009 sobre eles; com o filtro de Angola, 0.718.
+O servidor já sabia o país (`_paises_resolvidos`, ADR 202) e usava-o só para
+negar cobertura. Agora, quando o modelo não passa `countries`, o filtro é o dos
+países que o turno resolveu, e o resultado diz-o (`countries_filter_from_question`).
+Uma pergunta transversal não resolve países e fica sem filtro. Ao vivo: K-02
+3/3, I-08 (transversal) e I-10 (dois países) a passar.

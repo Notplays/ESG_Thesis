@@ -74,6 +74,12 @@ class _Translation(BaseModel):
     english: str
 
 
+# Uma tradução literal não precisa de raciocínio (ADR 349): no padrão gastava
+# ~2.8 s por pergunta, em minimal ~0.9 s, com traduções equivalentes nas 10
+# perguntas não-inglesas da calibração. Corre duas vezes por pesquisa (a consulta
+# do modelo e a pergunta do turno, ADR 348).
+TRANSLATE_REASONING_EFFORT = os.environ.get("RERANK_TRANSLATE_REASONING_EFFORT", "minimal").strip()
+
 _TRADUCAO_PROMPT = (
     "Translate this question into English. Translate literally: keep the same specificity "
     "and the same words, add no technical terms the original does not have, and do not "
@@ -103,6 +109,7 @@ async def in_english(query: str) -> str:
             _TRADUCAO_PROMPT.format(question=query),
             response_model=_Translation,
             prompt_version="rerank_translation:1.0.0",
+            reasoning_effort=TRANSLATE_REASONING_EFFORT or None,
         )
     except Exception:  # noqa: BLE001 - a recuperação continua com a pergunta original
         logger.exception("rerank_translation_failed")
