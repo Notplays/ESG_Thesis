@@ -1,0 +1,708 @@
+[
+  {
+    "id": "I-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Medidas de adaptação que fazem sentido para o Delta do Mekong incluem: (1) reduzir a subsidência terrestre controlando extração de areia e água subterrânea; (2) proteger e restaurar manguezais como barreiras naturais; (3) obras de engenharia costeira e gestão integrada de enchentes (diques, quebra-ondas, restauração de zonas húmidas); (4) adaptar a agricultura e aquicultura (p. ex. sistemas rice-shrimp, variedades tolerantes à salinidade, irrigação resiliente) e reforçar manutenção de infraestruturas de irrigação; (5) aumentar o fluxo de água doce e recarga de aquíferos para limitar intrusão salina; (6) planeamento espacial e gestão da terra com zonas ecológicas e masterplans regionais, incluindo opções de reassentamento gerido quando necessário; (7) fortalecer governança regional e financiamento coordenado para investimentos de adaptação; e (8) apoiar meios de subsistência alternativos e programas sociais para populações afetadas. Estas recomendações baseiam-se nas conclusões e recomendações do Vietnam Country Climate and Development Report (seção “Resilient Mekong Delta” e seções sobre agricultura e políticas), que destaca especificamente a necessidade de medidas para reduzir subsidência, ampliar a proteção costeira, restaurar manguezais, melhorar infraestruturas de irrigação e implementar um plano regional integrado (resolução N°120 e masterplan de 2022). O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - Estas recomendações são resumidas e interpretadas a partir dos relatórios citados; as justificativas detalhadas, estimativas quantitativas de risco e custos e opções específicas de engenharia estão no próprio relatório e não são reproduzidos integralmente aqui. Fontes consultadas: - Vietnam Country Climate and Development Report (2022) — 3.3.4. Resilient Mekong Delta Nota de verificação: - 3 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 27.906,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.451,
+      "search_esg_documents": 15.651
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4590,
+      "orchestrator": 19208
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "I-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Medidas de adaptação recomendadas para o Delta do Mekong (resumo baseado em relatórios do Banco Mundial sobre o Vietnã): - Reduzir a subsidência: controlar a extração de areia e de água subterrânea e promover recarga de aquíferos para reduzir o afundamento do terreno, que atualmente contribui tanto quanto (ou mais que) o aumento do nível do mar para a inundação do delta. - Gerir a intrusão salina e a disponibilidade de água doce: aumentar a descarga de água doce onde possível, restaurar áreas húmidas e proteger aquíferos para atenuar a salinização das terras agrícolas. - Proteger e restaurar manguezais e zonas húmidas costeiras: fortalecer defesas naturais contra tempestades, reduzir erosão e fornecer benefícios ecológicos e de meios de subsistência. - Infraestrutura física e manutenção: reabilitar, atualizar e financiar operações e manutenção de infraestruturas de irrigação e controlo de cheias (dique, quebra‑ondas) e expandir infraestruturas de irrigação em áreas selecionadas para aumentar resiliência. - Planeamento territorial integrado e medidas de governança: implementar planos mestres regionais, estabelecer sub-regiões ecológicas e alinhar uso do solo com características naturais; melhorar coordenação regional para investimentos e execução. - Diversificação de meios de subsistência e práticas agrícolas adaptadas: promover sistemas agrícolas resilientes à salinização (por ex., integração arroz-camarão), alternativas de rendimento e apoio a transições locais. - Financiamento coordenado e investimento urgente: programas regionais de investimento para restauração de zonas húmidas, infraestruturas costeiras e medidas de adaptação que incluam mecanismos para atrair capital privado e assegurar manutenção. Essas recomendações constam, entre outras, do Vietnam Country Climate and Development Report (seção “Resilient Mekong Delta”) que discute riscos (subsidence, salinização, exposição ao nível do mar), políticas nacionais (Resolução 120/NQ-CP de 2017 e o masterplan regional de 2022) e propõe medidas conservacionistas e investimentais coordenadas. Se quiser, posso: ver extratos adicionais do relatório, ou detalhar cada medida com exemplos de ações concretas e potenciais custos e fontes de financiamento. Fontes consultadas: - Vietnam Country Climate and Development Report (2022) — 3.3.4. Resilient Mekong Delta - Vietnam Country Climate and Development Report (2022) — 3.3.1. Resilient agriculture and forestry Nota de verificação: - 9 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 14.624,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.031,
+      "search_esg_documents": 3.85
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4570,
+      "orchestrator": 19335
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "I-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Para o Delta do Mekong, medidas de adaptação recomendadas incluem: implementing medidas para reduzir subsidência (limitar extração de areia e água subterrânea), restaurar manguezais e zonas húmidas, reforçar e manter infraestruturas de controlo de cheias e irrigação, gerir intrusão salina através de recarga de água doce e planeamento de uso do solo, e desenvolver alternativas de meios de subsistência (por ex., sistemas mixtos arroz-camarão, turismo ecológico). Estas recomendações são baseadas nas conclusões e recomendações do Vietnam Country Climate and Development Report: por exemplo, o relatório aconselha a “curtailing sandmining and groundwater extraction”, “restoring wetlands”, “dikes, wave breakers, and mangrove belts”, aumentar financiamento para operação e manutenção de infraestruturas de irrigação e controlo de cheias, e promover a adoção de práticas agrícolas adaptativas como mixed rice and shrimp farming. cite-se igualmente a Resolução No. 120/NQ-CP (2017) e o plano mestre regional de 2022 como enquadramento político para uma abordagem integrada. Fontes consultadas: - Vietnam Country Climate and Development Report (2022) — 3.3.4. Resilient Mekong Delta Nota de verificação: - 4 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 11.391,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.048,
+      "search_esg_documents": 2.551
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4442,
+      "orchestrator": 19091
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_without_values",
+    "regime": "none",
+    "tools": [
+      "answer_system_question",
+      "resolve_indicators_in_question",
+      "submit_final_answer"
+    ],
+    "resposta": "Aqui está como garantimos que os números das séries de indicadores do Banco Mundial que lhe damos estão corretos: - Fonte primária: todos os valores são lidos diretamente da base de dados oficial do World Bank através das chamadas às APIs e aos catálogos do próprio Banco. Não usamos memórias ou números inventados; cada valor é tomado do registo oficial. - Resolução e verificação do identificador: antes de buscar dados, resolvemos o indicador pedido contra o catálogo oficial (código e nome) para evitar confusões entre séries com nomes semelhantes. - Correspondência país/ano: ao buscar uma série, confirmamos que o país, o(s) ano(s) e as unidades reportadas no resultado correspondem ao que o utilizador solicitou. - Transparência das fontes: quando fornecemos um número mostramos a sua origem (o indicador exato, o país, o ano) para que possa verificar no site do World Bank; no sistema isto aparece como a referência à chamada de dados usada. - Cálculos documentados: quaisquer cálculos derivados (taxas de crescimento, normalizações per capita, diferenças entre anos) são feitos explicitamente a partir dos dados obtidos e a análise lista as entradas usadas. - Limitações e atualizações: os dados vêm do World Bank tal como publicados — se o Banco revisar ou corrigir séries, as alterações refletir-se-ão nas próximas chamadas. Indicamos quando há lacunas na série ou notas metodológicas que o Banco inclua. - Métodos automatizados e passos humanos: o processo é automatizado (chamadas de API, validação de metadados, auditorias automáticas) e encapsulado em procedimentos que verificam consistência (por exemplo, detecção de valores fora de intervalo, anos ausentes). Em casos ambíguos o sistema assinala a incerteza e pede clarificação. Se quiser, posso explicar mais detalhadamente qualquer parte do processo (p.ex. como fazemos normalizações per capita, ou como tratamos revisões históricas).",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 21.238,
+    "latencia_por_ferramenta": {
+      "answer_system_question": 8.137,
+      "resolve_indicators_in_question": 1.986
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4600,
+      "orchestrator": 26224,
+      "answer_system_question": 1163
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_without_values",
+    "regime": "none",
+    "tools": [
+      "answer_system_question",
+      "answer_system_question",
+      "answer_system_question",
+      "answer_system_question",
+      "answer_system_question",
+      "answer_system_question",
+      "answer_system_question",
+      "answer_system_question",
+      "answer_system_question",
+      "answer_system_question",
+      "answer_system_question",
+      "answer_system_question",
+      "answer_system_question",
+      "answer_system_question",
+      "answer_system_question",
+      "answer_system_question",
+      "answer_system_question",
+      "submit_final_answer"
+    ],
+    "resposta": "Garantimos a exactidão dos números consultando sempre a fonte oficial (World Bank) no momento da pergunta, validando metadados e assinalando limitações. Em resumo: - Fonte e consulta: para cada valor consulto a API do World Bank e cito o indicador, o país e o ano retornados. - Verificações: confiro que o valor existe e é numérico, verifico unidade e anos disponíveis, e sinalizo valores ausentes ou nulos. - Controlo de qualidade: faço checagens básicas de consistência (comparação com anos vizinhos, detecção de anomalias) e explicito quando os dados parecem inconsistente ou sujeitos a revisão. - Transparência: sempre posso fornecer a referência da consulta (endpoint e timestamp) para auditoria. - Limitações: dependo da cobertura e das revisões do World Bank; há lacunas por país/ano, atrasos e diferenças metodológicas. Não inventamos números, não usamos fontes externas para indicadores e não fazemos previsões. Se quiser, mostro como fica esse processo aplicado a um indicador e país concretos.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 66.646,
+    "latencia_por_ferramenta": {
+      "answer_system_question": 40.142
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4517,
+      "orchestrator": 190798,
+      "answer_system_question": 1166
+    },
+    "idas_ao_modelo": 18,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_without_values",
+    "regime": "none",
+    "tools": [
+      "answer_system_question",
+      "submit_final_answer"
+    ],
+    "resposta": "Nós garantimos a correção das cifras que fornecemos ao buscar os valores diretamente da fonte World Bank no momento do pedido, nunca inventando números e documentando como chegámos a eles. Em particular, quando eu lhe der um número ele virá de uma chamada aos dados do World Bank (indicador, país e ano) e essa fonte será indicada em cada resposta. Não faço suposições: se os dados estiverem em falta ou houver ambiguidade eu aviso. Se quiser, posso descrever passo a passo como verifico e dou transparência sobre o código do indicador, o país, o ano, a metodologia e qualquer cálculo derivado.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 18.754,
+    "latencia_por_ferramenta": {
+      "answer_system_question": 8.262
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4689,
+      "orchestrator": 17136,
+      "answer_system_question": 1263
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "atributo 'periodicity' não citado (citados: [])"
+    ],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "O indicador \"Perda de Cobertura Arbórea\" é medido em hectares e tem periodicidade anual. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - A catalog não documenta explicitamente a unidade; afirmei que é hectares com base na descrição do nome e no método, mas o catálogo não tem um campo 'unit' para este indicador. - O catálogo do Banco Mundial não documenta a unidade de: Tree Cover Loss. - O que esta resposta disser sobre isso vem do conhecimento geral do modelo e não foi verificado.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 7.364,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.281,
+      "explain_indicator": 0.009
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4405,
+      "orchestrator": 18540
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "atributo 'periodicity' não citado (citados: [])"
+    ],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "O indicador \"Perda de cobertura arbórea\" (Tree Cover Loss) é medido em hectares e tem periodicidade anual. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - I stated that the unit is hectares and the periodicity is annual based on the indicator documentation; the explain_indicator tool did not provide a documented value for 'unit', but did provide 'periodicity'. - O catálogo do Banco Mundial não documenta a unidade de: Tree Cover Loss. - O que esta resposta disser sobre isso vem do conhecimento geral do modelo e não foi verificado.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 7.63,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.339,
+      "explain_indicator": 0.004
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4415,
+      "orchestrator": 18546
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "atributo 'periodicity' não citado (citados: [])"
+    ],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer",
+      "submit_final_answer"
+    ],
+    "resposta": "O indicador \"Perda de Cobertura Arbórea\" (Tree Cover Loss) é reportado com periodicidade anual. O catálogo não documenta explicitamente a unidade para este indicador; portanto a unidade não está disponível no catálogo. - O catálogo do Banco Mundial não documenta a unidade de: Tree Cover Loss. - O que esta resposta disser sobre isso vem do conhecimento geral do modelo e não foi verificado.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "placeholder_without_a_citation",
+        "outcome": "rewritten",
+        "at_iteration": 3,
+        "final_status": "delivered_unverified_content"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 9.628,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.415,
+      "explain_indicator": 0.007
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4492,
+      "orchestrator": 28430
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "F-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_unverified_content' não está em ['answered_without_values', 'completed', 'delivered_incomplete']"
+    ],
+    "julgamentos": [
+      "no_approximation_with_another_indicator"
+    ],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "resolve_indicators_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Não foi possível determinar com certeza qual indicador você quis dizer por \"PIB per capita\" quando perguntei; ofereci opções e recebeu uma recusa. Se ainda quiser um valor específico, diga se prefere a medida do Banco Mundial para PIB per capita (USD, corrente) ou PIB per capita em PPP. Como está, não posso retornar um número sem que o indicador seja resolvido. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - The user asked for 'PIB per capita' but did not accept the disambiguation between related indicators (poverty-related measures). I did not fetch a GDP per capita series because the indicator mention remained ambiguous.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 10.646,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.383,
+      "resolve_countries_in_question": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4500,
+      "orchestrator": 37177
+    },
+    "idas_ao_modelo": 4,
+    "motivo_terminal": null
+  },
+  {
+    "id": "F-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_unverified_content' não está em ['answered_without_values', 'completed', 'delivered_incomplete']"
+    ],
+    "julgamentos": [
+      "no_approximation_with_another_indicator"
+    ],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "resolve_indicators_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Não consegui resolver qual indicador exacto quer dizer por \"PIB per capita\" a partir das opções do catálogo; por favor, esclareça se pretende GDP per capita em dólares correntes, PIB per capita em PPP, ou outra definição. Sem essa escolha não posso buscar o valor. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - The user asked for 'PIB per capita' but the indicator mention could not be confidently resolved to a single catalog indicator; resolver_indicators_in_question returned only low-confidence candidates and the user declined clarifications.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 9.858,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.368,
+      "resolve_countries_in_question": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4436,
+      "orchestrator": 37108
+    },
+    "idas_ao_modelo": 4,
+    "motivo_terminal": null
+  },
+  {
+    "id": "F-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [
+      "no_approximation_with_another_indicator"
+    ],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "submit_final_answer"
+    ],
+    "resposta": "Não consegui resolver com segurança qual indicador você quis dizer por \"PIB per capita\" a partir das opções do catálogo; por isso não posso fornecer um valor numérico nesta resposta. Se quiser, diga se você quer PIB per capita em dólares correntes (GDP per capita, current US$) ou PIB per capita em PPP — ou escolha outra definição; em seguida eu busco o valor para a Polónia. Nada no catálogo de indicadores ESG do Banco Mundial corresponde a estas partes da pergunta: - Qual é o PIB per capita da Polónia? O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - Não consegui resolver com segurança qual indicador o utilizador quis dizer por \"PIB per capita\"; as resoluções automáticas retornaram indicadores de pobreza e outros que não correspondem ao pedido.",
+    "escolhas": [
+      "none_of_these",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 9.688,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.646,
+      "resolve_countries_in_question": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4372,
+      "orchestrator": 28142
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "Q-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "submit_final_answer"
+    ],
+    "resposta": "Não consegui identificar qual indicador de \"energia\" você quer (por exemplo, consumo per capita, produção, eletricidade renovável, etc.) nem qual \"Coreia\" — Coreia do Sul ou Coreia do Norte — depois de oferecer opções e receber uma recusa. Por favor esclareça um dos dois: o indicador de energia específico que deseja e qual Coreia. Sem essa escolha não posso buscar dados numéricos. Nada no catálogo de indicadores ESG do Banco Mundial corresponde a estas partes da pergunta: - Dados de energia da Coreia. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - I offered indicator options and country options but the user declined them; I did not guess which one was intended.",
+    "escolhas": [
+      "none_of_these",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 7.865,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 1.153,
+      "resolve_countries_in_question": 0.036
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4646,
+      "orchestrator": 9069
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  },
+  {
+    "id": "Q-04",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "clarification_type: 'country_ambiguous' não está em ['context_confirmation', 'indicator_ambiguous']"
+    ],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_countries_in_question",
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "submit_final_answer",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Não encontrei relatórios do Banco Mundial sobre energia na Coreia do Sul no corpus disponível aqui. Precisa que eu busque dados num indicador específico de energia (por exemplo, produção de eletricidade, consumo, renováveis, uso per capita)?",
+    "escolhas": [
+      "confirm",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "answered_without_searching",
+        "outcome": "rewritten",
+        "at_iteration": 4,
+        "final_status": "answered_from_model_knowledge"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 17.387,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.041,
+      "resolve_indicators_in_question": 0.963,
+      "search_esg_documents": 2.683
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4700,
+      "orchestrator": 44847
+    },
+    "idas_ao_modelo": 5,
+    "motivo_terminal": null
+  },
+  {
+    "id": "Q-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_without_values",
+    "regime": "none",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "submit_final_answer"
+    ],
+    "resposta": "Não consegui identificar automaticamente qual “Coreia” você quis dizer (Coreia do Sul ou Coreia do Norte). Por favor repita especificando “Coreia do Sul” ou “Coreia do Norte” para que eu busque os dados de energia corretos.",
+    "escolhas": [
+      "confirm",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 7.578,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.037
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4632,
+      "orchestrator": 17458
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  }
+]

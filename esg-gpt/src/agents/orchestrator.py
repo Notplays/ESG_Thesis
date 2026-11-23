@@ -954,8 +954,59 @@ def _frases_a_resolver(state: ESGQueryState, tool_name: str) -> list[str]:
             intent.indicator_en or intent.indicator
             for intent in intents
             if (intent.indicator_en or intent.indicator)
+            and not _so_palavras_genericas(intent.indicator_en)
         ]
     return list(dict.fromkeys(frase.strip() for frase in frases if frase and frase.strip()))
+
+
+# Palavras que nomeiam "os dados" em geral e nenhum indicador (ADR 360). Em
+# inglês porque é o `indicator_en` que se lê, e esse é inglês por contrato.
+_GENERICAS = frozenset(
+    [
+        "world",
+        "bank",
+        "esg",
+        "wb",
+        "indicator",
+        "indicators",
+        "data",
+        "dataset",
+        "datasets",
+        "number",
+        "numbers",
+        "figure",
+        "figures",
+        "statistic",
+        "statistics",
+        "value",
+        "values",
+        "metric",
+        "metrics",
+        "the",
+        "of",
+        "your",
+        "you",
+        "these",
+        "those",
+        "all",
+        "its",
+        "their",
+    ]
+)
+
+
+def _so_palavras_genericas(frase_en: str | None) -> bool:
+    """A frase não nomeia indicador nenhum: "World Bank ESG indicators".
+
+    Medido no M-06 ("como garantes que os números que me dás estão certos?"):
+    desde o prompt 2.15.0 o Contextualizador escreve às vezes essa frase como
+    indicador, o servidor resolvia-a, o catálogo devolvia "Economic and Social
+    Rights Performance Score", e uma pergunta sobre o SISTEMA virava uma
+    explicação de um indicador ao acaso — ou um ciclo até ao orçamento."""
+    if not frase_en:
+        return False
+    palavras = re.findall(r"[a-z]+", frase_en.lower())
+    return bool(palavras) and all(p in _GENERICAS for p in palavras)
 
 
 # O fetch que o servidor pode montar sozinho (ADR 325). `shadow` só REGISTA o que
@@ -3848,7 +3899,19 @@ def _answered_without_searching(state: ESGQueryState) -> bool:
     # Nem a quem já trouxe números: uma resposta com valores citados não é uma
     # resposta de conhecimento próprio, e as `unsupported_parts` dela são a prosa
     # à volta de dados reais.
-    return not state.get("cited_values")
+    if state.get("cited_values"):
+        return False
+    # Só um pedido INTERPRETATIVO — sem indicador — tem nos relatórios a sua
+    # fonte, e nunca uma pergunta sobre o próprio sistema (ADR 360). Medido na
+    # corrida completa de 2026-11-23: a recusa disparava em 4,7% dos turnos
+    # (0,6% antes) sobre o M-06 (o sistema), o M-09 (metadados de um
+    # indicador), o F-01 e o Q-04 (dados, com a clarificação recusada) — uma ida
+    # a mais, uma pesquisa que não serve, e às vezes o orçamento esgotado.
+    if report._tool_calls_named(state, "answer_system_question"):
+        return False
+    intents = getattr(state.get("rewritten"), "intents", None) or []
+    em_ambito = [i for i in intents if i.in_scope]
+    return not em_ambito or any(not i.indicator for i in em_ambito)
 
 
 def _should_demand_a_search(state: ESGQueryState) -> bool:

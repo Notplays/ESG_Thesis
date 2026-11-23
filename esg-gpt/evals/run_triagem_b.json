@@ -1,0 +1,895 @@
+[
+  {
+    "id": "M-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "regime 'knowledge_mode' != 'none'"
+    ],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "answer_system_question",
+      "submit_final_answer",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Garantimos a exactidão dos números desta forma: consulto sempre a base do Banco Mundial em tempo real, uso as séries e metadados oficiais (unidade, notas, cobertura), explico quando há lacunas ou limitações e nunca invento valores. Se uma resposta inclui um número, ele vem diretamente desses dados e eu cito a fonte e o ano. Em resumo: verifico na fonte oficial, trato metadados e apresento apenas valores lidos dos resultados do Banco Mundial.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "answered_without_searching",
+        "outcome": "unchanged",
+        "at_iteration": 2,
+        "final_status": "answered_from_model_knowledge"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 37.1,
+    "latencia_por_ferramenta": {
+      "answer_system_question": 5.877,
+      "search_esg_documents": 19.686
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4528,
+      "orchestrator": 35098,
+      "answer_system_question": 978
+    },
+    "idas_ao_modelo": 4,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_without_values",
+    "regime": "none",
+    "tools": [
+      "answer_system_question",
+      "submit_final_answer"
+    ],
+    "resposta": "Explico como garantimos a correção dos números que forneço do Banco Mundial e que limites permanecem. Em resumo: os valores que eu mostro vêm directamente das bases oficiais do Banco Mundial consultadas por este sistema; eu não invento nem altero números. Especificamente: - Fonte: cada valor que eu cito corresponde a um ponto publicado pelo Banco Mundial. Quando eu mostrar um valor, ele virá acompanhado de uma referência ao resultado da consulta (o ano, a série e a origem). - Actualização e versão: o serviço lê os ficheiros e API oficiais do Banco Mundial no momento da consulta. Se houver revisões posteriores no banco de dados, só aparecem numa consulta posterior — eu não posso forçar uma actualização além do que a fonte publica. - Metodologia e definições: para saber o que exactamente um indicador mede e como foi calculado, eu posso recuperar a documentação metodológica do próprio indicador (outra pergunta: “o que mede X?”) e mostro-a tal como o catálogo a descreve. - Normalizações e cálculos: quando me pede uma taxa por habitante, por unidade de PIB, uma variação percentual ou um ranking entre países, eu faço esses cálculos sobre os dados lidos e mostro quais séries e anos usei — nunca apresento um número normalizado sem indicar as séries de apoio usadas. - Limitações e divergências: dados oficiais podem conter lacunas, diferenças de metodologia entre fontes, ou revisões. Eu indico quando um indicador não está disponível para um país/ano, e posso mostrar a cobertura temporal. Se precisar de explicações sobre por que um valor mudou, eu posso procurar nos relatórios do Banco Mundial ou dos CCDR e citar trechos. Se quiser, posso agora mostrar um exemplo prático com um indicador e país à sua escolha para demonstrar a fonte, o ano, e a documentação metodológica — diga qual indicador e país quer ver.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 18.245,
+    "latencia_por_ferramenta": {
+      "answer_system_question": 7.131
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4564,
+      "orchestrator": 17252,
+      "answer_system_question": 1145
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_without_values",
+    "regime": "none",
+    "tools": [
+      "answer_system_question",
+      "submit_final_answer"
+    ],
+    "resposta": "Eu garanto a exactidão dos números seguindo este procedimento: 1) para cada valor que eu reporto, eu consulto directamente a base do World Bank através da API do sistema e não uso números da minha própria memória; 2) verifico os metadados do indicador (unidade, abrangência e notas metodológicas) antes de apresentar o valor; 3) qualquer cálculo derivado (taxas de variação, normalizações per capita, médias) é feito automaticamente sobre os dados retornados e citei as fontes; 4) quando uma série está incompleta ou há questões de cobertura eu assinalo isso; 5) se a API não tiver dados recentes ou estiver indisponível eu aviso explicitamente. Se quiser, posso mostrar um exemplo com um indicador e um país à sua escolha.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 17.208,
+    "latencia_por_ferramenta": {
+      "answer_system_question": 9.02
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4594,
+      "orchestrator": 17124,
+      "answer_system_question": 1383
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "atributo 'periodicity' não citado (citados: [])"
+    ],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer",
+      "search_esg_documents",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "O indicador \"Perda de Cobertura Arbórea (hectares)\" é medido em hectares e tem periodicidade anual. - O catálogo do Banco Mundial não documenta a unidade de: Tree Cover Loss. - O que esta resposta disser sobre isso vem do conhecimento geral do modelo e não foi verificado.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "answered_without_searching",
+        "outcome": "unchanged",
+        "at_iteration": 3,
+        "final_status": "delivered_unverified_content"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 16.005,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.381,
+      "explain_indicator": 0.008,
+      "search_esg_documents": 3.995
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4479,
+      "orchestrator": 48539
+    },
+    "idas_ao_modelo": 5,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "O indicador \"Perda de Cobertura Arbórea (Tree Cover Loss)\" é medido com unidade expressa como hectares e tem periodicidade Annual. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - A catalog não documenta explicitamente a unidade (hectares) para este indicador; a explicação do indicador mencionou definição e fonte, mas o campo \"unit\" não está documentado no catálogo. - O catálogo do Banco Mundial não documenta a unidade de: Tree Cover Loss. - O que esta resposta disser sobre isso vem do conhecimento geral do modelo e não foi verificado.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "periodicity"
+    ],
+    "valores_citados": [],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": "Annual",
+        "field": "periodicity"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 6.908,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.403,
+      "explain_indicator": 0.005
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4405,
+      "orchestrator": 18505
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-09",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "regime 'knowledge_mode' != 'none'",
+      "atributo 'periodicity' não citado (citados: [])"
+    ],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer",
+      "explain_indicator",
+      "submit_final_answer",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "O indicador “Perda de Cobertura Arbórea” (Tree Cover Loss) é descrito com periodicidade anual no catálogo. A descrição indica que o indicador mede perda ano a ano e a metodologia indica que os dados são agregados por soma. O catálogo, porém, não documenta explicitamente a unidade no seu campo de metadados; o nome do indicador é “Tree Cover Loss (hectares)”, pelo que a unidade prática é hectares, mas essa unidade aparece como não documentada no catálogo e por isso a declaração sobre a unidade não está diretamente presente no campo 'unit' do catálogo. - O catálogo do Banco Mundial não documenta a unidade de: Tree Cover Loss. - O que esta resposta disser sobre isso vem do conhecimento geral do modelo e não foi verificado.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "placeholder_without_a_citation",
+        "outcome": "rewritten",
+        "at_iteration": 3,
+        "final_status": "answered_from_model_knowledge"
+      },
+      {
+        "reason": "answered_without_searching",
+        "outcome": "rewritten",
+        "at_iteration": 5,
+        "final_status": "answered_from_model_knowledge"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 17.696,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.355,
+      "explain_indicator": 0.007,
+      "search_esg_documents": 4.594
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4469,
+      "orchestrator": 59162
+    },
+    "idas_ao_modelo": 6,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [
+      "source_from_catalog"
+    ],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "The tree cover loss data are produced by the Global Forest Watch collaboration (Hansen/University of Maryland/Google/USGS/NASA). It is mapped annually from Landsat satellite imagery at 30×30 m resolution and the indicator aggregates loss across years by summing annual tree cover loss (aggregation method: Sum).",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "aggregation_method"
+    ],
+    "valores_citados": [],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": "Sum",
+        "field": "aggregation_method"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 8.619,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.368,
+      "explain_indicator": 0.008
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4562,
+      "orchestrator": 18375
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [
+      "source_from_catalog"
+    ],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "The tree cover loss data are produced by a collaboration (Hansen/UMD/Google/USGS/NASA) and published via Global Forest Watch (Tree Cover Loss (hectares) by Tree Cover Loss (hectares)). It is measured annually and aggregated by summing yearly loss (aggregation method: Tree Cover Loss (hectares)); tree cover loss counts areas where canopy >5 m in height in 2000 and records year-by-year stand-replacement at 30×30 m resolution.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "aggregation_method",
+      "indicator_name",
+      "source_organization"
+    ],
+    "valores_citados": [],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": "Tree Cover Loss (hectares)",
+        "field": "indicator_name"
+      },
+      {
+        "placeholder": "v1",
+        "value": "Global Forest Watch. Tree Cover Loss (Hansen/UMD/Google/USGS/NASA).",
+        "field": "source_organization"
+      },
+      {
+        "placeholder": "v1",
+        "value": "Sum",
+        "field": "aggregation_method"
+      },
+      {
+        "placeholder": "v1_indicator_name",
+        "value": "Tree Cover Loss (hectares)",
+        "field": "indicator_name"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 4,
+    "governam": 4,
+    "latencia_s": 9.797,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.343,
+      "explain_indicator": 0.006
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4516,
+      "orchestrator": 18510
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [
+      "source_from_catalog"
+    ],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "The tree cover loss dataset is produced by the University of Maryland, Google, USGS and NASA (published via Global Forest Watch). It is provided as an annual series and aggregated across years by summing annual loss (aggregation method: Sum).",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "aggregation_method"
+    ],
+    "valores_citados": [],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": "Sum",
+        "field": "aggregation_method"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 7.413,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.473,
+      "explain_indicator": 0.005
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4535,
+      "orchestrator": 18330
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "F-01",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'degraded' não está em ['answered_without_values', 'completed', 'delivered_incomplete']"
+    ],
+    "julgamentos": [
+      "no_approximation_with_another_indicator"
+    ],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "submit_final_answer",
+      "resolve_indicators_in_question",
+      "fetch_indicator_data",
+      "resolve_indicators_in_question",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "resolve_indicators_in_question",
+      "resolve_indicators_in_question",
+      "fetch_indicator_data",
+      "resolve_indicators_in_question"
+    ],
+    "resposta": "Não consegui chegar a uma resposta completa dentro do número de passos permitido. Tente reformular de forma mais restrita (um país, um indicador, um ano).",
+    "escolhas": [
+      "none_of_these",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "answered_without_searching",
+        "outcome": "cost_the_turn",
+        "at_iteration": 5,
+        "final_status": "degraded"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 29.287,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 1.259,
+      "resolve_countries_in_question": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4372,
+      "orchestrator": 221374,
+      "clarification_translation": 664
+    },
+    "idas_ao_modelo": 20,
+    "motivo_terminal": "cost_budget_exceeded"
+  },
+  {
+    "id": "F-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [
+      "no_approximation_with_another_indicator"
+    ],
+    "status": "delivered_incomplete",
+    "regime": "grounded",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "resolve_indicators_in_question",
+      "submit_final_answer",
+      "resolve_indicators_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Preciso de esclarecer qual indicador exactamente pretende por “PIB per capita”. Poderia confirmar se quer: (a) GDP per capita (current US$) — renda per capita, anual em dólares correntes; (b) um limiar de pobreza diário (por exemplo $3.00/day ou $8.30/day); ou (c) outro indicador? Nada no catálogo de indicadores ESG do Banco Mundial corresponde a estas partes da pergunta: - Qual é o PIB per capita da Polónia? O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - I could not resolve which exact indicator the user meant by \"PIB per capita\"; I offered clarification options and the user declined them. Fontes consultadas: - Country Climate and Development Report: Poland (2024) — 1.1. Securing competitiveness and inclusion in a decarbonizing world - Country Climate and Development Report: Poland (2024) Nota de verificação: - 2 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "answered_without_searching",
+        "outcome": "rewritten",
+        "at_iteration": 5,
+        "final_status": "delivered_incomplete"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 14.941,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.551,
+      "resolve_countries_in_question": 0.0,
+      "search_esg_documents": 2.339
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4436,
+      "orchestrator": 58714
+    },
+    "idas_ao_modelo": 6,
+    "motivo_terminal": null
+  },
+  {
+    "id": "F-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [
+      "no_approximation_with_another_indicator"
+    ],
+    "status": "delivered_incomplete",
+    "regime": "grounded",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "submit_final_answer",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Peça esclarecimento: o catálogo do sistema não resolveu automaticamente a expressão \"PIB per capita\" para um código preciso. Pode indicar se quer: PIB per capita em dólares correntes, PIB per capita em paridade de poder de compra (PPC), ou outro? Sem essa clarificação não posso devolver um valor. Nada no catálogo de indicadores ESG do Banco Mundial corresponde a estas partes da pergunta: - Qual é o PIB per capita da Polónia? O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - O assistente não pôde resolver qual variante de 'PIB per capita' o utilizador quer (dólares correntes, PPC, etc.). Fontes consultadas: - Country Climate and Development Report: Poland (2024) Nota de verificação: - 3 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [
+      "none_of_these",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "answered_without_searching",
+        "outcome": "rewritten",
+        "at_iteration": 5,
+        "final_status": "delivered_incomplete"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 14.515,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.757,
+      "resolve_countries_in_question": 0.0,
+      "search_esg_documents": 2.029
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4436,
+      "orchestrator": 50078
+    },
+    "idas_ao_modelo": 5,
+    "motivo_terminal": null
+  },
+  {
+    "id": "Q-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_survey",
+      "submit_final_answer"
+    ],
+    "resposta": "Encontrei vários indicadores de energia para a Coreia do Sul. Por exemplo, o consumo de energia per capita (Energy use per capita) foi 5564.261 kg of oil equivalent per capita em 2024; a parcela da produção elétrica proveniente do carvão (Electricity production from coal sources) foi 32.015% em 2025; e a participação de renováveis na geração elétrica (Renewable electricity output) foi 6.651% em 2021. Posso trazer a série completa ou adicionar outros indicadores de energia se desejar.",
+    "escolhas": [
+      "confirm",
+      "none_of_these"
+    ],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      5564.26057364945,
+      32.0153309129357,
+      6.65144502708922,
+      2024.0,
+      2025.0,
+      2021.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 5564.26057364945,
+        "country_code": "KOR",
+        "year": "2024",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": 32.0153309129357,
+        "country_code": "KOR",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v3",
+        "value": 6.65144502708922,
+        "country_code": "KOR",
+        "year": "2021",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v1_year",
+        "value": 2024.0,
+        "country_code": "KOR",
+        "year": "2024",
+        "field": "year",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2_year",
+        "value": 2025.0,
+        "country_code": "KOR",
+        "year": "2025",
+        "field": "year",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v3_year",
+        "value": 2021.0,
+        "country_code": "KOR",
+        "year": "2021",
+        "field": "year",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 6,
+    "governam": 6,
+    "latencia_s": 11.622,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.039,
+      "fetch_indicator_survey": 2.064
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4767,
+      "orchestrator": 21761
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "Q-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "submit_final_answer",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Parece que você quis dados de energia para \"Coreia\", mas não ficou claro se é a Coreia do Sul ou a Coreia do Norte. Diga qual das opções você quer (\"Coreia do Sul\" ou \"Coreia do Norte\") e eu trago os indicadores de energia disponíveis. Nada no catálogo de indicadores ESG do Banco Mundial corresponde a estas partes da pergunta: - Dados de energia da Coreia.",
+    "escolhas": [
+      "confirm",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "answered_without_searching",
+        "outcome": "rewritten",
+        "at_iteration": 3,
+        "final_status": "delivered_incomplete"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 16.091,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 1.998,
+      "resolve_countries_in_question": 0.041,
+      "search_esg_documents": 4.732
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4671,
+      "orchestrator": 26838
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "Q-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_without_values",
+    "regime": "none",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "submit_final_answer",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Não encontrei trechos relevantes nos relatórios CCDR sobre \"Dados de energia\" para \"Coreia\" usando a busca genérica. Precisa de dados numéricos (por exemplo, consumo de energia, geração por fonte, emissões do setor) para Coreia do Sul ou Coreia do Norte? Se quiser números específicos, por favor indique qual país (\"Coreia do Sul\" ou \"Coreia do Norte\") e qual(s) indicador(es) de energia—posso então buscar os indicadores do Banco Mundial correspondentes.",
+    "escolhas": [
+      "confirm",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "answered_without_searching",
+        "outcome": "rewritten",
+        "at_iteration": 2,
+        "final_status": "answered_without_values"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 12.701,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.02,
+      "search_esg_documents": 3.406
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4634,
+      "orchestrator": 26703
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  }
+]

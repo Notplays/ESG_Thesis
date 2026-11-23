@@ -2923,3 +2923,15 @@ async def test_no_excerpts_no_sources_note():
         result = await tools_registry.search_esg_documents({"query": "q"}, _base_state())
 
     assert "sources_list_note" not in result.content
+
+
+@pytest.mark.asyncio
+async def test_a_real_but_ambiguous_country_still_asks_even_for_documents():
+    """ADR 360, Q-04: "Coreia" é KOR e PRK, ambos exactos — não é um lugar que
+    não é país, e a pergunta tem de ser feita."""
+    state = _base_state(rewritten=SimpleNamespace(intents=[_intencao(None)]))
+    result = await tools_registry.resolve_countries_in_question({"mentions": ["Korea"]}, state)
+
+    mencao = result.content["mentions"][0]
+    assert mencao["confident"] is False
+    assert "documents_only_note" not in mencao

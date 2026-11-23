@@ -18377,3 +18377,21 @@ tokens das 16 ferramentas. Nenhuma regra saiu; saíram as repetições:
 Total das ferramentas 7 476 → 6 303. Validado ao vivo em 10 casos que usam os
 campos tocados (L-01, D-02 com `answer_selects`, D-06 com `inputs`, D-08, M-05
 com `cited_collections`, M-07, I-07, F-01, X-01, T-01): 10/10, p50 8,9 s.
+
+## ADR 360 — Triagem da corrida completa de 2026-11-23 (D2)
+
+Conjunto de desenvolvimento: golden 79/85, derivados extra 14/14. Seis falhas,
+cada uma corrida de novo 3× (`evals/run_triagem_{a,b,c,d}.json`):
+
+| caso | causa | correcção | depois |
+|---|---|---|---|
+| Q-04 "Dados de energia da Coreia" | **regressão da ADR 352**: KOR e PRK são correspondências EXACTAS, um país real e ambíguo, e a regra da "Amazónia" saltava o esclarecimento | a nota de "só documentos" exige que NENHUM candidato seja exacto | 4/6; as falhas restantes perguntam primeiro o indicador e nunca chegam ao país |
+| M-06 "como garantes que os números estão certos?" | desde o prompt 2.15.0 o Contextualizador escreve às vezes "World Bank ESG indicators" como indicador; a pré-resolução dava "Economic and Social Rights Performance Score" | `_so_palavras_genericas`: uma frase só com "World Bank / ESG / indicators / data / numbers" não se pré-resolve | 3/3 |
+| M-06, M-09, F-01, Q-04 | a recusa `answered_without_searching` (ADR 202) disparava em 4,7% dos turnos (0,6% antes) sobre pedidos que os relatórios não servem — o sistema, metadados, dados com a clarificação recusada | só se exige a pesquisa a um pedido SEM indicador e sem `answer_system_question` | I-06, o caso que a recusa protege: 3/3 |
+| M-09, F-01, D-05 | **regressão da ADR 359**: o encurtamento tirou "cite os atributos do catálogo em vez de os escrever" e a insistência em não pôr no `unsupported_parts` notas de processo nem em inglês | as duas regras repostas no esquema (2 130 → 2 221 tokens) | D-05 3/3, F-01 2/3 |
+| D-05 | variação | — | 6/6 |
+
+**Por resolver**: M-09 (0/7 hoje) e M-10 (1/3) — a resposta diz a periodicidade
+e o método de agregação CERTOS em prosa, sem os citar do catálogo; o avaliador
+exige a citação. Já alternavam antes (M-09 falhava em metade das corridas
+anteriores), mas hoje falham sempre.

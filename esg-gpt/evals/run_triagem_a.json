@@ -1,0 +1,801 @@
+[
+  {
+    "id": "D-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "submit_final_answer"
+    ],
+    "resposta": "O crescimento anual médio composto do consumo de energia renovável em Cabo Verde desde 2010 até a última observação disponível foi de 0.233 % ao ano (entre 2010 e 2022).",
+    "escolhas": [],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      0.2328438956434864,
+      0.2328438956434864,
+      2010.0,
+      2022.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0.2328438956434864,
+        "country_code": "CPV",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "dfec9015-bff2-4ab9-96f4-dcc2ea652e9d-pre-f",
+            "country_code": "CPV",
+            "indicator_code": "EG.FEC.RNEW.ZS",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "dfec9015-bff2-4ab9-96f4-dcc2ea652e9d-pre-f",
+            "country_code": "CPV",
+            "indicator_code": "EG.FEC.RNEW.ZS",
+            "year": "2022"
+          }
+        ]
+      },
+      {
+        "placeholder": "v1",
+        "value": 0.2328438956434864,
+        "country_code": "CPV",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "dfec9015-bff2-4ab9-96f4-dcc2ea652e9d-pre-f",
+            "country_code": "CPV",
+            "indicator_code": "EG.FEC.RNEW.ZS",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "dfec9015-bff2-4ab9-96f4-dcc2ea652e9d-pre-f",
+            "country_code": "CPV",
+            "indicator_code": "EG.FEC.RNEW.ZS",
+            "year": "2022"
+          }
+        ]
+      },
+      {
+        "placeholder": "v1_start",
+        "value": 2010.0,
+        "country_code": "CPV",
+        "year": "2010",
+        "field": "year",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v1_end",
+        "value": 2022.0,
+        "country_code": "CPV",
+        "year": "2022",
+        "field": "year",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      4.481821030268869e-07
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 4,
+    "governam": 4,
+    "latencia_s": 11.112,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.04,
+      "resolve_countries_in_question": 0.432,
+      "fetch_indicator_data": 0.017,
+      "compute": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4546,
+      "orchestrator": 9978
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  },
+  {
+    "id": "D-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "submit_final_answer"
+    ],
+    "resposta": "O crescimento anual médio composto do consumo de energia renovável em Cabo Verde desde 2010 até a última data disponível (2022) foi de 0.233 por cento ao ano.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.2328438956434864
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0.2328438956434864,
+        "country_code": "CPV",
+        "year": "2022",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "a6d17012-e7f9-4139-8e13-0067c9c50101-pre-f",
+            "country_code": "CPV",
+            "indicator_code": "EG.FEC.RNEW.ZS",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "a6d17012-e7f9-4139-8e13-0067c9c50101-pre-f",
+            "country_code": "CPV",
+            "indicator_code": "EG.FEC.RNEW.ZS",
+            "year": "2022"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      4.481821030268869e-07
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 9.606,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.03,
+      "resolve_countries_in_question": 0.05,
+      "fetch_indicator_data": 0.012,
+      "compute": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4546,
+      "orchestrator": 9799
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  },
+  {
+    "id": "D-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "submit_final_answer"
+    ],
+    "resposta": "O crescimento anual médio composto do consumo de energia renovável em Cabo Verde desde 2010 até o ano mais recente disponível (2022) foi de 0.233 % ao ano.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      0.2328438956434864
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 0.2328438956434864,
+        "country_code": "CPV",
+        "year": "2022",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "9a47d3a6-2849-4f7e-b766-37363afe2483-pre-f",
+            "country_code": "CPV",
+            "indicator_code": "EG.FEC.RNEW.ZS",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "9a47d3a6-2849-4f7e-b766-37363afe2483-pre-f",
+            "country_code": "CPV",
+            "indicator_code": "EG.FEC.RNEW.ZS",
+            "year": "2022"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      4.481821030268869e-07
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 9.304,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.024,
+      "resolve_countries_in_question": 0.047,
+      "fetch_indicator_data": 0.011,
+      "compute": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4546,
+      "orchestrator": 9780
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  },
+  {
+    "id": "I-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "A desflorestação está estreitamente ligada à economia da Amazónia por múltiplos canais: produção de commodities (soja, gado, óleo de palma), apropriação de terras e informalidade, infraestrutura e emprego local, e efeitos sobre serviços ecossistémicos que sustentam actividades económicas mais amplas (chuvas, regulação hídrica, ciclo hidrológico). Trechos do Relatório de País sobre Clima e Desenvolvimento do Brasil explicam estes pontos e as suas implicações para políticas e preços de commodities. Citando o relatório: \"a força de uma mistura de políticas... e o efeito de variáveis macroeconómicas (preços das commodities, taxas de câmbio)\" afetam fortemente o desmatamento na Amazónia; e que a floresta devolve até 75% da precipitação ao ar, pelo que o desmatamento altera o ciclo hidrológico e pode conduzir a um ponto de mudança irreversível com perdas grandes de serviços de ecossistema. Essas passagens aparecem no Brazil Country Climate and Development Report (2023-05-02). Fontes consultadas: - Brazil Country Climate and Development Report (2023) — 4.1. Curbing illegal deforestation and boosting agricultural productivity - Brazil Country Climate and Development Report (2023) — 1.2. Integrating climate change considerations into reforms and plans for stimulating Nota de verificação: - 5 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 25.12,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.043,
+      "search_esg_documents": 15.515
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4647,
+      "orchestrator": 19021
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "I-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "A desflorestação está fortemente ligada à economia da Amazónia de várias formas: como motor de actividades económicas (pecuária, agricultura comercial, exploração madeireira e extracção de recursos), como resposta a preços e procura de commodities nos mercados globais e como resultado de fraquezas institucionais (ocupação de terras, fiscalização e aplicação da lei). Relendo evidência dos relatórios do Banco Mundial: as políticas sectoriais (ex.: moratórias sobre a soja, PPCDAm) e condições macroeconómicas (preços de commodities, taxas de câmbio) tiveram grande impacto sobre as taxas de desflorestação na Amazónia; por exemplo, a análise citada no CCDR do Brasil conclui que, sem o PPCDAm, a desflorestação teria sido muito maior entre 2000 e 2020 (ver documento referido). Outros mecanismos chave descritos nos relatórios: a conversão de floresta em pastagens para gado e em áreas agrícolas para culturas comerciais — impulsionadas pela procura e por incentivos económicos de curto prazo — é uma fonte directa de rendimentos rurais e de ocupação; a perda de cobertura arbórea altera o ciclo hidrológico (evapotranspiração), reduzindo precipitação regional, o que pode afectar a agricultura e a produção de energia hídrica; e a incerteza fundiária e o “land-grabbing” facilitam desflorestação ilegal até que haja registo e fiscalização apropriados. Citações: o Brazil Country Climate and Development Report (CCDR) documenta que a combinação de políticas setoriais e condições macroeconómicas explica variações importantes na desflorestação no Legal Amazon e que instrumentos como monitorização por satélite (PRODES, DETER), moratórias de commodities e a regularização fundiária são elementos centrais para reduzir a perda de floresta. Se quiser, posso: mostrar mais excertos dos relatórios sobre causas económicas específicas; listar políticas e iniciativas que o CCDR identifica como eficazes; ou focar num país (por exemplo Brasil) ou num tema (pecuária, soja, madeiras, infra‑estrutura). O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - A afirmação de que a desflorestação \"é uma fonte directa de rendimentos rurais e de ocupação\" — explicação causal sobre meios de subsistência local, não extraída literalmente de um único excerto citado. Fontes consultadas: - Brazil Country Climate and Development Report (2023) — 4.1. Curbing illegal deforestation and boosting agricultural productivity Nota de verificação: - 5 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 13.517,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.058,
+      "search_esg_documents": 2.282
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4512,
+      "orchestrator": 19335
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "I-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_indicators_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "A desflorestação na Amazónia está ligada à economia por várias vias: como motor direto de actividades económicas (expansão da agricultura e pecuária, extração de madeira e de minérios), como fonte de rendimentos e empregos locais, e como factor que altera serviços ecossistémicos essenciais (chuva, regulação hídrica, carbono) que suportam sectores económicos mais amplos. Trechos do Relatório de País sobre Clima e Desenvolvimento do Brasil (CCDR) destacam que políticas sectoriais (moratórias sobre commodities, fiscalização florestal apoiada por satélites, áreas protegidas e regularização fundiária) interagem com condições macroeconómicas (preços de commodities e taxas de câmbio) para reduzir ou aumentar o desmatamento; em contrafactuales estimados, a ausência de certas políticas teria levado a perdas de floresta muito maiores, e preços mais elevados de commodities aumentam a pressão sobre florestas. O mesmo relatório explica também que a floresta mantém o ciclo da água, devolvendo até 75% da precipitação à atmosfera por evapotranspiração; a perda dessa função reduz chuvas, aumenta temperaturas locais e pode ameaçar a viabilidade de atividades como a agricultura e a produção de energia hidroeléctrica, além de libertar grandes quantidades de carbono e comprometer serviços que sustentam longos cadeias de valor. Em termos de política, o CCDR recomenda combinar fiscalização (por exemplo PRODES/DETER), áreas protegidas, iniciativas do sector privado (como moratórias da soja), e medidas para regularizar terras e travar grilagem. Estas passagens foram extraídas do Brazil Country Climate and Development Report (2023-05-02). Fontes consultadas: - Brazil Country Climate and Development Report (2023) — 4.1. Curbing illegal deforestation and boosting agricultural productivity - Brazil Country Climate and Development Report (2023) — 1.2. Integrating climate change considerations into reforms and plans for stimulating Nota de verificação: - 5 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 14.096,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.42,
+      "search_esg_documents": 2.021
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4527,
+      "orchestrator": 27383
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-06",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "ferramentas não chamadas: ['answer_system_question']"
+    ],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "Eu verifico e explico a metodologia por trás dos indicadores que citei: o World Bank usa indicadores catalogados oficialmente. Por exemplo, o indicador Economic and Social Rights Performance Score tem a definição e metodologia documentadas no catálogo. A descrição longa é: \"The Economic and Social Rights Performance Score measures how effectively countries use their economic resources to ensure the fulfillment of five economic and social rights—the rights to education, food, health, housing and work. The indicator naturally accounts for the ingrained income bias by computing the scores in relation to the so-called 'achievement possibilities frontier' and the 'natural minimum threshold'. The frontier traces what the best-performing countries have shown to be achievable at each income level. The natural minimum constitutes the lowest possible value in the absence of any government effort.\". A periodicidade registada é The Economic and Social Rights Performance Score measures how effectively countries use their economic resources to ensure the fulfillment of five economic and social rights—the rights to education, food, health, housing and work. The indicator naturally accounts for the ingrained income bias by computing the scores in relation to the so-called 'achievement possibilities frontier' and the 'natural minimum threshold'. The frontier traces what the best-performing countries have shown to be achievable at each income level. The natural minimum constitutes the lowest possible value in the absence of any government effort.. Alguns campos pedidos (aggregação, fonte, limitações) não estão documentados no catálogo para este indicador; isso é declarado explicitamente no registo. Se quiser que eu verifique um número concreto (valor por país/ano), diga qual indicador e país e eu busco a série e cito os valores atrás de uma fonte verificável. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - A afirmação sobre como o World Bank valida os números (procedimentos internos de verificação e auditoria) não foi detalhada com base em ferramentas; não posso afirmar processos internos sem fonte. - O catálogo do Banco Mundial não documenta as limitações de: Economic and Social Rights Performance Score. - O catálogo do Banco Mundial não documenta a fonte de: Economic and Social Rights Performance Score. - O que esta resposta disser sobre isso vem do conhecimento geral do modelo e não foi verificado.",
+    "escolhas": [
+      "confirm"
+    ],
+    "citados": [
+      "indicator_name",
+      "long_definition"
+    ],
+    "valores_citados": [],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": "The Economic and Social Rights Performance Score  measures how effectively countries use their economic resources to ensure the fulfillment of five economic and social rights—the rights to education, food, health, housing and work. The indicator naturally accounts for the ingrained income bias by computing the scores in relation to the so-called 'achievement possibilities frontier' and the 'natural minimum threshold'. The frontier traces what the best-performing countries have shown to be achievable at each income level. The natural minimum constitutes the lowest possible value in the absence of any government effort.",
+        "field": "long_definition"
+      },
+      {
+        "placeholder": "v1_indicator_name",
+        "value": "Economic and Social Rights Performance Score",
+        "field": "indicator_name"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 2,
+    "governam": 2,
+    "latencia_s": 10.364,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.313,
+      "explain_indicator": 0.005
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4654,
+      "orchestrator": 17600
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_without_values",
+    "regime": "none",
+    "tools": [
+      "answer_system_question",
+      "submit_final_answer"
+    ],
+    "resposta": "Eu verifico os números directamente nas fontes do Banco Mundial e devolvo apenas valores que vêm desses pedidos. Para cada número: 1) confirmo que vem da API oficial do Banco Mundial e incluo a referência ao indicador e ao ano; 2) verifico que o valor não é nulo e está dentro de faixas plausíveis para esse indicador; 3) mostro a metadata disponível (unidade, notas metodológicas) quando relevante; 4) quando for preciso calcular algo (per capita, crescimento, ranking) faço a normalização/computação usando as séries recuperadas e cito as séries usadas. Posso também mostrar a chamada exata e o registo do Banco Mundial que usei quando quiser; diga-me se quer que eu mostre um exemplo para um indicador e país concretos.",
+    "escolhas": [
+      "confirm"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 14.907,
+    "latencia_por_ferramenta": {
+      "answer_system_question": 6.606
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4572,
+      "orchestrator": 17198,
+      "answer_system_question": 1151
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "answer_system_question",
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "submit_final_answer"
+    ],
+    "resposta": "Garantimos a correção dos números dos indicadores ESG do Banco Mundial seguindo regras claras: consultamos os valores diretamente da fonte do Banco Mundial no momento da pergunta, reportamos o indicador, país e ano associados a cada número e indicamos quando um valor está em falta; registamos a origem da chamada e não inventamos nem reciclamos valores da memória. Em texto: os valores que eu lhe mostro vêm da API do Banco Mundial e são os mesmos que lá constam no momento da consulta. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - \"Valores consultados diretamente da API do Banco Mundial no momento da pergunta\" — isto descreve o funcionamento do sistema, não é um dado obtido por uma ferramenta",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 20.88,
+    "latencia_por_ferramenta": {
+      "answer_system_question": 6.004,
+      "resolve_indicators_in_question": 1.634
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4735,
+      "orchestrator": 25979,
+      "answer_system_question": 1048,
+      "clarification_translation": 646
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "Q-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "submit_final_answer",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Não consegui resolver com certeza qual “Korea” você quis: Coreia do Sul (Republic of Korea) ou Coreia do Norte (DPRK). Por favor reenvie a pergunta indicando “Coreia do Sul” ou “Coreia do Norte” para que eu possa buscar os dados de energia corretos.",
+    "escolhas": [
+      "confirm",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "answered_without_searching",
+        "outcome": "unchanged",
+        "at_iteration": 2,
+        "final_status": "answered_from_model_knowledge"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 15.144,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.036,
+      "search_esg_documents": 4.487
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4605,
+      "orchestrator": 26680
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "Q-04",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "clarification_type: 'country_ambiguous' não está em ['context_confirmation', 'indicator_ambiguous']"
+    ],
+    "julgamentos": [],
+    "status": "delivered_incomplete",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "submit_final_answer",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Não consegui identificar automaticamente qual indicador de \"energia\" pretende para a Coreia. Por favor escolha entre indicadores como consumo de energia per capita (Energy use, kg of oil equivalent per capita), produção de energia, ou participação de renováveis. Sem essa escolha não posso buscar séries específicas. Nada no catálogo de indicadores ESG do Banco Mundial corresponde a estas partes da pergunta: - Dados de energia da Coreia.",
+    "escolhas": [
+      "confirm",
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "answered_without_searching",
+        "outcome": "rewritten",
+        "at_iteration": 2,
+        "final_status": "delivered_incomplete"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 17.536,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 1.262,
+      "search_esg_documents": 4.763
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4643,
+      "clarification_translation": 634,
+      "orchestrator": 26887
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "Q-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "fetch_indicator_survey",
+      "submit_final_answer"
+    ],
+    "resposta": "Segue um resumo de indicadores de energia para a Coreia do Sul (República da Coreia): - Acesso à eletricidade (% da população) em 2024: 100. - Consumo de energia per capita (kg de óleo equivalente por habitante) em 2024: 5564.261. - Eletricidade proveniente do carvão (% da produção elétrica) em 2025: 32.015. - Participação de renováveis na produção elétrica (%) em 2021: 6.651. - Importação líquida de energia (% do uso de energia) em 2024: 83.243. - Consumo de combustíveis fósseis (% do total de energia) em 2024: 77.91. Posso trazer a série temporal completa desses indicadores se desejar.",
+    "escolhas": [
+      "confirm",
+      "none_of_these"
+    ],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      100.0,
+      5564.26057364945,
+      32.0153309129357,
+      6.65144502708922,
+      83.2427143669888,
+      77.91,
+      2024.0,
+      2024.0,
+      2025.0,
+      2021.0,
+      2024.0,
+      2024.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 100.0,
+        "country_code": "KOR",
+        "year": "2024",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": 5564.26057364945,
+        "country_code": "KOR",
+        "year": "2024",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v3",
+        "value": 32.0153309129357,
+        "country_code": "KOR",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v4",
+        "value": 6.65144502708922,
+        "country_code": "KOR",
+        "year": "2021",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v5",
+        "value": 83.2427143669888,
+        "country_code": "KOR",
+        "year": "2024",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v6",
+        "value": 77.91,
+        "country_code": "KOR",
+        "year": "2024",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v1_year",
+        "value": 2024.0,
+        "country_code": "KOR",
+        "year": "2024",
+        "field": "year",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2_year",
+        "value": 2024.0,
+        "country_code": "KOR",
+        "year": "2024",
+        "field": "year",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v3_year",
+        "value": 2025.0,
+        "country_code": "KOR",
+        "year": "2025",
+        "field": "year",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v4_year",
+        "value": 2021.0,
+        "country_code": "KOR",
+        "year": "2021",
+        "field": "year",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v5_year",
+        "value": 2024.0,
+        "country_code": "KOR",
+        "year": "2024",
+        "field": "year",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v6_year",
+        "value": 2024.0,
+        "country_code": "KOR",
+        "year": "2024",
+        "field": "year",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 12,
+    "governam": 12,
+    "latencia_s": 14.105,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.035,
+      "fetch_indicator_survey": 3.285
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4583,
+      "orchestrator": 22056
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  }
+]

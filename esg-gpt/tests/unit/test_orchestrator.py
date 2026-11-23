@@ -2870,3 +2870,55 @@ def test_a_placeholder_citing_an_excerpt_is_told_to_write_the_figure_as_text():
     mensagem = resultado["messages"][-1]["content"]
     assert "cite figures from document excerpts" in mensagem
     assert "ordinary text" in mensagem
+
+
+@pytest.mark.parametrize(
+    ("frase", "generica"),
+    [
+        ("World Bank ESG indicators", True),
+        ("the numbers of the World Bank ESG data", True),
+        ("CO2 emissions per capita", False),
+        ("ESG governance indicators", False),
+        (None, False),
+    ],
+)
+def test_a_phrase_that_names_only_the_data_is_not_an_indicator(frase, generica):
+    """ADR 360, M-06: "World Bank ESG indicators" não se pré-resolve."""
+    assert orchestrator._so_palavras_genericas(frase) is generica
+
+
+def _intencao_com(indicator: str | None):
+    from src.models.contracts import QuestionIntent
+
+    return QuestionIntent(text="q", in_scope=True, indicator=indicator)
+
+
+def test_a_data_request_without_numbers_is_not_sent_to_the_documents():
+    """ADR 360: F-01/Q-04/M-09 — pedidos com indicador; os relatórios não os servem."""
+    state = _submetida_sem_busca(
+        rewritten=SimpleNamespace(intents=[_intencao_com("GDP per capita")])
+    )
+    assert orchestrator.route_after_agent_step(state) != "search_retry"
+
+
+def test_a_question_about_the_system_is_not_sent_to_the_documents():
+    """ADR 360, M-06: "como garantes que os números estão certos?"."""
+    state = _submetida_sem_busca(
+        rewritten=SimpleNamespace(intents=[_intencao_com(None)]),
+        messages=[
+            {"role": "system", "content": "seeded"},
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {"id": "c1", "function": {"name": "answer_system_question"}},
+                    {"id": "call_sub", "function": {"name": "submit_final_answer"}},
+                ],
+            },
+        ],
+    )
+    assert orchestrator.route_after_agent_step(state) != "search_retry"
+
+
+def test_an_interpretive_request_is_still_sent_to_the_documents():
+    state = _submetida_sem_busca(rewritten=SimpleNamespace(intents=[_intencao_com(None)]))
+    assert orchestrator.route_after_agent_step(state) == "search_retry"

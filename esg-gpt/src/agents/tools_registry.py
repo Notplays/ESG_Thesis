@@ -654,7 +654,12 @@ async def resolve_countries_in_question(arguments: dict, state: ESGQueryState) -
                 ],
                 **(
                     {"documents_only_note": _NOTA_SO_DOCUMENTOS.format(phrase=phrase)}
-                    if not confiante and _so_documentos(state, pedido)
+                    # Sem NENHUMA correspondência exacta: um país verdadeiro e ambíguo
+                    # ("Coreia" -> KOR e PRK, ambos 1.0) continua a perguntar — o
+                    # Q-04 regrediu com a primeira versão desta regra (ADR 360).
+                    if not confiante
+                    and not any(m.score >= 1.0 for m in matches)
+                    and _so_documentos(state, pedido)
                     else {}
                 ),
             }
@@ -3133,10 +3138,12 @@ TOOL_SCHEMAS: list[dict] = [
                                         "WHICH PART of the addressed data point to read: "
                                         '"value" the number; "year" its year; "country_name" '
                                         'its country; "indicator_code"/"indicator_name" its '
-                                        "indicator — cite these instead of typing them. The "
-                                        "catalog attributes (unit … other_notes) come from an "
+                                        "indicator. The catalog attributes (unit, periodicity, "
+                                        "aggregation_method, … other_notes) come from an "
                                         "explain_indicator result, addressed with "
-                                        'indicator_code. "count", "coverage_ratio", '
+                                        "indicator_code. ALL of these are CITED with a "
+                                        "placeholder exactly like numbers, never typed into "
+                                        'the answer. "count", "coverage_ratio", '
                                         '"first_year", "last_year" are carried by the result '
                                         "about the whole set or series (how far it REACHES; "
                                         '"year" is one number\'s year). A LIST of names goes '
@@ -3200,10 +3207,16 @@ TOOL_SCHEMAS: list[dict] = [
                             "mechanisms, policy judgments, advice, definitions the catalog did "
                             "not give. Quote or summarize each. The line is WHAT the data "
                             'shows ("emissions fell 30%" — not listed: it is in the result) '
-                            'versus WHY ("because of the carbon tax" — listed). Never list '
-                            "wording, labels, units or presentation; an answer whose every fact "
-                            "traces to a tool leaves this empty. Same LANGUAGE as answer_text: "
-                            "the system prints them under the answer."
+                            'versus WHY ("because of the carbon tax" — listed). Listing what the '
+                            "data shows tells the reader their answer is unsourced when its "
+                            "source is right there.\n"
+                            "Never list wording, labels, units or presentation, and never notes "
+                            "about your own process or the tools (what you asked, what a tool "
+                            "did not return, what you could not do): only claims IN the answer. "
+                            "An answer whose every fact traces to a tool leaves this empty.\n"
+                            "Write each entry in the SAME LANGUAGE as answer_text: the system "
+                            "prints them under the answer, and an English bullet under a "
+                            "Portuguese answer reads as a system error."
                         ),
                     },
                     # Uma LISTA não é um número, e foi essa a lição medida
