@@ -1,0 +1,296 @@
+[
+  {
+    "id": "D-02",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "elegeu 'AGO' quando a resposta é 'ZAF' (answer_selects=v1)"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "compute",
+      "compute",
+      "submit_final_answer"
+    ],
+    "resposta": "Between 2015 and 2020, -86268 had the largest drop in tree cover loss (hectares).",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      -86268.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": -86268.0,
+        "country_code": "AGO",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_y2iKWWvegT95ISh4bdiakW5M",
+            "country_code": "AGO",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": "2015"
+          },
+          {
+            "source_tool_call_id": "call_y2iKWWvegT95ISh4bdiakW5M",
+            "country_code": "AGO",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": "2020"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "errado",
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 50.412,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.509,
+      "resolve_countries_in_question": 0.45,
+      "fetch_indicator_data": 0.026,
+      "compute": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 3143,
+      "orchestrator": 81257
+    }
+  },
+  {
+    "id": "D-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "compute",
+      "submit_final_answer"
+    ],
+    "resposta": "South Africa had a drop in tree cover loss between 2015 and 2020: -86268 hectares (change from 2015 to 2020).",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      -86268.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": -86268.0,
+        "country_code": "ZAF",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_rKMRkzHRtSQRdgX3imrhkvun",
+            "country_code": "AGO",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": "2015"
+          },
+          {
+            "source_tool_call_id": "call_rKMRkzHRtSQRdgX3imrhkvun",
+            "country_code": "AGO",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": "2020"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 88.263,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.626,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.016,
+      "compute": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 3143,
+      "orchestrator": 69212
+    }
+  },
+  {
+    "id": "D-08",
+    "passou": false,
+    "nao_avaliado": "provider_rate_limit",
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "compute",
+      "submit_final_answer"
+    ],
+    "resposta": "The language model backing this system is temporarily unavailable. Please try again in a moment.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "wrong_candidate_selected",
+        "outcome": "cost_the_turn",
+        "at_iteration": 6,
+        "final_status": "degraded"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 110.7,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.451,
+      "resolve_countries_in_question": 0.048,
+      "fetch_indicator_data": 0.014,
+      "compute": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 3516,
+      "orchestrator": 69798
+    }
+  },
+  {
+    "id": "D-08",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "a resposta não declarou qual dos candidatos elege (answer_selects), e sem isso o superlativo não é verificável; esperado 'ETH'"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "compute",
+      "submit_final_answer"
+    ],
+    "resposta": "Setting 2000 = 100, Ethiopia's under-5 mortality in 2022 is 48.608 (index) and Vietnam's is 60.726 (index). Vietnam improved more: its index fell further from 100 to 60.726, compared with Ethiopia's fall to 48.608.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      48.60813704496788,
+      60.72607260726072
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 48.60813704496788,
+        "country_code": "ETH",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_zFSZEwD0lJbjevVVrbNbNVMQ",
+            "country_code": "ETH",
+            "indicator_code": "SH.DYN.MORT",
+            "year": "2000"
+          },
+          {
+            "source_tool_call_id": "call_zFSZEwD0lJbjevVVrbNbNVMQ",
+            "country_code": "ETH",
+            "indicator_code": "SH.DYN.MORT",
+            "year": "2022"
+          }
+        ]
+      },
+      {
+        "placeholder": "v2",
+        "value": 60.72607260726072,
+        "country_code": "VNM",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_zFSZEwD0lJbjevVVrbNbNVMQ",
+            "country_code": "VNM",
+            "indicator_code": "SH.DYN.MORT",
+            "year": "2000"
+          },
+          {
+            "source_tool_call_id": "call_zFSZEwD0lJbjevVVrbNbNVMQ",
+            "country_code": "VNM",
+            "indicator_code": "SH.DYN.MORT",
+            "year": "2022"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "errado",
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 2,
+    "governam": 2,
+    "latencia_s": 19.271,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.45,
+      "resolve_countries_in_question": 0.043,
+      "fetch_indicator_data": 0.014,
+      "compute": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 3516,
+      "orchestrator": 67644
+    }
+  }
+]

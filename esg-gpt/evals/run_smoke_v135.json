@@ -1,0 +1,146 @@
+[
+  {
+    "id": "D-02",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "elegeu 'AGO' quando a resposta é 'ZAF' (answer_selects=v1)"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "compute",
+      "compute",
+      "compute",
+      "compute",
+      "submit_final_answer"
+    ],
+    "resposta": "Between 2015 and 2020, -86268 had the largest drop in tree cover loss (hectares). Angola changed by -86268 ha, Ethiopia changed by -7705 ha, and South Africa changed by 7910 ha.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      -86268.0,
+      -86268.0,
+      -7705.0,
+      7910.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": -86268.0,
+        "country_code": "AGO",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_d91Ll3tyRn4AEPgefl0QdEFG",
+            "country_code": "AGO",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": "2015"
+          },
+          {
+            "source_tool_call_id": "call_d91Ll3tyRn4AEPgefl0QdEFG",
+            "country_code": "AGO",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": "2020"
+          }
+        ]
+      },
+      {
+        "placeholder": "v2",
+        "value": -86268.0,
+        "country_code": "AGO",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_d91Ll3tyRn4AEPgefl0QdEFG",
+            "country_code": "AGO",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": "2015"
+          },
+          {
+            "source_tool_call_id": "call_d91Ll3tyRn4AEPgefl0QdEFG",
+            "country_code": "AGO",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": "2020"
+          }
+        ]
+      },
+      {
+        "placeholder": "v3",
+        "value": -7705.0,
+        "country_code": "ETH",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_d91Ll3tyRn4AEPgefl0QdEFG",
+            "country_code": "ETH",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": "2015"
+          },
+          {
+            "source_tool_call_id": "call_d91Ll3tyRn4AEPgefl0QdEFG",
+            "country_code": "ETH",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": "2020"
+          }
+        ]
+      },
+      {
+        "placeholder": "v4",
+        "value": 7910.0,
+        "country_code": "ZAF",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_d91Ll3tyRn4AEPgefl0QdEFG",
+            "country_code": "ZAF",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": "2015"
+          },
+          {
+            "source_tool_call_id": "call_d91Ll3tyRn4AEPgefl0QdEFG",
+            "country_code": "ZAF",
+            "indicator_code": "AG.LND.FRLS.HA",
+            "year": "2020"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "errado",
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 4,
+    "governam": 4,
+    "latencia_s": 87.025,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.724,
+      "resolve_countries_in_question": 0.431,
+      "fetch_indicator_data": 0.026,
+      "compute": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 3207,
+      "orchestrator": 107351
+    }
+  }
+]

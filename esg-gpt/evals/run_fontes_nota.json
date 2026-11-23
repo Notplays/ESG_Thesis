@@ -1,0 +1,80 @@
+[
+  {
+    "id": "I-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer",
+      "submit_final_answer"
+    ],
+    "resposta": "A seca compromete a segurança hídrica em Angola de várias formas: reduz a disponibilidade de água superficial e subterrânea; torna poços e furos menos funcionais; reduz a produção agrícola e o rendimento do gado; pressiona o abastecimento urbano (inclusive hidrelétrico); aumenta riscos sanitários e provoca deslocamentos internos. Para responder, o relatório recomenda ações de resiliência como melhoria da gestão de recursos hídricos, manutenção e perfuração de furos, diversificação das fontes de água e investimentos na infraestrutura hídrica. Esta parte do seu pedido não foi respondida — o sistema conseguia tratá-la mas não chegou a um valor: - Como é que a seca afeta a segurança hídrica em Angola? Fontes consultadas: - Angola Country Climate and Development Report (2022) — 1.2.1 Impacts on Key Economic Sectors Nota de verificação: - 3 marcador(es) na resposta não tinham valor citado e não puderam ser preenchidos. - 2 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      3810000.0,
+      1200000.0,
+      749000000.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 3810000.0,
+        "country_code": "AGO",
+        "field": "value",
+        "kind": "measured",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v2",
+        "value": 1200000.0,
+        "country_code": "AGO",
+        "field": "value",
+        "kind": "measured",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v3",
+        "value": 749000000.0,
+        "country_code": "AGO",
+        "field": "value",
+        "kind": "measured",
+        "unresolved": true
+      }
+    ],
+    "recusas": [
+      {
+        "reason": "placeholder_without_a_citation",
+        "outcome": "rewritten",
+        "at_iteration": 3,
+        "final_status": "delivered_low_confidence"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 33.723,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.425,
+      "search_esg_documents": 16.009
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4505,
+      "orchestrator": 33973
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  }
+]

@@ -1,0 +1,286 @@
+[
+  {
+    "id": "L-08",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "esperado[2025] 80.79334 não está em [79.8125579654729, 2023.0]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Le taux de participation des femmes au marché du travail en Afrique du Sud (ratio femme/homme de la participation à la population active, en %) le plus récent est 79.813 en 2023.",
+    "escolhas": [],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      79.8125579654729,
+      2023.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 79.8125579654729,
+        "country_code": "ZAF",
+        "year": "2023",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v1_year",
+        "value": 2023.0,
+        "country_code": "ZAF",
+        "year": "2023",
+        "field": "year",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.012139392114833914
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 2,
+    "governam": 2,
+    "latencia_s": 55.982,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.529,
+      "resolve_countries_in_question": 0.515,
+      "fetch_indicator_data": 47.24
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4119,
+      "orchestrator": 10812
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  },
+  {
+    "id": "L-08",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "esperado[2025] 80.79334 não está em [80.5997928400337, 2024.0]"
+    ],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Le taux de participation des femmes au marché du travail en Afrique du Sud (ratio femmes/hommes de la participation à la population active, en %) est 80.6 en 2024.",
+    "escolhas": [],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      80.5997928400337,
+      2024.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 80.5997928400337,
+        "country_code": "ZAF",
+        "year": "2024",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v1_year",
+        "value": 2024.0,
+        "country_code": "ZAF",
+        "year": "2024",
+        "field": "year",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "errado",
+    "erros_relativos": [
+      0.0023955831008632684
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 2,
+    "governam": 2,
+    "latencia_s": 8.291,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.517,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.013
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4165,
+      "orchestrator": 10807
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  },
+  {
+    "id": "D-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "submit_final_answer"
+    ],
+    "resposta": "En 2024, la producción de electricidad a partir del carbón fue 29.651 puntos porcentuales mayor en Sudáfrica que en Polonia.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      29.651412330534605
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 29.651412330534605,
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "76e42b20-4f71-490e-bb6f-aeb01e6134f9-pre-f",
+            "country_code": "ZAF",
+            "indicator_code": "EG.ELC.COAL.ZS",
+            "year": "2024"
+          },
+          {
+            "source_tool_call_id": "76e42b20-4f71-490e-bb6f-aeb01e6134f9-pre-f",
+            "country_code": "POL",
+            "indicator_code": "EG.ELC.COAL.ZS",
+            "year": "2024"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      1.1147347860923841e-08
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 7.237,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.393,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.016,
+      "compute": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4132,
+      "orchestrator": 12035
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  },
+  {
+    "id": "D-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "submit_final_answer"
+    ],
+    "resposta": "En 2024, la producción de electricidad a partir del carbón fue 29.651 puntos porcentuales mayor en Sudáfrica que en Polonia.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      29.651412330534605
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 29.651412330534605,
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "3a29f62d-398d-47c0-b8e9-fae525c9c8d9-pre-f",
+            "country_code": "ZAF",
+            "indicator_code": "EG.ELC.COAL.ZS",
+            "year": "2024"
+          },
+          {
+            "source_tool_call_id": "3a29f62d-398d-47c0-b8e9-fae525c9c8d9-pre-f",
+            "country_code": "POL",
+            "indicator_code": "EG.ELC.COAL.ZS",
+            "year": "2024"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      1.1147347860923841e-08
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 7.19,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.286,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.014,
+      "compute": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4298,
+      "orchestrator": 12048
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  }
+]

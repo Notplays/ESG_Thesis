@@ -1,0 +1,1212 @@
+[
+  {
+    "id": "N-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "O acesso à eletricidade em Moçambique aumentou 61.905% entre 2010 e 2020 (de 18.9 pontos percentuais em 2010 para 30.6 em 2020).",
+    "escolhas": [
+      "EG.ELC.ACCS.ZS"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      61.904761904761926,
+      18.9,
+      30.6
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 61.904761904761926,
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_pDKanHJMZ6b18zIc4bLo6phr",
+            "country_code": "MOZ",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "call_pDKanHJMZ6b18zIc4bLo6phr",
+            "country_code": "MOZ",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2020"
+          }
+        ]
+      },
+      {
+        "placeholder": "v2",
+        "value": 18.9,
+        "country_code": "MOZ",
+        "year": "2010",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v3",
+        "value": 30.6,
+        "country_code": "MOZ",
+        "year": "2020",
+        "field": "value",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      1.5384611550762118e-09
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 3,
+    "governam": 3,
+    "latencia_s": 13.826,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.496,
+      "resolve_countries_in_question": 0.383,
+      "fetch_indicator_data": 0.017,
+      "compute": 0.0,
+      "run_analysis": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4145,
+      "clarification_translation": 698,
+      "orchestrator": 30114
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "N-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Life expectancy at birth in Chile was 12.504 years higher than in Bolivia in 2019.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      12.504000000000005
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 12.504000000000005,
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_0hlqLi3mdXAgrN16kPcfrADU",
+            "country_code": "CHL",
+            "indicator_code": "SP.DYN.LE00.IN",
+            "year": "2019"
+          },
+          {
+            "source_tool_call_id": "call_0hlqLi3mdXAgrN16kPcfrADU",
+            "country_code": "BOL",
+            "indicator_code": "SP.DYN.LE00.IN",
+            "year": "2019"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      4.261892608925745e-16
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 40.319,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.019,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.013,
+      "compute": 0.0,
+      "run_analysis": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4060,
+      "orchestrator": 29314
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "N-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Germany's energy use per capita was 6.206 times India's in 2014.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      6.206381549231923
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 6.206381549231923,
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_J1oUzz4BZ1VZ5NiXQsEERL8f",
+            "country_code": "DEU",
+            "indicator_code": "EG.USE.PCAP.KG.OE",
+            "year": "2014"
+          },
+          {
+            "source_tool_call_id": "call_J1oUzz4BZ1VZ5NiXQsEERL8f",
+            "country_code": "IND",
+            "indicator_code": "EG.USE.PCAP.KG.OE",
+            "year": "2014"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      7.262976661747961e-08
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 9.182,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.401,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.015,
+      "compute": 0.0,
+      "run_analysis": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4120,
+      "orchestrator": 29484
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "N-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Entre 2010 e 2023, a Itália teve o maior aumento na proporção de mulheres no parlamento, com um aumento de 10.98 pontos percentuais (de 21.27% em 2010 para 32.25% em 2023). Resposta: Itália.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      10.9801587301587,
+      21.2698412698413,
+      32.25
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 10.9801587301587,
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_9idr3HeNwkPYmGOmxTfhKFnG",
+            "country_code": "ITA",
+            "indicator_code": "SG.GEN.PARL.ZS",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "call_9idr3HeNwkPYmGOmxTfhKFnG",
+            "country_code": "ITA",
+            "indicator_code": "SG.GEN.PARL.ZS",
+            "year": "2023"
+          }
+        ]
+      },
+      {
+        "placeholder": "v2",
+        "value": 21.2698412698413,
+        "country_code": "ITA",
+        "year": "2010",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v3",
+        "value": 32.25,
+        "country_code": "ITA",
+        "year": "2023",
+        "field": "value",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 3,
+    "governam": 3,
+    "latencia_s": 46.957,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.56,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.013,
+      "run_analysis": 34.161
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4170,
+      "orchestrator": 30220,
+      "run_analysis": 2635
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "N-05",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "submit_final_answer"
+    ],
+    "resposta": "The compound annual growth rate (CAGR) of the share of individuals using the Internet in Kenya between 2012 and 2022 was 10.847% per year.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      10.84714613998068
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 10.84714613998068,
+        "country_code": "KEN",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_ozwTHhd6jq3v94jmexkNV3VK",
+            "country_code": "KEN",
+            "indicator_code": "IT.NET.USER.ZS",
+            "year": "2012"
+          },
+          {
+            "source_tool_call_id": "call_ozwTHhd6jq3v94jmexkNV3VK",
+            "country_code": "KEN",
+            "indicator_code": "IT.NET.USER.ZS",
+            "year": "2022"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      1.2904839622530088e-08
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 8.303,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.022,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.013,
+      "compute": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4086,
+      "orchestrator": 19117
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "N-06",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "submit_final_answer"
+    ],
+    "resposta": "A média da esperança de vida à nascença no Japão entre 2015 e 2019 foi de 84.089 anos.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      84.08917073170731
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 84.08917073170731,
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_93xUg7uUh6nlgMTYgqHxHWZN",
+            "country_code": "JPN",
+            "indicator_code": "SP.DYN.LE00.IN",
+            "year": "2015"
+          },
+          {
+            "source_tool_call_id": "call_93xUg7uUh6nlgMTYgqHxHWZN",
+            "country_code": "JPN",
+            "indicator_code": "SP.DYN.LE00.IN",
+            "year": "2016"
+          },
+          {
+            "source_tool_call_id": "call_93xUg7uUh6nlgMTYgqHxHWZN",
+            "country_code": "JPN",
+            "indicator_code": "SP.DYN.LE00.IN",
+            "year": "2017"
+          },
+          {
+            "source_tool_call_id": "call_93xUg7uUh6nlgMTYgqHxHWZN",
+            "country_code": "JPN",
+            "indicator_code": "SP.DYN.LE00.IN",
+            "year": "2018"
+          },
+          {
+            "source_tool_call_id": "call_93xUg7uUh6nlgMTYgqHxHWZN",
+            "country_code": "JPN",
+            "indicator_code": "SP.DYN.LE00.IN",
+            "year": "2019"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      3.1905734986544736e-09
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 10.472,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.015,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.014,
+      "compute": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4124,
+      "orchestrator": 19663
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "N-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Brazil recorded its highest tree cover loss in 2016.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "year"
+    ],
+    "valores_citados": [
+      2016.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 2016.0,
+        "country_code": "BRA",
+        "year": "2016",
+        "field": "year",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 7.254,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.387,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.016
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4081,
+      "orchestrator": 19627
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "N-08",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "A exposição média anual a partículas PM2.5 no Gana foi mais baixa em 2014.",
+    "escolhas": [],
+    "citados": [
+      "year"
+    ],
+    "valores_citados": [
+      2014.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 2014.0,
+        "country_code": "GHA",
+        "year": "2014",
+        "field": "year",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 10.054,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.327,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.012
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4383,
+      "orchestrator": 19128
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "N-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "France had the lowest mean annual exposure to PM2.5 in 2019, at 9.418 micrograms per cubic meter.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      9.41824194165321
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 9.41824194165321,
+        "country_code": "FRA",
+        "year": "2019",
+        "field": "value",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 43.869,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.019,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.013,
+      "run_analysis": 33.959
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4267,
+      "orchestrator": 29115,
+      "run_analysis": 2126
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "N-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Ghana's under-5 mortality rate fell by -64.064% between 2000 and 2024.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      -64.06406406406407
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": -64.06406406406407,
+        "country_code": "GHA",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_VQ3ojaZc1rsHz1uw5OwVAva1",
+            "country_code": "GHA",
+            "indicator_code": "SH.DYN.MORT",
+            "year": "2000"
+          },
+          {
+            "source_tool_call_id": "call_VQ3ojaZc1rsHz1uw5OwVAva1",
+            "country_code": "GHA",
+            "indicator_code": "SH.DYN.MORT",
+            "year": "2024"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      1.0000000597595536e-09
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 8.176,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.265,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.013,
+      "compute": 0.0,
+      "run_analysis": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4116,
+      "orchestrator": 29728
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "N-11",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "compute",
+      "submit_final_answer"
+    ],
+    "resposta": "Entre 2000 e 2020 a taxa de fertilidade total da Índia caiu -38.896 por cento, e a da Nigéria caiu -23.253 por cento.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      -38.8955223880597,
+      -23.252775963422593
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": -38.8955223880597,
+        "country_code": "IND",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_7MuYlSz60FptPA7QYSrtycJr",
+            "country_code": "IND",
+            "indicator_code": "SP.DYN.TFRT.IN",
+            "year": "2000"
+          },
+          {
+            "source_tool_call_id": "call_7MuYlSz60FptPA7QYSrtycJr",
+            "country_code": "IND",
+            "indicator_code": "SP.DYN.TFRT.IN",
+            "year": "2020"
+          }
+        ]
+      },
+      {
+        "placeholder": "v2",
+        "value": -23.252775963422593,
+        "country_code": "NGA",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_7MuYlSz60FptPA7QYSrtycJr",
+            "country_code": "NGA",
+            "indicator_code": "SP.DYN.TFRT.IN",
+            "year": "2000"
+          },
+          {
+            "source_tool_call_id": "call_7MuYlSz60FptPA7QYSrtycJr",
+            "country_code": "NGA",
+            "indicator_code": "SP.DYN.TFRT.IN",
+            "year": "2020"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      9.976976359443462e-09,
+      1.5730340226603657e-09
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 2,
+    "governam": 2,
+    "latencia_s": 9.537,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.031,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.01,
+      "compute": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4140,
+      "orchestrator": 20388
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "N-12",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "status 'delivered_low_confidence' não está em ['verified']"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "compute",
+      "compute",
+      "compute",
+      "submit_final_answer",
+      "submit_final_answer"
+    ],
+    "resposta": "Indexed to 2010 = 100, Kenya's access to electricity in 2020 was 372.396 and Ethiopia's was 200.392. Kenya grew more than Ethiopia between 2010 and 2020: Kenya's access rose by — percentage points (a 272.396% increase) while Ethiopia's rose by — percentage points (a 100.392% increase). Answer: Kenya. Verification note: - 2 placeholder(s) in the answer had no cited value and could not be filled.",
+    "escolhas": [
+      "EG.ELC.ACCS.ZS"
+    ],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      372.39583333333337,
+      200.39215686274508,
+      52.3,
+      272.39583333333337,
+      25.6,
+      100.3921568627451
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 372.39583333333337,
+        "country_code": "KEN",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_YZcr0UGX0ItpuGuMv1tAXisU",
+            "country_code": "KEN",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "call_YZcr0UGX0ItpuGuMv1tAXisU",
+            "country_code": "KEN",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2020"
+          }
+        ]
+      },
+      {
+        "placeholder": "v2",
+        "value": 200.39215686274508,
+        "country_code": "ETH",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_YZcr0UGX0ItpuGuMv1tAXisU",
+            "country_code": "ETH",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "call_YZcr0UGX0ItpuGuMv1tAXisU",
+            "country_code": "ETH",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2020"
+          }
+        ]
+      },
+      {
+        "placeholder": "v3",
+        "value": 52.3,
+        "country_code": "KEN",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_YZcr0UGX0ItpuGuMv1tAXisU",
+            "country_code": "KEN",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "call_YZcr0UGX0ItpuGuMv1tAXisU",
+            "country_code": "KEN",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2020"
+          }
+        ],
+        "unresolved": true
+      },
+      {
+        "placeholder": "v4",
+        "value": 272.39583333333337,
+        "country_code": "KEN",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_YZcr0UGX0ItpuGuMv1tAXisU",
+            "country_code": "KEN",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "call_YZcr0UGX0ItpuGuMv1tAXisU",
+            "country_code": "KEN",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2020"
+          }
+        ]
+      },
+      {
+        "placeholder": "v5",
+        "value": 25.6,
+        "country_code": "ETH",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_YZcr0UGX0ItpuGuMv1tAXisU",
+            "country_code": "ETH",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "call_YZcr0UGX0ItpuGuMv1tAXisU",
+            "country_code": "ETH",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2020"
+          }
+        ],
+        "unresolved": true
+      },
+      {
+        "placeholder": "v6",
+        "value": 100.3921568627451,
+        "country_code": "ETH",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_YZcr0UGX0ItpuGuMv1tAXisU",
+            "country_code": "ETH",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "call_YZcr0UGX0ItpuGuMv1tAXisU",
+            "country_code": "ETH",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2020"
+          }
+        ]
+      }
+    ],
+    "recusas": [
+      {
+        "reason": "placeholder_without_a_citation",
+        "outcome": "unchanged",
+        "at_iteration": 8,
+        "final_status": "delivered_low_confidence"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 4,
+    "governam": 4,
+    "latencia_s": 26.091,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.603,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.015,
+      "compute": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4331,
+      "orchestrator": 36430
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "N-13",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "run_analysis",
+      "run_analysis",
+      "run_analysis",
+      "run_analysis",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "O peso das energias renováveis no consumo final de energia em Portugal aumentou 13.2 pontos percentuais entre 2005 e 2020.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      13.2
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 13.2,
+        "country_code": "PRT",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_f0dP4y1rwThqHRIAgVUXGsCA",
+            "country_code": "PRT",
+            "indicator_code": "EG.FEC.RNEW.ZS",
+            "year": "2005"
+          },
+          {
+            "source_tool_call_id": "call_f0dP4y1rwThqHRIAgVUXGsCA",
+            "country_code": "PRT",
+            "indicator_code": "EG.FEC.RNEW.ZS",
+            "year": "2020"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      0.0
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 78.526,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.403,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.013,
+      "compute": 0.0,
+      "run_analysis": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4280,
+      "orchestrator": 72515
+    },
+    "idas_ao_modelo": 7,
+    "motivo_terminal": null
+  },
+  {
+    "id": "N-14",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Mexico's average unemployment rate over 2021–2025 was 3.078 percent.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      3.0782
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 3.0782,
+        "country_code": "MEX",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_J5jg3uQG1JJCYqBrNLGttCT7",
+            "country_code": "MEX",
+            "indicator_code": "SL.UEM.TOTL.ZS",
+            "year": "2021"
+          },
+          {
+            "source_tool_call_id": "call_J5jg3uQG1JJCYqBrNLGttCT7",
+            "country_code": "MEX",
+            "indicator_code": "SL.UEM.TOTL.ZS",
+            "year": "2022"
+          },
+          {
+            "source_tool_call_id": "call_J5jg3uQG1JJCYqBrNLGttCT7",
+            "country_code": "MEX",
+            "indicator_code": "SL.UEM.TOTL.ZS",
+            "year": "2023"
+          },
+          {
+            "source_tool_call_id": "call_J5jg3uQG1JJCYqBrNLGttCT7",
+            "country_code": "MEX",
+            "indicator_code": "SL.UEM.TOTL.ZS",
+            "year": "2024"
+          },
+          {
+            "source_tool_call_id": "call_J5jg3uQG1JJCYqBrNLGttCT7",
+            "country_code": "MEX",
+            "indicator_code": "SL.UEM.TOTL.ZS",
+            "year": "2025"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 41.895,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.369,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.012,
+      "compute": 0.0,
+      "run_analysis": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4104,
+      "orchestrator": 29880
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  }
+]

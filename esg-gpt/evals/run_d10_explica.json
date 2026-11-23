@@ -1,0 +1,731 @@
+[
+  {
+    "id": "D-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "resolve_indicators_in_question",
+      "explain_indicator",
+      "explain_indicator",
+      "explain_indicator",
+      "explain_indicator",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "explain_indicator",
+      "fetch_indicator_data",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "Segue uma comparação dos seis WGI (Voice and Accountability; Political Stability; Government Effectiveness; Regulatory Quality; Rule of Law; Control of Corruption) para Portugal, Singapura e Argentina usando os valores mais recentes disponíveis (2025), seguida da explicação do que cada indicador mede e das limitações ao comparar países com estas estimativas. Comparação (valores WGI, escala aproximada -2.5 a +2.5, última observação comum: 2025): - Voice and Accountability: Portugal 1.272, Singapura -0.173, Argentina 0.448. - Political Stability: Portugal 0.702, Singapura 1.334, Argentina 0.162. - Government Effectiveness: Portugal 1.022, Singapura 2.092, Argentina 0.276. - Regulatory Quality: Portugal 0.561, Singapura 2.113, Argentina -0.0934. - Rule of Law: Portugal 1.046, Singapura 1.489, Argentina -0.102. - Control of Corruption: Portugal 0.772, Singapura 1.973, Argentina -0.386. Significado de cada indicador (resumo metodológico): - Voice and Accountability: Voice and Accountability - Governance estimate (approx. -2.5 to +2.5). Voice and Accountability - Governance estimate (approx. -2.5 to +2.5) - Political Stability: Political Stability - Governance estimate (approx. -2.5 to +2.5). Political Stability - Governance estimate (approx. -2.5 to +2.5) - Government Effectiveness: Government Effectiveness - Governance estimate (approx. -2.5 to +2.5). Government Effectiveness - Governance estimate (approx. -2.5 to +2.5) - Regulatory Quality: Regulatory Quality - Governance estimate (approx. -2.5 to +2.5). Regulatory Quality - Governance estimate (approx. -2.5 to +2.5) - Rule of Law: Rule of Law - Governance estimate (approx. -2.5 to +2.5). Rule of Law - Governance estimate (approx. -2.5 to +2.5) - Control of Corruption: Control of Corruption - Governance estimate (approx. -2.5 to +2.5). Control of Corruption - Governance estimate (approx. -2.5 to +2.5) Observações sobre metodologia comum a todos os seis WGI: - Periodicidade: annual. - Método de agregação: Voice and Accountability - Governance estimate (approx. -2.5 to +2.5) (Unobserved Components Model — UCM — que combina múltiplas fontes para gerar uma estimativa de governação por dimensão). Voice and Accountability - Governance estimate (approx. -2.5 to +2.5) Limitações ao usar os WGI para comparar países (resumo): - Base em percepções e fontes heterogéneas: os WGI agregam múltiplas fontes (pesquisas de especialistas, inquéritos empresariais, análises de terceiros). Diferenças na cobertura, viés das fontes e nos itens disponíveis por país afetam as comparações. - Escala relativa e transformação: as estimativas originam-se numa distribuição padrão e costumam ser transformadas; valores próximos não significam necessariamente diferenças práticas grandes. - Sensibilidade a eventos e ruído temporal: choques recentes ou variações nas fontes podem alterar pontuações; comparar um país a outro exige usar o mesmo ano e ter atenção a mudanças de metodologia ao longo do tempo. - Amplitude de conceitos: cada dimensão combina múltiplos aspetos distintos (por exemplo, “voice” inclui liberdade de imprensa e integridade eleitoral) — um único número simplifica realidades complexas. - Cobertura desigual de indicadores subjacentes: alguns países têm mais fontes locais/regionais que contribuem; outros dependem de poucas fontes internacionais, o que cria assimetrias. - Interpretação normativa: um valor mais alto indica melhores percepções de governação naquela dimensão, mas não dita políticas concretas nem causas; relações de causalidade não estão implícitas. Se quiser, posso mostrar as séries completas por país para cada dimensão, calcular diferenças entre países no ano mais recente, ou apresentar os valores transformados para uma escala 0–100. Que seguida prefere?",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [
+      "indicator_name",
+      "value"
+    ],
+    "valores_citados": [
+      1.2716242,
+      -0.1725887,
+      0.4476404,
+      0.7020105,
+      1.3343184,
+      0.1620605,
+      1.0219371,
+      2.0921398,
+      0.2757855,
+      0.5607533,
+      2.112798,
+      -0.093359,
+      1.0464717,
+      1.4892246,
+      -0.1023981,
+      0.7724874,
+      1.9725236,
+      -0.3860634
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 1.2716242,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": -0.1725887,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v3",
+        "value": 0.4476404,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v4",
+        "value": 0.7020105,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v5",
+        "value": 1.3343184,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v6",
+        "value": 0.1620605,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v7",
+        "value": 1.0219371,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v8",
+        "value": 2.0921398,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v9",
+        "value": 0.2757855,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v10",
+        "value": 0.5607533,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v11",
+        "value": 2.112798,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v12",
+        "value": -0.093359,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v13",
+        "value": 1.0464717,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v14",
+        "value": 1.4892246,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v15",
+        "value": -0.1023981,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v16",
+        "value": 0.7724874,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v17",
+        "value": 1.9725236,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v18",
+        "value": -0.3860634,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "i1",
+        "value": "Voice and Accountability - Governance estimate (approx. -2.5 to +2.5)",
+        "field": "indicator_name"
+      },
+      {
+        "placeholder": "i2",
+        "value": "Political Stability - Governance estimate (approx. -2.5 to +2.5)",
+        "field": "indicator_name"
+      },
+      {
+        "placeholder": "i3",
+        "value": "Government Effectiveness - Governance estimate (approx. -2.5 to +2.5)",
+        "field": "indicator_name"
+      },
+      {
+        "placeholder": "i4",
+        "value": "Regulatory Quality - Governance estimate (approx. -2.5 to +2.5)",
+        "field": "indicator_name"
+      },
+      {
+        "placeholder": "i5",
+        "value": "Rule of Law - Governance estimate (approx. -2.5 to +2.5)",
+        "field": "indicator_name"
+      },
+      {
+        "placeholder": "i6",
+        "value": "Control of Corruption - Governance estimate (approx. -2.5 to +2.5)",
+        "field": "indicator_name"
+      },
+      {
+        "placeholder": "i1_indicator_name",
+        "value": "Voice and Accountability - Governance estimate (approx. -2.5 to +2.5)",
+        "field": "indicator_name"
+      },
+      {
+        "placeholder": "i2_indicator_name",
+        "value": "Political Stability - Governance estimate (approx. -2.5 to +2.5)",
+        "field": "indicator_name"
+      },
+      {
+        "placeholder": "i3_indicator_name",
+        "value": "Government Effectiveness - Governance estimate (approx. -2.5 to +2.5)",
+        "field": "indicator_name"
+      },
+      {
+        "placeholder": "i4_indicator_name",
+        "value": "Regulatory Quality - Governance estimate (approx. -2.5 to +2.5)",
+        "field": "indicator_name"
+      },
+      {
+        "placeholder": "i5_indicator_name",
+        "value": "Rule of Law - Governance estimate (approx. -2.5 to +2.5)",
+        "field": "indicator_name"
+      },
+      {
+        "placeholder": "i6_indicator_name",
+        "value": "Control of Corruption - Governance estimate (approx. -2.5 to +2.5)",
+        "field": "indicator_name"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 30,
+    "governam": 30,
+    "latencia_s": 41.569,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.532,
+      "resolve_countries_in_question": 0.401,
+      "explain_indicator": 0.043,
+      "fetch_indicator_data": 0.107
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4698,
+      "clarification_translation": 996,
+      "orchestrator": 189949
+    },
+    "idas_ao_modelo": 12,
+    "motivo_terminal": null
+  },
+  {
+    "id": "D-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "explain_indicator",
+      "explain_indicator",
+      "explain_indicator",
+      "explain_indicator",
+      "explain_indicator",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "Segue uma comparação dos seis Worldwide Governance Indicators (WGI) para Portugal, Singapura e Argentina usando o valor mais recente comum (2025) quando aplicável, seguida de explicações dos indicadores e das limitações destas estimativas para comparações entre países. Comparação (valores WGI em unidades aproximadas do modelo, normalmente na escala de cerca de -2.5 a +2.5): - Voice and Accountability (2025): Portugal 1.272, Singapura -0.173, Argentina 0.448. - Political Stability (2025): Portugal 0.702, Singapura 1.334, Argentina 0.162. - Government Effectiveness (2025): Portugal 1.022, Singapura 2.092, Argentina 0.276. - Regulatory Quality (2025): Portugal 0.561, Singapura 2.113, Argentina -0.0934. - Rule of Law (2025): Portugal 1.046, Singapura 1.489, Argentina -0.102. - Control of Corruption (2025): Portugal 0.772, Singapura 1.973, Argentina -0.386. Significado de cada indicador (resumo retirado da documentação WGI): - Voice and Accountability: capta percepções sobre a participação dos cidadãos na eleição de governos, liberdade de imprensa e mecanismos de responsabilização. - Political Stability: capta percepções sobre a probabilidade de o governo ser desestabilizado por meios violentos ou anticonstitucionais. - Government Effectiveness: capta percepções sobre a qualidade dos serviços públicos, formulação e implementação de políticas e credibilidade das decisões do governo. - Regulatory Quality: capta percepções sobre a capacidade do governo de formular e implementar políticas que promovam o desenvolvimento do setor privado. - Rule of Law: capta percepções sobre a observância das regras da sociedade, execução de contratos, direitos de propriedade, polícia, tribunais e probabilidade de crime e violência. - Control of Corruption: capta percepções sobre o uso do poder público para ganho privado, corrupção pequena e grande e captura do Estado por interesses privados. (As definições acima estão no campo long_definition das explicações de cada indicador na documentação do WGI.) Limitações das estimativas WGI para comparar países (pontos principais): - São estimativas baseadas em percepções: combinam múltiplas fontes de opinião e percepções, que refletem julgamentos subjetivos e podem variar por cultura, cobertura ou viés das fontes. - Agregação estatística (UCM): o uso do modelo Unobserved Components para agregar fontes implica escolhas de pesos e tratamento de fontes que afetam a escala e comparabilidade; diferenças pequenas podem não ser estatisticamente significativas. - Escala relativa e transformação: os resultados são transformados e padronizados (aprox. -2.5 a 2.5) e depois passíveis de conversão para 0–100; interpretar a magnitude absoluta exige cuidado. - Variação nas fontes por país/ano: alguns países têm mais e melhores fontes; para outros, poucas fontes determinam o resultado, reduzindo robustez. - Diferenças institucionais e contextuais: indicadores resumem dimensões complexas; dois países com pontuações semelhantes podem ter estruturas institucionais muito diferentes (ex.: autoridade forte e rendimento alto vs. estruturas democráticas pluralistas). - Problemas de cobertura temporal e mudanças metodológicas: revisões metodológicas ao longo do tempo ou mudanças nas fontes podem afetar séries históricas e comparações ao longo do tempo. - Não capturam nuances subnacionais: são medidas ao nível nacional e não refletem variações internas importantes. Se quiser, eu posso mostrar as séries anuais completas para qualquer dos indicadores e países acima, ou gerar um ranking automático para um dos indicadores.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      1.2716242,
+      -0.1725887,
+      0.4476404,
+      0.7020105,
+      1.3343184,
+      0.1620605,
+      1.0219371,
+      2.0921398,
+      0.2757855,
+      0.5607533,
+      2.112798,
+      -0.093359,
+      1.0464717,
+      1.4892246,
+      -0.1023981,
+      0.7724874,
+      1.9725236,
+      -0.3860634
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 1.2716242,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": -0.1725887,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v3",
+        "value": 0.4476404,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v4",
+        "value": 0.7020105,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v5",
+        "value": 1.3343184,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v6",
+        "value": 0.1620605,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v7",
+        "value": 1.0219371,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v8",
+        "value": 2.0921398,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v9",
+        "value": 0.2757855,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v10",
+        "value": 0.5607533,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v11",
+        "value": 2.112798,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v12",
+        "value": -0.093359,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v13",
+        "value": 1.0464717,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v14",
+        "value": 1.4892246,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v15",
+        "value": -0.1023981,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v16",
+        "value": 0.7724874,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v17",
+        "value": 1.9725236,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v18",
+        "value": -0.3860634,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 18,
+    "governam": 18,
+    "latencia_s": 34.076,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.075,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.089,
+      "explain_indicator": 0.039
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 6052,
+      "orchestrator": 43391
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "D-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "explain_indicator",
+      "explain_indicator",
+      "explain_indicator",
+      "explain_indicator",
+      "explain_indicator",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "Segue uma comparação dos três países nos seis WGI (valores mais recentes comuns onde aplicável, 2025) seguida da explicação dos indicadores e das limitações para comparar países. Resumo comparativo (valores 2025): - Voice and Accountability: Portugal 1.272, Singapura -0.173, Argentina 0.448. - Political Stability: Portugal 0.702, Singapura 1.334, Argentina 0.162. - Government Effectiveness: Portugal 1.022, Singapura 2.092, Argentina 0.276. - Regulatory Quality: Portugal 0.561, Singapura 2.113, Argentina -0.0934. - Rule of Law: Portugal 1.046, Singapura 1.489, Argentina -0.102. - Control of Corruption: Portugal 0.772, Singapura 1.973, Argentina -0.386. O que cada indicador mede (resumo, por indicador): - Voice and Accountability: perceções sobre participação cidadã na escolha do governo, liberdade de expressão/associação e independência dos media; o WGI agrega várias fontes para produzir uma estimativa normalizada. - Political Stability: perceções sobre estabilidade política e risco de eventos que perturbem a autoridade (ex.: golpe, violência política). - Government Effectiveness: perceções sobre qualidade dos serviços públicos, capacidade de formulação e implementação de políticas e credibilidade do governo. - Regulatory Quality: perceções sobre a capacidade do governo de formular e aplicar regulações que promovam o desenvolvimento do setor privado. - Rule of Law: perceções sobre o respeito e cumprimento das regras da sociedade — aplicação de contratos, direitos de propriedade, polícia e tribunais. - Control of Corruption: perceções sobre uso do poder público para ganho privado, corrupção quotidiana e captura do estado. (As definições acima vêm do catálogo WGI.) Limitações das estimativas para comparações entre países: - Base em perceções e fontes heterogéneas: WGI combina pesquisas de especialistas e inquéritos públicos, com pesos estimados estatisticamente; diferenças nas fontes entre países podem enviesar comparações. - Incerteza e intervalos não apresentados aqui: as estimativas têm erro amostral; comparar pequenas diferenças sem considerar incerteza pode enganar. - Diferenças institucionais e culturais: o que uma fonte interpreta como \"boa governança\" pode variar localmente, afetando comparabilidade. - Cobertura e qualidade das fontes: alguns países têm menos fontes independentes, reduzindo a robustez da estimativa. - Agregação e transformação: o uso do modelo UCM e transformações altera escalas; diferenças numéricas podem não traduzir-se diretamente em diferenças práticas. - Temporalidade: o WGI é anual mas reflecte perceções que podem reagir cedo ou tarde a eventos; um mesmo ano pode capturar efeitos transitórios diferentes entre países. Se desejar, posso mostrar a série temporal completa de cada indicador para os três países, ou produzir um gráfico/ranking a partir dos anos que preferir.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      1.2716242,
+      -0.1725887,
+      0.4476404,
+      0.7020105,
+      1.3343184,
+      0.1620605,
+      1.0219371,
+      2.0921398,
+      0.2757855,
+      0.5607533,
+      2.112798,
+      -0.093359,
+      1.0464717,
+      1.4892246,
+      -0.1023981,
+      0.7724874,
+      1.9725236,
+      -0.3860634
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 1.2716242,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": -0.1725887,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v3",
+        "value": 0.4476404,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v4",
+        "value": 0.7020105,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v5",
+        "value": 1.3343184,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v6",
+        "value": 0.1620605,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v7",
+        "value": 1.0219371,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v8",
+        "value": 2.0921398,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v9",
+        "value": 0.2757855,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v10",
+        "value": 0.5607533,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v11",
+        "value": 2.112798,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v12",
+        "value": -0.093359,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v13",
+        "value": 1.0464717,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v14",
+        "value": 1.4892246,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v15",
+        "value": -0.1023981,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v16",
+        "value": 0.7724874,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v17",
+        "value": 1.9725236,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v18",
+        "value": -0.3860634,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 18,
+    "governam": 18,
+    "latencia_s": 26.828,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.069,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.061,
+      "explain_indicator": 0.035
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 5302,
+      "orchestrator": 42829
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  }
+]

@@ -1,0 +1,79 @@
+[
+  {
+    "id": "D-02",
+    "passou": false,
+    "nao_avaliado": "provider_rate_limit",
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question"
+    ],
+    "resposta": "The language model backing this system is temporarily unavailable. Please try again in a moment.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 6.95,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.506,
+      "resolve_countries_in_question": 0.398
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 3226
+    }
+  },
+  {
+    "id": "D-08",
+    "passou": false,
+    "nao_avaliado": "provider_rate_limit",
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "degraded",
+    "regime": null,
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question"
+    ],
+    "resposta": "The language model backing this system is temporarily unavailable. Please try again in a moment.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 6.305,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.452,
+      "resolve_countries_in_question": 0.059
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 3285
+    }
+  }
+]

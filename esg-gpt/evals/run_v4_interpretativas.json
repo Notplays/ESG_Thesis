@@ -1,0 +1,321 @@
+[
+  {
+    "id": "I-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Os riscos climáticos mais graves para Cabo Verde incluem elevação do nível do mar e erosão costeira, intrusão salina nos recursos de água doce, aumento da frequência e intensidade de eventos extremos (tempestades, inundações costeiras e urbanas), secas e redução de precipitação afetando a agricultura e a segurança alimentar, além de ondas de calor que prejudicam a produtividade do trabalho e o turismo. Estas conclusões baseiam-se no Cabo Verde Country Climate and Development Report (World Bank). Fontes consultadas: - Cabo Verde Country Climate and Development Report (2025) — 1.1. Cabo Verde’s Socioeconomic Development Pathway - Cabo Verde Country Climate and Development Report (2025) — 3.2. Enhancing integrated land and water management Nota de verificação: - 2 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 33.468,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.452,
+      "search_esg_documents": 19.897
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4472,
+      "orchestrator": 21128
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "I-03",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "regime 'none' != 'grounded'",
+      "ferramentas não chamadas: ['search_esg_documents']",
+      "nenhum dos documentos ['ccdr_brazil_2023.pdf'] foi recuperado ([])"
+    ],
+    "julgamentos": [],
+    "status": "answered_without_values",
+    "regime": "none",
+    "tools": [
+      "resolve_countries_in_question",
+      "ask_user_to_clarify",
+      "submit_final_answer"
+    ],
+    "resposta": "Não consegui resolver com confiança o que entende por “Amazonia” a partir da frase \"Amazon region\" — o sistema de resolução devolveu várias correspondências incertas e o esclarecimento automático foi recusado. Posso responder de duas formas; escolha uma: (A) responder sobre a Amazónia enquanto região da bacia amazónica (os países da bacia: Brasil, Peru, Colômbia, Bolívia, Venezuela, Equador, Guiana, Suriname, e a Guiana Francesa), com explicações qualitativas vindas dos relatórios do Banco Mundial; ou (B) restringir a um país específico da Amazónia (por exemplo Brasil ou Peru) para citar trechos dos relatórios desse país. Diga simplesmente “A” ou “B” e, se escolher B, diga qual país.",
+    "escolhas": [
+      "none_of_these"
+    ],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 10.115,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.035
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4674,
+      "orchestrator": 9951
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  },
+  {
+    "id": "I-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "A seca reduz a segurança hídrica em Angola de várias formas interligadas. Resumo das evidências do Angola Country Climate and Development Report (World Bank): - A escalada das temperaturas e a maior variabilidade das chuvas têm tornado o sul de Angola especialmente vulnerável a secas prolongadas; o relatório descreve a última década como a pior em 40 anos e reporta milhões de pessoas com escassez de água em 2021 (atribuição: Angola Country Climate and Development Report). - Efeitos diretos sobre disponibilidade: secas e períodos secos mais longos reduzem a água de superfície e o caudal dos rios, diminuindo o volume armazenado em reservatórios e a água disponível para abastecimento urbano, irrigação e pecuária (descrição em CCDR, secção de impactos sobre agricultura e segurança hídrica). - Efeitos sobre qualidade da água e infraestrutura: eventos extremos e seca aumentam a erosão e o transporte de sedimentos para reservatórios, reduzindo a capacidade de armazenamento e afetando a qualidade da água; a menor vazão também concentra poluentes, prejudicando o abastecimento potável (CCDR, secção sobre hidrologia e infraestruturas). - Impacto na produção de alimentos e meios de subsistência: perda de produção em culturas sensíveis à seca (milho, feijão, amendoim) e deslocamento de populações rurais aumentam a pressão sobre fontes de água remanescentes e a insegurança alimentar (CCDR, secção sobre agricultura). - Hidroeletricidade e economia: como a maior parte da eletricidade vem de hidro, a redução do caudal pode reduzir geração, afetando serviços essenciais e a economia; projecções apontam redução do potencial em certas bacias, incluindo impactos no Kunene (CCDR, secção sobre energia e bacias hidrográficas). - Projeções e população afetada: o relatório sintetiza análises que mostram aumento na frequência e extensão das secas, com projeções de crescimento do número de pessoas afetadas ao longo do século se não houver adaptação (CCDR). O que o relatório recomenda (síntese): melhorar a gestão integrada dos recursos hídricos, aumentar armazenamento resiliente (incluindo soluções para reduzir sedimentação), investir em infraestruturas de abastecimento urbano e de água rural, promover práticas agrícolas mais resilientes à seca e fortalecer sistemas de previsão e resposta a secas. Estas recomendações visam reduzir a vulnerabilidade das populações mais expostas e proteger a produção de alimentos e a geração hidroelétrica (CCDR, recomendações setoriais). Se quiser, posso trazer excertos específicos do relatório (verbatim) que suportam cada ponto ou procurar medidas já implementadas por província em Angola. Fontes consultadas: - Angola Country Climate and Development Report (2022) — 1. Angola’s Climate and Development Challenge - Angola Country Climate and Development Report (2022) — 1.2.1 Impacts on Key Economic Sectors - Angola Country Climate and Development Report (2022) — 1.2 What Climate Change means for Angola Nota de verificação: - 10 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 21.178,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.0,
+      "search_esg_documents": 10.185
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4350,
+      "orchestrator": 21499
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "I-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Segue um resumo, com trechos de relatórios do Banco Mundial, das medidas que o Brasil e o Vietname têm adotado ou planejado para travar a perda de floresta. Brasil - O Relatório Country Climate and Development do Brasil descreve medidas para combater o desmatamento ilegal e promover conservação: uso do Código Florestal (incluindo o mecanismo de Cotas de Reserva Ambiental/CRAs), incentivos fiscais (mudança de parâmetros do ITR), fortalecimento da fiscalização e governança fundiária, e ampliação de práticas agrícolas de produção mais eficiente e com menor pressão sobre florestas. O relatório também recomenda escalonar aplicação de monitoramento e fiscalização e integrar ações com programas de inclusão social para uma transição justa. Vietname - O Relatório Country Climate and Development do Viet Nam destaca instrumentos como pagamentos por serviços ambientais florestais (PFES), programas REDD+ e medidas de conservação e reflorestamento; recomendações incluem o fortalecimento do PFES (que já pagou produtores e comunidades), adoção de \"ecological redlining\" para limitar expansão agrícola em áreas florestais, investimentos em agricultura sustentável e manejo de solo e promover alternativas econômicas ligadas ao uso sustentável da floresta. Fontes (trechos atribuídos) - Brazil Country Climate and Development Report (2023-05-02), seções sobre \"Curbing illegal deforestation and boosting agricultural productivity\" e políticas de uso da terra. - Vietnam Country Climate and Development Report (2022-07-01), seções sobre \"Resilient agriculture and forestry\" e medidas de conservação, PFES e REDD+. Quer que eu traga trechos específicos desses relatórios para cada uma das medidas citadas (ex.: o parágrafo que descreve CRAs no Brasil, ou o trecho sobre PFES no Viet Nam)? Fontes consultadas: - Brazil Country Climate and Development Report (2023) — 4.1. Curbing illegal deforestation and boosting agricultural productivity - Brazil Country Climate and Development Report (2023) — 3.2. A people‑centric approach to make climate action fairer and more efficient - Vietnam Country Climate and Development Report (2022) — 4.3.3. Decarbonizing agriculture - Vietnam Country Climate and Development Report (2022) — 3.3.1. Resilient agriculture and forestry Nota de verificação: - 7 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 30.263,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.042,
+      "search_esg_documents": 20.027
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4298,
+      "orchestrator": 23108
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "T-04",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "regime 'grounded' != 'knowledge_mode'"
+    ],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer",
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "A taxa de desemprego na África do Sul em 2025 é muito alta — 32.391% — e isso reflete fatores económicos estruturais e choques recentes. As principais razões apontadas nos relatórios do Banco Mundial/CCDR incluem: (1) crescimento económico fraco e baixo investimento, (2) crise de energia e cargas (loadshedding) que reduziram emprego especialmente no setor manufatureiro, (3) elevada desigualdade e fraca criação de empregos formais, (4) desafios na transição justa longe do carvão que deslocam trabalhadores sem substituição imediata, e (5) rigidez no mercado laboral e insuficiência de políticas activas de requalificação. Cito excertos do CCDR que descrevem essas causas e recomendações de políticas, incluindo a necessidade de programas de transição laboral e de investimento em energias renováveis para recuperar empregos. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - As conclusões sobre causas (crescimento fraco, carga, desigualdade, rigidez laboral) são interpretações e sínteses dos relatórios; cito-os mas a relação causal exacta pode envolver outros factores locais e globais. Fontes consultadas: - Country Climate and Development Report: South Africa (2022) — 6.3 A new governance framework for effective implementation Nota de verificação: - 2 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      32.391
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 32.391,
+        "country_code": "ZAF",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 22.153,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.363,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.041,
+      "search_esg_documents": 2.634
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 13196,
+      "orchestrator": 43534
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "K-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Não há uma série de dados de desflorestação disponível para Espanha no catálogo (o indicador pedido tem a série vazia). Com base nas fontes de relatório que este sistema guarda não há documentos sobre Espanha; portanto não posso citar relatórios do World Bank aqui. Posso, no entanto, resumir fatores frequentemente citados em literatura e políticas que explicam a redução da desflorestação em Espanha na última década: expansão e regulação das áreas protegidas; políticas de gestão florestal e reflorestação; mudança na economia rural (menos corte para pastagens); maior aplicação da lei e fiscalização; programas de incentivo à gestão sustentável; e investimentos em prevenção de incêndios e recuperação pós-incêndio. Estas explicações não vêm de um documento do corpus disponível aqui e por isso são afirmações gerais, não observações extraídas dos relatórios do World Bank.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 12.974,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.36,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.368,
+      "search_esg_documents": 2.626
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4426,
+      "orchestrator": 21295
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "K-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Resumo em português: Vários trechos dos relatórios do World Bank descrevem como os regimes políticos em Angola moldaram a política ambiental. O Estado centralizado pós-independência criou instituições responsáveis pela legislação e coordenação (por exemplo, o Ministério da Cultura, Turismo e Ambiente e o Comitê Nacional sobre Mudanças Climáticas e Biodiversidade), mas a guerra civil e a dependência do petróleo fragilizaram capacidade institucional, financiamento e implementação. Os documentos também destacam esforços recentes — atualização da Estratégia Nacional de Mudanças Climáticas (ENAC 2020–2035), Plano Nacional de Adaptação Costeira e criação de centros de investigação como CETAC — e limitam-se a notar que a descentralização e o fortalecimento municipal são ainda incipientes. Citações selecionadas (ver fontes abaixo) mostram: 1) órgãos e sua atribuição na governação climática; 2) atualização de estratégia nacional com objetivos e componentes de MRV; 3) impactos climáticos e a urgência de adaptação. Fontes: Angola Country Climate and Development Report (2022-11-24), secções sobre governação climática, estratégia nacional e prioridades para ação. Trechos citados: - \"The Ministry of Culture, Tourism and Environment (MCTA) is responsible for coordinating and overseeing the implementation of measures, strategies, plans and projects on climate change...\" — Angola Country Climate and Development Report, section 2.1. - Trecho sobre ENAC 2020–2035 e Box 1 com instituições-chave — Angola Country Climate and Development Report, section 2.1. - \"The country is experiencing increasingly severe and frequent climate hazards...\" — Angola Country Climate and Development Report, section 5.2. Observação sobre origem: Estes excertos são retirados do Angola Country Climate and Development Report do World Bank; foram usados estritamente para responder à sua pergunta qualitativa. Nenhum dado numérico foi apresentado como valor verificado por uma ferramenta de dados, pelo que não há placeholders numéricos neste resumo. Quer que eu destaque mais detalhes sobre (escolha uma opção): fortalecer capacidades institucionais; governança descentralizada e municipal; políticas para diversificação económica e redução da dependência do petróleo; ou legislação e implementação de áreas protegidas? Fontes consultadas: - Angola Country Climate and Development Report (2022) — 2.1 Angola’s Climate Commitments and Institutional Readiness - Angola Country Climate and Development Report (2022) — 5.2. Priorities for Action and Opportunities Nota de verificação: - 9 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 28.316,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.0,
+      "search_esg_documents": 17.521
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4277,
+      "orchestrator": 21531
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  }
+]

@@ -1,0 +1,270 @@
+[
+  {
+    "id": "L-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "A taxa de desemprego na África do Sul (Unemployment, total (% of total labor force) (modeled ILO estimate)) foi de 32.391% em 2025.",
+    "escolhas": [],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      32.391,
+      2025.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 32.391,
+        "country_code": "ZAF",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v1_year",
+        "value": 2025.0,
+        "country_code": "ZAF",
+        "year": "2025",
+        "field": "year",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      0.0
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 2,
+    "governam": 2,
+    "latencia_s": 9.503,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.325,
+      "resolve_countries_in_question": 0.421,
+      "fetch_indicator_data": 0.018
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4114,
+      "orchestrator": 10545
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  },
+  {
+    "id": "L-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "A taxa de desemprego na África do Sul (Unemployment, total (% of total labor force) (modeled ILO estimate)) é 32.391 em 2025.",
+    "escolhas": [],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      32.391,
+      2025.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 32.391,
+        "country_code": "ZAF",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v1_year",
+        "value": 2025.0,
+        "country_code": "ZAF",
+        "year": "2025",
+        "field": "year",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      0.0
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 2,
+    "governam": 2,
+    "latencia_s": 6.894,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.305,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.013
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4168,
+      "orchestrator": 10544
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  },
+  {
+    "id": "D-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "O ano com maior perda de floresta primária na Etiópia foi 2023, com 12460 hectares perdidos.",
+    "escolhas": [],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      12460.0,
+      2023.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 12460.0,
+        "country_code": "ETH",
+        "year": "2023",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v1_year",
+        "value": 2023.0,
+        "country_code": "ETH",
+        "year": "2023",
+        "field": "year",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 2,
+    "governam": 2,
+    "latencia_s": 7.301,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.027,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.009
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4165,
+      "orchestrator": 10583
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  },
+  {
+    "id": "D-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "O ano com maior perda de floresta primária na Etiópia foi 2023, com 12460 hectares perdidos.",
+    "escolhas": [],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      12460.0,
+      2023.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 12460.0,
+        "country_code": "ETH",
+        "year": "2023",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v1_year",
+        "value": 2023.0,
+        "country_code": "ETH",
+        "year": "2023",
+        "field": "year",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 2,
+    "governam": 2,
+    "latencia_s": 6.559,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.009,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.008
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4114,
+      "orchestrator": 10516
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  }
+]

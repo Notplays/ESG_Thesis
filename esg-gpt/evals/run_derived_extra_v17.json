@@ -1,0 +1,204 @@
+[
+  {
+    "id": "N-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "run_analysis",
+      "run_analysis",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "O acesso à eletricidade em Moçambique aumentou 61.905 entre 2010 e 2020.",
+    "escolhas": [
+      "EG.ELC.ACCS.ZS"
+    ],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      61.904761904761926,
+      2010.0,
+      2020.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 61.904761904761926,
+        "country_code": "MOZ",
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_R91zal32tfji4Cib565s3Sl8",
+            "country_code": "MOZ",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "call_R91zal32tfji4Cib565s3Sl8",
+            "country_code": "MOZ",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2020"
+          }
+        ]
+      },
+      {
+        "placeholder": "v1_start",
+        "value": 2010.0,
+        "country_code": "MOZ",
+        "year": "2010",
+        "field": "year",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_R91zal32tfji4Cib565s3Sl8",
+            "country_code": "MOZ",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "call_R91zal32tfji4Cib565s3Sl8",
+            "country_code": "MOZ",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2020"
+          }
+        ]
+      },
+      {
+        "placeholder": "v1_end",
+        "value": 2020.0,
+        "country_code": "MOZ",
+        "year": "2020",
+        "field": "year",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_R91zal32tfji4Cib565s3Sl8",
+            "country_code": "MOZ",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2010"
+          },
+          {
+            "source_tool_call_id": "call_R91zal32tfji4Cib565s3Sl8",
+            "country_code": "MOZ",
+            "indicator_code": "EG.ELC.ACCS.ZS",
+            "year": "2020"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      1.5384611550762118e-09
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 3,
+    "governam": 3,
+    "latencia_s": 48.627,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.434,
+      "resolve_countries_in_question": 0.396,
+      "fetch_indicator_data": 0.024,
+      "compute": 0.0,
+      "run_analysis": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4081,
+      "clarification_translation": 699,
+      "orchestrator": 53006
+    },
+    "idas_ao_modelo": 5,
+    "motivo_terminal": null
+  },
+  {
+    "id": "N-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "compute",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "Life expectancy at birth was 12.504 years higher in Chile than in Bolivia in 2019.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      12.504000000000005
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 12.504000000000005,
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "call_itbMs69Mks55TgdWd6h5qgxL",
+            "country_code": "CHL",
+            "indicator_code": "SP.DYN.LE00.IN",
+            "year": "2019"
+          },
+          {
+            "source_tool_call_id": "call_itbMs69Mks55Tgd6h5qgxL",
+            "country_code": "BOL",
+            "indicator_code": "SP.DYN.LE00.IN",
+            "year": "2019"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      4.261892608925745e-16
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 10.119,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.029,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.015,
+      "compute": 0.0,
+      "run_analysis": 0.0
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4113,
+      "orchestrator": 30340
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  }
+]

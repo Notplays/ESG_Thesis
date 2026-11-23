@@ -1,0 +1,71 @@
+[
+  {
+    "id": "N-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Brazil recorded its highest tree cover loss in 2016, at 5378610 hectares.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      5378610.0,
+      2016.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 5378610.0,
+        "country_code": "BRA",
+        "year": "2016",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v1_year",
+        "value": 2016.0,
+        "country_code": "BRA",
+        "year": "2016",
+        "field": "year",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 2,
+    "governam": 2,
+    "latencia_s": 10.083,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.508,
+      "resolve_countries_in_question": 0.401,
+      "fetch_indicator_data": 0.014
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4155,
+      "orchestrator": 10920
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  }
+]

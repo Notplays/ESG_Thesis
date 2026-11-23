@@ -1,0 +1,81 @@
+[
+  {
+    "id": "I-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Há vários fatores que tornam difícil para a Polónia abandonar o carvão. Resumo dos pontos principais com base no Country Climate and Development Report: Poland (World Bank, 2024): - Pobreza energética e habitação: muitas famílias vulneráveis dependem de fontes de aquecimento a carvão e vivem em habitações com eficiência energética baixa, o que aumenta a exposição a preços mais altos e dificulta a substituição por alternativas mais limpas. - Competitividade e custos de produção: factores geológicos e tecnológicos e custos de mineração tornam o carvão doméstico pouco competitivo; o relatório indica que, sem distorções de mercado, o carvão seria deficitário no setor elétrico já em 2030, aproximando a data ótima de abandono para 2035. - Saúde e poluição: a queima de carvão contribui para poluição do ar e uma alta carga de doenças e mortes prematuras, com consequências económicas e sociais que complicam a transição. Estas observações provêm do Country Climate and Development Report: Poland (World Bank, 2024). Posso mostrar os excertos do relatório usados ou aprofundar qualquer um destes pontos. Esta parte do seu pedido não foi respondida — o sistema conseguia tratá-la mas não chegou a um valor: - O que torna difícil à Polónia abandonar o carvão? O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - Detalhes sobre por que decisões políticas específicas favoreceram subsídios ao carvão; isso exigiria análise política adicional além dos excertos do relatório. Fontes consultadas: - Country Climate and Development Report: Poland (2024) — 1.1. Securing competitiveness and inclusion in a decarbonizing world - Country Climate and Development Report: Poland (2024) — 3.1.2. Decarbonizing energy supply Nota de verificação: - 3 marcador(es) na resposta não tinham valor citado e não puderam ser preenchidos. - 6 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      88000.0,
+      150000.0,
+      1.2
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 88000.0,
+        "country_code": "POL",
+        "field": "value",
+        "kind": "measured",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v2",
+        "value": 150000.0,
+        "country_code": "POL",
+        "field": "value",
+        "kind": "measured",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v3",
+        "value": 1.2,
+        "country_code": "POL",
+        "field": "value",
+        "kind": "measured",
+        "unresolved": true
+      }
+    ],
+    "recusas": [
+      {
+        "reason": "placeholder_without_a_citation",
+        "outcome": "rewritten",
+        "at_iteration": 3,
+        "final_status": "delivered_low_confidence"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 42.522,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.486,
+      "search_esg_documents": 19.55
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4497,
+      "orchestrator": 47984
+    },
+    "idas_ao_modelo": 4,
+    "motivo_terminal": null
+  }
+]

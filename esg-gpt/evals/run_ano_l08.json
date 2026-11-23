@@ -1,0 +1,196 @@
+[
+  {
+    "id": "L-08",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Le taux de participation des femmes au marché du travail en Afrique du Sud (dernier disponible) est de 80.793% en 2025.",
+    "escolhas": [],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      80.7933397042388,
+      2025.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 80.7933397042388,
+        "country_code": "ZAF",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v1_year",
+        "value": 2025.0,
+        "country_code": "ZAF",
+        "year": "2025",
+        "field": "year",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      3.660712589265478e-09
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 2,
+    "governam": 2,
+    "latencia_s": 9.413,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.55,
+      "resolve_countries_in_question": 0.409,
+      "fetch_indicator_data": 0.02
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4135,
+      "orchestrator": 10802
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  },
+  {
+    "id": "L-08",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Le taux de participation des femmes au marché du travail en Afrique du Sud (rapport femmes/hommes, en %) était de 80.793 en 2025.",
+    "escolhas": [],
+    "citados": [
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      80.7933397042388,
+      2025.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 80.7933397042388,
+        "country_code": "ZAF",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v1_year",
+        "value": 2025.0,
+        "country_code": "ZAF",
+        "year": "2025",
+        "field": "year",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      3.660712589265478e-09
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 2,
+    "governam": 2,
+    "latencia_s": 7.093,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.429,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.008
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4119,
+      "orchestrator": 10809
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  },
+  {
+    "id": "L-08",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Le taux de participation des femmes au marché du travail en Afrique du Sud (ratio femmes/hommes, en %) était de 80.793 en 2025.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      80.7933397042388
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 80.7933397042388,
+        "country_code": "ZAF",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [
+      3.660712589265478e-09
+    ],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 7.225,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.388,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.013
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4043,
+      "orchestrator": 10802
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  }
+]

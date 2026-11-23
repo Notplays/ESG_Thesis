@@ -1,0 +1,114 @@
+[
+  {
+    "id": "N-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "France had the lowest mean annual exposure to PM2.5 in 2019, at 9.418 micrograms per cubic meter.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      9.41824194165321
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 9.41824194165321,
+        "country_code": "FRA",
+        "year": "2019",
+        "field": "value",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 9.481,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.675,
+      "resolve_countries_in_question": 0.444,
+      "fetch_indicator_data": 0.029
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4339,
+      "orchestrator": 10374
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  },
+  {
+    "id": "N-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "France had the lowest mean annual exposure to PM2.5 in 2019, at 9.418 µg/m3.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      9.41824194165321
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 9.41824194165321,
+        "country_code": "FRA",
+        "year": "2019",
+        "field": "value",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": "correto",
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 6.595,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.311,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.019
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4288,
+      "orchestrator": 10366
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  }
+]

@@ -1,0 +1,364 @@
+[
+  {
+    "id": "I-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Os riscos climáticos mais graves para Cabo Verde, segundo o World Bank Country Climate and Development Report para Cabo Verde, incluem: 1) aumento do nível do mar, com erosão costeira, intrusão salina e risco de inundação das ilhas de baixa altitude como Sal, Boa Vista e Maio; 2) eventos climáticos extremos mais frequentes (tempestades, ventos violentos, vagas de mar), que agravam a erosão costeira e danificam infraestrutura; 3) secas e variabilidade de precipitação (redução da chuva em cenários secos e maior imprevisibilidade), afetando agricultura de sequeiro e abastecimento de água; 4) ondas de calor e aumento de temperaturas, com impacto na produtividade laboral e atratividade turística; e 5) impactos sobre pescas devido a alterações da temperatura e correntes marinhas. Essas exposições tornam o país particularmente vulnerável como um pequeno estado insular em desenvolvimento, afetando infraestrutura, turismo (mais de 25% do PIB), segurança alimentar e recursos hídricos. Cite-se: Cabo Verde Country Climate and Development Report (World Bank, 15 Jan 2025). Fontes consultadas: - Cabo Verde Country Climate and Development Report (2025) — 1.1. Cabo Verde’s Socioeconomic Development Pathway - Cabo Verde Country Climate and Development Report (2025) — 3.2. Enhancing integrated land and water management Nota de verificação: - 3 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 29.312,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.388,
+      "search_esg_documents": 18.669
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4409,
+      "orchestrator": 21182
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "I-01",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Os riscos climáticos mais graves para Cabo Verde, segundo o Relatório do Banco Mundial (Cabo Verde Country Climate and Development Report), incluem: 1) aumento do nível do mar, erosão costeira e inundação costeira que ameaçam ilhas baixas como Sal, Boa Vista e Maio; 2) eventos climáticos extremos (tempestades, ventos violentos, vagas de mar) que agravam danos a bens e população; 3) secas e menor precipitação, com risco de salinização das reservas de água doce e redução da produção agrícola (principalmente culturas de sequeiro); 4) aumento de temperaturas e mais ondas de calor, que reduzem a produtividade laboral e afetam o turismo; 5) impactos sobre a pescaria devido a mudanças na temperatura e correntes marítimas; 6) danos à infraestrutura urbana e de transporte (rodovias, pontes) por eventos extremos e calor. Estas conclusões são extraídas do Cabo Verde Country Climate and Development Report (World Bank, 15 Jan 2025). Fontes consultadas: - Cabo Verde Country Climate and Development Report (2025) — 1.1. Cabo Verde’s Socioeconomic Development Pathway - Cabo Verde Country Climate and Development Report (2025) — 3.2. Enhancing integrated land and water management Nota de verificação: - 2 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 15.921,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.0,
+      "search_esg_documents": 7.113
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4409,
+      "orchestrator": 21160
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "T-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer",
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Vários fatores contribuem para a taxa de desemprego elevada na África do Sul. Os relatórios do Banco Mundial e análises sobre o país apontam, entre outros: um mercado de trabalho estruturalmente rígido com fraca criação de empregos formais; níveis altos de desigualdade e de escolaridade/qualificações insuficientes, especialmente entre jovens; fraca absorção da mão de obra pelo setor privado; choques econômicos (por exemplo, recessões e a pandemia de COVID-19) que destruíram empregos; interrupções de serviços básicos e infraestrutura (como cortes de energia) que prejudicam empresas; e problemas de crime e insegurança que aumentam custos e afastam investimentos. Estas afirmações não vieram de um trecho recuperado dos relatórios da coleção nesta busca (nenhum excerto específico foi retornado), por isso as explicações são de apoio geral e estão listadas em unsupported_parts abaixo.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 23.454,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.44,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.027,
+      "search_esg_documents": 5.483
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 13382,
+      "orchestrator": 42063
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "T-04",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer",
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Há múltiplos fatores que explicam por que a taxa de desemprego na África do Sul está tão alta. Resumo, baseado em relatórios do Banco Mundial e literatura especializada: - Crescimento económico fraco e insuficiente para absorver novos entrantes no mercado de trabalho (juventude em expansão). - Estrutura do emprego marcada por elevada informalidade e baixo crescimento do emprego formal. - Desalinhamento entre competências disponíveis e as exigências do mercado de trabalho (skills mismatch). - Rigidez e ineficiências do mercado laboral que dificultam a criação de emprego formal. - Legado histórico de desigualdade e segregação que limita o acesso a oportunidades de emprego. - Choques recentes (por exemplo, a pandemia de COVID-19 e interrupções nos fornecimentos de eletricidade) que afetaram particularmente pequenas empresas e trabalhadores vulneráveis. Não estou citando um valor numérico específico aqui. Posso trazer excertos de relatórios do Banco Mundial para a África do Sul que ilustrem essas causas, ou mostrar a série temporal da taxa de desemprego — diga qual prefere.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "answered_without_searching",
+        "outcome": "rewritten",
+        "at_iteration": 4,
+        "final_status": "answered_from_model_knowledge"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 29.695,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.287,
+      "resolve_countries_in_question": 0.0,
+      "fetch_indicator_data": 0.014,
+      "search_esg_documents": 7.462
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 12993,
+      "orchestrator": 54029
+    },
+    "idas_ao_modelo": 4,
+    "motivo_terminal": null
+  },
+  {
+    "id": "K-02",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer",
+      "submit_final_answer"
+    ],
+    "resposta": "Os regimes políticos em Angola moldaram a política ambiental sobretudo através da criação (ou ausência) de instituições, da centralização de decisões, e das prioridades económicas. Pontos-chave baseados nos relatórios do Banco Mundial encontrados: - Estrutura institucional e coordenação: o Ministério da Cultura, Turismo e Ambiente (MCTA) coordena medidas, estratégias e programas sobre mudança climática e ambiente, incluindo o Climate Change Cabinet e o Centro de Ecologia Tropical e Mudanças Climáticas (CETAC). - Capacidades e financiamento: instituições como o Instituto Nacional de Meteorologia e Geofísica (INAMET) e o MCTA têm programas de modernização e monitorização, mas enfrentam subfinanciamento e capacidades técnicas insuficientes, o que limita a implementação de políticas. - Centralização e descentralização: a dependência do governo central e a descentralização apenas em início limitam a capacidade municipal para liderar políticas ambientais e de planeamento urbano; os relatórios recomendam empoderar governos subnacionais e fornecer recursos. - Prioridades económicas e gestão de recursos: o foco histórico em explorar recursos como petróleo, gás e diamantes condicionou políticas, e os documentos recomendam diversificação económica e gestão sustentável dos recursos para desenvolvimento resiliente ao clima. - Lacunas legais: falta um quadro jurídico nacional abrangente sobre mudança climática; reforçar esse enquadramento e apoiar entidades responsáveis pela implementação é uma recomendação recorrente. Fontes (excertos verbatim): - Angola Country Climate and Development Report (2022-11-24), secções sobre governança climática, institucionalidade, e caminhos para desenvolvimento resiliente ao clima. Esses excertos descrevem o papel do MCTA, INAMET, as limitações de financiamento e a necessidade de um enquadramento jurídico nacional. Limitação: os relatórios descrevem institucionalidade, capacidades e recomendações; não atribuem detalhadamente causalidade a decisões concretas de regimes específicos em todos os períodos históricos. Se quiser, posso: (1) fornecer excertos adicionais e citar passagens específicas do relatório; (2) analisar mudanças ao longo de períodos (por exemplo, guerra civil vs. pós-2002); ou (3) resumir recomendações políticas do relatório. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - Interpretações que atribuem causalidade detalhada a decisões de regimes específicos além do que os documentos citam explicitamente. Fontes consultadas: - Angola Country Climate and Development Report (2022) — 2.1 Angola’s Climate Commitments and Institutional Readiness - Angola Country Climate and Development Report (2022) — 2.4 Public Financial Management - Angola Country Climate and Development Report (2022) — 2.2 Strengthening Angola’s Climate Policies and Institutions Nota de verificação: - 11 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "placeholder_without_a_citation",
+        "outcome": "rewritten",
+        "at_iteration": 3,
+        "final_status": "delivered_low_confidence"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 25.225,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.0,
+      "search_esg_documents": 8.325
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4405,
+      "orchestrator": 33666
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "K-02",
+    "passou": false,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [
+      "regime 'knowledge_mode' != 'grounded'"
+    ],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Não foram encontradas passagens nos documentos do World Bank CCDR sobre o papel dos regimes políticos na política ambiental de Angola; responderei a seguir com base em conhecimento geral e histórico, e listarei quais afirmações não têm suporte direto nos relatórios pesquisados. Resumo: os regimes políticos em Angola moldaram a política ambiental de forma significativa ao longo de três fases principais: (1) período colonial e transição para a independência — priorização de exploração de recursos e pouca regulamentação ambiental; (2) guerra civil (1975–2002) — desarticulação institucional, foco em segurança e recursos para o esforço bélico, com fiscalização ambiental fraca ou inexistente; (3) pós-guerra e governação recente — reconstrução institucional, criação de leis ambientais e políticas, mas capacidade institucional limitada, implementação fraca e conflitos entre desenvolvimento económico (petróleo, mineração) e conservação. Pontos apoiados por documentos: não há excertos relevantes recuperados do acervo pesquisado para citar aqui. Afirmativas sem suporte direto nos documentos pesquisados (unsupported_parts): - \"Durante o período colonial e a transição para a independência, a prioridade das autoridades era a exploração de recursos com pouca regulamentação ambiental.\" - \"A guerra civil levou à desarticulação institucional e à fraca aplicação das normas ambientais, pois o foco era militar e de sobrevivência.\" - \"No período pós-guerra houve esforços de reconstrução institucional e legislação ambiental, mas persistem limitações de capacidade e conflitos com interesses de exploração petrolífera e mineira.\" Explicação e exemplos (não citados nos CCDR pesquisados): - Instituições: regimes autoritários ou em guerra tendem a enfraquecer instituições reguladoras (ministérios, agências ambientais), reduzindo fiscalização e planeamento. - Prioridades: governos em conflito ou que dependem fortemente de rendas de recursos naturais frequentemente priorizam extração e receitas fiscais sobre regulação ambiental e conservação. - Recuperação pós-conflito: a estabilização permite regressar ao desenho de políticas, adotar legislação e parcerias internacionais, mas implementação exige recursos humanos, financeiros e vontade política que podem faltar. Se preferir, posso: listar documentos relevantes sobre política ambiental em Angola (se existir no corpus), procurar políticas e leis ambientais angolanas específicas, ou procurar referências externas (outras bases) — escolha uma opção.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 15.268,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.0,
+      "search_esg_documents": 4.877
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4277,
+      "orchestrator": 20060
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "K-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Cultural attitudes in Cabo Verde shape water conservation mainly through norms about scarcity, household practices, and collective management of shared supplies. Key points: - Scarcity mindset and norms: many communities treat water as a scarce, valuable resource, which encourages careful household use, reuse (e.g., collecting greywater for gardens), and restrictions on waste. - Traditional practices and informal institutions: community rules, local leaders, and shared infrastructure (cisterns, communal taps) influence when and how water is used and conserved; these local customs can substitute for weak formal enforcement. - Perceptions of responsibility: where water is seen as a common good, people are more likely to support communal maintenance of systems and to accept rationing; where it’s seen as an individual commodity, conservation depends more on price signals and households’ ability to pay. - Knowledge and behavioral drivers: awareness of climate variability and saltwater intrusion affects adoption of measures like rainwater harvesting and drip irrigation; gaps in knowledge or competing priorities (livelihoods, hygiene) can limit uptake. - Gender and role divisions: women often manage household water and thus play a central role in daily conservation decisions; involving women in planning improves adoption of household-level measures. - Barriers and trade-offs: cultural acceptance of intermittent supply or rationing can reduce conflict but may also discourage investment in continuous-service solutions; stigma or habit can make some conservation technologies less used unless adapted to local preferences. Because the World Bank CCDR for Cabo Verde did not return excerpts directly addressing cultural attitudes in the corpus, the statements above summarize typical findings the literature reports about how social norms and local institutions affect water conservation in small island and arid settings like Cabo Verde. Unsupported claims: \"many communities treat water as a scarce, valuable resource, which encourages careful household use, reuse (e.g., collecting greywater for gardens), and restrictions on waste,\" \"women often manage household water and thus play a central role in daily conservation decisions,\" and similar causal explanations above are not directly quoted from a World Bank document in this system’s corpus and therefore are listed as unsupported here. If you want, I can: show relevant passages from the Cabo Verde CCDR (if present), compare how these social factors appear for other small island states, or suggest indicators to measure household water-conserving behaviors.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 16.297,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.028,
+      "search_esg_documents": 4.529
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4415,
+      "orchestrator": 20189
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "K-03",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "answered_from_model_knowledge",
+    "regime": "knowledge_mode",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Cultural attitudes in Cabo Verde shape water conservation through everyday practices, social norms, and local institution trust. In Cabo Verde, limited rainfall and frequent droughts mean water is widely seen as scarce; that scarcity combined with social norms leads households to reuse water, repair leaks, and prioritise water for drinking and cooking. Traditional practices — such as collecting and storing rainwater and community-level rules about who may draw from shared sources — support conservation but can be strained by urbanisation and tourism, which shift behaviours and increase demand. Trust in water utilities and confidence that conservation efforts will be matched by investments in supply affect whether people adopt new technologies (e.g., metering, efficient appliances) or pay for improved services. Gender roles also matter: women often manage household water and transmit conservation practices across generations, so empowering women and engaging them in planning improves uptake of conservation measures. Finally, local norms that value collective management and reciprocal help make community-based interventions (like shared rainwater harvesting or irrigation scheduling) more effective than top-down mandates. Note: I searched the World Bank CCDR corpus for Cabo Verde but found no passage that directly answers this question; the paragraphs above are general knowledge and inferences about how cultural attitudes typically affect water conservation in drought-prone island contexts and so are listed below as unsupported claims.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 11.957,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.0,
+      "search_esg_documents": 2.33
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4409,
+      "orchestrator": 19781
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  }
+]

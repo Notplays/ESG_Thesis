@@ -1,0 +1,221 @@
+[
+  {
+    "id": "M-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "run_analysis",
+      "submit_final_answer"
+    ],
+    "resposta": "As emissões per capita mais recentes (ano compartilhado) são: Polónia 9.524 t CO2e per capita e Vietname 5.785 t CO2e per capita. A diferença (Polónia menos Vietname) é 3.739 t CO2e per capita, mostrando que a Polónia emite mais por pessoa no ano mais recente em que ambos têm dados.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      9.52413306920307,
+      5.78543407757655,
+      3.7386989916265208
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 9.52413306920307,
+        "country_code": "POL",
+        "year": "2024",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": 5.78543407757655,
+        "country_code": "VNM",
+        "year": "2024",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v3",
+        "value": 3.7386989916265208,
+        "field": "value",
+        "kind": "computed",
+        "inputs": [
+          {
+            "source_tool_call_id": "b36ebe7a-7834-4b8c-9128-7b36a01ac1b6-pre-f",
+            "country_code": "POL",
+            "indicator_code": "EN.GHG.ALL.PC.CE.AR5",
+            "year": "2024"
+          },
+          {
+            "source_tool_call_id": "b36ebe7a-7834-4b8c-9128-7b36a01ac1b6-pre-f",
+            "country_code": "VNM",
+            "indicator_code": "EN.GHG.ALL.PC.CE.AR5",
+            "year": "2024"
+          }
+        ]
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 3,
+    "governam": 3,
+    "latencia_s": 15.836,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.615,
+      "resolve_countries_in_question": 0.456,
+      "fetch_indicator_data": 0.027,
+      "run_analysis": 3.139
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4174,
+      "orchestrator": 24371,
+      "run_analysis": 3476
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões per capita (toneladas de CO2e por pessoa) em 2024: a Polónia teve 9.524 e o Vietname teve 5.785. Em 2024 a Polónia teve emissões per capita mais altas do que o Vietname.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      9.52413306920307,
+      5.78543407757655
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 9.52413306920307,
+        "country_code": "POL",
+        "year": "2024",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": 5.78543407757655,
+        "country_code": "VNM",
+        "year": "2024",
+        "field": "value",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 2,
+    "governam": 2,
+    "latencia_s": 6.729,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.376,
+      "resolve_countries_in_question": 0.043,
+      "fetch_indicator_data": 0.013
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4163,
+      "orchestrator": 12015
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "verified",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "submit_final_answer"
+    ],
+    "resposta": "Emissões per capita (t CO2e por pessoa) em 2024: Polónia 9.524 e Vietname 5.785. A Polónia tem emissões per capita mais altas que o Vietname em 9.524 versus 5.785.",
+    "escolhas": [],
+    "citados": [
+      "value"
+    ],
+    "valores_citados": [
+      9.52413306920307,
+      5.78543407757655
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 9.52413306920307,
+        "country_code": "POL",
+        "year": "2024",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": 5.78543407757655,
+        "country_code": "VNM",
+        "year": "2024",
+        "field": "value",
+        "kind": "measured"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 2,
+    "governam": 2,
+    "latencia_s": 7.861,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.356,
+      "resolve_countries_in_question": 0.023,
+      "fetch_indicator_data": 0.007
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4163,
+      "orchestrator": 12010
+    },
+    "idas_ao_modelo": 1,
+    "motivo_terminal": null
+  }
+]
