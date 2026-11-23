@@ -662,6 +662,13 @@ async def resolve_countries_in_question(arguments: dict, state: ESGQueryState) -
     return ToolResult(content={"mentions": mention_results}, state_updates={})
 
 
+_NOTA_LISTA_DE_FONTES = (
+    "The system appends the list of documents and sections consulted to your answer by "
+    "itself. Do not write your own sources list, 'Sources:' section or list of quoted "
+    "excerpts; naming a report in a sentence is fine."
+)
+
+
 # ADR 352, medido no I-03: "Amazónia" não é um país, o resolvedor devolvia Ilha de
 # Man, Alemanha e Emirados (fuzzy ≤0.8, sem confiança), e o modelo oferecia-os ao
 # utilizador ou desistia sem pesquisar. Uma pontuação não separa uma região de um
@@ -1537,6 +1544,10 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
         content={
             "query": query,
             "excerpt_count": len(documentos),
+            # A resposta já leva a lista das fontes, escrita pelo servidor
+            # (ADR 345). Medido no I-10 e no K-02: o modelo escrevia a sua por
+            # cima, e a resposta saía com duas (ADR 353).
+            **({"sources_list_note": _NOTA_LISTA_DE_FONTES} if documentos else {}),
             **({"low_context": True} if low_context else {}),
             # Dois factos, e o modelo precisa de os distinguir (ADR 198). Até à ADR
             # 349 o segundo mandava reformular "uma vez": as palavras-chave subiam a

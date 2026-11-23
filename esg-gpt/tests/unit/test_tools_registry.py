@@ -2905,3 +2905,21 @@ async def test_a_confident_country_carries_no_note():
     result = await tools_registry.resolve_countries_in_question({"mentions": ["Brasil"]}, state)
 
     assert "documents_only_note" not in result.content["mentions"][0]
+
+
+@pytest.mark.asyncio
+async def test_delivered_excerpts_tell_the_model_not_to_write_its_own_sources_list():
+    """ADR 353: o servidor já escreve a nota de fontes; no I-10 e no K-02 a
+    resposta saía com duas listas."""
+    with patch("src.tools.qdrant.search_corpus", AsyncMock(return_value=[_excerpt()])):
+        result = await tools_registry.search_esg_documents({"query": "q"}, _base_state())
+
+    assert "Do not write your own sources list" in result.content["sources_list_note"]
+
+
+@pytest.mark.asyncio
+async def test_no_excerpts_no_sources_note():
+    with patch("src.tools.qdrant.search_corpus", AsyncMock(return_value=[])):
+        result = await tools_registry.search_esg_documents({"query": "q"}, _base_state())
+
+    assert "sources_list_note" not in result.content
