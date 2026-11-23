@@ -47,14 +47,14 @@ STAGE1_TOP_K_WITHOUT_RERANK = 5
 FINAL_TOP_K = 3
 
 # §6.8: abaixo disto o contexto é fraco. CALIBRADO contra o conjunto-ouro e as
-# três perguntas de Knowledge Mode (ADR 168), e não contra os cinco casos à mão
-# da ADR 158: com a pontuação feita sobre a pergunta em inglês, a pior pergunta
-# COM resposta dá 0.624 e a melhor SEM resposta dá 0.508. 0.55 fica no meio.
+# três perguntas de Knowledge Mode, com o reranker a pontuar o CONTEXTO e o
+# excerto (ADR 342; `scripts/measure_rerank_context.py`): a pior pergunta COM
+# resposta dá 0.834 e a melhor SEM resposta 0.718. 0.775 fica no meio.
 #
-# A margem é estreita (0.116) e a amostra pequena (13 perguntas) — declarado
-# como tal. Sem tradução, NENHUM limiar separa: a melhor pergunta sem resposta
-# pontua 0.821, acima de duas que têm resposta (ADR 167).
-LOW_CONTEXT_THRESHOLD = 0.55
+# Era 0.55 (ADR 168) com o reranker a ver só o excerto, e aí a margem era
+# 0.022 — a melhor SEM resposta (K-02) a 0.602, a pior COM (I-02) a 0.624.
+# Continua uma amostra pequena (13 perguntas), declarada como tal.
+LOW_CONTEXT_THRESHOLD = 0.775
 
 
 # A pontuação do reranker é feita sobre a pergunta em INGLÊS. Medido (ADR 168):
@@ -252,7 +252,7 @@ async def retrieve(
     # conteúdo novo (ADR 168).
     try:
         pontuacoes = await reranker.score(
-            await in_english(query), [bruto.get("text", "") for bruto in brutos]
+            await in_english(query), [_o_que_o_reranker_le(bruto) for bruto in brutos]
         )
     except Exception:  # noqa: BLE001 - sem rerank a ordem do estágio 1 ainda serve
         logger.exception("rerank_failed")
@@ -268,6 +268,22 @@ async def retrieve(
     )
     melhor = ordenados[0].rerank_score
     return ordenados[:corte], melhor < LOW_CONTEXT_THRESHOLD
+
+
+def _o_que_o_reranker_le(bruto: dict) -> str:
+    """A frase de contexto da ingestão e o excerto — o MESMO texto que o estágio
+    1 embebeu (`embedding_text`, ADR 52) — e não só o excerto (ADR 342).
+
+    Medido no T-04 ("porque é que o desemprego da África do Sul é tão alto?"): o
+    excerto que responde começa "This weak performance is explained by…", e o
+    que é essa "performance" só está no contexto ("discussing South Africa's
+    weak growth performance and structural constraints"). Só com o excerto, o
+    reranker dava-lhe 0.011 e punha no topo, a 0.727, um excerto sobre CAUSAS DE
+    MORTE, pela palavra "causes". No conjunto-ouro, Recall@3 0.583 → 0.633 e a
+    separação entre perguntas com e sem resposta de 0.022 para 0.116."""
+    texto = bruto.get("text", "")
+    contexto = bruto.get("context")
+    return f"{contexto}\n\n{texto}" if contexto else texto
 
 
 def _as_ranked(bruto: dict, *, rerank_score: float) -> RankedChunk:

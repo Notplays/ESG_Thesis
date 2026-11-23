@@ -17971,3 +17971,42 @@ catálogo, `verified` premiava a resposta que não declara.
 
 Medido ao vivo: D-10 pt ×2 e fr ×1, 3/3 `delivered_unverified_content`, as
 duas frases na língua da resposta, 2 idas, 36–38 s.
+
+## ADR 342 — O reranker lê o contexto do excerto, e o limiar recalibra-se (2026-11-23)
+
+T-04 ("Porque é que [a taxa de desemprego da África do Sul] está tão alta?",
+2.ª volta) alternava entre `grounded` e `knowledge_mode`. Investigado:
+
+- Quando passava, passava sobre um excerto IRRELEVANTE: o top-1 a 0.727 era
+  sobre causas de MORTE ("heart disease, stroke…"), pela palavra "causes".
+- O excerto que responde ("This weak performance is explained by: (i) the legacy
+  of outdated policies…") pontuava 0.011. O que é essa "performance" está na
+  frase de CONTEXTO da ingestão (ADR 52) — "discussing South Africa's weak growth
+  performance and structural constraints" —, que o estágio 1 já embebe
+  (`embedding_text` = contexto + excerto) e que o reranker nunca via: recebia
+  só o `text`.
+
+Decisão: o reranker pontua contexto + excerto (`_o_que_o_reranker_le`), o mesmo
+texto que foi embebido. Medido no método da ADR 168
+(`scripts/measure_rerank_context.py`, `evals/rerank_context_results.json`), as
+mesmas 13 perguntas e os mesmos candidatos:
+
+| | só excerto | contexto + excerto |
+|---|---|---|
+| Recall@10 / Recall@3 / MRR | 1.0 / 0.583 / 0.790 | 1.0 / **0.633** / **0.803** |
+| pior top-1 COM resposta | 0.624 (I-02) | 0.834 |
+| melhor top-1 SEM resposta | 0.602 (K-02) | 0.718 |
+| margem | 0.022 | **0.116** |
+
+A distribuição muda, por isso o limiar `low_context` recalibra-se a meio:
+**0.55 → 0.775**. Amostra pequena (13), declarada. A margem antiga, 0.022 com a
+tradução do estágio 1 (ADR 257), já não era a de 0.116 que a ADR 168 mediu.
+
+Afecta a H3: as três condições com reranker (C1–C3) mudam por igual; a baseline
+dense-only não tem rerank. Entra antes das corridas finais da H3.
+
+Ao vivo: I-02, I-03, I-05, I-09 `grounded` (4/4); K-01 `knowledge_mode`, K-02
+`grounded` (2/2, como esperado); T-04 `knowledge_mode` em 2/2 — deixou de
+alternar. O relatório da África do Sul é sobre clima e fala do desemprego de
+passagem; o T-04 pontua 0.348, longe do limiar. A expectativa `grounded` do
+T-04 fica para decidir (alteração ao golden set).

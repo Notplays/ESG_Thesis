@@ -24,7 +24,7 @@ pipeline (one-shot compose service) — never mix into the serving path.
 |---|---|---|---|---|---|
 | Lookup | numeric/factual | not used | n/a | runs (deterministic) | — |
 | RAG mode | interpretive, corpus covers | runs | runs; <0.75 → deliver WITH low-confidence warning + audit + posterior-analysis queue (never blocks) | runs | only if grounding low |
-| Knowledge mode | interpretive, no corpus coverage (reranker top-1 < **0.55**, ADR 168 — excerpts dropped, ADR 158) | empty retrieval | skipped (`no_corpus_coverage`) | runs | MANDATORY |
+| Knowledge mode | interpretive, no corpus coverage (reranker top-1 < **0.775** over context + excerpt, ADR 342 — excerpts dropped, ADR 158) | empty retrieval | skipped (`no_corpus_coverage`) | runs | MANDATORY |
 
 Philosophy in one line: numbers get corrected, weak claims get flagged,
 missing sources get admitted — nothing blocks, everything is audited.

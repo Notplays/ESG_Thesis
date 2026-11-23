@@ -299,9 +299,10 @@ async def test_the_translation_can_be_switched_off_for_the_ablation():
 
 
 def test_the_threshold_sits_between_the_measured_extremes():
-    """0.624 é a pior pergunta COM resposta e 0.508 a melhor SEM, pontuadas em
-    inglês (ADR 168). Um limiar fora deste intervalo não separa nada."""
-    assert 0.508 < context_rag.LOW_CONTEXT_THRESHOLD < 0.624
+    """0.834 é a pior pergunta COM resposta e 0.718 a melhor SEM, pontuadas em
+    inglês sobre o contexto e o excerto (ADR 342; era 0.624/0.508 só com o
+    excerto, ADR 168). Um limiar fora deste intervalo não separa nada."""
+    assert 0.718 < context_rag.LOW_CONTEXT_THRESHOLD < 0.834
 
 
 def test_the_condition_records_whether_the_scoring_was_translated():
@@ -309,3 +310,31 @@ def test_the_condition_records_whether_the_scoring_was_translated():
         assert context_rag.condition()["rerank_translate"] is False
     with _condicao(RERANK_TRANSLATE="true"):
         assert context_rag.condition()["rerank_translate"] is True
+
+
+@pytest.mark.asyncio
+async def test_the_reranker_reads_the_context_and_the_excerpt():
+    """ADR 342: o mesmo texto que o estágio 1 embebeu — sem o contexto, o
+    excerto que responde ao T-04 ("This weak performance is explained by…")
+    não diz de que performance fala."""
+    with (
+        _condicao(),
+        _corpus("c1"),
+        patch("src.tools.reranker.score", AsyncMock(return_value=[0.9])) as pontuar,
+    ):
+        await context_rag.retrieve("why?")
+
+    assert pontuar.await_args.args[1] == ["Capítulo 3\n\nexcerto"]
+
+
+@pytest.mark.asyncio
+async def test_an_excerpt_without_context_is_scored_alone():
+    sem = {**_bruto("c1"), "context": ""}
+    with (
+        _condicao(),
+        patch("src.tools.qdrant.search_corpus", AsyncMock(return_value=[sem])),
+        patch("src.tools.reranker.score", AsyncMock(return_value=[0.9])) as pontuar,
+    ):
+        await context_rag.retrieve("why?")
+
+    assert pontuar.await_args.args[1] == ["excerto"]
