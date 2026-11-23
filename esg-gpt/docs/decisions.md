@@ -18302,3 +18302,35 @@ exigir 0.418 < limiar < 0.694. Ao vivo, K-04 a K-06 em Knowledge Mode, 3/3.
 O golden set foi acrescentado à mão nos dois ficheiros: o construtor vai à API
 do Banco Mundial buscar os valores esperados e ela estava a dar 502; estes casos
 não têm valores numéricos.
+
+## ADR 357 — Resposta com o resto da chamada dentro; números de relatório em marcadores (2026-11-23)
+
+Dois defeitos vistos ao vivo em casos que PASSAVAM a avaliação.
+
+**I-10: o raciocínio do modelo chegou ao leitor.** O JSON da `submit_final_answer`
+desfez-se e o `answer_text` levou os outros campos e as notas do modelo
+("…unsupported_parts: [], cited_values: []}]} seems garbled. We must call
+submit_final_answer once only…"). Os nomes dos argumentos são identificadores do
+esquema, iguais em qualquer língua, e um texto para o leitor nunca os escreve:
+- `garbled_answer_retry`, a PRIMEIRA recusa verificada: o texto contém um nome
+  do esquema → não entregue, o modelo volta a submeter (uma vez por turno, conta
+  como as outras recusas para o orçamento).
+- Se voltar estragada, o servidor corta no primeiro nome do esquema: o que vem
+  antes é a resposta.
+
+**I-07: "esta parte não foi respondida" numa resposta que respondeu.** O modelo
+pôs em `{vN}` números lidos nos excertos (3,81 milhões de pessoas, 749 milhões
+de dólares), contra a nota que o resultado da pesquisa já dá. A recusa
+(`placeholder_retry`) diagnosticava mal — anos, `field`, moradas —, o modelo
+corrigia a coisa errada e voltava com os mesmos marcadores (2/2). As frases
+saíam, e a nota da ADR 321 listava a pergunta como não respondida.
+- A recusa diz a causa quando a citação aponta para uma pesquisa de documentos:
+  números de excertos escrevem-se como texto, atribuídos ao relatório.
+- A nota "não respondida" só lista pedidos COM indicador; um pedido de
+  documentos não espera valor. Os marcadores continuam contados na nota de
+  verificação.
+
+Ao vivo, I-07 e I-10 ×3: 6/6, nenhuma resposta com o esquema dentro nem com a
+nota "não respondida". Resíduo declarado: numa corrida do I-07 o modelo
+manteve 2 marcadores depois da recusa certa; as frases saem e a nota de
+verificação conta-os — perde-se uma frase, não aparece um buraco.

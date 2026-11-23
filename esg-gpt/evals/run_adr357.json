@@ -1,0 +1,295 @@
+[
+  {
+    "id": "I-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "A seca reduz a segurança hídrica em Angola de várias formas: diminui a disponibilidade de água para consumo humano e agricultura, reduz a geração hidroelétrica e torna as infraestruturas de abastecimento (poços, furos, reservatórios) menos fiáveis, além de aumentar a insegurança alimentar e a migração interna. O Angola Country Climate and Development Report (World Bank, 2022) descreve que o sul do país tem enfrentado a pior seca em 40 anos; que, em 2021, cerca de 3.81 milhões de pessoas nas seis províncias do sul tiveram segurança alimentar insuficiente e que mais de 1.2 milhões continuam a enfrentar escassez de água; e que durante a seca de 2015–2016 80% dos furos existentes ficaram não funcionais. O relatório também cita uma estimativa de que a percentagem da população afetada por secas poderia subir de 7.5% historicamente para 13% no futuro (cerca de 8 milhões de pessoas por ano). Impactos concretos encontrados nos trechos pesquisados: - Disponibilidade de água e abastecimento: águas subterrâneas e furos secos — exemplo: durante a seca de 2015–2016, 80% dos furos estavam não funcionais (citado acima). - Segurança alimentar e meios de subsistência: a seca de 2021 deixou milhões com insegurança alimentar e afetou agricultura, pecuária e pesca, com impactos económicos significativos nas províncias mais afetadas. - Energia: a dependência da hidroenergia (cerca de 90% da produção em 2020) torna o setor elétrico vulnerável a quedas de caudal. - Riscos futuros: projeções indicam aumento na frequência e extensão da seca, em particular nas províncias do sul, aumentando a população exposta. Medidas e recomendações apontadas (resumo do relatório): reforçar a gestão integrada de recursos hídricos, manutenção e reabilitação de furos e infraestruturas, diversificação das fontes de energia, promoção de culturas mais resistentes à seca e investimentos em armazenamento e governança da água. Fonte: excertos do Angola Country Climate and Development Report (World Bank, 2022). Fontes consultadas: - Angola Country Climate and Development Report (2022) — 1.1 Climate and Development Context - Angola Country Climate and Development Report (2022) — 1.2 What Climate Change means for Angola - Angola Country Climate and Development Report (2022) — 1.2.1 Impacts on Key Economic Sectors Nota de verificação: - 9 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "placeholder_without_a_citation",
+        "outcome": "rewritten",
+        "at_iteration": 3,
+        "final_status": "delivered_low_confidence"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 40.345,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.437,
+      "search_esg_documents": 18.72
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4576,
+      "orchestrator": 48790
+    },
+    "idas_ao_modelo": 4,
+    "motivo_terminal": null
+  },
+  {
+    "id": "I-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "A seca reduz a segurança hídrica em Angola de várias formas documentadas pelos relatórios do Banco Mundial: reduz disponibilidade de água superficial e subterrânea nas províncias do sul, deixa mais pessoas sem acesso a água potável e compromete a produção agrícola e a geração hidrelétrica, além de danificar poços e infraestruturas de água que ficam inoperacionais. Por exemplo, o Angola Country Climate and Development Report descreve uma seca severa no sul, com \"mais de 1.2 milhão de pessoas\" a enfrentar escassez de água e relata que em 2015–2016 cerca de 80% dos furos existentes estavam não funcionais devido à escassez e à falta de manutenção. O relatório também nota que a seca e projeções climáticas tendem a aumentar a frequência, extensão e magnitude das secas nas províncias do sul (Cunene, Namibe, Huíla), deslocando riscos para mais pessoas ao longo do século e reduzindo a fiabilidade da hidreletricidade em bacias como a do Rio Kunene. Consequências práticas que esses efeitos provocam (resumidas a partir do relatório): - Acesso doméstico: maior número de pessoas sem fonte adequada de água para consumo, higiene e saneamento. - Agricultura e segurança alimentar: perda de colheitas (milho, feijão, amendoim) e menor pastagem para gado, com impacto direto na nutrição e meios de subsistência. - Serviços urbanos e infraestruturas: falhas em furos e sistemas borehole, e risco de contaminação quando escassez força uso de fontes de pior qualidade. - Energia: redução da produção hidrelétrica quando caudais dos rios diminuem, afetando a eletricidade nacional. - Riscos combinados: a alternância entre secas e episódios de precipitação intensa aumenta erosão, sazonalidade e sedimentação em reservatórios. Medidas de resposta e recomendações alinhadas ao relatório incluem investimento em gestão integrada de recursos hídricos; reabilitação e manutenção de furos; diversificação das fontes de água (captação de superfície, pequenas barragens, águas subterrâneas sustentáveis); promoção de culturas mais tolerantes à seca; e reforço da monitorização hidrometeorológica para direcionar intervenções. O relatório também alerta para a necessidade de considerar expansão geográfica do risco (norte e leste) e a vulnerabilidade crescente das cidades costeiras a outros riscos climáticos. Se quiser, posso trazer os excertos originais do Angola Country Climate and Development Report que suportam estas afirmações, ou procurar medidas políticas e projetos em curso em Angola citados nos relatórios. Fontes consultadas: - Angola Country Climate and Development Report (2022) — 1.1 Climate and Development Context - Angola Country Climate and Development Report (2022) — 1.2 What Climate Change means for Angola - Angola Country Climate and Development Report (2022) — 1.2.1 Impacts on Key Economic Sectors Nota de verificação: - 11 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 13.849,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.0,
+      "search_esg_documents": 2.531
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4583,
+      "orchestrator": 21608
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "I-07",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "A seca compromete a segurança hídrica em Angola de várias formas: reduz a disponibilidade de recursos superficiais e subterrâneos (especialmente no sul), diminui a produção agrícola e a capacidade hidrelétrica, provoca falhas em furos e infraestruturas de água, e aumenta a exposição a riscos sanitários e à insegurança alimentar. O relatório recomenda manutenção e reabilitação de furos, diversificação de fontes (captura de águas pluviais, dessalinização onde aplicável), gestão integrada de bacias e investimento em armazenamento e eficiência hídrica como medidas de adaptação. Se quiser, posso mostrar os excertos do relatório que sustentam estas afirmações ou detalhar medidas por província. O seguinte veio do conhecimento próprio do modelo, não de uma fonte consultada: - A afirmação de que secas \"provoca[m] falhas em furos e infraestruturas de água\" e que isso \"aumenta a exposição a riscos sanitários\" e os detalhes sobre recomendações de políticas (manutenção de furos, dessalinização, etc.) não são valores numéricos extraídos dos trechos citados, mas resumos/inferências feitas pelo assistente a partir dos relatórios. Fontes consultadas: - Angola Country Climate and Development Report (2022) — 1.2 What Climate Change means for Angola - Angola Country Climate and Development Report (2022) — 1.2.1 Impacts on Key Economic Sectors Nota de verificação: - 2 marcador(es) na resposta não tinham valor citado e não puderam ser preenchidos. - 3 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [
+      1200000.0,
+      13.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 1200000.0,
+        "country_code": "AGO",
+        "field": "value",
+        "kind": "measured",
+        "unresolved": true
+      },
+      {
+        "placeholder": "v2",
+        "value": 13.0,
+        "country_code": "AGO",
+        "field": "value",
+        "kind": "measured",
+        "unresolved": true
+      }
+    ],
+    "recusas": [
+      {
+        "reason": "placeholder_without_a_citation",
+        "outcome": "rewritten",
+        "at_iteration": 3,
+        "final_status": "delivered_low_confidence"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 23.033,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.0,
+      "search_esg_documents": 4.954
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4459,
+      "orchestrator": 48122
+    },
+    "idas_ao_modelo": 4,
+    "motivo_terminal": null
+  },
+  {
+    "id": "I-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Aqui vai um resumo, com base nos relatórios Country Climate and Development do Banco Mundial para cada país. Brasil — medidas destacadas: - Aplicação e fortalecimento do Código Florestal, incluindo instrumentos de mercado como os Certificados de Reserva Ambiental (CRAs) para compensação de obrigações de restauração; reformas fiscais como ajustes no imposto territorial rural (ITR) para incentivar boas práticas; e reforço da aplicação da lei para combater o desmatamento ilegal. Trechos do Brazil Country Climate and Development Report descrevem também o uso de monitoramento por satélite em alta resolução ligado a penalidades e incentivos, gestão territorial em paisagens (landscape management), expansão de práticas agropecuárias de maior produtividade e seguros climáticos para reduzir pressão sobre florestas. Vietname — medidas destacadas: - Conservação florestal e reflorestamento; pagamentos por serviços ambientais florestais (PFES) já em funcionamento desde 2008 para pagar comunidades que ajudam a evitar desmatamento e degradação; uso de medidas de manejo sustentável e potencial aproveitamento de mecanismos REDD+ (pagamentos por redução de emissões por desmatamento e degradação); e integração das florestas em estratégias de adaptação e proteção de bacias hidrográficas e zonas costeiras. O Vietnam Country Climate and Development Report também recomenda realocar subsídios agrícolas e fortalecer medidas de gestão da terra para reduzir pressões sobre florestas. Observação sobre fontes e limitações - As passagens citadas são trechos verbatim dos respectivos Country Climate and Development Reports do Banco Mundial (Brazil CCDR 2023 e Vietnam CCDR 2022). Trechos dos relatórios foram usados para construir estas listas; qualquer figura nesses trechos não é replicada aqui como dado verificado. Se quiser, posso: mostrar os excertos relevantes dos relatórios completos para cada país, ou resumir as diferenças principais entre as abordagens do Brasil e do Vietname. Fontes consultadas: - Brazil Country Climate and Development Report (2023) — 4.1. Curbing illegal deforestation and boosting agricultural productivity - Vietnam Country Climate and Development Report (2022) — 3.3.1. Resilient agriculture and forestry Nota de verificação: - 8 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 17.471,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.042,
+      "search_esg_documents": 5.124
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4518,
+      "orchestrator": 34794
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "I-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer",
+      "submit_final_answer"
+    ],
+    "resposta": "Segue um resumo das principais medidas que o Brasil e o Viet Nam adotam para travar a perda de floresta, com trechos dos relatórios do Banco Mundial citados em cada caso. Brasil - Reforço do cumprimento da lei e monitoramento: uso de monitoramento por satélite em alta resolução ligado a medidas que penalizam atividades ilegais e fortalecem a fiscalização em níveis nacionais e subnacionais. - Instrumentos legais e econômicos: aplicação do Código Florestal (incluindo mecanismo de Cotas de Reserva Ambiental — CRAs) e ajustes em tributos (por ex., ITR) para incentivar boas práticas e reduzir desmatamento ilegal. - Abordagens de manejo integrado da paisagem: coordenação entre setores e investimentos em gestão de paisagens para combinar conservação florestal, restauração e agricultura de baixo impacto; apoio à restauração e às atividades sustentáveis baseadas em florestas, incluindo agroflorestas e serviços ambientais. - Medidas de transição justa e fortalecimento de meios de vida: vincular programas de proteção social, formalização de trabalho rural e diversificação econômica local para assegurar benefícios econômicos acessíveis às comunidades e reduzir pressões sobre florestas. Viet Nam - Pagamentos por serviços ambientais florestais (PFES): sistema de pagamentos por serviços ambientais em funcionamento desde 2008 que transfere recursos a agricultores e comunidades para prevenir desmatamento e degradação. - Conservação e reflorestamento apoiados por incentivos financeiros: aumento de subsídios a serviços florestais e programas de restauração florestal, complementados por instrumentos como REDD+ quando pertinente. - Integração com práticas agrícolas resilientes e medidas de baixo carbono: promoção de práticas agrícolas que reduzem pressão sobre florestas e investimentos para aumentar os benefícios econômicos das florestas (turismo, produtos não madeireiros). - Proteção de florestas costeiras e manejo de bacias hidrográficas: políticas que reconhecem o papel crítico das florestas para proteção de recursos hídricos e zonas costeiras, integradas nas estratégias de adaptação agrícola e de uso do solo. As medidas acima foram extraídas dos Country Climate and Development Reports do Banco Mundial para Brasil (2023) e Viet Nam (2022). Posso mostrar os excertos completos de cada relatório ou comparar os instrumentos e suas vantagens e limitações se desejar. Fontes consultadas: - Brazil Country Climate and Development Report (2023) — 4.1. Curbing illegal deforestation and boosting agricultural productivity - Vietnam Country Climate and Development Report (2022) — 3.3.1. Resilient agriculture and forestry Nota de verificação: - 11 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [
+      {
+        "reason": "placeholder_without_a_citation",
+        "outcome": "rewritten",
+        "at_iteration": 3,
+        "final_status": "delivered_low_confidence"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 22.255,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.03,
+      "search_esg_documents": 4.436
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4456,
+      "orchestrator": 38110
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "I-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_low_confidence",
+    "regime": "grounded",
+    "tools": [
+      "resolve_countries_in_question",
+      "search_esg_documents",
+      "submit_final_answer"
+    ],
+    "resposta": "Aqui estão medidas que o Brasil e o Vietname implementam para travar a perda de floresta, com trechos extraídos de relatórios do Banco Mundial que documentam essas ações: Brasil - Fortalecimento da aplicação da lei florestal e combate ao desmatamento ilegal, incluindo monitoramento por satélite de alta resolução combinado com punições e incentivos (ex.: operações de fiscalização e regime de penalidades). Trecho do Brazil Country Climate and Development Report descreve ligar monitoramento em tempo real a medidas que penalizam atividades ilegais e a reforçar a governança local. - Uso de instrumentos do Código Florestal, como o sistema de Cotas de Reserva Ambiental/Certificados de Reserva Ambiental (CRAs) para compensar obrigações de restauração, e mudanças nos parâmetros do imposto territorial rural (ITR) para premiar boas práticas e desincentivar desmatamento ilegal. - Políticas de gestão territorial e manejo integrado de paisagens (landscape management) para combinar proteção florestal com aumento da produtividade agrícola e atividades econômicas florestais sustentáveis (agroflorestas, produtos florestais não madeireiros, turismo de natureza). - Adoção de medidas de transição justa que alinham programas de proteção social e promoção de alternativas econômicas locais para reduzir pressões sobre florestas. Vietname - Pagamentos por Serviços Ambientais Florestais (PFES): programa nacional iniciado cedo no país que remunera comunidades e produtores por preservar florestas; o relatório registra cerca de US$400 milhões pagos desde 2008 para evitar desmatamento e degradação. - Programas de reflorestamento e conservação, e uso de instrumentos REDD+ para atrair pagamentos por conservação e ampliar sumidouros de carbono (o relatório menciona reabilitação florestal, conservação e manejo sustentável como soluções de \"ganha-ganha\"). - Integração das florestas em estratégias de adaptação (proteção de bacias hidrográficas e zonas costeiras) e medidas de apoio à resiliência agrícola para reduzir a conversão de florestas em áreas agrícolas. - Políticas de apoio à transição tecnológica e incentivos fiscais/subsídios que incluam aumentar subsídios a serviços florestais para estimular reflorestamento e sumidouros de carbono (mencionado na estratégia de descarbonização do setor agrícola). Observações importantes - As descrições acima são extraídas dos Country Climate and Development Reports do Banco Mundial: Brazil Country Climate and Development Report (2023) e Vietnam Country Climate and Development Report (2022). As citações e números que aparecem nos relatórios foram consultadas e resumidas — trechos relevantes dos dois relatórios foram usados para compor esta resposta. - Alguns instrumentos citados (CRAs, PFES, REDD+) trabalham combinando fiscalização, incentivos econômicos e pagamentos por serviços ambientais; sua efetividade depende de governança subnacional, capacidade de monitoramento e apoio a meios de vida alternativos. Se quiser, posso trazer exatamente os trechos dos relatórios que sustentam cada ponto ou procurar programas e metas específicas (ex.: metas de zero desmatamento, cronogramas nacionais, ou detalhes sobre o PFES no Vietname). Fontes consultadas: - Brazil Country Climate and Development Report (2023) — 4.1. Curbing illegal deforestation and boosting agricultural productivity - Vietnam Country Climate and Development Report (2022) — 3.3.1. Resilient agriculture and forestry Nota de verificação: - 13 afirmações na resposta não têm suporte nos documentos consultados.",
+    "escolhas": [],
+    "citados": [],
+    "valores_citados": [],
+    "citacoes": [],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 16.705,
+    "latencia_por_ferramenta": {
+      "resolve_countries_in_question": 0.019,
+      "search_esg_documents": 4.071
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4584,
+      "orchestrator": 23416
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  }
+]

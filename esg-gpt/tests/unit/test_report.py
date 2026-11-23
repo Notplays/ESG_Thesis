@@ -2957,7 +2957,13 @@ async def test_an_answer_with_nothing_left_says_what_was_not_answered():
             standalone_question="Qual dos três tem as maiores emissões?",
             used_history=False,
             interpretation_note=None,
-            intents=[QuestionIntent(text="Qual dos três tem as maiores emissões?", in_scope=True)],
+            intents=[
+                QuestionIntent(
+                    text="Qual dos três tem as maiores emissões?",
+                    in_scope=True,
+                    indicator="emissões",
+                )
+            ],
         ),
     )
     out = await report.run(state)
@@ -3150,3 +3156,23 @@ def test_without_grounding_every_received_excerpt_is_listed_and_none_without_cor
     assert report._sources_note(_base_state(retrieved_chunks=[])) is None
     retido = _base_state(retrieved_chunks=[_excerto("c1", "X", retido=True)])
     assert report._sources_note(retido) is None
+
+
+@pytest.mark.asyncio
+async def test_a_documents_request_is_not_reported_unanswered_for_a_removed_figure():
+    """ADR 357, I-07: a frase com um número do relatório num marcador sai, mas o
+    pedido (sem indicador) foi respondido pelo resto da prosa."""
+    pergunta = "Como é que a seca afeta a segurança hídrica em Angola?"
+    state = _base_state(
+        final_answer="A seca reduz a água disponível. Afetou {v1} pessoas.",
+        cited_values=[],
+        rewritten=SimpleNamespace(
+            standalone_question=pergunta,
+            used_history=False,
+            interpretation_note=None,
+            intents=[QuestionIntent(text=pergunta, in_scope=True)],
+        ),
+    )
+    out = await report.run(state)
+    assert "A seca reduz a água disponível." in out["final_answer"]
+    assert f"- {pergunta}" not in out["final_answer"]

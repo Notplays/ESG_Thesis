@@ -983,10 +983,15 @@ def _sem_frases_sem_valor(texto: str, por_preencher: list[str]) -> tuple[str, bo
 def _parte_sem_valor_note(state: ESGQueryState) -> str | None:
     """A nota de "esta parte não foi respondida" quando uma frase saiu por não
     ter valor nenhum e nenhuma outra nota o diz já (ADR 321)."""
+    # Só pedidos com INDICADOR (ADR 357): um pedido de documentos não espera
+    # valor nenhum, e uma frase que saiu por citar num marcador um número de um
+    # relatório não deixa esse pedido por responder. Medido no I-07: a resposta
+    # explicava a seca em Angola e a nota dizia que a pergunta não fora
+    # respondida. Os marcadores continuam contados na nota de verificação.
     pedidos = [
         intent.text
         for intent in (getattr(state.get("rewritten"), "intents", None) or [])
-        if intent.in_scope
+        if intent.in_scope and getattr(intent, "indicator", None)
     ]
     if not pedidos:
         return None

@@ -126,6 +126,7 @@ MAX_TOOL_ITERATIONS = 16
 # Limitado a +4 por construção (uma recusa de cada tipo por turno), pelo que o
 # travão de descontrolo continua a existir — o pior caso passa de 12 para 16.
 _RECUSAS = (
+    "garbled_answer_retry_done",
     "coverage_retry_done",
     "calculation_retry_done",
     "search_retry_done",
@@ -2309,6 +2310,11 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         # servidor não se pede ao modelo.
         tudo_fora = bool(intents) and not any(intent.in_scope for intent in intents)
         state_out["final_answer"] = "" if tudo_fora else tool_call.arguments.get("answer_text")
+        if state.get("garbled_answer_retry_done") and state_out["final_answer"]:
+            # Já recusada uma vez e voltou estragada: o servidor corta no primeiro
+            # identificador do esquema. O que vem antes é a resposta; o que vem
+            # depois são os outros argumentos e as notas do modelo (ADR 357).
+            state_out["final_answer"] = _sem_o_esquema_derramado(state_out["final_answer"])
         # As coleções entram na MESMA lista das citações, com o nome da coleção
         # no campo `field`: o verificador já resolve um `field` para texto lido
         # do resultado (ADR 149, 179), pelo que a superfície nova não precisa de
@@ -3618,6 +3624,75 @@ def _orphan_placeholders(state: ESGQueryState) -> list[str]:
     return sorted(f"{{{nome}}}" for nome in escritos - preenchidos)
 
 
+# Os argumentos da `submit_final_answer` e o nome da própria ferramenta. São
+# identificadores do esquema, iguais em qualquer língua: um texto para o leitor
+# nunca os escreve. Medido no I-10 (ADR 357): o JSON da chamada desfez-se, e o
+# `answer_text` levou consigo os outros campos e as notas do modelo ("…seems
+# garbled. We must call submit_final_answer once only…") até ao utilizador.
+_ESQUEMA_DERRAMADO = re.compile(
+    r"\b(?:answer_text|answer_selects|cited_values|cited_collections|unsupported_parts|"
+    r"suggested_follow_ups|out_of_scope|selection_criterion|submit_final_answer)\b"
+)
+
+
+def _esquema_derramado(texto: str | None) -> bool:
+    return bool(texto) and _ESQUEMA_DERRAMADO.search(texto) is not None
+
+
+def _sem_o_esquema_derramado(texto: str) -> str:
+    encontrado = _ESQUEMA_DERRAMADO.search(texto)
+    return texto[: encontrado.start()].rstrip(" \n\t,;:{[\"'`") if encontrado else texto
+
+
+def _should_demand_a_clean_answer(state: ESGQueryState) -> bool:
+    if state.get("garbled_answer_retry_done"):
+        return False
+    if state.get("terminal_reason") is not None:
+        return False
+    if state["iteration_count"] >= _orcamento(state):
+        return False
+    return _esquema_derramado(state.get("final_answer"))
+
+
+def garbled_answer_retry(state: ESGQueryState) -> ESGQueryState:
+    """Recusa uma resposta cujo texto leva o resto da chamada dentro (ADR 357)."""
+    submit_call_id = None
+    for message in reversed(state["messages"]):
+        if message.get("role") != "assistant":
+            continue
+        for tool_call in message.get("tool_calls") or []:
+            if tool_call["function"]["name"] == "submit_final_answer":
+                submit_call_id = tool_call["id"]
+                break
+        if submit_call_id is not None:
+            break
+    logger.warning("garbled_answer_retry_triggered", extra={"trace_id": state["trace_id"]})
+    content = {
+        "error": "answer_text_contains_the_call",
+        "message": (
+            "Your answer was NOT delivered. Its answer_text contains the other arguments "
+            "of submit_final_answer and your own notes, which would reach the reader "
+            "verbatim. Put only the text for the reader in answer_text, and each other "
+            "field in its own argument. Then call submit_final_answer again."
+        ),
+    }
+    return {
+        **state,
+        "messages": [
+            *state["messages"],
+            {
+                "role": "tool",
+                "tool_call_id": submit_call_id,
+                "content": json.dumps(content, ensure_ascii=False),
+            },
+        ],
+        "pending_tool_call": None,
+        "final_answer": None,
+        "garbled_answer_retry_done": True,
+        "refusals": _com_recusa(state, "answer_text_contains_the_call"),
+    }
+
+
 def _non_numeric_declarations(state: ESGQueryState) -> list[str]:
     """Citações cujo `value` declarado não é um número.
 
@@ -3647,6 +3722,19 @@ def _should_demand_the_missing_citations(state: ESGQueryState) -> bool:
     if state["iteration_count"] >= _orcamento(state):
         return False
     return bool(_orphan_placeholders(state))
+
+
+def _marcadores_de_excertos(state: ESGQueryState, orfaos: list[str]) -> list[str]:
+    """Os marcadores órfãos cuja citação aponta para uma pesquisa de documentos."""
+    resultados = state.get("tool_call_results") or {}
+    nomes = {o.strip("{}") for o in orfaos}
+    return [
+        f"{{{c['placeholder']}}}"
+        for c in (state.get("cited_values") or [])
+        if c.get("placeholder") in nomes
+        and isinstance(resultados.get(c.get("source_tool_call_id")), dict)
+        and "excerpts" in resultados[c.get("source_tool_call_id")]
+    ]
 
 
 def placeholder_retry(state: ESGQueryState) -> ESGQueryState:
@@ -3686,6 +3774,21 @@ def placeholder_retry(state: ESGQueryState) -> ESGQueryState:
             "result are ordinary text anyway. Then call submit_final_answer again."
         ),
     }
+    # Números de um RELATÓRIO num marcador (ADR 357, I-07): a citação aponta para
+    # o resultado de uma pesquisa de documentos. Aí a mensagem acima diagnostica
+    # mal — fala de anos e moradas — e o modelo corrigia a coisa errada e voltava
+    # a submeter os mesmos marcadores, 2 de 2 corridas.
+    dos_documentos = _marcadores_de_excertos(state, orfaos)
+    if dos_documentos:
+        content["message"] = (
+            "Your answer was NOT delivered. "
+            + ", ".join(dos_documentos)
+            + " cite figures from document excerpts. Those are not World Bank data "
+            "and cannot be verified, so they never go in a placeholder: write each "
+            "figure as ordinary text in the sentence, attributed to the report (for "
+            "example 'about 3.8 million people, according to the report'), and remove "
+            "those entries from cited_values. Then call submit_final_answer again."
+        )
     # A causa mais comum NÃO é a morada: é o `value` declarado não ser um
     # número. Dizê-lo poupa ao modelo corrigir o campo certo pelo motivo
     # errado — ou apagar uma frase que estava boa.
@@ -5427,6 +5530,8 @@ def route_after_agent_step(state: ESGQueryState) -> str:
     # pending_tool_call to None in that case before returning.
     pending = state["pending_tool_call"]
     if pending is None:
+        if _should_demand_a_clean_answer(state):
+            return "garbled_answer_retry"
         if _should_retry_for_coverage(state):
             return "coverage_retry"
         if _should_demand_a_calculation(state):

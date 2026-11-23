@@ -193,6 +193,8 @@ class ESGQueryState(TypedDict):
     # Uma recusa só por turno, como as outras duas (ADR 202).
     search_retry_done: bool
     placeholder_retry_done: bool
+    # O texto da resposta levou os outros argumentos da chamada (ADR 357).
+    garbled_answer_retry_done: bool
     # Uma recusa só por turno, como as outras (ADR 216).
     year_field_retry_done: bool
     selection_retry_done: bool

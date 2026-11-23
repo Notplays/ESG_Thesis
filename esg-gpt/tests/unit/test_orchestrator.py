@@ -2793,3 +2793,79 @@ def test_the_continuity_briefing_counts_operations_across_turns():
     estado = {"history_call_results": [{"a": {}, "b": {}}, {"c": {}}]}
 
     assert orchestrator._operacoes_de_turnos_anteriores(estado) == 3
+
+
+# --- ADR 357: o texto da resposta levou o resto da chamada -------------------
+
+_DERRAMADA = (
+    "Medidas do Brasil e do Vietname. unsupported_parts: [], suggested_follow_ups: "
+    '["other_countries"], cited_values: []}]}``` seems garbled. We must call '
+    "submit_final_answer once only"
+)
+
+
+def _com_a_submissao(texto: str, **extra) -> dict:
+    return _seeded_state(
+        pending_tool_call=None,
+        final_answer=texto,
+        iteration_count=2,
+        messages=[
+            {"role": "system", "content": "seeded"},
+            {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {
+                        "id": "call_s",
+                        "type": "function",
+                        "function": {"name": "submit_final_answer", "arguments": "{}"},
+                    }
+                ],
+            },
+        ],
+        **extra,
+    )
+
+
+def test_a_garbled_answer_is_refused_before_anything_else():
+    assert orchestrator.route_after_agent_step(_com_a_submissao(_DERRAMADA)) == (
+        "garbled_answer_retry"
+    )
+
+
+def test_a_clean_answer_in_any_language_is_not_refused():
+    for texto in ("Medidas do Brasil.", "Mesures du Brésil.", "Меры Бразилии."):
+        assert orchestrator.route_after_agent_step(_com_a_submissao(texto)) == "verify"
+
+
+def test_the_retry_tells_the_model_and_is_spent_once():
+    resultado = orchestrator.garbled_answer_retry(_com_a_submissao(_DERRAMADA))
+
+    assert resultado["garbled_answer_retry_done"] is True
+    assert resultado["final_answer"] is None
+    assert "answer_text_contains_the_call" in resultado["messages"][-1]["content"]
+    assert resultado["messages"][-1]["tool_call_id"] == "call_s"
+    assert (
+        orchestrator.route_after_agent_step(
+            _com_a_submissao(_DERRAMADA, garbled_answer_retry_done=True)
+        )
+        != "garbled_answer_retry"
+    )
+
+
+def test_after_the_retry_the_server_cuts_at_the_first_schema_name():
+    assert orchestrator._sem_o_esquema_derramado(_DERRAMADA) == ("Medidas do Brasil e do Vietname.")
+
+
+def test_a_placeholder_citing_an_excerpt_is_told_to_write_the_figure_as_text():
+    """ADR 357, I-07: a recusa falava de anos e moradas, e o modelo voltava a
+    submeter os mesmos marcadores."""
+    state = _com_a_submissao(
+        "Afetou {v1} pessoas.",
+        cited_values=[{"placeholder": "v1", "value": 3810000, "source_tool_call_id": "s1"}],
+        tool_call_results={"s1": {"excerpts": [{"text": "3.81 million people"}]}},
+    )
+    resultado = orchestrator.placeholder_retry(state)
+    mensagem = resultado["messages"][-1]["content"]
+    assert "cite figures from document excerpts" in mensagem
+    assert "ordinary text" in mensagem

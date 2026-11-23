@@ -64,6 +64,8 @@ def test_build_graph_wires_the_expected_nodes():
         "calculation_retry",
         "search_retry",
         "placeholder_retry",
+        # O texto da resposta levou o resto da chamada dentro (ADR 357).
+        "garbled_answer_retry",
         "year_field_retry",
         # A recusa que confronta a escolha de "qual deles" com os dados (ADR 267).
         "selection_retry",
