@@ -18334,3 +18334,25 @@ Ao vivo, I-07 e I-10 ×3: 6/6, nenhuma resposta com o esquema dentro nem com a
 nota "não respondida". Resíduo declarado: numa corrida do I-07 o modelo
 manteve 2 marcadores depois da recusa certa; as frases saem e a nota de
 verificação conta-os — perde-se uma frase, não aparece um buraco.
+
+## ADR 358 — Um número de um relatório num marcador resolve se estiver escrito no excerto (2026-11-23)
+
+Resíduo da ADR 357: numa corrida do I-07 o modelo manteve dois marcadores com
+números lidos no relatório de Angola mesmo depois da recusa certa, e as frases
+saíam. Pedir não chegava; o servidor decide.
+
+Quando a citação aponta para uma PESQUISA DE DOCUMENTOS, o verificador procura o
+número declarado nos excertos DESSA chamada ("3.81 million" dá 3810000 e 3.81;
+"1,200,000"; "US$749 million"). Se estiver lá, a citação resolve com
+`from_document` = o título do relatório e o marcador é preenchido; se não, fica
+por preencher como antes, e a recusa da ADR 357 diz porquê.
+
+- Só os excertos da chamada citada, nunca os números do turno: procurar o
+  declarado em todo o lado abençoava fabricações coincidentes (ADR 107).
+- **Invariante #1, declarado**: este número vem de um relatório do Banco Mundial
+  e é verificado contra o TEXTO do excerto, não contra a API. Não conta para o
+  `verified_count` (o que a H1 mede). Estes números já podiam entrar na prosa sem
+  verificação nenhuma; com o marcador passam a ser conferidos contra a fonte.
+- Ao vivo: I-07 ×3, I-01 e K-02 — 5/5, nenhuma nota de marcadores por preencher.
+  Nas duas corridas em que a recusa disparou (número não encontrado no excerto),
+  o modelo reescreveu-o em texto à segunda.

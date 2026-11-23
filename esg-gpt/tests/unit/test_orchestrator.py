@@ -2862,7 +2862,8 @@ def test_a_placeholder_citing_an_excerpt_is_told_to_write_the_figure_as_text():
     submeter os mesmos marcadores."""
     state = _com_a_submissao(
         "Afetou {v1} pessoas.",
-        cited_values=[{"placeholder": "v1", "value": 3810000, "source_tool_call_id": "s1"}],
+        # Um número que NÃO está no excerto: um que está resolve (ADR 358).
+        cited_values=[{"placeholder": "v1", "value": 4100000, "source_tool_call_id": "s1"}],
         tool_call_results={"s1": {"excerpts": [{"text": "3.81 million people"}]}},
     )
     resultado = orchestrator.placeholder_retry(state)

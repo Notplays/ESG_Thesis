@@ -2174,3 +2174,54 @@ def test_viet_nam_with_a_space_is_vietnam():
         "POL",
         "VNM",
     }
+
+
+# --- ADR 358: um número de um relatório, verificado contra o excerto ---------
+
+_PESQUISA = {
+    "s1": {
+        "excerpts": [
+            {
+                "text": "The 2021 drought affected 3.81 million people and caused "
+                "US$749 million in losses; 1,200,000 lacked safe water.",
+                "document_title": "Angola Country Climate and Development Report",
+            }
+        ]
+    }
+}
+
+
+def _do_relatorio(valor: float) -> ESGQueryState:
+    verifier._verify_enabled = True
+    return _base_state(
+        final_answer="A seca afetou {v1} pessoas.",
+        cited_values=[{"placeholder": "v1", "value": valor, "source_tool_call_id": "s1"}],
+        tool_call_results=_PESQUISA,
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("valor", [3810000, 3.81, 749000000, 1200000])
+async def test_a_figure_written_in_the_cited_excerpt_resolves_to_the_document(valor):
+    result = await verifier.run(_do_relatorio(valor))
+
+    citado = result["cited_values"][0]
+    assert not citado.get("unresolved")
+    assert citado["from_document"] == "Angola Country Climate and Development Report"
+    # Verificado contra o documento, não contra a API: não conta para a H1.
+    assert result["verification"].verified_count == 0
+    assert verifier.will_resolve(citado, _PESQUISA)
+
+
+@pytest.mark.asyncio
+async def test_a_figure_not_in_the_excerpt_stays_unresolved():
+    result = await verifier.run(_do_relatorio(4100000))
+
+    assert result["cited_values"][0].get("unresolved") is True
+    assert not verifier.will_resolve(result["cited_values"][0], _PESQUISA)
+
+
+def test_a_figure_from_another_tool_result_is_not_found_in_an_excerpt():
+    """Só os excertos da chamada citada: um número de um fetch não serve."""
+    citado = {"placeholder": "v1", "value": 3810000, "source_tool_call_id": "f1"}
+    assert verifier._do_excerto(citado, {**_PESQUISA, "f1": {"output": 1}}) is None

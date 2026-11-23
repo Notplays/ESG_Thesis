@@ -22,6 +22,7 @@ Grounding (RAG citation matching) is out of scope — not implemented yet.
 """
 
 import logging
+import math
 import os
 import re
 import unicodedata
@@ -1009,6 +1010,51 @@ def _ano_dos_inputs(resultado: object) -> float | None:
     return anos.pop() if len(anos) == 1 and None not in anos else None
 
 
+# Um número tal como um relatório o escreve: "3.81 million", "US$749 million",
+# "1,200,000", "13 percent", "45%". A escala só em inglês porque os excertos são
+# dos relatórios do Banco Mundial, todos em inglês.
+_NUMERO_DO_EXCERTO = re.compile(
+    r"(?<![\w.])(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(trillion|billion|million|thousand)?",
+    re.IGNORECASE,
+)
+_ESCALAS = {"thousand": 1e3, "million": 1e6, "billion": 1e9, "trillion": 1e12}
+
+
+def _numeros_do_excerto(texto: str) -> list[float]:
+    """Cada número do texto, com e sem a escala que o acompanha: "3.81 million"
+    dá 3810000 e 3.81, porque o modelo tanto escreve "{v1} pessoas" como
+    "{v1} milhões de pessoas"."""
+    numeros: list[float] = []
+    for corpo, escala in _NUMERO_DO_EXCERTO.findall(texto or ""):
+        base = float(corpo.replace(",", ""))
+        numeros.append(base)
+        if escala:
+            numeros.append(base * _ESCALAS[escala.lower()])
+    return numeros
+
+
+def _do_excerto(cited: dict, results: dict) -> dict | None:
+    """O resultado de PESQUISA DE DOCUMENTOS para onde a citação aponta, se o
+    número declarado estiver escrito num dos seus excertos (ADR 358).
+
+    Só os excertos dessa chamada, nunca os números do turno inteiro: procurar o
+    declarado em todo o lado abençoava uma fabricação que coincidisse com
+    qualquer número (ADR 107)."""
+    resultado = results.get(cited.get("source_tool_call_id") or "")
+    if not isinstance(resultado, dict) or "excerpts" not in resultado:
+        return None
+    declarado = _declared_number(cited.get("value"))
+    if declarado is None:
+        return None
+    for excerto in resultado.get("excerpts") or []:
+        if any(
+            math.isclose(declarado, n, rel_tol=1e-9, abs_tol=1e-9)
+            for n in _numeros_do_excerto(excerto.get("text", ""))
+        ):
+            return excerto
+    return None
+
+
 def will_resolve(cited: dict, results: dict) -> bool:
     """O servidor vai conseguir preencher este marcador?
 
@@ -1037,6 +1083,8 @@ def will_resolve(cited: dict, results: dict) -> bool:
         return texto is not None
     if _declared_number(cited.get("value")) is None:
         return False
+    if _do_excerto(cited, results) is not None:
+        return True
     _, addressed = value_refs.resolve_across(results, cited)
     if addressed is not None:
         return True
@@ -1295,6 +1343,25 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
                 extra={"trace_id": state["trace_id"], "source": cited.get("source_tool_call_id")},
             )
             corrected_cited_values.append({**cited, "verified": False, "declared_unverified": True})
+            continue
+
+        # Um número de um RELATÓRIO (ADR 358): a citação aponta para uma
+        # pesquisa de documentos e o número está escrito num dos excertos dela.
+        # Verificado contra o documento, não contra a API — e por isso não conta
+        # para `verified_count`, que é o que a H1 mede.
+        excerto = _do_excerto(cited, state["tool_call_results"])
+        if excerto is not None:
+            logger.info(
+                "verifier_number_found_in_excerpt",
+                extra={"trace_id": state["trace_id"], "source": cited.get("source_tool_call_id")},
+            )
+            corrected_cited_values.append(
+                {
+                    **cited,
+                    "verified": False,
+                    "from_document": excerto.get("document_title"),
+                }
+            )
             continue
 
         # Uma regra só (ADR 107): a morada resolve, ou é lacuna. Não há
