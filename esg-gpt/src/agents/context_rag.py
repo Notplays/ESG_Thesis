@@ -28,6 +28,7 @@ caminho da resposta o importa.
 
 import logging
 import os
+import re
 
 from pydantic import BaseModel
 
@@ -232,7 +233,7 @@ async def retrieve(
 
     async def _estagio1(texto: str) -> list[dict]:
         return await qdrant.search_corpus(
-            texto,
+            _com_os_nomes_oficiais(texto, countries),
             top_k=stage1,
             hybrid=retrieval_mode() != "dense",
             countries=countries,
@@ -271,6 +272,36 @@ async def retrieve(
     if not ordenados:
         return [], False
     return ordenados[:corte], ordenados[0].rerank_score < LOW_CONTEXT_THRESHOLD
+
+
+def _com_os_nomes_oficiais(texto: str, countries: list[str] | None) -> str:
+    """O texto do estágio 1 com o nome OFICIAL do Banco Mundial no lugar de outra
+    grafia do MESMO país (ADR 355).
+
+    Os relatórios escrevem o nome oficial ("Cabo Verde") e a tradução para
+    inglês escreve o comum ("Cape Verde"): medido no I-01, o ramo BM25 perdia um
+    chunk-ouro por isso. SUBSTITUIR e não acrescentar: acrescentar "Brazil" a uma
+    pergunta sobre a Amazónia desviou a pesquisa (R@10 0.813 -> 0.773). Uma
+    pergunta que não nomeia o país fica como está. Medido na v4: R@10 0.813 ->
+    0.830 (I-01 recupera o chunk-ouro; um do I-10 desce de 8.º para 11.º com
+    "Viet Nam"), R@3 normalizado e MRR iguais. Pôr os dois nomes lado a lado não
+    recuperava o I-01. Só o ESTÁGIO 1 — o reranker
+    julga a pergunta tal como foi feita, que é o que o limiar calibrou."""
+    if not countries:
+        return texto
+    from src.tools import resolution
+
+    _, variantes = resolution._load_countries()
+    for code in countries:
+        nomes = variantes.get(code) or []
+        if not nomes or nomes[0].lower() in texto.lower():
+            continue
+        for variante in sorted(nomes[1:], key=len, reverse=True):
+            encontrado = re.search(rf"\b{re.escape(variante)}\b", texto, flags=re.IGNORECASE)
+            if encontrado:
+                texto = texto[: encontrado.start()] + nomes[0] + texto[encontrado.end() :]
+                break
+    return texto
 
 
 async def _pontuar(pergunta: str, brutos: list[dict]) -> list[RankedChunk]:

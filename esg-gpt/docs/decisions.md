@@ -18260,3 +18260,25 @@ milissegundos. Com 8 s e cinco tentativas o tecto é parecido (~55 s com o
 backoff) e as oportunidades de acertar numa borda quente passam de três para
 cinco. O teste do backoff passa a derivar as esperas de `RETRY_ATTEMPTS`. O
 código citava "ADR 299", que é outra decisão; esta ficou por escrever até hoje.
+
+## ADR 355 — O estágio 1 escreve o país com o nome oficial do Banco Mundial (2026-11-23)
+
+Desde a ADR 349 a tradução em `minimal` escreve "Cape Verde" onde o relatório
+escreve "Cabo Verde", e o ramo BM25 do I-01 perdia um chunk-ouro (R@10 0.847 ->
+0.813). Com filtro de país, uma OUTRA grafia do mesmo país na pergunta
+(variantes do resolvedor) é trocada pelo nome oficial, só no texto do estágio 1;
+o reranker continua a julgar a pergunta como foi feita.
+
+Três variantes medidas na v4 (13 perguntas, sem HyDE):
+
+| variante | R@10 | R@3 norm. | MRR |
+|---|---|---|---|
+| nada (antes) | 0.813 | 0.800 | 0.900 |
+| ACRESCENTAR o nome oficial sempre | 0.773 | 0.767 | 0.850 |
+| os dois nomes lado a lado | 0.813 | 0.800 | 0.900 |
+| **SUBSTITUIR a outra grafia** | **0.830** | 0.800 | 0.900 |
+
+Acrescentar "Brazil" a uma pergunta sobre a Amazónia desviou a pesquisa; uma
+pergunta que não nomeia o país fica como está. Custo declarado: no I-10 "Vietnam"
+passa a "Viet Nam" e um chunk-ouro desce de 8.º para 11.º — o relatório escreve
+"Vietnam", e o nome oficial nem sempre é o do documento.

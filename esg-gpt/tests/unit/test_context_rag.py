@@ -430,3 +430,18 @@ async def test_the_retry_finding_nothing_better_stays_low_context():
         _, low_context = await context_rag.retrieve("Why?", alternative_query="kw")
 
     assert low_context is True
+
+
+def test_stage1_uses_the_official_name_for_another_spelling_of_the_same_country():
+    """ADR 355: o relatório escreve "Cabo Verde"; a tradução, "Cape Verde"."""
+    texto = context_rag._com_os_nomes_oficiais("Climate risks for Cape Verde?", ["CPV"])
+    assert texto == "Climate risks for Cabo Verde?"
+
+
+def test_stage1_adds_no_country_the_question_does_not_name():
+    """Acrescentar "Brazil" a uma pergunta sobre a Amazónia desviava a pesquisa."""
+    pergunta = "How is deforestation linked to the economy of the Amazon?"
+    assert context_rag._com_os_nomes_oficiais(pergunta, ["BRA"]) == pergunta
+    assert context_rag._com_os_nomes_oficiais("Risks for Cabo Verde?", ["CPV"]) == (
+        "Risks for Cabo Verde?"
+    )
