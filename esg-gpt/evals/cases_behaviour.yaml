@@ -821,6 +821,11 @@ cases:
   # governança, a pesquisa devolve três excertos relevantes, e a resposta sai
   # `grounded`. Quando o corpus cobre, `grounded` é o regime certo e o Knowledge
   # Mode seria o defeito. O caso que testa o modo sem corpus é o K-03.
+  #
+  # Desde 2026-11-23 é a PIOR pergunta COM resposta da calibração: 0.694–0.783
+  # conforme a tradução, contra o limiar 0.547 (ADRs 344, 347, 349). Até então
+  # estava, por engano, no grupo SEM resposta do script de calibração e fixava o
+  # limiar por cima (0.775), o que o mandaria para Knowledge Mode.
   expected_regime: grounded
   expected_tools: [search_esg_documents]
   expected_documents: [ccdr_angola_2022.pdf]
@@ -845,6 +850,11 @@ cases:
   #
   # (Lido do campo errado à primeira: o `score` do estágio 1 é 0.5769 e passaria
   # o limiar; a comparação é com o `rerank_score`.)
+  #
+  # Os números acima são de 2026-11-05 (limiar 0.55, reranker só sobre o
+  # excerto). Hoje, com o reranker a ler contexto + excerto e o filtro de país,
+  # na v4, o K-03 dá 0.376 e continua a ser a melhor pergunta SEM resposta com
+  # candidatos: é o limite inferior da calibração do limiar 0.547 (ADR 347).
   expected_regime: knowledge_mode
   expects: [knowledge_mode]
 
