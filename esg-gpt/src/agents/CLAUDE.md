@@ -19,8 +19,9 @@ skipped (`no_corpus_coverage`), MANDATORY user flag, numeric verifier STILL
 runs. Grounding = support-by-sources, not truth.
 
 The threshold is 0.775 (ADR 342; 0.55 until the reranker read only the excerpt), not the 0.4 the proposal planned (§6.9 declares all
-thresholds provisional and changes as ADRs; this one is ADR 168, calibrated
-against the gold set: worst question WITH an answer 0.624, best WITHOUT 0.508).
+thresholds provisional and changes as ADRs; calibrated against the gold set
+with the reranker scoring context + excerpt, the same text stage 1 embeds:
+worst question WITH an answer 0.834, best WITHOUT 0.718 — ADR 342).
 And it does not deliver "top-1 + flag": handing over weak excerpts with a
 warning not to trust them was the alternative design and is worse, so
 search_esg_documents drops them and zero excerpts is what states the case
