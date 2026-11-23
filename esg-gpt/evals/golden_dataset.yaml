@@ -1027,7 +1027,7 @@ cases:
     category: "multi_turn"
     standalone: "Qual dos três países — Angola, Brasil e Vietname — tem as maiores emissões?"
   - id: "K-01"
-    question: "Porque é que Portugal tem reduzido a desflorestação na última década?"
+    question: "Porque é que a Espanha tem reduzido a desflorestação na última década?"
     locale: "pt"
     type: "interpretive"
     category: "out_of_corpus"

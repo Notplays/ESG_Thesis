@@ -22,8 +22,10 @@ O T-04 (2.ª volta, "porque é que o desemprego da África do Sul é tão alto")
 import asyncio
 import json
 import logging
+import os
 import pathlib
 import statistics
+import time
 
 import yaml
 
@@ -33,7 +35,7 @@ from src.api.logging_config import configure_logging
 from src.tools import qdrant, reranker
 
 DATASET = pathlib.Path("evals/golden_dataset.yaml")
-SAIDA = pathlib.Path("evals/rerank_context_results.json")
+SAIDA = pathlib.Path(os.environ.get("SAIDA", "evals/rerank_context_results.json"))
 SEM_RESPOSTA = ("K-01", "K-02", "K-03")
 SUBCONSULTAS = {
     "I-10": [
@@ -46,6 +48,7 @@ STAGE1 = 10
 CONDICOES = ("texto", "contexto+texto")
 
 logger = logging.getLogger(__name__)
+_TEMPOS: dict[str, list[float]] = {}
 
 
 def _o_que_pontuar(bruto: dict, condicao: str) -> str:
@@ -69,10 +72,16 @@ async def _medir(consultas: list[str], ouro: set[str]) -> dict:
             candidatos.append((indice, bruto))
     entrada: dict = {"translated": traduzidas}
     for condicao in CONDICOES:
-        pontuacoes = [
-            (await reranker.score(traduzidas[i], [_o_que_pontuar(b, condicao)]))[0]
-            for i, b in candidatos
-        ]
+        inicio = time.perf_counter()
+        pontuacoes = []
+        for i in range(len(consultas)):
+            dos = [(j, b) for j, (q, b) in enumerate(candidatos) if q == i]
+            notas = await reranker.score(
+                traduzidas[i], [_o_que_pontuar(b, condicao) for _, b in dos]
+            )
+            pontuacoes.extend(notas)
+        # A latência de PRODUÇÃO: um lote por pesquisa, como o `retrieve` faz.
+        _TEMPOS.setdefault(condicao, []).append(time.perf_counter() - inicio)
         ordenado = sorted(zip(candidatos, pontuacoes, strict=True), key=lambda t: -t[1])
         escala = sorted(pontuacoes, reverse=True)
         entrada[condicao] = {
@@ -133,6 +142,12 @@ async def main() -> None:
             + (f"SEPARA — limiar a meio: {meio:.3f}" if com > sem else "não separa")
         )
 
+    print(f"\n=== MODELO {os.environ.get('RERANK_MODEL', reranker.DEFAULT_MODEL)}")
+    for condicao, tempos in _TEMPOS.items():
+        print(
+            f"  latência por pesquisa ({condicao}): "
+            f"mediana {statistics.median(tempos):.2f}s, máx {max(tempos):.2f}s"
+        )
     SAIDA.write_text(json.dumps(resultados, indent=2, ensure_ascii=False) + "\n")
     print(f"\nescrito em {SAIDA}")
 

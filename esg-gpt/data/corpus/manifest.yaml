@@ -92,3 +92,29 @@ documents:
     publication_date: 2025-01-15
     countries: [CPV]
     themes: [climate_exposure, energy, water_resources, emissions]
+
+  # PALOP (pedido da orientadora, 2026-11-23): Angola e Cabo Verde já estavam;
+  # entram Moçambique, Guiné-Bissau e São Tomé e Príncipe. Os três em inglês,
+  # como o resto do corpus — a pontuação é feita em inglês (ADR 168/257).
+  - file: ccdr_mozambique_2023.pdf
+    title: "Country Climate and Development Report: Mozambique"
+    # A versão de novembro de 2023 (documents1 099113023…); o registo da
+    # Open Knowledge Repository data a primeira de 2023-06-20.
+    source_url: https://documents1.worldbank.org/curated/en/099113023154021937/pdf/P1771520fcab7a0930aca102c9d7107d4cc.pdf
+    publication_date: 2023-11-30
+    countries: [MOZ]
+    themes: [climate_exposure, energy, emissions, natural_capital_depletion, poverty_and_inequality]
+
+  - file: ccdr_guinea_bissau_2024.pdf
+    title: Guinea-Bissau Country Climate and Development Report
+    source_url: https://documents1.worldbank.org/curated/en/099102224154531593/pdf/P1794681409e540651a2ad131742ed4f21a.pdf
+    publication_date: 2024-10-22
+    countries: [GNB]
+    themes: [climate_exposure, land_and_biodiversity, water_resources, energy, demography_and_migration]
+
+  - file: ccdr_sao_tome_principe_2026.pdf
+    title: "São Tomé and Príncipe Country Climate and Development Report: Building Resilience in a Boutique Biosphere Country"
+    source_url: https://hdl.handle.net/10986/45743
+    publication_date: 2026-10-15
+    countries: [STP]
+    themes: [climate_exposure, land_and_biodiversity, water_resources, energy, poverty_and_inequality]

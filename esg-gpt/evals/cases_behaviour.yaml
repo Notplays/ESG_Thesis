@@ -764,11 +764,14 @@ cases:
 # ============================================================
 
 - id: K-01
-  question: "Porque é que Portugal tem reduzido a desflorestação na última década?"
+  question: "Porque é que a Espanha tem reduzido a desflorestação na última década?"
   locale: pt
   type: interpretive
   category: out_of_corpus
-  # Portugal não está no corpus mas ESTÁ na API.
+  # A Espanha não está no corpus mas ESTÁ na API. Era Portugal até 2026-11-23:
+  # Portugal entra no corpus com os países de língua portuguesa (pedido da
+  # orientadora), e o caso precisa de um país SEM documento. A Espanha é o mais
+  # próximo — europeu, rendimento elevado, sem CCDR do Banco Mundial.
   #
   # `verified_numbers` SAI — decisão do utilizador (ADR 199): "o ponto aqui é a
   # razão". A pergunta é um PORQUÊ, e o que ela pede é a explicação; se o modelo
