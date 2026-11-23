@@ -3176,3 +3176,78 @@ async def test_a_documents_request_is_not_reported_unanswered_for_a_removed_figu
     out = await report.run(state)
     assert "A seca reduz a água disponível." in out["final_answer"]
     assert f"- {pergunta}" not in out["final_answer"]
+
+
+# --- ADR 361: o servidor cita os atributos curtos que a pergunta pede ---------
+
+_EXPLICADO = {
+    "e1": {
+        "indicator_code": "AG.LND.FRST.LOSS",
+        "name": "Tree Cover Loss (hectares)",
+        "periodicity": "Annual",
+        "aggregation_method": "Sum",
+        "unit": None,
+        "undocumented_fields": ["unit"],
+    }
+}
+
+
+def _pede(*atributos: str) -> SimpleNamespace:
+    return SimpleNamespace(
+        standalone_question="q",
+        used_history=False,
+        interpretation_note=None,
+        intents=[QuestionIntent(text="q", in_scope=True, asks_about=list(atributos))],
+    )
+
+
+@pytest.mark.asyncio
+async def test_the_server_cites_a_documented_short_attribute_the_question_asks_for():
+    """M-09: a periodicidade estava certa em prosa, e nunca era citada."""
+    state = _base_state(
+        final_answer="O indicador é anual.",
+        cited_values=[],
+        tool_call_results=_EXPLICADO,
+        rewritten=_pede("periodicity", "unit"),
+    )
+    out = await report.run(state)
+
+    assert "Annual" in out["final_answer"]
+    campos = {c["field"] for c in out["cited_values"]}
+    assert "periodicity" in campos
+    # A unidade não está documentada: não se inventa uma citação para ela.
+    assert "unit" not in campos
+
+
+@pytest.mark.asyncio
+async def test_an_attribute_the_model_already_cited_is_not_cited_twice():
+    state = _base_state(
+        final_answer="Agrega-se por {v1}.",
+        cited_values=[
+            {
+                "placeholder": "v1",
+                "value": "Sum",
+                "field": "aggregation_method",
+                "indicator_code": "AG.LND.FRST.LOSS",
+                "source_tool_call_id": "e1",
+            }
+        ],
+        tool_call_results=_EXPLICADO,
+        rewritten=_pede("aggregation"),
+    )
+    out = await report.run(state)
+
+    assert [c["field"] for c in out["cited_values"]].count("aggregation_method") == 1
+
+
+@pytest.mark.asyncio
+async def test_a_long_attribute_is_left_to_the_model_prose():
+    state = _base_state(
+        final_answer="Mede a perda.",
+        cited_values=[],
+        tool_call_results={"e1": {**_EXPLICADO["e1"], "long_definition": "A long text."}},
+        rewritten=_pede("definition"),
+    )
+    out = await report.run(state)
+
+    assert "A long text." not in out["final_answer"]

@@ -647,6 +647,78 @@ def _undocumented_note(state: ESGQueryState) -> str | None:
     return "\n\n" + "\n".join(linhas)
 
 
+# Os atributos CURTOS do catálogo, cujo valor é a própria resposta ("Annual",
+# "Sum", "hectares"). Os longos (definição, metodologia, limitações) ficam com a
+# prosa do modelo: copiá-los inteiros por baixo da resposta duplicava-a.
+_ATRIBUTOS_CURTOS = ("periodicity", "aggregation", "unit", "source")
+
+
+def _o_que_o_catalogo_documenta(state: ESGQueryState) -> list[dict]:
+    """Citações que o SERVIDOR escreve para os atributos pedidos (ADR 361).
+
+    O lado documentado da ADR 340: o `asks_about` diz o que a pergunta pede, o
+    resultado do `explain_indicator` tem o valor, e uma citação que o modelo
+    não fez o servidor faz. Medido no M-09 e no M-10: a resposta dizia a
+    periodicidade e o método de agregação CERTOS, em prosa, sem os citar — 0/7 e
+    1/3 —, e nada no turno confrontava a prosa com o catálogo. Lido do resultado,
+    o valor é verificado por construção."""
+    pedidos = {
+        atributo
+        for intent in (getattr(state.get("rewritten"), "intents", None) or [])
+        if intent.in_scope
+        for atributo in (getattr(intent, "asks_about", None) or [])
+        if atributo in _ATRIBUTOS_CURTOS
+    }
+    if not pedidos:
+        return []
+    ja_citados = {
+        (c.get("field"), c.get("indicator_code") or c.get("source_tool_call_id"))
+        for c in (state.get("cited_values") or [])
+    }
+    citacoes: list[dict] = []
+    for tool_call_id, resultado in (state.get("tool_call_results") or {}).items():
+        if not isinstance(resultado, dict) or "undocumented_fields" not in resultado:
+            continue
+        if resultado.get("error"):
+            continue
+        codigo = resultado.get("indicator_code")
+        for atributo in sorted(pedidos):
+            campo = CATALOG_FIELD_OF[atributo]
+            valor = resultado.get(campo)
+            if not isinstance(valor, str) or not valor.strip():
+                continue
+            if (campo, codigo) in ja_citados or (campo, tool_call_id) in ja_citados:
+                continue
+            citacoes.append(
+                {
+                    "placeholder": None,
+                    "value": valor.strip(),
+                    "field": campo,
+                    "indicator_code": codigo,
+                    "source_tool_call_id": tool_call_id,
+                    "verified": True,
+                    "cited_by_server": True,
+                    "_atributo": atributo,
+                    "_nome": _nome_curto(str(resultado.get("name") or codigo)),
+                }
+            )
+    return citacoes
+
+
+def _documented_note(citacoes: list[dict], state: ESGQueryState) -> str | None:
+    if not citacoes:
+        return None
+    return "\n\n" + "\n".join(
+        catalog.get(
+            f"note_documented_{c['_atributo']}",
+            _locale(state),
+            indicator=c["_nome"],
+            value=c["value"],
+        )
+        for c in citacoes
+    )
+
+
 def _fontes_consultadas(state: ESGQueryState) -> list[str]:
     """As linhas da nota de fontes: documento (ano) — secção (ADR 345).
 
@@ -2006,8 +2078,10 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     nota_por_responder = _uncovered_note(state) or (
         _parte_sem_valor_note(state) if retiradas else None
     )
+    citadas_pelo_servidor = _o_que_o_catalogo_documenta(state)
     final_answer = (
         filled_answer
+        + (_documented_note(citadas_pelo_servidor, state) or "")
         + (_verdict_note(state) or "")
         + (nota_por_responder or "")
         + (
@@ -2134,6 +2208,12 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     return {
         **state,
         "final_answer": final_answer,
+        # As citações do servidor entram na lista do turno (ADR 361): é por elas
+        # que a resposta se audita e que o avaliador vê o atributo citado.
+        "cited_values": [
+            *(state.get("cited_values") or []),
+            *({k: v for k, v in c.items() if not k.startswith("_")} for c in citadas_pelo_servidor),
+        ],
         "answer_lineage": lineage,
         "status": status,
         "fallback_level": fallback_level,

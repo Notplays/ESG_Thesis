@@ -1,0 +1,295 @@
+[
+  {
+    "id": "D-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "numeric",
+    "tools": [
+      "resolve_indicators_in_question",
+      "resolve_countries_in_question",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "fetch_indicator_data",
+      "explain_indicator",
+      "explain_indicator",
+      "explain_indicator",
+      "explain_indicator",
+      "explain_indicator",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "Resumo comparativo (ano mais recente com dados comuns: 2025): - Voice and Accountability: Portugal 1.272 ; Singapura -0.173 ; Argentina 0.448. - Political Stability: Portugal 0.702 ; Singapura 1.334 ; Argentina 0.162. - Government Effectiveness: Portugal 1.022 ; Singapura 2.092 ; Argentina 0.276. - Regulatory Quality: Portugal 0.561 ; Singapura 2.113 ; Argentina -0.0934. - Rule of Law: Portugal 1.046 ; Singapura 1.489 ; Argentina -0.102. - Control of Corruption: Portugal 0.772 ; Singapura 1.973 ; Argentina -0.386. O que cada indicador mede (definições, periodicidade e método de agregação): - Voice and Accountability: Voice and Accountability - Governance estimate (approx. -2.5 to +2.5). Voice and Accountability (VA) captures perceptions of the extent to which citizens can participate in selecting their government including electoral integrity, and of accountability mechanisms for citizens—reflected in the ability to access information, governmental oversight bodies, and a robust traditional/digital media landscape. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance. Periodicidade: Voice and Accountability (VA) captures perceptions of the extent to which citizens can participate in selecting their government including electoral integrity, and of accountability mechanisms for citizens—reflected in the ability to access information, governmental oversight bodies, and a robust traditional/digital media landscape. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance.. Agregação: Voice and Accountability (VA) captures perceptions of the extent to which citizens can participate in selecting their government including electoral integrity, and of accountability mechanisms for citizens—reflected in the ability to access information, governmental oversight bodies, and a robust traditional/digital media landscape. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance.. - Political Stability: Political Stability - Governance estimate (approx. -2.5 to +2.5). Political Stability (PV) captures perceptions of the extent to which political power and governance are secure from destabilization, and of the likelihood that authority will be challenged or altered through violent, coercive, or unconstitutional means. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance. Periodicidade: Political Stability (PV) captures perceptions of the extent to which political power and governance are secure from destabilization, and of the likelihood that authority will be challenged or altered through violent, coercive, or unconstitutional means. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance.. Agregação: Political Stability (PV) captures perceptions of the extent to which political power and governance are secure from destabilization, and of the likelihood that authority will be challenged or altered through violent, coercive, or unconstitutional means. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance.. - Government Effectiveness: Government Effectiveness - Governance estimate (approx. -2.5 to +2.5). Government Effectiveness (GE) captures perceptions of the quality of public services, the civil service, policy formulation and implementation, and the credibility of a government’s decisions. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance. Periodicidade: Government Effectiveness (GE) captures perceptions of the quality of public services, the civil service, policy formulation and implementation, and the credibility of a government’s decisions. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance.. Agregação: Government Effectiveness (GE) captures perceptions of the quality of public services, the civil service, policy formulation and implementation, and the credibility of a government’s decisions. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance.. - Regulatory Quality: Regulatory Quality - Governance estimate (approx. -2.5 to +2.5). Regulatory Quality (RQ) captures perceptions of the government’s ability to design and implement policies and regulations that promote private sector development. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance. Periodicidade: Regulatory Quality (RQ) captures perceptions of the government’s ability to design and implement policies and regulations that promote private sector development. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance.. Agregação: Regulatory Quality (RQ) captures perceptions of the government’s ability to design and implement policies and regulations that promote private sector development. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance.. - Rule of Law: Rule of Law - Governance estimate (approx. -2.5 to +2.5). Rule of Law (RL) captures perceptions of the extent to which agents respect and follow the rules of society, including contract enforcement, property rights, the police, courts, and the likelihood of crime and violence. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance. Periodicidade: Rule of Law (RL) captures perceptions of the extent to which agents respect and follow the rules of society, including contract enforcement, property rights, the police, courts, and the likelihood of crime and violence. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance.. Agregação: Rule of Law (RL) captures perceptions of the extent to which agents respect and follow the rules of society, including contract enforcement, property rights, the police, courts, and the likelihood of crime and violence. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance.. - Control of Corruption: Control of Corruption - Governance estimate (approx. -2.5 to +2.5). Control of Corruption (CC) captures perceptions of the extent to which public power is used for private gain, including both petty and grand corruption, as well as capture of the state by elites and private interests. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance. Periodicidade: Control of Corruption (CC) captures perceptions of the extent to which public power is used for private gain, including both petty and grand corruption, as well as capture of the state by elites and private interests. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance.. Agregação: Control of Corruption (CC) captures perceptions of the extent to which public power is used for private gain, including both petty and grand corruption, as well as capture of the state by elites and private interests. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance.. Limitações gerais ao comparar países com estes WGI: - São estimativas baseadas em percepções e em múltiplas fontes; diferenças podem refletir variações nas fontes ou viéses de respondentes, não apenas diferenças reais. - Escala relativa e transformação estatística: os valores são resultados de um modelo (UCM) e originalmente em unidade normalizada (~-2.5 a 2.5); transformações podem ocultar incertezas. - Cobertura de dados e qualidade das fontes varia entre países e anos; índices para pequenos países ou com poucas fontes têm maior incerteza. - Não medem todos os aspetos legais ou institucionais detalhados; são sumários úteis para comparação ampla, mas não substituem análises qualitativas. - Diferenças culturais e legais afetam como perguntas são entendidas e respondidas (comparabilidade limitada). Fontes: WGI (metodologia) explicada na secção de cada indicador acima. Sugestões de seguimento: posso fornecer a série completa por país/indicador ou gerar um gráfico comparativo. - O catálogo do Banco Mundial não documenta as limitações de: Voice and Accountability; Political Stability; Government Effectiveness; Regulatory Quality; Rule of Law; Control of Corruption. - O que esta resposta disser sobre isso vem do conhecimento geral do modelo e não foi verificado.",
+    "escolhas": [],
+    "citados": [
+      "indicator_name",
+      "long_definition",
+      "value",
+      "year"
+    ],
+    "valores_citados": [
+      1.2716242,
+      -0.1725887,
+      0.4476404,
+      0.7020105,
+      1.3343184,
+      0.1620605,
+      1.0219371,
+      2.0921398,
+      0.2757855,
+      0.5607533,
+      2.112798,
+      -0.093359,
+      1.0464717,
+      1.4892246,
+      -0.1023981,
+      0.7724874,
+      1.9725236,
+      -0.3860634,
+      2025.0
+    ],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": 1.2716242,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v2",
+        "value": -0.1725887,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v3",
+        "value": 0.4476404,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v4",
+        "value": 0.7020105,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v5",
+        "value": 1.3343184,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v6",
+        "value": 0.1620605,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v7",
+        "value": 1.0219371,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v8",
+        "value": 2.0921398,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v9",
+        "value": 0.2757855,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v10",
+        "value": 0.5607533,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v11",
+        "value": 2.112798,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v12",
+        "value": -0.093359,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v13",
+        "value": 1.0464717,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v14",
+        "value": 1.4892246,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v15",
+        "value": -0.1023981,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v16",
+        "value": 0.7724874,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v17",
+        "value": 1.9725236,
+        "country_code": "SGP",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "v18",
+        "value": -0.3860634,
+        "country_code": "ARG",
+        "year": "2025",
+        "field": "value",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "d1",
+        "value": "Voice and Accountability (VA) captures perceptions of the extent to which citizens can participate in selecting their government including electoral integrity, and of accountability mechanisms for citizens—reflected in the ability to access information, governmental oversight bodies, and a robust traditional/digital media landscape.  Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance.",
+        "field": "long_definition"
+      },
+      {
+        "placeholder": "d2",
+        "value": "Political Stability (PV) captures perceptions of the extent to which political power and governance are secure from destabilization, and of the likelihood that authority will be challenged or altered through violent, coercive, or unconstitutional means. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance.",
+        "field": "long_definition"
+      },
+      {
+        "placeholder": "d3",
+        "value": "Government Effectiveness (GE) captures perceptions of the quality of public services, the civil service, policy formulation and implementation, and the credibility of a government’s decisions. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance.",
+        "field": "long_definition"
+      },
+      {
+        "placeholder": "d4",
+        "value": "Regulatory Quality (RQ) captures perceptions of the government’s ability to design and implement policies and regulations that promote private sector development. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance.",
+        "field": "long_definition"
+      },
+      {
+        "placeholder": "d5",
+        "value": "Rule of Law (RL) captures perceptions of the extent to which agents respect and follow the rules of society, including contract enforcement, property rights, the police, courts, and the likelihood of crime and violence. Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance.",
+        "field": "long_definition"
+      },
+      {
+        "placeholder": "d6",
+        "value": "Control of Corruption (CC) captures perceptions of the extent to which public power is used for private gain, including both petty and grand corruption, as well as capture of the state by elites and private interests.  Governance estimate from the aggregation model, in units of a standard normal distribution, i.e. ranging from approximately -2.5 to 2.5. Larger values correspond to better governance.",
+        "field": "long_definition"
+      },
+      {
+        "placeholder": "v1_year",
+        "value": 2025.0,
+        "country_code": "PRT",
+        "year": "2025",
+        "field": "year",
+        "kind": "measured"
+      },
+      {
+        "placeholder": "d1_indicator_name",
+        "value": "Voice and Accountability - Governance estimate (approx. -2.5 to +2.5)",
+        "field": "indicator_name"
+      },
+      {
+        "placeholder": "d2_indicator_name",
+        "value": "Political Stability - Governance estimate (approx. -2.5 to +2.5)",
+        "field": "indicator_name"
+      },
+      {
+        "placeholder": "d3_indicator_name",
+        "value": "Government Effectiveness - Governance estimate (approx. -2.5 to +2.5)",
+        "field": "indicator_name"
+      },
+      {
+        "placeholder": "d4_indicator_name",
+        "value": "Regulatory Quality - Governance estimate (approx. -2.5 to +2.5)",
+        "field": "indicator_name"
+      },
+      {
+        "placeholder": "d5_indicator_name",
+        "value": "Rule of Law - Governance estimate (approx. -2.5 to +2.5)",
+        "field": "indicator_name"
+      },
+      {
+        "placeholder": "d6_indicator_name",
+        "value": "Control of Corruption - Governance estimate (approx. -2.5 to +2.5)",
+        "field": "indicator_name"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 31,
+    "governam": 31,
+    "latencia_s": 34.568,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 1.15,
+      "resolve_countries_in_question": 0.5,
+      "fetch_indicator_data": 0.076,
+      "explain_indicator": 0.033
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 5339,
+      "orchestrator": 41630
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  }
+]

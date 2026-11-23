@@ -18395,3 +18395,24 @@ cada uma corrida de novo 3× (`evals/run_triagem_{a,b,c,d}.json`):
 e o método de agregação CERTOS em prosa, sem os citar do catálogo; o avaliador
 exige a citação. Já alternavam antes (M-09 falhava em metade das corridas
 anteriores), mas hoje falham sempre.
+
+## ADR 361 — O servidor cita os atributos curtos do catálogo que a pergunta pede (2026-11-23)
+
+Resto da triagem (ADR 360): M-09 0/7 e M-10 1/3. A resposta dizia a periodicidade
+e o método de agregação CERTOS, em prosa, sem os citar do catálogo, e nada no
+turno confrontava a prosa com a fonte. Duas versões do esquema (ADR 359) não
+mudaram isso. O servidor decide (CLAUDE.md):
+
+- `report._o_que_o_catalogo_documenta`: para cada atributo que o `asks_about` do
+  Contextualizador pede, que o `explain_indicator` devolveu, e que o modelo não
+  citou, o servidor escreve a citação (`cited_by_server`, `verified`) e uma
+  linha na língua da resposta — "Periodicidade de Tree Cover Loss, segundo o
+  catálogo do Banco Mundial: Annual." É o lado documentado da ADR 340, que já
+  dizia o lado não documentado. Lido do resultado, verificado por construção.
+- Só os atributos CURTOS (periodicidade, agregação, unidade, fonte), cujo valor
+  é a resposta. Definição, metodologia e limitações ficam com a prosa do
+  modelo: copiá-las por baixo duplicava a resposta.
+- Quatro chaves novas no catálogo i18n, nas 47 línguas (6 à mão, 41 pelo
+  `scripts/translate_report_notes.py`).
+
+Ao vivo: M-09 3/3, M-10 3/3, D-10 1/1.

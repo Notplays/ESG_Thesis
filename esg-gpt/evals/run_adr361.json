@@ -1,0 +1,350 @@
+[
+  {
+    "id": "M-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "O indicador \"Perda de Cobertura Arbórea\" é medido em hectares e tem periodicidade Annual. - O catálogo do Banco Mundial não documenta a unidade de: Tree Cover Loss. - O que esta resposta disser sobre isso vem do conhecimento geral do modelo e não foi verificado.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "periodicity"
+    ],
+    "valores_citados": [],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": "Annual",
+        "field": "periodicity"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 16.606,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.534,
+      "explain_indicator": 0.008
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4415,
+      "orchestrator": 18638
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer",
+      "submit_final_answer"
+    ],
+    "resposta": "O indicador \"Perda de Cobertura Arbórea\" (Tree Cover Loss) tem periodicidade Annual. A unidade não está documentada no catálogo para este indicador. - O catálogo do Banco Mundial não documenta a unidade de: Tree Cover Loss. - O que esta resposta disser sobre isso vem do conhecimento geral do modelo e não foi verificado.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "periodicity"
+    ],
+    "valores_citados": [],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": "Annual",
+        "field": "periodicity"
+      }
+    ],
+    "recusas": [
+      {
+        "reason": "placeholder_without_a_citation",
+        "outcome": "rewritten",
+        "at_iteration": 3,
+        "final_status": "delivered_unverified_content"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 9.55,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.576,
+      "explain_indicator": 0.006
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4469,
+      "orchestrator": 28672
+    },
+    "idas_ao_modelo": 3,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-09",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [],
+    "status": "delivered_unverified_content",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "O indicador \"Perda de Cobertura Arbórea\" tem periodicidade anual. A unidade do indicador não está documentada no catálogo. - Periodicidade de Tree Cover Loss, segundo o catálogo do Banco Mundial: Annual. - Periodicidade de Tree Cover Loss, segundo o catálogo do Banco Mundial: Annual. - O catálogo do Banco Mundial não documenta a unidade de: Tree Cover Loss. - O que esta resposta disser sobre isso vem do conhecimento geral do modelo e não foi verificado.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "periodicity"
+    ],
+    "valores_citados": [],
+    "citacoes": [
+      {
+        "value": "Annual",
+        "field": "periodicity"
+      },
+      {
+        "value": "Annual",
+        "field": "periodicity"
+      }
+    ],
+    "recusas": [
+      {
+        "reason": "placeholder_without_a_citation",
+        "outcome": "rewritten",
+        "at_iteration": 3,
+        "final_status": "delivered_unverified_content"
+      }
+    ],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 10.108,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.514,
+      "explain_indicator": 0.008
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4469,
+      "orchestrator": 38782
+    },
+    "idas_ao_modelo": 4,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [
+      "source_from_catalog"
+    ],
+    "status": "verified",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "The World Bank’s \"Tree Cover Loss (hectares)\" series is produced from the Global Forest Watch dataset (Hansen/UMD/Google/USGS/NASA). It is derived from Landsat satellite imagery and compiled by a collaboration of the University of Maryland, Google, USGS, and NASA, and published by Global Forest Watch (Global Forest Watch. Tree Cover Loss (Hansen/UMD/Google/USGS/NASA).). The indicator is reported annually and aggregated across years by summing yearly tree-cover-loss values (aggregation method: Global Forest Watch. Tree Cover Loss (Hansen/UMD/Google/USGS/NASA).). The series counts loss of vegetation taller than 5 meters and uses 30×30 m pixels; note that “tree cover loss” includes both natural and planted trees and does not necessarily indicate human-caused deforestation (Global Forest Watch. Tree Cover Loss (Hansen/UMD/Google/USGS/NASA).). - Aggregation method of Tree Cover Loss, per the World Bank catalog: Sum.",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "aggregation_method",
+      "source_organization"
+    ],
+    "valores_citados": [],
+    "citacoes": [
+      {
+        "placeholder": "v1",
+        "value": "Global Forest Watch. Tree Cover Loss (Hansen/UMD/Google/USGS/NASA).",
+        "field": "source_organization"
+      },
+      {
+        "value": "Sum",
+        "field": "aggregation_method"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 1,
+    "governam": 1,
+    "latencia_s": 8.665,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.335,
+      "explain_indicator": 0.008
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4579,
+      "orchestrator": 18658
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [
+      "source_from_catalog"
+    ],
+    "status": "answered_without_values",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "The tree cover loss data are produced by Global Forest Watch (Hansen/UMD/Google/USGS/NASA) and the series is aggregated by SUM across years (annual data, summed when aggregated). - Aggregation method of Tree Cover Loss, per the World Bank catalog: Sum. - Source of Tree Cover Loss, per the World Bank catalog: Global Forest Watch. Tree Cover Loss (Hansen/UMD/Google/USGS/NASA)..",
+    "escolhas": [],
+    "citados": [
+      "aggregation_method",
+      "source_organization"
+    ],
+    "valores_citados": [],
+    "citacoes": [
+      {
+        "value": "Sum",
+        "field": "aggregation_method"
+      },
+      {
+        "value": "Global Forest Watch. Tree Cover Loss (Hansen/UMD/Google/USGS/NASA).",
+        "field": "source_organization"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 9.872,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.308,
+      "explain_indicator": 0.006
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4747,
+      "orchestrator": 17981
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  },
+  {
+    "id": "M-10",
+    "passou": true,
+    "nao_avaliado": null,
+    "erro": null,
+    "falhas": [],
+    "julgamentos": [
+      "source_from_catalog"
+    ],
+    "status": "answered_without_values",
+    "regime": "none",
+    "tools": [
+      "resolve_indicators_in_question",
+      "ask_user_to_clarify",
+      "explain_indicator",
+      "submit_final_answer"
+    ],
+    "resposta": "The World Bank’s “Tree Cover Loss (hectares)” indicator uses the Global Forest Watch / Hansen (University of Maryland, Google, USGS, NASA) tree‑cover dataset. The source organization is listed as \"Global Forest Watch. Tree Cover Loss (Hansen/UMD/Google/USGS/NASA).\" The indicator is produced annually from Landsat satellite imagery at 30×30 m resolution, and yearly values are aggregated by summing the per‑pixel loss within the area of interest (aggregation method: Sum). - Aggregation method of Tree Cover Loss, per the World Bank catalog: Sum. - Source of Tree Cover Loss, per the World Bank catalog: Global Forest Watch. Tree Cover Loss (Hansen/UMD/Google/USGS/NASA)..",
+    "escolhas": [
+      "AG.LND.FRLS.HA"
+    ],
+    "citados": [
+      "aggregation_method",
+      "source_organization"
+    ],
+    "valores_citados": [],
+    "citacoes": [
+      {
+        "value": "Sum",
+        "field": "aggregation_method"
+      },
+      {
+        "value": "Global Forest Watch. Tree Cover Loss (Hansen/UMD/Google/USGS/NASA).",
+        "field": "source_organization"
+      }
+    ],
+    "recusas": [],
+    "notas": [],
+    "traceback": null,
+    "arm": "sistema",
+    "desfecho": null,
+    "erros_relativos": [],
+    "frases_sinalizadas": {},
+    "verificados": 0,
+    "governam": 0,
+    "latencia_s": 8.492,
+    "latencia_por_ferramenta": {
+      "resolve_indicators_in_question": 0.338,
+      "explain_indicator": 0.008
+    },
+    "acertos_de_cache": 0,
+    "tokens": {
+      "contextualizer": 4460,
+      "orchestrator": 18680
+    },
+    "idas_ao_modelo": 2,
+    "motivo_terminal": null
+  }
+]
