@@ -2868,3 +2868,40 @@ async def test_a_transversal_question_stays_unfiltered():
 
     assert search.await_args.kwargs["countries"] is None
     assert "countries_filter_from_question" not in result.content
+
+
+def _intencao(indicator: str | None) -> SimpleNamespace:
+    return SimpleNamespace(
+        text="q", indicator=indicator, indicator_en=indicator, countries=["Amazon"]
+    )
+
+
+@pytest.mark.asyncio
+async def test_an_unresolved_place_in_a_documents_question_says_search_without_a_country():
+    """ADR 352, I-03: "Amazon" dava Ilha de Man / Alemanha / Emirados, e o modelo
+    oferecia-os ao utilizador ou desistia sem pesquisar."""
+    state = _base_state(rewritten=SimpleNamespace(intents=[_intencao(None)]))
+    result = await tools_registry.resolve_countries_in_question({"mentions": ["Amazon"]}, state)
+
+    mencao = result.content["mentions"][0]
+    assert mencao["confident"] is False
+    assert "WITHOUT countries" in mencao["documents_only_note"]
+
+
+@pytest.mark.asyncio
+async def test_an_unresolved_place_in_a_data_question_still_offers_the_candidates():
+    """Com indicador, um país é preciso: um erro de escrita continua a perguntar."""
+    state = _base_state(rewritten=SimpleNamespace(intents=[_intencao("GDP")]))
+    result = await tools_registry.resolve_countries_in_question({"mentions": ["Polnad"]}, state)
+
+    mencao = result.content["mentions"][0]
+    assert "documents_only_note" not in mencao
+    assert mencao["candidates"][0]["code"] == "POL"
+
+
+@pytest.mark.asyncio
+async def test_a_confident_country_carries_no_note():
+    state = _base_state(rewritten=SimpleNamespace(intents=[_intencao(None)]))
+    result = await tools_registry.resolve_countries_in_question({"mentions": ["Brasil"]}, state)
+
+    assert "documents_only_note" not in result.content["mentions"][0]

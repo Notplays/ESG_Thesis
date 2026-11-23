@@ -18219,3 +18219,23 @@ a consulta do modelo a ordenar e a pergunta a decidir) era confuso. Agora:
 - Ao vivo, 8 casos: 7/8; `search_esg_documents` 2.4–4.5 s (eram 7–20 s), p50 do
   turno 16.1 s (eram 22–33 s). A falha é o I-03 ("Amazónia" não resolve como
   país e o modelo pede esclarecimento sem pesquisar), anterior a esta mudança.
+
+## ADR 352 — Um lugar que não é país, num pedido só de documentos, não abre menu (2026-11-23)
+
+O I-03 ("desflorestação e economia da Amazónia") falhava ao acaso desde antes da
+v4. O Contextualizador põe "Amazon" nos países; o resolvedor devolve Ilha de Man,
+Alemanha e Emirados (fuzzy ≤0.8, sem confiança); e o SERVIDOR forçava o
+esclarecimento com esse menu. Na avaliação a escolha é recusada e o modelo ora
+pesquisava, ora desistia a perguntar; com um utilizador real, ele via o menu.
+
+Uma pontuação não separa uma região de um erro de escrita ("Siberia" -> Libéria
+0.923, "Polnad" -> Polónia 0.889). O que separa é o PEDIDO: sem indicador, a
+resposta vem dos documentos e a pesquisa não precisa de país.
+
+- `resolve_countries_in_question`: menção sem confiança num pedido sem indicador
+  leva `documents_only_note` — pesquisa sem `countries`, não perguntes.
+- `execute_tool`: o esclarecimento forçado salta essas menções (terceira
+  exceção, ao lado de "sem candidatos" e da ADR 143).
+- Num pedido com indicador nada muda: "Polnad" continua a oferecer a Polónia.
+- Ao vivo: I-03 3/3, sem `ask_user_to_clarify` (antes, 2 de 3 corridas abriam o
+  menu); I-04 a passar.

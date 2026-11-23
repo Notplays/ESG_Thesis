@@ -462,6 +462,40 @@ async def test_execute_tool_forces_clarify_on_unconfident_country_mention():
 
 
 @pytest.mark.asyncio
+async def test_execute_tool_does_not_force_clarify_for_a_documents_only_place():
+    """ADR 352, I-03: "Amazon" num pedido sem indicador não abre um menu de países."""
+    state = _seeded_state(
+        pending_tool_call={
+            "id": "call_1",
+            "name": "resolve_countries_in_question",
+            "arguments": {"mentions": ["Amazon"]},
+        }
+    )
+    content = {
+        "mentions": [
+            {
+                "phrase": "Amazon",
+                "confident": False,
+                "candidates": [{"code": "IMN", "name": "Isle of Man", "method": "fuzzy"}],
+                "documents_only_note": "search without countries",
+            }
+        ]
+    }
+
+    async def _fake_tool(arguments, tool_state):
+        from src.agents.tools_registry import ToolResult
+
+        return ToolResult(content=content, state_updates={})
+
+    with patch.dict(
+        "src.agents.tools_registry.TOOL_DISPATCH", {"resolve_countries_in_question": _fake_tool}
+    ):
+        result = await orchestrator.execute_tool(state)
+
+    assert result["pending_tool_call"] is None
+
+
+@pytest.mark.asyncio
 async def test_execute_tool_localizes_country_clarify_labels_to_detected_locale():
     """Country clarification labels are localized via Babel/CLDR (no LLM
     involved, deterministic) — see resolution.localized_country_name.

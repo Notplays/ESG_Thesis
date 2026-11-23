@@ -642,17 +642,47 @@ async def resolve_countries_in_question(arguments: dict, state: ESGQueryState) -
         if (grupo := _parece_um_grupo(phrase, matches)) is not None:
             mention_results.append(grupo)
             continue
+        pedido = _intent_index_for(state, phrase, as_country=True)
+        confiante = _pais_e_confiante(phrase, matches)
         mention_results.append(
             {
                 "phrase": phrase,
-                "request": _intent_index_for(state, phrase, as_country=True),
-                "confident": _pais_e_confiante(phrase, matches),
+                "request": pedido,
+                "confident": confiante,
                 "candidates": [
                     {"code": m.code, "name": m.name, "method": m.method} for m in matches
                 ],
+                **(
+                    {"documents_only_note": _NOTA_SO_DOCUMENTOS.format(phrase=phrase)}
+                    if not confiante and _so_documentos(state, pedido)
+                    else {}
+                ),
             }
         )
     return ToolResult(content={"mentions": mention_results}, state_updates={})
+
+
+# ADR 352, medido no I-03: "Amazónia" não é um país, o resolvedor devolvia Ilha de
+# Man, Alemanha e Emirados (fuzzy ≤0.8, sem confiança), e o modelo oferecia-os ao
+# utilizador ou desistia sem pesquisar. Uma pontuação não separa uma região de um
+# erro de escrita ("Siberia" -> Libéria 0.923, "Polnad" -> Polónia 0.889). O que
+# separa é o PEDIDO: sem indicador, a resposta vem dos documentos, e a pesquisa
+# não precisa de país nenhum.
+_NOTA_SO_DOCUMENTOS = (
+    "No country matches '{phrase}' with confidence — it may be a region rather than a "
+    "country, and these candidates are spelling guesses. This request needs documents, not "
+    "data: call search_esg_documents now WITHOUT countries, and do not ask the user to pick "
+    "a country."
+)
+
+
+def _so_documentos(state: ESGQueryState, pedido: int | None) -> bool:
+    """O pedido (ou, sem índice, TODOS os pedidos do turno) não tem indicador."""
+    intents = getattr(state.get("rewritten"), "intents", None) or []
+    if not intents:
+        return False
+    alvo = [intents[pedido - 1]] if pedido and 0 < pedido <= len(intents) else intents
+    return all(not getattr(i, "indicator", None) for i in alvo)
 
 
 async def list_regions(arguments: dict, state: ESGQueryState) -> ToolResult:

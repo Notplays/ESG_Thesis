@@ -3230,6 +3230,16 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
                 extra={"trace_id": state["trace_id"], "phrase": mention.get("phrase")},
             )
             mention = None
+        if mention is not None and mention.get("documents_only_note"):
+            # O pedido não tem indicador: a resposta vem dos documentos, e a
+            # pesquisa não precisa de país (ADR 352). Medido no I-03: "Amazónia"
+            # forçava um menu com Ilha de Man, Alemanha e Emirados — erros de
+            # escrita prováveis de um nome que não é de país nenhum.
+            logger.info(
+                "clarification_skipped_documents_only",
+                extra={"trace_id": state["trace_id"], "phrase": mention.get("phrase")},
+            )
+            mention = None
         if mention is not None and _asks_which_indicator(state, mention):
             # A ambiguidade É a pergunta: o menu seria circular — pedia que
             # se escolhesse aquilo que se estava a perguntar — e chegou a
