@@ -435,7 +435,7 @@ cases:
           2023: 475.5955
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - locale: "en"
     type: "derived_analysis"
     category: "normal"
@@ -453,7 +453,7 @@ cases:
           2022: 29.405899
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - locale: "pt"
     type: "derived_analysis"
     category: "normal"
@@ -471,7 +471,7 @@ cases:
           2023: 116.8
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - locale: "pt"
     type: "derived_analysis"
     category: "normal"
@@ -509,7 +509,7 @@ cases:
           2024: 40.1
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - locale: "en"
     type: "derived_analysis"
     category: "normal"
@@ -547,7 +547,7 @@ cases:
           2022: 19.765927
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - locale: "en"
     type: "derived_analysis"
     category: "normal"
@@ -567,7 +567,7 @@ cases:
           2024: 4.669609
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - locale: "pt"
     type: "derived_analysis"
     category: "normal"
@@ -587,7 +587,7 @@ cases:
           2024: 840.212474
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - locale: "pt"
     type: "derived_analysis"
     category: "normal"
@@ -609,7 +609,7 @@ cases:
           2021: 19.319165
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - locale: "en"
     type: "derived_analysis"
     category: "normal"
@@ -631,7 +631,7 @@ cases:
           2024: 10004
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - locale: "en"
     type: "derived_analysis"
     category: "normal"
@@ -652,7 +652,7 @@ cases:
           2024: 46.186441
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - locale: "pt"
     type: "derived_analysis"
     category: "normal"
@@ -673,7 +673,7 @@ cases:
           2024: 91.2
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - locale: "es"
     type: "derived_analysis"
     category: "normal"
@@ -694,7 +694,7 @@ cases:
           2024: 30.07615
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - locale: "pt"
     type: "derived_analysis"
     category: "normal"
@@ -716,7 +716,7 @@ cases:
           2016: 2422066
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - locale: "en"
     type: "derived_analysis"
     category: "normal"
@@ -738,7 +738,7 @@ cases:
           2024: 30.5
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - locale: "pt"
     type: "derived_analysis"
     category: "normal"
@@ -853,7 +853,7 @@ cases:
           2024: 38.8
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - locale: "es"
     type: "derived_analysis"
     category: "normal"
@@ -875,7 +875,7 @@ cases:
           1992: 82.69463
     expected_tools:
       - "fetch_indicator_data"
-      - "run_analysis"
+      - ["compute", "run_analysis"]
   - id: "HI-01"
     question: "Que obstáculos enfrenta a África do Sul para fechar as suas centrais a carvão?"
     locale: "pt"

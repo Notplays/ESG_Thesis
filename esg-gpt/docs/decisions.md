@@ -18476,3 +18476,37 @@ documento e ficam sem ouro.
   deriva as listas do ficheiro (com ouro → ordem; knowledge_mode → sem resposta)
   e faz uma pesquisa por país com a mesma pergunta, como a produção. NÃO foi
   corrido no retido: é parte da medição única.
+
+## ADR 365 — Corrida única do conjunto retido, e uma expectativa velha repontuada (2026-11-24)
+
+Corrida única do retido no commit `b4bb81b`, com a árvore limpa: 83 casos × 3
+passagens, gpt-5-mini, filtro de país, limiar 0.547, HyDE desligado
+(`evals/run_holdout_2026-11-24.json` + `.meta.json`; recuperação em
+`run_holdout_recuperacao_2026-11-24.json`). Nada no sistema mudou depois.
+
+- **Em bruto: 185/242 (76,4%)**, 7 execuções sem avaliação por 429. Latência
+  média 13,1 s (p50 9,8 s, p95 33,9 s); 25,2 mil tokens por caso em média;
+  números 101 certos e 7 errados.
+- **Repontuado: 205/242 (84,7%)**, sobre as MESMAS respostas, sem correr nada
+  outra vez (`run_holdout_2026-11-24_repontuado.json`). O YAML do retido tinha
+  ficado da geração anterior ao ADR 264 e exigia `run_analysis` literal; o
+  gerador (`build_holdout_dataset.py`) e o desenvolvimento já aceitavam
+  `["compute", "run_analysis"]`. Corrigidas 16 expectativas no YAML para
+  coincidir com o gerador (as quatro com `fetch_denominator` ficam como o
+  gerador as tem). Só a verificação de ferramentas foi recalculada; as outras
+  falhas ficam como registadas. Mudaram 20 execuções, todas da categoria D. A
+  tese reporta os dois números e esta razão.
+- **NÃO aplicado**: HD-14, HD-19 e HD-20 são seleções (ano ou país de um
+  extremo) e o gerador do retido pede-lhes `compute`, contra a regra do
+  desenvolvimento (ADR 182: uma seleção não exige ferramenta de cálculo).
+  Aplicá-la daria 214/242. Fica como falha, porque esta correcção só foi
+  encontrada ao ler os resultados do retido.
+- **Recuperação no retido** (11 com ouro): R@10 0.637, R_cap@3 0.424, MRR 0.670,
+  hit@3 0.818, contra 0.830/0.800/0.900 no desenvolvimento. O limiar separa
+  (pior com resposta 0.739, sem resposta 0.000), mas as duas sem resposta não
+  têm documento, logo é um teste fraco do limiar.
+- **Falhas do sistema registadas, não corrigidas**: HI-10 (o filtro de país
+  exclui o documento de síntese), HI-09/HI-08 (uma só pesquisa), HD-11/HD-12
+  (sinal da diferença, pergunta ambígua), HD-17 (sem denominador nem cálculo),
+  HZ-02 (pedido que não pode servir não reconhecido), HQ-01 (tipo de
+  clarificação), HM-06 (atributo `count` não citado).
