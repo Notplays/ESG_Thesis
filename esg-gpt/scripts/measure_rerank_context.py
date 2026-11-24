@@ -34,7 +34,11 @@ from src.agents import context_rag
 from src.api.logging_config import configure_logging
 from src.tools import qdrant, reranker
 
-DATASET = pathlib.Path("evals/golden_dataset.yaml")
+# Por omissão o conjunto de desenvolvimento, com as listas escritas abaixo. Com
+# DATASET=evals/holdout_dataset.yaml as listas DERIVAM-SE do ficheiro (ADR 364):
+# com ouro → ordem; knowledge_mode → sem resposta; grounded sem ouro → escala.
+DATASET = pathlib.Path(os.environ.get("DATASET", "evals/golden_dataset.yaml"))
+DESENVOLVIMENTO = DATASET.name == "golden_dataset.yaml"
 SAIDA = pathlib.Path(os.environ.get("SAIDA", "evals/rerank_context_results.json"))
 SEM_RESPOSTA = ("K-01", "K-03", "K-04", "K-05", "K-06")
 # O K-02 TEM resposta no corpus — o CCDR de Angola discute política ambiental e
@@ -60,6 +64,9 @@ PAISES_DE = {
     "K-04": [["ETH"]],
     "K-05": [["ZAF"]],
     "K-06": [["POL"]],
+    # Conjunto retido: sem documento no corpus — zero candidatos, como em produção.
+    "HK-01": [["NOR"]],
+    "HK-02": [["KEN"]],
 }
 SUBCONSULTAS = {
     "I-10": [
@@ -86,8 +93,14 @@ def _paises_do_caso(ident: str, caso: dict, manifesto: dict) -> list[list[str] |
     """O filtro de país de cada sub-consulta, como a produção o passaria."""
     if ident in PAISES_DE:
         return PAISES_DE[ident]
-    paises = [p for d in caso.get("expected_documents") or [] for p in manifesto.get(d, [])]
-    return [sorted(set(paises)) or None]
+    paises = sorted(
+        {p for d in caso.get("expected_documents") or [] for p in manifesto.get(d, [])} - {"multi"}
+    )
+    if not DESENVOLVIMENTO and len(paises) > 1:
+        # Uma pesquisa por país, com a mesma pergunta — o que a produção faz
+        # (ADRs 161, 351). O I-10 do desenvolvimento mantém as suas subconsultas.
+        return [[p] for p in paises]
+    return [paises or None]
 
 
 async def _medir(
@@ -141,14 +154,26 @@ async def main() -> None:
         d["file"]: d["countries"]
         for d in yaml.safe_load(pathlib.Path("data/corpus/manifest.yaml").read_text())["documents"]
     }
+    global SEM_RESPOSTA, COM_RESPOSTA_SEM_OURO
     interpretativas = [f"I-{i:02d}" for i in range(1, 11)]
+    if not DESENVOLVIMENTO:
+        interpretativas = [i for i, c in casos.items() if c.get("gold_chunks")]
+        SEM_RESPOSTA = tuple(
+            i for i, c in casos.items() if c.get("expected_regime") == "knowledge_mode"
+        )
+        COM_RESPOSTA_SEM_OURO = tuple(
+            i
+            for i, c in casos.items()
+            if c.get("expected_regime") == "grounded" and not c.get("gold_chunks")
+        )
 
     resultados: dict[str, dict] = {}
     for ident in [*interpretativas, *COM_RESPOSTA_SEM_OURO, *SEM_RESPOSTA]:
         caso = casos[ident]
-        consultas = SUBCONSULTAS.get(ident) or [caso["question"]]
+        paises_do_caso = _paises_do_caso(ident, caso, manifesto)
+        consultas = SUBCONSULTAS.get(ident) or [caso["question"]] * len(paises_do_caso)
         resultados[ident] = await _medir(
-            consultas, set(caso.get("gold_chunks") or []), _paises_do_caso(ident, caso, manifesto)
+            consultas, set(caso.get("gold_chunks") or []), paises_do_caso
         )
         resultados[ident]["gold_total"] = len(set(caso.get("gold_chunks") or []))
         r = resultados[ident]
@@ -158,7 +183,7 @@ async def main() -> None:
             f"pos={r['contexto+texto']['gold_positions']}",
             flush=True,
         )
-    for ident, pergunta in EXTRA.items():
+    for ident, pergunta in (EXTRA if DESENVOLVIMENTO else {}).items():
         resultados[ident] = await _medir([pergunta], set(), [["ZAF"]])
         r = resultados[ident]
         print(

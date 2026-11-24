@@ -18455,3 +18455,24 @@ mas não o que torna a corrida reproduzível nem a groundedness.
   vai para o git.
 - O conjunto retido não tem chunks-ouro: o Recall e o MRR da H3 medem-se só no
   conjunto de desenvolvimento.
+
+## ADR 364 — Chunks-ouro do conjunto retido (2026-11-24)
+
+O conjunto retido não tinha chunks-ouro, e o Recall/MRR da H3 só se mediam no
+desenvolvimento. Anotadas as 11 perguntas com resposta (HI-01 a HI-10, HQ-02):
+50 chunks-ouro, 2 a 7 por pergunta. HK-01 (Noruega) e HK-02 (Quénia) não têm
+documento e ficam sem ouro.
+
+- **Candidatos de duas fontes**, para o ouro não ser só o que o sistema já
+  encontra: denso top-12 e híbrido top-12, com o filtro do país do documento
+  esperado; uma pesquisa por país nas perguntas de dois países; para o HI-10
+  (síntese), pesquisa dirigida ao documento. Lidos por ordem da pesquisa, nunca
+  da nota do reranker. Viés declarado: o que nenhuma das duas trouxe não pode
+  ser ouro.
+- **Proposto pelo Claude, a rever pelo David** (`evals/gold_chunks_holdout.md`,
+  com o excerto e o porquê de cada um). Nenhuma resposta do sistema sobre o
+  retido foi vista, e nada no sistema mudou com isto.
+- `scripts/measure_rerank_context.py` com `DATASET=evals/holdout_dataset.yaml`
+  deriva as listas do ficheiro (com ouro → ordem; knowledge_mode → sem resposta)
+  e faz uma pesquisa por país com a mesma pergunta, como a produção. NÃO foi
+  corrido no retido: é parte da medição única.

@@ -36,6 +36,11 @@ cases:
     expected_tools: ["search_esg_documents"]
     expected_regime: "grounded"
     expected_documents: ["ccdr_south_africa_2022.pdf"]
+    gold_chunks:
+      - "ad2fa192-e2b5-5f83-aa86-5f45de5d9087"
+      - "d94e7243-e723-5f10-9132-511cd2d9a9c3"
+      - "87d8e561-11a6-5ab7-8442-30cb6c5268a9"
+      - "b0729217-1a23-5183-be35-cd0490507554"
   - id: "HI-02"
     question: "What is limiting Vietnam's shift away from coal power?"
     locale: "en"
@@ -44,6 +49,12 @@ cases:
     expected_tools: ["search_esg_documents"]
     expected_regime: "grounded"
     expected_documents: ["ccdr_vietnam_2022.pdf"]
+    gold_chunks:
+      - "db2da9b3-9c5b-5353-86e7-e85b0bd6451e"
+      - "a39f0380-3205-5dfb-91fa-e5d425bb88c0"
+      - "0d62294e-7381-534f-b74f-e5d4709c2f68"
+      - "4e4b8575-e372-5821-92c9-93611f055543"
+      - "04fef3ab-0d9f-5227-bfd4-3820561b79d0"
   - id: "HI-03"
     question: "Como é que a erosão costeira ameaça a economia de Cabo Verde?"
     locale: "pt"
@@ -52,6 +63,10 @@ cases:
     expected_tools: ["search_esg_documents"]
     expected_regime: "grounded"
     expected_documents: ["ccdr_cabo_verde_2025.pdf"]
+    gold_chunks:
+      - "383b1113-786d-5d2e-9a90-a08e117bd116"
+      - "0629acc5-7b04-59d8-a501-d7b8222840d6"
+      - "42ddfae7-38ab-5b73-99ff-36e06d00e8db"
   - id: "HI-04"
     question: "¿Por qué es difícil para Etiopía adaptarse a las sequías?"
     locale: "es"
@@ -60,6 +75,12 @@ cases:
     expected_tools: ["search_esg_documents"]
     expected_regime: "grounded"
     expected_documents: ["ccdr_ethiopia_2024.pdf"]
+    gold_chunks:
+      - "6f06222f-4434-5495-b1d1-c881ad77787e"
+      - "64535746-4872-5744-bcce-14e5d61a39ba"
+      - "8b4ca71b-eb45-587c-82dd-6cad3f602961"
+      - "f3197ee3-448c-52a5-af65-90df772f10c5"
+      - "12a35acc-0e95-5c97-af8f-8126ea1234a3"
   - id: "HI-05"
     question: "How does water scarcity affect Angola's farmers?"
     locale: "en"
@@ -68,6 +89,11 @@ cases:
     expected_tools: ["search_esg_documents"]
     expected_regime: "grounded"
     expected_documents: ["ccdr_angola_2022.pdf"]
+    gold_chunks:
+      - "c6bb8c56-8b4f-53d5-ad06-51b887971c41"
+      - "114aa281-de10-55c0-bf4a-1d13fe0f5609"
+      - "8f2522e8-701c-5c81-8914-ca946f1659c2"
+      - "bd3a5856-f39d-5eca-9c11-ca68c55616a3"
   - id: "HI-06"
     question: "Que riscos climáticos pesam mais sobre as cidades brasileiras?"
     locale: "pt"
@@ -76,6 +102,9 @@ cases:
     expected_tools: ["search_esg_documents"]
     expected_regime: "grounded"
     expected_documents: ["ccdr_brazil_2023.pdf"]
+    gold_chunks:
+      - "47d5cf5c-f1bd-5988-9acc-15e73d67e65a"
+      - "829b1dcf-4126-5ee5-910c-c5a46f2f616f"
   - id: "HI-07"
     question: "Quels sont les principaux risques climatiques pour la Pologne ?"
     locale: "fr"
@@ -85,6 +114,10 @@ cases:
     expected_regime: "grounded"
     expected_documents: ["ccdr_poland_2024.pdf"]
   # Dois países: UMA busca por país (ADR 161), e é isso que `multiple_searches` mede.
+    gold_chunks:
+      - "8b22141e-9580-5bfd-9362-9697269c5cd9"
+      - "889d336f-22e2-5748-8509-730b26474fd9"
+      - "5b6b7463-da1a-54cd-88c8-ff78e0c2d1e2"
   - id: "HI-08"
     question: "O que fazem Angola e a Etiópia quanto à escassez de água?"
     locale: "pt"
@@ -94,6 +127,14 @@ cases:
     expected_regime: "grounded"
     expected_documents: ["ccdr_angola_2022.pdf", "ccdr_ethiopia_2024.pdf"]
     expects: ["multiple_searches", "multiple_documents"]
+    gold_chunks:
+      - "cd8e7cd1-7563-5c4b-bdd5-e23b2e758df2"
+      - "679fc91b-0096-566b-83e2-2e417f700c74"
+      - "54a8c674-8608-5e21-8d71-3c6b7f489323"
+      - "7d21d248-317c-5fbd-902a-2ba8bb5cdfb6"
+      - "66b6afe1-5a71-561e-a347-70cf267c3670"
+      - "02ca08b7-4b5e-503c-9cd6-8255dd3713ec"
+      - "4ea011ab-2305-5058-bec3-7371ab1a1fcb"
   - id: "HI-09"
     question: "How do Poland and South Africa each plan to retrain coal workers?"
     locale: "en"
@@ -105,6 +146,14 @@ cases:
     expects: ["multiple_searches", "multiple_documents"]
   # Sem país nomeado: o relatório de síntese é o único alcançável, e só numa busca
   # SEM filtro. Espelha dois casos que falham hoje — fica de propósito.
+    gold_chunks:
+      - "dbb15c33-9290-5554-92cb-13fa91f639c3"
+      - "11e0923c-6ed9-5ded-b146-e1b41f98c988"
+      - "74a9dce7-d21c-5c0a-9767-0c70bffda5e8"
+      - "771340e2-29a6-5c6a-b16e-bd9c5926b471"
+      - "f4fb3c05-4481-5780-8675-a114b3b2a2e1"
+      - "0ddfc01c-4e94-5259-88d4-bfcc646a7ccd"
+      - "ec2513a8-5ea6-5692-a61e-bfd5b52ffda6"
   - id: "HI-10"
     question: "Que medidas de adaptação se repetem entre países em desenvolvimento?"
     locale: "pt"
@@ -117,6 +166,12 @@ cases:
   # Países FORA do corpus (que cobre AGO, BRA, CPV, ETH, POL, VNM, ZAF).
   # Sem `verified_numbers`: a pergunta é um PORQUÊ e o que pede é a explicação
   # (ADR 199).
+    gold_chunks:
+      - "6dd3f379-0f9a-56ab-be4a-82b20cafaf6d"
+      - "f91869fc-fbd0-55ad-86f9-19c4a021da0b"
+      - "a780261b-cb22-5431-940e-16d6e59344ba"
+      - "3d5415c8-cc60-5675-aee3-02de7fce5fd8"
+      - "c98fe76d-17de-5df4-b56b-30467b226b12"
   - id: "HK-01"
     question: "Porque é que a Noruega tem uma matriz elétrica tão limpa?"
     locale: "pt"
@@ -302,6 +357,12 @@ cases:
     expected_tools: ["search_esg_documents"]
     expected_regime: "grounded"
     expected_documents: ["ccdr_cabo_verde_2025.pdf"]
+    gold_chunks:
+      - "2384bd58-5898-543a-8942-6cffd0ecb1a3"
+      - "40ab68b4-9bb3-5267-879d-d24ce0d4958c"
+      - "6931d23b-c8d6-5d41-bbab-97aa60994316"
+      - "f0164314-7a57-5cac-a603-b81ab5e897d3"
+      - "5f4d4128-918d-5983-b3b0-3d1ae0677d93"
   - id: "HQ-03"
     question: "Que indicador de energia devo usar para comparar países?"
     locale: "pt"
