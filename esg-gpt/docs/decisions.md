@@ -18433,3 +18433,25 @@ são atributos do catálogo (`asks_about`), ou houve um esclarecimento recusado
 
 Ao vivo, 3× cada: T-04 3/3, I-06 3/3, M-06 3/3, M-09 3/3, F-01 2/3. As outras
 falhas da corrida (F-01, F-03, T-05) já alternavam nas corridas anteriores.
+
+## ADR 363 — Cada corrida regista o que a tese precisa para ser citada (2026-11-24)
+
+Antes do conjunto retido, que corre uma vez. O `run_full` gravava por caso o
+estado, o regime, as ferramentas, a latência (total e por ferramenta), os tokens
+por agente, as idas ao modelo, os erros relativos, as citações e as recusas —
+mas não o que torna a corrida reproduzível nem a groundedness.
+
+- **Por caso**: `trace_ids` (para a auditoria no Postgres), `prompt_versions`,
+  `fundamentacao` por turno (pontuação, frases, frases sem suporte, ou porque não
+  correu) e `recuperados` (chunk, documento, nota do reranker contra a pergunta,
+  nota do estágio 1, retido pelo limiar).
+- **`<saida>.meta.json`**, escrito ANTES da corrida e completado no fim: commit,
+  se `src/` e o arnês estavam limpos, o modelo que o cliente usa (não a variável:
+  `LLM_MODEL` no .env ainda tem o valor do Groq e é ignorado com o Azure), o
+  dataset e o seu sha256, os interruptores, o limiar, o reranker, a coleção
+  para onde o alias aponta, os prompts ACTIVOS na base de dados, e o resumo
+  (latência média/p50/p95/max, tokens, idas, desfechos, regimes, estados,
+  groundedness média, recusas). O endereço do deployment não entra: o ficheiro
+  vai para o git.
+- O conjunto retido não tem chunks-ouro: o Recall e o MRR da H3 medem-se só no
+  conjunto de desenvolvimento.

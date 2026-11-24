@@ -211,6 +211,148 @@ def desfecho(caso: dict, obs) -> str | None:
     return "errado" if _candidatos_de_resposta(caso, obs) else "absteve_se"
 
 
+def _agora() -> str:
+    import datetime
+
+    return datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
+
+
+def _git(*argumentos: str) -> str:
+    import subprocess
+
+    try:
+        # Argumentos fixos, nunca do utilizador.
+        return subprocess.run(  # noqa: S603
+            ["git", *argumentos],  # noqa: S607
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=RAIZ,
+        ).stdout.strip()
+    except Exception:  # noqa: BLE001 - metadado em falta, não corrida perdida
+        return ""
+
+
+async def _metadados(args: argparse.Namespace, caminho: pathlib.Path, n: int) -> dict:
+    """Tudo o que torna a corrida reproduzível e citável na tese (ADR 363).
+
+    Escrito ANTES da corrida, para ficar mesmo que ela morra a meio: o commit,
+    se a árvore estava limpa, o modelo, o conjunto de dados e o seu hash, a
+    configuração de cada interruptor, o limiar, o reranker, a coleção para onde
+    o alias aponta, e as versões ACTIVAS dos prompts na base de dados."""
+    import hashlib
+
+    from sqlalchemy import select
+
+    from src.agents import context_rag, orchestrator
+    from src.api.db import get_session_factory
+    from src.models.db import PromptVersion
+    from src.tools import llm, qdrant, reranker
+
+    prompts: dict[str, str] = {}
+    try:
+        async with get_session_factory()() as sessao:
+            for linha in await sessao.scalars(select(PromptVersion).where(PromptVersion.is_active)):
+                prompts[linha.name] = linha.version
+    except Exception:  # noqa: BLE001
+        prompts = {}
+    alias = None
+    try:
+        for a in (await qdrant.get_client().get_aliases()).aliases:
+            if a.alias_name == qdrant.CORPUS_ALIAS:
+                alias = a.collection_name
+    except Exception:  # noqa: BLE001
+        alias = None
+    chaves = [
+        "LLM_PROVIDER",
+        "AZURE_FOUNDRY_DEPLOYMENT",
+        "RETRIEVAL_MODE",
+        "RERANK_ENABLED",
+        "RERANK_MODEL",
+        "HYDE_ENABLED",
+        "RERANK_TRANSLATE",
+        "VERIFY_NUMBERS_ENABLED",
+        "SANDBOX_ENABLED",
+        "FORCE_RETRIEVAL",
+        "PRERESOLVE_ENABLED",
+        "PREFETCH_MODE",
+        "CACHE_ENABLED",
+        "TOOL_CHOICE_REASONING_EFFORT",
+        "CONTEXTUALIZER_REASONING_EFFORT",
+        "TRANSLATE_REASONING_EFFORT",
+        "RERANK_TRANSLATE_REASONING_EFFORT",
+        "ANALYSIS_REASONING_EFFORT",
+    ]
+    return {
+        "inicio": _agora(),
+        "commit": _git("rev-parse", "HEAD") or None,
+        # None quando o git não respondeu — nunca "limpa" por omissão.
+        "arvore_limpa": (
+            _git("status", "--porcelain", "--", "src", "evals/run_full.py", "evals/runner.py") == ""
+            if _git("rev-parse", "HEAD")
+            else None
+        ),
+        # O modelo que o cliente USA, não a variável: com o provider Azure o
+        # `LLM_MODEL` do .env ficou com o valor antigo do Groq e é ignorado.
+        "modelo": llm.get_client()[1],
+        "dataset": str(caminho),
+        "dataset_sha256": hashlib.sha256(caminho.read_bytes()).hexdigest(),
+        "casos": n,
+        "argumentos": vars(args),
+        "ambiente": {k: os.environ.get(k) for k in chaves if os.environ.get(k) is not None},
+        "condicao_rag": context_rag.condition(),
+        "limiar_low_context": context_rag.LOW_CONTEXT_THRESHOLD,
+        "reranker": os.environ.get("RERANK_MODEL", reranker.DEFAULT_MODEL),
+        "corpus_alias": alias,
+        "prompts_activos": prompts,
+        "preresolucao": orchestrator._preresolucao_ligada(),
+        "prefetch": orchestrator.PREFETCH_MODE,
+    }
+
+
+def _resumo(resultados: list[dict]) -> dict:
+    """As métricas agregadas da corrida, no artefacto e não só no terminal."""
+    medidos = [r for r in resultados if not r.get("nao_avaliado") and not r.get("erro")]
+    lat = sorted(r["latencia_s"] for r in medidos) or [0.0]
+    tokens = [sum((r.get("tokens") or {}).values()) for r in medidos] or [0]
+    desfechos = Counter(r.get("desfecho") for r in resultados)
+    regimes = Counter(r.get("regime") for r in resultados)
+    notas = [
+        f["score"]
+        for r in resultados
+        for f in r.get("fundamentacao") or []
+        if f.get("enabled") and not f.get("skipped") and f.get("score") is not None
+    ]
+
+    def _p(v: list[float], q: float) -> float:
+        return round(v[min(len(v) - 1, int(q * len(v)))], 3)
+
+    return {
+        "casos": len(resultados),
+        "passaram": sum(1 for r in resultados if r["passou"]),
+        "nao_avaliados_429": sum(1 for r in resultados if r.get("nao_avaliado")),
+        "erros": sum(1 for r in resultados if r.get("erro")),
+        "latencia_s": {
+            "media": round(statistics.mean(lat), 3),
+            "p50": _p(lat, 0.5),
+            "p95": _p(lat, 0.95),
+            "max": round(max(lat), 3),
+        },
+        "tokens_por_caso": {
+            "media": round(statistics.mean(tokens)),
+            "p50": sorted(tokens)[len(tokens) // 2],
+        },
+        "idas_ao_modelo_media": round(
+            statistics.mean([r.get("idas_ao_modelo") or 0 for r in medidos] or [0]), 2
+        ),
+        "desfechos": dict(desfechos),
+        "regimes": dict(regimes),
+        "status": dict(Counter(r.get("status") for r in resultados)),
+        "fundamentacao_media": round(statistics.mean(notas), 3) if notas else None,
+        "recusas": dict(Counter(x["reason"] for r in resultados for x in r.get("recusas") or [])),
+    }
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -289,6 +431,9 @@ async def main() -> None:
         casos = [c for c in casos if tem_verdade_declarada(c)]
         print(f"braço closed_book: {len(casos)} casos com verdade numérica de {antes}")
     print(f"{len(casos)} casos de {caminho}\n")
+    meta_path = saida.with_suffix(".meta.json")
+    meta = await _metadados(args, caminho, len(casos))
+    meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False))
 
     checkpointer = await get_checkpointer()
     executar = closed_book.responder if args.arm == "closed_book" else executar_caso
@@ -357,6 +502,12 @@ async def main() -> None:
                 # E o motivo terminal, para uma avaria NOSSA aparecer com o seu
                 # nome em vez de só como um `status` degradado (ADR 270).
                 "motivo_terminal": obs.motivo_terminal,
+                # Rastreabilidade (ADR 363): ligar ao Postgres, saber com que
+                # prompts correu, a groundedness e o que a recuperação trouxe.
+                "trace_ids": obs.trace_ids,
+                "prompt_versions": obs.prompt_versions,
+                "fundamentacao": obs.fundamentacao,
+                "recuperados": obs.recuperados,
             }
         )
         # O 429 tem marca PRÓPRIA: aparecia como `X` e eu li sete turnos de
@@ -466,6 +617,10 @@ async def main() -> None:
     if julgados:
         print(f"por julgar (sem fonte no servidor): {dict(julgados)}")
     print(f"escrito em {saida}")
+    meta["fim"] = _agora()
+    meta["resumo"] = _resumo(resultados)
+    meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False))
+    print(f"metadados em {meta_path}")
 
 
 if __name__ == "__main__":

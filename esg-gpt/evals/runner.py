@@ -170,6 +170,17 @@ class Observacao:
     # tentativa fica aqui dentro e é por isso que a mediana vale mais do que a
     # média.
     latencia_s: float = 0.0
+    # --- rastreabilidade, para a tese (ADR 363) ------------------------------
+    # Um `trace_id` por turno liga o caso à auditoria no Postgres (question_trace,
+    # audit_log); as versões dos prompts dizem com que prompts correu.
+    trace_ids: list[str] = field(default_factory=list)
+    prompt_versions: dict[str, str] = field(default_factory=dict)
+    # A fundamentação de cada turno (a groundedness da H3): pontuação, quantas
+    # frases, quantas sem suporte — ou porque não correu (Knowledge Mode).
+    fundamentacao: list[dict] = field(default_factory=list)
+    # Os excertos recuperados por turno, com a nota do reranker contra a pergunta
+    # (a que decide o regime desde a ADR 351) e se foram retidos pelo limiar.
+    recuperados: list[list[dict]] = field(default_factory=list)
     # Por agente, como o estado os conta. O total soma-se na análise: separados,
     # dizem ONDE o custo está, que é o que uma decisão de arquitectura precisa.
     tokens: dict[str, int] = field(default_factory=dict)
@@ -330,6 +341,33 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
         obs.latencia_s += time.perf_counter() - inicio
 
         linha = await _trace(trace_id)
+        obs.trace_ids.append(trace_id)
+        obs.prompt_versions.update(final.get("prompt_versions") or {})
+        grounding = final.get("grounding")
+        if grounding is not None:
+            g = grounding if isinstance(grounding, dict) else grounding.model_dump()
+            obs.fundamentacao.append(
+                {
+                    "enabled": g.get("enabled"),
+                    "skipped": g.get("skipped"),
+                    "reason": g.get("reason"),
+                    "score": g.get("score"),
+                    "frases": len(g.get("sentences") or []),
+                    "sem_suporte": len(g.get("unsupported") or []),
+                }
+            )
+        obs.recuperados.append(
+            [
+                {
+                    "chunk_id": c.get("chunk_id"),
+                    "documento": (c.get("metadata") or {}).get("source_file"),
+                    "rerank": c.get("rerank_score"),
+                    "estagio1": c.get("score"),
+                    **({"retido": True} if c.get("withheld") else {}),
+                }
+                for c in (final.get("retrieved_chunks") or [])
+            ]
+        )
         obs.motivo_terminal = final.get("terminal_reason") or obs.motivo_terminal
         if final.get("terminal_reason") == "llm_timeout":
             # O `llm_timeout` do orquestrador cobre o timeout REAL e o 429 depois
