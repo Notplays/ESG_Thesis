@@ -1,0 +1,354 @@
+{
+  "HI2-01": {
+    "translated": [
+      "How is it that the floods and the cyclones affect the economy of Mozambique?"
+    ],
+    "texto": {
+      "gold_positions": [
+        2,
+        3,
+        4,
+        7,
+        9
+      ],
+      "top1": 0.9982,
+      "top1_context": "Country Climate and Development Report: Mozambique (2023-11-30) — discussion of climate impacts on infrastructure and transport, including hydropower, road netw",
+      "median": 0.919
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        1,
+        2,
+        4,
+        7,
+        9
+      ],
+      "top1": 0.9996,
+      "top1_context": "Country Climate and Development Report: Mozambique (2023-11-30) — Section 3.2.3 The impact of disasters on the economy; discusses how climate‑induced natural di",
+      "median": 0.9942
+    },
+    "gold_total": 6
+  },
+  "HI2-02": {
+    "translated": [
+      "What are the main climate risks for Guinea-Bissau's coastal areas?"
+    ],
+    "texto": {
+      "gold_positions": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "top1": 0.9987,
+      "top1_context": "From the Guinea-Bissau Country Climate and Development Report (2024-10-22), in the section on climate impacts and vulnerability describing coastal exposure, ear",
+      "median": 0.9661
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        1,
+        2,
+        6,
+        8
+      ],
+      "top1": 0.9987,
+      "top1_context": "From the Guinea-Bissau Country Climate and Development Report (2024-10-22), in section 3.4.2 on transport and urban climate risks: discusses flooding in Bissau,",
+      "median": 0.9844
+    },
+    "gold_total": 5
+  },
+  "HI2-03": {
+    "translated": [
+      "What threat does the rise in sea level pose for São Tomé and Príncipe?"
+    ],
+    "texto": {
+      "gold_positions": [
+        2,
+        5,
+        6,
+        7,
+        9
+      ],
+      "top1": 0.9977,
+      "top1_context": "From the 2026-10-15 report \"São Tomé and Príncipe Country Climate and Development Report: Building Resilience in a Boutique Biosphere Country\" — section discuss",
+      "median": 0.9103
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        1,
+        2,
+        3,
+        5,
+        10
+      ],
+      "top1": 0.9999,
+      "top1_context": "From the section on coastal impacts in the São Tomé and Príncipe Country Climate and Development Report: Building Resilience in a Boutique Biosphere Country (20",
+      "median": 0.9983
+    },
+    "gold_total": 5
+  },
+  "HI2-04": {
+    "translated": [
+      "What recommendations does the OECD make to Portugal about the management of water?"
+    ],
+    "texto": {
+      "gold_positions": [
+        7,
+        9,
+        10
+      ],
+      "top1": 0.9861,
+      "top1_context": "Report front matter of OECD Environmental Performance Reviews: Portugal 2023 (2023), summary introduction describing Portugal’s progress on decoupling environme",
+      "median": 0.5731
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        1,
+        7,
+        8
+      ],
+      "top1": 0.9997,
+      "top1_context": "OECD Environmental Performance Reviews: Portugal 2023 (published 2023-03-14) — section on water resources: recommendation to raise agricultural water abstractio",
+      "median": 0.9822
+    },
+    "gold_total": 4
+  },
+  "HI2-05": {
+    "translated": [
+      "How does Vietnam plan to finance its climate investments?"
+    ],
+    "texto": {
+      "gold_positions": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        7
+      ],
+      "top1": 0.994,
+      "top1_context": "From the Vietnam Country Climate and Development Report (2022-07-01), in the Conclusions and Recommendations section discussing financing and incentives for cli",
+      "median": 0.9315
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "top1": 0.9996,
+      "top1_context": "Vietnam Country Climate and Development Report (2022-07-01) — section on enhancing climate finance and public financial management: measures to track climate-re",
+      "median": 0.9964
+    },
+    "gold_total": 7
+  },
+  "HI2-06": {
+    "translated": [
+      "How can Brazil reduce the emissions of its agriculture?"
+    ],
+    "texto": {
+      "gold_positions": [
+        1,
+        4,
+        5,
+        9
+      ],
+      "top1": 0.9995,
+      "top1_context": "Brazil Country Climate and Development Report (2023-05-02) — section on reducing land use change and boosting agricultural productivity, discussing agricultural",
+      "median": 0.989
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        1,
+        3,
+        5,
+        10
+      ],
+      "top1": 0.9997,
+      "top1_context": "Brazil Country Climate and Development Report (2023-05-02) — section on reducing land use change and boosting agricultural productivity, discussing agricultural",
+      "median": 0.992
+    },
+    "gold_total": 5
+  },
+  "HI2-07": {
+    "translated": [
+      "How is it that climate changes affect health in Angola?"
+    ],
+    "texto": {
+      "gold_positions": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "top1": 1.0,
+      "top1_context": "From Angola Country Climate and Development Report (2022-11-24), section 3.5.2 Health — discusses how climate shocks are affecting public health in Angola, impa",
+      "median": 0.9991
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        1,
+        2,
+        3,
+        9
+      ],
+      "top1": 1.0,
+      "top1_context": "From the Angola Country Climate and Development Report (2022-11-24): text in the section on climate impacts and health/nutrition describing how climate change i",
+      "median": 0.9996
+    },
+    "gold_total": 5
+  },
+  "HI2-08": {
+    "translated": [
+      "What do Mozambique and Guinea-Bissau propose to protect the coastal zones?",
+      "What do Mozambique and Guinea-Bissau propose to protect the coastal zones?"
+    ],
+    "texto": {
+      "gold_positions": [
+        1,
+        2,
+        3,
+        4,
+        10,
+        11,
+        19
+      ],
+      "top1": 0.9985,
+      "top1_context": "From the Country Climate and Development Report: Mozambique (2023-11-30), in the Coastal Resilience section (4.1.4) discussing coastal climate resilience option",
+      "median": 0.5988
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        1,
+        2,
+        3,
+        4,
+        8,
+        9,
+        13
+      ],
+      "top1": 0.9995,
+      "top1_context": "From the Country Climate and Development Report: Mozambique (2023-11-30), in the Coastal Resilience section (4.1.4) discussing coastal climate resilience option",
+      "median": 0.9071
+    },
+    "gold_total": 7
+  },
+  "HI2-09": {
+    "translated": [
+      "How do Brazil and Poland plan to cut emissions from transport?",
+      "How do Brazil and Poland plan to cut emissions from transport?"
+    ],
+    "texto": {
+      "gold_positions": [
+        2,
+        3,
+        4,
+        15,
+        18
+      ],
+      "top1": 0.7144,
+      "top1_context": "Brazil Country Climate and Development Report (2023-05-02) — Section 57 on land use and urban planning, discussing the urban mitigation potential from buildings",
+      "median": 0.0488
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        1,
+        4,
+        5,
+        8,
+        15
+      ],
+      "top1": 0.714,
+      "top1_context": "From the Brazil Country Climate and Development Report (2023-05-02), section 201 on land use and urban planning: discussion of cities' low-carbon and resilient ",
+      "median": 0.2276
+    },
+    "gold_total": 8
+  },
+  "HI2-10": {
+    "translated": [
+      "Why is the loss of nature worsening poverty in developing countries?"
+    ],
+    "texto": {
+      "gold_positions": [
+        1,
+        6
+      ],
+      "top1": 0.2718,
+      "top1_context": "From the report \"The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet\" (2023-11-30). Section 5.2: Countries can benefit fro",
+      "median": 0.0107
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        1,
+        2
+      ],
+      "top1": 0.7748,
+      "top1_context": "From The Development, Climate, and Nature Crisis: Solutions to End Poverty on a Livable Planet (2023-11-30), in section 5.2 \"Countries can benefit from more sus",
+      "median": 0.2449
+    },
+    "gold_total": 3
+  },
+  "HQ2-02": {
+    "translated": [
+      "Tell me about the energy in São Tomé and Príncipe."
+    ],
+    "texto": {
+      "gold_positions": [
+        1,
+        8
+      ],
+      "top1": 0.6971,
+      "top1_context": "From the São Tomé and Príncipe Country Climate and Development Report: Building Resilience in a Boutique Biosphere Country (2026-10-15) — in the section on ener",
+      "median": 0.1507
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        3,
+        4
+      ],
+      "top1": 0.9666,
+      "top1_context": "São Tomé and Príncipe Country Climate and Development Report: Building Resilience in a Boutique Biosphere Country (2026-10-15) — seção sobre o setor de energia ",
+      "median": 0.5754
+    },
+    "gold_total": 3
+  },
+  "HK2-01": {
+    "translated": [
+      "Why is it that Iceland uses so much geothermal energy?"
+    ],
+    "texto": {
+      "gold_positions": [],
+      "top1": 0.0,
+      "top1_context": "",
+      "median": 0.0
+    },
+    "contexto+texto": {
+      "gold_positions": [],
+      "top1": 0.0,
+      "top1_context": "",
+      "median": 0.0
+    },
+    "gold_total": 0
+  },
+  "HK2-02": {
+    "translated": [
+      "How does Japan's ageing population shape its energy policy?"
+    ],
+    "texto": {
+      "gold_positions": [],
+      "top1": 0.0,
+      "top1_context": "",
+      "median": 0.0
+    },
+    "contexto+texto": {
+      "gold_positions": [],
+      "top1": 0.0,
+      "top1_context": "",
+      "median": 0.0
+    },
+    "gold_total": 0
+  }
+}

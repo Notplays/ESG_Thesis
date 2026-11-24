@@ -1,0 +1,97 @@
+{
+  "inicio": "2026-11-24T10:48:37+00:00",
+  "commit": "62f21a2b3928876f7d1aa9204004edfb580c5164",
+  "arvore_limpa": true,
+  "modelo": "gpt-5-mini",
+  "dataset": "evals/retido2_dataset.yaml",
+  "dataset_sha256": "017a62e5051f2f11add9c0b66296dcb0abe59a0187971a7f7b62ff62a201415e",
+  "casos": 83,
+  "argumentos": {
+    "dataset": "evals/retido2_dataset.yaml",
+    "ids": null,
+    "types": null,
+    "categories": null,
+    "limit": 0,
+    "cache": false,
+    "pause": 15.0,
+    "arm": "sistema",
+    "repeat": 3,
+    "out": "evals/run_retido2_2026-11-24.json"
+  },
+  "ambiente": {
+    "LLM_PROVIDER": "azure_foundry",
+    "CACHE_ENABLED": "false"
+  },
+  "condicao_rag": {
+    "retrieval_mode": "hybrid",
+    "rerank": true,
+    "hyde": false,
+    "rerank_translate": true,
+    "stage1_top_k": 10,
+    "force_retrieval": false
+  },
+  "limiar_low_context": 0.547,
+  "reranker": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+  "corpus_alias": "esg_corpus_v4",
+  "prompts_activos": {
+    "orchestrator_system_mental_arithmetic": "1.1.0",
+    "orchestrator_system": "1.45.0",
+    "system_answer": "1.0.0",
+    "supervisor_classify": "1.8.0",
+    "translate_indicator_options": "1.0.0",
+    "analysis_generate_code": "1.3.0",
+    "explain_previous_answer": "1.2.0",
+    "contextualizer_rewrite": "2.17.0",
+    "ingestion_context": "1.1.0",
+    "rephrase_claim": "1.0.0",
+    "baseline_closed_book": "1.2.0"
+  },
+  "preresolucao": true,
+  "prefetch": "on",
+  "fim": "2026-11-24T12:55:04+00:00",
+  "resumo": {
+    "casos": 249,
+    "passaram": 220,
+    "nao_avaliados_429": 9,
+    "erros": 0,
+    "latencia_s": {
+      "media": 12.763,
+      "p50": 11.024,
+      "p95": 27.744,
+      "max": 60.248
+    },
+    "tokens_por_caso": {
+      "media": 27192,
+      "p50": 21877
+    },
+    "idas_ao_modelo_media": 2.06,
+    "desfechos": {
+      "correto": 101,
+      "null": 142,
+      "absteve_se": 3,
+      "errado": 3
+    },
+    "regimes": {
+      "numeric": 135,
+      "none": 70,
+      "grounded": 36,
+      "knowledge_mode": 8
+    },
+    "status": {
+      "verified": 150,
+      "delivered_incomplete": 12,
+      "delivered_unverified_content": 8,
+      "answered_without_values": 27,
+      "delivered_low_confidence": 44,
+      "answered_from_model_knowledge": 8
+    },
+    "fundamentacao_media": 0.398,
+    "recusas": {
+      "placeholder_without_a_citation": 24,
+      "computed_value_was_never_computed": 2,
+      "answer_text_contains_the_call": 2,
+      "incomplete_coverage": 3,
+      "answered_without_searching": 1
+    }
+  }
+}
