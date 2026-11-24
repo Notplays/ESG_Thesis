@@ -1,0 +1,324 @@
+{
+  "HI-01": {
+    "translated": [
+      "What obstacles does South Africa face to close its coal-fired power plants?"
+    ],
+    "texto": {
+      "gold_positions": [
+        2,
+        7
+      ],
+      "top1": 0.9294,
+      "top1_context": "From the Country Climate and Development Report: South Africa (2022-10-01), section 2.2 \"Why climate action matters for SA’s development–the cost of inaction\" —",
+      "median": 0.4335
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        5,
+        6
+      ],
+      "top1": 0.9737,
+      "top1_context": "Country Climate and Development Report: South Africa (2022-10-01) — Box 7: Water crisis in the Western Cape province; discusses investments, supply augmentation",
+      "median": 0.8441
+    },
+    "gold_total": 4
+  },
+  "HI-02": {
+    "translated": [
+      "What is limiting Vietnam's shift away from coal power?"
+    ],
+    "texto": {
+      "gold_positions": [
+        4,
+        5,
+        8
+      ],
+      "top1": 0.9782,
+      "top1_context": "Vietnam Country Climate and Development Report (2022-07-01) — section on coal transition and just transition considerations: discussion of strategic assessment ",
+      "median": 0.1947
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        3,
+        5,
+        8
+      ],
+      "top1": 0.9728,
+      "top1_context": "Vietnam Country Climate and Development Report (2022-07-01) — section on coal transition and just transition considerations: discussion of strategic assessment ",
+      "median": 0.4406
+    },
+    "gold_total": 5
+  },
+  "HI-03": {
+    "translated": [
+      "How is coastal erosion threatening the economy of Cape Verde?"
+    ],
+    "texto": {
+      "gold_positions": [
+        2,
+        5
+      ],
+      "top1": 0.9958,
+      "top1_context": "From the Cabo Verde Country Climate and Development Report (2025-01-15), in the section discussing disaster risks, climate vulnerability, and impacts on develop",
+      "median": 0.7457
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        3,
+        4
+      ],
+      "top1": 0.9908,
+      "top1_context": "From the Cabo Verde Country Climate and Development Report (2025-01-15), in the section discussing disaster risks, climate vulnerability, and impacts on develop",
+      "median": 0.733
+    },
+    "gold_total": 3
+  },
+  "HI-04": {
+    "translated": [
+      "Why is it difficult for Ethiopia to adapt to droughts?"
+    ],
+    "texto": {
+      "gold_positions": [
+        1
+      ],
+      "top1": 0.9582,
+      "top1_context": "From the Ethiopia Country Climate and Development Report (2024-02-02), in the section \"Design of Ethiopia’s policies to address climate change impacts\" under \"S",
+      "median": 0.5884
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        1
+      ],
+      "top1": 0.9939,
+      "top1_context": "From the Ethiopia Country Climate and Development Report (2024-02-02), in the section \"Design of Ethiopia’s policies to address climate change impacts\" under \"S",
+      "median": 0.6718
+    },
+    "gold_total": 5
+  },
+  "HI-05": {
+    "translated": [
+      "How does water scarcity affect Angola's farmers?"
+    ],
+    "texto": {
+      "gold_positions": [
+        1,
+        5,
+        8
+      ],
+      "top1": 0.9801,
+      "top1_context": "From the Angola Country Climate and Development Report (2022-11-24): situates in a section on climate impacts and risks, describing severe drought and flood imp",
+      "median": 0.834
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        1,
+        4,
+        5
+      ],
+      "top1": 0.9936,
+      "top1_context": "From the Angola Country Climate and Development Report (2022-11-24): situates in a section on climate impacts and risks, describing severe drought and flood imp",
+      "median": 0.9618
+    },
+    "gold_total": 4
+  },
+  "HI-06": {
+    "translated": [
+      "What climate risks weigh most on Brazilian cities?"
+    ],
+    "texto": {
+      "gold_positions": [
+        2,
+        4
+      ],
+      "top1": 0.8949,
+      "top1_context": "From Brazil Country Climate and Development Report (2023-05-02), in the section on urban climate risks and disaster losses: discussion of reported municipal dis",
+      "median": 0.6046
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        1,
+        2
+      ],
+      "top1": 0.9999,
+      "top1_context": "Brazil Country Climate and Development Report (2023-05-02) — discussion in section on climate risks to cities and infrastructure: flood and drought impacts, inf",
+      "median": 0.6682
+    },
+    "gold_total": 2
+  },
+  "HI-07": {
+    "translated": [
+      "What are the main climate risks for Poland?"
+    ],
+    "texto": {
+      "gold_positions": [
+        6,
+        7,
+        8
+      ],
+      "top1": 0.9976,
+      "top1_context": "Country Climate and Development Report: Poland (2024-11-01) — in the section on adaptation measures for impact channels, describing livestock risks from heat an",
+      "median": 0.3424
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        2,
+        3,
+        6
+      ],
+      "top1": 0.9986,
+      "top1_context": "Country Climate and Development Report: Poland (2024-11-01) — in the section on adaptation measures for impact channels, describing livestock risks from heat an",
+      "median": 0.9492
+    },
+    "gold_total": 3
+  },
+  "HI-08": {
+    "translated": [
+      "What do Angola and Ethiopia do regarding water scarcity?",
+      "What do Angola and Ethiopia do regarding the water shortage?"
+    ],
+    "texto": {
+      "gold_positions": [
+        3,
+        6,
+        7,
+        8,
+        9,
+        12,
+        16
+      ],
+      "top1": 0.9313,
+      "top1_context": "From the Angola Country Climate and Development Report (2022-11-24), section 1: \"Manage water resources as a pillar of climate resilience\" — discusses Angola’s ",
+      "median": 0.2047
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        1,
+        6,
+        8,
+        9,
+        10,
+        11,
+        14
+      ],
+      "top1": 0.97,
+      "top1_context": "Angola Country Climate and Development Report (2022-11-24) — Priority Area 2: Adopt a comprehensive strategy for water storage at the basin level; recommendatio",
+      "median": 0.2882
+    },
+    "gold_total": 7
+  },
+  "HI-09": {
+    "translated": [
+      "How do Poland and South Africa each plan to retrain coal workers?",
+      "How do Poland and South Africa each plan to retrain coal workers?"
+    ],
+    "texto": {
+      "gold_positions": [
+        6,
+        7,
+        8,
+        14,
+        15
+      ],
+      "top1": 0.3471,
+      "top1_context": "From the Country Climate and Development Report: Poland (2024-11-01), in a section discussing coal phaseout, fossil fuel subsidies and use of ETS revenues; this",
+      "median": 0.0596
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        1,
+        8,
+        9,
+        10,
+        19
+      ],
+      "top1": 0.855,
+      "top1_context": "Country Climate and Development Report: Poland (2024-11-01) — Section: Manage the social and labor impacts of the coal phaseout; guidance on adapting social pro",
+      "median": 0.2094
+    },
+    "gold_total": 7
+  },
+  "HI-10": {
+    "translated": [
+      "Which adaptation measures repeat among developing countries?"
+    ],
+    "texto": {
+      "gold_positions": [],
+      "top1": 0.5411,
+      "top1_context": "From the Ethiopia Country Climate and Development Report (2024-02-02): section discussing investments in sustainable land management and livestock productivity ",
+      "median": 0.0972
+    },
+    "contexto+texto": {
+      "gold_positions": [],
+      "top1": 0.7392,
+      "top1_context": "From the São Tomé and Príncipe Country Climate and Development Report: Building Resilience in a Boutique Biosphere Country (2026-10-15), this passage is in the ",
+      "median": 0.258
+    },
+    "gold_total": 5
+  },
+  "HQ-02": {
+    "translated": [
+      "Talk to me about the water in Cape Verde."
+    ],
+    "texto": {
+      "gold_positions": [
+        1,
+        2,
+        3,
+        4,
+        9
+      ],
+      "top1": 0.872,
+      "top1_context": "Cabo Verde Country Climate and Development Report (2025-01-15) — Section: water scarcity, agriculture and integrated water/land management; also introduces ‘‘Cr",
+      "median": 0.43
+    },
+    "contexto+texto": {
+      "gold_positions": [
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "top1": 0.9821,
+      "top1_context": "From the Cabo Verde Country Climate and Development Report (2025-01-15), in the section discussing water resources and desalination: about water losses in suppl",
+      "median": 0.7995
+    },
+    "gold_total": 5
+  },
+  "HK-01": {
+    "translated": [
+      "Why is Norway's electric matrix so clean?"
+    ],
+    "texto": {
+      "gold_positions": [],
+      "top1": 0.0,
+      "top1_context": "",
+      "median": 0.0
+    },
+    "contexto+texto": {
+      "gold_positions": [],
+      "top1": 0.0,
+      "top1_context": "",
+      "median": 0.0
+    },
+    "gold_total": 0
+  },
+  "HK-02": {
+    "translated": [
+      "How do land ownership patterns affect conservation in Kenya?"
+    ],
+    "texto": {
+      "gold_positions": [],
+      "top1": 0.0,
+      "top1_context": "",
+      "median": 0.0
+    },
+    "contexto+texto": {
+      "gold_positions": [],
+      "top1": 0.0,
+      "top1_context": "",
+      "median": 0.0
+    },
+    "gold_total": 0
+  }
+}
