@@ -18510,3 +18510,53 @@ passagens, gpt-5-mini, filtro de país, limiar 0.547, HyDE desligado
   (sinal da diferença, pergunta ambígua), HD-17 (sem denominador nem cálculo),
   HZ-02 (pedido que não pode servir não reconhecido), HQ-01 (tipo de
   clarificação), HM-06 (atributo `count` não citado).
+
+## ADR 366 — Correcções depois do retido, que NÃO contam para a tese (2026-11-24)
+
+O retido já correu (ADR 365) e os seus números são os da tese. Por decisão do
+David, as falhas que mostrou corrigem-se, com uma condição: **nada disto entra na
+análise de resultados**, e nenhuma corrida posterior do retido é um resultado.
+Nota completa da corrida: `docs/thesis/avaliacao_retido_2026-11-24.md`.
+
+**Sistema** (cinco correcções):
+- **`gap`** (`operations.py`): a distância |a − b|, para "quantos pontos separam A
+  de B". A `difference` é "primeiro menos segundo" de propósito e deu −16,55 no
+  HD-11/HD-12. Num empate com a `difference`/`change` (mesma conta com sinal), a
+  `gap` cede: `sem_a_distancia_repetida`, usado onde a escolha exige uma única
+  operação. Ter a operação não bastou (verificação ao vivo: o modelo escolheu
+  `difference` nas duas). O Contextualizador 2.17.0 passa a declarar `gap` na
+  pergunta, e o servidor faz a conta sozinho (ADR 276/284), sem o modelo escolher.
+- **Documentos de vários países** (`context_rag.py`): sem país na pergunta, o
+  estágio 1 pesquisa também só os documentos com `countries: ["multi"]` e junta os
+  candidatos antes do reranker. HI-10: o top-1 passa de 0,600 (relatório de país)
+  para 0,879 (síntese), que ocupa as posições 1 e 2. Custo: uma pesquisa e mais
+  candidatos no reranker, só nas perguntas sem país (~+2 s).
+- **Confirmação de contexto só com histórico** (`graph.py`): o HQ-01 ("Dados de
+  emissões do Congo.", um só turno) pedia para confirmar a reescrita e, no "não",
+  terminava sem oferecer os dois Congos. Sem `used_history` não há inferência a
+  confirmar (invariante #5); a ambiguidade do país é do resolvedor.
+- **`count_note` no `list_regions`**: o HM-06 listou os grupos sem dizer quantos
+  (2 de 3). O `count` já lá estava (ADR 179); a nota ao lado diz para o citar.
+
+**Avaliação** (expectativas que mediam o caminho e não o resultado, ADR 182):
+- HI-08/HI-09: sem `multiple_searches` — uma chamada com dois países pesquisa
+  cada um (ADR 350) e trouxe os dois documentos.
+- HZ-02: `expected_report.out_of_scope` em vez de `unservable_request` — o
+  primeiro-ministro é fora de âmbito (ADR 133), como o O-03/O-04 do
+  desenvolvimento.
+- HD-13, HD-14, HD-19, HD-20: só `fetch_indicator_data` — seleções, não cálculos
+  (regra do D-07).
+- HD-17: só `fetch_indicator_data` — o Banco Mundial publica a densidade
+  (EN.POP.DNST) e o sistema citou-a exacta.
+- O gerador (`build_holdout_dataset.py`) fica igual ao YAML.
+
+- **`{v1:first_year}`/`{v1:last_year}` de um cálculo** (`orchestrator.py`): a cópia
+  apontava para o resultado do `compute`, e saía "entre o Egito e Marrocos em
+  16.552" (2 de 6 com o `gap`). Passam a ser o ano da primeira/última ponta,
+  como o `start`/`end` (ADR 322).
+
+**Verificação ao vivo** (1 passagem, não conta): HD-17, HI-09, HI-10, HM-06,
+HQ-01, HZ-02 passaram (antes 0–1 de 3 cada); HD-11/HD-12 falharam até ao
+2.17.0. Desenvolvimento D-02, D-06, D-07, M-08: 4/4, sem regressões.
+Depois do 2.17.0 e do ano das pontas: HD-11/HD-12 6/6 (3 passagens), D-01..D-07
+7/7 e D-01/D-05 2/2 no desenvolvimento.

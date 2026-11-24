@@ -2267,6 +2267,25 @@ def test_as_copias_de_ano_e_pais_refazem_se_do_pai_corrigido():
     assert refeitos["v1_end"]["year"] == "2023" and "inputs" not in refeitos["v1_end"]
 
 
+def test_o_ultimo_ano_de_um_calculo_e_o_ano_da_ponta_e_nao_o_valor():
+    """ADR 366, HD-11: "entre o Egito e Marrocos em {v1:last_year}" sobre um
+    `gap` saía "em 16.552" — a cópia apontava para o resultado da conta."""
+    entradas = [
+        {"source_tool_call_id": "c", "country_code": p, "indicator_code": "X", "year": "2024"}
+        for p in ("EGY", "MAR")
+    ]
+    pai = {"placeholder": "v1", "value": 16.55, "kind": "computed", "inputs": entradas}
+    _, citados = orchestrator._com_as_partes_do_marcador(
+        "em {v1:last_year} separa-os {v1}", [pai], "t"
+    )
+    estado = _estado()
+    estado["cited_values"] = citados
+    refeitos = {c["placeholder"]: c for c in orchestrator._com_as_partes_refeitas(estado)}
+    copia = next(c for nome, c in refeitos.items() if nome != "v1")
+    assert copia["kind"] == "measured"
+    assert copia["field"] == "year" and copia["year"] == "2024"
+
+
 def test_sem_o_pai_no_texto_a_copia_usa_a_fotografia():
     entradas = [{"country_code": "ITA", "indicator_code": "X", "year": a} for a in ("2010", "2023")]
     pai = {

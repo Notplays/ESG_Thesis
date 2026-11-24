@@ -244,7 +244,12 @@ async def retrieve(
 
     # O HyDE dirige a RECUPERAÇÃO, nunca a pontuação (ADR 158): julgar contra
     # um texto inventado premiaria o excerto que se parece com a invenção.
-    brutos = await _estagio1(await _hyde(pergunta) if hyde_enabled() else pergunta)
+    texto_do_estagio1 = await _hyde(pergunta) if hyde_enabled() else pergunta
+    brutos = await _estagio1(texto_do_estagio1)
+    if not countries:
+        brutos = _juntar(
+            brutos, await _dos_documentos_de_varios_paises(texto_do_estagio1, stage1, collection)
+        )
     if not brutos and not alternative_query:
         return [], False
     if not rerank:
@@ -274,6 +279,40 @@ async def retrieve(
     if not ordenados:
         return [], False
     return ordenados[:corte], ordenados[0].rerank_score < LOW_CONTEXT_THRESHOLD
+
+
+# A etiqueta de país dos documentos que tratam vários países (a síntese dos
+# CCDR). Sem país na pergunta, são eles as fontes naturais.
+_VARIOS_PAISES = "multi"
+
+
+async def _dos_documentos_de_varios_paises(
+    texto: str, top_k: int, collection: str | None
+) -> list[dict]:
+    """Os candidatos dos documentos de vários países, numa pesquisa só deles.
+
+    Uma pergunta sem país ("que medidas se repetem entre países em
+    desenvolvimento?") pesquisava o corpus inteiro, e os onze relatórios de um
+    país enchiam o top-10: a síntese, o único documento que lhe responde, nunca
+    chegava ao reranker (HI-10 no retido, 0/3, ADR 366). Pesquisada à parte,
+    entra na competição. É o reranker que decide se serve, como em tudo o resto."""
+    try:
+        return await qdrant.search_corpus(
+            texto,
+            top_k=top_k,
+            hybrid=retrieval_mode() != "dense",
+            countries=[_VARIOS_PAISES],
+            **({"collection": collection} if collection else {}),
+        )
+    except Exception:  # noqa: BLE001 - a pesquisa principal já correu e basta
+        logger.exception("multi_country_search_failed")
+        return []
+
+
+def _juntar(primeiros: list[dict], outros: list[dict]) -> list[dict]:
+    """Os candidatos das duas pesquisas, sem repetir um excerto."""
+    vistos = {b.get("chunk_id") for b in primeiros}
+    return [*primeiros, *(b for b in outros if b.get("chunk_id") not in vistos)]
 
 
 def _com_os_nomes_oficiais(texto: str, countries: list[str] | None) -> str:

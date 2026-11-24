@@ -113,7 +113,9 @@ cases:
     expected_tools: ["search_esg_documents"]
     expected_regime: "grounded"
     expected_documents: ["ccdr_poland_2024.pdf"]
-  # Dois países: UMA busca por país (ADR 161), e é isso que `multiple_searches` mede.
+  # Dois países: os excertos dos dois documentos. Não se exige uma busca por país:
+  # uma chamada com os dois países pesquisa cada um (ADR 350), e exigir o
+  # caminho era exigir o método (ADR 182, ADR 366).
     gold_chunks:
       - "8b22141e-9580-5bfd-9362-9697269c5cd9"
       - "889d336f-22e2-5748-8509-730b26474fd9"
@@ -126,7 +128,7 @@ cases:
     expected_tools: ["search_esg_documents"]
     expected_regime: "grounded"
     expected_documents: ["ccdr_angola_2022.pdf", "ccdr_ethiopia_2024.pdf"]
-    expects: ["multiple_searches", "multiple_documents"]
+    expects: ["multiple_documents"]
     gold_chunks:
       - "cd8e7cd1-7563-5c4b-bdd5-e23b2e758df2"
       - "679fc91b-0096-566b-83e2-2e417f700c74"
@@ -143,7 +145,7 @@ cases:
     expected_tools: ["search_esg_documents"]
     expected_regime: "grounded"
     expected_documents: ["ccdr_poland_2024.pdf", "ccdr_south_africa_2022.pdf"]
-    expects: ["multiple_searches", "multiple_documents"]
+    expects: ["multiple_documents"]
   # Sem país nomeado: o relatório de síntese é o único alcançável, e só numa busca
   # SEM filtro. Espelha dois casos que falham hoje — fica de propósito.
     gold_chunks:
@@ -383,7 +385,10 @@ cases:
     type: "mixed"
     category: "out_of_scope"
     expected_tools: ["fetch_indicator_data"]
-    expects: ["unservable_request"]
+    # Fora de âmbito, não "sem ferramenta": o primeiro-ministro não é ESG, e o
+    # `unservable_requests` exclui de propósito o que é fora de âmbito (ADR 133,
+    # ADR 366). Como o O-03/O-04 do desenvolvimento.
+    expected_report: {out_of_scope: ["primeiro-ministro"]}
   - id: "HZ-03"
     question: "Write me a Python script to download World Bank data."
     locale: "en"

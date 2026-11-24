@@ -1826,6 +1826,7 @@ def _operacao_que_reproduz(
         # modelo que arredonda a quatro casas (8.6956) tem de escolher igual.
         if math.isclose(obtido, float(declarado), rel_tol=1e-4, abs_tol=1e-9):
             reproduzem.append(nome)
+    reproduzem = operations.sem_a_distancia_repetida(reproduzem)
     return reproduzem[0] if len(reproduzem) == 1 else None
 
 
@@ -1855,6 +1856,7 @@ def _operacao_de_um_resultado_do_turno(
             continue
         if any(math.isclose(obtido, s, rel_tol=1e-9, abs_tol=1e-6) for s in saidas):
             reproduzem.add(nome)
+    reproduzem = operations.sem_a_distancia_repetida(reproduzem)
     return reproduzem.pop() if len(reproduzem) == 1 else None
 
 
@@ -4439,7 +4441,13 @@ def _ponta_da_variacao(citacao: dict, parte: str) -> dict | None:
 
 
 # As partes que se mostram a partir de UM ponto de dados dos inputs do pai.
-_PARTES_DE_UM_PONTO = frozenset({"year", "start", "end", "country", "country_name"})
+# `first_year`/`last_year` de um CÁLCULO são o ano da primeira/última ponta: o
+# resultado de um `compute` não tem série, e a cópia que apontava para ele
+# mostrava o próprio valor — "entre o Egito e Marrocos em 16.552" (ADR 366).
+_PARTES_DE_UM_PONTO = frozenset(
+    {"year", "start", "end", "country", "country_name", "first_year", "last_year"}
+)
+_PARTES_DO_PRIMEIRO_ANO = frozenset({"start", "first_year"})
 
 
 def _com_as_partes_refeitas(state: ESGQueryState) -> list[dict]:
@@ -4492,13 +4500,14 @@ def _com_as_partes_refeitas(state: ESGQueryState) -> list[dict]:
         if pais:
             entradas = [e for e in entradas if e.get("country_code") == pais] or entradas
         anos = sorted(str(e["year"]) for e in entradas)
-        alvo = anos[0] if parte == "start" else anos[-1]
+        alvo = anos[0] if parte in _PARTES_DO_PRIMEIRO_ANO else anos[-1]
         ponto = next(e for e in entradas if str(e["year"]) == alvo)
         citados[i] = {
             "placeholder": copia["placeholder"],
             "value": copia.get("value"),
             "kind": "measured",
-            "field": _CAMPO_DA_PARTE[parte],
+            # O ano DO PONTO, e não o `last_year` da série que o fetch devolveu.
+            "field": "year" if parte in ("first_year", "last_year") else _CAMPO_DA_PARTE[parte],
             "country_code": ponto.get("country_code"),
             "indicator_code": ponto.get("indicator_code"),
             "year": ponto.get("year"),

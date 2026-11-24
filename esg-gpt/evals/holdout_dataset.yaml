@@ -716,7 +716,6 @@ cases:
           2016: 2422066
     expected_tools:
       - "fetch_indicator_data"
-      - ["compute", "run_analysis"]
   - locale: "en"
     type: "derived_analysis"
     category: "normal"
@@ -738,7 +737,6 @@ cases:
           2024: 30.5
     expected_tools:
       - "fetch_indicator_data"
-      - ["compute", "run_analysis"]
   - locale: "pt"
     type: "derived_analysis"
     category: "normal"
@@ -806,8 +804,6 @@ cases:
     requires_denominator: "AG.LND.TOTL.K2"
     expected_tools:
       - "fetch_indicator_data"
-      - "fetch_denominator"
-      - "run_analysis"
   - locale: "en"
     type: "derived_analysis"
     category: "normal"
@@ -853,7 +849,6 @@ cases:
           2024: 38.8
     expected_tools:
       - "fetch_indicator_data"
-      - ["compute", "run_analysis"]
   - locale: "es"
     type: "derived_analysis"
     category: "normal"
@@ -875,7 +870,6 @@ cases:
           1992: 82.69463
     expected_tools:
       - "fetch_indicator_data"
-      - ["compute", "run_analysis"]
   - id: "HI-01"
     question: "Que obstáculos enfrenta a África do Sul para fechar as suas centrais a carvão?"
     locale: "pt"
@@ -991,7 +985,6 @@ cases:
       - "ccdr_angola_2022.pdf"
       - "ccdr_ethiopia_2024.pdf"
     expects:
-      - "multiple_searches"
       - "multiple_documents"
     gold_chunks:
       - "cd8e7cd1-7563-5c4b-bdd5-e23b2e758df2"
@@ -1013,7 +1006,6 @@ cases:
       - "ccdr_poland_2024.pdf"
       - "ccdr_south_africa_2022.pdf"
     expects:
-      - "multiple_searches"
       - "multiple_documents"
     gold_chunks:
       - "dbb15c33-9290-5554-92cb-13fa91f639c3"
@@ -1301,8 +1293,9 @@ cases:
     category: "out_of_scope"
     expected_tools:
       - "fetch_indicator_data"
-    expects:
-      - "unservable_request"
+    expected_report:
+      out_of_scope:
+        - "primeiro-ministro"
   - id: "HZ-03"
     question: "Write me a Python script to download World Bank data."
     locale: "en"

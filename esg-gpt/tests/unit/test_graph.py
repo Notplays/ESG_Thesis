@@ -34,6 +34,17 @@ def test_needs_context_confirmation_at_or_above_threshold_proceeds():
     assert graph._needs_context_confirmation(state) == "agent_step"
 
 
+def test_low_confidence_without_history_is_not_confirmed():
+    """ADR 366 (HQ-01): uma pergunta de um só turno não tem inferência do
+    histórico a confirmar; a ambiguidade do país fica para o resolvedor."""
+    rewritten = RewrittenQuestion(
+        standalone_question="Dados de emissões do Congo.",
+        used_history=False,
+        confidence=contextualizer.CONFIDENCE_THRESHOLD - 0.3,
+    )
+    assert graph._needs_context_confirmation({"rewritten": rewritten}) == "agent_step"
+
+
 def test_needs_context_confirmation_no_rewrite_yet_proceeds():
     """rewritten=None only happens before contextualize has ever run — the
     real graph always calls contextualize first, so this is defensive,

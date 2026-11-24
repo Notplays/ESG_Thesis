@@ -433,3 +433,13 @@ def test_sem_saber_a_unidade_nao_se_adivinha():
     assert operations.unidade_do_resultado("difference", ["Mt CO2e", "US$"]) is None
     assert operations.unidade_do_resultado("mean", ["years", None]) is None
     assert operations.unidade_do_resultado("ratio", ["Mt CO2e", "US$"]) is None
+
+
+def test_gap_is_the_distance_whatever_the_order():
+    """ADR 366: "quantos pontos separam o Egito de Marrocos" com o Egito menor
+    dava −16.55 pela `difference`. A `gap` dá o mesmo número nas duas ordens."""
+    egito, marrocos = 74.64839935, 91.2
+    assert math.isclose(_v("gap", [egito, marrocos]), 16.551601, abs_tol=5e-7)
+    assert _v("gap", [egito, marrocos]) == _v("gap", [marrocos, egito])
+    assert operations.unidade_do_resultado("gap", ["%", "%"]) == "percentage points"
+    assert operations.calcular("gap", [1.0, 3.0], [None, None])[1] == "abs(1.0 - 3.0)"

@@ -711,6 +711,13 @@ async def list_regions(arguments: dict, state: ESGQueryState) -> ToolResult:
             # tinha. A morada não resolvia e o marcador ficava cru no texto.
             # Contado aqui, é um número do servidor como qualquer outro.
             "count": len(disponiveis),
+            # Ao lado do número, porque tê-lo não chegou (ADR 366): perguntado
+            # "how many country groups", o retido (HM-06) listou os grupos sem
+            # dizer quantos em 2 de 3 passagens.
+            "count_note": (
+                "If the user asks HOW MANY groups, state `count` in the answer and "
+                "cite it with a placeholder (field `count`), like any number."
+            ),
         },
         state_updates={},
     )

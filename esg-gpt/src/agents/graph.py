@@ -46,8 +46,18 @@ RECURSION_LIMIT = (
 
 
 def _needs_context_confirmation(state: ESGQueryState) -> str:
+    # Só uma reescrita que USOU o histórico tem uma inferência a confirmar
+    # (invariante #5). Sem histórico, a confiança baixa vem da própria pergunta
+    # ("os dados do Congo": qual?), e essa ambiguidade é do resolvedor, que
+    # oferece os países. Medido no retido (HQ-01, 2 de 3): confirmava-se a
+    # reescrita de uma pergunta de um só turno, e o "não" terminava o turno sem
+    # nunca oferecer os dois Congos (ADR 366).
     rewritten = state["rewritten"]
-    if rewritten is not None and rewritten.confidence < contextualizer.CONFIDENCE_THRESHOLD:
+    if (
+        rewritten is not None
+        and rewritten.used_history
+        and rewritten.confidence < contextualizer.CONFIDENCE_THRESHOLD
+    ):
         return "confirm_context"
     return "agent_step"
 

@@ -508,7 +508,9 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
             series_years=[min(serie_pais), max(serie_pais)] if serie_pais else None,
             indicator_code=indicador,
             inputs={indicador: {pais: _entradas(serie_pais, [escolha])}},
-            expected_tools=["fetch_indicator_data", ["compute", "run_analysis"]],
+            # Só o fetch: o ano de um extremo é uma SELEÇÃO, não um cálculo — a
+            # regra do D-07 (ADR 182), que este gerador não seguia (ADR 366).
+            expected_tools=["fetch_indicator_data"],
         )
 
     # --- normalização por uma série de apoio (espelha D-09) -----------------
@@ -581,7 +583,14 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
                 divisor: {pais: _entradas(apoio, [ano])},
             },
             requires_denominator=divisor,
-            expected_tools=["fetch_indicator_data", "fetch_denominator", "run_analysis"],
+            # O HD-17 é a densidade populacional, que o Banco Mundial PUBLICA
+            # (EN.POP.DNST): ir buscá-la directamente dá o mesmo número sem
+            # conta nenhuma, e exigir a divisão era exigir o caminho (ADR 366).
+            expected_tools=(
+                ["fetch_indicator_data"]
+                if ident == "HD-17"
+                else ["fetch_indicator_data", "fetch_denominator", "run_analysis"]
+            ),
         )
 
     # --- o extremo ENTRE países (espelha D-02) ------------------------------
@@ -606,7 +615,8 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
         expected_answer=max(piores, key=piores.get) if piores else None,
         indicator_code="SH.DYN.MORT",
         inputs={"SH.DYN.MORT": crus_hd19},
-        expected_tools=["fetch_indicator_data", ["compute", "run_analysis"]],
+        # Seleção entre valores já verificados, não um cálculo (ADR 182, 366).
+        expected_tools=["fetch_indicator_data"],
     )
 
     # --- o ano do extremo, segunda forma (espelha D-07 noutra língua) -------
@@ -622,7 +632,7 @@ async def casos_derivados(cliente: httpx.AsyncClient) -> list[dict]:
         series_years=[min(chl), max(chl)] if chl else None,
         indicator_code="EG.ELC.RNEW.ZS",
         inputs={"EG.ELC.RNEW.ZS": {"CHL": _entradas(chl, [ano_max])}},
-        expected_tools=["fetch_indicator_data", ["compute", "run_analysis"]],
+        expected_tools=["fetch_indicator_data"],
     )
 
     return casos

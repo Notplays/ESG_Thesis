@@ -393,7 +393,7 @@ async def test_below_the_threshold_the_model_query_retries_judged_by_the_questio
         patch("src.tools.reranker.score", notas),
     ):
         excertos, low_context = await context_rag.retrieve(
-            "Why so high?", alternative_query="labor market keywords"
+            "Why so high?", alternative_query="labor market keywords", countries=["ZAF"]
         )
 
     assert pesquisas.await_args_list[1].args[0] == "labor market keywords"
@@ -412,7 +412,7 @@ async def test_no_retry_when_the_question_already_passes():
         patch("src.tools.qdrant.search_corpus", pesquisas),
         patch("src.tools.reranker.score", AsyncMock(return_value=[0.9])),
     ):
-        await context_rag.retrieve("Why?", alternative_query="other words")
+        await context_rag.retrieve("Why?", alternative_query="other words", countries=["ZAF"])
 
     assert pesquisas.await_count == 1
 
@@ -428,7 +428,9 @@ async def test_the_retry_finding_nothing_better_stays_low_context():
         ),
         patch("src.tools.reranker.score", AsyncMock(side_effect=[[0.1], [0.2]])),
     ):
-        _, low_context = await context_rag.retrieve("Why?", alternative_query="kw")
+        _, low_context = await context_rag.retrieve(
+            "Why?", alternative_query="kw", countries=["ZAF"]
+        )
 
     assert low_context is True
 
@@ -446,3 +448,37 @@ def test_stage1_adds_no_country_the_question_does_not_name():
     assert context_rag._com_os_nomes_oficiais("Risks for Cabo Verde?", ["CPV"]) == (
         "Risks for Cabo Verde?"
     )
+
+
+@pytest.mark.asyncio
+async def test_without_a_country_the_multi_country_documents_are_searched_apart():
+    """ADR 366 (HI-10): sem país, a síntese perdia o top-10 para os relatórios
+    de um país. Pesquisada à parte, os seus candidatos chegam ao reranker."""
+    pesquisas = AsyncMock(side_effect=[_brutos("pais1", "comum"), _brutos("comum", "sintese")])
+    notas = AsyncMock(return_value=[0.2, 0.3, 0.9])
+    with (
+        _condicao(),
+        _ja_em_ingles(),
+        patch("src.tools.qdrant.search_corpus", pesquisas),
+        patch("src.tools.reranker.score", notas),
+    ):
+        excertos, low_context = await context_rag.retrieve("Which adaptation measures recur?")
+
+    assert pesquisas.await_args_list[1].kwargs["countries"] == ["multi"]
+    assert len(notas.await_args.args[1]) == 3  # sem repetir o excerto comum
+    assert excertos[0].chunk_id == "sintese"
+    assert low_context is False
+
+
+@pytest.mark.asyncio
+async def test_with_a_country_there_is_no_multi_country_search():
+    pesquisas = AsyncMock(return_value=_brutos("c1"))
+    with (
+        _condicao(),
+        _ja_em_ingles(),
+        patch("src.tools.qdrant.search_corpus", pesquisas),
+        patch("src.tools.reranker.score", AsyncMock(return_value=[0.9])),
+    ):
+        await context_rag.retrieve("Why?", countries=["ZAF"])
+
+    assert pesquisas.await_count == 1

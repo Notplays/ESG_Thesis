@@ -140,6 +140,24 @@ OPERACOES: dict[str, Operacao] = {
         calcular=lambda v, _: v[0] - v[1],
         maior_significa="diminuicao",
     ),
+    # A DISTÂNCIA entre dois valores, sem sinal (ADR 366). "Quantos pontos
+    # separam o Egito de Marrocos" não tem ordem: medido no retido (HD-11,
+    # HD-12), a `difference` respondia −16.55 porque o primeiro país nomeado era
+    # o menor. `maior_significa=None`, como a `identity`: uma distância não tem
+    # direcção de mudança.
+    "gap": Operacao(
+        nome="gap",
+        descricao=(
+            "how far apart two values are, never negative, in the unit of the "
+            "inputs; use it when the question asks how much separates two values "
+            "without asking which is higher"
+        ),
+        minimo=2,
+        maximo=2,
+        formula="abs(a - b)",
+        calcular=lambda v, _: abs(v[0] - v[1]),
+        maior_significa=None,
+    ),
     # A diferença AO LONGO DO TEMPO: fim menos início (ADR 305). A `difference`
     # é "primeiro menos segundo", que é certa entre países — segue a ordem da
     # pergunta, "o Chile do que a Bolívia" — e errada no tempo, onde o servidor
@@ -214,6 +232,18 @@ OPERACOES: dict[str, Operacao] = {
 }
 
 
+def sem_a_distancia_repetida(nomes: list[str] | set[str]) -> list[str]:
+    """As operações que reproduzem um valor, sem a `gap` quando outra também o faz.
+
+    A distância sem sinal é a `difference` ou a `change` com o sinal tirado: quando
+    uma delas reproduz o mesmo número, são a mesma conta, e contá-las como duas
+    tornava ambígua uma escolha que não o é (ADR 366)."""
+    nomes = list(nomes)
+    if "gap" in nomes and len(nomes) > 1:
+        nomes.remove("gap")
+    return nomes
+
+
 def calcular(nome: str, valores: list[float], anos: list[int | None]) -> tuple[float, str]:
     """(resultado, fórmula com os valores) — ou levanta `OperacaoInvalida`.
 
@@ -258,6 +288,7 @@ def _com_valores(operacao: Operacao, valores: list[float], anos: list[int | None
     a, b = valores[0], valores[1]
     return {
         "difference": f"{a} - {b}",
+        "gap": f"abs({a} - {b})",
         "change": f"{b} - {a}",
         "ratio": f"{a} / {b}",
         "percent_change": f"({b} - {a}) / {a} * 100",
@@ -400,7 +431,7 @@ def unidade_do_resultado(operacao: str, unidades: list[str | None]) -> str | Non
         return "% per year"
     if operacao == "index_to_base":
         return "index (base = 100)"
-    if operacao in ("change", "difference"):
+    if operacao in ("change", "difference", "gap"):
         if unica is None:
             return None
         return "percentage points" if e_percentagem(unica) else unica

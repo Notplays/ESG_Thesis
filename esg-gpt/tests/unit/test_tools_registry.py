@@ -1639,7 +1639,7 @@ async def test_search_esg_documents_relaxes_an_empty_country_filter_and_says_so(
     document is the normal case. Retrying unfiltered keeps the question
     served, and the flag stops the model presenting the excerpts as being
     about that country."""
-    search = AsyncMock(side_effect=[[], [_excerpt("c9", countries=["MULTI"])]])
+    search = AsyncMock(side_effect=[[], [_excerpt("c9", countries=["MULTI"])], []])
 
     with (
         patch("src.tools.qdrant.search_corpus", search),
@@ -1649,8 +1649,11 @@ async def test_search_esg_documents_relaxes_an_empty_country_filter_and_says_so(
             {"query": "q", "countries": ["BRA"]}, _base_state()
         )
 
-    assert search.await_count == 2
-    assert search.await_args.kwargs.get("countries") is None
+    # A terceira é a dos documentos de vários países, que toda a pesquisa sem
+    # país faz (ADR 366).
+    assert search.await_count == 3
+    assert search.await_args_list[1].kwargs.get("countries") is None
+    assert search.await_args_list[2].kwargs.get("countries") == ["multi"]
     assert result.content["filter_relaxed"] is True
     assert result.content["countries_filter"] == []
     assert result.content["excerpt_count"] == 1
@@ -2866,7 +2869,7 @@ async def test_a_transversal_question_stays_unfiltered():
             {"query": "private sector climate finance"}, _base_state()
         )
 
-    assert search.await_args.kwargs["countries"] is None
+    assert search.await_args_list[0].kwargs["countries"] is None
     assert "countries_filter_from_question" not in result.content
 
 

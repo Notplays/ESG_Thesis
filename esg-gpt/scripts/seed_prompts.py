@@ -99,6 +99,9 @@ PROMPT_REGISTRY = [
     # 2.16.0: `standalone_question_en` — a pergunta em inglês, literal, para a
     # pesquisa e o reranker; substitui a chamada de tradução à parte (ADR 351).
     ("contextualizer_rewrite", "2.16.0", "contextualizer_rewrite_v2.16.0.md"),
+    # 2.17.0: `gap`, a distância sem sinal, para "quantos pontos separam A de B"
+    # — com a `difference` saía −16.55 quando A era o menor (ADR 366, HD-11).
+    ("contextualizer_rewrite", "2.17.0", "contextualizer_rewrite_v2.17.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),

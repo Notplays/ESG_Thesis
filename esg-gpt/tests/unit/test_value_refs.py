@@ -421,6 +421,8 @@ def test_list_regions_carries_the_count_the_model_cites():
     resultado = asyncio.run(tools_registry.list_regions({}, {}))
     assert resultado.content["count"] == len(resultado.content["regions"])
     assert resultado.content["count"] > 0
+    # ADR 366: a nota que diz para o citar vai ao lado do número.
+    assert "`count`" in resultado.content["count_note"]
 
 
 def _resultado_com_bundle(**extra):
