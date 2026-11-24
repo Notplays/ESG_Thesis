@@ -18469,7 +18469,7 @@ documento e ficam sem ouro.
   (síntese), pesquisa dirigida ao documento. Lidos por ordem da pesquisa, nunca
   da nota do reranker. Viés declarado: o que nenhuma das duas trouxe não pode
   ser ouro.
-- **Proposto pelo Claude, a rever pelo David** (`evals/gold_chunks_holdout.md`,
+- **Proposto pelo Claude, aprovado pelo David a 2026-11-24** (`evals/gold_chunks_holdout.md`,
   com o excerto e o porquê de cada um). Nenhuma resposta do sistema sobre o
   retido foi vista, e nada no sistema mudou com isto.
 - `scripts/measure_rerank_context.py` com `DATASET=evals/holdout_dataset.yaml`

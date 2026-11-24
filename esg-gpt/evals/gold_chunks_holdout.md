@@ -1,5 +1,5 @@
 # Chunks-ouro do conjunto RETIDO — proposta para revisão (2026-11-24)
-Candidatos de DUAS fontes por pergunta (denso top-12 e híbrido top-12, filtro do país do documento esperado; uma pesquisa por país nas de dois países; para o HI-10, pesquisa dirigida à síntese). Lidos por ordem da pesquisa, NÃO da nota do reranker. Proposto pelo Claude; a decisão é do David — marca  o que discordares.
+**Aprovado pelo David a 2026-11-24.** Candidatos de DUAS fontes por pergunta (denso top-12 e híbrido top-12, filtro do país do documento esperado; uma pesquisa por país nas de dois países; para o HI-10, pesquisa dirigida à síntese). Lidos por ordem da pesquisa, NÃO da nota do reranker. Proposto pelo Claude; a decisão é do David — marca  o que discordares.
 Viés declarado: um excerto que nenhuma das duas pesquisas trouxe não pode ser ouro.
 HK-01 (Noruega) e HK-02 (Quénia): sem documento no corpus, sem ouro.
 
