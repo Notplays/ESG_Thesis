@@ -3901,17 +3901,20 @@ def _answered_without_searching(state: ESGQueryState) -> bool:
     # à volta de dados reais.
     if state.get("cited_values"):
         return False
-    # Só um pedido INTERPRETATIVO — sem indicador — tem nos relatórios a sua
-    # fonte, e nunca uma pergunta sobre o próprio sistema (ADR 360). Medido na
-    # corrida completa de 2026-11-23: a recusa disparava em 4,7% dos turnos
-    # (0,6% antes) sobre o M-06 (o sistema), o M-09 (metadados de um
-    # indicador), o F-01 e o Q-04 (dados, com a clarificação recusada) — uma ida
-    # a mais, uma pesquisa que não serve, e às vezes o orçamento esgotado.
+    # Três pedidos que os relatórios não servem, e só esses (ADRs 360, 362).
+    # Medido na corrida completa de 2026-11-23: a recusa disparava em 4,7% dos
+    # turnos (0,6% antes) sobre o M-06 (o sistema), o M-09 (metadados) e o
+    # F-01/Q-04 (dados, com o esclarecimento recusado). A primeira versão
+    # dispensava "todo o pedido com indicador", e o T-04 ("porque é que o
+    # desemprego está tão alto?" — um PORQUÊ que nomeia um indicador) passou a
+    # responder de cabeça sem pesquisar.
     if report._tool_calls_named(state, "answer_system_question"):
         return False
     intents = getattr(state.get("rewritten"), "intents", None) or []
     em_ambito = [i for i in intents if i.in_scope]
-    return not em_ambito or any(not i.indicator for i in em_ambito)
+    if em_ambito and all(getattr(i, "asks_about", None) for i in em_ambito):
+        return False
+    return not state.get("unmatched_mentions")
 
 
 def _should_demand_a_search(state: ESGQueryState) -> bool:

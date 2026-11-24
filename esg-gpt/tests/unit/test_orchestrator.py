@@ -2893,12 +2893,32 @@ def _intencao_com(indicator: str | None):
     return QuestionIntent(text="q", in_scope=True, indicator=indicator)
 
 
-def test_a_data_request_without_numbers_is_not_sent_to_the_documents():
-    """ADR 360: F-01/Q-04/M-09 — pedidos com indicador; os relatórios não os servem."""
+def test_a_declined_clarification_is_not_sent_to_the_documents():
+    """ADR 360, F-01/Q-04: o pedido de dados ficou sem indicador por recusa."""
     state = _submetida_sem_busca(
-        rewritten=SimpleNamespace(intents=[_intencao_com("GDP per capita")])
+        rewritten=SimpleNamespace(intents=[_intencao_com("GDP per capita")]),
+        unmatched_mentions=[{"phrase": "PIB per capita", "request": 1}],
     )
     assert orchestrator.route_after_agent_step(state) != "search_retry"
+
+
+def test_a_metadata_question_is_not_sent_to_the_documents():
+    """ADR 360, M-09: tudo o que se pede é atributo do catálogo."""
+    from src.models.contracts import QuestionIntent
+
+    intent = QuestionIntent(
+        text="q", in_scope=True, indicator="tree cover loss", asks_about=["periodicity"]
+    )
+    state = _submetida_sem_busca(rewritten=SimpleNamespace(intents=[intent]))
+    assert orchestrator.route_after_agent_step(state) != "search_retry"
+
+
+def test_a_why_question_that_names_an_indicator_is_still_sent_to_the_documents():
+    """ADR 362, T-04: "porque é que o desemprego está tão alto?"."""
+    state = _submetida_sem_busca(
+        rewritten=SimpleNamespace(intents=[_intencao_com("unemployment rate")])
+    )
+    assert orchestrator._answered_without_searching(state) is True
 
 
 def test_a_question_about_the_system_is_not_sent_to_the_documents():

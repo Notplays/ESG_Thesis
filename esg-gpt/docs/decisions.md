@@ -18416,3 +18416,20 @@ mudaram isso. O servidor decide (CLAUDE.md):
   `scripts/translate_report_notes.py`).
 
 Ao vivo: M-09 3/3, M-10 3/3, D-10 1/1.
+
+## ADR 362 — Segunda corrida completa; a recusa de pesquisa dispensa só três pedidos (2026-11-24)
+
+Segunda corrida no desenvolvimento, com as ADRs 359–361: golden 81/85 (era
+79/85), derivados extra 14/14; latência média 12,3 s (era 14,7), mediana 11,2 s,
+máximo 37 s (era 122 s, o ciclo do M-06).
+
+Uma regressão da ADR 360: o T-04 ("porque é que o desemprego da África do Sul
+está tão alto?") respondeu de cabeça sem pesquisar. A ADR 360 dispensava a
+recusa `answered_without_searching` a todo o pedido COM indicador, e um porquê
+pode nomear um. O critério passa a ser os três pedidos que a motivaram, e só
+esses: a pergunta é sobre o sistema (`answer_system_question`), todos os pedidos
+são atributos do catálogo (`asks_about`), ou houve um esclarecimento recusado
+(`unmatched_mentions`).
+
+Ao vivo, 3× cada: T-04 3/3, I-06 3/3, M-06 3/3, M-09 3/3, F-01 2/3. As outras
+falhas da corrida (F-01, F-03, T-05) já alternavam nas corridas anteriores.
