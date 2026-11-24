@@ -18586,4 +18586,5 @@ resultado ajusta o teste ao sistema.
   cobertura fraca, declarada antes de correr.
 - **A medição de recuperação** (`measure_rerank_context.py`) passa a fazer, sem
   país, a pesquisa dos documentos de vários países, como a produção (ADR 366).
-- **Estado**: por aprovar (perguntas e ouro). Nada corre antes disso.
+- **Estado**: aprovado pelo David a 2026-11-24, perguntas e ouro, sem alterações.
+  Fixado com sha256 `017a62e5051f2f11add9c0b66296dcb0abe59a0187971a7f7b62ff62a201415e`; corre uma vez, 3 passagens.

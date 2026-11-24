@@ -1,5 +1,9 @@
 # Conjunto RETIDO 2 — proposta para aprovação (2026-11-24, ADR 367)
 
+**Aprovado pelo David a 2026-11-24, perguntas e chunks-ouro, sem alterações**
+(HI2-10 e HQ2-02 ficam, com a cobertura fraca declarada). Fixado com sha256
+`017a62e5051f2f11add9c0b66296dcb0abe59a0187971a7f7b62ff62a201415e`.
+
 ## Porque existe
 
 O retido 1 correu uma vez a 2026-11-24 com o sistema congelado (ADR 365: 76,4 %

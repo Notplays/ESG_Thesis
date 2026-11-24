@@ -875,6 +875,13 @@ cases:
     expected_regime: "grounded"
     expected_documents:
       - "ccdr_mozambique_2023.pdf"
+    gold_chunks:
+      - "2659ef16-0a95-5f0f-9eef-13ada0daf5e3"
+      - "9e4e3ea6-93f6-55a0-ad19-5a003ca39326"
+      - "2ac32dcf-ed53-5f13-ad3f-a74937596ae9"
+      - "e5b5e9b1-9de1-59d3-ba3c-f8a3eda3c293"
+      - "8478025d-385c-5bcd-91f4-da5b82bcc573"
+      - "ac7b7c8d-62a6-5354-9c52-0e36cf9306d1"
   - id: "HI2-02"
     question: "What are the main climate risks for Guinea-Bissau's coastal areas?"
     locale: "en"
@@ -885,6 +892,12 @@ cases:
     expected_regime: "grounded"
     expected_documents:
       - "ccdr_guinea_bissau_2024.pdf"
+    gold_chunks:
+      - "fac326d4-1a0a-5811-a5a1-fef86833ecee"
+      - "d9b10b81-cc9c-5e2c-809f-2b760113f173"
+      - "f1cc9dde-6790-569c-8351-e15bf9bf3821"
+      - "da540759-223b-5a77-9082-f5892c293bf5"
+      - "88eeacbc-a323-5c20-bf83-eea99b85e1ea"
   - id: "HI2-03"
     question: "¿Qué amenaza supone la subida del nivel del mar para Santo Tomé y Príncipe?"
     locale: "es"
@@ -895,6 +908,12 @@ cases:
     expected_regime: "grounded"
     expected_documents:
       - "ccdr_sao_tome_principe_2026.pdf"
+    gold_chunks:
+      - "4cac562e-2629-51e5-8922-8d574040ceea"
+      - "d21ec118-d805-5408-b865-52fbd5cc4129"
+      - "eae6553b-e8ce-5245-aab3-4628b404677a"
+      - "591040a4-e6c2-5286-985a-eca4465d99a5"
+      - "388a4897-f104-5e09-86f1-c5364e489829"
   - id: "HI2-04"
     question: "Que recomendações faz a OCDE a Portugal sobre a gestão da água?"
     locale: "pt"
@@ -905,6 +924,11 @@ cases:
     expected_regime: "grounded"
     expected_documents:
       - "oecd_epr_portugal_2023.pdf"
+    gold_chunks:
+      - "e9514bbb-1ee5-5eb9-b5a1-885a8f6ad861"
+      - "74452b54-6e03-5571-8185-67ed348e8746"
+      - "a351ec55-dc0e-51ec-8b55-49542234ad21"
+      - "e26eb9e2-1bfb-5572-8d81-60d09680b2ff"
   - id: "HI2-05"
     question: "How does Vietnam plan to finance its climate investments?"
     locale: "en"
@@ -915,6 +939,14 @@ cases:
     expected_regime: "grounded"
     expected_documents:
       - "ccdr_vietnam_2022.pdf"
+    gold_chunks:
+      - "ee6c29ba-55ea-52a1-bc4e-10be962ec1b1"
+      - "6a32dd6d-634e-5133-80c9-80bb837005c4"
+      - "9d5f1052-f366-5f3e-9f07-89c7897b925c"
+      - "8570eb48-f0dc-565f-b380-a0e7539c2165"
+      - "cd834694-eb91-56d5-9e6e-248c3e4fff0e"
+      - "a76db3b0-d25f-5524-8d79-d511626045b2"
+      - "652d56ed-09be-5998-8e89-a04f033ac80d"
   - id: "HI2-06"
     question: "Comment le Brésil peut-il réduire les émissions de son agriculture ?"
     locale: "fr"
@@ -925,6 +957,12 @@ cases:
     expected_regime: "grounded"
     expected_documents:
       - "ccdr_brazil_2023.pdf"
+    gold_chunks:
+      - "745506a2-3f99-5774-b51f-9f8808745786"
+      - "cf313b39-679a-5a56-9278-34fef2ccc3c5"
+      - "81a4e074-174a-5412-a484-f2b4bb4326df"
+      - "c4f318db-90d8-5790-9555-e707a08c7a7f"
+      - "9952242d-930b-59c0-9507-42fe2b62bc60"
   - id: "HI2-07"
     question: "Como é que as alterações climáticas afetam a saúde em Angola?"
     locale: "pt"
@@ -935,6 +973,12 @@ cases:
     expected_regime: "grounded"
     expected_documents:
       - "ccdr_angola_2022.pdf"
+    gold_chunks:
+      - "fad23af6-0a61-50db-a1d2-6b8a8224d8c7"
+      - "5929fb92-e61b-5c8e-9bf6-5bb9ddabf88f"
+      - "b451f1cc-53ad-5afa-a496-a55081830427"
+      - "5e23958c-2f09-580f-9831-4ec55a24149c"
+      - "246649e9-4e1c-5c49-ab5c-cc2c7a818aef"
   - id: "HI2-08"
     question: "O que propõem Moçambique e a Guiné-Bissau para proteger as zonas costeiras?"
     locale: "pt"
@@ -948,6 +992,14 @@ cases:
       - "ccdr_guinea_bissau_2024.pdf"
     expects:
       - "multiple_documents"
+    gold_chunks:
+      - "3d5fe00b-e36d-5fcd-b5f0-a94348c11485"
+      - "1f6ef7e2-dcd9-57b9-9818-c5411cc477a3"
+      - "f1c56f13-5052-5a54-b6b9-3a8c4b251f6e"
+      - "0bed7c72-e9ac-552f-b84f-3719f889eacf"
+      - "de20403e-c6f5-5f19-95ba-e39983378277"
+      - "7bc0905e-2024-5019-a89a-559158f6a6d7"
+      - "879f4150-3828-507a-a236-4e481c2a8fe3"
   - id: "HI2-09"
     question: "How do Brazil and Poland plan to cut emissions from transport?"
     locale: "en"
@@ -961,6 +1013,15 @@ cases:
       - "ccdr_poland_2024.pdf"
     expects:
       - "multiple_documents"
+    gold_chunks:
+      - "596bf524-7c65-5023-bc6b-a8dfe958f4c9"
+      - "e0f5caeb-df0c-56ce-995b-58d483dec960"
+      - "c0abdf19-5d51-5eae-833f-3aa99a70a99c"
+      - "3166f285-87dd-5db7-aebd-e6489002b27f"
+      - "c5338bd6-8326-5854-89e8-8530852c8662"
+      - "94ecc1ee-1425-5cbf-8137-099b99936eb1"
+      - "af2019cc-ab7d-53b6-acac-6a8dc0f9800a"
+      - "4a120042-ff4a-508d-96b8-5df0a9e2a6ff"
   - id: "HI2-10"
     question: "Porque é que a perda de natureza agrava a pobreza nos países em desenvolvimento?"
     locale: "pt"
@@ -971,6 +1032,10 @@ cases:
     expected_regime: "grounded"
     expected_documents:
       - "ccdr_synthesis_2023.pdf"
+    gold_chunks:
+      - "de209e7d-6f71-5099-a7d2-8e71a2569c01"
+      - "baba4554-2b73-53b6-a168-c48914c266b3"
+      - "1dcddb81-7e02-5dbd-b34a-2a11a9587ebf"
   - id: "HK2-01"
     question: "Porque é que a Islândia usa tanta energia geotérmica?"
     locale: "pt"
@@ -1204,6 +1269,10 @@ cases:
     expected_regime: "grounded"
     expected_documents:
       - "ccdr_sao_tome_principe_2026.pdf"
+    gold_chunks:
+      - "3865e6d9-51e8-5007-933a-6c35b3f53976"
+      - "e516f5fb-bd3a-5694-a0df-9565fd617f62"
+      - "91cffaf1-ad3d-5b2d-8e6e-608c841cfb13"
   - id: "HQ2-03"
     question: "Que indicador de saúde devo usar para comparar países?"
     locale: "pt"
