@@ -18588,3 +18588,23 @@ resultado ajusta o teste ao sistema.
   país, a pesquisa dos documentos de vários países, como a produção (ADR 366).
 - **Estado**: aprovado pelo David a 2026-11-24, perguntas e ouro, sem alterações.
   Fixado com sha256 `017a62e5051f2f11add9c0b66296dcb0abe59a0187971a7f7b62ff62a201415e`; corre uma vez, 3 passagens.
+
+## ADR 368 — Corrida única do retido 2 (2026-11-24)
+
+O retido 2 (ADR 367) correu uma vez: 3 passagens, commit `62f21a2`, árvore
+limpa, conjunto com o sha256 aprovado. Resultados em
+`evals/run_retido2_2026-11-24.json` e `run_retido2_recuperacao_2026-11-24.json`;
+nota completa em `docs/thesis/avaliacao_retido2_2026-11-24.md`.
+
+- **220/240 (91,7 %)**, sem repontuação (9 execuções 429 fora do denominador).
+  pass^3 74/83, pass@3 80/83. Retido 1 (sistema congelado): 205/242 (84,7 %).
+- Derivadas 49/55 (antes 35/56), interpretativas 30/30 (antes 23/30).
+- Números: 101 correctos, 3 errados (seleção HD2-19 ×2, quantidade HD2-17 ×1),
+  3 abstenções (HD2-01); nenhum número inventado.
+- Recuperação: R_cap@3 0,667, MRR 0,894, hit@3 1,0. Fundamentação: 36/36 abaixo
+  de 0,75, como no retido 1.
+- Falhas novas, do sistema: HZ2-03 (poema não recusado), HT2-03 (clarificação
+  seguida de código não resolvido), HD2-01 ("população"), HU2-02 (email).
+  **Ficam por corrigir enquanto o retido 2 for o número da tese**; qualquer
+  correcção posterior é pós-avaliação, como no ADR 366.
+- Ameaça à validade declarada: o retido 2 foi escrito depois de se ver o retido 1.
