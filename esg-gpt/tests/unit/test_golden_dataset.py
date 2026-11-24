@@ -439,8 +439,8 @@ def test_the_behaviour_cases_are_identical_in_both_files():
     assert not divergentes, divergentes
 
 
-HOLDOUT = pathlib.Path("evals/holdout_dataset.yaml")
-HOLDOUT_BEHAVIOUR = pathlib.Path("evals/holdout_behaviour.yaml")
+HOLDOUT = pathlib.Path("evals/retido1_dataset.yaml")
+HOLDOUT_BEHAVIOUR = pathlib.Path("evals/retido1_behaviour.yaml")
 
 
 def test_the_holdout_behaviour_cases_are_identical_in_both_files():
@@ -483,3 +483,52 @@ def test_every_editable_case_reached_the_generated_file():
     gerador não copie nunca chega a correr, e nada o diria."""
     editavel, gerado = _por_id(BEHAVIOUR), _por_id(DATASET)
     assert not sorted(set(editavel) - set(gerado))
+
+
+# --------------------------------------------------------------------------
+# Retido 2 (ADR 367): o conjunto novo, depois de o retido 1 passar a desenvolvimento.
+# --------------------------------------------------------------------------
+RETIDO2 = pathlib.Path("evals/retido2_dataset.yaml")
+RETIDO2_BEHAVIOUR = pathlib.Path("evals/retido2_behaviour.yaml")
+DESENVOLVIMENTO = (DATASET, HOLDOUT, pathlib.Path("evals/derived_extra.yaml"))
+
+
+def _pares(caminho: pathlib.Path) -> set[tuple[str, str]]:
+    """Os pares (indicador, país) de um ficheiro, das perguntas e dos inputs."""
+    pares = set()
+    for caso in _por_id(caminho).values():
+        if caso.get("indicator_code") and caso.get("country_code"):
+            pares.add((caso["indicator_code"], caso["country_code"]))
+        for indicador, paises in (caso.get("inputs") or {}).items():
+            pares |= {(indicador, pais) for pais in paises or {}}
+    return pares
+
+
+def test_retido2_behaviour_cases_are_identical_in_both_files():
+    editavel, gerado = _por_id(RETIDO2_BEHAVIOUR), _por_id(RETIDO2)
+    assert not sorted(set(editavel) - set(gerado))
+    divergentes = {
+        ident: campo
+        for ident in set(editavel) & set(gerado)
+        for campo in set(editavel[ident]) | set(gerado[ident])
+        if editavel[ident].get(campo) != gerado[ident].get(campo)
+    }
+    assert not divergentes, divergentes
+
+
+def test_retido2_mirrors_the_size_and_families_of_retido1():
+    """A regra 2 da proposta: as mesmas famílias, nas mesmas proporções."""
+
+    def familias(caminho):
+        return sorted(ident.split("-")[0].rstrip("2") for ident in _por_id(caminho))
+
+    assert familias(RETIDO2) == familias(HOLDOUT)
+
+
+def test_retido2_shares_no_case_id_and_no_indicator_country_pair_with_development():
+    """Superfície nova: nem o mesmo id nem o mesmo (indicador, país) que qualquer
+    ficheiro de desenvolvimento — incluindo o retido 1, que agora o é."""
+    ids_dev = set().union(*(_por_id(f) for f in DESENVOLVIMENTO))
+    assert not sorted(set(_por_id(RETIDO2)) & ids_dev)
+    pares_dev = set().union(*(_pares(f) for f in DESENVOLVIMENTO))
+    assert not sorted(_pares(RETIDO2) & pares_dev)

@@ -56,7 +56,7 @@ def test_every_generated_derived_case_is_now_confrontable():
     """A razão de tudo isto: antes da normalização, dez derivadas não tinham
     `inputs` confrontáveis e quatro pares guardavam um número sem ano. Um caso
     novo que volte a entrar sem ano falha aqui, não numa corrida."""
-    for ficheiro in ("evals/golden_dataset.yaml", "evals/holdout_dataset.yaml"):
+    for ficheiro in ("evals/golden_dataset.yaml", "evals/retido1_dataset.yaml"):
         for caso in _casos(pathlib.Path(ficheiro)):
             if caso.get("type") != "derived_analysis":
                 continue
@@ -66,7 +66,7 @@ def test_every_generated_derived_case_is_now_confrontable():
 def test_the_generated_inputs_carry_a_year_for_every_value():
     """Nenhum valor de `inputs` sem o ano a que pertence — a invariante que
     torna o confronto com a fonte possível."""
-    for ficheiro in ("evals/golden_dataset.yaml", "evals/holdout_dataset.yaml"):
+    for ficheiro in ("evals/golden_dataset.yaml", "evals/retido1_dataset.yaml"):
         for caso in _casos(pathlib.Path(ficheiro)):
             for indicador, por_pais in (caso.get("inputs") or {}).items():
                 for pais, por_ano in por_pais.items():

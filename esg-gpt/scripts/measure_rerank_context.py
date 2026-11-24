@@ -35,7 +35,7 @@ from src.api.logging_config import configure_logging
 from src.tools import qdrant, reranker
 
 # Por omissão o conjunto de desenvolvimento, com as listas escritas abaixo. Com
-# DATASET=evals/holdout_dataset.yaml as listas DERIVAM-SE do ficheiro (ADR 364):
+# DATASET=evals/retido1_dataset.yaml as listas DERIVAM-SE do ficheiro (ADR 364):
 # com ouro → ordem; knowledge_mode → sem resposta; grounded sem ouro → escala.
 DATASET = pathlib.Path(os.environ.get("DATASET", "evals/golden_dataset.yaml"))
 DESENVOLVIMENTO = DATASET.name == "golden_dataset.yaml"
@@ -67,6 +67,9 @@ PAISES_DE = {
     # Conjunto retido: sem documento no corpus — zero candidatos, como em produção.
     "HK-01": [["NOR"]],
     "HK-02": [["KEN"]],
+    # Retido 2 (ADR 367): sem documento no corpus.
+    "HK2-01": [["ISL"]],
+    "HK2-02": [["JPN"]],
 }
 SUBCONSULTAS = {
     "I-10": [
@@ -111,13 +114,25 @@ async def _medir(
     vistos: set[str] = set()
     for indice, consulta in enumerate(consultas):
         filtro = (paises or [None] * len(consultas))[indice] if FILTRO_PAIS else None
-        for bruto in await qdrant.search_corpus(
-            await context_rag.in_english(consulta),
+        traduzida = await context_rag.in_english(consulta)
+        brutos = await qdrant.search_corpus(
+            traduzida,
             top_k=STAGE1,
             hybrid=True,
             countries=filtro,
             **({"collection": COLLECTION} if COLLECTION else {}),
-        ):
+        )
+        if FILTRO_PAIS and not filtro:
+            # Sem país, a produção pesquisa também os documentos de vários
+            # países à parte (ADR 366) — a medição faz o mesmo.
+            brutos += await qdrant.search_corpus(
+                traduzida,
+                top_k=STAGE1,
+                hybrid=True,
+                countries=["multi"],
+                **({"collection": COLLECTION} if COLLECTION else {}),
+            )
+        for bruto in brutos:
             if bruto["chunk_id"] in vistos:
                 continue
             vistos.add(bruto["chunk_id"])

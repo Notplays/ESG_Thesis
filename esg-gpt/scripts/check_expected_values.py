@@ -18,7 +18,7 @@ não dois estados do mundo. Vai à API directamente, pelo que NÃO lê o cache d
 sistema — com cache mediria o nosso Redis e não a fonte (§7.2).
 
 Corre: uv run --env-file .env python -m scripts.check_expected_values
-       [--dataset evals/holdout_dataset.yaml]
+       [--dataset evals/retido1_dataset.yaml]
 """
 
 import argparse
@@ -37,7 +37,7 @@ from scripts.build_golden_dataset import serie
 from src.api.logging_config import configure_logging
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-DATASETS = (RAIZ / "evals" / "golden_dataset.yaml", RAIZ / "evals" / "holdout_dataset.yaml")
+DATASETS = (RAIZ / "evals" / "golden_dataset.yaml", RAIZ / "evals" / "retido1_dataset.yaml")
 
 logger = logging.getLogger(__name__)
 

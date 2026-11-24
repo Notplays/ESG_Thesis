@@ -110,14 +110,14 @@ async def main() -> None:
     args = parser.parse_args()
 
     dev = _modulo("build_golden_dataset")
-    holdout = _modulo("build_holdout_dataset")
+    holdout = _modulo("build_retido1_dataset")
     gerados = frozenset(_campos_gerados())
 
     import yaml
 
     for modulo, caminho in (
         (dev, "evals/golden_dataset.yaml"),
-        (holdout, "evals/holdout_dataset.yaml"),
+        (holdout, "evals/retido1_dataset.yaml"),
     ):
         ficheiro = RAIZ / caminho
         texto = ficheiro.read_text()

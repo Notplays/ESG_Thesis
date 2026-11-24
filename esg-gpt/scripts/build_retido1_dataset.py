@@ -32,8 +32,8 @@ import yaml
 from src.api.logging_config import configure_logging
 
 RAIZ = pathlib.Path(__file__).resolve().parent
-OUT = pathlib.Path("evals/holdout_dataset.yaml")
-COMPORTAMENTO = pathlib.Path("evals/holdout_behaviour.yaml")
+OUT = pathlib.Path("evals/retido1_dataset.yaml")
+COMPORTAMENTO = pathlib.Path("evals/retido1_behaviour.yaml")
 
 logger = logging.getLogger(__name__)
 
@@ -652,7 +652,7 @@ async def main() -> None:
     cabecalho = """# Conjunto RETIDO — metade numérica (Fase 7.1).
 #
 # GERADO por scripts/build_holdout_dataset.py: a metade numérica é obtida da API
-# a cada corrida; a de comportamento vem de evals/holdout_behaviour.yaml, que É
+# a cada corrida; a de comportamento vem de evals/retido1_behaviour.yaml, que É
 # editável e cujas perguntas foram aprovadas em 2026-10-02.
 #
 # REGRA DE USO, e é a única coisa que torna este conjunto retido:

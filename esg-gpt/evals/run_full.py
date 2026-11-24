@@ -360,8 +360,8 @@ async def main() -> None:
         default=str(DATASET),
         help=(
             "O ficheiro de casos. Por omissão o golden dataset (desenvolvimento); "
-            "`evals/holdout_dataset.yaml` para o conjunto RETIDO, que corre uma vez "
-            "e no fim (docs/evals_holdout_proposta.txt)."
+            "`evals/retido2_dataset.yaml` para o conjunto RETIDO, que corre uma vez "
+            "e no fim (docs/evals_retido2_proposta.md); o retido 1 é desenvolvimento (ADR 367)."
         ),
     )
     parser.add_argument("--ids")

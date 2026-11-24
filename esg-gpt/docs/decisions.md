@@ -18560,3 +18560,30 @@ HQ-01, HZ-02 passaram (antes 0–1 de 3 cada); HD-11/HD-12 falharam até ao
 2.17.0. Desenvolvimento D-02, D-06, D-07, M-08: 4/4, sem regressões.
 Depois do 2.17.0 e do ano das pontas: HD-11/HD-12 6/6 (3 passagens), D-01..D-07
 7/7 e D-01/D-05 2/2 no desenvolvimento.
+
+## ADR 367 — O retido 1 passa a desenvolvimento, e um retido 2 novo (2026-11-24)
+
+O retido 1 correu uma vez (ADR 365) e as suas falhas foram corrigidas (ADR 366).
+Por decisão do David: (a) **o retido 1 junta-se ao desenvolvimento**; (b) **um
+retido 2** estima o sistema corrigido. Alterar as perguntas do retido 1 para
+caberem no que agora passa foi proposto e rejeitado: escolher as perguntas pelo
+resultado ajusta o teste ao sistema.
+
+- **Renomeados** (`git mv`): `holdout_dataset.yaml` → `retido1_dataset.yaml`,
+  `holdout_behaviour.yaml` → `retido1_behaviour.yaml`, `build_holdout_dataset.py`
+  → `build_retido1_dataset.py`, `gold_chunks_holdout.md` → `gold_chunks_retido1.md`.
+  A corrida do ADR 365 está identificada pelo commit `b4bb81b` e pelo sha256 do
+  ficheiro nesse commit, por isso o nome novo não a afecta.
+- **Retido 2**: `evals/retido2_behaviour.yaml` (43, à mão) +
+  `scripts/build_retido2_dataset.py` (40, contra a API) → `evals/retido2_dataset.yaml`.
+  Regras em `docs/evals_retido2_proposta.md`: espelha cada caso do retido 1 com
+  conteúdo novo; nenhum id nem par (indicador, país) do desenvolvimento
+  (testado); nada correu no sistema; as asserções seguem as regras actuais do
+  desenvolvimento. Corre uma vez, com 3 passagens, como o retido 1.
+- **Chunks-ouro** pelo processo do ADR 364, agora num script
+  (`scripts/propose_gold_chunks_retido.py`, nunca pelo agente): 58 em 11
+  perguntas, em `evals/gold_chunks_retido2.md`, por aprovar. HI2-10 e HQ2-02 com
+  cobertura fraca, declarada antes de correr.
+- **A medição de recuperação** (`measure_rerank_context.py`) passa a fazer, sem
+  país, a pesquisa dos documentos de vários países, como a produção (ADR 366).
+- **Estado**: por aprovar (perguntas e ouro). Nada corre antes disso.
