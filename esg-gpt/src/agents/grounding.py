@@ -126,6 +126,21 @@ def _qualitative_sentences(answer: str) -> list[str]:
     return sentences
 
 
+_CITACOES = re.compile(r"\s*\[e\d+(?:\s*,\s*e\d+)*\]")
+
+
+def sem_citacoes(sentence: str) -> str:
+    """A frase sem os marcadores de citação de excertos ("[e2]", "[e1, e3]")."""
+    return _CITACOES.sub("", sentence)
+
+
+def citacoes(sentence: str) -> list[str]:
+    """Os ids de excerto que a frase cita, pela ordem."""
+    return [
+        e.strip() for m in _CITACOES.finditer(sentence) for e in m.group().strip(" []").split(",")
+    ]
+
+
 def _split_sentences(text: str) -> list[str]:
     """Split at . ! ? followed by space — except after an abbreviation, or when
     the next character is lowercase, a digit or a closing bracket, none of
@@ -188,8 +203,11 @@ async def score_answer(answer: str, chunks: list[RankedChunk]) -> GroundingRepor
     if not sentences:
         return _skipped("no_qualitative_content")
 
+    # Sem as citações "[e2]" (ADR 372): são do servidor, não do conteúdo, e a
+    # frase gravada mantém-nas para se medir a cobertura das citações.
+    limpas = [sem_citacoes(s) for s in sentences]
     try:
-        vectors = await embeddings.embed([*sentences, *(chunk.text for chunk in chunks)])
+        vectors = await embeddings.embed([*limpas, *(chunk.text for chunk in chunks)])
     except Exception:  # noqa: BLE001 - degrade to unscored, never fail the turn
         logger.exception("grounding_embeddings_unavailable")
         return _skipped("embeddings_unavailable")
@@ -198,12 +216,12 @@ async def score_answer(answer: str, chunks: list[RankedChunk]) -> GroundingRepor
     chunk_vectors = vectors[len(sentences) :]
 
     scored: list[SentenceGrounding] = []
-    for sentence, sentence_vector in zip(sentences, sentence_vectors, strict=True):
+    for sentence, limpa, sentence_vector in zip(sentences, limpas, sentence_vectors, strict=True):
         best_score, best_chunk_id = 0.0, None
         for chunk, chunk_vector in zip(chunks, chunk_vectors, strict=True):
             blended = _EMBEDDING_WEIGHT * _cosine(sentence_vector, chunk_vector) + (
                 1 - _EMBEDDING_WEIGHT
-            ) * _lexical_overlap(sentence, chunk.text)
+            ) * _lexical_overlap(limpa, chunk.text)
             if blended > best_score:
                 best_score, best_chunk_id = blended, chunk.chunk_id
         scored.append(
@@ -219,4 +237,5 @@ async def score_answer(answer: str, chunks: list[RankedChunk]) -> GroundingRepor
         score=round(overall, 3),
         sentences=scored,
         unsupported=[e.sentence for e in scored if e.score < GROUNDING_THRESHOLD],
+        chunk_ids=[chunk.chunk_id for chunk in chunks],
     )

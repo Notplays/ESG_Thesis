@@ -21,6 +21,9 @@ deste juiz só se reportam depois de validados contra rótulos humanos
 
     RUNS=evals/run_retido2_2026-11-24.json,evals/run_holdout_2026-11-24.json \\
         uv run --env-file .env python -m evals.juiz_fundamentacao
+
+    # amostra aleatória de respostas reais (não corre em produção, ADR 373):
+    AMOSTRA=40 DESDE=2026-11-26 uv run --env-file .env python -m evals.juiz_fundamentacao
 """
 
 import asyncio
@@ -31,71 +34,27 @@ import pathlib
 import random
 from collections import Counter
 from collections.abc import Awaitable, Callable
-from typing import Literal
 
-from pydantic import BaseModel, Field
 from sqlalchemy import select
 
+from src.agents import grounding as grounding_mod
+from src.agents import grounding_judge
 from src.api.db import get_session_factory
 from src.api.logging_config import configure_logging
+from src.models.contracts import SentenceVerdict, SentenceVerdicts
 from src.models.db import QuestionTrace
-from src.tools import llm, prompts, qdrant
+from src.tools import qdrant
 
 logger = logging.getLogger(__name__)
 
-PROMPT_NAME = "grounding_judge"
 COLLECTION = os.environ.get("COLLECTION", "esg_corpus_v4")
-ROTULOS = ("supported", "partially_supported", "not_supported", "no_claim")
 
-Rotulo = Literal["supported", "partially_supported", "not_supported", "no_claim"]
-
-
-class VeredictoFrase(BaseModel):
-    """Tipo da AVALIAÇÃO, fora de `src/models/contracts.py` pela mesma razão do
-    `closed_book`: nenhum agente de produção o usa."""
-
-    sentence: int = Field(description="The sentence number, exactly as given.")
-    label: Rotulo
-    excerpt: int | None = Field(
-        default=None, description="Number of the excerpt that best supports or contradicts it."
-    )
-    reason: str = Field(default="", description="At most one short sentence.")
-
-
-class VeredictoResposta(BaseModel):
-    verdicts: list[VeredictoFrase]
-
-
-def _numerados(textos: list[str]) -> str:
-    return "\n\n".join(f"[{i}] {t}" for i, t in enumerate(textos, start=1))
-
-
-async def julgar(frases: list[str], excertos: list[str]) -> list[dict]:
-    """Um veredicto por frase, na ordem das frases.
-
-    Uma frase sem veredicto (o modelo saltou-a, ou repetiu um número) fica com
-    `label: None` em vez de um rótulo inventado: uma lacuna do juiz não pode
-    contar como sustentada nem como não sustentada."""
-    carregado = await prompts.get_active_prompt(PROMPT_NAME)
-    prompt = carregado.template.format(excerpts=_numerados(excertos), sentences=_numerados(frases))
-    completion = await llm.complete(
-        prompt,
-        response_model=VeredictoResposta,
-        prompt_version=f"{carregado.name}:{carregado.version}",
-        reasoning_effort="low",
-    )
-    por_numero: dict[int, VeredictoFrase] = {}
-    for v in completion.parsed.verdicts:
-        por_numero.setdefault(v.sentence, v)
-    return [
-        {
-            "sentence": frase,
-            "label": v.label if (v := por_numero.get(i)) else None,
-            "excerpt": v.excerpt if v else None,
-            "reason": v.reason if v else "",
-        }
-        for i, frase in enumerate(frases, start=1)
-    ]
+# O juiz é o do SISTEMA (ADR 373): o mesmo módulo, o mesmo prompt validado.
+PROMPT_NAME = grounding_judge.PROMPT_NAME
+ROTULOS = grounding_judge.ROTULOS
+VeredictoFrase = SentenceVerdict
+VeredictoResposta = SentenceVerdicts
+julgar = grounding_judge.julgar
 
 
 def resumir(julgadas: list[dict]) -> dict:
@@ -117,6 +76,15 @@ def resumir(julgadas: list[dict]) -> dict:
             respostas_com_afirmacoes += 1
             respostas_totais += all(r == "supported" for r in com_afirmacao)
     avaliadas = sum(contagem[r] for r in ("supported", "partially_supported", "not_supported"))
+    # Citações (ADR 372): que fração das frases COM afirmação cita um excerto, e
+    # dessas, que fração o juiz dá como sustentada.
+    com_afirmacao = [
+        v
+        for resposta in julgadas
+        for v in resposta["veredictos"]
+        if v["label"] in ("supported", "partially_supported", "not_supported")
+    ]
+    citadas = [v for v in com_afirmacao if v.get("citacoes")]
     return {
         "respostas": len(julgadas),
         "frases": sum(contagem.values()),
@@ -125,6 +93,14 @@ def resumir(julgadas: list[dict]) -> dict:
         "frases_pelo_menos_parciais": (
             round((contagem["supported"] + contagem["partially_supported"]) / avaliadas, 3)
             if avaliadas
+            else None
+        ),
+        "frases_com_citacao": round(len(citadas) / len(com_afirmacao), 3)
+        if com_afirmacao
+        else None,
+        "citadas_sustentadas": (
+            round(sum(v["label"] == "supported" for v in citadas) / len(citadas), 3)
+            if citadas
             else None
         ),
         "respostas_totalmente_sustentadas": (
@@ -196,7 +172,10 @@ async def julgar_corrida(
             continue
         textos = await ler_excertos(ids)
         excertos = [textos[i] for i in ids if textos.get(i)]
-        frases = [s["sentence"] for s in grounding["sentences"]]
+        # Sem as citações "[e2]" (ADR 372): o juiz julga o conteúdo contra TODOS
+        # os excertos, como na validação (κ = 0,74), e as citações medem-se à parte.
+        originais = [s["sentence"] for s in grounding["sentences"]]
+        frases = [grounding_mod.sem_citacoes(f) for f in originais]
         if not excertos or not frases:
             continue
         veredictos = await juiz(frases, excertos)
@@ -207,7 +186,11 @@ async def julgar_corrida(
                 "nota_de_producao": grounding.get("score"),
                 "excertos": len(excertos),
                 "veredictos": [
-                    {**v, "nota_de_producao": s.get("score")}
+                    {
+                        **v,
+                        "nota_de_producao": s.get("score"),
+                        "citacoes": grounding_mod.citacoes(s["sentence"]),
+                    }
                     for v, s in zip(veredictos, grounding["sentences"], strict=True)
                 ],
             }
@@ -245,9 +228,56 @@ def amostra_para_rotular(julgadas: list[dict], n: int = 40, semente: int = 7) ->
     ]
 
 
+async def amostra_de_respostas_reais(n: int, desde: str | None = None) -> list[dict]:
+    """N respostas RAG ao acaso do `question_trace`, na forma de uma corrida (ADR 373).
+
+    É assim que o juiz avalia o sistema FORA do caminho da resposta: o David
+    decidiu que ele não corre em produção, pelo custo; corre em testes e sobre
+    amostras aleatórias de perguntas reais, que estão fora de qualquer conjunto
+    sobre o qual se iterou. Só entram respostas com os excertos gravados
+    (`grounding.chunk_ids`, gravado desde o ADR 373)."""
+    from datetime import datetime
+
+    from sqlalchemy import func
+
+    consulta = select(QuestionTrace).where(QuestionTrace.answer_regime == "grounded")
+    if desde:
+        consulta = consulta.where(QuestionTrace.created_at >= datetime.fromisoformat(desde))
+    async with get_session_factory()() as sessao:
+        linhas = (await sessao.scalars(consulta.order_by(func.random()).limit(n * 4))).all()
+    resultados = []
+    for linha in linhas:
+        ids = (linha.grounding or {}).get("chunk_ids") or []
+        if not ids:
+            continue
+        resultados.append(
+            {
+                "id": linha.trace_id,
+                "regime": "grounded",
+                "nao_avaliado": None,
+                "trace_ids": [linha.trace_id],
+                "recuperados": [[{"chunk_id": c} for c in ids]],
+            }
+        )
+        if len(resultados) == n:
+            break
+    return resultados
+
+
 async def main() -> None:
     configure_logging()
     corridas = [p for p in os.environ.get("RUNS", "").split(",") if p]
+    # AMOSTRA=N julga N respostas reais ao acaso (DESDE=AAAA-MM-DD opcional).
+    if amostra := int(os.environ.get("AMOSTRA", "0") or 0):
+        saida = pathlib.Path(os.environ.get("SAIDA", "evals/juiz_amostra_real.json"))
+        julgadas = await julgar_corrida(
+            await amostra_de_respostas_reais(amostra, os.environ.get("DESDE"))
+        )
+        relatorio = {"amostra": amostra, "resumo": resumir(julgadas), "respostas": julgadas}
+        saida.write_text(json.dumps(relatorio, ensure_ascii=False, indent=1))
+        print(json.dumps(relatorio["resumo"], ensure_ascii=False))
+        print(f"escrito em {saida}")
+        return
     saida = pathlib.Path(os.environ.get("SAIDA", "evals/juiz_fundamentacao.json"))
     relatorio: dict = {"corridas": {}}
     for caminho in corridas:

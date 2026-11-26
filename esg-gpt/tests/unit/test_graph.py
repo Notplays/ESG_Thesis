@@ -74,6 +74,7 @@ def test_build_graph_wires_the_expected_nodes():
         "coverage_retry",
         "calculation_retry",
         "search_retry",
+        "citation_retry",
         "placeholder_retry",
         # O texto da resposta levou o resto da chamada dentro (ADR 357).
         "garbled_answer_retry",

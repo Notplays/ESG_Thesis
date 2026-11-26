@@ -1402,6 +1402,38 @@ async def explain_indicator(arguments: dict, state: ESGQueryState) -> ToolResult
 # outras três estão.
 
 
+_text_citations_enabled: bool | None = None
+
+
+def text_citations_enabled() -> bool:
+    """A citação por frase (ADR 372) é uma condição, com interruptor, para se
+    medir com e sem no mesmo código."""
+    global _text_citations_enabled
+    if _text_citations_enabled is None:
+        _text_citations_enabled = os.environ.get(
+            "TEXT_CITATIONS_ENABLED", "true"
+        ).strip().lower() in {"1", "true", "yes"}
+    return _text_citations_enabled
+
+
+def ids_dos_excertos(acumulado: list[dict]) -> dict[str, str]:
+    """chunk_id -> "eN", pela ordem em que os excertos ENTREGUES chegaram no turno.
+
+    Os retidos pelo limiar não têm id: o modelo nunca os viu, não os pode citar."""
+    entregues = [c for c in acumulado if isinstance(c, dict) and not c.get("withheld")]
+    return {c["chunk_id"]: f"e{i}" for i, c in enumerate(entregues, start=1) if c.get("chunk_id")}
+
+
+_NOTA_CITACAO = (
+    "Each excerpt has an id (e1, e2, …). End every sentence that uses an excerpt with the "
+    'id(s) it comes from, in square brackets, before the full stop: "…flood losses average '
+    '5% of GDP a year [e2]." or "[e1, e3]". Cite only ids from this conversation. A sentence '
+    "from your own knowledge carries no id and goes in unsupported_parts. Sentences that only "
+    "introduce, connect or offer help need no id. The system turns the ids into numbered "
+    "sources for the reader."
+)
+
+
 def _accumulated_chunks(
     state: ESGQueryState, excertos: list[RankedChunk], *, retidos: bool = False
 ) -> list[dict]:
@@ -1599,7 +1631,6 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
         }
         for e in excertos
     ]
-
     if frases_removidas:
         # Camada 2 do reporte (§5.15): o log de auditoria guarda o que foi
         # removido, textualmente. Uma defesa que apaga sem registar não é
@@ -1650,6 +1681,17 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
         )
         documentos = []
 
+    # O id de cada excerto no TURNO (ADR 372), pelo qual uma frase da resposta o
+    # cita: "…afectam a economia [e2]." Estável entre pesquisas — o mesmo excerto
+    # numa segunda pesquisa mantém o id —, porque o modelo cita o que leu antes.
+    # Aqui, no fim: só depois de decidido o que chega ao modelo.
+    acumulado = _accumulated_chunks(state, excertos, retidos=low_context)
+    if text_citations_enabled() and documentos:
+        ids = ids_dos_excertos(acumulado)
+        documentos = [
+            {"id": ids.get(e.chunk_id), **d} for e, d in zip(excertos, documentos, strict=True)
+        ]
+
     return ToolResult(
         content={
             "query": query,
@@ -1658,6 +1700,7 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
             # (ADR 345). Medido no I-10 e no K-02: o modelo escrevia a sua por
             # cima, e a resposta saía com duas (ADR 353).
             **({"sources_list_note": _NOTA_LISTA_DE_FONTES} if documentos else {}),
+            **({"citation_note": _NOTA_CITACAO} if documentos and text_citations_enabled() else {}),
             **({"low_context": True} if low_context else {}),
             # Dois factos, e o modelo precisa de os distinguir (ADR 198). Até à ADR
             # 349 o segundo mandava reformular "uma vez": as palavras-chave subiam a
@@ -1741,9 +1784,7 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
             # pontuar a resposta contra o que foi realmente recuperado.
             "chunk_ids": [e.chunk_id for e in excertos],
         },
-        state_updates={
-            "retrieved_chunks": _accumulated_chunks(state, excertos, retidos=low_context)
-        },
+        state_updates={"retrieved_chunks": acumulado},
     )
 
 
@@ -3166,6 +3207,15 @@ TOOL_SCHEMAS: list[dict] = [
                             'the year or country IS the answer or the server chose it: "the '
                             'highest loss was in {v1:year}, at {v1} hectares"; "it fell {v1}% '
                             'from {v1:start} to {v1:end}".'
+                            # Só com o interruptor ligado (ADR 372): na condição
+                            # desligada o modelo citava "[e1]" sem haver ids.
+                            + (
+                                " A sentence drawn from document excerpts ends with "
+                                'their id(s) before the full stop: "…coastal erosion '
+                                'threatens tourism [e2]."'
+                                if text_citations_enabled()
+                                else ""
+                            )
                         ),
                     },
                     "cited_values": {

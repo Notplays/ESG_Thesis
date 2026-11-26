@@ -509,6 +509,11 @@ class GroundingReport(BaseModel):
     score: float | None = None
     sentences: list[SentenceGrounding] = Field(default_factory=list)
     unsupported: list[str] = Field(default_factory=list)
+    # Os excertos que o modelo RECEBEU (ADR 373). Gravados com o relatório no
+    # `question_trace`, para o juiz de fundamentação poder julgar uma amostra
+    # aleatória de respostas reais fora do caminho da resposta — sem eles só
+    # havia o melhor excerto de cada frase, e não o que o modelo leu.
+    chunk_ids: list[str] = Field(default_factory=list)
 
 
 class VerificationReport(BaseModel):
@@ -676,3 +681,36 @@ class RephrasedClaim(BaseModel):
     # Porque mudou, em uma frase. Vai para a auditoria, nunca para o leitor:
     # é a prova de que a reescrita respondeu ao sinal e não a outra coisa.
     reason: str = ""
+
+
+# --- Verificação por frase da resposta RAG (ADRs 370, 373) -----------------
+
+JudgeLabel = Literal["supported", "partially_supported", "not_supported", "no_claim"]
+
+
+class SentenceVerdict(BaseModel):
+    """O veredicto do juiz de fundamentação sobre UMA frase numerada."""
+
+    sentence: int = Field(description="The sentence number, exactly as given.")
+    label: JudgeLabel
+    excerpt: int | None = Field(
+        default=None, description="Number of the excerpt that best supports or contradicts it."
+    )
+    reason: str = Field(default="", description="At most one short sentence.")
+
+
+class SentenceVerdicts(BaseModel):
+    verdicts: list[SentenceVerdict]
+
+
+class RewrittenSentence(BaseModel):
+    """Uma frase parcial reescrita só com o que os excertos sustentam (ADR 373)."""
+
+    sentence: int = Field(description="The sentence number, exactly as given.")
+    text: str = Field(
+        description="The rewritten sentence, or an empty string if nothing in it is supported."
+    )
+
+
+class RewrittenSentences(BaseModel):
+    sentences: list[RewrittenSentence]

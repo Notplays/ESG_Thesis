@@ -18703,3 +18703,39 @@ corrigida antes de calcular o κ.
 otimista). Nos retidos, com a 1.1.0: 80,3 % e 64,8 % das frases sustentadas;
 42,4 % e 27,8 % das respostas totalmente sustentadas. O juiz 1.1.0 é a métrica
 de fundamentação das comparações entre condições.
+
+## ADR 372 — Citação por frase dos excertos (2026-11-26)
+
+Pós-avaliação. Cada excerto que chega ao modelo leva um id estável no turno
+(`e1`, `e2`…, `ids_dos_excertos`); o resultado da pesquisa diz a regra
+(`citation_note`) e o esquema do `answer_text` também (só com o interruptor
+ligado — na condição desligada o modelo citava "[e1]" sem haver ids). O relatório
+transforma `[e2]` em `[1]` pela ordem do texto, número por FONTE (documento +
+secção), junta marcadores seguidos ("[1, 2]") e retira ids que o turno não
+entregou; a nota de fontes lista as fontes citadas com o mesmo número. Recusa
+`uncited_excerpts` (uma por turno) quando a resposta recebeu excertos e não cita
+nenhum. A recusa de números de excertos em `{vN}` passa a mandar citá-los com o
+id. Interruptor `TEXT_CITATIONS_ENABLED` (ligado). As flags de recusa passam todas
+a ser repostas a cada turno (`chat._payload_for`): só a de cobertura o era, e as
+outras, com o checkpointer, deixavam de disparar depois do primeiro turno de uma
+conversa.
+
+Piloto (22 RAG, 1 passagem, juiz 1.1): 80,3 % → 80,6 % frases sustentadas
+(empate); 76 % das frases com afirmação citam; 86 % das citadas sustentadas;
+0 ids inventados; latência 16,1 → 15,3 s. Ver `docs/thesis/fundamentacao_do_texto.md`.
+
+## ADR 373 — O juiz fora do caminho da resposta (decisão do David, 2026-11-26)
+
+Construído e medido o filtro "só sai o que tem suporte" (`sentence_check.py`,
+juiz partilhado em `grounding_judge.py`, reescrita `supported_rewrite` 1.0.1):
++9,5 s na latência média RAG (p50 +7,3 s); de 106 frases, 16 parciais (10
+reescritas e confirmadas, 6 retiradas), 0 não sustentadas. **Fica desligado**
+(`SENTENCE_CHECK_ENABLED=false`): o custo não paga um ganho que é retirar
+acrescentos pequenos. O juiz corre só em testes e sobre amostras aleatórias de
+respostas reais (`AMOSTRA=N`); a fundamentação grava os `chunk_ids` recebidos
+para isso. Numa resposta RAG com citações, a lista "O seguinte veio do
+conhecimento próprio do modelo…" dá lugar a uma linha: "As frases sem número de
+fonte não vêm dos documentos consultados." (47 línguas). Knowledge Mode inalterado.
+Alternativa sem juiz (toda a frase sem citação sai), simulada: deixa passar 8/55
+citadas parciais e tira 11 sustentadas. Decisão, números e texto para a tese em
+`docs/thesis/fundamentacao_do_texto.md`.

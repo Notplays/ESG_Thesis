@@ -57,6 +57,7 @@ from langgraph.types import Command
 from pydantic import BaseModel, Field
 
 from src.agents.graph import RECURSION_LIMIT, build_graph
+from src.agents.orchestrator import _RECUSAS as _FLAGS_DE_RECUSA
 from src.api.auth import get_current_user
 from src.api.rate_limit import DEFAULT_RATE_LIMIT, limiter
 from src.i18n import catalog
@@ -154,11 +155,16 @@ def _new_turn_state(request: ChatRequest, *, user_sub: str, trace_id: str) -> di
         "unservable_requests": [],
         "suggested_follow_ups": [],
         "unmatched_mentions": [],
-        "coverage_retry_done": False,
+        # TODAS as recusas são uma por TURNO (ADR 372). Só a de cobertura era
+        # reposta aqui; com o checkpointer, as outras ficavam True depois do
+        # primeiro disparo e nunca mais disparavam nos turnos seguintes da
+        # mesma conversa.
+        **{chave: False for chave in _FLAGS_DE_RECUSA},
         "retrieved_chunks": [],
         "tool_latency": {},
         "verification": None,
         "grounding": None,
+        "sentence_check": None,
         "answer_lineage": None,
         "fallback_level": "none",
         "status": "pending",

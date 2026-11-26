@@ -1101,7 +1101,59 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     mediria a nossa redação, não a resposta."""
     verificado = await _verify_numbers(state)
     verificado = await _rephrase_if_the_wording_failed(verificado)
+    # Só o que os excertos sustentam sai (ADR 373). Antes da fundamentação, que
+    # pontua a prosa FINAL — a mesma ordem do `rephrase`.
+    verificado = await _check_sentences(verificado)
     return {**verificado, "grounding": await _score_grounding(verificado)}
+
+
+async def _check_sentences(state: ESGQueryState) -> ESGQueryState:
+    """Julga as frases da resposta RAG e retira ou reescreve as sem suporte."""
+    from src.agents import sentence_check
+    from src.tools import audit
+
+    if not sentence_check.sentence_check_enabled() or state.get("final_answer") is None:
+        return state
+    excertos = [
+        c.get("text", "")
+        for c in state.get("retrieved_chunks") or []
+        if isinstance(c, dict) and not c.get("withheld") and c.get("text")
+    ]
+    if not excertos:
+        return state
+    texto, relatorio = await sentence_check.verificar(
+        state["final_answer"], excertos, list(state.get("unsupported_parts") or [])
+    )
+    if relatorio.get("ran"):
+        logger.info(
+            "sentence_check_completed",
+            extra={
+                "trace_id": state["trace_id"],
+                "sentences": relatorio.get("sentences"),
+                "removed": len(relatorio["removed"]),
+                "rewritten": len(relatorio["rewritten"]),
+            },
+        )
+        await audit.record_event(
+            state["trace_id"],
+            "sentence_check",
+            {k: relatorio[k] for k in ("removed", "rewritten", "outcomes", "sentences")},
+        )
+    removidas = [sentence_check._normalizado(r["sentence"]) for r in relatorio.get("removed") or []]
+    declaradas = [
+        p
+        for p in (state.get("unsupported_parts") or [])
+        if not (
+            isinstance(p, str) and any(sentence_check._normalizado(p) in r for r in removidas if r)
+        )
+    ]
+    return {
+        **state,
+        "final_answer": texto,
+        # O que saiu do texto já não é "conhecimento próprio por avisar".
+        "unsupported_parts": declaradas,
+        "sentence_check": relatorio,
+    }
 
 
 async def _rephrase_if_the_wording_failed(state: ESGQueryState) -> ESGQueryState:

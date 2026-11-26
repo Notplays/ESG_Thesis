@@ -134,6 +134,7 @@ _RECUSAS = (
     "year_field_retry_done",
     "selection_retry_done",
     "selection_criterion_demanded",
+    "citation_retry_done",
 )
 
 # Travões que NÃO correspondem a um nó próprio: o `selection_retry` dispara duas
@@ -3988,9 +3989,20 @@ def placeholder_retry(state: ESGQueryState) -> ESGQueryState:
             + ", ".join(dos_documentos)
             + " cite figures from document excerpts. Those are not World Bank data "
             "and cannot be verified, so they never go in a placeholder: write each "
-            "figure as ordinary text in the sentence, attributed to the report (for "
-            "example 'about 3.8 million people, according to the report'), and remove "
-            "those entries from cited_values. Then call submit_final_answer again."
+            "figure as ordinary text in the sentence"
+            + (
+                # Com citações por frase (ADR 372), a atribuição É o id do excerto.
+                # Medido no HI2-01: o modelo pôs quatro números de excertos em
+                # {v1}…{v4}, a recusa mandava "atribuir ao relatório", ele voltou a
+                # submeter igual, e as frases saíram da resposta.
+                ", ending the sentence with the excerpt id it comes from ('about 3.8 "
+                "million people [e2].')"
+                if tools_registry.text_citations_enabled()
+                else ", attributed to the report (for example 'about 3.8 million people, "
+                "according to the report')"
+            )
+            + ", and remove those entries from cited_values. Then call "
+            "submit_final_answer again."
         )
     # A causa mais comum NÃO é a morada: é o `value` declarado não ser um
     # número. Dizê-lo poupa ao modelo corrigir o campo certo pelo motivo
@@ -4127,6 +4139,87 @@ def search_retry(state: ESGQueryState) -> ESGQueryState:
         "pending_tool_call": None,
         "search_retry_done": True,
         "refusals": _com_recusa(state, "answered_without_searching"),
+    }
+
+
+_CITACAO_NA_RESPOSTA = re.compile(r"\[e\d+(?:\s*,\s*e\d+)*\]")
+
+
+def _excertos_por_citar(state: ESGQueryState) -> list[str]:
+    """Os ids dos excertos entregues, quando a resposta não cita NENHUM (ADR 372).
+
+    Estreito de propósito, para começar: só a resposta que recebeu excertos e
+    não cita nenhum, e com pelo menos duas frases que não são números da API.
+    Uma resposta que cita alguns e esquece outros não é recusada — mede-se a
+    cobertura primeiro, e só depois se decide se vale uma ida ao modelo."""
+    from src.agents import grounding, tools_registry
+
+    if not tools_registry.text_citations_enabled():
+        return []
+    ids = tools_registry.ids_dos_excertos(state.get("retrieved_chunks") or [])
+    texto = state.get("final_answer") or ""
+    if not ids or _CITACAO_NA_RESPOSTA.search(texto):
+        return []
+    if len(grounding._qualitative_sentences(texto)) < 2:
+        return []
+    return sorted(ids.values(), key=lambda e: int(e[1:]))
+
+
+def _should_demand_excerpt_citations(state: ESGQueryState) -> bool:
+    if state.get("citation_retry_done"):
+        return False
+    if state.get("terminal_reason") is not None:
+        return False
+    if not state.get("final_answer"):
+        return False
+    if state["iteration_count"] >= _orcamento(state):
+        return False
+    return bool(_excertos_por_citar(state))
+
+
+def citation_retry(state: ESGQueryState) -> ESGQueryState:
+    """Recusa uma resposta RAG que não cita nenhum dos excertos (ADR 372).
+
+    O padrão da ADR 73: o erro volta como resultado da própria chamada
+    `submit_final_answer`, e a resposta submetida fica em estado — se o
+    orçamento acabar, ainda é entregue."""
+    submit_call_id = None
+    for message in reversed(state["messages"]):
+        if message.get("role") != "assistant":
+            continue
+        for tool_call in message.get("tool_calls") or []:
+            if tool_call["function"]["name"] == "submit_final_answer":
+                submit_call_id = tool_call["id"]
+                break
+        if submit_call_id is not None:
+            break
+    ids = _excertos_por_citar(state)
+    logger.warning("citation_retry_triggered", extra={"trace_id": state["trace_id"], "ids": ids})
+    content = {
+        "error": "uncited_excerpts",
+        "message": (
+            "Your answer was NOT delivered. This turn received document excerpts "
+            f"({', '.join(ids)}) and the answer cites none of them, so the reader cannot "
+            "tell which sentence comes from which source. End every sentence that uses an "
+            'excerpt with its id(s) in square brackets, before the full stop: "… [e2]." '
+            "A sentence from your own knowledge carries no id and goes in "
+            "unsupported_parts. Keep the content; call submit_final_answer again."
+        ),
+    }
+    mensagens = [
+        *state["messages"],
+        {
+            "role": "tool",
+            "tool_call_id": submit_call_id,
+            "content": json.dumps(content, ensure_ascii=False),
+        },
+    ]
+    return {
+        **state,
+        "messages": mensagens,
+        "pending_tool_call": None,
+        "citation_retry_done": True,
+        "refusals": _com_recusa(state, "uncited_excerpts"),
     }
 
 
@@ -5801,6 +5894,8 @@ def route_after_agent_step(state: ESGQueryState) -> str:
             return "calculation_retry"
         if _should_demand_a_search(state):
             return "search_retry"
+        if _should_demand_excerpt_citations(state):
+            return "citation_retry"
         if _should_demand_the_missing_citations(state):
             return "placeholder_retry"
         if _should_demand_the_year_field(state):

@@ -83,6 +83,7 @@ def build_graph(checkpointer):
         .add_node("coverage_retry", orchestrator.coverage_retry)
         .add_node("calculation_retry", orchestrator.calculation_retry)
         .add_node("search_retry", orchestrator.search_retry)
+        .add_node("citation_retry", orchestrator.citation_retry)
         .add_node("placeholder_retry", orchestrator.placeholder_retry)
         .add_node("garbled_answer_retry", orchestrator.garbled_answer_retry)
         .add_node("year_field_retry", orchestrator.year_field_retry)
@@ -109,6 +110,7 @@ def build_graph(checkpointer):
                 "coverage_retry": "coverage_retry",
                 "calculation_retry": "calculation_retry",
                 "search_retry": "search_retry",
+                "citation_retry": "citation_retry",
                 "placeholder_retry": "placeholder_retry",
                 "garbled_answer_retry": "garbled_answer_retry",
                 "year_field_retry": "year_field_retry",
@@ -125,6 +127,7 @@ def build_graph(checkpointer):
         .add_edge("coverage_retry", "agent_step")
         .add_edge("calculation_retry", "agent_step")
         .add_edge("search_retry", "agent_step")
+        .add_edge("citation_retry", "agent_step")
         .add_edge("placeholder_retry", "agent_step")
         .add_edge("garbled_answer_retry", "agent_step")
         .add_edge("year_field_retry", "agent_step")

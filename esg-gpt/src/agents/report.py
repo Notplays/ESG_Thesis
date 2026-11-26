@@ -755,12 +755,98 @@ def _fontes_consultadas(state: ESGQueryState) -> list[str]:
     return linhas
 
 
-def _sources_note(state: ESGQueryState) -> str | None:
+_CITACAO = re.compile(r"\s*\[(e\d+(?:\s*,\s*e\d+)*)\]")
+
+
+def _linha_da_fonte(chunk: dict) -> str | None:
+    md = chunk.get("metadata") or {}
+    titulo = md.get("title")
+    if not titulo:
+        return None
+    ano = str(md.get("publication_date") or "")[:4]
+    seccao = md.get("section_title")
+    return f"{titulo}" + (f" ({ano})" if ano else "") + (f" — {seccao}" if seccao else "")
+
+
+def _com_as_citacoes_numeradas(texto: str, state: ESGQueryState) -> tuple[str, list[dict]]:
+    """`[e2]` → `[1]`, pela ordem em que as fontes aparecem no texto (ADR 372).
+
+    O id é do servidor (`ids_dos_excertos`) e só vale para um excerto que o
+    modelo RECEBEU neste turno: um id inventado sai do texto, sem número, e fica
+    no log. Devolve o texto e os excertos citados, pela ordem dos números, para a
+    nota de fontes os listar com o mesmo número."""
+    from src.agents.tools_registry import ids_dos_excertos
+
+    if "[e" not in texto:
+        return texto, []
+    acumulado = state.get("retrieved_chunks") or []
+    ids = ids_dos_excertos(acumulado)
+    por_id = {
+        ids[c["chunk_id"]]: c for c in acumulado if isinstance(c, dict) and c.get("chunk_id") in ids
+    }
+    # O número é da FONTE (documento + secção), não do excerto: três excertos da
+    # mesma secção davam "[1] [2] [3]" e três linhas iguais na nota (HI-02 ao vivo).
+    numeros: dict[str, int] = {}
+    citados: list[dict] = []
+    invalidos: list[str] = []
+
+    def _numerar(m: re.Match) -> str:
+        saida = []
+        for eid in (x.strip() for x in m.group(1).split(",")):
+            chunk = por_id.get(eid)
+            if chunk is None:
+                invalidos.append(eid)
+                continue
+            fonte = _linha_da_fonte(chunk) or chunk.get("chunk_id")
+            if fonte not in numeros:
+                numeros[fonte] = len(numeros) + 1
+                citados.append(chunk)
+            if numeros[fonte] not in saida:
+                saida.append(numeros[fonte])
+        return f" [{', '.join(str(n) for n in sorted(saida))}]" if saida else ""
+
+    novo = _CITACAO.sub(_numerar, texto)
+    # Marcadores seguidos ("[e1] [e2]") são uma citação só: "[1, 2]".
+    juntos = re.compile(r"\[([\d, ]+)\]\s*\[([\d, ]+)\]")
+    while juntos.search(novo):
+        novo = juntos.sub(
+            lambda m: (
+                "["
+                + ", ".join(
+                    str(n)
+                    for n in sorted(
+                        {int(x) for x in (m.group(1) + "," + m.group(2)).split(",") if x.strip()}
+                    )
+                )
+                + "]"
+            ),
+            novo,
+        )
+    if invalidos:
+        logger.warning(
+            "report_citation_ids_unknown",
+            extra={"trace_id": state.get("trace_id"), "ids": sorted(set(invalidos))},
+        )
+    return novo, citados
+
+
+def _sources_note(state: ESGQueryState, citados: list[dict] | None = None) -> str | None:
     """A nota de fontes de uma resposta que usou o corpus, escrita pelo servidor.
 
     Até aqui a atribuição era só a que o modelo escrevia na prosa, quando a
     escrevia — "segundo os relatórios do World Bank" na I-03 — e ao nível do
-    documento, nunca da secção, e sem ninguém a verificar."""
+    documento, nunca da secção, e sem ninguém a verificar.
+
+    Com citações por frase (ADR 372), a nota lista os excertos CITADOS, com o
+    número que o texto lhes deu; sem elas, a lista de antes."""
+    if citados:
+        linhas = [
+            f"[{n}] {linha}"
+            for n, chunk in enumerate(citados, start=1)
+            if (linha := _linha_da_fonte(chunk))
+        ]
+        if linhas:
+            return "\n\n" + catalog.get("note_sources", _locale(state)) + "\n" + "\n".join(linhas)
     linhas = _fontes_consultadas(state)
     if not linhas:
         return None
@@ -1185,6 +1271,25 @@ def _is_a_claim(part) -> bool:
     if not isinstance(part, str):
         return False
     return _normalized_text(part).strip(" .") not in _NAO_E_AFIRMACAO
+
+
+def _frases_sem_citacao(state: ESGQueryState) -> bool:
+    """Se a resposta RAG cita excertos e tem frases de TEXTO sem citação (ADR 373).
+
+    Lido na prosa do MODELO, antes de os marcadores serem preenchidos: uma frase
+    com um número da API não tem citação de documento, mas tem fonte — os dados
+    do Banco Mundial — e o seu próprio verificador. As frases sem afirmação (uma
+    transição, uma oferta) também contam: o leitor não as distingue, e a linha
+    só diz de onde NÃO vêm, não que estão erradas."""
+    from src.agents import grounding
+    from src.agents.tools_registry import text_citations_enabled
+
+    if not text_citations_enabled() or _knowledge_mode(state):
+        return False
+    texto = state.get("final_answer") or ""
+    if not _CITACAO.search(texto):
+        return False
+    return any(not grounding.citacoes(f) for f in grounding._qualitative_sentences(texto))
 
 
 def _unsupported_claims(state: ESGQueryState) -> list[str]:
@@ -1713,6 +1818,15 @@ def _material_mismatches(state: ESGQueryState) -> int:
     return verification.material_mismatch_count
 
 
+def _removed_note(state: ESGQueryState) -> str | None:
+    """Quantas frases a verificação por frase retirou (ADR 373)."""
+    relatorio = state.get("sentence_check") or {}
+    retiradas = len(relatorio.get("removed") or [])
+    if not relatorio.get("ran") or not retiradas:
+        return None
+    return catalog.get("note_removed_unsupported", _locale(state), count=str(retiradas))
+
+
 def _low_grounding(state: ESGQueryState) -> GroundingReport | None:
     """O relatório de fundamentação quando ele acusa prosa sem suporte.
 
@@ -1722,6 +1836,12 @@ def _low_grounding(state: ESGQueryState) -> GroundingReport | None:
     tratado como ausência: um relatório meio preenchido não pode virar aviso."""
     report = state.get("grounding")
     if report is None or not report.enabled or report.skipped or report.score is None:
+        return None
+    # Com a verificação por frase a correr (ADR 373), o que não tinha suporte já
+    # saiu ou foi reescrito e confirmado: o aviso de baixa confiança, que pela
+    # métrica de semelhança disparava em 100 % das respostas RAG, deixa de ter
+    # objecto. Se a verificação falhou, fica a métrica de antes.
+    if (state.get("sentence_check") or {}).get("ran"):
         return None
     return report if report.score < grounding.GROUNDING_THRESHOLD else None
 
@@ -2083,6 +2203,11 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             "report_unresolved_placeholders",
             extra={"trace_id": state["trace_id"], "placeholders": unresolved},
         )
+    filled_answer, citados = _com_as_citacoes_numeradas(filled_answer, state)
+    # Com citações por frase, a lista "O seguinte veio do conhecimento próprio
+    # do modelo…" repetia frases que o leitor acabou de ler. Uma frase sem número
+    # de fonte diz isso mesmo; basta uma linha a dizê-lo (ADR 373).
+    sem_citacao = _frases_sem_citacao(state)
     caveat = _caveat_note(state, unresolved)
     uncovered = uncovered_intent_entries(state)
     knowledge_mode = _knowledge_mode(state)
@@ -2104,11 +2229,16 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         + (
             _knowledge_mode_note(state, status)
             if knowledge_mode
-            else (_unsupported_note(state) or "")
+            else (
+                catalog.get("note_uncited_sentences", _locale(state))
+                if sem_citacao
+                else (_unsupported_note(state) or "")
+            )
         )
+        + (_removed_note(state) or "")
         + (_out_of_scope_note(state) or "")
         + (_undocumented_note(state) or "")
-        + (_sources_note(state) or "")
+        + (_sources_note(state, citados) or "")
         + (
             _follow_up_note(
                 state,

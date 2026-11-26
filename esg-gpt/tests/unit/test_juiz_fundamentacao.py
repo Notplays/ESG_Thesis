@@ -110,3 +110,23 @@ def test_a_amostra_nao_mostra_o_rotulo_do_juiz():
     amostra = juiz.amostra_para_rotular(julgadas, n=8)
     assert {"item", "caso", "trace_ids", "frase", "rotulo_humano"} == set(amostra[0])
     assert len(amostra) == 4
+
+
+@pytest.mark.asyncio
+async def test_a_amostra_real_so_leva_respostas_com_os_excertos_gravados():
+    """ADR 373: o juiz julga amostras de respostas reais, fora do caminho da
+    resposta; as anteriores ao ADR não têm `chunk_ids` e ficam de fora."""
+    linhas = [
+        MagicMock(trace_id="t1", grounding={"chunk_ids": ["c1", "c2"]}),
+        MagicMock(trace_id="t2", grounding={"sentences": []}),
+        MagicMock(trace_id="t3", grounding={"chunk_ids": ["c9"]}),
+    ]
+    sessao = MagicMock()
+    sessao.scalars = AsyncMock(return_value=MagicMock(all=lambda: linhas))
+    contexto = MagicMock(
+        __aenter__=AsyncMock(return_value=sessao), __aexit__=AsyncMock(return_value=False)
+    )
+    with patch.object(juiz, "get_session_factory", return_value=lambda: contexto):
+        amostra = await juiz.amostra_de_respostas_reais(5)
+    assert [a["id"] for a in amostra] == ["t1", "t3"]
+    assert amostra[0]["recuperados"] == [[{"chunk_id": "c1"}, {"chunk_id": "c2"}]]
