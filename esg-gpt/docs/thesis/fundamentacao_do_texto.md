@@ -201,13 +201,12 @@ latência é aceite.
 
 Numa resposta RAG (com excertos entregues; nunca em Knowledge Mode), antes de sair:
 
-1. **Uma chamada ao juiz** (`grounding_judge` 1.2.0) julga cada frase contra os
-   excertos que o modelo recebeu e, nas parciais, devolve na mesma chamada a versão
-   só com o que tem suporte, **por eliminação**.
-2. O servidor aceita essa versão só se **todas as suas palavras já estiverem na
-   frase original** (`so_apagou`) — uma reescrita que acrescente conteúdo é
-   rejeitada e a frase sai. Medido antes: uma reescrita "sem o elemento sem
-   suporte" tinha trocado o conteúdo por outro do excerto (HI-01).
+1. **Uma chamada ao juiz** (`grounding_judge` 1.3.0) julga cada frase contra os
+   excertos que o modelo recebeu e, nas parciais, devolve na mesma chamada a frase
+   reescrita só com o que os excertos sustentam, com a gramática corrigida.
+2. O servidor aceita essa versão se não for mais de 50 % mais longa do que a frase
+   (`reescrita_aceitavel`); senão, a frase sai. (A guarda de 2.0, "só eliminação",
+   ADR 377, deixava frases partidas e foi trocada por esta no ADR 378.)
 3. Saem as frases **não sustentadas**, as parciais cuja versão não é uma
    eliminação, e as que o modelo declarou como conhecimento próprio.
 4. O leitor vê o texto verificado, a lista dos documentos e, se houve cortes, uma
@@ -229,10 +228,19 @@ reescritas.
 |---|---|
 | 1.0.0 | 0,43 |
 | 1.1.0 | 0,74 |
-| **1.2.0** (com a versão por eliminação) | **0,64** |
+| 1.2.0 (versão só por eliminação) | 0,64 |
+| **1.3.0** (reescrita com a gramática corrigida e o que os excertos dizem) | **0,71** |
 
-A 1.2.0 fica acima do limiar combinado (0,6), mas abaixo da 1.1.0; parte da
-diferença é variação do próprio juiz entre corridas, que não foi medida à parte.
+A 1.2.0 tinha a regra "só eliminação" (ADR 377), que deixava frases partidas
+("…dependentes da natureza; e dos recursos hídricos"). A 1.3.0 (ADR 378, decisão
+do autor) deixa o juiz reescrever com o mínimo de mudanças, corrigir a gramática e
+usar o que os excertos dizem, sem acrescentar o que não dizem; o servidor só
+rejeita uma versão mais de 50 % mais longa do que a frase. Quem confirma que o
+conteúdo novo está nos excertos é o próprio juiz — o servidor não o consegue
+palavra a palavra, porque as respostas e os excertos estão em línguas diferentes.
+Teste rápido (4 respostas, 38 frases): 13 reescritas, das quais 11 limpas, 2 com
+conteúdo novo do excerto que muda o que a frase diz, 1 gramaticalmente partida. A
+taxa de parciais nos retidos não muda (66 com a 1.1.0, 71 com a 1.3.0, em 350).
 
 ### O que se ganha e o que se paga — e porque a tese o deve dizer assim
 
@@ -271,12 +279,12 @@ diferença é variação do próprio juiz entre corridas, que não foi medida à
 ### Texto de partida (inglês, para rever)
 
 > *§5.2/§5.7* — Grounded answers pass a per-sentence support check before
-> release. A validated LLM judge (κ = 0.64 against the author's labels on 40
+> release. A validated LLM judge (κ = 0.71 against the author's labels on 40
 > sentences) rates each sentence against the excerpts delivered to the agent and,
-> for partially supported sentences, returns in the same call a version reduced to
-> what the excerpts support; the server accepts it only if it is a pure deletion
-> (no word absent from the original), and removes unsupported sentences, rejected
-> reductions and sentences the agent declared as its own knowledge. The reader is
+> for partially supported sentences, returns in the same call a minimally edited
+> version that keeps only what the excerpts support; the server rejects versions
+> more than 50 % longer than the original, and removes unsupported sentences,
+> rejected rewrites and sentences the agent declared as its own knowledge. The reader is
 > told how many statements were removed. On eight grounded questions the check
 > added 7.3 s to mean latency (15.1 → 22.5 s), down from 9.5 s for a first design
 > that rewrote and re-judged in separate calls.

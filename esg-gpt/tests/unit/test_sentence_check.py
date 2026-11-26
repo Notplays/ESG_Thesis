@@ -46,31 +46,30 @@ async def test_sai_o_nao_sustentado_e_o_parcial_fica_na_versao_do_juiz():
 
 
 @pytest.mark.asyncio
-async def test_uma_versao_que_acrescenta_palavras_nao_e_aceite():
-    """O caso do HI-01: a "reescrita" trocou o conteúdo por outro do excerto."""
+async def test_uma_versao_muito_mais_longa_nao_e_aceite():
+    """ADR 378: o juiz pode reescrever, mas uma frase 50 % mais longa já é outra."""
+    longa = "Afectam escolas, centros de saúde, estradas, pontes, portos e redes " * 3
     julgar = AsyncMock(
         return_value=[
             _veredicto("supported"),
-            {
-                **_veredicto("partially_supported", "x"),
-                "supported_text": "A frota é uma das mais poluentes do mundo.",
-            },
+            {**_veredicto("partially_supported", "x"), "supported_text": longa},
             _veredicto("supported"),
             _veredicto("no_claim"),
         ]
     )
     with patch.object(sentence_check.grounding_judge, "julgar", julgar):
         texto, rel = await sentence_check.verificar(_RESPOSTA, ["excerto"], [])
-    assert "escolas" not in texto and "poluentes" not in texto
-    assert rel["outcomes"][0]["outcome"] == "removed_not_a_deletion"
+    assert "escolas" not in texto
+    assert rel["outcomes"][0]["outcome"] == "removed_too_long"
 
 
-def test_so_apagou():
-    assert sentence_check.so_apagou(
-        "Afectam escolas, saúde e a pesca [e1].", "Afectam escolas e saúde [e1]."
-    )
-    assert not sentence_check.so_apagou("Afectam escolas e a pesca.", "Afectam hospitais.")
-    assert not sentence_check.so_apagou("Afectam escolas.", "")
+def test_reescrita_aceitavel():
+    frase = "Afectam escolas, saúde e a pesca [e1]."
+    assert sentence_check.reescrita_aceitavel(frase, "Afectam as escolas e a saúde [e1].")
+    # Pode usar palavras novas (o juiz confirma que vêm do excerto).
+    assert sentence_check.reescrita_aceitavel(frase, "Danificam escolas e hospitais [e1].")
+    assert not sentence_check.reescrita_aceitavel(frase, "")
+    assert not sentence_check.reescrita_aceitavel(frase, frase * 2)
 
 
 @pytest.mark.asyncio

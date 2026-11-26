@@ -9,9 +9,9 @@ quase sempre uma lista certa com um item a mais, vindo do conhecimento do modelo
 O que este passo faz, numa resposta que recebeu excertos, ANTES da fundamentação:
 
 1. julga cada frase com o juiz validado (`grounding_judge`, κ = 0,74);
-2. as PARCIAIS ficam na versão que o próprio juiz dá, só com o que tem suporte
-   (na MESMA chamada, ADR 377), desde que seja só uma eliminação — o servidor
-   confere que nenhuma palavra foi acrescentada; senão, saem;
+2. as PARCIAIS ficam na versão que o próprio juiz dá, só com o que os excertos
+   sustentam e com a gramática corrigida (na MESMA chamada, ADRs 377, 378), desde
+   que não fique mais de 50 % mais longa; senão, saem;
 3. as NÃO SUSTENTADAS saem;
 4. as que o próprio modelo declarou como conhecimento próprio (`unsupported_parts`)
    saem — numa resposta com fontes, o que não tem fonte não sai.
@@ -80,19 +80,16 @@ def _sem_as_frases(texto: str, trocas: dict[str, str]) -> str:
     return re.sub(r"[ \t]{2,}", " ", texto).strip()
 
 
-_PALAVRA = re.compile(r"\w+", re.UNICODE)
+def reescrita_aceitavel(antes: str, depois: str) -> bool:
+    """Se a versão do juiz pode substituir a frase (ADR 378, decisão do David).
 
-
-def so_apagou(antes: str, depois: str) -> bool:
-    """Se `depois` só tira palavras a `antes` (ADR 377).
-
-    Medido no piloto do ADR 373: uma reescrita "sem o elemento sem suporte" trocou
-    "é central para o abastecimento de energia e para empregos" por "é uma das
-    mais poluentes globalmente" — conteúdo novo, vindo do excerto, numa frase que
-    passou a dizer outra coisa. Cada palavra do depois tem de estar no antes
-    (sem maiúsculas); os marcadores [eN] e {vN} contam como palavras."""
-    original = {w.lower() for w in _PALAVRA.findall(antes)}
-    return bool(depois.strip()) and all(w.lower() in original for w in _PALAVRA.findall(depois))
+    O juiz pode corrigir a gramática e usar o que os excertos dizem — é ELE quem
+    confirma que está nos excertos: o servidor não o consegue palavra a palavra,
+    porque as respostas vêm noutra língua que não a dos excertos. A única guarda é
+    o tamanho: uma versão mais de 50 % mais longa do que a frase já não é a frase
+    corrigida, é outra. (A guarda anterior, "só eliminação", ADR 377, deixava frases
+    gramaticalmente partidas.)"""
+    return bool(depois.strip()) and len(depois) <= 1.5 * len(antes)
 
 
 async def verificar(
@@ -128,7 +125,7 @@ async def verificar(
                 )
         for p in parciais:
             nova = p["supported_text"]
-            if nova and so_apagou(p["sentence"], nova):
+            if nova and reescrita_aceitavel(p["sentence"], nova):
                 trocas[p["sentence"]] = nova
                 relatorio["rewritten"].append({"before": p["sentence"], "after": nova})
                 relatorio["outcomes"].append({"reason": p["reason"], "outcome": "corrected"})
@@ -138,7 +135,7 @@ async def verificar(
                 relatorio["outcomes"].append(
                     {
                         "reason": p["reason"],
-                        "outcome": "removed" if not nova else "removed_not_a_deletion",
+                        "outcome": "removed" if not nova else "removed_too_long",
                     }
                 )
     except Exception:  # noqa: BLE001 — a verificação nunca custa a resposta

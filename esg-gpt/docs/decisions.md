@@ -18845,3 +18845,16 @@ saem do texto.
 
 Justificação, números e texto para a tese: `docs/thesis/fundamentacao_do_texto.md`,
 secção 10. Unitários: 1628.
+
+## ADR 378 — O juiz pode reescrever, não só apagar (2026-11-26)
+
+Decisão do David: a regra "só eliminação" (ADR 377) deixava frases gramaticalmente
+partidas; o juiz pode reescrever, corrigir a gramática e usar o que os excertos
+dizem, desde que não acrescente o que não dizem. Prompt `grounding_judge` 1.3.0.
+Quem confirma que o conteúdo novo está nos excertos é o próprio juiz (respostas e
+excertos em línguas diferentes, sem verificação palavra a palavra possível); o
+servidor só rejeita uma versão mais de 50 % mais longa (`reescrita_aceitavel`;
+`so_apagou` sai). κ 1.3.0 contra os 40 rótulos: **0,71** (1.2.0: 0,64; 1.1.0:
+0,74). Teste rápido, 4 respostas: 13 reescritas — 11 limpas, 2 com conteúdo novo
+do excerto que muda o que a frase diz, 1 partida. Parciais nos retidos: 66 (1.1.0)
+→ 71 (1.3.0) em 350. Mesma chamada, sem latência a mais.
