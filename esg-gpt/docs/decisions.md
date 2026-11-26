@@ -18696,3 +18696,10 @@ Pós-avaliação; não altera os números do retido 2 (ADR 368).
 Ao vivo (não conta): HX2-04 ×3, HX-04, HI-05, HI2-01/06/10, HL2-01, HD2-11: 10/10.
 Unitários: 1592. A amostra de validação do juiz é refeita com a fundamentação
 corrigida antes de calcular o κ.
+
+**Adenda ao ADR 370 (2026-11-26).** O David confirmou os 40 rótulos. Juiz 1.0.0:
+κ = 0,43 (atribuições de fonte como `not_supported`, parciais arredondadas). Juiz
+1.1.0, com as duas regras escritas: κ = 0,74 na mesma amostra (declarado como
+otimista). Nos retidos, com a 1.1.0: 80,3 % e 64,8 % das frases sustentadas;
+42,4 % e 27,8 % das respostas totalmente sustentadas. O juiz 1.1.0 é a métrica
+de fundamentação das comparações entre condições.

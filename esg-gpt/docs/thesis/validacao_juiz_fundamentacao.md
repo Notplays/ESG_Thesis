@@ -56,3 +56,30 @@ Totais propostos: sustentada 7 · parcial 11 · não sustentada 3 · sem afirma�
 3. **O separador de frases parte frases a meio** (itens 6, 17, 28: "mesma fonte, sec.", "PAYGO) que…").
 4. **A métrica de produção avalia frases com marcadores de partes** (item 1: `{v1_count}`): a regex `\{v\d+\}` não apanha `{v1_count}` nem `{v1:year}`, pelo que frases com números verificados entram na fundamentação.
 5. **Muitas frases sem afirmação** (atribuições, ofertas, fragmentos): 19 de 40 nesta amostra. A amostra é estratificada, pelo que isto não é a proporção real, mas mostra outra razão para a métrica de produção marcar baixo: atribuições como "Estas observações vêm do relatório X" nunca se parecem com nenhum excerto.
+
+## Resultado (2026-11-26)
+
+O David reviu os 40 rótulos propostos e confirmou-os todos: passam a rótulos humanos.
+
+| prompt do juiz | κ de Cohen (4 classes) | acordo |
+|---|---|---|
+| `grounding_judge` 1.0.0 | 0,433 | 23/40 |
+| `grounding_judge` **1.1.0** | **0,742** | **33/40** |
+
+Os desacordos da 1.0.0 eram dois desvios sistemáticos: 7 atribuições de fonte
+("As citações acima vêm do relatório X") lidas como afirmações não sustentadas,
+e 4 frases parciais arredondadas para sustentadas (benevolência, o risco
+esperado num juiz da mesma família do modelo que escreveu). A 1.1.0 escreve as
+duas regras que a 1.0.0 deixava implícitas: atribuições de fonte e afirmações
+sobre a própria resposta são `no_claim`, e um só elemento em falta basta para
+`partially_supported`.
+
+**Para a tese**: o κ da 1.1.0 foi medido na MESMA amostra que mostrou os dois
+desvios, pelo que tende a ser otimista. Formulação: *the judge prompt was
+corrected on two rules after a first validation round (κ = 0.43); after the
+correction, agreement with the author's labels on the same 40 sentences was
+κ = 0.74.*
+
+Matriz da 1.1.0 (linhas = humano, colunas = juiz; sustentada, parcial, não
+sustentada, sem afirmação): sustentada [7, 0, 0, 0] · parcial [2, 8, 1, 0] ·
+não sustentada [0, 2, 1, 0] · sem afirmação [0, 1, 1, 17].

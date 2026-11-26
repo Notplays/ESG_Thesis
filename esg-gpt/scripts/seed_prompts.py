@@ -404,6 +404,8 @@ PROMPT_REGISTRY = [
     # Juiz de fundamentação, SÓ da avaliação: a métrica de produção deu 0/69 nos
     # dois retidos e não serve para comparar condições (ADR 370).
     ("grounding_judge", "1.0.0", "grounding_judge_v1.0.0.md"),
+    # 1.1.0: atribuições de fonte são no_claim; um elemento em falta basta para parcial (ADR 370)
+    ("grounding_judge", "1.1.0", "grounding_judge_v1.1.0.md"),
 ]
 
 
