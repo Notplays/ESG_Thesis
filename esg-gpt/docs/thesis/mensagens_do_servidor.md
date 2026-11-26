@@ -114,3 +114,104 @@ template e o argumento que o orquestrador escreveu: `answer_system_question`
 (conversa e capacidades do sistema), `explain_previous_answer` (proveniência de
 uma resposta anterior) e `run_analysis` (escreve o código que corre no sandbox).
 O Contextualizador é o outro LLM do turno, e corre antes do orquestrador.
+
+## 7. Porque é que o "orquestrador" também escreve a resposta
+
+### 7.1 O nome engana: é um agente ReAct, não um despachante
+
+Num desenho clássico, um orquestrador só distribui trabalho: decide quem faz o
+quê e passa o resultado a outro componente, que redige a resposta. O componente
+a que este sistema chama "orquestrador" não é isso. É um **agente ReAct**
+(*reason + act*): corre num ciclo e, em cada passo, faz uma de duas coisas.
+
+1. **Age:** escolhe uma ferramenta (resolver, buscar, calcular, pesquisar nos
+   relatórios), e o resultado entra na sua própria lista de mensagens.
+2. **Termina:** quando acha que tem o que precisa, chama o
+   `submit_final_answer` com a resposta redigida.
+
+Planear e redigir estão no mesmo modelo, e isso é deliberado. A decisão "já
+tenho o suficiente para responder?" só pode ser tomada por quem está a tentar
+responder.
+
+Para a tese, a descrição exacta é esta: *o orquestrador é um agente ReAct que
+planeia e redige; a redacção é restrita, porque o agente escreve marcadores e
+moradas e nunca números.*
+
+### 7.2 O argumento central: quem escreve é quem sabe o que falta
+
+Exemplo real, retido 2, caso HD2-17 (corrida de 2026-11-25, depois do ADR 369):
+
+> "Quanto óxido nitroso emite a Nova Zelândia por habitante?"
+
+1. O servidor resolve o indicador e busca a série. O resultado traz o total
+   nacional, 10,038 Mt CO2e, e a nota `normalisation_note`: "The question asks
+   for a value per person, and this series is a total. Call fetch_denominator
+   with indicator_code SP.POP.TOTL …".
+2. O agente, que ia redigir, percebe que lhe falta a população. Chama o
+   `fetch_denominator` e depois o `run_analysis` com o divisor.
+3. Só então redige: "A Nova Zelândia emitiu {v1} toneladas de CO2e por
+   habitante", em que `{v1}` aponta para o rácio calculado (1,897 t).
+
+Com um redator separado, este passo 2 não existe. O redator recebe o que o
+planeador decidiu buscar (o total) e não tem ferramentas para pedir o divisor.
+Fica com duas saídas, ambas más: escrever "10,038 por habitante", que foi o erro
+medido 2 vezes em 3 antes da correcção, ou recusar a pergunta.
+
+O mesmo vale para todas as recusas do servidor (§4). "Your answer was NOT
+delivered … fetch the data for every request listed below" só serve se quem
+recebe a recusa puder ir buscar o que falta. Num agente único, a recusa volta a
+quem pode agir. Com dois componentes, voltaria ao redator, que teria de a passar
+ao planeador, e isso acrescenta um ciclo inteiro.
+
+### 7.3 O que custaria separar planeador e redator
+
+| | um agente (desenho actual) | planeador + redator |
+|---|---|---|
+| idas ao modelo por resposta | 50 % das respostas saem numa só ida (retido 2; 53 % no retido 1) | no mínimo 2, sempre: o redator é uma chamada a mais |
+| latência | p50 11,0 s, p95 27,7 s (retido 2, sem cache) | + ~3–5 s por resposta (uma chamada ao gpt-5-mini com o contexto dos dados) |
+| tokens | os dados entram no contexto uma vez | entram duas vezes: o planeador lê-os para decidir, o redator para escrever |
+| recusas do servidor | voltam a quem pode buscar o que falta | o redator não pode buscar; volta ao planeador, mais um ciclo |
+| "falta-me X" ao redigir | o agente vai buscar X | impossível, ou o redator escreve sem X |
+| tamanho do prompt | um prompt grande (~21 KB) | dois prompts menores e mais focados ✔ |
+
+O único ganho real seria o foco do prompt. Tudo o resto piora, e piora
+precisamente na prioridade do produto (instrução do David, 2026-11-18): **um
+sistema que funcione e responda com pouca latência, em que cada correcção
+evitada é uma ida ao modelo que não acontece.**
+
+### 7.4 A separação que importa já existe: entre LLM e código, não entre dois LLMs
+
+O que torna as respostas fiáveis não é qual LLM redige: é que **nenhum LLM
+decide o que tem resposta certa**. A divisão no sistema é esta:
+
+| decide | quem | como |
+|---|---|---|
+| o que a pergunta pede (indicador, países, anos, critério "maior/menor", operação) | Contextualizador (LLM) | lê só a pergunta e o histórico |
+| que ferramenta chamar a seguir, e como redigir | agente (LLM) | lê o briefing, os resultados e as notas do servidor |
+| os números | servidor (código) | lidos da API do Banco Mundial pela morada; o modelo nunca os escreve |
+| as contas | servidor (código) | biblioteca de operações (`compute`) ou sandbox com a escala fixada pelo servidor |
+| quem ganha numa comparação | servidor (código) | critério do Contextualizador + `maior_significa` da operação |
+| a unidade de uma normalização | servidor (código) | rácio refeito das duas séries (ADR 369) |
+| se a resposta pode sair | servidor (código) | guardas do submit (§4), verificador, relatório (§6) |
+
+O agente escreve as palavras ("a do Egito, com {v1} nascimentos por mulher") e
+o código escreve os números (2,735, lido da fonte). Uma divisão
+planeador/redator separaria dois LLMs, e em nenhum dos dois lados poria um
+número em risco. É por isso a divisão menos relevante: o risco que a tese mede
+(números inventados, escolhas erradas, unidades falsas) já está do lado do
+código.
+
+### 7.5 Alternativa considerada e rejeitada (para a secção de desenho)
+
+> *A planner/writer split — one model choosing tools and a second model drafting
+> the answer from the planner's results — was considered and rejected. The agent
+> that drafts the answer is the one that discovers what is missing (a divisor for
+> a per-capita figure, a request left uncovered), and only an agent with tool
+> access can act on that discovery or on a server refusal. A separate writer
+> would add one model call to every answer (half of the answers currently need
+> a single call), read the fetched data a second time, and turn every refusal
+> into an extra planner–writer round trip. The separation that protects the
+> answer is between the language model and deterministic code — values,
+> calculations, selections, units and release decisions are made by the server
+> — and the agent's drafting is constrained to placeholders that the server
+> fills from the source.*
