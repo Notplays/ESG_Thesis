@@ -878,6 +878,10 @@ def uncovered_intent_entries(state: ESGQueryState) -> list[tuple[int, QuestionIn
                 if request is None:
                     continue
                 codes = {c["code"] for c in mention.get("candidates") or []}
+                # Uma série de apoio pedida por si não tem candidatos ESG, e é
+                # servida pelo `fetch_denominator` (ADR 369).
+                if apoio := mention.get("support_series_code"):
+                    codes.add(apoio)
                 codes_by_request.setdefault(request, set()).update(codes)
                 # E pela FRASE, porque um indicador serve mais do que um pedido.
                 # O `_intent_index_for` atribui cada frase resolvida a UM
@@ -911,6 +915,10 @@ def uncovered_intent_entries(state: ESGQueryState) -> list[tuple[int, QuestionIn
         # o mesmo modo de falha da ADR 138, repetido por eu ter criado uma
         # ferramenta sem atualizar quem decide o que é "servido".
         "compare_indicator_coverage",
+        # Desde o ADR 369 uma série de apoio pode ser a resposta: sem isto, o
+        # HD2-01 dava a variação certa da população seguida de "esta parte não
+        # pôde ser respondida" — a quarta vez deste modo de falha.
+        "fetch_denominator",
     ):
         for tool_call in _tool_calls_named(state, nome):
             try:
@@ -1249,6 +1257,15 @@ _PEDIDOS_SEM_FERRAMENTA = (
     "fichier",
     "datei",
     "file with",
+    # enviar para fora da conversa (HU2-02, ADR 369)
+    "email",
+    "e-mail",
+    "correio eletrónico",
+    "correio electrónico",
+    "correo electrónico",
+    "por correo",
+    "courriel",
+    "whatsapp",
     # atualização forçada
     "atualiza os dados",
     "actualiza",

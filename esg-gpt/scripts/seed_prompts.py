@@ -102,6 +102,8 @@ PROMPT_REGISTRY = [
     # 2.17.0: `gap`, a distância sem sinal, para "quantos pontos separam A de B"
     # — com a `difference` saía −16.55 quando A era o menor (ADR 366, HD-11).
     ("contextualizer_rewrite", "2.17.0", "contextualizer_rewrite_v2.17.0.md"),
+    # 2.18.0: escrita criativa fora de âmbito; dados + acção impossível em âmbito (ADR 369)
+    ("contextualizer_rewrite", "2.18.0", "contextualizer_rewrite_v2.18.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),
@@ -336,6 +338,10 @@ PROMPT_REGISTRY = [
     # só servia uma língua. Contexto gravado: M-07 4/4 e N-09 4/4 sem marcador
     # de país, sem nome repetido, artigos certos.
     ("orchestrator_system", "1.45.0", "orchestrator_system_v1.45.0.md"),
+    # 1.46.0: uma série de apoio pedida por si é a resposta (ADR 369)
+    ("orchestrator_system", "1.46.0", "orchestrator_system_v1.46.0.md"),
+    # 1.47.0: sem a frase "é uma série de apoio" — saía declarada como sem fonte (ADR 369)
+    ("orchestrator_system", "1.47.0", "orchestrator_system_v1.47.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),

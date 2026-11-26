@@ -2169,6 +2169,19 @@ async def test_a_chart_request_is_derived_even_when_the_model_stays_silent():
 
 
 @pytest.mark.asyncio
+async def test_an_email_request_is_derived_even_when_the_model_stays_silent():
+    """HU2-02 (ADR 369): o sistema não envia nada para fora da conversa."""
+    session = MagicMock()
+    pedido = "Envia-me por email a série completa do PIB de Portugal."
+    state = _com_intents({"text": pedido, "in_scope": True}, unservable_requests=[])
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    assert _trace_de(session).unservable_requests == [pedido]
+
+
+@pytest.mark.asyncio
 async def test_a_placeholder_word_is_not_a_request():
     session = MagicMock()
     state = _com_intents(
@@ -2661,6 +2674,51 @@ def test_an_indicator_that_was_never_resolved_is_still_uncovered():
         },
     )
 
+    assert len(report.uncovered_intent_entries(state)) == 1
+
+
+def _pedido_de_populacao(chamada: str, argumentos: str) -> dict:
+    return _base_state(
+        rewritten=SimpleNamespace(
+            intents=[
+                QuestionIntent(text="população da Etiópia", in_scope=True, indicator="população")
+            ]
+        ),
+        tool_call_results={
+            "call_r": {
+                "mentions": [
+                    {
+                        "phrase": "population",
+                        "request": 1,
+                        "candidates": [],
+                        "support_series_code": "SP.POP.TOTL",
+                    }
+                ]
+            }
+        },
+        messages=[
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {"id": "call_d", "function": {"name": chamada, "arguments": argumentos}}
+                ],
+            }
+        ],
+    )
+
+
+def test_uma_serie_de_apoio_servida_pelo_fetch_denominator_esta_coberta():
+    """ADR 369, HD2-01 ao vivo: a variação certa da população, seguida de "esta
+    parte não pôde ser respondida" — a quarta vez do modo de falha das ADR
+    138/143/251: uma ferramenta passa a servir pedidos e a cobertura não sabe."""
+    state = _pedido_de_populacao(
+        "fetch_denominator", '{"indicator_code": "SP.POP.TOTL", "country_codes": ["ETH"]}'
+    )
+    assert report.uncovered_intent_entries(state) == []
+
+
+def test_uma_serie_de_apoio_nunca_buscada_continua_por_cobrir():
+    state = _pedido_de_populacao("answer_system_question", '{"question": "q"}')
     assert len(report.uncovered_intent_entries(state)) == 1
 
 

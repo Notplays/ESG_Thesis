@@ -1078,3 +1078,137 @@ def test_uma_citacao_entre_PAISES_nao_se_reconstroi():
     estado["cited_values"][0]["inputs"][1]["country_code"] = "VNM"
     saida = orchestrator._com_o_fim_aberto_actualizado(estado)
     assert [e.get("year") for e in saida[0]["inputs"]] == ["2000", "2022"]
+
+
+# --- um NÍVEL medido, sem conta (ADR 369) -----------------------------------
+
+_FETCH_FERTILIDADE = {
+    "tool_call_id": "c1",
+    "bundles": [
+        {"country_code": p, "indicator_code": "SP.DYN.TFRT.IN", "values": {"2024": v}}
+        for p, v in (("TUN", 1.6), ("DZA", 2.723), ("MAR", 2.2), ("EGY", 2.735))
+    ],
+}
+
+
+def _state_nivel(pais_citado: str, valor: float) -> dict:
+    """O estado do HD2-19: uma citação MEDIDA, só do eleito, e sem indicador."""
+    return {
+        "trace_id": "t-1",
+        "tool_call_results": {"c1": _FETCH_FERTILIDADE},
+        "cited_values": [
+            {
+                "placeholder": "v1",
+                "value": valor,
+                "country_code": pais_citado,
+                "year": "2024",
+                "field": "value",
+                "kind": "measured",
+                "source_tool_call_id": "c1",
+            },
+            {"placeholder": "v1_year", "value": 2024.0, "field": "year", "kind": "measured"},
+        ],
+        "answer_selects": "v1",
+        "selection_criterion": "highest",
+        "rewritten": RewrittenQuestion(
+            standalone_question="Which of Tunisia, Algeria, Morocco and Egypt has the highest?",
+            used_history=False,
+            confidence=1.0,
+            intents=[
+                QuestionIntent(
+                    text="q",
+                    in_scope=True,
+                    indicator="fertility rate",
+                    countries=["Tunisia", "Algeria", "Morocco", "Egypt"],
+                    selection_criterion="highest",
+                )
+            ],
+        ),
+        "final_answer": "...",
+        "iteration_count": 3,
+        "messages": [],
+        "terminal_reason": None,
+        "refusals": [],
+    }
+
+
+def test_um_nivel_medido_e_confrontado_com_os_paises_da_pergunta():
+    """HD2-19: elegeu a Argélia (2,723) quando o Egito tinha 2,735. Os dois
+    valores eram exactos; a escolha não era confrontada por não haver conta."""
+    errado = orchestrator._selecao_errada(_state_nivel("DZA", 2.723))
+    assert errado["elegeu"] == "DZA"
+    assert errado["vencedor"] == "EGY"
+    assert errado["operacao"] == "identity"
+
+
+def test_um_nivel_medido_certo_nao_e_recusado():
+    assert orchestrator._selecao_errada(_state_nivel("EGY", 2.735)) is None
+    assert orchestrator._veredicto_do_servidor(_state_nivel("EGY", 2.735))["vencedor"] == "EGY"
+
+
+def test_duas_citacoes_medidas_nao_dao_candidatos_da_pergunta():
+    """Com dois valores medidos não se sabe qual é o da escolha: não se adivinha."""
+    estado = _state_nivel("EGY", 2.735)
+    estado["cited_values"].append({**estado["cited_values"][0], "country_code": "DZA"})
+    assert orchestrator._candidatos_da_pergunta(estado) is None
+
+
+# --- o divisor que falta, dito quando chega o total (ADR 369) ---------------
+
+
+def _estado_por(pergunta_en: str) -> dict:
+    return {
+        "rewritten": RewrittenQuestion(
+            standalone_question="q",
+            standalone_question_en=pergunta_en,
+            used_history=False,
+            confidence=1.0,
+            intents=[],
+        )
+    }
+
+
+_FETCH_N2O = {
+    "indicator_name": "Nitrous oxide (N2O) emissions (total) excluding LULUCF (Mt CO2e)",
+    "bundles": [{"country_code": "NZL", "values": {"2024": 10.0376}}],
+}
+
+
+def test_per_capita_sobre_um_total_leva_a_nota_do_divisor():
+    """HD2-17: o total nacional citado como "por habitante", 2 vezes em 3."""
+    nota = orchestrator._com_a_nota_da_normalizacao(
+        _estado_por("How much nitrous oxide does New Zealand emit per inhabitant?"),
+        {"name": "fetch_indicator_data"},
+        _FETCH_N2O,
+    )["normalisation_note"]
+    assert "SP.POP.TOTL" in nota
+    assert "['NZL']" in nota
+
+
+def test_por_milhao_de_dolares_aponta_o_pib():
+    nota = orchestrator._com_a_nota_da_normalizacao(
+        _estado_por("How much CO2 does Türkiye emit per million dollars of GDP?"),
+        {"name": "fetch_indicator_data"},
+        _FETCH_N2O,
+    )["normalisation_note"]
+    assert "NY.GDP.MKTP.CD" in nota
+
+
+def test_uma_serie_ja_normalizada_nao_leva_nota():
+    ja_per_capita = {
+        "indicator_name": "Total greenhouse gas emissions per capita (t CO2e per capita)",
+        "bundles": [{"country_code": "NZL", "values": {"2024": 15.0}}],
+    }
+    assert "normalisation_note" not in orchestrator._com_a_nota_da_normalizacao(
+        _estado_por("What are New Zealand's emissions per capita?"),
+        {"name": "fetch_indicator_data"},
+        ja_per_capita,
+    )
+
+
+def test_sem_por_na_pergunta_nao_ha_nota():
+    assert "normalisation_note" not in orchestrator._com_a_nota_da_normalizacao(
+        _estado_por("How much nitrous oxide does New Zealand emit?"),
+        {"name": "fetch_indicator_data"},
+        _FETCH_N2O,
+    )

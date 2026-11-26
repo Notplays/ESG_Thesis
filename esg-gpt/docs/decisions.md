@@ -18608,3 +18608,45 @@ nota completa em `docs/thesis/avaliacao_retido2_2026-11-24.md`.
   **Ficam por corrigir enquanto o retido 2 for o número da tese**; qualquer
   correcção posterior é pós-avaliação, como no ADR 366.
 - Ameaça à validade declarada: o retido 2 foi escrito depois de se ver o retido 1.
+
+## ADR 369 — Correcções depois do retido 2, que NÃO contam para a tese (2026-11-25)
+
+Por decisão do David ("podes corrigir as falhas novas, mas não conta para a
+tese"). O número do retido 2 continua a ser o do ADR 368; nada aqui o altera.
+
+- **Escolha de um nível medido** (`_candidatos_da_pergunta`): "qual tem a mais
+  alta" com uma citação MEDIDA, só do eleito, não era confrontada (HD2-19,
+  Argélia 2,723 contra Egito 2,735). Agora os candidatos são os países da
+  pergunta no ano citado, com o `identity`, e a recusa `wrong_candidate_selected`
+  corre como para um cálculo.
+- **Recortes não pedidos** (`_sem_recortes_nao_pedidos`): "access to electricity"
+  dava a escolher o total e o rural (HT2-03). O servidor tira os recortes
+  (rural/urbano/mulheres/homens) que a frase não pede, se sobrar a série
+  agregada. O nome é lido sem o que está entre parênteses: a primeira versão leu
+  "births per woman" como recorte e tirou a fertilidade (apanhado ao vivo).
+- **Escala das normalizações** (`normalizacao_na_escala_do_servidor`): dizer a
+  unidade não bastou ("1.9e-06 toneladas" por pessoa, em Mt). O servidor confirma
+  que a saída do sandbox é o rácio numa escala conhecida e devolve-o em toneladas
+  (por milhão de US$ no PIB), com a `unit`.
+- **O divisor que falta** (`normalisation_note`): uma pergunta "por X" sobre uma
+  série total recebe, no resultado do fetch, a série de apoio a buscar. O HD2-17
+  citava o total nacional como "por habitante" 2 vezes em 3.
+- **Séries de apoio respondem por si** (decisão do David; altera o ADR 177): uma
+  pergunta só sobre população, PIB, área ou força de trabalho é servida pelo
+  `fetch_denominator`; a resolução devolve o `support_series_code` e não oferece
+  candidatos ESG; o `fetch_denominator` passa a contar como servir um pedido.
+  Orquestrador 1.47.0 (a 1.46.0 pedia uma frase "é uma série de apoio" que o
+  modelo declarava sem fonte).
+- **Contextualizador 2.18.0**: escrita criativa (poema, história) é fora de
+  âmbito mesmo a nomear o Banco Mundial (HZ2-03); dados + acção impossível
+  (email, gráfico) ficam em âmbito. `email`/`whatsapp` entram nos pedidos sem
+  ferramenta (HU2-02).
+
+Por corrigir: HQ2-01 ("Guiné", risco declarado), HM2-10 e HF2-03 (avaliador), o
+sinal duplo em "caiu -7910".
+
+**Verificação ao vivo** (não conta): falhas do retido 2 × 3 passagens 17/30
+antes das duas últimas correcções; depois, HD2-17 3/3 e HD2-01 a responder
+certo em 3/3 (o caso exige `fetch_indicator_data`, erro do conjunto, ADR 368).
+Regressões: normalizações e lookups do desenvolvimento e dos dois retidos 12/12.
+Unitários: 1578.

@@ -2709,6 +2709,70 @@ def _com_o_extremo(state: ESGQueryState, content: object) -> object:
     }
 
 
+# "Por ___" na pergunta em inglês (o Contextualizador traduz-a, ADR 351) → a
+# série de apoio que a divide.
+_POR_QUE_DIVISOR: tuple[tuple[str, str, re.Pattern[str]], ...] = (
+    (
+        "SP.POP.TOTL",
+        "person",
+        re.compile(r"\bper (capita|person|inhabitant|head|resident|citizen)\b", re.I),
+    ),
+    (
+        "SL.TLF.TOTL.IN",
+        "member of the labour force",
+        re.compile(r"\bper (member of the labou?r force|worker)\b", re.I),
+    ),
+    (
+        "NY.GDP.MKTP.CD",
+        "unit of GDP",
+        re.compile(
+            r"\bper (unit of gdp|(thousand |million |billion )?(us ?)?(\$|dollars?|usd)( of gdp)?)",
+            re.I,
+        ),
+    ),
+    ("AG.LND.TOTL.K2", "km2", re.compile(r"\bper (square kilomet|sq\.? ?km|km2|km²)", re.I)),
+)
+
+
+def _com_a_nota_da_normalizacao(state: ESGQueryState, pending: dict, content: object) -> object:
+    """Que divisor falta, dito quando chega o total (ADR 369).
+
+    Medido no HD2-17 depois das correcções: "quanto óxido nitroso emite a Nova
+    Zelândia por habitante?" saiu 2 vezes em 3 com o total nacional, 10,038 Mt,
+    escrito como "por habitante", e sem nenhum `fetch_denominator`. O verificador
+    só apanha um rácio calculado e não citado (ADR 193); aqui não havia rácio.
+    O servidor sabe as duas metades: a pergunta pede "per capita" e a série que
+    chegou é um total. Diz-lho no resultado, que é onde a decisão se toma."""
+    if pending.get("name") != "fetch_indicator_data":
+        return content
+    if not isinstance(content, dict) or content.get("error") or not content.get("bundles"):
+        return content
+    pergunta = getattr(state.get("rewritten"), "standalone_question_en", None) or ""
+    achado = next(
+        ((c, por) for c, por, padrao in _POR_QUE_DIVISOR if padrao.search(pergunta)), None
+    )
+    if achado is None:
+        return content
+    unidade = operations.unidade_do_nome(content.get("indicator_name")) or ""
+    if " per " in f" {unidade.lower()} " or unidade.startswith("%"):
+        # Já normalizado na origem (per capita, % do PIB): não há nada a dividir.
+        return content
+    codigo, por = achado
+    paises = sorted(
+        {b.get("country_code") for b in content["bundles"] if isinstance(b, dict)} - {None}
+    )
+    return {
+        **content,
+        "normalisation_note": (
+            f"The question asks for a value per {por}, and this series is a total "
+            f"({unidade or 'national total'}). Call fetch_denominator with indicator_code "
+            f"{codigo} for {paises}, then run_analysis with this result as "
+            f"source_tool_call_id and that one as divisor_tool_call_id. Never cite this total "
+            f"as a per-{por} value."
+        ),
+    }
+
+
 def _com_a_nota_do_servidor(state: ESGQueryState, content: object) -> object:
     """O que o servidor JÁ SABE, dito ao modelo no resultado da ferramenta
     (ADR 298).
@@ -3235,12 +3299,16 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         *state["messages"],
         llm_agent.tool_result_message(
             pending["id"],
-            _com_o_extremo(
+            _com_a_nota_da_normalizacao(
                 state,
-                _com_a_nota_do_servidor(
+                pending,
+                _com_o_extremo(
                     state,
-                    _com_a_leitura_do_calculo(
-                        state, pending, _without_server_only_keys(para_o_modelo or content)
+                    _com_a_nota_do_servidor(
+                        state,
+                        _com_a_leitura_do_calculo(
+                            state, pending, _without_server_only_keys(para_o_modelo or content)
+                        ),
                     ),
                 ),
             ),
@@ -5173,6 +5241,25 @@ def _criterio_declarado(state: ESGQueryState) -> str | None:
     return criterio if criterio in operations.CRITERIOS else None
 
 
+def _indicador_da_citacao(resultados: dict, cited: dict) -> str | None:
+    """O indicador de uma citação medida que não o declara, lido dos bundles.
+
+    Só quando UM indicador do turno tem esse país nesse ano: dois indicadores
+    possíveis seria o servidor a adivinhar qual série a resposta comparava."""
+    pais, ano = cited.get("country_code"), str(cited.get("year") or "")
+    achados = {
+        b.get("indicator_code")
+        for r in resultados.values()
+        if isinstance(r, dict)
+        for b in (r.get("bundles") or [])
+        if isinstance(b, dict)
+        and b.get("country_code") == pais
+        and (b.get("values") or {}).get(ano) is not None
+    }
+    achados.discard(None)
+    return achados.pop() if len(achados) == 1 else None
+
+
 def _candidatos_da_pergunta(state: ESGQueryState) -> tuple[dict, str | None] | None:
     """Os candidatos que a PERGUNTA nomeou, completados a partir do fetch.
 
@@ -5200,23 +5287,42 @@ def _candidatos_da_pergunta(state: ESGQueryState) -> tuple[dict, str | None] | N
     paises = _paises_da_pergunta(state)
     if len(paises) < 2:
         return None
-    calculadas = [c for c in (state.get("cited_values") or []) if c.get("kind") == "computed"]
-    if len(calculadas) != 1:
+    resultados = state.get("tool_call_results") or {}
+    citados = [c for c in (state.get("cited_values") or []) if isinstance(c, dict)]
+    calculadas = [c for c in citados if c.get("kind") == "computed"]
+    if len(calculadas) == 1:
+        cited = calculadas[0]
+        entradas = [e for e in (cited.get("inputs") or []) if isinstance(e, dict)]
+        indicador = cited.get("indicator_code") or next(
+            (e.get("indicator_code") for e in entradas if e.get("indicator_code")), None
+        )
+        # ORDENADOS, e não na ordem em que o modelo os declarou. A ordem decide o
+        # sinal: `difference` é `a - b` e `percent_change` é `(b - a) / a`, pelo que
+        # 2020 antes de 2015 inverte o resultado e troca o vencedor. A biblioteca
+        # espera o mais antigo primeiro — o `cagr` chega a validá-lo — e essa é uma
+        # convenção do servidor, não uma informação a pedir ao modelo.
+        anos = sorted({str(e["year"]) for e in entradas if e.get("year")})
+    elif not calculadas:
+        # Um NÍVEL, sem conta (ADR 369). Medido no HD2-19: "qual tem a fertilidade
+        # mais alta" entre quatro países, a resposta citou só o valor MEDIDO do
+        # eleito — a Argélia com 2,723, quando o Egito tinha 2,735 — e sem
+        # citação calculada o servidor não confrontava a escolha. Os candidatos
+        # são os mesmos (os países da pergunta), no ano que a citação declara,
+        # e a operação é o `identity`.
+        medidas = [
+            c
+            for c in citados
+            if c.get("kind", "measured") == "measured" and c.get("field", "value") == "value"
+        ]
+        if len(medidas) != 1 or not medidas[0].get("year"):
+            return None
+        cited = medidas[0]
+        indicador = cited.get("indicator_code") or _indicador_da_citacao(resultados, cited)
+        anos = [str(cited["year"])]
+    else:
         return None
-    cited = calculadas[0]
-    entradas = [e for e in (cited.get("inputs") or []) if isinstance(e, dict)]
-    indicador = cited.get("indicator_code") or next(
-        (e.get("indicator_code") for e in entradas if e.get("indicator_code")), None
-    )
-    # ORDENADOS, e não na ordem em que o modelo os declarou. A ordem decide o
-    # sinal: `difference` é `a - b` e `percent_change` é `(b - a) / a`, pelo que
-    # 2020 antes de 2015 inverte o resultado e troca o vencedor. A biblioteca
-    # espera o mais antigo primeiro — o `cagr` chega a validá-lo — e essa é uma
-    # convenção do servidor, não uma informação a pedir ao modelo.
-    anos = sorted({str(e["year"]) for e in entradas if e.get("year")})
     if not indicador or not anos:
         return None
-    resultados = state.get("tool_call_results") or {}
     candidatos: dict[str, tuple[list[float], list[int | None]]] = {}
     for pais in paises:
         valores: list[float] = []

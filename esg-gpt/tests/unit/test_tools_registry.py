@@ -1837,9 +1837,10 @@ async def test_a_denominator_result_is_marked_as_support_data():
 
     assert result.content["role"] == "denominator"
     assert result.content["bundles"][0]["values"] == {"2023": 216422446.0}
-    # Dito ao modelo, não só registado: o sujeito da frase continua a ser o
-    # indicador ESG.
-    assert "not an answer" in result.content["note"]
+    # Dito ao modelo, não só registado: como divisor, o sujeito da frase
+    # continua a ser o indicador ESG; pedida por si, é a resposta (ADR 369).
+    assert "not an ESG indicator" in result.content["note"]
+    assert "its values are the answer" in result.content["note"]
 
 
 @pytest.mark.asyncio
@@ -2938,3 +2939,185 @@ async def test_a_real_but_ambiguous_country_still_asks_even_for_documents():
     mencao = result.content["mentions"][0]
     assert mencao["confident"] is False
     assert "documents_only_note" not in mencao
+
+
+# --- recortes que a frase não pede (ADR 369) --------------------------------
+
+
+def _m(code: str, name: str, score: float) -> ScoredMatch:
+    return ScoredMatch(code, name, score, "semantic")
+
+
+def test_sem_pedir_rural_fica_o_total():
+    """HT2-03: o total e o rural sem margem faziam perguntar qual."""
+    from src.agents import tools_registry
+
+    total = _m("EG.ELC.ACCS.ZS", "Access to electricity (% of population)", 0.675)
+    rural = _m("EG.ELC.ACCS.RU.ZS", "Access to electricity, rural (% of rural population)", 0.646)
+    ficam = tools_registry._sem_recortes_nao_pedidos("access to electricity", [total, rural])
+    assert ficam == [total]
+    assert tools_registry._indicator_is_confident(ficam)
+
+
+def test_pedido_o_recorte_ele_fica():
+    from src.agents import tools_registry
+
+    total = _m("EG.ELC.ACCS.ZS", "Access to electricity (% of population)", 0.8)
+    rural = _m("EG.ELC.ACCS.RU.ZS", "Access to electricity, rural (% of rural population)", 0.9)
+    assert tools_registry._sem_recortes_nao_pedidos(
+        "acesso rural à eletricidade", [rural, total]
+    ) == [rural, total]
+
+
+def test_men_dentro_de_women_nao_e_um_recorte_pedido():
+    from src.agents import tools_registry
+
+    total = _m("SL.UEM.TOTL.ZS", "Unemployment, total (% of total labor force)", 0.6)
+    mulheres = _m("SL.UEM.TOTL.FE.ZS", "Unemployment, female (% of female labor force)", 0.59)
+    homens = _m("SL.UEM.TOTL.MA.ZS", "Unemployment, male (% of male labor force)", 0.58)
+    assert tools_registry._sem_recortes_nao_pedidos(
+        "unemployment among women", [total, mulheres, homens]
+    ) == [total, mulheres]
+
+
+def test_sem_agregado_nao_se_tira_nada():
+    """Só recortes na lista: não há série mais larga a preferir."""
+    from src.agents import tools_registry
+
+    rural = _m("A.RU", "Access to X, rural", 0.6)
+    urbano = _m("A.UR", "Access to X, urban", 0.59)
+    assert tools_registry._sem_recortes_nao_pedidos("access to x", [rural, urbano]) == [
+        rural,
+        urbano,
+    ]
+
+
+@pytest.mark.asyncio
+async def test_uma_serie_de_apoio_pedida_por_si_nao_da_candidatos_e_leva_a_nota():
+    """HD2-01 (ADR 369): "population" dava a escolher a densidade populacional,
+    e o ADR 177 diz que a população total nunca responde por si."""
+    densidade = ScoredMatch(
+        code="EN.POP.DNST", name="Population density", score=0.421, method="semantic"
+    )
+    with (
+        patch("src.agents.tools_registry._indicator_mentions", AsyncMock(return_value=[densidade])),
+        patch("src.tools.resolution.short_descriptions_for", AsyncMock(return_value={})),
+    ):
+        result = await tools_registry.resolve_indicators_in_question(
+            {"mentions": ["population"]}, _base_state()
+        )
+    mencao = result.content["mentions"][0]
+    assert mencao["candidates"] == []
+    assert mencao["support_series_code"] == "SP.POP.TOTL"
+    assert "fetch_denominator" in mencao["support_series_note"]
+
+
+@pytest.mark.parametrize(
+    ("frase", "codigo"),
+    [
+        ("population", "SP.POP.TOTL"),
+        ("população total", "SP.POP.TOTL"),
+        ("GDP", "NY.GDP.MKTP.CD"),
+        ("PIB", "NY.GDP.MKTP.CD"),
+        ("land area", "AG.LND.TOTL.K2"),
+        ("labour force", "SL.TLF.TOTL.IN"),
+        ("population density", None),
+        ("labor force participation", None),
+        ("GDP growth", None),
+    ],
+)
+def test_que_frases_nomeiam_uma_serie_de_apoio(frase, codigo):
+    assert tools_registry._serie_de_apoio(frase, confident=False) == codigo
+
+
+@pytest.mark.asyncio
+async def test_population_density_nao_e_uma_serie_de_apoio():
+    densidade = ScoredMatch(
+        code="EN.POP.DNST", name="Population density", score=0.5, method="semantic"
+    )
+    with (
+        patch("src.agents.tools_registry._indicator_mentions", AsyncMock(return_value=[densidade])),
+        patch("src.tools.resolution.short_descriptions_for", AsyncMock(return_value={})),
+    ):
+        result = await tools_registry.resolve_indicators_in_question(
+            {"mentions": ["population density"]}, _base_state()
+        )
+    mencao = result.content["mentions"][0]
+    assert mencao["candidates"][0]["code"] == "EN.POP.DNST"
+    assert "support_series_note" not in mencao
+
+
+# --- a unidade de uma normalização, pela escala que saiu (ADR 369) -----------
+
+
+def _dados_normalizacao(sujeito_nome, a, divisor_codigo, b):
+    return {
+        "subject": {
+            "indicator_name": sujeito_nome,
+            "bundles": [{"country_code": "NZL", "values": {"2024": a}}],
+        },
+        "divisor": {
+            "indicator_code": divisor_codigo,
+            "bundles": [
+                {"country_code": "NZL", "indicator_code": divisor_codigo, "values": {"2024": b}}
+            ],
+        },
+        "latest_shared_year": "2024",
+    }
+
+
+_N2O = "Nitrous oxide (N2O) emissions (total) excluding LULUCF (Mt CO2e)"
+
+
+def test_mt_por_pessoa_passa_a_toneladas_por_pessoa():
+    """HD2-17: 1.897e-06 é Mt por pessoa, e a frase dizia "toneladas"."""
+    dados = _dados_normalizacao(_N2O, 10.0376, "SP.POP.TOTL", 5_290_000)
+    valor, unidade = tools_registry.normalizacao_na_escala_do_servidor(dados, 10.0376 / 5_290_000)
+    assert valor == pytest.approx(10.0376 / 5_290_000 * 1e6)
+    assert unidade == "tonnes CO2e per person"
+
+
+def test_ja_em_toneladas_fica_igual():
+    dados = _dados_normalizacao(_N2O, 10.0376, "SP.POP.TOTL", 5_290_000)
+    valor, unidade = tools_registry.normalizacao_na_escala_do_servidor(
+        dados, 10.0376 / 5_290_000 * 1e6
+    )
+    assert valor == pytest.approx(10.0376 / 5_290_000 * 1e6)
+    assert unidade == "tonnes CO2e per person"
+
+
+def test_por_milhao_de_dolares_em_toneladas():
+    """HD2-16: "0.000338 metric tons per million US$" eram 338 t."""
+    dados = _dados_normalizacao(
+        "Carbon dioxide (CO2) emissions (total) excluding LULUCF (Mt CO2e)",
+        451.0,
+        "NY.GDP.MKTP.CD",
+        1.3325e12,
+    )
+    cru = 451.0 / 1.3325e12
+    valor, unidade = tools_registry.normalizacao_na_escala_do_servidor(dados, cru * 1e6)
+    assert valor == pytest.approx(cru * 1e12)
+    assert unidade == "tonnes CO2e per million US$ of GDP"
+
+
+def test_uma_saida_que_nao_e_o_racio_fica_como_esta():
+    """Sem casar com o rácio numa escala conhecida, o servidor não sabe se o
+    código fez a conta certa, e não a substitui."""
+    dados = _dados_normalizacao(_N2O, 10.0376, "SP.POP.TOTL", 5_290_000)
+    assert tools_registry.normalizacao_na_escala_do_servidor(dados, 42.0) is None
+    assert tools_registry.normalizacao_na_escala_do_servidor(dados, {"NZL": 1.0}) is None
+
+
+def test_a_unidade_entre_parenteses_nao_e_um_recorte():
+    """HD2-19 ao vivo: "births per woman" é a unidade da fertilidade total."""
+    from src.agents import tools_registry
+
+    fertilidade = ScoredMatch(
+        "SP.DYN.TFRT.IN", "Fertility rate, total (births per woman)", 0.929, "fuzzy"
+    )
+    mortalidade = ScoredMatch(
+        "SH.DYN.MORT", "Mortality rate, under-5 (per 1,000 live births)", 0.786, "fuzzy"
+    )
+    assert tools_registry._sem_recortes_nao_pedidos(
+        "fertility rate", [fertilidade, mortalidade]
+    ) == [fertilidade, mortalidade]

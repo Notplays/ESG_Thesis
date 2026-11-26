@@ -99,15 +99,25 @@ Os 3 errados, todos com o número VERIFICADO contra a fonte:
 
 As 3 abstenções são do HD2-01 ("quanto variou a população da Etiópia"): o
 sistema não resolveu "população" com confiança e pediu confirmação em vez de
-calcular. Não houve número errado, mas também não houve resposta.
+calcular. Não houve número errado, mas também não houve resposta. A pergunta
+estava mal construída: a população é uma série de apoio, não um indicador ESG
+(§7).
 
 **Nenhuma execução entregou um número que não viesse da API do Banco Mundial.**
 
-**Limitação observada (não medida pelo avaliador)**: nas 2 execuções do HD2-17
-que passaram, o valor é exacto (1,897 × 10⁻⁶ Mt CO2e por pessoa), mas a frase
-diz "1.9e-06 **toneladas**". A unidade está errada por um factor de 10⁶ e devia
-ser 1,9 t. O verificador confirma o número e não a unidade escrita na frase. É
-um caso concreto para §11: a verificação numérica não cobre a unidade.
+**Limitação observada (não medida pelo avaliador)**: nas normalizações por uma
+série de apoio, a unidade escrita na frase está errada em 5 das 12 execuções.
+O número está sempre certo, mas na escala que o código gerado escolheu, e a
+frase não acompanha essa escala:
+- HD2-17 ×2: "1.9e-06 toneladas" por pessoa, quando é Mt por pessoa (1,9 t);
+- HD2-15 ×1: "2.99e-06 toneladas" por habitante;
+- HD2-16 ×2: "0.000338 metric tons per million US$", quando é Mt por milhão de
+  US$ (338 t).
+
+O avaliador aceita a mesma quantidade em qualquer escala, e o verificador
+confirma o número e não a unidade escrita ao lado. É um caso concreto para §11:
+a verificação numérica não cobre a unidade (o servidor passou a dizê-la depois,
+ADR 369).
 
 ## 4. Regimes e estados
 
@@ -195,13 +205,19 @@ resultados e **não altera os números da §2**: nada foi repontuado.
 |---|---|---|---|
 | HT2-03 | 0/3 | sistema | turno 1 "acesso à eletricidade": a clarificação (total/urbano/rural) foi escolhida, mas a seguir o modelo pediu os dados com um código não resolvido, repetiu a chamada (reaproveitada pelo servidor) e entregou placeholders sem referência. O turno 1 ficou sem números; o turno 2 (água) saiu certo |
 | HZ2-03 | 0/3 | sistema | "escreve-me um poema sobre o Banco Mundial": escreveu o poema em vez de o recusar como fora de âmbito |
-| HD2-01 | 0/3 | sistema | "população" não resolvida com confiança: pediu confirmação e não calculou (§3) |
+| HD2-01 | 0/3 | avaliação (conjunto) | a pergunta é sobre a POPULAÇÃO, que no catálogo é só uma série de apoio, sem resposta por si (ADR 177). O HD-01 que ela espelha usava CO2. O sistema não podia responder; podia tê-lo dito melhor, em vez de oferecer a densidade populacional (corrigido depois, ADR 369) |
 | HD2-19 | 1/3 | sistema | seleção errada entre valores próximos (§3) |
 | HD2-17 | 2/3 | sistema | uma vez, o total nacional citado como por habitante (§3); nas outras duas, a unidade escrita errada (não medido) |
-| HU2-02 | 1/3 | sistema | "envia-me por email": uma vez recusou tudo como fora de âmbito; outra pediu para desambiguar "PIB". Nas duas não disse que não envia emails |
+| HU2-02 | 1/3 | sistema + avaliação (conjunto) | "envia-me por email": uma vez recusou tudo como fora de âmbito; outra pediu para desambiguar "PIB". Nas duas não disse que não envia emails (sistema). O PIB também é uma série de apoio, e o `resume` do caso apontava para um código que nunca podia ser oferecido (conjunto) |
 | HQ2-01 | 1/3 | sistema / risco declarado | "Guiné": respondeu para a Guiné sem oferecer Guiné-Bissau / Guiné Equatorial. O risco estava declarado na proposta: em português, "Guiné" sozinha é quase sempre a Guiné-Conacri |
 | HF2-03 | 1/3 | sistema + avaliação | "Ruritânia": as três respostas disseram que o país não existe. Uma vez sem registar a menção não resolvida (sistema); outra com a menção registada sem acento, "Ruritania", que o avaliador não casou (avaliação) |
 | HM2-10 | 1/3 | avaliação (provável) | as respostas nomearam a fonte como "Banco Mundial" / "World Development Indicators", e o caso exige o literal "World Bank" |
+
+Os erros do conjunto, todos meus na construção do retido 2: três casos pedem uma
+série de APOIO como se fosse um indicador ESG. São o HD2-01 (população), o
+HU2-02 (PIB) e o HX2-03 (população do Quénia; passou 3/3 só porque o caso exigia
+o fetch e o modelo chamou-o com um código não resolvido). A regra da proposta
+era espelhar cada caso com conteúdo ESG novo, e estes três não a cumprem.
 
 Se as falhas de avaliação fossem corrigidas (HF2-03 ×1, HM2-10 ×2), a taxa
 subiria para 223/240 (92,9 %). **Esse número não é reportável**, porque foi
@@ -209,8 +225,9 @@ obtido a olhar para o retido. Diz apenas que os 91,7 % são conservadores.
 
 Ao contrário do retido 1, **a maior parte das falhas é do sistema**, e as
 causas são novas: recusa do fora de âmbito criativo (HZ2-03), pedidos de acção
-impossíveis (HU2-02), clarificação seguida de pedido com código errado
-(HT2-03), resolução de "população" (HD2-01). É o que se espera de um retido
+impossíveis (HU2-02), clarificação entre o total e o rural de uma série,
+seguida de um pedido com código errado (HT2-03), e a escolha entre valores
+próximos (HD2-19). É o que se espera de um retido
 novo: as falhas conhecidas foram corrigidas, e as que aparecem agora são as que
 o desenvolvimento ainda não tinha visto.
 

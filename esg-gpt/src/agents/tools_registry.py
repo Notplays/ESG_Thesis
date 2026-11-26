@@ -413,7 +413,51 @@ async def _indicator_mentions(
     matches = await resolution.resolve_indicator(phrase, top_k=TOP_K)
     if not _indicator_is_confident(matches):
         matches = await _semantic_fallback(phrase, matches, trace_id)
-    return matches
+    return _sem_recortes_nao_pedidos(phrase, matches)
+
+
+# Os recortes de uma série (rural/urbano, mulheres/homens) e as palavras que os
+# pedem, nas línguas do catálogo. Com fronteira de palavra: "men" está dentro de
+# "women" e de "employment".
+_RECORTES: dict[str, re.Pattern[str]] = {
+    "rural": re.compile(r"\brural", re.IGNORECASE),
+    "urban": re.compile(r"\b(urban|urbano|urbana|urbain)", re.IGNORECASE),
+    "female": re.compile(
+        r"\b(female|women|woman|girls?|feminin\w*|femenin\w*|mulher\w*|mujer\w*|femmes?|raparigas?|niñas?)\b",
+        re.IGNORECASE,
+    ),
+    "male": re.compile(
+        r"\b(male|men|man|boys?|masculin\w*|homens?|hombres?|hommes?|rapazes|niños?)\b",
+        re.IGNORECASE,
+    ),
+}
+
+
+def _sem_recortes_nao_pedidos(
+    phrase: str, matches: list[resolution.ScoredMatch]
+) -> list[resolution.ScoredMatch]:
+    """Tira os recortes que a frase não pede, se sobrar a série agregada.
+
+    Medido no HT2-03 (ADR 369): "access to electricity" dava o total (0.675) e o
+    rural (0.646), sem margem, e o sistema perguntava qual. Quem não diz
+    "rural" quer o total: o recorte é uma série mais estreita do que o pedido.
+    O servidor decide isto pelo NOME do candidato, e só quando fica pelo menos
+    um candidato sem recorte nenhum; sem isso não há agregado a preferir."""
+    pedidos = {r for r, padrao in _RECORTES.items() if padrao.search(phrase)}
+
+    def _recortes(nome: str) -> set[str]:
+        # Sem o que está entre parênteses, que é a UNIDADE: "Fertility rate,
+        # total (births per woman)" não é um recorte de mulheres, e lê-lo assim
+        # tirava a fertilidade dos candidatos (medido no HD2-19 ao vivo).
+        sem_unidade = re.sub(r"\([^)]*\)", " ", nome or "")
+        return {r for r, padrao in _RECORTES.items() if padrao.search(sem_unidade)}
+
+    ficam = [m for m in matches if _recortes(m.name) <= pedidos]
+    if not ficam or len(ficam) == len(matches):
+        return matches
+    if not any(not _recortes(m.name) for m in ficam):
+        return matches
+    return ficam
 
 
 # --------------------------------------------------------------------------
@@ -571,6 +615,46 @@ async def _com_as_listas_partidas(
     return novas_frases, novos, pedido_de, origem_de
 
 
+# As quatro séries de apoio (scripts/denominators.json) pelas palavras que as
+# nomeiam. A frase INTEIRA tem de ser a série, para "population density" e
+# "labor force participation" — que SÃO indicadores ESG — não caírem aqui; e a
+# nota só corre numa frase sem confiança.
+_SERIES_DE_APOIO: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
+    (codigo, re.compile(rf"^\s*(total\s+)?({padrao})(\s*,?\s*total)?\s*$", re.IGNORECASE))
+    for codigo, padrao in (
+        ("SP.POP.TOTL", r"population|popula[çc][ãa]o|poblaci[óo]n"),
+        (
+            "NY.GDP.MKTP.CD",
+            r"gdp|pib|produto interno bruto|gross domestic product|producto interno bruto",
+        ),
+        ("AG.LND.TOTL.K2", r"land area|[áa]rea( terrestre)?"),
+        ("SL.TLF.TOTL.IN", r"labou?r force|for[çc]a de trabalho|fuerza laboral"),
+    )
+)
+
+_NOTA_SERIE_DE_APOIO = (
+    "'{phrase}' is the SUPPORT series {code}, not an ESG indicator, so it has no "
+    "candidates: do not offer the user other indicators for it and do not ask which one. "
+    "Fetch it with fetch_denominator (indicator_code {code}), not fetch_indicator_data, and "
+    "cite its values like any fetched value. Answer with the values only: no sentence about "
+    "it being a support series, and nothing about it in unsupported_parts — the lineage "
+    "already records its role."
+)
+
+
+def _serie_de_apoio(phrase: str, confident: bool) -> str | None:
+    """O código da série de apoio que a frase nomeia por si, se não resolveu.
+
+    ADR 369, por decisão do David: uma pergunta só sobre a população, o PIB, a
+    área ou a força de trabalho passa a ser servida pelo `fetch_denominator`
+    (o ADR 177 dizia que nunca respondiam por si). Medido no HD2-01: com a regra
+    antiga o modelo ia buscá-la na mesma, e a resposta dava o número certo com
+    um rodapé a dizer que não tinha sido respondida."""
+    if confident:
+        return None
+    return next((c for c, padrao in _SERIES_DE_APOIO if padrao.match(phrase or "")), None)
+
+
 async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) -> ToolResult:
     resolved_codes = set(state.get("resolved_indicator_codes", []))
     phrases = arguments["mentions"]
@@ -618,7 +702,18 @@ async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) 
             "request": pedido_de.get(phrase, _intent_index_for(state, phrase, as_country=False)),
             "confident": confident,
             "low_confidence": low_confidence,
-            "candidates": candidates,
+            # Uma série de APOIO pedida por si (ADR 369): os candidatos ESG que a
+            # frase trouxe não são o que ela pede, e oferecê-los era o HD2-01 —
+            # "população" a dar a escolher a densidade populacional.
+            "candidates": [] if (apoio := _serie_de_apoio(phrase, confident)) else candidates,
+            **(
+                {
+                    "support_series_code": apoio,
+                    "support_series_note": _NOTA_SERIE_DE_APOIO.format(phrase=phrase, code=apoio),
+                }
+                if apoio
+                else {}
+            ),
             # A frase inteira de onde esta parte saiu (ADR 339): a cobertura do
             # `report` procura o pedido pela frase que o Contextualizador
             # escreveu, e essa é a lista, não a parte.
@@ -1116,9 +1211,8 @@ async def fetch_denominator(arguments: dict, state: ESGQueryState) -> ToolResult
                 "error": "not_a_denominator",
                 "message": (
                     f"{indicator_code!r} is not one of the support series this tool serves "
-                    f"({sorted(denominator_codes())}). Use it only to normalise an ESG "
-                    "indicator - per capita, per unit of GDP, per km2 - never to answer a "
-                    "question on its own."
+                    f"({sorted(denominator_codes())}). ESG indicators come from "
+                    "fetch_indicator_data."
                 ),
             },
             state_updates={},
@@ -1159,9 +1253,13 @@ async def fetch_denominator(arguments: dict, state: ESGQueryState) -> ToolResult
             # responde a pergunta.
             "role": "denominator",
             "bundles": [b.model_dump() for b in bundles],
+            # Desde o ADR 369 pode ser a resposta, quando é a própria série
+            # que o utilizador pediu; dizer "not an answer" aqui contradizia a
+            # nota da resolução e o prompt 1.46.0.
             "note": (
-                "Support series, not an answer. Use it as a divisor and keep the ESG "
-                "indicator as the subject of the sentence."
+                "Support series, not an ESG indicator. As a divisor, keep the ESG indicator "
+                "as the subject of the sentence. When the user asked for this series itself, "
+                "its values are the answer, cited like any fetched value."
             ),
         },
         state_updates={},
@@ -2203,6 +2301,16 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
             },
         )
 
+    escala = (
+        normalizacao_na_escala_do_servidor(data, result.output)
+        if divisor_id and result.error is None
+        else None
+    )
+    if escala is not None and escala[0] != result.output:
+        logger.info(
+            "normalisation_rescaled_by_server",
+            extra={"trace_id": state["trace_id"], "sandbox": result.output, "server": escala[0]},
+        )
     return ToolResult(
         content={
             **result.model_dump(),
@@ -2213,9 +2321,69 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
             # nada. O número é real, a unidade na frase é falsa, e o desvio
             # material não o apanha porque o declarado e o endereçado coincidem.
             **({"normalised": True} if divisor_id else {}),
+            # A ESCALA do servidor, e a unidade dita (ADR 369): {v1:unit}
+            # resolve para ela, como para um `compute` (ADR 330).
+            **({"output": escala[0], "unit": escala[1]} if escala else {}),
         },
         state_updates=state_updates,
     )
+
+
+# O que cada série de apoio mede, como o leitor diz "por ___".
+_POR_UNIDADE_DO_DIVISOR = {
+    "SP.POP.TOTL": ("person", "people"),
+    "SL.TLF.TOTL.IN": ("member of the labour force", "members of the labour force"),
+    "NY.GDP.MKTP.CD": ("US$ of GDP", "US$ of GDP"),
+    "AG.LND.TOTL.K2": ("sq. km", "sq. km"),
+}
+
+
+def normalizacao_na_escala_do_servidor(data: dict, output: object) -> tuple[float, str] | None:
+    """O rácio sujeito/divisor refeito pelo servidor, numa escala FIXA, e a unidade.
+
+    Medido no retido 2 (ADR 369): o código gerado multiplica por 10⁶ umas vezes
+    e outras não, e a frase dizia "1.9e-06 toneladas" por pessoa quando o número
+    estava em Mt por pessoa, 10⁶ vezes menos do que "toneladas" diz. Dizer a
+    unidade ao lado do número não bastou (verificado ao vivo): o modelo escreve
+    "toneladas" de qualquer modo. Então o servidor DECIDE a escala.
+
+    Primeiro confirma que a saída é este rácio numa das escalas conhecidas (Mt
+    ou t no sujeito; por unidade, por mil ou por milhão no divisor), e só assim
+    sabe que o código fez a conta certa. Depois devolve o mesmo rácio,
+    calculado das duas séries, em toneladas (quando o sujeito vem em Mt) e por
+    milhão de US$ no PIB, por unidade no resto, que é como se lê. Só com um
+    país, um valor escalar e uma escala que case; senão None, e a saída do
+    código fica como está."""
+    if isinstance(output, bool) or not isinstance(output, int | float) or output == 0:
+        return None
+    sujeito, divisor = data.get("subject") or {}, data.get("divisor") or {}
+    ano = data.get("latest_shared_year")
+    bs, bd = sujeito.get("bundles") or [], divisor.get("bundles") or []
+    if len(bs) != 1 or len(bd) != 1 or ano is None:
+        return None
+    codigo_divisor = str(bd[0].get("indicator_code") or divisor.get("indicator_code"))
+    por = _POR_UNIDADE_DO_DIVISOR.get(codigo_divisor)
+    unidade_sujeito = operations.unidade_do_nome(
+        sujeito.get("indicator_name") or bs[0].get("indicator_name")
+    )
+    a, b = (bs[0].get("values") or {}).get(ano), (bd[0].get("values") or {}).get(ano)
+    if por is None or not unidade_sujeito or not a or not b:
+        return None
+    cru = float(a) / float(b)
+    em_mt = unidade_sujeito.startswith("Mt ")
+    casa = any(
+        abs(float(output) - cru * ms * md) <= 1e-6 * abs(cru * ms * md)
+        for ms in ((1.0, 1e6) if em_mt else (1.0,))
+        for md in (1.0, 1e3, 1e6)
+    )
+    if not casa:
+        return None
+    singular, plural = por
+    ms = 1e6 if em_mt else 1.0
+    md = 1e6 if codigo_divisor == "NY.GDP.MKTP.CD" else 1.0
+    nome_sujeito = ("tonnes " + unidade_sujeito[3:]) if em_mt else unidade_sujeito
+    nome_divisor = f"per million {plural}" if md == 1e6 else f"per {singular}"
+    return cru * ms * md, f"{nome_sujeito} {nome_divisor}"
 
 
 # --------------------------------------------------------------------------
@@ -2590,12 +2758,13 @@ TOOL_SCHEMAS: list[dict] = [
         "function": {
             "name": "fetch_denominator",
             "description": (
-                "Fetch a SUPPORT series to normalise an ESG indicator: total population, GDP, "
-                "land area or labour force. Use it only as a divisor - per capita, per unit of "
-                "GDP, per km2 - together with run_analysis. It is NOT an answer: the subject of "
-                "the sentence stays the ESG indicator the user asked about, and this tool "
-                "refuses any code outside its small fixed list. These series are deliberately "
-                "absent from resolve_indicators_in_question, so pass the code directly."
+                "Fetch a SUPPORT series: total population, GDP, land area or labour force. "
+                "Mostly a divisor - per capita, per unit of GDP, per km2 - together with "
+                "run_analysis, and then the subject of the sentence stays the ESG indicator. "
+                "When the user asks for the support series itself (resolve_indicators_in_question "
+                "returns a support_series_code for it), its values ARE the answer. This tool "
+                "refuses any code outside its small fixed list, and these series never appear as "
+                "candidates of resolve_indicators_in_question, so pass the code directly."
             ),
             "parameters": {
                 "type": "object",
