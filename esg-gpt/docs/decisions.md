@@ -18814,3 +18814,34 @@ Três defeitos corrigidos no caminho (testes rápidos ao vivo):
 
 Ao vivo (não conta): HI2-01 ×3, HI2-03, HI2-06, HI-03, HI-08, HX2-04, HL2-01,
 HD2-17, HD2-19, HK2-01 — todos passam. Unitários: 1624.
+
+## ADR 377 — O juiz volta ao caminho da resposta, numa só chamada (2026-11-26)
+
+Decisão do David: o objectivo é que todas as respostas do chat estejam certas e
+verificadas; o custo em latência é aceite. Substitui o ADR 373 e a apresentação do
+ADR 376.
+
+- `SENTENCE_CHECK_ENABLED` passa a **ligado**.
+- **Uma chamada**: o juiz 1.2.0 dá, nas parciais, a frase só com o que tem suporte,
+  por eliminação (`SentenceVerdict.supported_text`). O servidor aceita-a só se todas
+  as suas palavras estiverem na original (`so_apagou`); senão a frase sai. A
+  reescrita em chamada à parte e o segundo julgamento saem (`reescrever`,
+  `RewrittenSentences`); os prompts `supported_rewrite` ficam na base de dados como
+  histórico.
+- O leitor vê o texto verificado, a lista dos documentos e "Foram retiradas N
+  afirmação(ões)…" se houve cortes; sem a linha "pode incluir contexto geral", que
+  deixava de ser verdade.
+- κ do juiz 1.2.0 contra os 40 rótulos: **0,64** (1.1.0: 0,74).
+- Latência, 8 perguntas RAG do retido 1, contra as mesmas sem filtro: **+7,3 s**
+  (15,1 → 22,5 s; a versão de três chamadas custava +9,5 s). 40 frases: 3 retiradas,
+  3 reescritas.
+
+Defeitos apanhados nos testes rápidos: a chave `note_removed_unsupported` tinha
+sido apagada por engano numa substituição do catálogo e o relatório rebentava
+(KeyError) em toda a resposta com cortes — reposta, com um teste que gera a nota e
+outro que exige que todas as chaves usadas no código existam; um marcador mal
+formado do modelo ("[e1 6e3]") e a pontuação órfã que os ids deixavam (":,,.")
+saem do texto.
+
+Justificação, números e texto para a tese: `docs/thesis/fundamentacao_do_texto.md`,
+secção 10. Unitários: 1628.

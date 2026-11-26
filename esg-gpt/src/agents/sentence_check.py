@@ -9,8 +9,9 @@ quase sempre uma lista certa com um item a mais, vindo do conhecimento do modelo
 O que este passo faz, numa resposta que recebeu excertos, ANTES da fundamentação:
 
 1. julga cada frase com o juiz validado (`grounding_judge`, κ = 0,74);
-2. as PARCIAIS são reescritas uma vez, sem o elemento que o juiz apontou, e
-   julgadas outra vez: ficam se passarem a sustentadas, saem se não;
+2. as PARCIAIS ficam na versão que o próprio juiz dá, só com o que tem suporte
+   (na MESMA chamada, ADR 377), desde que seja só uma eliminação — o servidor
+   confere que nenhuma palavra foi acrescentada; senão, saem;
 3. as NÃO SUSTENTADAS saem;
 4. as que o próprio modelo declarou como conhecimento próprio (`unsupported_parts`)
    saem — numa resposta com fontes, o que não tem fonte não sai.
@@ -44,11 +45,11 @@ def sentence_check_enabled() -> bool:
     global _sentence_check_enabled
     if _sentence_check_enabled is None:
         _sentence_check_enabled = os.environ.get(
-            # DESLIGADO por omissão (decisão do David, ADR 373): o juiz no caminho
-            # da resposta custa +7 a 10 s nas respostas RAG, medido. Fica como
-            # condição avaliada; o juiz corre em testes e na análise de amostras.
+            # LIGADO por omissão (decisão do David, ADR 377): o objetivo é que
+            # todas as respostas do chat estejam certas e verificadas. Esteve
+            # desligado pelo custo (ADR 373); o juiz numa só chamada corta-o.
             "SENTENCE_CHECK_ENABLED",
-            "false",
+            "true",
         ).strip().lower() in {"1", "true", "yes"}
     return _sentence_check_enabled
 
@@ -79,6 +80,21 @@ def _sem_as_frases(texto: str, trocas: dict[str, str]) -> str:
     return re.sub(r"[ \t]{2,}", " ", texto).strip()
 
 
+_PALAVRA = re.compile(r"\w+", re.UNICODE)
+
+
+def so_apagou(antes: str, depois: str) -> bool:
+    """Se `depois` só tira palavras a `antes` (ADR 377).
+
+    Medido no piloto do ADR 373: uma reescrita "sem o elemento sem suporte" trocou
+    "é central para o abastecimento de energia e para empregos" por "é uma das
+    mais poluentes globalmente" — conteúdo novo, vindo do excerto, numa frase que
+    passou a dizer outra coisa. Cada palavra do depois tem de estar no antes
+    (sem maiúsculas); os marcadores [eN] e {vN} contam como palavras."""
+    original = {w.lower() for w in _PALAVRA.findall(antes)}
+    return bool(depois.strip()) and all(w.lower() in original for w in _PALAVRA.findall(depois))
+
+
 async def verificar(
     answer: str, excertos: list[str], declaradas_pelo_modelo: list[str]
 ) -> tuple[str, dict]:
@@ -103,33 +119,28 @@ async def verificar(
                     {"sentence": frase, "why": "declared" if i in declaradas else "not_supported"}
                 )
             elif v["label"] == "partially_supported":
-                parciais.append({"sentence": frase, "reason": v["reason"]})
-        if parciais:
-            novas = await grounding_judge.reescrever(parciais, excertos)
-            candidatas = [(p, n) for p, n in zip(parciais, novas, strict=True) if n]
-            rejulgadas = (
-                await grounding_judge.julgar(
-                    [grounding.sem_citacoes(n) for _, n in candidatas], excertos
+                parciais.append(
+                    {
+                        "sentence": frase,
+                        "reason": v["reason"],
+                        "supported_text": v.get("supported_text"),
+                    }
                 )
-                if candidatas
-                else []
-            )
-            aprovadas = {
-                p["sentence"]: n
-                for (p, n), v in zip(candidatas, rejulgadas, strict=True)
-                if v["label"] == "supported"
-            }
-            for p in parciais:
-                if p["sentence"] in aprovadas:
-                    trocas[p["sentence"]] = aprovadas[p["sentence"]]
-                    relatorio["rewritten"].append(
-                        {"before": p["sentence"], "after": aprovadas[p["sentence"]]}
-                    )
-                    relatorio["outcomes"].append({"reason": p["reason"], "outcome": "corrected"})
-                else:
-                    trocas[p["sentence"]] = ""
-                    relatorio["removed"].append({"sentence": p["sentence"], "why": "partial"})
-                    relatorio["outcomes"].append({"reason": p["reason"], "outcome": "removed"})
+        for p in parciais:
+            nova = p["supported_text"]
+            if nova and so_apagou(p["sentence"], nova):
+                trocas[p["sentence"]] = nova
+                relatorio["rewritten"].append({"before": p["sentence"], "after": nova})
+                relatorio["outcomes"].append({"reason": p["reason"], "outcome": "corrected"})
+            else:
+                trocas[p["sentence"]] = ""
+                relatorio["removed"].append({"sentence": p["sentence"], "why": "partial"})
+                relatorio["outcomes"].append(
+                    {
+                        "reason": p["reason"],
+                        "outcome": "removed" if not nova else "removed_not_a_deletion",
+                    }
+                )
     except Exception:  # noqa: BLE001 — a verificação nunca custa a resposta
         logger.exception("sentence_check_failed")
         return answer, {**relatorio, "ran": False, "error": True}

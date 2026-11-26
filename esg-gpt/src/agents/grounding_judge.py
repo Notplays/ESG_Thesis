@@ -9,13 +9,12 @@ juiz que decide o que sai seja exactamente o que foi validado.
 import logging
 import os
 
-from src.models.contracts import RewrittenSentences, SentenceVerdicts
+from src.models.contracts import SentenceVerdicts
 from src.tools import llm, prompts
 
 logger = logging.getLogger(__name__)
 
 PROMPT_NAME = "grounding_judge"
-REWRITE_PROMPT_NAME = "supported_rewrite"
 ROTULOS = ("supported", "partially_supported", "not_supported", "no_claim")
 # Julgar e reescrever frases curtas é mecânico; o esforço baixo é o da validação.
 REASONING_EFFORT = os.environ.get("GROUNDING_JUDGE_REASONING_EFFORT", "low").strip()
@@ -48,27 +47,7 @@ async def julgar(frases: list[str], excertos: list[str]) -> list[dict]:
             "label": v.label if (v := por_numero.get(i)) else None,
             "excerpt": v.excerpt if v else None,
             "reason": v.reason if v else "",
+            "supported_text": v.supported_text if v else None,
         }
         for i, frase in enumerate(frases, start=1)
     ]
-
-
-async def reescrever(parciais: list[dict], excertos: list[str]) -> list[str | None]:
-    """Cada frase parcial reescrita só com o que os excertos sustentam.
-
-    `parciais`: {"sentence": texto, "reason": o que o juiz disse que falta}. Devolve
-    um texto por frase, na mesma ordem; "" quando nada da frase tem suporte, e
-    None quando o modelo não a devolveu (fica por reescrever, e sai)."""
-    carregado = await prompts.get_active_prompt(REWRITE_PROMPT_NAME)
-    itens = [f"{p['sentence']}\n   (unsupported: {p['reason']})" for p in parciais]
-    prompt = carregado.template.format(excerpts=_numerados(excertos), sentences=_numerados(itens))
-    completion = await llm.complete(
-        prompt,
-        response_model=RewrittenSentences,
-        prompt_version=f"{carregado.name}:{carregado.version}",
-        reasoning_effort=REASONING_EFFORT,
-    )
-    por_numero = {}
-    for r in completion.parsed.sentences:
-        por_numero.setdefault(r.sentence, r.text)
-    return [por_numero.get(i) for i in range(1, len(parciais) + 1)]

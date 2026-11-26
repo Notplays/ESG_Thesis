@@ -1,4 +1,8 @@
-# Fundamentação do texto: citação por frase, juiz fora do caminho da resposta (ADRs 370–373)
+# Fundamentação do texto: citação, juiz e o que chega ao leitor (ADRs 370–377)
+
+> **Decisão final: secção 10.** As secções 5 a 9 registam o percurso — as
+> alternativas medidas e porque foram deixadas — e continuam válidas como
+> resultados; a decisão de produção é a da secção 10 (ADR 377).
 
 Nota de decisão para a escrita da tese (§5.2 regimes, §5.7 RAG, §5.11 tecnologias
 consideradas e excluídas, §7 avaliação, §11 limitações). Pós-avaliação: nada
@@ -84,7 +88,7 @@ frase sem citação sai. Custo zero, mas falha nos dois sentidos: deixa passar 8
 55 frases citadas que o juiz dá como parciais (confia na citação do modelo) e tira
 11 frases sustentadas que não citavam, mais 13 frases de ligação.
 
-## 5. A decisão (do autor, 2026-11-26)
+## 5. Primeira decisão (substituída pela secção 10)
 
 **Dois níveis de garantia, cada um justificado pelo custo:**
 
@@ -162,7 +166,7 @@ Ver também o ADR 374: numa resposta com citações, o aviso da métrica de seme
 deixou de aparecer ao leitor.
 
 
-## 9. A apresentação final (ADR 376, opção A)
+## 9. A apresentação sem juiz (ADR 376, opção A — substituída pela secção 10)
 
 O que o leitor vê numa resposta RAG: o texto, sem números de citação; uma linha
 fixa — "Resposta baseada nos documentos listados abaixo; pode incluir contexto
@@ -184,3 +188,102 @@ sistema não saiba. A distinção mede-se por amostragem, com o juiz.
 > a per-answer judge, neither the model's self-marking (never used in practice)
 > nor the absence of a citation (wrong for two thirds of uncited sentences) is a
 > reliable signal of what is not in the documents.
+
+
+## 10. Decisão final: o juiz no caminho da resposta (ADR 377, 2026-11-26)
+
+**Decisão do autor:** o objectivo do sistema é que **todas as respostas do chat
+estejam certas e verificadas**. Os números já o estavam (invariante #1); o texto
+passa a estar também, pelo juiz validado no caminho da resposta. O custo em
+latência é aceite.
+
+### Como funciona
+
+Numa resposta RAG (com excertos entregues; nunca em Knowledge Mode), antes de sair:
+
+1. **Uma chamada ao juiz** (`grounding_judge` 1.2.0) julga cada frase contra os
+   excertos que o modelo recebeu e, nas parciais, devolve na mesma chamada a versão
+   só com o que tem suporte, **por eliminação**.
+2. O servidor aceita essa versão só se **todas as suas palavras já estiverem na
+   frase original** (`so_apagou`) — uma reescrita que acrescente conteúdo é
+   rejeitada e a frase sai. Medido antes: uma reescrita "sem o elemento sem
+   suporte" tinha trocado o conteúdo por outro do excerto (HI-01).
+3. Saem as frases **não sustentadas**, as parciais cuja versão não é uma
+   eliminação, e as que o modelo declarou como conhecimento próprio.
+4. O leitor vê o texto verificado, a lista dos documentos e, se houve cortes, uma
+   linha: "Foram retiradas N afirmação(ões) que as fontes consultadas não
+   sustentam."
+
+### Porque é uma chamada e não três
+
+A primeira versão (secção 4, ADR 373) julgava, reescrevia numa chamada à parte e
+julgava outra vez: **+9,5 s** na latência média RAG. A versão final faz o juiz dar a
+reescrita na mesma chamada e troca o segundo julgamento por uma verificação
+determinística (só eliminação). Medido em 8 perguntas RAG do retido 1, contra as
+mesmas sem filtro: **+7,3 s** (15,1 → 22,5 s). De 40 frases, 3 retiradas e 3
+reescritas.
+
+### O juiz que decide
+
+| prompt | κ contra os 40 rótulos do autor |
+|---|---|
+| 1.0.0 | 0,43 |
+| 1.1.0 | 0,74 |
+| **1.2.0** (com a versão por eliminação) | **0,64** |
+
+A 1.2.0 fica acima do limiar combinado (0,6), mas abaixo da 1.1.0; parte da
+diferença é variação do próprio juiz entre corridas, que não foi medida à parte.
+
+### O que se ganha e o que se paga — e porque a tese o deve dizer assim
+
+- **Ganho**: o que chega ao leitor é sustentado pelos excertos que o sistema leu,
+  frase a frase, como os números o são pela API. A resposta inteira passa a ser
+  "informação verificada", que é o tema da tese.
+- **Preço em latência**: ~+7 s por resposta RAG (cerca de 15 % das perguntas).
+- **Preço em conteúdo, medido** (`veracidade_do_nao_sustentado.md`): do que o juiz
+  dá como não sustentado, 45 % estava no corpus mas não nos excertos (falha de
+  recuperação) e outros ~41 % é verdadeiro ou plausível; só 1 afirmação falsa sobre
+  o mundo em 70 frases verificadas. **O filtro retira sobretudo informação
+  verdadeira que o sistema não consegue provar.** É a escolha certa para um
+  sistema de informação verificada — "verificado" quer dizer "sustentado pelas
+  fontes que o sistema consultou", não "verdadeiro" — e é o argumento para melhorar
+  a recuperação (H3): cada trecho que a pesquisa não traz é conteúdo certo que o
+  filtro corta.
+- **Preço do erro do juiz**: com κ = 0,64, algumas frases certas saem e algumas
+  parciais ficam.
+- **A medição muda**: depois do filtro, o juiz já não serve para medir a
+  fundamentação das respostas finais (seria medir o filtro com o próprio filtro).
+  A fundamentação do sistema mede-se ANTES do filtro (o que o modelo escreveu) e o
+  efeito do filtro pelo que corta; a qualidade do corte, pela amostra humana e
+  pela análise de veracidade.
+
+### O que fica do percurso, para a tese
+
+- **Citação por frase (ADR 372)**: continua por dentro — os ids ordenam a lista de
+  fontes e servem as métricas —, mas o leitor não os vê (ADR 376).
+- **Marcar "documentado / não documentado" sem juiz é impossível**: o modelo não
+  marca o que é seu (0 em 6) e a falta de citação erra 2 em cada 3 marcas.
+- **Os números de relatórios** são conferidos pelo servidor no texto do excerto
+  (unidade incluída) e escritos por ele com a citação.
+- **Juiz fora do caminho (ADR 373)** — rejeitado pelo objectivo, não pelos números:
+  a medição do custo (+9,5 s → +7,3 s) é o que a secção 10 reporta.
+
+### Texto de partida (inglês, para rever)
+
+> *§5.2/§5.7* — Grounded answers pass a per-sentence support check before
+> release. A validated LLM judge (κ = 0.64 against the author's labels on 40
+> sentences) rates each sentence against the excerpts delivered to the agent and,
+> for partially supported sentences, returns in the same call a version reduced to
+> what the excerpts support; the server accepts it only if it is a pure deletion
+> (no word absent from the original), and removes unsupported sentences, rejected
+> reductions and sentences the agent declared as its own knowledge. The reader is
+> told how many statements were removed. On eight grounded questions the check
+> added 7.3 s to mean latency (15.1 → 22.5 s), down from 9.5 s for a first design
+> that rewrote and re-judged in separate calls.
+
+> *§11* — The check enforces support by the retrieved excerpts, not truth: in an
+> offline verification of 70 sentences the judge rated unsupported, 45 % were
+> supported elsewhere in the corpus and most of the rest were true or plausible
+> general knowledge; only one false claim about the world was found. The filter
+> therefore removes mostly true content the system cannot prove, which makes
+> retrieval recall (H3) a direct determinant of answer completeness.

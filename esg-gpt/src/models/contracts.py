@@ -697,20 +697,13 @@ class SentenceVerdict(BaseModel):
         default=None, description="Number of the excerpt that best supports or contradicts it."
     )
     reason: str = Field(default="", description="At most one short sentence.")
+    # Nas parciais: a frase só com o que os excertos sustentam, por ELIMINAÇÃO
+    # (ADR 377). O servidor confere que nada foi acrescentado.
+    supported_text: str | None = Field(
+        default=None,
+        description="Only for partially_supported: the sentence with the unsupported part deleted.",
+    )
 
 
 class SentenceVerdicts(BaseModel):
     verdicts: list[SentenceVerdict]
-
-
-class RewrittenSentence(BaseModel):
-    """Uma frase parcial reescrita só com o que os excertos sustentam (ADR 373)."""
-
-    sentence: int = Field(description="The sentence number, exactly as given.")
-    text: str = Field(
-        description="The rewritten sentence, or an empty string if nothing in it is supported."
-    )
-
-
-class RewrittenSentences(BaseModel):
-    sentences: list[RewrittenSentence]

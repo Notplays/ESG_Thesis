@@ -863,6 +863,23 @@ def _sem_a_lista_de_fontes_do_modelo(texto: str) -> str:
     return re.sub(r"[ \t]{2,}", " ", novo).strip()
 
 
+# Um marcador que o modelo escreveu mal ("[e1 6e3]", HI2-03 ao vivo) não casa com
+# `_CITACAO` e chegava ao leitor. Qualquer parêntese reto com um id eN sai.
+_MARCADOR_MAL_FORMADO = re.compile(r"\s*\[[^\[\]\n]{0,40}?\be?\d*e\d+[^\[\]\n]{0,40}?\]")
+
+
+def _sem_restos_das_citacoes(texto: str) -> str:
+    """Sem marcadores mal formados nem a pontuação que os ids deixam órfã (ADR 377).
+
+    "…citent des extraits du rapport : [e1], [e2]." ficava "…du rapport :,,."
+    (HI2-06 ao vivo)."""
+    texto = _MARCADOR_MAL_FORMADO.sub("", texto)
+    texto = re.sub(r"\s*:\s*(?:[,;]\s*)*(?=[.!?](?:\s|$))", "", texto)
+    texto = re.sub(r"\s*(?:,\s*){2,}", ", ", texto)
+    texto = re.sub(r",\s*(?=[.!?](?:\s|$))", "", texto)
+    return re.sub(r"[ \t]{2,}", " ", texto)
+
+
 def _sources_note(state: ESGQueryState, citados: list[dict] | None = None) -> str | None:
     """A nota de fontes de uma resposta que usou o corpus, escrita pelo servidor.
 
@@ -2261,6 +2278,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     # métricas offline — e saem do texto; a resposta RAG leva a lista de TODOS os
     # documentos recebidos e uma linha fixa sobre o que ela é.
     filled_answer, citados = _com_as_citacoes_numeradas(filled_answer, state, mostrar=False)
+    filled_answer = _sem_restos_das_citacoes(filled_answer)
     rag = _resposta_rag(state)
     if rag:
         filled_answer = _sem_a_lista_de_fontes_do_modelo(filled_answer)
@@ -2285,8 +2303,15 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         + (
             _knowledge_mode_note(state, status)
             if knowledge_mode
+            # Com a verificação por frase a correr (ADR 377), o que ficou foi
+            # confirmado: a linha "pode incluir contexto geral" deixava de ser
+            # verdade. Fica a nota do que foi retirado, se houve.
             else (
-                catalog.get("note_rag_basis", _locale(state))
+                (
+                    ""
+                    if (state.get("sentence_check") or {}).get("ran")
+                    else catalog.get("note_rag_basis", _locale(state))
+                )
                 if rag
                 else (_unsupported_note(state) or "")
             )

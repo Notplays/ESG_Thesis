@@ -278,3 +278,42 @@ def test_cinco_por_cento_por_extenso_confirma_se():
     )
     assert novo == "Perdas médias de 5% do PIB por ano [e1]."
     assert restantes == []
+
+
+def test_a_nota_do_que_foi_retirado_existe_em_todas_as_linguas():
+    """ADR 377: a chave foi apagada por engano e o relatório rebentava com
+    KeyError em toda a resposta com cortes (apanhado num teste rápido ao vivo)."""
+    from src.i18n import catalog
+
+    estado = {"locale": "pt", "sentence_check": {"ran": True, "removed": [{"sentence": "x"}]}}
+    assert "Foram retiradas 1" in report._removed_note(estado)
+    for lingua in catalog.SUPPORTED_LOCALES:
+        assert "{count}" not in catalog.get("note_removed_unsupported", lingua, count="2")
+
+
+def test_todas_as_chaves_do_catalogo_usadas_no_codigo_existem():
+    """Uma chave apagada só rebentava em produção (ADR 377)."""
+    import pathlib
+    import re
+
+    from src.i18n import catalog
+
+    usadas = set()
+    for ficheiro in pathlib.Path("src").rglob("*.py"):
+        usadas |= set(re.findall(r'catalog\.get\(\s*"([a-z_]+)"', ficheiro.read_text()))
+    existem = set(catalog._MESSAGES) | set(catalog._REPORT_MESSAGES)
+    assert usadas <= existem, sorted(usadas - existem)
+
+
+def test_restos_das_citacoes_saem():
+    """HI2-03 e HI2-06 ao vivo (ADR 377)."""
+    assert report._sem_restos_das_citacoes("Citados arriba [e1 6e3].") == "Citados arriba."
+    assert (
+        report._sem_restos_das_citacoes("Les phrases citent des extraits du rapport :,,. Fin.")
+        == "Les phrases citent des extraits du rapport. Fin."
+    )
+    # Um parêntese reto que não é uma citação fica.
+    assert (
+        report._sem_restos_das_citacoes("O índice [base 100] subiu.")
+        == "O índice [base 100] subiu."
+    )
