@@ -18739,3 +18739,14 @@ fonte não vêm dos documentos consultados." (47 línguas). Knowledge Mode inalt
 Alternativa sem juiz (toda a frase sem citação sai), simulada: deixa passar 8/55
 citadas parciais e tira 11 sustentadas. Decisão, números e texto para a tese em
 `docs/thesis/fundamentacao_do_texto.md`.
+
+## ADR 374 — O aviso da métrica de semelhança sai da resposta com citações (2026-11-26)
+
+Decisão do David. Numa resposta que cita os excertos (ADR 372), o aviso "N
+afirmações não têm suporte nos documentos consultados" e o estado
+`delivered_low_confidence` deixam de vir da métrica de semelhança (0 de 69 acima
+do limiar nos retidos; dizia "13 sem suporte" numa resposta em que quase todas as
+frases citavam, HI2-06). Continua calculada e a mandar a resposta para a fila de
+análise (§5.2). Sem citações, o aviso volta, como recurso. Ao vivo: HI2-01/03/06
+sem o aviso e com a linha "As frases sem número de fonte…"; HK2-01 (Knowledge
+Mode) inalterado. Desvio à §5.2, com a justificação medida.

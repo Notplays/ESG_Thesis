@@ -1591,7 +1591,7 @@ def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
     detetava coisas que já não podia detetar (ADR 118). O de fundamentação é de
     outra natureza: contínuo, sobre texto, e por isso um aviso e não uma
     correção (ADR 156)."""
-    fundamentacao = _low_grounding(state)
+    fundamentacao = _low_grounding_shown(state)
     desvios = _material_mismatches(state)
     relacoes = _cross_country_claims(state) + _uncited_normalisations(state)
     niveis = _computed_level_claims(state)
@@ -1827,6 +1827,22 @@ def _removed_note(state: ESGQueryState) -> str | None:
     return catalog.get("note_removed_unsupported", _locale(state), count=str(retiradas))
 
 
+def _low_grounding_shown(state: ESGQueryState) -> GroundingReport | None:
+    """O relatório de fundamentação baixa, quando ele conta para o LEITOR (ADR 374).
+
+    Numa resposta que cita os excertos frase a frase (ADR 372), a métrica de
+    semelhança deixa de aparecer na resposta e de baixar o estado: deu 0 de 69
+    respostas RAG acima do limiar nos dois retidos, e o aviso "N afirmações não
+    têm suporte" contradizia as citações — 13 numa resposta em que quase todas as
+    frases citavam a fonte (HI2-06). A proveniência está visível em cada frase, e
+    a verificação do texto faz-se por amostragem com o juiz validado (ADR 373).
+    Continua calculada e a mandar a resposta para a fila de análise (§5.2:
+    "tudo é auditado"). Sem citações, o aviso volta, como recurso."""
+    if _CITACAO.search(state.get("final_answer") or ""):
+        return None
+    return _low_grounding(state)
+
+
 def _low_grounding(state: ESGQueryState) -> GroundingReport | None:
     """O relatório de fundamentação quando ele acusa prosa sem suporte.
 
@@ -2007,7 +2023,7 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         return "delivered_incomplete"
     if (
         unresolved
-        or _low_grounding(state) is not None
+        or _low_grounding_shown(state) is not None
         or _material_mismatches(state)
         or _cross_country_claims(state)
         or _uncited_normalisations(state)

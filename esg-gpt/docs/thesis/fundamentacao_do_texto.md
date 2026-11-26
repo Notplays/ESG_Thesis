@@ -134,3 +134,29 @@ frase sem citação sai. Custo zero, mas falha nos dois sentidos: deixa passar 8
 > *§7* — Text groundedness is measured with an LLM judge validated against the
 > author's labels (κ = 0.74 on 40 sentences), because the proposal's
 > similarity-based metric placed every grounded answer below its threshold.
+
+## 8. O que os números do piloto medem (para não os ler mal)
+
+Sobre as 72 frases COM afirmação do piloto com citações (as de ligação, ofertas e
+atribuições ficam de fora):
+
+- **55 citam pelo menos um excerto; 17 não citam nenhum (24 %).** Das 17, 11 estão
+  sustentadas — quase todas frases de abertura ou de fecho que resumem o resto
+  ("Taken together, these risks threaten housing, transport, fisheries…") — e 6
+  são parciais. Uma regra "sem citação, sai" cortaria sobretudo a estrutura da
+  resposta, e quase sempre certa.
+- **86 % das citadas estão sustentadas** (47 de 55) pelos excertos do turno — o
+  juiz vê TODOS os excertos, não só o citado. Para a precisão da citação em si:
+  nas 47 sustentadas, o excerto que o juiz aponta como melhor suporte está entre
+  os citados em 46 (~98 %).
+- **O juiz mede fidelidade aos excertos recuperados, não verdade.** Uma frase
+  verdadeira que não está em nenhum excerto sai parcial ou não sustentada; os
+  números dependem da recuperação (medida à parte, na H3). Em Knowledge Mode (zero
+  excertos) o juiz não corre e a resposta fica fora da métrica.
+
+> *Groundedness here means support by the excerpts delivered to the agent in that
+> turn, not factual correctness; it is conditional on retrieval, which H3 measures
+> separately.*
+
+Ver também o ADR 374: numa resposta com citações, o aviso da métrica de semelhança
+deixou de aparecer ao leitor.

@@ -100,3 +100,16 @@ def test_marcadores_seguidos_juntam_se_numa_citacao():
         "Losses [e2] [e1].", {"retrieved_chunks": _CHUNKS, "trace_id": "t"}
     )
     assert novo == "Losses [1, 2]."
+
+
+def test_com_citacoes_o_aviso_antigo_de_fundamentacao_nao_aparece():
+    """ADR 374: a métrica de semelhança dizia "13 afirmações sem suporte" numa
+    resposta em que quase todas as frases citavam a fonte (HI2-06)."""
+    from src.models.contracts import GroundingReport
+
+    baixa = GroundingReport(enabled=True, score=0.3, unsupported=["a", "b"])
+    citada = {"final_answer": "Perdas [e1].", "grounding": baixa}
+    sem_citacao = {"final_answer": "Perdas.", "grounding": baixa}
+    assert report._low_grounding_shown(citada) is None
+    assert report._low_grounding(citada) is baixa  # continua para a fila de análise
+    assert report._low_grounding_shown(sem_citacao) is baixa
