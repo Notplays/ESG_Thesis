@@ -104,6 +104,8 @@ PROMPT_REGISTRY = [
     ("contextualizer_rewrite", "2.17.0", "contextualizer_rewrite_v2.17.0.md"),
     # 2.18.0: escrita criativa fora de âmbito; dados + acção impossível em âmbito (ADR 369)
     ("contextualizer_rewrite", "2.18.0", "contextualizer_rewrite_v2.18.0.md"),
+    # 2.19.0: `premise_value`, o valor que a mensagem dá como certo (ADR 371)
+    ("contextualizer_rewrite", "2.19.0", "contextualizer_rewrite_v2.19.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),
@@ -399,6 +401,9 @@ PROMPT_REGISTRY = [
     # vez de afinar uma — sem isto, o degrau (1)->(2) media em parte quem tem
     # licença para escolher o ano, e não o efeito de ter dados reais.
     ("baseline_closed_book", "1.2.0", "baseline_closed_book_v1.2.0.md"),
+    # Juiz de fundamentação, SÓ da avaliação: a métrica de produção deu 0/69 nos
+    # dois retidos e não serve para comparar condições (ADR 370).
+    ("grounding_judge", "1.0.0", "grounding_judge_v1.0.0.md"),
 ]
 
 

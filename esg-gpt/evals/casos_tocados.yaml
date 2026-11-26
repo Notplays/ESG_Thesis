@@ -1,0 +1,27 @@
+# Casos dos retidos cuja falha, VISTA depois da corrida única, motivou uma
+# correção ao SISTEMA (ADR 370). Servem a análise de sensibilidade das
+# comparações entre condições (H1, H2b, H3): cada comparação reporta-se com
+# todos os casos e sem estes.
+#
+# Critério: só correções ao sistema. Uma mudança na EXPECTATIVA de um caso
+# (ADR 365, HZ-02, HD-17, ...) aplica-se igualmente a todas as condições e não
+# favorece nenhuma; uma correção ao sistema só melhora a condição (3).
+#
+# Fixado a 2026-11-26, ANTES de correr qualquer condição, para a lista não poder
+# ser escolhida pelo resultado. Não se acrescenta nem se tira nada depois.
+retido1:
+  - {id: HD-11, adr: 366, porque: "distância sem sinal (operação gap)"}
+  - {id: HD-12, adr: 366, porque: "distância sem sinal (operação gap)"}
+  - {id: HI-10, adr: 366, porque: "pesquisa dos documentos de vários países sem país na pergunta"}
+  - {id: HQ-01, adr: 366, porque: "confirmação de contexto só com histórico"}
+  - {id: HM-06, adr: 366, porque: "count_note no list_regions"}
+retido2:
+  - {id: HD2-01, adr: 369, porque: "séries de apoio respondem por si"}
+  - {id: HD2-15, adr: 369, porque: "escala das normalizações (unidade escrita errada)"}
+  - {id: HD2-16, adr: 369, porque: "escala das normalizações (unidade escrita errada)"}
+  - {id: HD2-17, adr: 369, porque: "escala das normalizações e divisor que falta"}
+  - {id: HD2-19, adr: 369, porque: "escolha de um nível medido confrontada"}
+  - {id: HT2-03, adr: 369, porque: "recortes não pedidos (total vs rural)"}
+  - {id: HU2-02, adr: 369, porque: "email nos pedidos sem ferramenta; Contextualizador 2.18.0"}
+  - {id: HX2-03, adr: 369, porque: "séries de apoio respondem por si"}
+  - {id: HZ2-03, adr: 369, porque: "escrita criativa fora de âmbito; Contextualizador 2.18.0"}

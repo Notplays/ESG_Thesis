@@ -186,6 +186,17 @@ class QuestionIntent(BaseModel):
     #
     # Default vazio: sem a versão do prompt que o preenche, nada muda.
     asks_about: list[CatalogAttribute] = Field(default_factory=list)
+    # O VALOR que a mensagem dá como certo para este indicador e país, quando o
+    # dá (ADR 371). "Como Moçambique já tem 100% de acesso a eletricidade, que
+    # desafios lhe restam?" é uma premissa, não uma pergunta, e no HX2-04 a
+    # resposta aceitou-a ("apesar de o país ter alcançado cobertura total…")
+    # quando a série diz 41 %. Lida aqui, a premissa passa a ser um pedido de
+    # dados como outro qualquer: o servidor busca o valor, compara-o com este e,
+    # se não bater, di-lo no resultado. O Contextualizador só copia o número da
+    # frase; quem decide se a premissa é falsa é o servidor, com os dados.
+    #
+    # Default None: sem a versão do prompt que o preenche, nada muda.
+    premise_value: float | None = None
 
 
 class RewrittenQuestion(BaseModel):

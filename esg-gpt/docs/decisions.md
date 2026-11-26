@@ -18650,3 +18650,49 @@ antes das duas últimas correcções; depois, HD2-17 3/3 e HD2-01 a responder
 certo em 3/3 (o caso exige `fetch_indicator_data`, erro do conjunto, ADR 368).
 Regressões: normalizações e lookups do desenvolvimento e dos dois retidos 12/12.
 Unitários: 1578.
+
+## ADR 370 — Juiz de fundamentação e casos tocados, para comparar condições (2026-11-26)
+
+Dois problemas para as comparações entre condições (H1, H2b, H3), decididos com o
+David.
+
+- **A métrica de fundamentação de produção não serve de régua.** 0 de 69 respostas
+  RAG acima de 0,75 nos dois retidos (máximo 0,651): mede semelhança de palavras,
+  e uma tradução fiel fica perto de 0,4. Com tudo abaixo do limiar, duas
+  condições saem "iguais" por construção. **Juiz LLM** (`evals/juiz_fundamentacao.py`,
+  prompt `grounding_judge` 1.0.0, só da avaliação): lê as MESMAS frases gravadas
+  no `question_trace` e os excertos que o modelo recebeu (pelo `chunk_id`, do
+  Qdrant), e dá `supported`/`partially_supported`/`not_supported`/`no_claim`.
+  Uma chamada por resposta. Nos dois retidos: 79,8 % e 65,9 % das frases
+  sustentadas (contra 0 % na métrica de produção). **Limite:** o juiz é o
+  gpt-5-mini, da família de quem escreveu; só se reporta depois de validado
+  contra rótulos revistos pelo David (κ de Cohen, amostra estratificada de 40 em
+  `docs/thesis/validacao_juiz_fundamentacao.md`).
+- **Já não há conjunto limpo** (os dois retidos motivaram correcções, ADRs 366 e
+  369). As condições correm nos dois retidos (166 casos) e cada comparação
+  reporta-se com todos os casos e sem os 14 cuja falha motivou uma correção ao
+  SISTEMA (`evals/casos_tocados.yaml`, fixado antes de correr qualquer condição;
+  as mudanças de expectativa ficam de fora, porque valem para todas as
+  condições).
+
+## ADR 371 — Quatro defeitos vistos ao validar o juiz (2026-11-26)
+
+Pós-avaliação; não altera os números do retido 2 (ADR 368).
+
+- **Premissa falsa aceite** (HX2-04: "como Moçambique já tem 100 % de acesso…"
+  respondido com "apesar de o país ter alcançado cobertura total"). O
+  Contextualizador 2.19.0 copia o valor dado como certo (`premise_value`); o
+  servidor busca a série, compara (> 5 % do maior) e, se for falsa, o resultado
+  do fetch leva a `premise_note` com o valor e o ano reais. Ao vivo: 3/3 começam
+  por "A premissa está incorreta: … 36,9 % em 2024, não 100 %".
+- **Campo interno no texto** ("Unsupported parts: nenhum — …"): a recusa do ADR
+  357 passa a apanhar o rótulo legível dos campos, com dois pontos.
+- **Frases partidas a meio** pelo separador da fundamentação ("mesma fonte,
+  sec.", "PAYGO) que…"): não parte depois de abreviaturas nem antes de minúscula,
+  algarismo ou parêntese.
+- **Frases com `{v1_count}`/`{v1:year}` avaliadas como prosa do modelo**: qualquer
+  marcador, com partes, tira a frase da fundamentação.
+
+Ao vivo (não conta): HX2-04 ×3, HX-04, HI-05, HI2-01/06/10, HL2-01, HD2-11: 10/10.
+Unitários: 1592. A amostra de validação do juiz é refeita com a fundamentação
+corrigida antes de calcular o κ.

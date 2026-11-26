@@ -2942,3 +2942,14 @@ def test_a_question_about_the_system_is_not_sent_to_the_documents():
 def test_an_interpretive_request_is_still_sent_to_the_documents():
     state = _submetida_sem_busca(rewritten=SimpleNamespace(intents=[_intencao_com(None)]))
     assert orchestrator.route_after_agent_step(state) == "search_retry"
+
+
+def test_o_rotulo_legivel_de_um_campo_tambem_e_derramado():
+    """HI2-01 (ADR 371): "Unsupported parts: nenhum — …" chegou ao leitor."""
+    texto = "As cheias afectam a economia. Unsupported parts: nenhum — todas as afirmações."
+    assert orchestrator._esquema_derramado(texto)
+    assert orchestrator._sem_o_esquema_derramado(texto) == "As cheias afectam a economia."
+
+
+def test_out_of_scope_numa_frase_normal_nao_e_derramado():
+    assert not orchestrator._esquema_derramado("That request is out of scope for this system.")

@@ -1212,3 +1212,63 @@ def test_sem_por_na_pergunta_nao_ha_nota():
         {"name": "fetch_indicator_data"},
         _FETCH_N2O,
     )
+
+
+# --- a premissa falsa, dita quando chegam os dados (ADR 371) ----------------
+
+
+def _estado_premissa(premissa: float | None) -> dict:
+    return {
+        "rewritten": RewrittenQuestion(
+            standalone_question="q",
+            used_history=False,
+            confidence=1.0,
+            intents=[
+                QuestionIntent(
+                    text="Mozambique already has 100% access to electricity",
+                    in_scope=True,
+                    indicator="acesso a eletricidade",
+                    countries=["Mozambique"],
+                    premise_value=premissa,
+                ),
+                QuestionIntent(text="what challenges remain?", in_scope=True),
+            ],
+        ),
+        "tool_call_results": {
+            "r": {
+                "mentions": [
+                    {
+                        "phrase": "access to electricity",
+                        "request": 1,
+                        "candidates": [{"code": "EG.ELC.ACCS.ZS"}],
+                    }
+                ]
+            }
+        },
+    }
+
+
+_FETCH_ELETRICIDADE = {
+    "indicator_code": "EG.ELC.ACCS.ZS",
+    "bundles": [{"country_code": "MOZ", "values": {"2021": 39.5, "2022": 41.0, "2023": None}}],
+}
+
+
+def test_uma_premissa_falsa_leva_a_nota_com_o_valor_real():
+    """HX2-04: "como Moçambique já tem 100% de acesso" — a série diz 41 %."""
+    nota = orchestrator._com_a_nota_da_premissa(
+        _estado_premissa(100), {"name": "fetch_indicator_data"}, _FETCH_ELETRICIDADE
+    )["premise_note"]
+    assert "100" in nota and "41 in 2022" in nota and "FALSE" in nota
+
+
+def test_uma_premissa_aproximada_nao_e_falsa():
+    assert "premise_note" not in orchestrator._com_a_nota_da_premissa(
+        _estado_premissa(40), {"name": "fetch_indicator_data"}, _FETCH_ELETRICIDADE
+    )
+
+
+def test_sem_premissa_nao_ha_nota():
+    assert "premise_note" not in orchestrator._com_a_nota_da_premissa(
+        _estado_premissa(None), {"name": "fetch_indicator_data"}, _FETCH_ELETRICIDADE
+    )

@@ -42,14 +42,49 @@ GROUNDING_THRESHOLD = 0.75
 # two directions.
 _EMBEDDING_WEIGHT = 0.5
 
-_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
+_SENTENCE_END = re.compile(r"[.!?]\s+")
+# Abbreviations that end in a period without ending the sentence (ADR 371).
+# Measured on the held-out answers: "(cit. mesma fonte, sec. 5.2)" and "(por
+# ex. PAYGO)" were cut into fragments ("mesma fonte, sec.", "PAYGO) que
+# funcionem…") that score low against every excerpt and carry no claim.
+_ABREVIATURAS = frozenset(
+    {
+        "cit",
+        "sec",
+        "secs",
+        "ex",
+        "e.g",
+        "i.e",
+        "cf",
+        "p",
+        "pp",
+        "vol",
+        "fig",
+        "figs",
+        "n",
+        "no",
+        "nº",
+        "aprox",
+        "approx",
+        "vs",
+        "ver",
+        "cap",
+        "art",
+        "pág",
+        "págs",
+    }
+)
 # A sentence carrying a {vN} placeholder is sourced in the OTHER channel:
 # its figure comes from the API and the numeric verifier already checked it
 # against the snapshot. Scoring it here would punish it for not appearing in
 # a document — the corpus does not contain the World Bank's series — and a
 # mixed answer (a verified figure plus an explanation) would come out
 # low-confidence for the half that is the most reliable part of it.
-_VALUE_PLACEHOLDER = re.compile(r"\{v\d+\}")
+# Any placeholder, parts included: `{v1}`, `{v1_count}`, `{v1_year}`,
+# `{v1:last_year}`. The first version matched only `{v1}`, so a sentence with
+# a verified count ("over {v1_count} people facing water scarcity", HI-05) was
+# scored against the excerpts as if its figure were the model's (ADR 371).
+_VALUE_PLACEHOLDER = re.compile(r"\{[A-Za-z][A-Za-z0-9_]*(?::[A-Za-z_]+)?\}")
 # Language-agnostic on purpose: the corpus and the answers span 47 locales,
 # so there is no stopword list here. Common words do inflate the overlap,
 # which is why it is only half the score and why the threshold is
@@ -81,7 +116,7 @@ def _qualitative_sentences(answer: str) -> list[str]:
     possible at all: once filled, a sentence sourced from the API is
     indistinguishable from one the model wrote freely."""
     sentences = []
-    for raw in _SENTENCE_SPLIT.split(answer or ""):
+    for raw in _split_sentences(answer or ""):
         sentence = raw.strip()
         if not sentence or not _TOKEN.search(sentence):
             continue
@@ -89,6 +124,26 @@ def _qualitative_sentences(answer: str) -> list[str]:
             continue
         sentences.append(sentence)
     return sentences
+
+
+def _split_sentences(text: str) -> list[str]:
+    """Split at . ! ? followed by space — except after an abbreviation, or when
+    the next character is lowercase, a digit or a closing bracket, none of
+    which starts a sentence."""
+    partes: list[str] = []
+    inicio = 0
+    for fim in _SENTENCE_END.finditer(text):
+        antes = text[inicio : fim.start()].split()
+        palavra = antes[-1].lstrip("(\"'«“").lower() if antes else ""
+        seguinte = text[fim.end() : fim.end() + 1]
+        if fim.group().startswith(".") and palavra in _ABREVIATURAS:
+            continue
+        if seguinte and (seguinte.islower() or seguinte.isdigit() or seguinte in ")]"):
+            continue
+        partes.append(text[inicio : fim.start() + 1])
+        inicio = fim.end()
+    partes.append(text[inicio:])
+    return partes
 
 
 def _lexical_overlap(sentence: str, chunk_text: str) -> float:

@@ -532,3 +532,18 @@ def test_retido2_shares_no_case_id_and_no_indicator_country_pair_with_developmen
     assert not sorted(set(_por_id(RETIDO2)) & ids_dev)
     pares_dev = set().union(*(_pares(f) for f in DESENVOLVIMENTO))
     assert not sorted(_pares(RETIDO2) & pares_dev)
+
+
+def test_os_casos_tocados_existem_nos_retidos_e_nao_se_repetem():
+    """A lista da análise de sensibilidade (ADR 370) aponta para casos reais."""
+    tocados = yaml.safe_load(pathlib.Path("evals/casos_tocados.yaml").read_text())
+    for retido, ficheiros in (
+        ("retido1", ("evals/retido1_dataset.yaml",)),
+        ("retido2", ("evals/retido2_dataset.yaml",)),
+    ):
+        ids = {
+            c["id"] for f in ficheiros for c in yaml.safe_load(pathlib.Path(f).read_text())["cases"]
+        }
+        lista = [t["id"] for t in tocados[retido]]
+        assert len(lista) == len(set(lista))
+        assert set(lista) <= ids

@@ -120,3 +120,31 @@ def test_a_sentence_carrying_a_value_placeholder_is_not_scored():
 
 def test_an_answer_that_is_only_values_has_no_qualitative_content():
     assert grounding._qualitative_sentences("Portugal: {v1}%. Brasil: {v2}%.") == []
+
+
+# --- ADR 371: frases inteiras e marcadores com partes ------------------------
+
+
+def test_abreviaturas_nao_partem_a_frase():
+    """HI2-10/HX2-04: "(cit. mesma fonte, sec. 5.2)" e "(por ex. PAYGO)" saíam
+    como fragmentos sem afirmação."""
+    from src.agents import grounding
+
+    texto = (
+        "A perda pressiona as famílias pobres (cit. mesma fonte, sec. 5.2). "
+        "Combinar rede e soluções off-grid com modelos (por ex. PAYGO) que funcionem. "
+        "- Proteção contra riscos climáticos."
+    )
+    assert grounding._qualitative_sentences(texto) == [
+        "A perda pressiona as famílias pobres (cit. mesma fonte, sec. 5.2).",
+        "Combinar rede e soluções off-grid com modelos (por ex. PAYGO) que funcionem.",
+        "- Proteção contra riscos climáticos.",
+    ]
+
+
+def test_um_marcador_com_parte_tira_a_frase_da_fundamentacao():
+    """HI-05: "over {v1_count} people" entrava como prosa do modelo."""
+    from src.agents import grounding
+
+    texto = "Over {v1_count} people face water scarcity. Droughts hit agriculture. Em {v1:year}."
+    assert grounding._qualitative_sentences(texto) == ["Droughts hit agriculture."]

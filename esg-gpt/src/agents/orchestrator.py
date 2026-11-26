@@ -2773,6 +2773,75 @@ def _com_a_nota_da_normalizacao(state: ESGQueryState, pending: dict, content: ob
     }
 
 
+def _codigos_do_pedido(state: ESGQueryState, pedido: int) -> set[str]:
+    """Os códigos que a resolução deu a um pedido (pelo `request` das menções)."""
+    codigos: set[str] = set()
+    for resultado in (state.get("tool_call_results") or {}).values():
+        if not isinstance(resultado, dict):
+            continue
+        for mencao in resultado.get("mentions") or []:
+            if isinstance(mencao, dict) and mencao.get("request") == pedido:
+                codigos.update(
+                    c.get("code") for c in mencao.get("candidates") or [] if c.get("code")
+                )
+    return codigos
+
+
+def _premissa_e_falsa(declarado: float, real: float) -> bool:
+    """Falsa quando o valor real se afasta mais de 5 % do maior dos dois.
+
+    Uma premissa aproximada ("cerca de 40 %" contra 41,2) não é falsa; "100 %"
+    contra 41 é. A margem é relativa porque as séries vão de percentagens a
+    milhões de hectares."""
+    return abs(real - declarado) > 0.05 * max(abs(declarado), abs(real))
+
+
+def _com_a_nota_da_premissa(state: ESGQueryState, pending: dict, content: object) -> object:
+    """A premissa falsa, dita quando chegam os dados que a desmentem (ADR 371).
+
+    Medido no HX2-04: "Como Moçambique já tem 100% de acesso a eletricidade, que
+    desafios lhe restam?" saiu com "apesar de o país ter alcançado cobertura
+    total…", quando o excerto que o modelo tinha à frente dizia 41 %. Nada no
+    sistema comparava a premissa com os dados. O Contextualizador copia o número
+    da frase (`premise_value`); o servidor busca a série como para qualquer
+    pedido, compara, e só ele decide que a premissa é falsa."""
+    if pending.get("name") not in ("fetch_indicator_data", "fetch_indicator_across_countries"):
+        return content
+    if not isinstance(content, dict) or content.get("error") or not content.get("bundles"):
+        return content
+    intents = getattr(state.get("rewritten"), "intents", None) or []
+    notas = []
+    for indice, intent in enumerate(intents, start=1):
+        declarado = getattr(intent, "premise_value", None)
+        if declarado is None or not intent.in_scope:
+            continue
+        if content.get("indicator_code") not in _codigos_do_pedido(state, indice):
+            continue
+        for bundle in content["bundles"]:
+            valores = {
+                a: v
+                for a, v in (bundle.get("values") or {}).items()
+                if v is not None and str(a).isdigit()
+            }
+            if not valores:
+                continue
+            ano = max(valores, key=int)
+            real = float(valores[ano])
+            if _premissa_e_falsa(float(declarado), real):
+                nome = intent.indicator or content.get("indicator_name")
+                pais = bundle.get("country_code")
+                notas.append(
+                    f"The question takes as given that {nome} in {pais} is {declarado:g}; "
+                    f"the data says {real:g} in {ano}. The premise is FALSE. Say so at the "
+                    f"start of the answer, citing this value ({pais}, {ano}) with a "
+                    f"placeholder, and answer the rest on the real figure, never on the "
+                    f"stated one."
+                )
+    if not notas:
+        return content
+    return {**content, "premise_note": " ".join(notas)}
+
+
 def _com_a_nota_do_servidor(state: ESGQueryState, content: object) -> object:
     """O que o servidor JÁ SABE, dito ao modelo no resultado da ferramenta
     (ADR 298).
@@ -3299,15 +3368,19 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         *state["messages"],
         llm_agent.tool_result_message(
             pending["id"],
-            _com_a_nota_da_normalizacao(
+            _com_a_nota_da_premissa(
                 state,
                 pending,
-                _com_o_extremo(
+                _com_a_nota_da_normalizacao(
                     state,
-                    _com_a_nota_do_servidor(
+                    pending,
+                    _com_o_extremo(
                         state,
-                        _com_a_leitura_do_calculo(
-                            state, pending, _without_server_only_keys(para_o_modelo or content)
+                        _com_a_nota_do_servidor(
+                            state,
+                            _com_a_leitura_do_calculo(
+                                state, pending, _without_server_only_keys(para_o_modelo or content)
+                            ),
                         ),
                     ),
                 ),
@@ -3750,9 +3823,18 @@ def _orphan_placeholders(state: ESGQueryState) -> list[str]:
 # nunca os escreve. Medido no I-10 (ADR 357): o JSON da chamada desfez-se, e o
 # `answer_text` levou consigo os outros campos e as notas do modelo ("…seems
 # garbled. We must call submit_final_answer once only…") até ao utilizador.
+#
+# E o RÓTULO legível dos mesmos campos, com dois pontos (ADR 371). Medido no
+# HI2-01: "Unsupported parts: nenhum — todas as afirmações factuais acima estão
+# extraídas dos excertos" chegou ao leitor; a forma com underscore não casava.
+# Os dois pontos são a condição: "this is out of scope" é uma frase legítima,
+# "Out of scope: …" é um campo.
 _ESQUEMA_DERRAMADO = re.compile(
     r"\b(?:answer_text|answer_selects|cited_values|cited_collections|unsupported_parts|"
     r"suggested_follow_ups|out_of_scope|selection_criterion|submit_final_answer)\b"
+    r"|\b(?:unsupported parts|unservable requests|suggested follow[ -]?ups|cited values|"
+    r"answer selects|out of scope|selection criterion)\s*:",
+    re.IGNORECASE,
 )
 
 
