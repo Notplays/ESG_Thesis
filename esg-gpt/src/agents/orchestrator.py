@@ -3944,6 +3944,38 @@ _ESCALA = {
 }
 
 
+# Os relatórios do corpus estão em inglês e escrevem os números pequenos por
+# extenso: "an annual average loss of five percent of GDP" (HI2-01, ADR 376).
+_POR_EXTENSO = {
+    n: w
+    for n, w in enumerate(
+        [
+            "zero",
+            "one",
+            "two",
+            "three",
+            "four",
+            "five",
+            "six",
+            "seven",
+            "eight",
+            "nine",
+            "ten",
+            "eleven",
+            "twelve",
+            "thirteen",
+            "fourteen",
+            "fifteen",
+            "sixteen",
+            "seventeen",
+            "eighteen",
+            "nineteen",
+            "twenty",
+        ]
+    )
+} | {30: "thirty", 40: "forty", 50: "fifty", 60: "sixty", 70: "seventy", 80: "eighty", 90: "ninety"}
+
+
 def _formas_do_numero(valor: float) -> list[tuple[str, float]]:
     """As maneiras como um número aparece escrito num relatório, com a escala.
 
@@ -3959,6 +3991,8 @@ def _formas_do_numero(valor: float) -> list[tuple[str, float]]:
         formas += [(texto, escala), (texto.replace(".", ","), escala)]
         if abs(v) >= 1000 and float(v).is_integer():
             formas.append((f"{int(v):,}", escala))
+        if float(v).is_integer() and int(v) in _POR_EXTENSO:
+            formas.append((_POR_EXTENSO[int(v)], escala))
     return list(dict.fromkeys(formas))
 
 
@@ -3978,21 +4012,56 @@ def _numeros_dos_excertos(
     relatório o escreve e acrescenta a citação desse excerto à frase. Se não
     está, a citação fica como estava, e a recusa de antes trata dela."""
     restantes: list[dict] = []
+    # Todos os excertos do turno, para a origem que não resolve: o modelo escreve
+    # "search_esg_documents:call_1" em vez do id real (HI2-01 ao vivo, ADR 376), e
+    # o número tem de estar num excerto de qualquer modo — é isso que se confere.
+    todos = [
+        e
+        for r in resultados.values()
+        if isinstance(r, dict) and isinstance(r.get("excerpts"), list)
+        for e in r["excerpts"]
+    ]
     for cited in citados:
-        resultado = resultados.get(cited.get("source_tool_call_id") or "")
+        origem = str(cited.get("source_tool_call_id") or "")
+        resultado = resultados.get(origem)
         excertos = (resultado or {}).get("excerpts") if isinstance(resultado, dict) else None
+        if (
+            excertos is None
+            and resultado is None
+            and (
+                "search" in origem or not (cited.get("indicator_code") or cited.get("country_code"))
+            )
+        ):
+            # Só quando a origem NÃO existe e é uma pesquisa (ou não tem morada de
+            # dados): uma citação da API com o id errado repara-se pela morada.
+            excertos = todos or None
         valor = cited.get("value")
         marcador = "{" + str(cited.get("placeholder")) + "}"
         if not excertos or not isinstance(valor, int | float) or marcador not in texto:
+            restantes.append(cited)
+            continue
+        # A UNIDADE que o texto põe a seguir ao número tem de estar também no
+        # excerto: um "5" solto apanhava "Figure 5" quando o relatório diz "five
+        # percent" (HI2-01 ao vivo, ADR 376). E um inteiro de um só algarismo sem
+        # unidade é ambíguo demais para se dar por conferido.
+        depois = texto[texto.index(marcador) + len(marcador) :]
+        em_percentagem = re.match(r"\s*(%|por ?cento|percent|per ?cent|pour ?cent)", depois, re.I)
+        if not em_percentagem and float(valor).is_integer() and abs(float(valor)) < 10:
             restantes.append(cited)
             continue
         achado = None
         for excerto in excertos:
             corpo = excerto.get("text") or ""
             for forma, escala in _formas_do_numero(float(valor)):
-                padrao = r"(?<![\d.,])" + re.escape(forma) + r"(?![\d])"
+                padrao = (
+                    r"\b" + re.escape(forma) + r"\b"
+                    if forma.isalpha()
+                    else r"(?<![\d.,])" + re.escape(forma) + r"(?![\d])"
+                )
                 if escala != 1.0:
                     padrao += r"\s*" + _ESCALA[escala]
+                if em_percentagem:
+                    padrao += r"\s*(%|percent|per cent|por cento)"
                 if m := re.search(padrao, corpo, flags=re.IGNORECASE):
                     achado = (m.group(0), excerto.get("id"))
                     break
@@ -4002,6 +4071,11 @@ def _numeros_dos_excertos(
             restantes.append(cited)
             continue
         forma, eid = achado
+        if em_percentagem:
+            # O texto já traz a unidade a seguir ao marcador: só o número entra —
+            # em algarismos, mesmo quando o relatório o escreve por extenso.
+            numero = re.match(r"[\d.,]+", forma)
+            forma = numero.group(0) if numero else f"{float(valor):g}"
         posicao = texto.index(marcador)
         texto = texto[:posicao] + forma + texto[posicao + len(marcador) :]
         if eid:

@@ -136,11 +136,6 @@ def sem_citacoes(sentence: str) -> str:
     return _DO_MODELO.sub("", _CITACOES.sub("", sentence))
 
 
-def do_modelo(sentence: str) -> bool:
-    """Se o modelo marcou a frase como do seu conhecimento ("[m]")."""
-    return bool(_DO_MODELO.search(sentence))
-
-
 def citacoes(sentence: str) -> list[str]:
     """Os ids de excerto que a frase cita, pela ordem."""
     return [

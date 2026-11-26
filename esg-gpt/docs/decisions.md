@@ -18781,3 +18781,36 @@ qual. Pós-avaliação.
 
 Testes rápidos ao vivo (não contam): HI2-01 ×3, HI2-06, HI-03 ×2, HX2-04, HL2-01,
 HD2-17 — todos passam, sem marcadores por preencher nem lista do modelo.
+
+## ADR 376 — Opção A: o leitor vê os documentos, não a origem de cada frase (2026-11-26)
+
+Decisão do David. "Documentado / não documentado" por frase não tem, sem o juiz,
+nenhum sinal fiável: o modelo não marca o que é seu (`[m]` 0 em 6), e a falta de
+citação marcaria errado 11 das 17 frases (65 %). Por isso:
+
+- **sem números nem ids no texto**: o modelo continua a citar `[eN]` (o servidor
+  usa-os para ordenar a lista de fontes e para as métricas offline), e eles saem
+  do texto; `[m]`, † e a linha das frases sem número retirados;
+- **lista de fontes sem numeração**, com TODOS os documentos recebidos, os citados
+  primeiro;
+- **uma linha fixa** em toda a resposta RAG: "Resposta baseada nos documentos
+  listados abaixo; pode incluir contexto geral que não consta deles." (47 línguas);
+- **o aviso da métrica de semelhança** não aparece em nenhuma resposta RAG, haja ou
+  não citações (continua na auditoria e na fila).
+
+Três defeitos corrigidos no caminho (testes rápidos ao vivo):
+- o modelo escreveu "As passagens seguintes… explicam" e parou — leu "o sistema
+  lista os documentos" como "mostra os excertos". A nota diz agora que só os
+  TÍTULOS saem e que a resposta tem de dizer tudo;
+- os números de relatórios em `{vN}` nunca eram conferidos: o modelo escreve a
+  origem como "search_esg_documents:call_1". O servidor procura agora em todos os
+  excertos do turno quando a origem não existe e é uma pesquisa; exige a unidade
+  ("5 %" só com "percent" no excerto, nunca um "5" de "Figure 5"), não aceita
+  inteiros de um algarismo sem unidade, e lê números por extenso em inglês ("five
+  percent"). Ao vivo: 11.3, 489 million, 60, 70 conferidos e escritos pelo
+  servidor; HI2-01 3/3 completas;
+- frases que falam de parênteses retos ("…extraits cités entre crochets") saem: o
+  leitor já não os vê.
+
+Ao vivo (não conta): HI2-01 ×3, HI2-03, HI2-06, HI-03, HI-08, HX2-04, HL2-01,
+HD2-17, HD2-19, HK2-01 — todos passam. Unitários: 1624.

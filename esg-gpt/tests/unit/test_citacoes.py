@@ -47,21 +47,9 @@ def test_a_nota_de_fontes_usa_os_mesmos_numeros():
     nota = report._sources_note(
         {"locale": "pt", "retrieved_chunks": _CHUNKS}, [_CHUNKS[2], _CHUNKS[0]]
     )
-    assert "[1] Mozambique CCDR (2023) — Macro" in nota
-    assert "[2] Mozambique CCDR (2023) — Shocks" in nota
-
-
-def test_a_linha_unica_so_aparece_com_frases_de_texto_sem_citacao():
-    """ADR 373: em vez de repetir as frases sem fonte numa lista, uma linha."""
-    base = {"locale": "pt", "retrieved_chunks": _CHUNKS, "tool_call_results": {}, "messages": []}
-    com_lacuna = {**base, "final_answer": "Perdas de 5% do PIB [e2]. Também agravam a fome."}
-    tudo_citado = {**base, "final_answer": "Perdas de 5% do PIB [e2]. Estradas em risco [e3]."}
-    so_numeros = {**base, "final_answer": "Perdas de 5% do PIB [e2]. A população é {v1}."}
-    with patch.object(report, "_knowledge_mode", return_value=False):
-        assert report._frases_sem_citacao(com_lacuna)
-        assert not report._frases_sem_citacao(tudo_citado)
-        # Uma frase com um número da API tem fonte: os dados, não um documento.
-        assert not report._frases_sem_citacao(so_numeros)
+    assert nota.index("- Mozambique CCDR (2023) — Macro") < nota.index(
+        "- Mozambique CCDR (2023) — Shocks"
+    )
 
 
 def _estado_recusa(texto: str) -> dict:
@@ -118,25 +106,16 @@ def test_com_citacoes_o_aviso_antigo_de_fundamentacao_nao_aparece():
 def test_a_lista_de_fontes_tem_todos_os_documentos_recebidos():
     """ADR 375: os citados primeiro, com o número do texto; depois os outros."""
     nota = report._sources_note({"locale": "pt", "retrieved_chunks": _CHUNKS}, [_CHUNKS[3]])
-    assert nota.index("[1] Mozambique CCDR (2023) — Transport") < nota.index("[2] ")
+    assert nota.index("- Mozambique CCDR (2023) — Transport") < nota.index("— Shocks")
     assert "— Shocks" in nota and "— Macro" in nota
     # O retido pelo limiar nunca chegou ao modelo: não é uma fonte consultada.
     assert "— retido" not in nota
 
 
-def test_uma_frase_marcada_do_modelo_nao_conta_como_sem_fonte():
-    base = {"locale": "pt", "retrieved_chunks": _CHUNKS, "tool_call_results": {}, "messages": []}
-    marcada = {**base, "final_answer": "Perdas de 5% do PIB [e2]. Também agravam a fome [m]."}
-    with patch.object(report, "_knowledge_mode", return_value=False):
-        assert not report._frases_sem_citacao(marcada)
-
-
 def test_sem_citacoes_tira_tambem_o_marcador_do_modelo():
     from src.agents import grounding
 
-    assert grounding.sem_citacoes("Agravam a fome [m].") == "Agravam a fome."
-    assert grounding.do_modelo("Agravam a fome [m].")
-    assert not grounding.do_modelo("Perdas [e2].")
+    assert grounding.sem_citacoes("Agravam a fome [e1, e2].") == "Agravam a fome."
 
 
 _PESQUISA = {
@@ -205,3 +184,97 @@ def test_a_lista_de_fontes_escrita_pelo_modelo_sai():
 def test_a_palavra_fonte_a_meio_de_uma_frase_fica():
     texto = "A principal fonte de emissões é a agricultura [1]."
     assert report._sem_a_lista_de_fontes_do_modelo(texto) == texto
+
+
+def test_na_opcao_a_os_ids_saem_do_texto_e_a_ordem_das_fontes_fica():
+    """ADR 376: o leitor não vê números; a lista de fontes leva os citados primeiro."""
+    novo, citados = report._com_as_citacoes_numeradas(
+        "Perdas [e3]. Estradas [e1, e3].",
+        {"retrieved_chunks": _CHUNKS, "trace_id": "t"},
+        mostrar=False,
+    )
+    assert novo == "Perdas. Estradas."
+    assert [c["chunk_id"] for c in citados] == ["c3", "c1"]
+
+
+def test_o_aviso_antigo_nao_aparece_numa_resposta_rag_mesmo_sem_citacoes():
+    from src.models.contracts import GroundingReport
+
+    baixa = GroundingReport(enabled=True, score=0.3, unsupported=["a"])
+    estado = {"final_answer": "Perdas.", "grounding": baixa, "retrieved_chunks": _CHUNKS}
+    with patch.object(report, "_knowledge_mode", return_value=False):
+        assert report._low_grounding_shown(estado) is None
+
+
+def test_a_origem_escrita_pelo_nome_da_ferramenta_tambem_se_confere():
+    """HI2-01 ao vivo (ADR 376): "search_esg_documents:call_1" não é um id real."""
+    novo, restantes = orchestrator._numeros_dos_excertos(
+        "Em 2019 as perdas chegaram a {v1}% do PIB.",
+        [
+            {
+                "placeholder": "v1",
+                "value": 11.3,
+                "source_tool_call_id": "search_esg_documents:call_1",
+            }
+        ],
+        {"call_real": _PESQUISA},
+        "t",
+    )
+    assert novo == "Em 2019 as perdas chegaram a 11.3% do PIB [e2]."
+    assert restantes == []
+
+
+def test_uma_citacao_da_api_com_id_errado_nao_e_tocada():
+    citado = {
+        "placeholder": "v1",
+        "value": 11.3,
+        "source_tool_call_id": "call_inexistente",
+        "country_code": "MOZ",
+        "indicator_code": "EN.X",
+    }
+    _, restantes = orchestrator._numeros_dos_excertos(
+        "Valor {v1}.", [citado], {"call_real": _PESQUISA}, "t"
+    )
+    assert restantes == [citado]
+
+
+def test_uma_frase_que_fala_de_parenteses_retos_sai():
+    texto = "Chaque phrase qui suit s'appuie sur les extraits cités entre crochets. Les forêts [1]."
+    assert report._sem_a_lista_de_fontes_do_modelo(texto) == "Les forêts [1]."
+
+
+def test_um_cinco_solto_nao_confirma_cinco_por_cento():
+    """HI2-01 ao vivo: um "5" de "Figure 5" não confirma "5 % do PIB"."""
+    pesquisa = {"excerpts": [{"id": "e1", "text": "Losses rose sharply (Figure 5)."}]}
+    citado = {"placeholder": "v1", "value": 5, "source_tool_call_id": "s1"}
+    _, restantes = orchestrator._numeros_dos_excertos(
+        "Perdas de {v1}% do PIB.", [citado], {"s1": pesquisa}, "t"
+    )
+    assert restantes == [citado]
+
+
+def test_uma_percentagem_com_a_unidade_no_excerto_confirma_se():
+    pesquisa = {"excerpts": [{"id": "e1", "text": "losses amounted to 11.3 percent of GDP."}]}
+    novo, restantes = orchestrator._numeros_dos_excertos(
+        "Perdas de {v1}% do PIB.",
+        [{"placeholder": "v1", "value": 11.3, "source_tool_call_id": "s1"}],
+        {"s1": pesquisa},
+        "t",
+    )
+    assert novo == "Perdas de 11.3% do PIB [e1]."
+    assert restantes == []
+
+
+def test_cinco_por_cento_por_extenso_confirma_se():
+    """HI2-01 ao vivo: o relatório diz "five percent of GDP"."""
+    pesquisa = {
+        "excerpts": [{"id": "e1", "text": "an annual average loss of five percent of GDP."}]
+    }
+    novo, restantes = orchestrator._numeros_dos_excertos(
+        "Perdas médias de {v1}% do PIB por ano.",
+        [{"placeholder": "v1", "value": 5, "source_tool_call_id": "s1"}],
+        {"s1": pesquisa},
+        "t",
+    )
+    assert novo == "Perdas médias de 5% do PIB por ano [e1]."
+    assert restantes == []

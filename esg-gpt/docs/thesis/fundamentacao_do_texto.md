@@ -160,3 +160,27 @@ atribuições ficam de fora):
 
 Ver também o ADR 374: numa resposta com citações, o aviso da métrica de semelhança
 deixou de aparecer ao leitor.
+
+
+## 9. A apresentação final (ADR 376, opção A)
+
+O que o leitor vê numa resposta RAG: o texto, sem números de citação; uma linha
+fixa — "Resposta baseada nos documentos listados abaixo; pode incluir contexto
+geral que não consta deles." — e a lista de todos os documentos que o modelo
+recebeu. Os ids das citações continuam a existir por dentro: ordenam a lista e
+servem as métricas offline.
+
+Porque não se marca "documentado / não documentado" frase a frase: sem o juiz
+não há sinal fiável. O modelo não marca o que é seu (0 frases em 6 respostas,
+mesmo com a regra obrigatória), e marcar pela falta de citação erraria 2 em cada
+3 marcas (11 das 17 frases sem citação estão nos documentos). Uma marca errada
+numa frase certa é pior do que nenhuma; a linha fixa não afirma nada que o
+sistema não saiba. A distinção mede-se por amostragem, com o juiz.
+
+> *§5.7 (rev.)* — Grounded answers list every document the agent received and
+> state, in one fixed line, that they may include general context not found in
+> those documents. Per-sentence provenance is kept internally (excerpt ids) and
+> used for the source ordering and for offline evaluation, but not shown: without
+> a per-answer judge, neither the model's self-marking (never used in practice)
+> nor the absence of a citation (wrong for two thirds of uncited sentences) is a
+> reliable signal of what is not in the documents.

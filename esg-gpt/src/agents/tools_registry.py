@@ -1425,16 +1425,15 @@ def ids_dos_excertos(acumulado: list[dict]) -> dict[str, str]:
 
 
 _NOTA_CITACAO = (
-    "Each excerpt has an id (e1, e2, …). Every sentence that states something must end, "
-    "before the full stop, with ONE of two markers: the id(s) of the excerpt(s) that say it — "
-    '"…flood losses average 5% of GDP a year [e2]." — or [m] when the excerpts do not say it '
-    'and it comes from your own knowledge — "…it also worsens rural food insecurity [m]." '
-    "Cite an id only for what that excerpt actually says. If a list mixes both, split it: "
-    '"Floods damage roads and bridges [e1]. They also disrupt fisheries [m]." Never write '
-    'about the ids, the excerpts or the sources in the text (no "the quotes above come '
-    'from…", no "each sentence cites…"): the system turns the markers into numbered '
-    "sources and a visible mark, and lists the documents itself. Sentences that only "
-    "introduce, connect or offer help need no marker."
+    "Each excerpt has an id (e1, e2, …). End every sentence that uses an excerpt with the "
+    'id(s) it comes from, in square brackets, before the full stop: "…flood losses average '
+    '5% of GDP a year [e2]." or "[e1, e3]". Cite an id only for what that excerpt actually '
+    "says, and only ids from this conversation. Never write about the ids, the excerpts or "
+    'the sources in the text (no "the quotes above come from…", no "Sources: …"): the '
+    "system removes the ids and adds only the TITLES of the documents. The reader never sees "
+    'the excerpts, so the answer itself must say everything: never point to "the passages '
+    'below" or "the excerpts". Sentences that only introduce, connect or offer help need '
+    "no id."
 )
 
 
