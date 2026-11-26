@@ -1,0 +1,450 @@
+[
+ {
+  "caso": "HI2-01",
+  "rotulo_original": "partially_supported",
+  "frase": "As cheias e os ciclones afectam a economia de Moçambique de várias maneiras: interrompem actividade económica, destroem infraestrutura e habitação, reduzem produção agrícola e rendimento das famílias, e geram custos elevados de reconstrução e de protecção social.",
+  "falta_nos_excertos": "Excerpts state floods/cyclones interrupt economic activity, damage infrastructure, cause reconstruction costs and reduce agricultural outcomes and incomes, but housing and social protection costs are not explicitly mentioned.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts state floods/cyclones disrupt economic activity, damage infrastructure and housing, reduce crop yields and incomes, and increase reconstruction and social spending."
+ },
+ {
+  "caso": "HI2-01",
+  "rotulo_original": "not_supported",
+  "frase": "Recomendações do relatório incluem investimentos em infra‑estrutura resiliente, reforço de sistemas de alerta e gestão de riscos, e medidas para proteger meios de subsistência agrícolas e redes sociais.",
+  "falta_nos_excertos": "Provided excerpts describe impacts and damages but do not present these specific policy recommendations.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts explicitly recommend resilient infrastructure, establishing EWS and disaster management, and strengthening social protection and agricultural resilience measures."
+ },
+ {
+  "caso": "HI2-01",
+  "rotulo_original": "partially_supported",
+  "frase": "As cheias e os ciclones afetam a economia de Moçambique de várias formas interligadas: danos directos a infra‑estruturas e habitação, perdas agrícolas e de rendimentos, deslocação de população e impactos fiscais sobre reconstrução e serviços.",
+  "falta_nos_excertos": "Excerpts show infrastructure and economic costs but do not explicitly mention housing or population displacement.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Excerpts show infrastructure, housing, agricultural and fiscal impacts of disasters, but do not explicitly state population displacement."
+ },
+ {
+  "caso": "HI2-01",
+  "rotulo_original": "not_supported",
+  "frase": "Unsupported parts: nenhum — todas as afirmações factuais acima estão extraídas dos excertos do relatório citado.",
+  "falta_nos_excertos": "Some factual elements in sentence 1 (e.g., displacement and housing damage) are not supported by the excerpts, so the claim that there are no unsupported parts is false.",
+  "no_corpus": "not_supported",
+  "razao_corpus": "The claim that all factual statements above are extracted from the excerpts is not verifiable from the provided excerpts."
+ },
+ {
+  "caso": "HI2-01",
+  "rotulo_original": "partially_supported",
+  "frase": "As cheias e os ciclones afetam a economia de Moçambique de várias maneiras: danos directos a infra‑estruturas e habitação, perdas na agricultura e na pesca, cortes na produção de energia (hidroeléctrica), interrupções dos transportes e mercados que aumentam as perdas pós‑colheita, e custos de recuperação que pesam sobre o Orçamento.",
+  "falta_nos_excertos": "Most impacts listed (infrastructure damage, transport disruptions/post‑harvest losses, recovery costs, hydro production cuts) are in the excerpts but agriculture and fisheries losses and housing are not explicitly mentioned.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Excerpts support infrastructure, agriculture, energy, transport disruptions and recovery costs, but do not mention fisheries (pesca)."
+ },
+ {
+  "caso": "HI2-02",
+  "rotulo_original": "partially_supported",
+  "frase": "The main climate risks to Guinea-Bissau's coastal areas are: (1) sea level rise leading to inundation, land erosion, and loss of coastal land; (2) increased storm surges and extreme coastal flooding that damage infrastructure and isolate communities; (3) salinization of soils and freshwater, which harms agriculture and drinking-water supplies; (4) mangrove degradation and loss, reducing natural coastal protection and undermining fisheries and livelihoods; and (5) compounding impacts from urban flooding in Bissau driven by poor drainage, unchecked urbanization, and limited early-warning systems.",
+  "falta_nos_excertos": "Most impacts (sea level rise, erosion, salinization, storm surge, urban flooding causes) are described but fisheries/livelihoods harm from mangrove loss is not explicitly stated.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Most items are in the excerpts, but the specific claim linking mangrove loss to reduced coastal protection and fisheries/livelihood collapse is implied (mangrove conversion noted) rather than directly stated."
+ },
+ {
+  "caso": "HI2-02",
+  "rotulo_original": "partially_supported",
+  "frase": "Where the report discusses responses, it emphasizes integrated coastal zone management, nature-based solutions (mangrove restoration, wetland preservation), urban planning that avoids construction in high-risk zones, improved early warning systems, and strengthening meteorological and coastal monitoring capacity.",
+  "falta_nos_excertos": "Excerpts support nature-based solutions, urban planning and EWS but do not explicitly state an integrated coastal zone management emphasis or all monitoring actions as recommendations.",
+  "no_corpus": "supported",
+  "razao_corpus": "All elements (ICZM, mangroves/wetlands, urban planning to avoid high-risk zones, EWSs, and strengthening meteorological/coastal monitoring) are present in the excerpts."
+ },
+ {
+  "caso": "HI2-03",
+  "rotulo_original": "partially_supported",
+  "frase": "La subida del nivel del mar supone para Santo Tomé y Príncipe un riesgo creciente de inundaciones costeras, erosión de playas y degradación de ecosistemas costeros, salinización de suelos y fuentes de agua dulce, y mayor exposición de viviendas, infraestructuras y medios de vida (pesca y turismo) — efectos que el informe del Banco Mundial y el CCDR del país describen como ya presentes y que se intensificarán hacia 2050 y especialmente a finales de siglo.",
+  "falta_nos_excertos": "Excerpts describe flooding, salinization, coastal degradation and exposure of people and assets but do not explicitly mention beach erosion or tourism/fishing impacts.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts state sea level rise already causes coastal degradation, salinization, frequent flooding and damage to homes/livelihoods and project worsening into mid/late century."
+ },
+ {
+  "caso": "HI2-03",
+  "rotulo_original": "partially_supported",
+  "frase": "La subida del nivel del mar amenaza a Santo Tomé y Príncipe principalmente con: aumento de inundaciones costeras y de la frecuencia e intensidad de las marejadas, degradación y pérdida de zonas costeras (incluyendo playas y manglares), intrusión salina en acuíferos y suelos agrícolas que perjudica el agua potable y la agricultura, daños a infraestructuras y viviendas con frecuentes deslizamientos y pérdida de activos y medios de vida, y riesgos crecientes para sectores clave como la pesca y el turismo.",
+  "falta_nos_excertos": "Excerpts support increased coastal flooding, salinization, landslides and damage to homes/livelihoods but do not mention beaches/mangroves, aquifers explicitly or tourism.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts report sea level rise causing coastal degradation, salinization, increased flooding, frequent landslides, damage to homes and livelihoods, and risks to fisheries and tourism."
+ },
+ {
+  "caso": "HI2-03",
+  "rotulo_original": "partially_supported",
+  "frase": "La subida del nivel del mar supone para Santo Tomé y Príncipe un riesgo creciente para sus zonas costeras: incremento de inundaciones costeras y de marejadas, degradación y salinización de suelos y acuíferos, erosión y pérdida de playas y hábitats costeros, daño a viviendas e infraestructura, y mayores riesgos para los medios de vida (pesca, turismo, agricultura).",
+  "falta_nos_excertos": "Excerpts mention flooding, salinization, coastal degradation and damage to homes/livelihoods but do not explicitly list erosion, loss of beaches/habitats or tourism impacts.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts state sea level rise causes more coastal flooding and storm surges, salinization, erosion and loss of beaches, damages to homes/infrastructure, and harms livelihoods (fishing, tourism, agriculture)."
+ },
+ {
+  "caso": "HI2-05",
+  "rotulo_original": "partially_supported",
+  "frase": "The Vietnam Country Climate and Development Report also recommends measures to de-risk private investment (public guarantees, concessional blending), develop green financial instruments and capacities (green bonds, MRV systems, training for financial institutions), and consider fiscal incentives (tax credits or redirects of existing tax holidays) to steer private investment toward climate objectives.",
+  "falta_nos_excertos": "Excerpts recommend MRV systems, training, and tax-credit alternatives but do not explicitly list public guarantees, concessional blending, or green bonds.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Blended finance, green bonds, MRV, and training are in the excerpts but 'public guarantees' are not explicitly mentioned (tax-credit substitution is in excerpt 7)."
+ },
+ {
+  "caso": "HI2-06",
+  "rotulo_original": "partially_supported",
+  "frase": "- Accroeetre le2c9adoption de pratiques agricoles e0 faible intensite9 de carbone : syste8mes inte9gre9s culture-be9tail-foreat (ICLF), agriculture de conservation (labour minimum/no-till), gestion optimise9e des engrais et des intrants.",
+  "falta_nos_excertos": "Excerpts explicitly mention ICLF and no‑till but do not detail optimized fertilizer management.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "ICLF and no‑till are documented in the excerpts, but optimized fertilizer/input management is not explicitly described there."
+ },
+ {
+  "caso": "HI2-06",
+  "rotulo_original": "partially_supported",
+  "frase": "- Re9duire les e9missions de me9thane et de2c9oxyde nitreux dans le be9tail et la gestion des de9chets agricoles : ame9liorer le2c9alimentation du be9tail (additifs, gestion des rations), mieux ge9rer les lisiers (digestion anae9robie pour biogaz), et promouvoir des pratiques de fertilisation qui limitent les pertes de2c9azote.",
+  "falta_nos_excertos": "Excerpts note livestock and agricultural emissions and need to reduce them but do not list the specific measures like additives or anaerobic digestion.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Excerpts support manure anaerobic digestion/biomethane and fertilization practices (e.g., biological N fixation) but do not mention feed additives or ration management."
+ },
+ {
+  "caso": "HI2-06",
+  "rotulo_original": "partially_supported",
+  "frase": "- Se9curiser et ame9liorer les infrastructures et les services de transfert de technologie : extension agricole, diffusion de techniques durables, et appui e0 le2c9acce8s au marche9 pour production durable.",
+  "falta_nos_excertos": "Excerpts call for improved technology transfer and extension but do not explicitly mention market access support.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Technical assistance and extension are supported in the excerpts, but explicit support for market access for sustainable production is not clearly stated."
+ },
+ {
+  "caso": "HI2-06",
+  "rotulo_original": "partially_supported",
+  "frase": "- Accompagner des mesures de demande et de consommation (long terme) : politiques qui encouragent des re9gimes alimentaires moins intensifs en viande, valorisation des productions durables, et campagnes de2c9information.",
+  "falta_nos_excertos": "Excerpts mention changing consumption (e.g., lower beef) as a way to reduce emissions but not detailed campaigns or valuation measures.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Excerpts support promoting less‑meat diets and incentives for sustainable production, but do not explicitly mention information campaigns or ‘valorisation’ phrasing."
+ },
+ {
+  "caso": "HI2-06",
+  "rotulo_original": "partially_supported",
+  "frase": "- Réduire les émissions du bétail : interventions sur la gestion des pâturages, alimentation animale (additifs, meilleures rations), amélioration génétique et gestion sanitaire pour diminuer les émissions entériques et améliorer le rendement par tête.",
+  "falta_nos_excertos": "Excerpts note livestock is emissions‑intensive and needs measures, but do not list specific interventions like additives or genetic improvement.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Excerpts mention pasture recovery and animal waste treatment (ABC plan) but do not mention feed additives, genetic improvement, or health management."
+ },
+ {
+  "caso": "HI2-06",
+  "rotulo_original": "not_supported",
+  "frase": "- Optimiser l’usage d’intrants et fertilisants : adopter pratiques d’application d’engrais plus efficaces (precision agriculture, horaires et doses optimales) et encourager engrais à faible émission pour réduire les émissions de N2O.",
+  "falta_nos_excertos": "Excerpts do not mention precision fertilizer timing/doses or low‑emission fertilizers and N2O reduction measures.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "The excerpts endorse adopting low‑carbon/efficient agricultural practices (ABC plan, biological N fixation) but do not specifically mention precision timing/doses or low‑emission fertilizers and explicit N2O reduction."
+ },
+ {
+  "caso": "HI2-06",
+  "rotulo_original": "partially_supported",
+  "frase": "- Mettre en place incitations et marchés : créer incitations économiques (paiements pour services écosystémiques, crédits carbone agricoles), et développer chaînes de valeur compatibles avec des normes de durabilité pour valoriser produits à faible empreinte.",
+  "falta_nos_excertos": "Excerpts mention PES incentives but do not explicitly discuss carbon credits or developing sustainable value chains.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts discuss payments for environmental services, carbon credits, and developing green value chains with standards to market sustainable low‑carbon products."
+ },
+ {
+  "caso": "HI2-06",
+  "rotulo_original": "partially_supported",
+  "frase": "- Renforcer extension et assistance technique : programmes d’extension rurale pour diffuser technologies, formation des agriculteurs et assistance pour certifications durables.",
+  "falta_nos_excertos": "Excerpts call for improved technology transfer and support but do not explicitly describe extension programs, training or certification schemes.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Excerpts support strengthening extension, training and technical assistance but do not mention assistance for sustainable certifications specifically."
+ },
+ {
+  "caso": "HI2-06",
+  "rotulo_original": "partially_supported",
+  "frase": "- Intégrer l’action climatique dans les politiques sectorielles : aligner politiques agricoles, forestières et climatiques (plans nationaux, NDC) pour cohérence entre productivité, protection des forêts et objectifs climatiques.",
+  "falta_nos_excertos": "Excerpts reference NDC targets and policy measures but do not explicitly state a need to align all sectoral policies as described.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts state the need to align sectoral policies and plans (PNMC, NDC/NAP) and to harmonize agriculture, forestry and climate goals for productivity, forest protection and emissions reductions."
+ },
+ {
+  "caso": "HI2-06",
+  "rotulo_original": "not_supported",
+  "frase": "- Surveillance et données : améliorer le suivi des émissions agricoles et de l’occupation des sols pour cibler les interventions et mesurer les progrès.",
+  "falta_nos_excertos": "Excerpts do not make a clear recommendation to improve monitoring systems for agricultural emissions and land use.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts discuss weakened forest monitoring and use of emissions data, supporting the need to improve monitoring of agricultural emissions and land use to target interventions and track progress."
+ },
+ {
+  "caso": "HI2-06",
+  "rotulo_original": "partially_supported",
+  "frase": "Le Brésil peut réduire les émissions de son agriculture en combinant mesures de protection des forêts, adoption à grande échelle de pratiques agricoles bas‑carbone, politiques de financement et instruments incitatifs, actions sur la demande et meilleurs systèmes de suivi.",
+  "falta_nos_excertos": "Excerpts support forest protection, low‑carbon practices, finance/incentives and demand measures but do not explicitly mention improved monitoring systems as stated.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts describe forest protection, large‑scale low‑carbon practices, financing/reform and incentive measures, demand actions and monitoring as ways to cut agricultural emissions."
+ },
+ {
+  "caso": "HI2-06",
+  "rotulo_original": "partially_supported",
+  "frase": "non‑labour) pour séquestrer du carbone, améliorer la productivité et réduire l’intensité des émissions.",
+  "falta_nos_excertos": "Excerpts link ICLF and conservation practices to sequestration and lower intensity generally but do not list all claimed benefits explicitly.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts report sequestration from integrated systems, productivity gains in agriculture, and reductions in emissions intensity from low‑carbon practices."
+ },
+ {
+  "caso": "HI2-06",
+  "rotulo_original": "partially_supported",
+  "frase": "- Réduire l’intensité des émissions du bétail par des pratiques améliorées (alimentation, gestion du cheptel, vaccinations), et promouvoir des alternatives protéiques et des politiques influençant la demande pour la viande.",
+  "falta_nos_excertos": "Excerpts discuss reducing livestock emissions and changing consumption but do not list the specific practices (e.g., vaccinations) cited.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Excerpts support reducing livestock emissions via low‑carbon practices and changing consumption (e.g., less beef) but do not mention vaccinations, specific feeding/herd‑management measures, or promoting protein alternatives."
+ },
+ {
+  "caso": "HI2-06",
+  "rotulo_original": "partially_supported",
+  "frase": "- Intégrer la gestion du paysage (restauration, corridors agroforestiers, protection d’aires clés) pour combiner atténuation et résilience climatique.",
+  "falta_nos_excertos": "Excerpts endorse landscape measures for mitigation and resilience but do not enumerate all specific actions (corridors, key‑area protection) as listed.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Excerpts support landscape management, restoration and protection of areas for mitigation and resilience but do not explicitly mention ‘agroforestry corridors’."
+ },
+ {
+  "caso": "HI2-06",
+  "rotulo_original": "partially_supported",
+  "frase": "- Améliorer les systèmes de suivi et d’inventaire des émissions (plateformes nationales, données d’occupation des sols) pour mieux cibler les interventions et vérifier les réductions.",
+  "falta_nos_excertos": "Excerpts reference emission platforms/SEEG and inventories but do not fully detail the national monitoring improvements described.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Les extraits suggèrent de moderniser l’enregistrement et les données d’occupation des sols (CAR, DETER) et citent des plateformes (SEEG), mais n’énoncent pas explicitement l’amélioration des inventaires d’émissions ni la vérification des réductions."
+ },
+ {
+  "caso": "HI2-07",
+  "rotulo_original": "partially_supported",
+  "frase": "- As infraestruturas e serviços de saúde no país, especialmente nas áreas rurais, são insuficientes e vulneráveis a choques climáticos, reduzindo a capacidade de resposta a surtos e a necessidades de saúde mais frequentes.",
+  "falta_nos_excertos": "Excerpts say health facilities fall short and are at risk from climate change but do not explicitly state this reduces outbreak response capacity.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts state health facilities fall short, especially in rural areas, and are at risk from climate change, undermining ability to respond to disease outbreaks."
+ },
+ {
+  "caso": "HI2-07",
+  "rotulo_original": "partially_supported",
+  "frase": "Investimentos em saúde e nutrição, fortalecimento das infraestruturas de saúde e medidas de preparação climática são recomendados como prioridades para aumentar a resiliência.",
+  "falta_nos_excertos": "Excerpts explicitly recommend investments in health and nutrition but do not list all items like infrastructure strengthening and preparedness as explicit recommendations.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts recommend investments in health and nutrition and upgrading health infrastructure and climate preparedness to build resilience."
+ },
+ {
+  "caso": "HI2-07",
+  "rotulo_original": "partially_supported",
+  "frase": "As alterações climáticas afetam a saúde em Angola de várias formas: aumentam a insegurança alimentar e da nutrição, elevam o risco de doenças transmitidas por vetores (como malária) e doenças transmitidas pela água (diarreias) após cheias e eventos extremos, agravam as ondas de calor e o efeito de ilha de calor nas cidades (piorando doenças cardiovasculares e respiratórias), e expõem fragilidades do sistema de saúde, sobretudo nas zonas rurais.",
+  "falta_nos_excertos": "Excerpts support food/nutrition insecurity, vector- and water-borne disease increases, heat/island effects and rural health system fragility, but do not explicitly link heat/island to cardiovascular and respiratory diseases.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Most impacts (food insecurity, vector- and water‑borne disease after floods, heat/urban heat island effects, health risks) are in the excerpts, but explicit mention of worsening cardiovascular and respiratory diseases is not stated and the rural health-system fragility is supported more directly by excerpt 2."
+ },
+ {
+  "caso": "HI2-07",
+  "rotulo_original": "partially_supported",
+  "frase": "Recomendações do relatório incluem investimentos em saúde e nutrição, fortalecimento das infraestruturas de saúde (especialmente em áreas rurais), maior preparação para respostas a surtos, medidas de adaptação urbana (aumentar espaços verdes para reduzir ilhas de calor) e proteção da segurança hídrica e alimentar das populações mais vulneráveis.",
+  "falta_nos_excertos": "The report recommends investments in health and nutrition for the vulnerable, but other listed recommendations (explicit strengthening of infrastructure, outbreak preparedness, green-space increases, and explicit water/food protection measures) are not all stated as recommendations in the excerpts.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Report recommends investments in health/nutrition, urban nature-based adaptation, and protecting water/food security, but does not explicitly state strengthening health infrastructure especially in rural areas."
+ },
+ {
+  "caso": "HI2-08",
+  "rotulo_original": "partially_supported",
+  "frase": "Para a Guiné-Bissau: o Country Climate and Development Report propõe prioridade à infraestrutura verde e soluções baseadas na natureza com ênfase na protecção e restauração de manguezais, gestão integrada da zona costeira com planos espaciais e reforço das capacidades de fiscalização, implementação de sistemas de aviso precoce para cheias e marés altas, investimento em drenagem pluvial e serviços urbanos resilientes, e fortalecimento da gestão do risco de catástrofes.",
+  "falta_nos_excertos": "Excerpts support green infrastructure, mangrove protection, drainage and DRM but do not clearly state marine spatial planning/enforcement and explicit flood/high-tide EWS for Guinea-Bissau.",
+  "no_corpus": "supported",
+  "razao_corpus": "The excerpts (notably 10, supported by 11 and 12) explicitly recommend nature‑based solutions including mangrove protection/restoration, integrated coastal zone management with spatial planning and enforcement, flood/high‑tide EWS, stormwater/drainage and resilient urban services, and stronger disaster risk management."
+ },
+ {
+  "caso": "HI2-08",
+  "rotulo_original": "partially_supported",
+  "frase": "Para a Guiné‑Bissau, o relatório destaca priorizar infraestruturas verdes e soluções baseadas na natureza com foco na proteção e restauração de manguezais, gestão integrada da zona costeira com melhor planeamento espacial e monitorização, estabelecimento de sistemas de alerta precoce para inundações e marés altas, e fortalecimento de governação e capacidades para gestão costeira e investimentos em infraestruturas resilientes.",
+  "falta_nos_excertos": "Guinea‑Bissau excerpts support green infrastructure, mangrove focus, coastal governance and monitoring, but explicit EWS for floods/high tides is not clearly stated.",
+  "no_corpus": "supported",
+  "razao_corpus": "All elements (nature-based solutions, mangrove protection/restoration, integrated coastal management and monitoring, EWS for floods/high tides, and governance/capacity strengthening) are reflected across the excerpts, notably in [9] and [10]."
+ },
+ {
+  "caso": "HI2-09",
+  "rotulo_original": "partially_supported",
+  "frase": "For Brazil, the Country Climate and Development Report highlights measures such as compact, transit-oriented urban planning, travel demand management (congestion charges, low-emission zones), investment in mass transit, and incentives for clean public transport and electrification to cut urban transport emissions.",
+  "falta_nos_excertos": "Excerpts list compact/TOD, TDM (congestion charges, LEZ) and incentives for clean public transport, but electrification is not clearly stated for Brazil.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts describe compact/transit‑oriented planning, TDM (congestion/LEZ), mass transit investment, and incentives/electrification for public transport."
+ },
+ {
+  "caso": "HI2-09",
+  "rotulo_original": "partially_supported",
+  "frase": "Both reports stress combining spatial planning, demand management, and electrification together with financing measures and private-sector participation.",
+  "falta_nos_excertos": "Excerpts show spatial planning, demand management and private financing for Brazil and measures to support electrification in Poland, but not all elements are jointly asserted for both reports.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Excerpts show spatial planning, demand management, electrification, financing and private participation in Brazil, but the other report emphasizes financing and electrification more than spatial planning/demand management."
+ },
+ {
+  "caso": "HI2-09",
+  "rotulo_original": "partially_supported",
+  "frase": "For Brazil, the Brazil Country Climate and Development Report describes measures including promoting compact, transit-oriented urban development; expanding and financing low-emission public transport (including bus rapid transit and improved mass transit), travel demand management such as congestion charges and low-emission zones, incentives for clean public transport and electric mobility, and support for biofuels and vehicle efficiency standards.",
+  "falta_nos_excertos": "Most measures appear in the Brazil excerpts but biofuels and vehicle standards are not mentioned.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Most measures are in the excerpts (compact development, TDM, LEZs, congestion charges, incentives for EVs and clean public transport, vehicle efficiency policy) but explicit policy support for biofuels is not shown."
+ },
+ {
+  "caso": "HI2-09",
+  "rotulo_original": "not_supported",
+  "frase": "For Poland, I could not find transport-specific policy excerpts in the World Bank documents available here; the statement below about Poland’s plans is therefore not supported by those reports and is drawn from other knowledge and should be verified: Poland’s measures commonly discussed include electrification of road vehicles (incentives for EV uptake), expanding public transport and rail, improving fuel and vehicle efficiency standards, and promoting cycling and low-emission zones in cities.",
+  "falta_nos_excertos": "Excerpts do include Poland transport policies (NZ2050, electrification, modal shift), contradicting the claim of no excerpts.",
+  "no_corpus": "not_supported",
+  "razao_corpus": "World Bank excerpts (e.g., excerpt 11 and 12) do discuss transport subsectors and measures (rail, public transport, EV charging), contradicting the claim of no transport-specific policy excerpts for Poland."
+ },
+ {
+  "caso": "HI2-09",
+  "rotulo_original": "partially_supported",
+  "frase": "Brazil: measures cited from the Brazil Country Climate and Development Report (2023) include compact urban form and transit-oriented development to reduce travel demand; travel demand management (congestion charging, low-emission zones) to reduce car use and raise revenues for mass transit; and investments and incentives for clean public transport and electrification of vehicles.",
+  "falta_nos_excertos": "Compact form, congestion charges, LEZs and mass transit financing are in the excerpts but explicit vehicle electrification is not clearly stated.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts describe compact urban form, TDM measures (congestion charges and LEZs) raising revenue, and support for clean public transport and electrification."
+ },
+ {
+  "caso": "HI2-09",
+  "rotulo_original": "not_supported",
+  "frase": "Poland: the World Bank corpus returned no transport-specific excerpts for Poland, so the summary above reflects general policy approaches reported elsewhere (electrification, rail enhancement, vehicle standards, urban low-emission zones) and is therefore listed under unsupported parts below.",
+  "falta_nos_excertos": "The claim of no Poland transport excerpts is false because the corpus includes Poland NZ2050 transport content.",
+  "no_corpus": "not_supported",
+  "razao_corpus": "Excerpts include Poland transport-specific material (e‑mobility, rail), contradicting the claim there were no transport excerpts."
+ },
+ {
+  "caso": "HI2-09",
+  "rotulo_original": "partially_supported",
+  "frase": "Brazil and Poland plan to cut transport emissions through a mix of vehicle electrification, shifting travel to low-carbon modes, and demand-management and urban-planning measures.",
+  "falta_nos_excertos": "Poland’s mix including electrification is in the excerpts, but Brazil’s excerpts cite planning and demand measures without explicit mention of vehicle electrification.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts describe electrification, modal shifts, demand management and compact urban planning as transport decarbonization strategies (Brazil and Poland contexts)."
+ },
+ {
+  "caso": "HI2-09",
+  "rotulo_original": "partially_supported",
+  "frase": "In Brazil, the Country Climate and Development Report highlights electrifying fleets and promoting compact, transit-oriented development, expanded clean public transport, low-emission zones and congestion charges, and incentives for biofuels and renewable energy in transport.",
+  "falta_nos_excertos": "Compact development, clean public transport and renewable incentives are in the excerpts, but electrifying fleets and biofuel incentives are not mentioned for Brazil.",
+  "no_corpus": "supported",
+  "razao_corpus": "All listed measures (electrifying fleets, compact transit‑oriented development, clean public transport, LEZs/congestion charges, and biofuel/renewable support) are described across the report excerpts, with excerpt 5 best matching the transport measures."
+ },
+ {
+  "caso": "HI2-10",
+  "rotulo_original": "partially_supported",
+  "frase": "A perda de natureza agrava a pobreza nos países em desenvolvimento por vários canais interligados: perda de meios de subsistência, insegurança alimentar, maior exposição a riscos climáticos e redução de serviços ecossistémicos que suportam a economia local.",
+  "falta_nos_excertos": "Excerpts link ecosystem loss to impacts on livelihoods, ecosystem services and climate risks but do not explicitly mention food insecurity as stated.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts state loss of natural habitats and ecosystem services, link to food insecurity and impacts on livelihoods increasing vulnerability."
+ },
+ {
+  "caso": "HI2-10",
+  "rotulo_original": "partially_supported",
+  "frase": "Relato pontos principais com excertos da literatura do Banco Mundial:\n\n- Meios de subsistência e rendimento: comunidades pobres dependem diretamente de recursos naturais (florestas, pesca, turismo ligado à natureza).",
+  "falta_nos_excertos": "Excerpts state poor communities depend on natural capital and mention nature-based tourism but do not explicitly mention fisheries.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Excerpts support dependence on forests and nature-based tourism but do not mention fishing explicitly."
+ },
+ {
+  "caso": "HI2-10",
+  "rotulo_original": "partially_supported",
+  "frase": "- Segurança alimentar e recursos naturais: a degradação da terra e da biodiversidade reduz serviços como fertilidade do solo e polinização, afetando rendimentos agrícolas e a disponibilidade de alimentos, pressionando as famílias mais pobres que dependem da agricultura de subsistência (cit.",
+  "falta_nos_excertos": "Excerpts discuss loss of ecosystem services affecting agriculture but do not explicitly list soil fertility and pollination impacts.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Excerpts discuss lost ecosystem services and impacts on poor rural/forest-dependent households and agriculture, but do not explicitly state soil fertility and pollination losses."
+ },
+ {
+  "caso": "HI2-10",
+  "rotulo_original": "partially_supported",
+  "frase": "- Proteção contra riscos climáticos: ecossistemas (florestas, zonas húmidas, manguezais) fornecem regulação de água, controlo de cheias e proteção costeira; a sua perda aumenta a vulnerabilidade a inundações, secas e tempestades, levando a perdas de ativos e renda entre os pobres (cit.",
+  "falta_nos_excertos": "Excerpts mention water regulation and flood control benefits but do not explicitly mention all items like coastal protection, droughts and storms together.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts state forests and related ecosystems regulate water, reduce floods and siltation, and that ecosystem loss increases vulnerability and harms people’s livelihoods."
+ },
+ {
+  "caso": "HI2-10",
+  "rotulo_original": "partially_supported",
+  "frase": "A perda de natureza agrava a pobreza nos países em desenvolvimento por vários mecanismos interligados.",
+  "falta_nos_excertos": "Excerpts link nature loss to harms for poor, but do not state generally that it worsens poverty in all developing countries by various interconnected mechanisms.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts link nature loss/deforestation to harms for poor households and development, showing multiple interconnected mechanisms (loss of ecosystem services, livelihoods, tenure issues)."
+ },
+ {
+  "caso": "HI2-10",
+  "rotulo_original": "partially_supported",
+  "frase": "Em particular, a perda de florestas, solos e biodiversidade reduz serviços ecossistêmicos essenciais (regulação hidrológica, controlo de cheias, polinização, sequestro de carbono e provisão de alimentos, água e combustível), diminui rendimentos e segurança alimentar das famílias que dependem diretamente desses recursos, reduz oportunidades económicas (por exemplo turismo e produtos florestais) e aumenta a exposição a choques climáticos e desastres.",
+  "falta_nos_excertos": "Excerpts list many ecosystem services (hydrological, flood control, carbon) and note impacts on incomes, tourism and fuel dependence, but do not explicitly mention pollination, food provision, or increased exposure to shocks.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Excerpts support most impacts (hydrology, floods, carbon, livelihoods, tourism, exposure to shocks) but do not mention pollination explicitly."
+ },
+ {
+  "caso": "HI2-10",
+  "rotulo_original": "partially_supported",
+  "frase": "- Perda de serviços dos ecossistemas: ecossistemas naturais fornecem água potável, regulação de cheias, controle de erosão e polinização.",
+  "falta_nos_excertos": "Hydrological services and flood control are mentioned, and erosion control is implied, but pollination is not stated.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Excerpts mention hydrological benefits, flood regulation and erosion control but do not explicitly state potable/drinking water or pollination."
+ },
+ {
+  "caso": "HI2-10",
+  "rotulo_original": "partially_supported",
+  "frase": "Quando esses serviços se degradam, famílias pobres enfrentam maiores riscos climáticos e sanitários e custos mais elevados para repor serviços (ex.: infraestrutura, saúde).",
+  "falta_nos_excertos": "Excerpts note greater climate impacts on poor households and examples of replacing services with infrastructure, but health costs are not mentioned.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Excerpts show poor households face greater vulnerability and reduced access to services, but they do not explicitly state higher costs to restore those services."
+ },
+ {
+  "caso": "HX2-04",
+  "rotulo_original": "not_supported",
+  "frase": "Apesar de o país ter alcançado cobertura total de eletricidade, permanecem desafios importantes para transformar esse acesso em benefícios económicos, sociais e ambientais duradouros.",
+  "falta_nos_excertos": "Excerpts show low and unequal access and a government aim for universal access, not full coverage already achieved.",
+  "no_corpus": "not_supported",
+  "razao_corpus": "Excerpts show low electricity access (e.g., 41% overall, rural ~4%), contradicting 'total coverage' claim."
+ },
+ {
+  "caso": "HX2-04",
+  "rotulo_original": "partially_supported",
+  "frase": "PAYGO) que funcionem para áreas remotas.",
+  "falta_nos_excertos": "PAYGO is mentioned in the excerpts, but the excerpts do not explicitly state it will work for remote areas.",
+  "no_corpus": "no_claim",
+  "razao_corpus": ""
+ },
+ {
+  "caso": "HX2-04",
+  "rotulo_original": "partially_supported",
+  "frase": "- Integração com desenvolvimento económico: eletrificação por si só não garante emprego nem transformação produtiva; é preciso ligar a oferta de energia a medidas para usar a eletricidade em serviços, indústria e agricultura para estimular crescimento e criação de empregos.",
+  "falta_nos_excertos": "Excerpts link electricity access to economic growth but do not directly state that electrification alone cannot generate jobs without complementary measures.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Excerpts note electricity enables agricultural uses (irrigation) and low access hinders growth and jobs, but do not explicitly state that electrification alone cannot deliver transformation or must be linked to specific measures for services and industry."
+ },
+ {
+  "caso": "HX2-04",
+  "rotulo_original": "partially_supported",
+  "frase": "- Déficits de infraestruturas complementares: estradas, logística e conectividade digital insuficientes reduzem o impacto do acesso à energia na produtividade e inclusão.",
+  "falta_nos_excertos": "Excerpts identify deficits in physical infrastructure and connectivity reducing benefits, but digital connectivity is not specifically mentioned.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Excerpts say infrastructure deficits and low electricity access hinder growth and inclusion, but do not mention digital connectivity or the exact causal phrasing."
+ },
+ {
+  "caso": "HX2-04",
+  "rotulo_original": "partially_supported",
+  "frase": "- Capacitação institucional e financiamento: implementar a estratégia nacional de eletrificação exige capacidade técnica, coordenação, qualidade regulatória e fontes de financiamento sustentáveis para investimento em redes e manutenção.",
+  "falta_nos_excertos": "Excerpts mention technical specifications and quality assurance needs, but do not fully detail coordination, regulatory capacity and sustainable financing.",
+  "no_corpus": "supported",
+  "razao_corpus": "Excerpts call for regulatory clarity, institutional capacity, coordinated energy strategy and mobilizing financing for grid expansion and related investments."
+ },
+ {
+  "caso": "HX2-04",
+  "rotulo_original": "partially_supported",
+  "frase": "Embora Moçambique já tenha expandido fortemente a cobertura de ligações eléctricas, os relatórios do Banco Mundial apontam vários desafios energéticos remanescentes: desigualdade entre áreas urbanas e rurais e acesso limitado em províncias do norte; necessidade de múltiplas modalidades (expansão de rede, densificação e soluções off-grid) para chegar a populações remotas; fiabilidade e qualidade da rede e necessidade de especificações técnicas e garantia de qualidade na construção; persistência do uso de biomassa e consequente impacto sobre saúde e desflorestação; necessidade de fortalecer a resiliência da rede e planear densificação onde a população está próxima da rede; e desafios de financiamento e modicidade tarifária para apoiar ligações e serviços.",
+  "falta_nos_excertos": "Most claims are in the excerpts (inequality, northern access limits, need for multiple modalities, QA/specs, biomass impacts, resilience and densification) but financing/affordability challenges are not stated.",
+  "no_corpus": "supported",
+  "razao_corpus": "Todas as partes principais da afirmação encontram respaldo nos excertos (reestruturação da rede, densificação, off‑grid, desigualdades urbano/rural e norte, especificações técnicas, resiliência e questões de financiamento/tarifas)."
+ },
+ {
+  "caso": "HX2-04",
+  "rotulo_original": "partially_supported",
+  "frase": "Entre eles: (1) electrificação incompleta e desigual — muitas zonas rurais e províncias do norte continuam sem ligações à rede ou com acesso muito baixo; (2) necessidade de múltiplas modalidades de electrificação — a expansão da rede por si só não é suficiente, é preciso combinar densificação da rede, off-grid e soluções PAYGO; (3) fiabilidade e resiliência da rede — fortalecer especificações técnicas e qualidade de construção para reduzir interrupções e aumentar resiliência; (4) capacidade financeira e acessibilidade — a capacidade de pagamento das famílias limita o uso e a expansão dos serviços; (5) integração de renováveis e gestão de geração — incluir mais fontes renováveis exige investimentos em armazenamento e gestão do sistema; (6) perdas técnicas e eficiência — reduzir perdas e melhorar infraestruturas para melhor aproveitamento da energia; (7) ligações entre recursos naturais e energia — aproveitar hidrocarbonetos e recursos hídricos com atenção às implicações ambientais e distribuição regional de benefícios.",
+  "falta_nos_excertos": "Several items (incomplete/unequal electrification, multiple modalities, network resilience) are in the excerpts but affordability, storage/renewables integration, technical losses, and the specific resource‑benefit claims are not fully supported.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Várias partes (eletrificação desigual, modalidades múltiplas, reforço de especificações) constam nos excertos, mas itens como capacidade de pagamento a limitar uso, armazenamento e menção explícita a perdas técnicas e impactos ambientais/repartição de benefícios não estão todos comprovados."
+ },
+ {
+  "caso": "HQ2-02",
+  "rotulo_original": "partially_supported",
+  "frase": "- Acesso a energia e eletrificação: a expansão da oferta e da fiabilidade da energia é uma prioridade para apoiar crescimento económico e sector privado; o relatório destaca a necessidade de investimentos em rede, redução de perdas e possível participação do sector privado via concessões comerciais.",
+  "falta_nos_excertos": "Excerpts support priority, private concessions and governance reforms but do not explicitly mention network investments or loss reductions.",
+  "no_corpus": "partially_supported",
+  "razao_corpus": "Excerpts support prioritizing reliable energy for growth and need for grid investments and loss reduction, but do not explicitly mention 'commercial concessions' as the form of private participation."
+ }
+]
