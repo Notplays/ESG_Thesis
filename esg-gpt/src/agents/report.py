@@ -756,6 +756,8 @@ def _fontes_consultadas(state: ESGQueryState) -> list[str]:
 
 
 _CITACAO = re.compile(r"\s*\[(e\d+(?:\s*,\s*e\d+)*)\]")
+# "[m]": a frase que o modelo diz ser do seu conhecimento (ADR 375).
+_DO_MODELO = re.compile(r"\s*\[m\]")
 
 
 def _linha_da_fonte(chunk: dict) -> str | None:
@@ -830,6 +832,25 @@ def _com_as_citacoes_numeradas(texto: str, state: ESGQueryState) -> tuple[str, l
     return novo, citados
 
 
+# Uma frase do MODELO que é a sua própria lista de fontes: começa pelo rótulo.
+_LISTA_DO_MODELO = re.compile(
+    r"(^|(?<=[.!?\n]))[ \t]*[-•*]?[ \t]*(fontes?|sources?|fuentes?|quellen|fonti|"
+    r"referências|references|referencias)( consultad[ao]s| consultées| consulted)?\s*:[^\n]*",
+    re.IGNORECASE,
+)
+
+
+def _sem_a_lista_de_fontes_do_modelo(texto: str) -> str:
+    """Tira a lista de fontes que o modelo escreveu, quando o servidor junta a sua.
+
+    A regra já lhe é dita (`sources_list_note`, ADR 345), e mesmo assim, ao vivo
+    (ADR 375, HI-03): "Fontes: trechos do Cabo Verde Country Climate and
+    Development Report e documentos relacionados…" antes da lista numerada do
+    servidor. Duas listas, e a do modelo sem números."""
+    novo = _LISTA_DO_MODELO.sub("", texto)
+    return re.sub(r"[ \t]{2,}", " ", novo).strip()
+
+
 def _sources_note(state: ESGQueryState, citados: list[dict] | None = None) -> str | None:
     """A nota de fontes de uma resposta que usou o corpus, escrita pelo servidor.
 
@@ -840,11 +861,23 @@ def _sources_note(state: ESGQueryState, citados: list[dict] | None = None) -> st
     Com citações por frase (ADR 372), a nota lista os excertos CITADOS, com o
     número que o texto lhes deu; sem elas, a lista de antes."""
     if citados:
-        linhas = [
-            f"[{n}] {linha}"
-            for n, chunk in enumerate(citados, start=1)
-            if (linha := _linha_da_fonte(chunk))
-        ]
+        # TODOS os documentos que o modelo recebeu (ADR 375, decisão do David):
+        # os citados primeiro, com o número que o texto lhes deu, e a seguir os
+        # outros, com os números seguintes. Uma frase sem número tem assim a sua
+        # origem documental na lista, mesmo sem dizer de qual.
+        vistas: list[str] = []
+        for chunk in citados:
+            if (linha := _linha_da_fonte(chunk)) and linha not in vistas:
+                vistas.append(linha)
+        for chunk in state.get("retrieved_chunks") or []:
+            if (
+                isinstance(chunk, dict)
+                and not chunk.get("withheld")
+                and (linha := _linha_da_fonte(chunk))
+                and linha not in vistas
+            ):
+                vistas.append(linha)
+        linhas = [f"[{n}] {linha}" for n, linha in enumerate(vistas, start=1)]
         if linhas:
             return "\n\n" + catalog.get("note_sources", _locale(state)) + "\n" + "\n".join(linhas)
     linhas = _fontes_consultadas(state)
@@ -1287,9 +1320,12 @@ def _frases_sem_citacao(state: ESGQueryState) -> bool:
     if not text_citations_enabled() or _knowledge_mode(state):
         return False
     texto = state.get("final_answer") or ""
-    if not _CITACAO.search(texto):
+    if not _CITACAO.search(texto) and not _DO_MODELO.search(texto):
         return False
-    return any(not grounding.citacoes(f) for f in grounding._qualitative_sentences(texto))
+    return any(
+        not grounding.citacoes(f) and not grounding.do_modelo(f)
+        for f in grounding._qualitative_sentences(texto)
+    )
 
 
 def _unsupported_claims(state: ESGQueryState) -> list[str]:
@@ -2220,10 +2256,14 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             extra={"trace_id": state["trace_id"], "placeholders": unresolved},
         )
     filled_answer, citados = _com_as_citacoes_numeradas(filled_answer, state)
+    if citados:
+        filled_answer = _sem_a_lista_de_fontes_do_modelo(filled_answer)
     # Com citações por frase, a lista "O seguinte veio do conhecimento próprio
     # do modelo…" repetia frases que o leitor acabou de ler. Uma frase sem número
     # de fonte diz isso mesmo; basta uma linha a dizê-lo (ADR 373).
     sem_citacao = _frases_sem_citacao(state)
+    marcou_do_modelo = bool(_DO_MODELO.search(filled_answer))
+    filled_answer = _DO_MODELO.sub("†", filled_answer)
     caveat = _caveat_note(state, unresolved)
     uncovered = uncovered_intent_entries(state)
     knowledge_mode = _knowledge_mode(state)
@@ -2246,8 +2286,13 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             _knowledge_mode_note(state, status)
             if knowledge_mode
             else (
-                catalog.get("note_uncited_sentences", _locale(state))
-                if sem_citacao
+                (
+                    catalog.get("note_model_knowledge_mark", _locale(state))
+                    if marcou_do_modelo
+                    else ""
+                )
+                + (catalog.get("note_uncited_sentences", _locale(state)) if sem_citacao else "")
+                if (citados or marcou_do_modelo)
                 else (_unsupported_note(state) or "")
             )
         )

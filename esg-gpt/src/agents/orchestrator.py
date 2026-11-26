@@ -2392,6 +2392,14 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
             state_out["final_answer"], state_out["cited_values"] = _com_as_partes_do_marcador(
                 state_out["final_answer"] or "", state_out["cited_values"], state["trace_id"]
             )
+            # Números de um RELATÓRIO num marcador (ADR 375): o servidor confere-os
+            # no texto do excerto e escreve-os ele próprio, com a citação.
+            state_out["final_answer"], state_out["cited_values"] = _numeros_dos_excertos(
+                state_out["final_answer"] or "",
+                state_out["cited_values"],
+                state.get("tool_call_results") or {},
+                state["trace_id"],
+            )
         # Preenchido das intenções, não do que o modelo declarou: ele já não
         # conhece estes textos, e uma métrica não pode depender de o modelo
         # classificar corretamente o seu próprio output.
@@ -3926,6 +3934,86 @@ def _should_demand_the_missing_citations(state: ESGQueryState) -> bool:
     if state["iteration_count"] >= _orcamento(state):
         return False
     return bool(_orphan_placeholders(state))
+
+
+# Palavra de escala que tem de vir a seguir a um número encontrado já dividido.
+_ESCALA = {
+    1e3: r"(thousand|mil)\b",
+    1e6: r"(million|milhões|milhão|millones|millions)\b",
+    1e9: r"(billion|mil milhões|bilhões|mil millones|milliards)\b",
+}
+
+
+def _formas_do_numero(valor: float) -> list[tuple[str, float]]:
+    """As maneiras como um número aparece escrito num relatório, com a escala.
+
+    Também o valor dividido por mil, milhão e mil milhões: o modelo declara às
+    vezes 489000000 para "US$ 489 million" — e aí a palavra "million" tem de lá
+    estar, senão o servidor escreveria 489 por 489 milhões."""
+    formas: list[tuple[str, float]] = []
+    for escala in (1.0, 1e3, 1e6, 1e9):
+        v = valor / escala
+        if v == 0 or abs(v) < 0.001:
+            continue
+        texto = f"{v:.6f}".rstrip("0").rstrip(".")
+        formas += [(texto, escala), (texto.replace(".", ","), escala)]
+        if abs(v) >= 1000 and float(v).is_integer():
+            formas.append((f"{int(v):,}", escala))
+    return list(dict.fromkeys(formas))
+
+
+def _numeros_dos_excertos(
+    texto: str, citados: list[dict], resultados: dict, trace_id: str
+) -> tuple[str, list[dict]]:
+    """Um `{vN}` com um número de um relatório, conferido e escrito pelo servidor.
+
+    Medido três vezes no HI2-01 (ADR 375): o modelo pôs "5 % do PIB" e "11,3 % em
+    2019", que vêm do relatório, em `{v1}`…`{v4}` apontados para a pesquisa de
+    documentos. Nenhum resolvia — só há números verificáveis nos resultados da
+    API —, a recusa (ADR 357) mandava escrevê-los como texto, o modelo voltava a
+    submeter igual, e as frases saíam da resposta.
+
+    O servidor sabe decidir isto sem o modelo: se o número declarado está
+    LITERALMENTE no texto de um excerto dessa pesquisa, escreve-o tal como o
+    relatório o escreve e acrescenta a citação desse excerto à frase. Se não
+    está, a citação fica como estava, e a recusa de antes trata dela."""
+    restantes: list[dict] = []
+    for cited in citados:
+        resultado = resultados.get(cited.get("source_tool_call_id") or "")
+        excertos = (resultado or {}).get("excerpts") if isinstance(resultado, dict) else None
+        valor = cited.get("value")
+        marcador = "{" + str(cited.get("placeholder")) + "}"
+        if not excertos or not isinstance(valor, int | float) or marcador not in texto:
+            restantes.append(cited)
+            continue
+        achado = None
+        for excerto in excertos:
+            corpo = excerto.get("text") or ""
+            for forma, escala in _formas_do_numero(float(valor)):
+                padrao = r"(?<![\d.,])" + re.escape(forma) + r"(?![\d])"
+                if escala != 1.0:
+                    padrao += r"\s*" + _ESCALA[escala]
+                if m := re.search(padrao, corpo, flags=re.IGNORECASE):
+                    achado = (m.group(0), excerto.get("id"))
+                    break
+            if achado:
+                break
+        if achado is None:
+            restantes.append(cited)
+            continue
+        forma, eid = achado
+        posicao = texto.index(marcador)
+        texto = texto[:posicao] + forma + texto[posicao + len(marcador) :]
+        if eid:
+            fim = re.search(r"[.!?](\s|$)", texto[posicao:])
+            corte = posicao + (fim.start() if fim else len(texto) - posicao)
+            if not re.search(r"\[e\d+[^\]]*\]\s*$", texto[:corte]):
+                texto = texto[:corte] + f" [{eid}]" + texto[corte:]
+        logger.info(
+            "excerpt_number_written_by_server",
+            extra={"trace_id": trace_id, "placeholder": cited.get("placeholder"), "number": forma},
+        )
+    return texto, restantes
 
 
 def _marcadores_de_excertos(state: ESGQueryState, orfaos: list[str]) -> list[str]:

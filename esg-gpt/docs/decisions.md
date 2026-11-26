@@ -18750,3 +18750,34 @@ frases citavam, HI2-06). Continua calculada e a mandar a resposta para a fila de
 análise (§5.2). Sem citações, o aviso volta, como recurso. Ao vivo: HI2-01/03/06
 sem o aviso e com a linha "As frases sem número de fonte…"; HK2-01 (Knowledge
 Mode) inalterado. Desvio à §5.2, com a justificação medida.
+
+## ADR 375 — Origem de cada frase, todos os documentos listados, e três defeitos (2026-11-26)
+
+Decisão do David: no RAG, cada frase é ou dos excertos ou do modelo, e todos os
+documentos usados ficam identificados, mesmo quando não se sabe que frase vem de
+qual. Pós-avaliação.
+
+- **Todos os documentos na lista de fontes**: os citados primeiro, com o número do
+  texto; depois os restantes que o modelo recebeu.
+- **`[m]` para o conhecimento do modelo**, mostrado como † com legenda (47 línguas).
+  Medido: o modelo NÃO o usa (0 em 6 respostas, mesmo com a regra como obrigatória e
+  um exemplo de lista mista), e quase nunca declara `unsupported_parts` (3 de 22) —
+  não distingue o que é seu do que leu. Fica, sem se contar com ele; o que o
+  apanharia é o juiz, que não corre em produção (ADR 373). Limitação declarada.
+- **A linha das frases sem número estava errada**: "não vêm dos documentos" era
+  falso para 11 das 17 (resumos de abertura e fecho). Passa a "As frases sem número
+  não indicam uma fonte específica."
+- **Frases sobre as citações** ("As citações usadas são trechos…"): a nota de
+  citação proíbe-as (3/3 → 1/3), e o servidor tira a lista de fontes que o modelo
+  escreve ("Fontes: …") quando junta a sua.
+- **Números dos relatórios em `{vN}`** (HI2-01, três vezes; as frases saíam): o
+  servidor procura o número declarado no texto do excerto e, se lá estiver, escreve-o
+  como o relatório (com a palavra de escala, "8.5 million") e com a citação. Se não
+  estiver (p.ex. "five percent" por extenso), fica a recusa de antes.
+- **Contextualizador 2.20.0**: "como reduzir X" pede políticas, não valores — sem
+  indicador. No HI2-06 a 2.19 punha indicador 2 em 6 vezes, a pergunta era
+  resolvida, pedia clarificação e saía `delivered_incomplete`; a 2.20 dá 0/6, e as
+  perguntas de valores continuam 6/6 com indicador.
+
+Testes rápidos ao vivo (não contam): HI2-01 ×3, HI2-06, HI-03 ×2, HX2-04, HL2-01,
+HD2-17 — todos passam, sem marcadores por preencher nem lista do modelo.

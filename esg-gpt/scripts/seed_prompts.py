@@ -106,6 +106,8 @@ PROMPT_REGISTRY = [
     ("contextualizer_rewrite", "2.18.0", "contextualizer_rewrite_v2.18.0.md"),
     # 2.19.0: `premise_value`, o valor que a mensagem dá como certo (ADR 371)
     ("contextualizer_rewrite", "2.19.0", "contextualizer_rewrite_v2.19.0.md"),
+    # 2.20.0: "como reduzir X" pede políticas, não valores: sem indicador (ADR 375)
+    ("contextualizer_rewrite", "2.20.0", "contextualizer_rewrite_v2.20.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),

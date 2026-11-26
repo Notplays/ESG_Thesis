@@ -127,11 +127,18 @@ def _qualitative_sentences(answer: str) -> list[str]:
 
 
 _CITACOES = re.compile(r"\s*\[e\d+(?:\s*,\s*e\d+)*\]")
+# A frase que o modelo diz ser do seu conhecimento (ADR 375).
+_DO_MODELO = re.compile(r"\s*\[m\]")
 
 
 def sem_citacoes(sentence: str) -> str:
-    """A frase sem os marcadores de citação de excertos ("[e2]", "[e1, e3]")."""
-    return _CITACOES.sub("", sentence)
+    """A frase sem os marcadores de origem: "[e2]", "[e1, e3]" e "[m]"."""
+    return _DO_MODELO.sub("", _CITACOES.sub("", sentence))
+
+
+def do_modelo(sentence: str) -> bool:
+    """Se o modelo marcou a frase como do seu conhecimento ("[m]")."""
+    return bool(_DO_MODELO.search(sentence))
 
 
 def citacoes(sentence: str) -> list[str]:

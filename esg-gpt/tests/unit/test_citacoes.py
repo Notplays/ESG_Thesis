@@ -113,3 +113,95 @@ def test_com_citacoes_o_aviso_antigo_de_fundamentacao_nao_aparece():
     assert report._low_grounding_shown(citada) is None
     assert report._low_grounding(citada) is baixa  # continua para a fila de análise
     assert report._low_grounding_shown(sem_citacao) is baixa
+
+
+def test_a_lista_de_fontes_tem_todos_os_documentos_recebidos():
+    """ADR 375: os citados primeiro, com o número do texto; depois os outros."""
+    nota = report._sources_note({"locale": "pt", "retrieved_chunks": _CHUNKS}, [_CHUNKS[3]])
+    assert nota.index("[1] Mozambique CCDR (2023) — Transport") < nota.index("[2] ")
+    assert "— Shocks" in nota and "— Macro" in nota
+    # O retido pelo limiar nunca chegou ao modelo: não é uma fonte consultada.
+    assert "— retido" not in nota
+
+
+def test_uma_frase_marcada_do_modelo_nao_conta_como_sem_fonte():
+    base = {"locale": "pt", "retrieved_chunks": _CHUNKS, "tool_call_results": {}, "messages": []}
+    marcada = {**base, "final_answer": "Perdas de 5% do PIB [e2]. Também agravam a fome [m]."}
+    with patch.object(report, "_knowledge_mode", return_value=False):
+        assert not report._frases_sem_citacao(marcada)
+
+
+def test_sem_citacoes_tira_tambem_o_marcador_do_modelo():
+    from src.agents import grounding
+
+    assert grounding.sem_citacoes("Agravam a fome [m].") == "Agravam a fome."
+    assert grounding.do_modelo("Agravam a fome [m].")
+    assert not grounding.do_modelo("Perdas [e2].")
+
+
+_PESQUISA = {
+    "excerpts": [
+        {"id": "e1", "text": "Floods affected 8.5 million people between 1980 and 2020."},
+        {
+            "id": "e2",
+            "text": "natural disasters caused an annual average loss of five percent of GDP. "
+            "In 2019, losses amounted to 11.3 percent of GDP.",
+        },
+    ]
+}
+
+
+def test_um_numero_do_relatorio_num_marcador_e_escrito_pelo_servidor():
+    """HI2-01 (ADR 375), três vezes: "11,3 % em 2019" em {v2}, apontado para a
+    pesquisa; a frase saía da resposta."""
+    texto = "Em 2019 as perdas chegaram a {v2}% do PIB. Outra frase."
+    citados = [
+        {"placeholder": "v2", "value": 11.3, "source_tool_call_id": "s1", "kind": "measured"},
+        {"placeholder": "v9", "value": 1.0, "source_tool_call_id": "f1", "kind": "measured"},
+    ]
+    novo, restantes = orchestrator._numeros_dos_excertos(texto, citados, {"s1": _PESQUISA}, "t")
+    assert novo == "Em 2019 as perdas chegaram a 11.3% do PIB [e2]. Outra frase."
+    assert [c["placeholder"] for c in restantes] == ["v9"]
+
+
+def test_milhoes_declarados_por_extenso_tambem_se_encontram():
+    novo, restantes = orchestrator._numeros_dos_excertos(
+        "Cheias afetaram {v1} pessoas [e1].",
+        [{"placeholder": "v1", "value": 8500000, "source_tool_call_id": "s1"}],
+        {"s1": _PESQUISA},
+        "t",
+    )
+    # Com a palavra de escala do relatório: nunca "8.5 pessoas".
+    assert novo == "Cheias afetaram 8.5 million pessoas [e1]."
+    assert restantes == []
+
+
+def test_sem_a_palavra_de_escala_o_numero_dividido_nao_se_aceita():
+    citado = {"placeholder": "v1", "value": 11300, "source_tool_call_id": "s1"}
+    _, restantes = orchestrator._numeros_dos_excertos(
+        "Perdas de {v1}.", [citado], {"s1": _PESQUISA}, "t"
+    )
+    assert restantes == [citado]
+
+
+def test_um_numero_que_nao_esta_no_excerto_fica_para_a_recusa():
+    citado = {"placeholder": "v1", "value": 42.0, "source_tool_call_id": "s1"}
+    novo, restantes = orchestrator._numeros_dos_excertos(
+        "Perdas de {v1}%.", [citado], {"s1": _PESQUISA}, "t"
+    )
+    assert novo == "Perdas de {v1}%."
+    assert restantes == [citado]
+
+
+def test_a_lista_de_fontes_escrita_pelo_modelo_sai():
+    """HI-03 ao vivo (ADR 375): "Fontes: trechos do …" antes da lista do servidor."""
+    texto = (
+        "A erosão ameaça o turismo [1]. Fontes: trechos do Cabo Verde CCDR e documentos [1, 2]."
+        "\nSources: World Bank CCDR."
+    )
+    assert report._sem_a_lista_de_fontes_do_modelo(texto) == "A erosão ameaça o turismo [1]."
+
+
+def test_a_palavra_fonte_a_meio_de_uma_frase_fica():
+    texto = "A principal fonte de emissões é a agricultura [1]."
+    assert report._sem_a_lista_de_fontes_do_modelo(texto) == texto
