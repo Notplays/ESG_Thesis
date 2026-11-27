@@ -310,6 +310,36 @@ async def _metadados(args: argparse.Namespace, caminho: pathlib.Path, n: int) ->
     }
 
 
+def intervencao_do_juiz(resultados: list[dict]) -> dict | None:
+    """A métrica de fundamentação do texto (ADR 379): quanto o juiz no caminho da
+    resposta teve de reescrever ou retirar do que o modelo escreveu.
+
+    É o MESMO juiz que decide o que sai — não um segundo juiz offline —, e mede o
+    texto do modelo ANTES do corte. A resposta final não se mede assim (daria ~100 %
+    por construção): a sua qualidade é o erro do próprio juiz (κ contra os rótulos
+    do autor) e a amostra humana."""
+    turnos = [v for r in resultados for v in r.get("verificacao_frases") or []]
+    if not turnos:
+        return None
+    frases = sum(v["frases"] for v in turnos)
+    reescritas = sum(v["reescritas"] for v in turnos)
+    retiradas = sum(v["retiradas"] for v in turnos)
+    rotulos: Counter = Counter()
+    for v in turnos:
+        rotulos.update(v.get("rotulos") or {})
+    return {
+        "respostas": len(turnos),
+        "frases": frases,
+        "rotulos": dict(rotulos),
+        "frases_reescritas": round(reescritas / frases, 3) if frases else None,
+        "frases_retiradas": round(retiradas / frases, 3) if frases else None,
+        "frases_intactas": round(1 - (reescritas + retiradas) / frases, 3) if frases else None,
+        "respostas_com_intervencao": round(
+            sum(1 for v in turnos if v["reescritas"] or v["retiradas"]) / len(turnos), 3
+        ),
+    }
+
+
 def _resumo(resultados: list[dict]) -> dict:
     """As métricas agregadas da corrida, no artefacto e não só no terminal."""
     medidos = [r for r in resultados if not r.get("nao_avaliado") and not r.get("erro")]
@@ -349,6 +379,7 @@ def _resumo(resultados: list[dict]) -> dict:
         "regimes": dict(regimes),
         "status": dict(Counter(r.get("status") for r in resultados)),
         "fundamentacao_media": round(statistics.mean(notas), 3) if notas else None,
+        "intervencao_do_juiz": intervencao_do_juiz(medidos),
         "recusas": dict(Counter(x["reason"] for r in resultados for x in r.get("recusas") or [])),
     }
 
@@ -507,6 +538,7 @@ async def main() -> None:
                 "trace_ids": obs.trace_ids,
                 "prompt_versions": obs.prompt_versions,
                 "fundamentacao": obs.fundamentacao,
+                "verificacao_frases": obs.verificacao_frases,
                 "recuperados": obs.recuperados,
             }
         )

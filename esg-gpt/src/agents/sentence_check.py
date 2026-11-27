@@ -33,6 +33,7 @@ aqui com uma correção dirigida em vez do agente a corrigir-se.
 import logging
 import os
 import re
+from collections import Counter
 
 from src.agents import grounding, grounding_judge
 
@@ -106,6 +107,9 @@ async def verificar(
     try:
         limpas = [grounding.sem_citacoes(f) for f in frases]
         veredictos = await grounding_judge.julgar(limpas, excertos)
+        # A taxa de intervenção do juiz é a métrica de fundamentação (ADR 379): os
+        # rótulos de TODAS as frases, antes do corte, ficam no relatório.
+        relatorio["labels"] = dict(Counter(v["label"] or "sem_veredicto" for v in veredictos))
         declaradas = _declaradas(frases, declaradas_pelo_modelo)
         trocas: dict[str, str] = {}
         parciais = []

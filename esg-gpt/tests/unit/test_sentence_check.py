@@ -113,3 +113,43 @@ def test_os_prompts_do_juiz_e_da_reescrita_formatam_sem_erro():
     ):
         texto = (pasta / nome).read_text().format(excerpts="[1] x", sentences="[1] y")
         assert "{v1}" in texto or "grounding_judge" in nome
+
+
+def test_a_taxa_de_intervencao_do_juiz_resume_as_execucoes():
+    """ADR 379: a métrica de fundamentação vem do juiz que já corre na resposta."""
+    from evals.run_full import intervencao_do_juiz
+
+    resultados = [
+        {
+            "verificacao_frases": [
+                {
+                    "frases": 10,
+                    "rotulos": {"supported": 8, "partially_supported": 2},
+                    "reescritas": 2,
+                    "retiradas": 0,
+                }
+            ]
+        },
+        {
+            "verificacao_frases": [
+                {
+                    "frases": 10,
+                    "rotulos": {"supported": 9, "not_supported": 1},
+                    "reescritas": 0,
+                    "retiradas": 1,
+                }
+            ]
+        },
+        {
+            "verificacao_frases": [
+                {"frases": 5, "rotulos": {"supported": 5}, "reescritas": 0, "retiradas": 0}
+            ]
+        },
+        {"verificacao_frases": []},
+    ]
+    t = intervencao_do_juiz(resultados)
+    assert t["respostas"] == 3 and t["frases"] == 25
+    assert t["frases_reescritas"] == 0.08 and t["frases_retiradas"] == 0.04
+    assert t["frases_intactas"] == 0.88
+    assert t["respostas_com_intervencao"] == round(2 / 3, 3)
+    assert intervencao_do_juiz([{"verificacao_frases": []}]) is None

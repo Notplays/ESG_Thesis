@@ -259,11 +259,7 @@ taxa de parciais nos retidos não muda (66 com a 1.1.0, 71 com a 1.3.0, em 350).
   filtro corta.
 - **Preço do erro do juiz**: com κ = 0,64, algumas frases certas saem e algumas
   parciais ficam.
-- **A medição muda**: depois do filtro, o juiz já não serve para medir a
-  fundamentação das respostas finais (seria medir o filtro com o próprio filtro).
-  A fundamentação do sistema mede-se ANTES do filtro (o que o modelo escreveu) e o
-  efeito do filtro pelo que corta; a qualidade do corte, pela amostra humana e
-  pela análise de veracidade.
+- **A medição muda** (ADR 379): ver a secção 11.
 
 ### O que fica do percurso, para a tese
 
@@ -295,3 +291,44 @@ taxa de parciais nos retidos não muda (66 com a 1.1.0, 71 com a 1.3.0, em 350).
 > general knowledge; only one false claim about the world was found. The filter
 > therefore removes mostly true content the system cannot prove, which makes
 > retrieval recall (H3) a direct determinant of answer completeness.
+
+
+## 11. Como se mede, com o juiz no caminho da resposta (ADR 379)
+
+**Um só juiz.** O juiz que decide o que sai julga todas as frases antes de cortar
+ou reescrever; esses veredictos são a medida da fundamentação do texto que o modelo
+escreveu. Não há segundo juiz offline nas corridas.
+
+**Métricas do texto do modelo** (bloco `intervencao_do_juiz` no resumo de cada
+corrida), sobre as frases das respostas RAG:
+
+| métrica | o que conta | o que diz |
+|---|---|---|
+| frases intactas | o juiz deixou como estavam | quanto o modelo já escreve sustentado pelos excertos |
+| frases reescritas | tinham um acrescento sem fonte, corrigido | quanto o modelo acrescenta às fontes |
+| frases retiradas | sem fonte nenhuma | quanto o modelo inventa por inteiro |
+| respostas com intervenção | ≥ 1 reescrita ou retirada | quantas respostas não sairiam verificadas sem o juiz |
+
+São estas que comparam condições (p.ex. H2b: se a recuperação forçada faz o modelo
+acrescentar menos, as reescritas descem). Exemplo, teste rápido de 4 respostas (38
+frases): 66 % intactas, 34 % reescritas, 0 % retiradas, 4/4 com intervenção.
+
+**O κ não é uma métrica do sistema.** É a calibração do instrumento, medida uma vez
+(κ = 0,71 contra os 40 rótulos do autor, juiz 1.3.0): é o que permite ler "o juiz
+reescreveu 34 %" como "34 % das frases tinham um acrescento que o autor também
+cortaria". Não se mede por corrida.
+
+**A resposta final não se mede pela fundamentação**: depois do juiz, ela está
+sustentada pelos excertos por construção. A sua qualidade mede-se por:
+1. **se ainda responde à pergunta** — as asserções de cada caso (passou/falhou),
+   que apanham um juiz que corta demais;
+2. **quanto se perdeu** — a taxa de frases retiradas;
+3. **quanto custou** — a latência a mais.
+
+> *§7.2* — With the support check in the response path, text groundedness is
+> measured by the judge's own interventions on the agent's draft: the share of
+> sentences it left intact, rewrote or removed, and the share of answers it had to
+> modify. The judge was validated once against the author's labels (κ = 0.71); the
+> final answer is supported by construction, so its quality is measured instead by
+> the per-case assertions, by how much content was removed, and by the added
+> latency.

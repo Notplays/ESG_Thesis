@@ -1137,7 +1137,10 @@ async def _check_sentences(state: ESGQueryState) -> ESGQueryState:
         await audit.record_event(
             state["trace_id"],
             "sentence_check",
-            {k: relatorio[k] for k in ("removed", "rewritten", "outcomes", "sentences")},
+            {
+                k: relatorio.get(k)
+                for k in ("removed", "rewritten", "outcomes", "sentences", "labels")
+            },
         )
     removidas = [sentence_check._normalizado(r["sentence"]) for r in relatorio.get("removed") or []]
     declaradas = [

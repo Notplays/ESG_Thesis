@@ -178,6 +178,9 @@ class Observacao:
     # A fundamentação de cada turno (a groundedness da H3): pontuação, quantas
     # frases, quantas sem suporte — ou porque não correu (Knowledge Mode).
     fundamentacao: list[dict] = field(default_factory=list)
+    # A verificação por frase no caminho da resposta (ADR 379): os rótulos do juiz
+    # antes do corte e quanto ele reescreveu ou retirou, por turno.
+    verificacao_frases: list[dict] = field(default_factory=list)
     # Os excertos recuperados por turno, com a nota do reranker contra a pergunta
     # (a que decide o regime desde a ADR 351) e se foram retidos pelo limiar.
     recuperados: list[list[dict]] = field(default_factory=list)
@@ -354,6 +357,16 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
                     "score": g.get("score"),
                     "frases": len(g.get("sentences") or []),
                     "sem_suporte": len(g.get("unsupported") or []),
+                }
+            )
+        verificacao = final.get("sentence_check") or {}
+        if verificacao.get("ran"):
+            obs.verificacao_frases.append(
+                {
+                    "frases": verificacao.get("sentences") or 0,
+                    "rotulos": verificacao.get("labels") or {},
+                    "reescritas": len(verificacao.get("rewritten") or []),
+                    "retiradas": len(verificacao.get("removed") or []),
                 }
             )
         obs.recuperados.append(

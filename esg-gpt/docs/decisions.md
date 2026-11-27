@@ -18858,3 +18858,14 @@ servidor só rejeita uma versão mais de 50 % mais longa (`reescrita_aceitavel`;
 0,74). Teste rápido, 4 respostas: 13 reescritas — 11 limpas, 2 com conteúdo novo
 do excerto que muda o que a frase diz, 1 partida. Parciais nos retidos: 66 (1.1.0)
 → 71 (1.3.0) em 350. Mesma chamada, sem latência a mais.
+
+## ADR 379 — A fundamentação mede-se pelas intervenções do juiz (2026-11-27)
+
+Proposta do David: com o juiz no caminho da resposta, a métrica é quanto ele teve de
+reescrever ou retirar — sem segundo juiz offline. O `sentence_check` grava os
+rótulos de todas as frases antes do corte (`labels`); cada execução guarda
+`verificacao_frases`; o resumo da corrida traz `intervencao_do_juiz` (frases
+intactas, reescritas, retiradas; respostas com intervenção). O κ é a calibração do
+instrumento, medida uma vez (0,71), não uma métrica por corrida. A resposta final
+não se mede pela fundamentação (é sustentada por construção): mede-se pelas
+asserções dos casos, pelo que foi retirado e pela latência.
