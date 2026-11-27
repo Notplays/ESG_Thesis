@@ -21,16 +21,16 @@ O sistema tem duas classes de conteúdo numa resposta RAG, com garantias diferen
   aviso de baixa confiança, desenhado como excepção, saía em 100 % das respostas
   e por isso não informava nada.
 
-## 2. A régua: um juiz validado (ADR 370)
+## 2. A régua: um juiz LLM (ADR 370)
 
 Para comparar soluções foi preciso primeiro uma régua que funcionasse. Juiz LLM
 (gpt-5-mini, prompt `grounding_judge`), frase a frase, contra os excertos que o
 modelo recebeu: `supported` / `partially_supported` / `not_supported` / `no_claim`.
 
-| prompt | κ de Cohen contra os rótulos do autor (40 frases) |
-|---|---|
-| 1.0.0 | 0,43 — atribuições de fonte lidas como afirmações; parciais arredondadas |
-| **1.1.0** | **0,74** — as duas regras escritas (na mesma amostra: optimista) |
+A primeira versão do prompt (1.0.0) lia atribuições de fonte ("as citações acima
+vêm do relatório X") como afirmações não sustentadas e arredondava parciais para
+sustentadas; a 1.1.0 escreveu as duas regras. (O autor conferiu os rótulos do juiz
+numa amostra de 40 frases durante o desenvolvimento; não é um resultado da tese.)
 
 Nos retidos, com a 1.1.0: 80,3 % e 64,8 % das frases sustentadas, 0 % na métrica
 de produção. As frases não totalmente sustentadas são quase sempre **uma lista
@@ -111,8 +111,7 @@ frase sem citação sai. Custo zero, mas falha nos dois sentidos: deixa passar 8
 
 ## 6. Limitações a declarar (§11)
 
-- O juiz é da mesma família do modelo que escreve; κ = 0,74 medido na amostra que
-  mostrou os desvios da versão anterior.
+- O juiz é da mesma família do modelo que escreve.
 - A citação é do modelo: 14 % das frases citadas não são totalmente sustentadas
   pelo excerto citado. A linha "frases sem número…" diz de onde o texto NÃO vem;
   uma frase COM número não fica, por isso, garantida.
@@ -135,8 +134,7 @@ frase sem citação sai. Custo zero, mas falha nos dois sentidos: deixa passar 8
 > unsupported outright. The judge is used offline, on test runs and on random
 > samples of real answers.
 
-> *§7* — Text groundedness is measured with an LLM judge validated against the
-> author's labels (κ = 0.74 on 40 sentences), because the proposal's
+> *§7* — Text groundedness is measured with an LLM judge, because the proposal's
 > similarity-based metric placed every grounded answer below its threshold.
 
 ## 8. O que os números do piloto medem (para não os ler mal)
@@ -224,13 +222,12 @@ reescritas.
 
 ### O juiz que decide
 
-| prompt | κ contra os 40 rótulos do autor |
+| prompt | o que muda |
 |---|---|
-| 1.0.0 | 0,43 |
-| 1.1.0 | 0,74 |
-| 1.2.0 (versão só por eliminação) | 0,64 |
-| 1.3.0 (reescrita com a gramática corrigida e o que os excertos dizem) | 0,71 |
-| **1.4.0** (mais a contagem de afirmações por frase, ADR 380) | **0,65** |
+| 1.1.0 | os rótulos (sustentada, parcial, não sustentada, sem afirmação) |
+| 1.2.0 | mais a versão da frase só por eliminação (ADR 377) |
+| 1.3.0 | a versão pode corrigir a gramática e usar o que os excertos dizem (ADR 378) |
+| **1.4.0** | mais a contagem de afirmações por frase (ADR 380) |
 
 A 1.2.0 tinha a regra "só eliminação" (ADR 377), que deixava frases partidas
 ("…dependentes da natureza; e dos recursos hídricos"). A 1.3.0 (ADR 378, decisão
@@ -258,7 +255,7 @@ taxa de parciais nos retidos não muda (66 com a 1.1.0, 71 com a 1.3.0, em 350).
   fontes que o sistema consultou", não "verdadeiro" — e é o argumento para melhorar
   a recuperação (H3): cada trecho que a pesquisa não traz é conteúdo certo que o
   filtro corta.
-- **Preço do erro do juiz**: com κ = 0,64, algumas frases certas saem e algumas
+- **Preço do erro do juiz**: o juiz erra — algumas frases certas saem e algumas
   parciais ficam.
 - **A medição muda** (ADR 379): ver a secção 11.
 
@@ -276,8 +273,8 @@ taxa de parciais nos retidos não muda (66 com a 1.1.0, 71 com a 1.3.0, em 350).
 ### Texto de partida (inglês, para rever)
 
 > *§5.2/§5.7* — Grounded answers pass a per-sentence support check before
-> release. A validated LLM judge (κ = 0.71 against the author's labels on 40
-> sentences) rates each sentence against the excerpts delivered to the agent and,
+> release. An LLM judge rates each sentence against the excerpts delivered to the
+> agent and,
 > for partially supported sentences, returns in the same call a minimally edited
 > version that keeps only what the excerpts support; the server rejects versions
 > more than 50 % longer than the original, and removes unsupported sentences,
@@ -314,11 +311,6 @@ São estas que comparam condições (p.ex. H2b: se a recuperação forçada faz 
 acrescentar menos, as reescritas descem). Exemplo, teste rápido de 4 respostas (38
 frases): 66 % intactas, 34 % reescritas, 0 % retiradas, 4/4 com intervenção.
 
-**O κ não é uma métrica do sistema.** É a calibração do instrumento, medida uma vez
-(κ = 0,71 contra os 40 rótulos do autor, juiz 1.3.0): é o que permite ler "o juiz
-reescreveu 34 %" como "34 % das frases tinham um acrescento que o autor também
-cortaria". Não se mede por corrida.
-
 **A resposta final não se mede pela fundamentação**: depois do juiz, ela está
 sustentada pelos excertos por construção. A sua qualidade mede-se por:
 1. **se ainda responde à pergunta** — as asserções de cada caso (passou/falhou),
@@ -329,8 +321,7 @@ sustentada pelos excertos por construção. A sua qualidade mede-se por:
 > *§7.2* — With the support check in the response path, text groundedness is
 > measured by the judge's own interventions on the agent's draft: the share of
 > sentences it left intact, rewrote or removed, and the share of answers it had to
-> modify. The judge was validated once against the author's labels (κ = 0.71); the
-> final answer is supported by construction, so its quality is measured instead by
+> modify. The final answer is supported by construction, so its quality is measured instead by
 > the per-case assertions, by how much content was removed, and by the added
 > latency.
 
@@ -364,7 +355,9 @@ quase toda certa e a HI2-06 tem um quarto das afirmações sem fonte.
   uma fonte de conhecimento completa (como o FActScore). O corpus do Banco Mundial
   é tomado como certo (decisão do autor), pelo que "sustentado pelos excertos"
   conta como verificado; a precisão contra o corpus inteiro não é medida;
-- o κ valida os rótulos das frases, não as contagens de afirmações.
+- a decomposição em afirmações é feita pelo mesmo juiz que verifica, e vendo os
+  excertos (no RAGAS, quem decompõe não vê o contexto): a contagem pode tender a
+  encaixar no que os excertos dizem.
 
 > *§7.2* — Following RAGAS faithfulness, text groundedness is also reported at the
 > claim level: the judge counts, in the same call, the claims each sentence makes

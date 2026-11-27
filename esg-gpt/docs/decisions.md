@@ -18880,3 +18880,8 @@ e as respostas inteiramente fundamentadas. Sem precisão contra o corpus inteiro
 corpus do Banco Mundial é tomado como certo (decisão do David). κ 1.4.0 contra os
 40 rótulos: 0,65. Teste rápido (3 respostas, 96 afirmações): fidelidade 0,865.
 Unitários: 1630.
+
+**Adenda ao ADR 380 (2026-11-27).** Decisão do David: o κ foi uma verificação de
+desenvolvimento (conferir o que o juiz escreveu), não um resultado da tese. Deixa
+de se medir e sai dos textos da tese; os valores ficam nas ADRs 370 e 377–380 como
+registo do desenvolvimento.
