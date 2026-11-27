@@ -412,6 +412,8 @@ PROMPT_REGISTRY = [
     ("grounding_judge", "1.2.0", "grounding_judge_v1.2.0.md"),
     # 1.3.0: a reescrita pode corrigir a gramática e usar o que os excertos dizem (ADR 378)
     ("grounding_judge", "1.3.0", "grounding_judge_v1.3.0.md"),
+    # 1.4.0: conta as afirmações de cada frase e as sustentadas — fidelidade (ADR 380)
+    ("grounding_judge", "1.4.0", "grounding_judge_v1.4.0.md"),
     # Reescreve uma frase parcial sem o elemento sem suporte (ADR 373).
     ("supported_rewrite", "1.0.0", "supported_rewrite_v1.0.0.md"),
     # 1.0.1: chavetas do exemplo {v1} escapadas — o format rebentava (ADR 373).

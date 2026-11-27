@@ -327,9 +327,36 @@ def intervencao_do_juiz(resultados: list[dict]) -> dict | None:
     rotulos: Counter = Counter()
     for v in turnos:
         rotulos.update(v.get("rotulos") or {})
+    afirmacoes = sum(v.get("afirmacoes") or 0 for v in turnos)
+    sustentadas = sum(v.get("afirmacoes_sustentadas") or 0 for v in turnos)
     return {
         "respostas": len(turnos),
         "frases": frases,
+        # Fidelidade ao estilo do RAGAS (ADR 380): afirmações sustentadas pelos
+        # excertos sobre afirmações, no texto do modelo antes do corte; e a mesma
+        # razão por resposta, em média (cada resposta pesa o mesmo).
+        "fidelidade": round(sustentadas / afirmacoes, 3) if afirmacoes else None,
+        "fidelidade_media_por_resposta": (
+            round(
+                statistics.mean(
+                    v["afirmacoes_sustentadas"] / v["afirmacoes"]
+                    for v in turnos
+                    if v.get("afirmacoes")
+                ),
+                3,
+            )
+            if any(v.get("afirmacoes") for v in turnos)
+            else None
+        ),
+        "respostas_fundamentadas": round(
+            sum(
+                1
+                for v in turnos
+                if v.get("afirmacoes") and v["afirmacoes_sustentadas"] == v["afirmacoes"]
+            )
+            / len(turnos),
+            3,
+        ),
         "rotulos": dict(rotulos),
         "frases_reescritas": round(reescritas / frases, 3) if frases else None,
         "frases_retiradas": round(retiradas / frases, 3) if frases else None,

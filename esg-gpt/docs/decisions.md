@@ -18869,3 +18869,14 @@ intactas, reescritas, retiradas; respostas com intervenção). O κ é a calibra
 instrumento, medida uma vez (0,71), não uma métrica por corrida. A resposta final
 não se mede pela fundamentação (é sustentada por construção): mede-se pelas
 asserções dos casos, pelo que foi retirado e pela latência.
+
+## ADR 380 — Fidelidade por afirmação, no juiz que já corre (2026-11-27)
+
+Proposta do David, à maneira do RAGAS faithfulness e do FActScore: o juiz 1.4.0
+conta, na mesma chamada, as afirmações de cada frase e as sustentadas pelos
+excertos (`SentenceVerdict.claims`, `supported_claims`). O resumo de cada corrida
+traz a `fidelidade` (sustentadas / afirmações, antes do corte), a média por resposta
+e as respostas inteiramente fundamentadas. Sem precisão contra o corpus inteiro: o
+corpus do Banco Mundial é tomado como certo (decisão do David). κ 1.4.0 contra os
+40 rótulos: 0,65. Teste rápido (3 respostas, 96 afirmações): fidelidade 0,865.
+Unitários: 1630.

@@ -48,6 +48,10 @@ async def julgar(frases: list[str], excertos: list[str]) -> list[dict]:
             "excerpt": v.excerpt if v else None,
             "reason": v.reason if v else "",
             "supported_text": v.supported_text if v else None,
+            # Coerentes com o rótulo, aconteça o que acontecer no texto do juiz:
+            # nunca mais sustentadas do que afirmações.
+            "claims": v.claims if v else 0,
+            "supported_claims": min(v.supported_claims, v.claims) if v else 0,
         }
         for i, frase in enumerate(frases, start=1)
     ]

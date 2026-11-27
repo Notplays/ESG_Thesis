@@ -697,11 +697,17 @@ class SentenceVerdict(BaseModel):
         default=None, description="Number of the excerpt that best supports or contradicts it."
     )
     reason: str = Field(default="", description="At most one short sentence.")
-    # Nas parciais: a frase só com o que os excertos sustentam, por ELIMINAÇÃO
-    # (ADR 377). O servidor confere que nada foi acrescentado.
+    # Nas parciais: a frase reescrita só com o que os excertos sustentam (ADRs
+    # 377, 378).
     supported_text: str | None = Field(
         default=None,
-        description="Only for partially_supported: the sentence with the unsupported part deleted.",
+        description="Only for partially_supported: the sentence keeping only what is supported.",
+    )
+    # A fidelidade ao estilo do RAGAS (ADR 380): quantas afirmações a frase faz e
+    # quantas os excertos sustentam. Zero numa frase sem afirmação.
+    claims: int = Field(default=0, ge=0, description="How many distinct claims the sentence makes.")
+    supported_claims: int = Field(
+        default=0, ge=0, description="How many of those claims the excerpts support."
     )
 
 

@@ -1139,7 +1139,15 @@ async def _check_sentences(state: ESGQueryState) -> ESGQueryState:
             "sentence_check",
             {
                 k: relatorio.get(k)
-                for k in ("removed", "rewritten", "outcomes", "sentences", "labels")
+                for k in (
+                    "removed",
+                    "rewritten",
+                    "outcomes",
+                    "sentences",
+                    "labels",
+                    "claims",
+                    "supported_claims",
+                )
             },
         )
     removidas = [sentence_check._normalizado(r["sentence"]) for r in relatorio.get("removed") or []]

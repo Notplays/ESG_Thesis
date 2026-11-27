@@ -110,6 +110,9 @@ async def verificar(
         # A taxa de intervenção do juiz é a métrica de fundamentação (ADR 379): os
         # rótulos de TODAS as frases, antes do corte, ficam no relatório.
         relatorio["labels"] = dict(Counter(v["label"] or "sem_veredicto" for v in veredictos))
+        # Fidelidade (ADR 380): afirmações sustentadas sobre afirmações, antes do corte.
+        relatorio["claims"] = sum(v.get("claims") or 0 for v in veredictos)
+        relatorio["supported_claims"] = sum(v.get("supported_claims") or 0 for v in veredictos)
         declaradas = _declaradas(frases, declaradas_pelo_modelo)
         trocas: dict[str, str] = {}
         parciais = []

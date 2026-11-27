@@ -127,6 +127,8 @@ def test_a_taxa_de_intervencao_do_juiz_resume_as_execucoes():
                     "rotulos": {"supported": 8, "partially_supported": 2},
                     "reescritas": 2,
                     "retiradas": 0,
+                    "afirmacoes": 20,
+                    "afirmacoes_sustentadas": 18,
                 }
             ]
         },
@@ -137,12 +139,21 @@ def test_a_taxa_de_intervencao_do_juiz_resume_as_execucoes():
                     "rotulos": {"supported": 9, "not_supported": 1},
                     "reescritas": 0,
                     "retiradas": 1,
+                    "afirmacoes": 10,
+                    "afirmacoes_sustentadas": 9,
                 }
             ]
         },
         {
             "verificacao_frases": [
-                {"frases": 5, "rotulos": {"supported": 5}, "reescritas": 0, "retiradas": 0}
+                {
+                    "frases": 5,
+                    "rotulos": {"supported": 5},
+                    "reescritas": 0,
+                    "retiradas": 0,
+                    "afirmacoes": 10,
+                    "afirmacoes_sustentadas": 10,
+                }
             ]
         },
         {"verificacao_frases": []},
@@ -152,4 +163,28 @@ def test_a_taxa_de_intervencao_do_juiz_resume_as_execucoes():
     assert t["frases_reescritas"] == 0.08 and t["frases_retiradas"] == 0.04
     assert t["frases_intactas"] == 0.88
     assert t["respostas_com_intervencao"] == round(2 / 3, 3)
+    # Fidelidade: 37 de 40 afirmações; por resposta, média de 0,9 / 0,9 / 1,0.
+    assert t["fidelidade"] == round(37 / 40, 3)
+    assert t["fidelidade_media_por_resposta"] == round((0.9 + 0.9 + 1.0) / 3, 3)
+    assert t["respostas_fundamentadas"] == round(1 / 3, 3)
     assert intervencao_do_juiz([{"verificacao_frases": []}]) is None
+
+
+@pytest.mark.asyncio
+async def test_o_relatorio_soma_as_afirmacoes_do_juiz():
+    julgar = AsyncMock(
+        return_value=[
+            {**_veredicto("supported"), "claims": 2, "supported_claims": 2},
+            {
+                **_veredicto("partially_supported", "x"),
+                "supported_text": "Afectam escolas.",
+                "claims": 3,
+                "supported_claims": 2,
+            },
+            {**_veredicto("supported"), "claims": 1, "supported_claims": 1},
+            {**_veredicto("no_claim"), "claims": 0, "supported_claims": 0},
+        ]
+    )
+    with patch.object(sentence_check.grounding_judge, "julgar", julgar):
+        _, rel = await sentence_check.verificar(_RESPOSTA, ["excerto"], [])
+    assert rel["claims"] == 6 and rel["supported_claims"] == 5

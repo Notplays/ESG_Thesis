@@ -229,7 +229,8 @@ reescritas.
 | 1.0.0 | 0,43 |
 | 1.1.0 | 0,74 |
 | 1.2.0 (versão só por eliminação) | 0,64 |
-| **1.3.0** (reescrita com a gramática corrigida e o que os excertos dizem) | **0,71** |
+| 1.3.0 (reescrita com a gramática corrigida e o que os excertos dizem) | 0,71 |
+| **1.4.0** (mais a contagem de afirmações por frase, ADR 380) | **0,65** |
 
 A 1.2.0 tinha a regra "só eliminação" (ADR 377), que deixava frases partidas
 ("…dependentes da natureza; e dos recursos hídricos"). A 1.3.0 (ADR 378, decisão
@@ -332,3 +333,43 @@ sustentada pelos excertos por construção. A sua qualidade mede-se por:
 > final answer is supported by construction, so its quality is measured instead by
 > the per-case assertions, by how much content was removed, and by the added
 > latency.
+
+
+## 12. Fidelidade por afirmação (ADR 380)
+
+**Inspirada no RAGAS faithfulness** (Es et al., 2023: afirmações da resposta
+sustentadas pelo contexto recuperado / afirmações) e no argumento do **FActScore**
+(Min et al., EMNLP 2023: uma frase mistura muitas vezes factos certos e errados —
+~40 % das frases do ChatGPT no artigo —, e contar por frase esconde isso).
+
+O juiz (1.4.0), na MESMA chamada, conta por frase as afirmações e as sustentadas:
+"As cheias afectam escolas, estradas e a pesca" são 3 afirmações; com escolas e
+estradas nos excertos, 2 sustentadas.
+
+| métrica | definição |
+|---|---|
+| **fidelidade** | afirmações sustentadas pelos excertos / afirmações, no texto do modelo antes do corte |
+| fidelidade média por resposta | a mesma razão por resposta, em média (cada resposta pesa o mesmo) |
+| respostas fundamentadas | respostas com todas as afirmações sustentadas |
+
+Teste rápido (3 respostas, 96 afirmações): fidelidade **0,865**; por resposta 0,89
+(HI2-01), 0,72 (HI2-06), 0,97 (HI2-10); 0 de 3 inteiramente fundamentadas. Por
+frase as três seriam iguais ("tiveram intervenção"); por afirmação, a HI2-10 está
+quase toda certa e a HI2-06 tem um quarto das afirmações sem fonte.
+
+**Diferenças face aos originais, a declarar:**
+- o RAGAS decompõe e verifica em duas chamadas; aqui é uma só (o juiz faz as duas),
+  para não acrescentar latência — mais barato, decomposição menos controlada;
+- a verificação é contra os excertos que o modelo recebeu (como o RAGAS), não contra
+  uma fonte de conhecimento completa (como o FActScore). O corpus do Banco Mundial
+  é tomado como certo (decisão do autor), pelo que "sustentado pelos excertos"
+  conta como verificado; a precisão contra o corpus inteiro não é medida;
+- o κ valida os rótulos das frases, não as contagens de afirmações.
+
+> *§7.2* — Following RAGAS faithfulness, text groundedness is also reported at the
+> claim level: the judge counts, in the same call, the claims each sentence makes
+> and how many the delivered excerpts support. Faithfulness is supported claims
+> over claims in the agent's draft. Unlike RAGAS, decomposition and verification
+> share one call; unlike FActScore, claims are checked against the delivered
+> excerpts rather than a full knowledge source, the World Bank corpus being taken
+> as correct.

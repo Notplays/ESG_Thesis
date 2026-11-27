@@ -367,6 +367,8 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
                     "rotulos": verificacao.get("labels") or {},
                     "reescritas": len(verificacao.get("rewritten") or []),
                     "retiradas": len(verificacao.get("removed") or []),
+                    "afirmacoes": verificacao.get("claims") or 0,
+                    "afirmacoes_sustentadas": verificacao.get("supported_claims") or 0,
                 }
             )
         obs.recuperados.append(
