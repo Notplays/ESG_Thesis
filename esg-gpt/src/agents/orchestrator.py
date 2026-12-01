@@ -2077,6 +2077,12 @@ def _calculo_determinista(state: ESGQueryState) -> dict | None:
     Tudo o que não cabe aqui segue pelo `run_analysis` como antes."""
     if not _preresolucao_ligada():
         return None
+    if not sandbox.is_enabled():
+        # A condição da H1b (ADR 260) é cálculo EXECUTADO contra cálculo de
+        # cabeça, e esta conta é executada. Sem esta guarda, a condição só
+        # retirava o `run_analysis`: o servidor calculava na mesma e o modelo
+        # copiava o resultado — medido no smoke do HD-01 (ADR 383).
+        return None
     if report._tool_calls_named(state, "run_analysis"):
         # Se ele já escreveu o código, o resultado é dele: refazer a conta aqui
         # duplicava-a e dava duas moradas para o mesmo número.

@@ -193,22 +193,13 @@ def _fidelidade(r: dict, _caso: dict) -> float | None:
     return sum(t.get("afirmacoes_sustentadas") or 0 for t in turnos) / afirmacoes
 
 
-def _pergunta_de_recuperacao(r: dict, caso: dict) -> tuple[list[int], int] | None:
-    """(posições 1-based do ouro, total de ouro) no que a recuperação trouxe.
-
-    O ranking é o dos excertos registados por turno, na ordem em que o sistema
-    os deu ao modelo, deduplicados. Um caso sem ouro anotado não entra."""
-    ouro = set(caso.get("gold_chunks") or [])
-    if not ouro:
+def _pergunta_de_recuperacao(r: dict, _caso: dict) -> tuple[list[int], int] | None:
+    """(posições 1-based do ouro no top-10, total de ouro), do registo do
+    `scripts/measure_h3.py` (ADR 383). O `run_full` não serve para isto: só vê
+    os 3 a 5 excertos que chegam ao modelo, e o Recall@10 precisa do top-10."""
+    if "posicoes_ouro" not in r or not r.get("total_ouro"):
         return None
-    ranking: list[str] = []
-    for turno in r.get("recuperados") or []:
-        for c in turno:
-            cid = c.get("chunk_id")
-            if cid and cid not in ranking:
-                ranking.append(cid)
-    posicoes = [i for i, cid in enumerate(ranking, start=1) if cid in ouro]
-    return posicoes, len(ouro)
+    return list(r["posicoes_ouro"]), int(r["total_ouro"])
 
 
 def _recuperacao(funcao: Callable[[list], float]) -> Extrator:
@@ -231,6 +222,8 @@ class Metrica:
     principal: bool = False
     estatistica: str = "media"  # "media" | "p50" | "p95"
     casos: Callable[[dict], bool] | None = None  # subconjunto; None = todos
+    # "corrida": artefacto do `run_full`; "recuperacao": do `measure_h3`.
+    fonte: str = "corrida"
 
 
 @dataclass(frozen=True)
@@ -334,23 +327,32 @@ COMPARACOES: tuple[Comparacao, ...] = (
                     "recall3_normalizado",
                     "continua",
                     _recuperacao(lambda q: metricas_recuperacao.capped_recall_at_k(q, 3)),
+                    fonte="recuperacao",
                     principal=True,
                 ),
                 Metrica(
                     "recall10",
                     "continua",
                     _recuperacao(lambda q: metricas_recuperacao.recall_at_k(q, 10)),
+                    fonte="recuperacao",
                 ),
                 Metrica(
                     "recall3",
                     "continua",
                     _recuperacao(lambda q: metricas_recuperacao.recall_at_k(q, 3)),
+                    fonte="recuperacao",
                 ),
-                Metrica("mrr", "continua", _recuperacao(metricas_recuperacao.mrr)),
+                Metrica(
+                    "mrr",
+                    "continua",
+                    _recuperacao(metricas_recuperacao.mrr),
+                    fonte="recuperacao",
+                ),
                 Metrica(
                     "hit3",
                     "binaria",
                     _recuperacao(lambda q: metricas_recuperacao.hit_at_k(q, 3)),
+                    fonte="recuperacao",
                 ),
                 Metrica("juiz_interveio", "binaria", _juiz_interveio),
                 Metrica("fidelidade", "continua", _fidelidade),
@@ -407,18 +409,23 @@ def analisar(
     condicoes: dict[str, list[dict]],
     casos: dict[str, dict],
     excluir: set[str] = frozenset(),
+    recuperacao: dict[str, list[dict]] | None = None,
 ) -> list[dict]:
+    """Cada métrica lê da sua fonte; uma métrica cujas duas condições não estão
+    nessa fonte é saltada (as outras da mesma hipótese correm na mesma)."""
+    fontes = {"corrida": condicoes, "recuperacao": recuperacao or {}}
     resultados = []
     for comp in COMPARACOES:
-        if comp.base not in condicoes or comp.tratamento not in condicoes:
-            continue
         for m in comp.metricas:
+            registos = fontes[m.fonte]
+            if comp.base not in registos or comp.tratamento not in registos:
+                continue
             filtro = m.casos or comp.casos
             ids = {
                 i for i, c in casos.items() if (filtro is None or filtro(c)) and i not in excluir
             }
-            base = valores_por_caso(condicoes[comp.base], casos, m)
-            trat = valores_por_caso(condicoes[comp.tratamento], casos, m)
+            base = valores_por_caso(registos[comp.base], casos, m)
+            trat = valores_por_caso(registos[comp.tratamento], casos, m)
             if (r := comparar(base, trat, m, ids)) is not None:
                 resultados.append({"hipotese": comp.hipotese, "familia": comp.familia, **r})
     # Holm por família, só nas principais com teste.
@@ -484,6 +491,12 @@ def _linha(r: dict) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--cond", action="append", default=[], help="nome=caminho.json")
+    ap.add_argument(
+        "--recuperacao",
+        action="append",
+        default=[],
+        help="C0=caminho.json, do scripts/measure_h3.py (métricas de recuperação da H3)",
+    )
     ap.add_argument("--datasets", default="evals/retido1_dataset.yaml,evals/retido2_dataset.yaml")
     ap.add_argument("--tocados", default="evals/casos_tocados.yaml")
     ap.add_argument("--saida")
@@ -493,20 +506,26 @@ def main() -> None:
     for par in args.cond:
         nome, caminho = par.split("=", 1)
         condicoes[nome] = json.loads(pathlib.Path(caminho).read_text())
+    recuperacao = {}
+    for par in args.recuperacao:
+        nome, caminho = par.split("=", 1)
+        recuperacao[nome] = json.loads(pathlib.Path(caminho).read_text())
     casos = _casos(args.datasets.split(","))
     tocados = _tocados(args.tocados)
 
+    fontes = {"corrida": condicoes, "recuperacao": recuperacao}
     em_falta = {
-        f"{c.hipotese} ({c.base} vs {c.tratamento})"
+        f"{c.hipotese} {m.nome} ({c.base} vs {c.tratamento}, {m.fonte})"
         for c in COMPARACOES
-        if c.base not in condicoes or c.tratamento not in condicoes
+        for m in c.metricas
+        if c.base not in fontes[m.fonte] or c.tratamento not in fontes[m.fonte]
     }
     for falta in sorted(em_falta):
         print(f"saltada, faltam condições: {falta}")
 
     saida = {
-        "todos": analisar(condicoes, casos),
-        "sem_tocados": analisar(condicoes, casos, excluir=tocados),
+        "todos": analisar(condicoes, casos, recuperacao=recuperacao),
+        "sem_tocados": analisar(condicoes, casos, excluir=tocados, recuperacao=recuperacao),
         "descritivas": {nome: descritivas_h2(rs) for nome, rs in condicoes.items()},
     }
     for rotulo in ("todos", "sem_tocados"):

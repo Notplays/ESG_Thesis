@@ -18943,3 +18943,34 @@ e a diferença de custo da H1 seria o custo inteiro do sistema. Corrigido.
 Smoke (retido 1, HL-01 e HD-01): sistema 2/2 certos, sem valores sem fonte; o
 isolado erra os dois e inventa em ambos (17,0 µg/m³ contra 16,72; uma variação
 de −3,21 % sobre emissões de memória). ~1,7k contra ~14,5k tokens.
+
+## ADR 383 — Smoke dos interruptores: a H1b não isolava, e a H3 precisa de medidor próprio (2026-12-01)
+
+Um a dois casos por condição do retido 1, para confirmar que cada interruptor
+muda o que deve antes das corridas longas.
+
+| Condição | Interruptor | Visto | |
+|---|---|---|---|
+| (2) sem verificador | `VERIFY_NUMBERS_ENABLED=false` | 0 números verificados, status `completed` | ✓ |
+| forçada (H2a) | `FORCE_RETRIEVAL=true` | `search_esg_documents` em 1.º, também no lookup HL-01 | ✓ |
+| C0, C1, C2, C3 | `RETRIEVAL_MODE`, `RERANK_ENABLED`, `HYDE_ENABLED` | `condicao_rag` certa, rankings diferentes | ✓ |
+| sem sandbox (H1b) | `SANDBOX_ENABLED=false` | **o servidor calculava na mesma** | corrigido |
+
+**H1b.** A condição foi criada na ADR 260; o cálculo determinista do servidor
+(ADR 279) veio depois e não lia o interruptor. Com o sandbox desligado saía o
+`run_analysis`, mas o servidor montava o `compute` e o modelo copiava o resultado
+(HD-01: −3,729 %, igual ao do sistema). Isso não é cálculo de cabeça. O
+`_calculo_determinista` passa a não correr sem sandbox. Depois da correção, o
+modelo calcula sozinho e erra: HD-01 −3,682 % (certo: −3,729 %), HD-03 "diminuiu
+2,584 %" (certo: −2,585 %, sinal perdido). Nenhuma corrida anterior da H1b depois
+da ADR 279 mede o que a hipótese pergunta.
+
+**H3.** O `run_full` só grava os excertos ENTREGUES ao modelo (3 com reranker, 5
+sem), e o Recall@10 precisa do top-10. `scripts/measure_h3.py` chama o mesmo
+`context_rag.retrieve` de produção com a janela a 10, uma condição por corrida,
+nos 22 casos com chunks-ouro dos dois retidos. Regras iguais nas quatro condições:
+filtro de país pelo manifesto, uma recuperação por país intercalada por posição
+(ADR 161), e 10 candidatos ao estágio 1 também sem reranker (a produção pede 5;
+a proposta define a baseline como "dense only, top-10"). O `evals.estatistica`
+lê as métricas de recuperação daqui (`--recuperacao C0=...`) e as de ponta a ponta
+da H3 (juiz, fidelidade, latência) do `run_full`.

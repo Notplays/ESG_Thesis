@@ -121,19 +121,30 @@ def test_declared_unverified_is_not_a_flagged_sentence():
     assert e._frase_sinalizada({"frases_sinalizadas": {"reference_mismatches": 1}}, {}) == 1.0
 
 
-def test_retrieval_positions_come_from_the_recorded_ranking():
-    caso = {"gold_chunks": ["a", "c", "z"]}
-    r = {
-        "recuperados": [
-            [{"chunk_id": "a"}, {"chunk_id": "b"}],
-            [{"chunk_id": "b"}, {"chunk_id": "c"}],
-        ]
-    }
-    assert e._pergunta_de_recuperacao(r, caso) == ([1, 3], 3)
-    assert e._pergunta_de_recuperacao(r, {}) is None
-    # R@3 normalizado: 2 ouros no top-3 / min(3, 3) = 2/3
+def test_retrieval_metrics_read_the_h3_measurement_record():
+    r = {"id": "HI-01", "posicoes_ouro": [1, 3], "total_ouro": 3}
+    assert e._pergunta_de_recuperacao(r, {}) == ([1, 3], 3)
+    # Um registo do run_full não serve: só tem os excertos entregues.
+    assert e._pergunta_de_recuperacao({"recuperados": [[{"chunk_id": "a"}]]}, {}) is None
     rec = e._recuperacao(lambda q: e.metricas_recuperacao.capped_recall_at_k(q, 3))
-    assert rec(r, caso) == pytest.approx(2 / 3)
+    assert rec(r, {}) == pytest.approx(2 / 3)
+
+
+def test_h3_retrieval_metrics_come_from_the_measurement_and_the_rest_from_the_run():
+    casos = {f"HI-{i}": {"id": f"HI-{i}", "type": "interpretive"} for i in range(4)}
+    medicao = {
+        "C0": [{"id": f"HI-{i}", "posicoes_ouro": [], "total_ouro": 2} for i in range(4)],
+        "C1": [{"id": f"HI-{i}", "posicoes_ouro": [1], "total_ouro": 2} for i in range(4)],
+    }
+    res = e.analisar({}, casos, recuperacao=medicao)
+    nomes = {r["metrica"] for r in res}
+    assert "recall3_normalizado" in nomes and "hit3" in nomes
+    assert "juiz_interveio" not in nomes  # sem corridas, as de ponta a ponta saltam
+    hit = next(r for r in res if r["metrica"] == "hit3")
+    assert (hit["b"], hit["c"], hit["n"]) == (4, 0, 4)
+    principal = next(r for r in res if r["metrica"] == "recall3_normalizado")
+    assert principal["diferenca"] == pytest.approx(0.5)
+    assert "p_holm" not in principal  # contínua: IC, sem p
 
 
 # --- especificação ---------------------------------------------------------------
@@ -197,3 +208,21 @@ def test_h2_descriptives():
         "desfecho": {"rewritten": 1},
     }
     assert not math.isnan(d["H2b"]["chamadas_por_caso"]["p50"])
+
+
+def test_every_h3_retrieval_metric_reads_the_measurement():
+    recuperacao = {"recall3_normalizado", "recall10", "recall3", "mrr", "hit3"}
+    for comp in e.COMPARACOES:
+        for m in comp.metricas:
+            assert (m.fonte == "recuperacao") == (m.nome in recuperacao), (comp.hipotese, m.nome)
+
+
+def test_h3_measurement_interleaves_countries_and_cuts_at_ten():
+    from scripts import measure_h3
+
+    assert measure_h3.intercalar([["a", "b", "c"], ["x", "a", "y"]]) == ["a", "x", "b", "c", "y"]
+    assert measure_h3.posicoes([f"c{i}" for i in range(15)], {"c0", "c12"}) == [1]
+    manifesto = {"ccdr_x.pdf": ["ZAF"], "synth.pdf": ["multi"]}
+    assert measure_h3.paises_do_caso({"expected_documents": ["synth.pdf"]}, manifesto) == []
+    caso = {"expected_documents": ["ccdr_x.pdf", "synth.pdf"]}
+    assert measure_h3.paises_do_caso(caso, manifesto) == ["ZAF"]

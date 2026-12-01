@@ -227,6 +227,16 @@ def test_dois_indicadores_dao_duas_contas():
     ]
 
 
+def test_sem_sandbox_o_servidor_tambem_nao_calcula(monkeypatch):
+    """A condição da H1b é cálculo EXECUTADO contra cálculo de cabeça. Medido no
+    smoke do HD-01 (ADR 383): com o `run_analysis` fora, o servidor montava o
+    `compute` na mesma e o modelo copiava o resultado."""
+    monkeypatch.setenv("SANDBOX_ENABLED", "false")
+    assert orchestrator._calculo_determinista(_estado()) is None
+    monkeypatch.setenv("SANDBOX_ENABLED", "true")
+    assert orchestrator._calculo_determinista(_estado()) is not None
+
+
 def test_uma_conta_ja_feita_nao_se_repete():
     estado = _estado()
     estado["messages"] = [*estado["messages"], _compute_feito("EN.GHG.ALL.MT.CE.AR5", "BRA")]
