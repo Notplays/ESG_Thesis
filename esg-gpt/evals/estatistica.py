@@ -505,11 +505,12 @@ def main() -> None:
     condicoes = {}
     for par in args.cond:
         nome, caminho = par.split("=", 1)
-        condicoes[nome] = json.loads(pathlib.Path(caminho).read_text())
+        # Repetir o nome junta ficheiros (retido 1 + retido 2, por partes).
+        condicoes.setdefault(nome, []).extend(json.loads(pathlib.Path(caminho).read_text()))
     recuperacao = {}
     for par in args.recuperacao:
         nome, caminho = par.split("=", 1)
-        recuperacao[nome] = json.loads(pathlib.Path(caminho).read_text())
+        recuperacao.setdefault(nome, []).extend(json.loads(pathlib.Path(caminho).read_text()))
     casos = _casos(args.datasets.split(","))
     tocados = _tocados(args.tocados)
 
