@@ -56,7 +56,9 @@ def sentence_check_enabled() -> bool:
 
 
 def _normalizado(texto: str) -> str:
-    return " ".join(texto.split()).rstrip(" .!?;:").lower()
+    # As aspas à volta saem (ADR 385): o modelo declara a frase "entre aspas", e
+    # com elas a declaração nunca casava com a frase que o texto tem.
+    return " ".join(texto.split()).strip(" .!?;:\"'“”«»‘’").lower()
 
 
 def _declaradas(frases: list[str], partes: list[str]) -> set[int]:

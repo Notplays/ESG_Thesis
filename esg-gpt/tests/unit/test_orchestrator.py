@@ -326,6 +326,38 @@ async def test_execute_tool_reuses_cached_result_for_exact_duplicate_call():
 
 
 @pytest.mark.asyncio
+async def test_a_duplicate_of_a_failed_call_runs_again():
+    """ADR 385, HM2-07: a 1.ª chamada falhou por um código ainda não resolvido;
+    o modelo resolveu-o e repetiu, e recebia o MESMO erro guardado. Um erro não
+    é um resultado a reaproveitar."""
+    from src.agents.tools_registry import ToolResult
+
+    arguments = {"region_code": "EU"}
+    pending = {"id": "call_2", "name": "fetch_region_membership", "arguments": arguments}
+    state = _seeded_state(
+        pending_tool_call=pending,
+        tool_call_results={"call_1": {"error": "unresolved_indicator_code", "message": "x"}},
+        tool_call_signatures={
+            orchestrator._tool_call_signature("fetch_region_membership", arguments): "call_1"
+        },
+    )
+    chamadas = []
+
+    async def _agora_funciona(arguments, tool_state):
+        chamadas.append(arguments)
+        return ToolResult(
+            content={"region_code": "EU", "members": {"PRT": "Portugal"}}, state_updates={}
+        )
+
+    patched_dispatch = {"fetch_region_membership": _agora_funciona}
+    with patch.dict("src.agents.tools_registry.TOOL_DISPATCH", patched_dispatch):
+        result = await orchestrator.execute_tool(state)
+
+    assert chamadas == [arguments]
+    assert result["tool_call_results"]["call_2"]["members"]["PRT"] == "Portugal"
+
+
+@pytest.mark.asyncio
 async def test_execute_tool_catches_unexpected_exception_without_crashing():
     state = _seeded_state(
         pending_tool_call={"id": "call_1", "name": "fetch_region_membership", "arguments": {}}
@@ -1674,6 +1706,21 @@ def test_the_gate_is_closed_without_the_new_prompt():
     state = {"rewritten": antigo, "trace_id": "t"}
 
     assert orchestrator._asks_which_indicator(state, {"request": 1}) is False
+
+
+def test_without_an_index_a_single_request_owns_the_mention():
+    """ADR 385, HM2-07: o modelo resolveu ["poverty indicators"] sem `request`
+    e o menu circular saía. Com um pedido só, a menção é dele; com vários,
+    continua fechado."""
+    um = SimpleNamespace(intents=[SimpleNamespace(asks_which_indicator=True)])
+    assert orchestrator._asks_which_indicator({"rewritten": um}, {}) is True
+    dois = SimpleNamespace(
+        intents=[
+            SimpleNamespace(asks_which_indicator=True),
+            SimpleNamespace(asks_which_indicator=True),
+        ]
+    )
+    assert orchestrator._asks_which_indicator({"rewritten": dois}, {}) is False
 
 
 def test_a_mention_without_a_request_index_never_opens_the_gate():

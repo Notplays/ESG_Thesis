@@ -545,6 +545,12 @@ def _asks_which_indicator(state: ESGQueryState, mention: dict) -> bool:
     esse que liga de volta à decomposição do Contextualizador."""
     intents = getattr(state.get("rewritten"), "intents", None) or []
     indice = mention.get("request")
+    if not isinstance(indice, int) and len(intents) == 1:
+        # Sem índice, com um pedido só, a menção é desse pedido (ADR 385).
+        # Medido no HM2-07: o modelo chamou o resolvedor com ["poverty
+        # indicators"], sem `request`, e o menu circular saía na mesma — o
+        # arnês respondia "nenhuma destas" e a resposta perdia-se.
+        indice = 1
     if not isinstance(indice, int) or not 1 <= indice <= len(intents):
         return False
     return bool(getattr(intents[indice - 1], "asks_which_indicator", False))
@@ -3177,6 +3183,14 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
     first_call_id = signatures.get(signature)
 
     earlier_result = _stored_result(state, first_call_id) if first_call_id else None
+    if isinstance(earlier_result, dict) and earlier_result.get("error"):
+        # Um ERRO não é um resultado a reaproveitar (ADR 385). Medido no HM2-07:
+        # o `compare_indicator_coverage` falhou por os códigos ainda não estarem
+        # resolvidos, o modelo resolveu-os e repetiu a chamada — e recebeu o
+        # MESMO erro guardado, três vezes, até a resposta sair com uma lacuna.
+        # Repetir depois de corrigir a pré-condição é o comportamento certo; os
+        # travões do orçamento continuam a impedir um ciclo de erros.
+        earlier_result = None
 
     if earlier_result is not None:
         # Same tool + arguments already called this conversation. A repetição

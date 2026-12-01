@@ -19022,3 +19022,42 @@ vivo, os três saem com a janela da conta.
 **Casos tocados.** HL2-07, HD2-05, HD-04 e HD-05 entram em `evals/casos_tocados.yaml`
 numa adenda datada (mesmo critério da ADR 370). Acrescentar só torna a sensibilidade
 mais conservadora. A corrida da base, parada com 3 casos, recomeça do zero neste commit.
+
+## ADR 385 — Listas e escolhas de metadados ditas pelo servidor, e um erro não se reaproveita (2026-12-01)
+
+Smoke da base (5 + 5 casos novos), lido à mão e não só pelo arnês: três respostas
+passavam nas asserções e estavam partidas para quem as lê.
+
+**HM2-07 — "Para o Brasil, qual dos indicadores de pobreza tem a série mais longa?"**
+Saía "com dados desde — até 2024 (— anos)". Três defeitos em cadeia:
+1. O `compare_indicator_coverage` promete "which goes back furthest" e só calculava
+   o mais recente. Passa a decidir três listas, com os empates: `most_recent`,
+   `longest_series`, `earliest_start` (Brasil: dois indicadores empatados,
+   1981–2024, 40 anos). O servidor escreve-as ("Nome (1981–2024); …") como
+   coleções citáveis `{lN}`; o topo ganha `first_year` e `count` do indicador que
+   já descreve.
+2. Uma repetição de uma chamada que FALHOU devolvia o erro guardado
+   (`duplicate_call_reused`): o modelo resolvia o código em falta, repetia, e
+   recebia o mesmo erro três vezes. Um erro deixa de ser reaproveitado.
+3. A clarificação circular ("qual indicador?" a uma pergunta que é "qual
+   indicador?") já era recusada, mas só quando a menção trazia o índice do pedido.
+   Sem índice e com um pedido só, a menção é desse pedido.
+
+A instrução de que lista citar vai numa `server_note` no RESULTADO. Pô-la na
+descrição da ferramenta desviou o M-02 ("dados mais recentes") para outra
+ferramenta — medido, e revertido: é a regra do CLAUDE.md.
+
+**HM-05 — "Que indicadores ESG tens para Angola?"** A lista vinha dos nomes de
+TODOS os indicadores pedidos, com valor ou sem ele (Angola: 82 de 84 com dados). O
+`fetch_indicator_survey` ganha `indicators_with_data` (a coleção `indicator_names`
+lê-a quando existe), `count` e uma `server_note`. Sem a nota, o modelo escrevia
+"Tenho estes indicadores ({v1})" com um `count` inventado e a resposta saía vazia.
+
+**HI2-07 — saúde em Angola, "conteúdo não verificado" com o juiz a sustentar tudo.**
+O modelo declarou a frase principal como conhecimento próprio, ENTRE ASPAS; com as
+aspas a declaração não casava com a frase, que ficava no texto, e a declaração
+ficava a contar. As aspas saem da normalização. A regra da ADR 373 mantém-se
+(declarado sai, mesmo que o juiz o aceite) — ver a pergunta ao David na sessão.
+
+Ao vivo: HM2-07 3/3, M-02 2/2, HM-05 3/3, HI2-07 2/2, M-05 e M-06 sem regressão.
+HM2-07 e HM-05 entram nos casos tocados (adenda fase7).

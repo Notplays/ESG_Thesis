@@ -35,3 +35,6 @@ fase7:
   - {id: HD2-05, adr: 384, porque: "janela escrita diferente da janela da conta"}
   - {id: HD-04, adr: 384, porque: "janela escrita diferente da janela da conta"}
   - {id: HD-05, adr: 384, porque: "janela escrita diferente da janela da conta"}
+  - {id: HM2-07, adr: 385, porque: "série mais longa decidida pelo servidor; erro reaproveitado; clarificação circular"}
+  - {id: HM-05, adr: 385, porque: "lista de indicadores só com os que têm dados"}
+  - {id: HI2-07, adr: 385, porque: "declaração entre aspas não casava com a frase"}

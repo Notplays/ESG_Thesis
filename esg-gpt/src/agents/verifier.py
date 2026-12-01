@@ -301,6 +301,25 @@ def _render_codes(colecao: object, locale: str | None) -> str | None:
     return ", ".join(sorted(codigos))
 
 
+def _render_series(colecao: object, locale: str | None) -> str | None:
+    """ "Nome (primeiro–último)" por indicador, na ordem da fonte (ADR 385).
+
+    A resposta a "qual tem a série mais longa?" — com os empates todos —
+    escrita pelo servidor a partir do `compare_indicator_coverage`."""
+    if not isinstance(colecao, list) or not colecao:
+        return None
+    rotulos = []
+    for entrada in colecao:
+        if not isinstance(entrada, dict):
+            return None
+        nome = entrada.get("indicator_name") or entrada.get("indicator_code")
+        primeiro, ultimo = entrada.get("first_year"), entrada.get("last_year")
+        if not nome or primeiro is None or ultimo is None:
+            return None
+        rotulos.append(f"{nome} ({primeiro}–{ultimo})")
+    return "; ".join(rotulos)
+
+
 _COLLECTION_FIELDS: dict[str, tuple[str, object]] = {
     "regions": ("regions", _render_regions),
     "members": ("members", _render_members),
@@ -308,13 +327,18 @@ _COLLECTION_FIELDS: dict[str, tuple[str, object]] = {
     # fechada: perguntado que indicadores tem para um país, o modelo escrevia a
     # lista de cabeça — `answered_without_values`, zero citações, nomes do
     # modelo. Mesma classe de defeito, mesma correção.
-    "indicator_names": ("indicator_names", _render_indicator_names),
+    # A lista dos que TÊM dados, quando o resultado a traz (ADR 385); senão, os
+    # nomes (o `compare_indicator_coverage` não a tem).
+    "indicator_names": (("indicators_with_data", "indicator_names"), _render_indicator_names),
     # As duas que ficaram de fora quando dei a ADR 180 por fechada, e que
     # existem: o modelo enumera temas e enumera cobertura por indicador, e sem
     # isto escrevia ambos de cabeça.
     "topics": ("topics", _render_topics),
     "coverage": ("coverage", _render_coverage),
     "indicators_without_data": ("indicators_without_data", _render_codes),
+    "most_recent": ("most_recent", _render_series),
+    "longest_series": ("longest_series", _render_series),
+    "earliest_start": ("earliest_start", _render_series),
 }
 
 
@@ -328,10 +352,13 @@ def _collection_text(
     com listas diferentes são lacuna, nunca um palpite."""
     chave, renderizador = _COLLECTION_FIELDS[campo]
 
+    chaves = chave if isinstance(chave, tuple) else (chave,)
+
     def _ler(resultado) -> str | None:
         if not isinstance(resultado, dict) or resultado.get("error"):
             return None
-        return renderizador(resultado.get(chave), locale)
+        presente = next((k for k in chaves if k in resultado), chaves[-1])
+        return renderizador(resultado.get(presente), locale)
 
     nomeado = cited.get("source_tool_call_id")
     if nomeado and (texto := _ler(results.get(nomeado))) is not None:

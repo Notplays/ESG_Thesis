@@ -84,6 +84,20 @@ async def test_o_declarado_pelo_modelo_sai_mesmo_que_o_juiz_o_aceite():
 
 
 @pytest.mark.asyncio
+async def test_a_declaracao_entre_aspas_casa_com_a_frase():
+    """ADR 385, HI2-07: o modelo declarou a frase "entre aspas", e com as aspas a
+    declaração nunca casava — a frase ficava no texto e a declaração ficava a
+    contar como conteúdo não verificado."""
+    julgar = AsyncMock(return_value=[_veredicto("supported")] * 3 + [_veredicto("no_claim")])
+    with patch.object(sentence_check.grounding_judge, "julgar", julgar):
+        texto, rel = await sentence_check.verificar(
+            _RESPOSTA, ["excerto"], ['"Também agravam a migração para as cidades."']
+        )
+    assert "migração" not in texto
+    assert rel["removed"][0]["why"] == "declared"
+
+
+@pytest.mark.asyncio
 async def test_uma_falha_do_juiz_devolve_a_resposta_como_estava():
     with patch.object(
         sentence_check.grounding_judge, "julgar", AsyncMock(side_effect=RuntimeError)

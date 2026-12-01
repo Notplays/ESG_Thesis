@@ -1149,7 +1149,23 @@ async def fetch_indicator_survey(arguments: dict, state: ESGQueryState) -> ToolR
         # Same reason as fetch_indicator_data, and more acute here: this
         # result mixes many indicators, each with its own unit, so without
         # names the model has no way to state a unit for any of them.
-        "indicator_names": await resolution.names_for(list(values)),
+        "indicator_names": (nomes := await resolution.names_for(list(values))),
+        # Só os que TÊM dados para o país (ADR 385). A lista que o servidor
+        # escreve para "que indicadores tens para Angola?" vinha dos nomes de
+        # TODOS os pedidos, e um indicador sem um único valor aparecia como
+        # disponível. `indicator_names` fica inteiro: é onde vivem as unidades.
+        "indicators_with_data": {c: n for c, n in nomes.items() if values.get(c) is not None},
+        # Quantos têm dados, e como os nomear — DITO no resultado (ADR 385).
+        # Medido no HM-05: o modelo escrevia "Tenho estes indicadores ({v1})"
+        # com um `count` de 96 inventado, o marcador não resolvia e a resposta
+        # saía vazia; noutra corrida, "Tenho os seguintes:" sem lista nenhuma.
+        "count": non_null,
+        "server_note": (
+            f"{non_null} of the {len(values)} indicators have data for this country. To "
+            "list them, cite the collection indicator_names as {lN} in cited_collections: "
+            "the server writes the names (only those with data). Never write the list "
+            "yourself, and cite field count for how many."
+        ),
         "values": values,
         "coverage_ratio": coverage_ratio,
         "cache_hit": all_cache_hit,
@@ -1857,6 +1873,11 @@ async def compare_indicator_coverage(arguments: dict, state: ESGQueryState) -> T
             "indicator_code": mais_recente,
             "indicator_name": nomes.get(mais_recente),
             "last_year": int(com_dados[mais_recente]["latest_year_with_data"]),
+            # As outras partes do MESMO indicador (ADR 385): o modelo escreve
+            # "{v1:indicator_name} … de {v1:first_year} a {v1:last_year}
+            # ({v1:count} anos)" e só o nome e o último ano resolviam.
+            "first_year": int(com_dados[mais_recente]["earliest_year_with_data"]),
+            "count": com_dados[mais_recente]["years_with_data"],
         }
         if mais_recente
         else {}
@@ -1865,6 +1886,29 @@ async def compare_indicator_coverage(arguments: dict, state: ESGQueryState) -> T
         content={
             "country_code": country_code,
             **sobre_o_mais_recente,
+            # A série mais LONGA, decidida aqui e com os empates (ADR 385). A
+            # descrição promete "which goes back furthest", e só o mais recente
+            # era calculado: no HM2-07 ("qual tem a série mais longa?") o modelo
+            # comparou sozinho, escolheu um de dois empatados (1981–2024, 40 anos
+            # cada) e deixou "desde — … (— anos)".
+            **_series_mais_longas(com_dados, nomes),
+            # DITO no resultado e não na descrição da ferramenta (ADR 385):
+            # mudar a descrição desviou o M-02 ("dados mais recentes") para outra
+            # ferramenta. Aqui chega no momento em que a frase é escrita.
+            **(
+                {
+                    "server_note": (
+                        "Name the indicators by citing ONE collection as {lN} in "
+                        "cited_collections, the one matching the question: most_recent "
+                        "('most recent data'), longest_series ('longest series', 'most "
+                        "years'), earliest_start ('goes back furthest'). The server writes "
+                        "each indicator with its first and last year, ties included. Never "
+                        "name them yourself."
+                    )
+                }
+                if com_dados
+                else {}
+            ),
             "indicator_names": nomes,
             "coverage": cobertura,
             # Calculado aqui, não pelo modelo: comparar anos é aritmética, e
@@ -1876,6 +1920,43 @@ async def compare_indicator_coverage(arguments: dict, state: ESGQueryState) -> T
         },
         state_updates={},
     )
+
+
+def _series_mais_longas(com_dados: dict[str, dict], nomes: dict[str, str]) -> dict:
+    """A resposta a "qual tem a série mais longa?" e a "qual vai mais atrás?".
+
+    Duas perguntas e dois critérios: MAIS ANOS COM DADOS e PRIMEIRO ANO MAIS
+    ANTIGO não coincidem numa série com buracos. Empates ficam todos — escolher
+    um seria o servidor a inventar um desempate que a pergunta não pede."""
+    if not com_dados:
+        return {}
+
+    def bloco(codigos: list[str]) -> list[dict]:
+        return [
+            {
+                "indicator_code": c,
+                "indicator_name": nomes.get(c),
+                "first_year": int(com_dados[c]["earliest_year_with_data"]),
+                "last_year": int(com_dados[c]["latest_year_with_data"]),
+                "years_with_data": com_dados[c]["years_with_data"],
+            }
+            for c in sorted(codigos)
+        ]
+
+    mais_anos = max(v["years_with_data"] for v in com_dados.values())
+    mais_antigo = min(int(v["earliest_year_with_data"]) for v in com_dados.values())
+    mais_recente = max(int(v["latest_year_with_data"]) for v in com_dados.values())
+    return {
+        "most_recent": bloco(
+            [c for c, v in com_dados.items() if int(v["latest_year_with_data"]) == mais_recente]
+        ),
+        "longest_series": bloco(
+            [c for c, v in com_dados.items() if v["years_with_data"] == mais_anos]
+        ),
+        "earliest_start": bloco(
+            [c for c, v in com_dados.items() if int(v["earliest_year_with_data"]) == mais_antigo]
+        ),
+    }
 
 
 # --------------------------------------------------------------------------
@@ -3485,12 +3566,16 @@ TOOL_SCHEMAS: list[dict] = [
                                         "topics",
                                         "coverage",
                                         "indicators_without_data",
+                                        "most_recent",
+                                        "longest_series",
+                                        "earliest_start",
                                     ],
                                     "description": (
                                         "regions: list_regions; members: "
                                         "fetch_region_membership; indicator_names: "
                                         "fetch_indicator_survey; topics: explain_indicator; "
-                                        "coverage, indicators_without_data: "
+                                        "coverage, indicators_without_data, "
+                                        "most_recent, longest_series, earliest_start: "
                                         "compare_indicator_coverage."
                                     ),
                                 },
