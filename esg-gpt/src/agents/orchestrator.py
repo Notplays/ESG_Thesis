@@ -3844,7 +3844,22 @@ def _orphan_placeholders(state: ESGQueryState) -> list[str]:
         if c.get("placeholder") and verifier.will_resolve(c, resultados)
     }
     escritos = set(value_refs.MARCADOR_NA_RESPOSTA.findall(state.get("final_answer") or ""))
-    return sorted(f"{{{nome}}}" for nome in escritos - preenchidos)
+    return sorted(f"{{{nome}}}" for nome in (escritos - preenchidos) | _repetidos(state, escritos))
+
+
+def _repetidos(state: ESGQueryState, escritos: set[str]) -> set[str]:
+    """Marcadores escritos com DUAS ou mais citações de campos diferentes.
+
+    O servidor preenche um marcador com um valor só, e não sabe qual ocorrência
+    é qual campo. Medido no HM2-02 (ADR 385): `{v1}` citado como nome do
+    indicador, organização produtora e método de agregação, e a resposta dizia
+    "its producer is Gini index". Recusa-se como um marcador por preencher."""
+    campos: dict[str, set] = {}
+    for c in state.get("cited_values") or []:
+        nome = c.get("placeholder")
+        if nome in escritos:
+            campos.setdefault(nome, set()).add(c.get("field"))
+    return {nome for nome, f in campos.items() if len(f) > 1}
 
 
 # Os argumentos da `submit_final_answer` e o nome da própria ferramenta. São
@@ -4185,6 +4200,18 @@ def placeholder_retry(state: ESGQueryState) -> ESGQueryState:
             )
             + ", and remove those entries from cited_values. Then call "
             "submit_final_answer again."
+        )
+    repetidos = _repetidos(
+        state, set(value_refs.MARCADOR_NA_RESPOSTA.findall(state.get("final_answer") or ""))
+    )
+    if repetidos:
+        content["message"] += (
+            " Note: "
+            + ", ".join(f"{{{r}}}" for r in sorted(repetidos))
+            + " is cited more than once with DIFFERENT fields, and a placeholder holds one "
+            "value. Give each field its own placeholder ({v1}, {v2}, ...) or write the "
+            "part in the placeholder itself: {v1:source_organization}, "
+            "{v1:aggregation_method}."
         )
     # A causa mais comum NÃO é a morada: é o `value` declarado não ser um
     # número. Dizê-lo poupa ao modelo corrigir o campo certo pelo motivo

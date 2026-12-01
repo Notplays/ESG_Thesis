@@ -19071,3 +19071,11 @@ trazer `missing_years_between_first_and_last` e `count` (anos com valor; o
 resultado uma `series_note` que o diz por palavras. O `coverage_ratio` não muda —
 decide a cobertura noutros sítios. Ao vivo: HM-08 3/3; HM2-08 (Moçambique, contínua
 2000–2024) 2/2 com os anos certos.
+
+**Adenda — HM2-02, "Who produces the Gini index data?"** O modelo citou o MESMO
+marcador `{v1}` com três campos (nome, organização, método de agregação); o servidor
+preenche um marcador com um valor só, e a resposta dizia "its producer is Gini
+index". O servidor não sabe qual ocorrência é qual campo, logo não decide: recusa,
+pelo mesmo caminho do marcador por preencher (ADR 204), com a indicação de usar um
+marcador por campo ou `{v1:source_organization}`. Ao vivo: 3/3 legíveis, duas com a
+recusa a disparar e o modelo a corrigir à segunda.

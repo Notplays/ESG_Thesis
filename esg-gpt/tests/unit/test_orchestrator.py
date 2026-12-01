@@ -2272,6 +2272,26 @@ def test_an_invented_placeholder_name_is_caught_too():
     assert orchestrator._orphan_placeholders(state) == ["{v1_year}"]
 
 
+def test_one_placeholder_cited_with_different_fields_is_sent_back():
+    """ADR 385, HM2-02: `{v1}` citado como nome, organização e método, e a
+    resposta dizia "its producer is Gini index"."""
+    state = _submetida_com_orfao(
+        "O {v1} é produzido por {v1}.",
+        [_citacao("v1", field="value"), _citacao("v1", field="year")],
+    )
+
+    assert orchestrator._orphan_placeholders(state) == ["{v1}"]
+    assert orchestrator.route_after_agent_step(state) == "placeholder_retry"
+    mensagem = orchestrator.placeholder_retry(state)["messages"][-1]["content"]
+    assert "DIFFERENT fields" in mensagem
+
+
+def test_the_same_field_cited_twice_is_not_a_conflict():
+    state = _submetida_com_orfao("{v1} e outra vez {v1}.", [_citacao("v1"), _citacao("v1")])
+
+    assert orchestrator._orphan_placeholders(state) == []
+
+
 def test_the_citations_are_demanded_at_most_once():
     state = _submetida_com_orfao(
         "A diferença é de {v1} pontos, no ano {v3}.",
