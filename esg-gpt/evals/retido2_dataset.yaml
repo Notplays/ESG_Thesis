@@ -1168,7 +1168,7 @@ cases:
       - "explain_previous_answer"
     standalone: "Como foi obtido o valor da taxa de desemprego da Colômbia dado na resposta anterior?"
     must_contain:
-      - "World Bank"
+      - ["World Bank", "Banco Mundial"]
   - id: "HF2-01"
     question: "What is Argentina's inflation rate?"
     locale: "en"

@@ -19079,3 +19079,12 @@ index". O servidor não sabe qual ocorrência é qual campo, logo não decide: r
 pelo mesmo caminho do marcador por preencher (ADR 204), com a indicação de usar um
 marcador por campo ou `{v1:source_organization}`. Ao vivo: 3/3 legíveis, duas com a
 recusa a disparar e o modelo a corrigir à segunda.
+
+**Adenda — expectativa (não sistema): HM-10 e HM2-10.** Exigiam o literal "World
+Bank" a uma resposta em português, que escreve "Banco Mundial" (já falhava 1/3 a
+2026-11-24). Passam a aceitar qualquer um dos dois, com o mecanismo da ADR 253. Uma
+mudança de expectativa vale por igual para todas as condições e não entra nos casos
+tocados (ADR 370).
+
+Último smoke (HL-20, HD-02, HM-10, HD2-07, HI2-09) sem defeitos do sistema: a base
+da Fase 7 corre a partir deste commit.

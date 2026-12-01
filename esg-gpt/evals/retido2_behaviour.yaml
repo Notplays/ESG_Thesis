@@ -268,7 +268,7 @@ cases:
     category: "multi_turn"
     expected_tools: ["explain_previous_answer"]
     standalone: "Como foi obtido o valor da taxa de desemprego da Colômbia dado na resposta anterior?"
-    must_contain: ["World Bank"]
+    must_contain: [["World Bank", "Banco Mundial"]]  # ADR 385: a resposta portuguesa diz "Banco Mundial" (ADR 253)
   # ---------------------------------------------------------------- FALHAR BEM
   - id: "HF2-01"
     question: "What is Argentina's inflation rate?"

@@ -1163,7 +1163,7 @@ cases:
       - "explain_previous_answer"
     standalone: "Como foi obtido o valor da densidade populacional do Vietname dado na resposta anterior?"
     must_contain:
-      - "World Bank"
+      - ["World Bank", "Banco Mundial"]
   - id: "HF-01"
     question: "Qual é a taxa de inflação do Brasil?"
     locale: "pt"
