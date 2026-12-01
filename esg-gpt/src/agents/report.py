@@ -42,6 +42,7 @@ from src.api.db import get_session_factory
 from src.i18n import catalog
 from src.models.contracts import (
     CATALOG_FIELD_OF,
+    CATALOG_FIELDS_OF,
     GroundingReport,
     LineageEntry,
     QuestionIntent,
@@ -604,11 +605,11 @@ def _o_que_o_catalogo_nao_documenta(state: ESGQueryState) -> dict[str, list[str]
     ]
     em_falta: dict[str, list[str]] = {}
     for atributo in sorted(pedidos):
-        campo = CATALOG_FIELD_OF[atributo]
+        campos = CATALOG_FIELDS_OF[atributo]
         nomes = [
             _nome_curto(str(r.get("name") or r.get("indicator_code")))
             for r in explicados
-            if campo in (r.get("undocumented_fields") or [])
+            if all(campo in (r.get("undocumented_fields") or []) for campo in campos)
         ]
         if nomes:
             em_falta[atributo] = list(dict.fromkeys(nomes))

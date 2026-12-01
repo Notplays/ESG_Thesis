@@ -3121,3 +3121,33 @@ def test_a_unidade_entre_parenteses_nao_e_um_recorte():
     assert tools_registry._sem_recortes_nao_pedidos(
         "fertility rate", [fertilidade, mortalidade]
     ) == [fertilidade, mortalidade]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("campos", "por_documentar"),
+    [
+        # GOV_WGI_CC.EST: metodologia em aggregation_method/other_notes (ADR 381).
+        ({"aggregation_method": None, "other_notes": "STEP 1: ..."}, False),
+        ({"aggregation_method": "UCM", "other_notes": None}, False),
+        ({"aggregation_method": None, "other_notes": None}, True),
+    ],
+)
+async def test_methodology_is_undocumented_only_when_every_field_is_empty(campos, por_documentar):
+    from src.models.contracts import QuestionIntent, RewrittenQuestion
+
+    state = _base_state(resolved_indicator_codes=["EN.ATM.CO2E.PC"])
+    state["rewritten"] = RewrittenQuestion(
+        standalone_question="q",
+        used_history=False,
+        confidence=1.0,
+        intents=[
+            QuestionIntent(text="q", in_scope=True, indicator="x", asks_about=["methodology"])
+        ],
+    )
+    session = MagicMock()
+    session.scalar = AsyncMock(return_value=_catalog_row(statistical_methodology=None, **campos))
+    with _patched_session_factory(session):
+        result = await tools_registry.explain_indicator({"indicator_code": "EN.ATM.CO2E.PC"}, state)
+    pedidos = result.content.get("asked_but_undocumented") or []
+    assert ("methodology" in pedidos) is por_documentar

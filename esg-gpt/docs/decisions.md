@@ -18885,3 +18885,16 @@ Unitários: 1630.
 desenvolvimento (conferir o que o juiz escreveu), não um resultado da tese. Deixa
 de se medir e sai dos textos da tese; os valores ficam nas ADRs 370 e 377–380 como
 registo do desenvolvimento.
+
+## ADR 381 — Um atributo do catálogo pode estar em vários campos (2026-12-01)
+
+Visto pelo David no OpenWebUI: "como é calculado o Control of Corruption" saía com
+"o catálogo não documenta como é calculado" e "texto não verificado", por baixo de uma
+resposta que tinha lido os passos da metodologia. No GOV_WGI_CC.EST o
+`statistical_methodology` está vazio, mas a metodologia está em `aggregation_method`
+(UCM) e `other_notes` (STEP 1–4). Princípio do David: o que está no nosso Postgres
+sobre os indicadores conta como verificado. `CATALOG_FIELDS_OF` dá todos os campos de
+cada atributo (metodologia: statistical_methodology, aggregation_method, other_notes;
+definição: long_definition, source_note). Um atributo só fica "por documentar" quando
+estão todos vazios. Teste rápido ao vivo: sem a nota falsa, com o estado
+`answered_without_values` em vez de `delivered_unverified_content`. Unitários: 1634.

@@ -42,7 +42,7 @@ from src.agents import context_rag, value_refs
 from src.agents.clarification import with_decline_option
 from src.api.db import get_session_factory
 from src.models.contracts import (
-    CATALOG_FIELD_OF,
+    CATALOG_FIELDS_OF,
     ClarificationOption,
     ClarificationRequest,
     ExplainPreviousAnswer,
@@ -1353,7 +1353,8 @@ async def explain_indicator(arguments: dict, state: ESGQueryState) -> ToolResult
             atributo
             for intent in (getattr(state.get("rewritten"), "intents", None) or [])
             for atributo in (getattr(intent, "asks_about", None) or [])
-            if CATALOG_FIELD_OF.get(atributo) in em_falta
+            if atributo in CATALOG_FIELDS_OF
+            and all(campo in em_falta for campo in CATALOG_FIELDS_OF[atributo])
         }
     )
     return ToolResult(

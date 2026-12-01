@@ -50,6 +50,18 @@ CATALOG_FIELD_OF: dict[str, str] = {
     "unit": "unit",
     "relevance": "development_relevance",
 }
+# TODOS os campos onde um atributo pode estar (ADR 381). O catálogo do Banco
+# Mundial não é consistente: a metodologia dos WGI está em `aggregation_method` e
+# em `other_notes` ("The following are the key steps: STEP 1…"), com
+# `statistical_methodology` vazio — e o servidor dizia ao leitor que o catálogo não
+# documentava como o Control of Corruption é calculado, por baixo de uma resposta
+# que tinha lido exatamente esses passos. Um atributo só está "por documentar"
+# quando TODOS os seus campos estão vazios.
+CATALOG_FIELDS_OF: dict[str, tuple[str, ...]] = {
+    **{atributo: (campo,) for atributo, campo in CATALOG_FIELD_OF.items()},
+    "methodology": ("statistical_methodology", "aggregation_method", "other_notes"),
+    "definition": ("long_definition", "source_note"),
+}
 
 
 class QuestionIntent(BaseModel):

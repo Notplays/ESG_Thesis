@@ -3309,3 +3309,17 @@ async def test_a_long_attribute_is_left_to_the_model_prose():
     out = await report.run(state)
 
     assert "A long text." not in out["final_answer"]
+
+
+def test_methodology_in_other_fields_is_documented():
+    """ADR 381: o Control of Corruption tem a metodologia em `aggregation_method` e
+    `other_notes`, com `statistical_methodology` vazio — não há nota nem selo
+    de prosa por verificar."""
+    so_um = _estado_d10(["methodology"], ["statistical_methodology"])
+    assert not report._undocumented_note(so_um)
+    so_um["verification"] = _empty_verification(checked_count=1, verified_count=1)
+    assert report._status_for(so_um, [], []) == "verified"
+    todos = _estado_d10(
+        ["methodology"], ["statistical_methodology", "aggregation_method", "other_notes"]
+    )
+    assert "como é calculado" in report._undocumented_note(todos)
