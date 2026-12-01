@@ -982,8 +982,11 @@ async def _fetch_serie(arguments: dict, state: ESGQueryState) -> ToolResult:
         # two indicators in one conversation that association is guesswork;
         # here it is a fact local to the result. One string per call.
         "indicator_name": (await resolution.names_for([indicator_code])).get(indicator_code),
-        "bundles": [b.model_dump() for b in bundles],
+        "bundles": (series := [_com_as_lacunas(b.model_dump()) for b in bundles]),
         "coverage_ratio": worst.coverage_ratio,
+        # A frase sobre lacunas, dita (ADR 385, HM-08): com só a lista vazia, o
+        # modelo ainda escrevia "tem lacunas" lendo os anos ANTES da série.
+        **({"series_note": nota} if (nota := _nota_das_series(series)) else {}),
     }
     # O ANO PARTILHADO, quando há mais de um país: o último em que TODOS têm
     # dados. É um facto sobre os dados que acabaram de ser buscados, como o
@@ -1090,6 +1093,45 @@ async def _fetch_corte_transversal(arguments: dict, state: ESGQueryState) -> Too
             "state this plainly in the final answer; never invent or imply a value."
         )
     return ToolResult(content=content, state_updates={})
+
+
+def _com_as_lacunas(bundle: dict) -> dict:
+    """A série com os anos que FALTAM entre o primeiro e o último com dados.
+
+    O `coverage_ratio` conta toda a janela da API (1960 em diante), e o modelo
+    lia-o como lacunas (ADR 385, HM-08): o acesso à eletricidade do Vietname,
+    contínuo de 1997 a 2024, saía "tem lacunas" com `coverage_ratio` 0.424 — os
+    38 anos sem valor são todos anteriores a 1997. O servidor diz a resposta."""
+    anos = sorted(int(a) for a, v in (bundle.get("values") or {}).items() if v is not None)
+    if not anos:
+        return bundle
+    presentes = set(anos)
+    return {
+        **bundle,
+        # Quantos anos TÊM valor: o `{v1:count}` da ADR 319 não tinha onde
+        # resolver numa série, e "(— anos)" apagava a frase (HM-08).
+        "count": len(anos),
+        "missing_years_between_first_and_last": [
+            a for a in range(anos[0], anos[-1] + 1) if a not in presentes
+        ],
+    }
+
+
+def _nota_das_series(series: list[dict]) -> str | None:
+    partes = []
+    for b in series:
+        anos = sorted(int(a) for a, v in (b.get("values") or {}).items() if v is not None)
+        if not anos:
+            continue
+        faltam = b.get("missing_years_between_first_and_last") or []
+        sobre = (
+            "no year is missing in between (years before the first one are not gaps: "
+            "the series simply starts there)"
+            if not faltam
+            else f"{len(faltam)} year(s) missing in between: {', '.join(map(str, faltam))}"
+        )
+        partes.append(f"{b.get('country_code')}: values from {anos[0]} to {anos[-1]}; {sobre}.")
+    return " ".join(partes) or None
 
 
 def _latest_value(values: dict[str, float | None]) -> dict[str, str | float] | None:
@@ -1268,7 +1310,7 @@ async def fetch_denominator(arguments: dict, state: ESGQueryState) -> ToolResult
             # dois valores com o mesmo estatuto, e o leitor nao sabe qual
             # responde a pergunta.
             "role": "denominator",
-            "bundles": [b.model_dump() for b in bundles],
+            "bundles": [_com_as_lacunas(b.model_dump()) for b in bundles],
             # Desde o ADR 369 pode ser a resposta, quando é a própria série
             # que o utilizador pediu; dizer "not an answer" aqui contradizia a
             # nota da resolução e o prompt 1.46.0.

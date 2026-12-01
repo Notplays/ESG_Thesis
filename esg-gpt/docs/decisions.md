@@ -19061,3 +19061,13 @@ ficava a contar. As aspas saem da normalização. A regra da ADR 373 mantém-se
 
 Ao vivo: HM2-07 3/3, M-02 2/2, HM-05 3/3, HI2-07 2/2, M-05 e M-06 sem regressão.
 HM2-07 e HM-05 entram nos casos tocados (adenda fase7).
+
+**Adenda (mesmo dia) — HM-08, "a série de acesso à eletricidade do Vietname tem
+lacunas?"** Respondia "tem lacunas": a série é contínua de 1997 a 2024, e os 38 anos
+sem valor são todos anteriores (o `coverage_ratio` 0.424 conta a janela da API desde
+1960, e o modelo lia-o como lacunas). Cada série do `fetch_indicator_data` passa a
+trazer `missing_years_between_first_and_last` e `count` (anos com valor; o
+`{v1:count}` da ADR 319 não tinha onde resolver numa série e apagava a frase), e o
+resultado uma `series_note` que o diz por palavras. O `coverage_ratio` não muda —
+decide a cobertura noutros sítios. Ao vivo: HM-08 3/3; HM2-08 (Moçambique, contínua
+2000–2024) 2/2 com os anos certos.

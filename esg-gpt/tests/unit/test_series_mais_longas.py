@@ -81,3 +81,30 @@ def test_the_indicator_list_names_only_indicators_with_data():
         {"c1": antigo}, {"source_tool_call_id": "c1"}, "indicator_names", "pt"
     )
     assert texto == "Alpha (A.X)"
+
+
+def test_gaps_are_counted_between_the_first_and_last_year_with_data():
+    """ADR 385, HM-08: contínua de 1997 a 2024, com nulos só antes de 1997."""
+    from src.agents.tools_registry import _com_as_lacunas
+
+    valores = {str(a): None for a in range(1960, 1997)} | {str(a): 1.0 for a in range(1997, 2025)}
+    assert _com_as_lacunas({"values": valores})["missing_years_between_first_and_last"] == []
+    assert _com_as_lacunas({"values": valores})["count"] == 28
+    valores["2010"] = None
+    assert _com_as_lacunas({"values": valores})["missing_years_between_first_and_last"] == [2010]
+    assert "missing_years_between_first_and_last" not in _com_as_lacunas({"values": {}})
+
+
+def test_the_series_note_states_gaps_in_words():
+    from src.agents.tools_registry import _com_as_lacunas, _nota_das_series
+
+    contínua = {str(a): 1.0 for a in range(1997, 2025)} | {"1990": None}
+    com_buraco = dict(contínua) | {"2010": None}
+    nota = _nota_das_series(
+        [
+            _com_as_lacunas({"country_code": "VNM", "values": contínua}),
+            _com_as_lacunas({"country_code": "MOZ", "values": com_buraco}),
+        ]
+    )
+    assert "VNM: values from 1997 to 2024; no year is missing in between" in nota
+    assert "MOZ: values from 1997 to 2024; 1 year(s) missing in between: 2010." in nota
