@@ -1100,11 +1100,80 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     preencheu os marcadores, e pontuar texto nosso contra os documentos
     mediria a nossa redação, não a resposta."""
     verificado = await _verify_numbers(state)
+    verificado = _com_a_janela_da_conta(verificado)
     verificado = await _rephrase_if_the_wording_failed(verificado)
     # Só o que os excertos sustentam sai (ADR 373). Antes da fundamentação, que
     # pontua a prosa FINAL — a mesma ordem do `rephrase`.
     verificado = await _check_sentences(verificado)
     return {**verificado, "grounding": await _score_grounding(verificado)}
+
+
+# Dois anos ligados por um traço ou por uma palavra de intervalo, nas línguas
+# servidas: "2014–2023", "2014-2023", "from 2014 to 2023", "entre 2014 e 2023",
+# "de 2014 a 2023", "de 2014 à 2023", "zwischen 2014 und 2023".
+_INTERVALO_DE_ANOS = re.compile(
+    r"(?<!\d)((?:19|20)\d\d)(\s*(?:–|—|-|\bto\b|\band\b|\buntil\b|\ba\b|\bà\b|\be\b|"
+    r"\baté\b|\by\b|\bal\b|\bhasta\b|\bau\b|\bet\b|\bbis\b|\bund\b)\s*)((?:19|20)\d\d)(?!\d)"
+)
+
+
+def janela_da_conta(answer: str, cited_values: list[dict]) -> tuple[str, list[dict]]:
+    """O texto com o intervalo de anos de cada frase calculada igual ao da conta.
+
+    O defeito (ADR 384, D7-01): "Egypt's average PM2.5 exposure over the last
+    decade (2014–2023) was {v1}" — o servidor fez a média de 2016–2023 (a
+    década do calendário, ADR 288, com dados só até 2023) e o modelo escreveu a
+    década que imaginou. Número certo, janela falsa, estado `verified`.
+
+    O servidor SABE a janela: são os anos das moradas que a citação declara.
+    Por isso decide — como faz aos números — em vez de avisar. Só reescreve uma
+    frase com UM intervalo: com dois, não se sabe qual descreve a conta."""
+    reparados: list[dict] = []
+    for cited in cited_values:
+        placeholder = cited.get("placeholder")
+        if not placeholder or cited.get("kind") != "computed" or cited.get("unresolved"):
+            continue
+        anos = {
+            int(a)
+            for e in (cited.get("inputs") or [])
+            if isinstance(e, dict) and (a := _year_as_number(e.get("year"))) is not None
+        }
+        if len(anos) < 2:
+            continue
+        de, ate = min(anos), max(anos)
+        frase = _sentence_with(answer, placeholder)
+        intervalos = list(_INTERVALO_DE_ANOS.finditer(frase))
+        if len(intervalos) != 1:
+            continue
+        m = intervalos[0]
+        escrito = (int(m.group(1)), int(m.group(3)))
+        if escrito == (de, ate) or escrito[0] >= escrito[1]:
+            continue
+        nova = frase[: m.start()] + f"{de}{m.group(2)}{ate}" + frase[m.end() :]
+        answer = answer.replace(frase, nova, 1)
+        reparados.append(
+            {"placeholder": placeholder, "written": list(escrito), "computed": [de, ate]}
+        )
+    return answer, reparados
+
+
+def _com_a_janela_da_conta(state: ESGQueryState) -> ESGQueryState:
+    relatorio = state.get("verification")
+    if relatorio is None or not relatorio.enabled or not state.get("final_answer"):
+        # Sem verificação (a condição (2) da escada) nada se corrige.
+        return state
+    texto, reparados = janela_da_conta(state["final_answer"], state.get("cited_values") or [])
+    if not reparados:
+        return state
+    logger.info(
+        "computed_window_repaired",
+        extra={"trace_id": state.get("trace_id"), "repaired": reparados},
+    )
+    return {
+        **state,
+        "final_answer": texto,
+        "verification": relatorio.model_copy(update={"computed_window_repaired": reparados}),
+    }
 
 
 async def _check_sentences(state: ESGQueryState) -> ESGQueryState:

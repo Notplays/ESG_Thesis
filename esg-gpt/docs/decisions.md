@@ -18974,3 +18974,51 @@ filtro de país pelo manifesto, uma recuperação por país intercalada por posi
 a proposta define a baseline como "dense only, top-10"). O `evals.estatistica`
 lê as métricas de recuperação daqui (`--recuperacao C0=...`) e as de ponta a ponta
 da H3 (juiz, fidelidade, latência) do `run_full`.
+
+## ADR 384 — A unidade não escolhe o indicador, e a janela escrita é a da conta (2026-12-01)
+
+Dois defeitos do sistema vistos no smoke da base da Fase 7 (`evals/runs/fase7/defeitos.md`),
+corrigidos a pedido do David antes de correr qualquer condição. Ambos saíam com
+número real e estado `verified`.
+
+**D7-02 — HL2-07, "que percentagem do território da Tailândia é área protegida".**
+O Contextualizador escreve "protected area (% of land area)" e a resolução difusa
+dava *Forest area (% of land area)* 0.885 contra *Terrestrial and marine protected
+areas* 0.774: a unidade entre parênteses alinha quase inteira com o nome mais curto,
+a margem passa 0.10 e o servidor resolve sozinho. A resposta citava a área florestal
+(38.7 %) como área protegida (13.4 %).
+
+Correção (`resolution._without_the_subject_capped`): as palavras de ASSUNTO da
+menção são as que aparecem em no máximo 2 dos 80 nomes do catálogo ("protected",
+"sanitation", "rural"; não "area", "total", "population"). Um candidato sem nenhuma
+delas fica limitado a 0.6 quando outro as tem. Sem lista curada, e sem efeito numa
+menção que não usa palavras do catálogo (uma em português). Rejeitadas: comparar
+só o assunto sem os parênteses, ou a média das duas — perdiam resoluções certas
+("área florestal (Forest area…)", "Unemployment, total (…)").
+
+Medido sobre as 482 menções que o Contextualizador escreveu até hoje: 5 resoluções
+mudam e as 5 ficam certas (a "protected area" deixa de ir para a floresta; "Internet
+users" e três "rural … electricity" passam a resolver-se sozinhas). Nas 75 que se
+resolviam sozinhas por semelhança difusa, a "protected area" era a única errada; e
+nas corridas guardadas não há outra troca de indicador com estado `verified` (o L-08
+era o ano, já corrigido). HL2-07 ao vivo: 3/3.
+
+**D7-01 — HD2-05, "Egypt's average PM2.5 exposure over the last decade".** O servidor
+faz a média da década do calendário com os anos que existem (2016–2023, ADR 288) e o
+modelo escreve "over the last decade (2014–2023) was 43.275". A média de 2014–2023 é
+43.549. Nada confrontava os anos ESCRITOS com os da conta.
+
+Correção, pela ordem de preferência: o servidor DECIDE — depois da verificação
+numérica, um intervalo de anos numa frase com um valor calculado é reescrito para
+o mínimo e o máximo dos anos dos inputs (`verifier.janela_da_conta`), só quando a
+frase tem UM intervalo, e nunca sem verificação (condição (2)); fica em
+`VerificationReport.computed_window_repaired`. E o servidor DIZ — o resultado do
+`compute` traz `years_used` ("2016–2023 (8 values)").
+
+Procura de casos iguais nas 716 respostas guardadas com valor calculado: 3, todos
+"última década" com dados a acabar antes do fim da década (HD-04, HD-05, HD2-05). Ao
+vivo, os três saem com a janela da conta.
+
+**Casos tocados.** HL2-07, HD2-05, HD-04 e HD-05 entram em `evals/casos_tocados.yaml`
+numa adenda datada (mesmo critério da ADR 370). Acrescentar só torna a sensibilidade
+mais conservadora. A corrida da base, parada com 3 casos, recomeça do zero neste commit.

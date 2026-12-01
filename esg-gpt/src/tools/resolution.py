@@ -348,7 +348,59 @@ async def resolve_indicator(query: str, *, top_k: int = 3) -> list[ScoredMatch]:
         return [code_hits[0]]
 
     variants_by_code = {code: [name] for code, name in names.items()}
-    return _rank(query, variants_by_code, exact_aliases=exact_aliases, top_k=top_k)
+    ranked = _rank(
+        query, variants_by_code, exact_aliases=exact_aliases, top_k=len(variants_by_code)
+    )
+    return _without_the_subject_capped(query, ranked, names)[:top_k]
+
+
+# Uma palavra que aparece em no máximo este número de nomes do catálogo nomeia o
+# ASSUNTO de um indicador ("protected", "sanitation", "rural"); acima disso é
+# vocabulário partilhado ("area", "total", "population"). Calibrado nas 482
+# menções que o Contextualizador escreveu até 2026-12-01 (ADR 384): com 2, cinco
+# resoluções mudam e as cinco ficam certas; com 3 ou 5 escapa a "protected area".
+_SUBJECT_WORD_MAX_NAMES = 2
+
+
+def _without_the_subject_capped(
+    query: str, ranked: list[ScoredMatch], names: dict[str, str]
+) -> list[ScoredMatch]:
+    """Um candidato sem NENHUMA das palavras de assunto da menção não ganha
+    por semelhança de caracteres, se outro candidato as tiver.
+
+    O defeito (ADR 384, D7-02): "protected area (% of land area)" resolvia
+    SOZINHO para "Forest area (% of land area)", 0.885 contra 0.774 — a unidade
+    entre parênteses alinha quase inteira com o nome mais curto, e a margem
+    passava os 0.10. A resposta citava a área florestal da Tailândia como área
+    protegida, com estado `verified`.
+
+    Sem lista curada: as palavras de assunto saem do próprio catálogo, pela
+    raridade. E só corta quando outro candidato TEM a palavra — uma menção em
+    português ("desemprego") não tem nenhuma no catálogo inglês e fica igual."""
+    if not ranked or ranked[0].method == "exact":
+        return ranked
+    frequencia: dict[str, int] = {}
+    for name in names.values():
+        for palavra in _significant_words(_sem_acentos(name).lower()):
+            frequencia[palavra] = frequencia.get(palavra, 0) + 1
+    assunto = {
+        w
+        for w in _significant_words(_sem_acentos(query).lower())
+        if 0 < frequencia.get(w, 0) <= _SUBJECT_WORD_MAX_NAMES
+    }
+    if not assunto:
+        return ranked
+
+    def tem(m: ScoredMatch) -> bool:
+        return bool(assunto & set(_significant_words(_sem_acentos(m.name).lower())))
+
+    if not any(tem(m) for m in ranked):
+        return ranked
+    cortados = [
+        m if tem(m) else m._replace(score=min(m.score, _MISSING_TOPIC_WORD_SCORE_CAP))
+        for m in ranked
+    ]
+    return sorted(cortados, key=lambda m: m.score, reverse=True)
 
 
 def resolve_country(query: str, *, top_k: int = 3) -> list[ScoredMatch]:

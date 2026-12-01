@@ -438,6 +438,58 @@ def test_is_confident_clear_winner():
     assert is_confident(matches) is True
 
 
+async def _resolve_against(names: dict[str, str], query: str):
+    rows = [_FakeIndicatorRow(code, name) for code, name in names.items()]
+    session = MagicMock()
+    session.scalars = AsyncMock(return_value=MagicMock(all=lambda: rows))
+    with patch.object(
+        resolution, "get_session_factory", return_value=lambda: _FakeSessionCM(session)
+    ):
+        return await resolve_indicator(query)
+
+
+_AREAS = {
+    "AG.LND.FRST.ZS": "Forest area (% of land area)",
+    "ER.PTD.TOTL.ZS": "Terrestrial and marine protected areas (% of total territorial area)",
+    "AG.LND.AGRI.ZS": "Agricultural land (% of land area)",
+    "AG.LND.TOTL.K2": "Land area (sq. km)",
+    "EN.LND.LTMP.DC": "Land Surface Temperature",
+}
+
+
+@pytest.mark.asyncio
+async def test_the_unit_in_brackets_does_not_beat_the_subject():
+    """D7-02 (ADR 384): "protected area (% of land area)" resolvia SOZINHO para
+    a área florestal, 0.885 contra 0.774, e a resposta citava a floresta da
+    Tailândia como área protegida com estado `verified`."""
+    matches = await _resolve_against(_AREAS, "protected area (% of land area)")
+    assert matches[0].code == "ER.PTD.TOTL.ZS"
+    assert not (matches[0].code == "AG.LND.FRST.ZS" and is_confident(matches))
+
+
+@pytest.mark.asyncio
+async def test_a_mention_without_catalog_words_is_unchanged():
+    """Uma menção em português não tem palavras do catálogo inglês: a regra não
+    corta ninguém, e a resolução é a de antes."""
+    sem_regra = resolution._rank(
+        "área florestal",
+        {c: [n] for c, n in _AREAS.items()},
+        exact_aliases={},
+        top_k=3,
+    )
+    com_regra = await _resolve_against(_AREAS, "área florestal")
+    assert [m.code for m in com_regra] == [m.code for m in sem_regra]
+
+
+@pytest.mark.asyncio
+async def test_a_shared_word_is_not_a_subject_word():
+    """ "area" está em vários nomes: não distingue, e não corta a floresta numa
+    pergunta sobre floresta."""
+    matches = await _resolve_against(_AREAS, "forest area (% of land area)")
+    assert matches[0].code == "AG.LND.FRST.ZS"
+    assert is_confident(matches)
+
+
 # --- Short description to disambiguate similarly-named indicators ---
 
 

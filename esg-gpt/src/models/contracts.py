@@ -588,6 +588,11 @@ class VerificationReport(BaseModel):
     # não aviso — a mesma natureza da reparação de país da ADR 170: o servidor lê
     # o que o turno já sabe para completar a morada.
     computed_address_repaired_count: int = 0
+    # Intervalos de anos escritos numa frase com um valor CALCULADO que não eram
+    # os anos da conta, reescritos para os dos inputs (ADR 384, D7-01): "the last
+    # decade (2014–2023) was {v1}" sobre uma média de 2016–2023. O servidor sabe a
+    # janela — são as moradas da citação —, logo decide em vez de avisar.
+    computed_window_repaired: list[dict] = Field(default_factory=list)
 
     # Normalizações que o servidor CALCULOU e a resposta não citou (ADR 193):
     # o turno pediu um rácio, o sandbox produziu-o, e o número que chegou ao

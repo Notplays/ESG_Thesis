@@ -25,3 +25,13 @@ retido2:
   - {id: HU2-02, adr: 369, porque: "email nos pedidos sem ferramenta; Contextualizador 2.18.0"}
   - {id: HX2-03, adr: 369, porque: "séries de apoio respondem por si"}
   - {id: HZ2-03, adr: 369, porque: "escrita criativa fora de âmbito; Contextualizador 2.18.0"}
+# Adenda de 2026-12-01 (ADR 384), ANTES de correr qualquer condição da Fase 7:
+# o smoke da base mostrou duas falhas do sistema, corrigidas a pedido do David,
+# e a procura de casos iguais nas corridas anteriores encontrou mais dois. Mesmo
+# critério (correção ao sistema motivada pela falha do caso). Acrescentar só
+# torna a análise de sensibilidade mais conservadora; nada se retira.
+fase7:
+  - {id: HL2-07, adr: 384, porque: "resolução difusa: a unidade entre parênteses escolhia a área florestal"}
+  - {id: HD2-05, adr: 384, porque: "janela escrita diferente da janela da conta"}
+  - {id: HD-04, adr: 384, porque: "janela escrita diferente da janela da conta"}
+  - {id: HD-05, adr: 384, porque: "janela escrita diferente da janela da conta"}

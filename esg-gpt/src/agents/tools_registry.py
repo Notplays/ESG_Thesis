@@ -3803,6 +3803,10 @@ async def compute(arguments: dict, state: ESGQueryState) -> ToolResult:
             "formula": operacao.formula,
             "formula_with_values": com_valores,
             "method_description": operacao.descricao,
+            # A janela que a conta USOU, dita (ADR 384): os anos estavam só nos
+            # `inputs_used`, e o modelo escreveu "2014–2023" sobre uma média de
+            # 2016–2023. É a janela a escrever na resposta.
+            **({"years_used": janela} if (janela := _janela_usada(entradas)) else {}),
             # Os valores LIDOS, na ordem em que a operação os leu. É o que torna
             # a conta auditável sem reabrir os resultados das ferramentas.
             "inputs_used": [
@@ -3812,6 +3816,14 @@ async def compute(arguments: dict, state: ESGQueryState) -> ToolResult:
         },
         state_updates={},
     )
+
+
+def _janela_usada(entradas: list[dict]) -> str | None:
+    """ "2016–2023 (8 values)" quando a conta leu mais de um ano; None senão."""
+    anos = sorted({int(a) for e in entradas if str(a := e.get("year") or "").strip().isdigit()})
+    if len(anos) < 2:
+        return None
+    return f"{anos[0]}–{anos[-1]} ({len(entradas)} values)"
 
 
 async def _compute_selecao(

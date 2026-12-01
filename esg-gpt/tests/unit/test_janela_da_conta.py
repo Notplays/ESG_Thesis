@@ -1,0 +1,94 @@
+"""A janela escrita é a da conta (ADR 384, D7-01).
+
+Medido no HD2-05: o servidor fez a média de 2016–2023 e a resposta dizia
+"over the last decade (2014–2023) was 43.275", com estado `verified`."""
+
+import pytest
+
+from src.agents import verifier
+from src.agents.tools_registry import _janela_usada
+from src.models.contracts import VerificationReport
+
+
+def _citado(anos, **extra):
+    return {
+        "placeholder": "v1",
+        "kind": "computed",
+        "inputs": [{"country_code": "EGY", "year": str(a)} for a in anos],
+        **extra,
+    }
+
+
+DECADA = range(2016, 2024)
+
+
+@pytest.mark.parametrize(
+    "texto,esperado",
+    [
+        (
+            "Egypt's average PM2.5 exposure over the last decade (2014–2023) was {v1}.",
+            "Egypt's average PM2.5 exposure over the last decade (2016–2023) was {v1}.",
+        ),
+        ("A média entre 2014 e 2023 foi {v1}.", "A média entre 2016 e 2023 foi {v1}."),
+        ("From 2015 to 2023 it averaged {v1}.", "From 2016 to 2023 it averaged {v1}."),
+    ],
+)
+def test_the_written_window_becomes_the_computed_one(texto, esperado):
+    novo, reparados = verifier.janela_da_conta(texto, [_citado(DECADA)])
+    assert novo == esperado
+    assert reparados[0]["computed"] == [2016, 2023]
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "From 2016 to 2023 it averaged {v1}.",  # já é a da conta
+        "Over the decade it averaged {v1}.",  # sem intervalo
+        "In 2014–2023, unlike 2000–2010, it averaged {v1}.",  # dois: qual?
+    ],
+)
+def test_nothing_is_rewritten_when_it_cannot_be_decided(texto):
+    assert verifier.janela_da_conta(texto, [_citado(DECADA)]) == (texto, [])
+
+
+def test_only_computed_values_with_a_multi_year_window_are_touched():
+    texto = "In 2014–2023 it was {v1}."
+    assert verifier.janela_da_conta(texto, [_citado([2023])])[1] == []
+    medido = {**_citado(DECADA), "kind": "measured"}
+    assert verifier.janela_da_conta(texto, [medido])[1] == []
+    assert verifier.janela_da_conta(texto, [_citado(DECADA, unresolved=True)])[1] == []
+
+
+def test_another_sentence_keeps_its_years():
+    texto = "Data run from 2000 to 2023. The decade average (2014–2023) was {v1}."
+    novo, _ = verifier.janela_da_conta(texto, [_citado(DECADA)])
+    assert novo == "Data run from 2000 to 2023. The decade average (2016–2023) was {v1}."
+
+
+def _estado(enabled: bool) -> dict:
+    return {
+        "trace_id": "t",
+        "final_answer": "The decade (2014–2023) averaged {v1}.",
+        "cited_values": [_citado(DECADA)],
+        "verification": VerificationReport(enabled=enabled, checked_count=1, verified_count=1),
+    }
+
+
+def test_the_repair_is_recorded_in_the_verification_report():
+    novo = verifier._com_a_janela_da_conta(_estado(True))
+    assert "(2016–2023)" in novo["final_answer"]
+    assert novo["verification"].computed_window_repaired == [
+        {"placeholder": "v1", "written": [2014, 2023], "computed": [2016, 2023]}
+    ]
+
+
+def test_without_verification_nothing_is_corrected():
+    """A condição (2) da escada: o que o modelo escreve chega ao leitor."""
+    estado = _estado(False)
+    assert verifier._com_a_janela_da_conta(estado) == estado
+
+
+def test_compute_states_the_window_it_used():
+    entradas = [{"year": str(a)} for a in DECADA]
+    assert _janela_usada(entradas) == "2016–2023 (8 values)"
+    assert _janela_usada([{"year": "2023"}]) is None
