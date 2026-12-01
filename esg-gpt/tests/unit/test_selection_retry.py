@@ -87,7 +87,7 @@ def test_a_escolha_errada_e_recusada_e_a_certa_e_dita():
     # dedução que erra.
     assert "answer_selects to 'v3'" in recusa["message"]
     # A recusa guarda a resposta REJEITADA ao lado da razao: o par (erro,
-    # recusa) da H2b precisa de saber o que nao foi entregue.
+    # recusa) da H2c precisa de saber o que nao foi entregue.
     assert novo["refusals"][0]["reason"] == "wrong_candidate_selected"
     assert novo["refusals"][0]["rejected_answer"] == "The largest drop was in ..."
 

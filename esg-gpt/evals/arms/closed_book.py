@@ -26,9 +26,11 @@ chão é "perguntar ao modelo", e um modelo sozinho recebe os turnos nativamente
 """
 
 import logging
+import time
 
 from pydantic import BaseModel, Field
 
+from evals.numeros import numeros_em
 from evals.runner import Observacao, Turno
 from src.api.logging_config import set_trace_id
 from src.tools import llm, prompts
@@ -75,6 +77,7 @@ async def responder(caso: dict, *, checkpointer=None) -> Observacao:
 
     pergunta = (caso.get("turns") or [caso["question"]])[-1]
     carregado = await prompts.get_active_prompt(PROMPT_NAME)
+    inicio = time.perf_counter()
     try:
         completion = await llm.complete(
             carregado.template.format(question=pergunta),
@@ -89,7 +92,16 @@ async def responder(caso: dict, *, checkpointer=None) -> Observacao:
         obs.limitado_pelo_provider = True
         return obs
 
+    # O CUSTO do chão, que a H1 compara com o do sistema (§7.2). Sem isto o
+    # braço gravava latência 0 e 0 tokens, e a diferença de custo era o custo
+    # inteiro do sistema — medido no smoke da ADR 382.
+    obs.latencia_s = time.perf_counter() - inicio
+    obs.tokens = {"closed_book": int(completion.token_usage["total_tokens"])}
+    obs.idas_ao_modelo = 1
     obs.resposta = completion.parsed.answer_text
+    # A única fonte deste braço é a pergunta: a mesma régua dos valores sem
+    # fonte que as condições (2) e (3) usam, sem ferramentas nem excertos.
+    obs.fontes_numericas = numeros_em(pergunta)
     # DECLARADOS pelo modelo, e não lidos da prosa: uma lista vazia é uma
     # abstenção explícita, que é a distinção de que o par (erro, lacuna) vive.
     obs.valores_declarados = list(completion.parsed.values)

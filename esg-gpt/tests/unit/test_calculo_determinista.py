@@ -341,7 +341,7 @@ def test_o_interruptor_desliga_tudo():
 
 @pytest.mark.asyncio
 async def test_a_recuperacao_forcada_continua_a_vir_primeiro():
-    """A H2b mede o custo da recuperação, e a sua primeira chamada tem de
+    """A H2a mede o custo da recuperação, e a sua primeira chamada tem de
     continuar a ser a que a hipótese observa."""
     with (
         patch.dict("os.environ", {"FORCE_RETRIEVAL": "true", "PRERESOLVE_ENABLED": "true"}),

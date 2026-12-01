@@ -26,7 +26,7 @@ pode ficar. Por isso, depois deste passo, o juiz NÃO serve para medir a
 fundamentação das respostas finais — seria medir o filtro com o próprio filtro.
 
 Cada reescrita fica na auditoria com o seu desfecho (`corrected`/`removed`): é o
-par "o servidor deteta, o modelo corrige" que a H2b mede nas recusas (ADR 215),
+par "o servidor deteta, o modelo corrige" que a H2c mede nas recusas (ADR 215),
 aqui com uma correção dirigida em vez do agente a corrigir-se.
 """
 

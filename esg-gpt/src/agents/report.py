@@ -344,7 +344,7 @@ def _computed_by(state: ESGQueryState, cited: dict) -> str:
 def refusal_outcomes(state: ESGQueryState, status: str) -> list[dict]:
     """O resultado de cada recusa deste turno: melhorou, ficou igual, ou custou.
 
-    É a medição da H2b, e só é possível por um detalhe de desenho: a resposta
+    É a medição da H2c, e só é possível por um detalhe de desenho: a resposta
     rejeitada fica em estado (ADR 73), pelo que cada recusa é um antes-e-depois
     DENTRO do mesmo turno — sem segunda configuração, sem segunda corrida.
 
@@ -2227,7 +2227,7 @@ def _folded_history(state: ESGQueryState) -> dict:
 
 async def run(state: ESGQueryState) -> ESGQueryState:
     if state["final_answer"] is None:
-        # O par da H2b TEM de ser registado aqui também, e este é o caso que
+        # O par da H2c TEM de ser registado aqui também, e este é o caso que
         # mais importa: um turno `degraded` depois de uma recusa é o
         # `cost_the_turn` (ADR 215). O retorno antecipado deste caminho fazia-o
         # perder-se, pelo que o único resultado que a hipótese precisava de
@@ -2338,7 +2338,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     # §7.2 pede-a, e sem ela a comparação de preço entre modelos é palpite
     # (ADR 127).
     custo = token_meter.summary()
-    # A H2b precisa do PAR (resposta rejeitada, resultado final) e é aqui que ele
+    # A H2c precisa do PAR (resposta rejeitada, resultado final) e é aqui que ele
     # fecha: os nós de recusa são síncronos e não escrevem na auditoria (ADR 215).
     recusas = refusal_outcomes(state, status)
     if recusas:

@@ -58,7 +58,7 @@ def _custo(caminho: pathlib.Path) -> dict[str, list[tuple[float, int]]]:
     """Por caso, (latência, tokens) de cada repetição medida.
 
     A §7.2 reporta o custo AO LADO de cada número de qualidade, e a pergunta da
-    H2b é inteiramente sobre custo. Uma condição que acerta mais e custa o dobro
+    H2a é inteiramente sobre custo. Uma condição que acerta mais e custa o dobro
     é uma decisão de arquitectura, não uma vitória — e sem estas duas colunas
     não há decisão nenhuma para tomar."""
     por_caso: dict[str, list[tuple[float, int]]] = {}

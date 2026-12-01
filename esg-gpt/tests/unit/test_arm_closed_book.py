@@ -273,3 +273,14 @@ def test_the_summary_always_says_n():
     assert "n=2" in resumo_dos_erros([0.01, 0.03])
     resumo = resumo_dos_erros([0.01, 0.02, 0.03, 0.04, 0.05])
     assert "n=5" in resumo and "mediana 3.0%" in resumo and "Q1" in resumo
+
+
+@pytest.mark.asyncio
+async def test_the_floor_records_its_cost(mock_llm):
+    """A H1 compara o custo do chão com o do sistema. O braço gravava latência 0
+    e 0 tokens (smoke da ADR 382): a diferença de custo era o sistema inteiro."""
+    obs = await _correr(mock_llm, "58,9%", [58.9])
+    assert obs.latencia_s > 0
+    assert "closed_book" in obs.tokens  # o mock devolve 0; ao vivo vem do usage
+    assert obs.idas_ao_modelo == 1
+    assert obs.fontes_numericas == [2023.0]  # só a pergunta é fonte

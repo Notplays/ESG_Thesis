@@ -31,7 +31,7 @@ from collections import Counter
 import yaml
 
 from evals.arms import closed_book
-from evals.numeros import parece_um_ano
+from evals.numeros import parece_um_ano, valores_sem_fonte
 from evals.runner import (
     _potencia_de_dez,
     avaliar,
@@ -524,7 +524,7 @@ async def main() -> None:
                 # já se mediu — foi o que custou a comparação da ADR 185.
                 "valores_citados": obs.valores_citados,
                 "citacoes": obs.citacoes,
-                # O par da H2b: que recusas dispararam e o que lhes aconteceu.
+                # O par da H2c: que recusas dispararam e o que lhes aconteceu.
                 "recusas": obs.recusas,
                 "notas": r.notas,
                 "traceback": r.traceback,
@@ -537,13 +537,17 @@ async def main() -> None:
                 # Descritivo, nunca um critério de passagem — ver
                 # `erros_relativos`.
                 "erros_relativos": erros_relativos(caso, obs),
+                # Os valores inventados da H1 (§7.1): números da resposta que
+                # não existem em nenhum resultado de ferramenta, excerto ou
+                # pergunta. No braço (1) não há fonte, e todos contam.
+                "valores_sem_fonte": valores_sem_fonte(obs.resposta, obs.fontes_numericas),
                 # O segundo eixo da H1b, e a razão de ele existir: um número
                 # certo debaixo de uma frase falsa não é um acerto para quem lê.
                 # Fica AO LADO do desfecho e não dentro dele, para o eixo
                 # numérico continuar emparelhável no McNemar.
                 "frases_sinalizadas": obs.frases_sinalizadas,
                 # O CUSTO ao lado da qualidade, como a §7.2 exige. Sem isto, a
-                # H2b não tem a sua pergunta central — a seletividade compensa?
+                # H2a não tem a sua pergunta central — a seletividade compensa?
                 # — e a H1 reporta metade das suas métricas.
                 "verificados": obs.verificados,
                 "governam": obs.governam,

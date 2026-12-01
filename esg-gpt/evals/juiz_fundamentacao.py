@@ -5,7 +5,7 @@ PORQUE EXISTE. A métrica de produção (`src/agents/grounding.py`: 0,5 × cosse
 nos dois retidos (ADRs 365, 368), com a nota máxima em 0,651. Mede "parecido nas
 palavras": uma frase em português que traduz fielmente um excerto em inglês
 partilha quase só os nomes próprios, e fica perto de 0,4. Como régua para
-comparar condições (H2b, H3) só marca zero, e duas condições que marcam zero
+comparar condições (H2a, H3) só marca zero, e duas condições que marcam zero
 saem "iguais" por construção.
 
 O QUE FAZ. Lê as MESMAS frases que a métrica de produção avaliou (gravadas no

@@ -2395,7 +2395,7 @@ def test_a_plain_data_point_is_marked_as_read_from_the_source():
     assert report._build_lineage(state)[0].computed_by == "source"
 
 
-# --- o par (resposta rejeitada, resultado final) da H2b (ADR 215) ---
+# --- o par (resposta rejeitada, resultado final) da H2c (ADR 215) ---
 
 
 def _com_recusas(recusas: list[dict], **overrides) -> dict:
@@ -2441,7 +2441,7 @@ def test_a_refusal_the_model_ignored_is_marked_unchanged():
 
 
 def test_a_turn_with_no_refusal_records_nothing():
-    """O denominador da H2b são os turnos em que houve recusa, e um turno limpo
+    """O denominador da H2c são os turnos em que houve recusa, e um turno limpo
     não entra nele."""
     assert report.refusal_outcomes(_base_state(), "verified") == []
 
@@ -2467,7 +2467,7 @@ def test_every_refusal_of_a_turn_is_recorded_not_just_the_last():
 @pytest.mark.asyncio
 async def test_a_degraded_turn_still_records_its_refusals():
     """O caminho `degraded` tinha um retorno ANTECIPADO em `report.run`, pelo que
-    o único resultado que a H2b precisava de contar — `cost_the_turn` — era o
+    o único resultado que a H2c precisava de contar — `cost_the_turn` — era o
     único que nunca era registado. Medido no F-01: duas corridas com
     `search_retry` disparado e zero recusas gravadas (ADR 215)."""
     estado = _base_state(

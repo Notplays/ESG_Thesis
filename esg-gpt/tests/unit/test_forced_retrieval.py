@@ -1,4 +1,4 @@
-"""A condição FORÇADA da H2b (§7.1): a recuperação corre em todas as perguntas.
+"""A condição FORÇADA da H2a (§7.1): a recuperação corre em todas as perguntas.
 
 A hipótese compara duas configurações do MESMO grafo com uma única variável — a
 recuperação escolhida pelo agente contra a recuperação forçada. O que estes
@@ -64,7 +64,7 @@ async def test_with_the_flag_on_the_corpus_is_searched_first_and_the_model_is_no
     """A chamada é montada pelo SERVIDOR — mesma disciplina do
     `_forced_clarification_call`: o modelo não tem turno para decidir.
 
-    E não gasta uma chamada ao modelo. O custo que a H2b mede nas factuais é o
+    E não gasta uma chamada ao modelo. O custo que a H2a mede nas factuais é o
     da recuperação; acrescentar-lhe um turno de modelo que a condição seletiva
     não paga media outra coisa."""
     with (

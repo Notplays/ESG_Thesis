@@ -1,6 +1,6 @@
 # Casos dos retidos cuja falha, VISTA depois da corrida única, motivou uma
 # correção ao SISTEMA (ADR 370). Servem a análise de sensibilidade das
-# comparações entre condições (H1, H2b, H3): cada comparação reporta-se com
+# comparações entre condições (H1, H2a, H3): cada comparação reporta-se com
 # todos os casos e sem estes.
 #
 # Critério: só correções ao sistema. Uma mudança na EXPECTATIVA de um caso

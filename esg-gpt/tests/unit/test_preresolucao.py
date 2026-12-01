@@ -254,7 +254,7 @@ async def test_sem_lingua_declarada_o_indicador_nao_e_antecipado():
 
 @pytest.mark.asyncio
 async def test_a_recuperacao_forcada_vem_primeiro():
-    """A H2b mede o custo da recuperação. Se a antecipação se metesse à frente,
+    """A H2a mede o custo da recuperação. Se a antecipação se metesse à frente,
     a primeira chamada do turno deixava de ser a que a hipótese observa — e as
     duas condições passavam a diferir em mais do que uma variável."""
     with (

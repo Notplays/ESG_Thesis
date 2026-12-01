@@ -177,7 +177,7 @@ def test_the_condition_is_recorded_so_a_recall_number_stays_interpretable():
             "hyde": False,
             "rerank_translate": True,
             "stage1_top_k": context_rag.STAGE1_TOP_K_WITH_RERANK,
-            # A condição da H2b vive aqui pela mesma razão que as da H3: um
+            # A condição da H2a vive aqui pela mesma razão que as da H3: um
             # groundedness sem a configuração ao lado não é interpretável.
             "force_retrieval": False,
         }

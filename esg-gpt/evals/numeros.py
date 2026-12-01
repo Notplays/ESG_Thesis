@@ -18,6 +18,7 @@ todo no mesmo sentido: um falso positivo faz o CHÃO parecer melhor, nunca pior,
 logo erra contra a hipótese desta tese e não a favor dela.
 """
 
+import math
 import re
 
 # Um token numérico: dígitos com pontos e vírgulas pelo meio, sinal opcional.
@@ -110,3 +111,90 @@ def parece_um_ano(valor: float) -> bool:
     reprovava a resposta certa.
     """
     return float(valor).is_integer() and 1900 <= valor <= 2099
+
+
+# --------------------------------------------------------------------------
+# Valores sem fonte — os "valores inventados" da H1 (§7.1)
+# --------------------------------------------------------------------------
+#
+# Um número da resposta que não existe em resultado nenhum de ferramenta, nos
+# excertos recuperados, nem na própria pergunta. Medido A POSTERIORI sobre a
+# prosa final, com a mesma régua em todas as condições da escada.
+#
+# DELIBERADAMENTE GENEROSO, como o resto deste módulo: um número conta como tendo
+# fonte se ALGUMA leitura dele for ALGUM valor da fonte arredondado (0 a 6 casas),
+# em alguma escala de potência de dez usual (percentagem, milhares, milhões, mil
+# milhões). Um inteiro pequeno encontra quase sempre uma fonte — o erro vai para
+# o lado de NÃO contar uma invenção, igual nas condições comparadas.
+
+_CASAS = range(7)
+_ESCALAS = (0, 2, -2, 3, -3, 6, -6, 9, -9, 12, -12)
+
+
+def numeros_da_fonte(obj: object) -> list[float]:
+    """Todos os números de uma estrutura (resultado de ferramenta, excertos):
+    os valores numéricos e os que aparecem escritos em texto."""
+    saida: list[float] = []
+    pilha = [obj]
+    while pilha:
+        atual = pilha.pop()
+        if isinstance(atual, bool) or atual is None:
+            continue
+        if isinstance(atual, int | float):
+            if math.isfinite(atual):
+                saida.append(float(atual))
+        elif isinstance(atual, str):
+            saida.extend(numeros_em(atual))
+        elif isinstance(atual, dict):
+            pilha.extend(atual.values())
+        elif isinstance(atual, list | tuple | set):
+            pilha.extend(atual)
+    return saida
+
+
+def indice_da_fonte(fontes: list[float]) -> set[float]:
+    """Os valores da fonte em todas as formas que uma resposta lhes pode dar."""
+    formas: set[float] = set()
+    for v in set(fontes):
+        for e in _ESCALAS:
+            escalado = v * 10**e
+            if not math.isfinite(escalado) or abs(escalado) > 1e15:
+                continue
+            for casas in _CASAS:
+                arredondado = round(escalado, casas)
+                formas.add(round(arredondado, 6))
+                formas.add(round(abs(arredondado), 6))
+    return formas
+
+
+# Marcadores de lista — "(2)", "2." ou "2)" no início de linha — são ordem, não
+# quantidade. Sem isto o braço isolado, cuja única fonte é a pergunta, pagava
+# os seus passos numerados como invenções que o sistema (com mais fontes onde
+# um 2 aparece por acaso) quase nunca pagava: réguas diferentes.
+_ENUMERACAO = re.compile(r"\(\d{1,2}\)|(?m:^\s*(?:[-*•]\s*)?\d{1,2}[.)](?=\s))")
+
+
+def _potencia_de_dez(x: float) -> bool:
+    """1, 10, 100, 1000…: constantes de unidade ("× 100", "por 1000 habitantes"),
+    não valores. Medido no smoke: um braço isolado que se ABSTEVE escreveu a
+    fórmula da variação com "× 100" e contava como valor inventado."""
+    return x >= 1 and float(x).is_integer() and math.log10(x).is_integer()
+
+
+def valores_sem_fonte(resposta: str, fontes: list[float]) -> list[float]:
+    """Os números da resposta que nenhuma forma da fonte explica.
+
+    Um ano não conta (é uma morada, não uma quantidade), nem uma potência de dez
+    (é uma constante de unidade). Um token com duas
+    leituras tem fonte se UMA delas tiver. Devolve a primeira leitura de cada
+    token sem fonte, por ordem."""
+    indice = indice_da_fonte(fontes)
+    sem: list[float] = []
+    texto = _ENUMERACAO.sub(" ", resposta or "")
+    for token in _TOKEN.findall(texto):
+        leituras = _leituras(token)
+        if not leituras or any(parece_um_ano(x) or _potencia_de_dez(x) for x in leituras):
+            continue
+        if not any(round(x, 6) in indice or round(abs(x), 6) in indice for x in leituras):
+            sem.append(leituras[0])
+    return sem

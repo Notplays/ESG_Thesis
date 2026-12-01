@@ -848,7 +848,7 @@ def _paises_da_pergunta(state: ESGQueryState) -> list[str]:
     cosmético — medido (ADR 161), uma consulta que nomeia dois países cai na
     vizinhança de um deles e o outro não passa de 0.004 de relevância. Forçar a
     recuperação SEM filtro quando o agente a faria COM filtro misturava duas
-    variáveis na H2b: forçar e procurar pior.
+    variáveis na H2a: forçar e procurar pior.
 
     Resolvido aqui, no servidor, por `resolve_country`, que é determinístico e
     não precisa do modelo. Uma frase que não resolve com confiança é omitida em
@@ -870,7 +870,7 @@ def _paises_da_pergunta(state: ESGQueryState) -> list[str]:
 
 def _recuperacao_forcada(state: ESGQueryState) -> dict | None:
     """A chamada ao corpus que o agente não escolheu fazer — a condição forçada
-    da H2b (§7.1).
+    da H2a (§7.1).
 
     Devolve um `pending_tool_call` para o `search_esg_documents`, montado pelo
     SERVIDOR e não pedido ao modelo. É a mesma disciplina de "forçada, não
@@ -880,11 +880,11 @@ def _recuperacao_forcada(state: ESGQueryState) -> dict | None:
     `retrieved_chunks` e o mesmo grounding a jusante.
 
     Daí não haver nó novo nem campo novo no estado: a ÚNICA diferença entre as
-    duas condições da H2b é quem decidiu a chamada. Um caminho paralelo que
+    duas condições da H2a é quem decidiu a chamada. Um caminho paralelo que
     injectasse excertos por fora mudaria mais do que uma variável.
 
     E não gasta uma chamada ao modelo: salta o LLM nesta iteração. O custo que a
-    H2b mede nas factuais é o da recuperação, e acrescentar-lhe um turno de
+    H2a mede nas factuais é o da recuperação, e acrescentar-lhe um turno de
     modelo que a condição seletiva não paga media outra coisa.
     """
     if not context_rag.force_retrieval():
@@ -3776,7 +3776,7 @@ def _com_recusa(state: ESGQueryState, motivo: str) -> list[dict]:
     """A lista de recusas deste turno, com esta acrescentada (ADR 215).
 
     Guarda a RESPOSTA REJEITADA, não só o facto de ter havido recusa: é ela o
-    "antes" do par que a H2b mede. O "depois" é o `status` final, que o relatório
+    "antes" do par que a H2c mede. O "depois" é o `status` final, que o relatório
     conhece — e é por isso que a persistência vive lá e não aqui, onde os nós de
     recusa são síncronos e não podem escrever na auditoria.
     """

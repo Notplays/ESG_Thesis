@@ -7,7 +7,12 @@ errada que parece certa, que é o modo de falha caro desta tese (ADR 182)."""
 
 import pytest
 
-from evals.numeros import numeros_em, parece_um_ano
+from evals.numeros import (
+    numeros_da_fonte,
+    numeros_em,
+    parece_um_ano,
+    valores_sem_fonte,
+)
 
 
 @pytest.mark.parametrize(
@@ -89,3 +94,62 @@ def test_a_digit_glued_to_a_letter_is_a_name_and_not_a_quantity():
     assert numeros_em("CO2e per capita") == []
     # E o valor ao lado do nome continua a ser lido.
     assert 384.9357 in numeros_em("CO2e emissions were 384.9357 Mt")
+
+
+# --- valores sem fonte (os "valores inventados" da H1) ----------------------
+
+
+def test_a_rounded_source_value_has_a_source():
+    """O sistema escreve 21,49 % e a API devolveu 21.4856581505203."""
+    assert valores_sem_fonte("A área florestal é 21,49 % em 2020.", [21.4856581505203]) == []
+    assert valores_sem_fonte("about 21.5%", [21.4856581505203]) == []
+
+
+def test_a_number_nowhere_in_the_sources_is_unsourced():
+    assert valores_sem_fonte("Poland emitted 412.7 Mt in 2022.", [384.9357]) == [412.7]
+
+
+def test_scaled_values_have_a_source():
+    """Uma fração dada em percentagem, e toneladas dadas em milhões."""
+    assert valores_sem_fonte("cerca de 23,3 %", [0.232844]) == []
+    assert valores_sem_fonte("384.9 million tonnes", [384935700.0]) == []
+
+
+def test_years_and_names_are_not_values():
+    assert valores_sem_fonte("Em 2022 o CO2 de PM2.5 subiu.", []) == []
+
+
+def test_a_negative_source_explains_the_unsigned_magnitude():
+    """ "desceu 0,42" a partir de um -0.42 da fonte."""
+    assert valores_sem_fonte("o índice desceu 0,42", [-0.42]) == []
+
+
+def test_without_sources_every_quantity_is_unsourced():
+    """O braço (1): sem ferramentas, só a pergunta é fonte."""
+    assert valores_sem_fonte("Portugal tinha 10.3 milhões", []) == [10.3]
+
+
+def test_sources_are_read_from_nested_results_and_text():
+    fontes = numeros_da_fonte(
+        [
+            {"bundles": [{"values": [{"year": 2020, "value": 58.98}]}], "ok": True},
+            ["STEP 4: rescale to 0-100"],
+            None,
+        ]
+    )
+    assert 58.98 in fontes and 4.0 in fontes and 100.0 in fontes
+    assert 1.0 not in fontes  # o True não é o número 1
+
+
+def test_unit_constants_are_not_values():
+    """Medido: uma abstenção com a fórmula "× 100" contava como inventada."""
+    assert valores_sem_fonte("(V2023 − V2013) / V2013 × 100, por 1000 habitantes", []) == []
+    assert valores_sem_fonte("cerca de 200 pessoas", []) == [200.0]
+
+
+def test_list_markers_are_order_not_values():
+    """O L-05: uma abstenção com um procedimento numerado (ADR 182)."""
+    texto = "Não posso dar um número. Use: (1) Global Forest Watch; (2) o portal.\n2. Passo dois"
+    assert valores_sem_fonte(texto, []) == []
+    # Um número a meio da frase continua a ser um valor.
+    assert valores_sem_fonte("a taxa foi 2.5 em 2020", []) == [2.5]

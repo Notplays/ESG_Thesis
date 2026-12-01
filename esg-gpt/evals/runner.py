@@ -30,7 +30,7 @@ from typing import Any
 from langgraph.types import Command
 from sqlalchemy import select
 
-from evals.numeros import numeros_em
+from evals.numeros import numeros_da_fonte, numeros_em
 from src.agents import clarification
 from src.agents.graph import RECURSION_LIMIT, build_graph
 from src.api import chat
@@ -114,7 +114,7 @@ class Observacao:
     verificados: int = 0
     governam: int = 0
     nao_resolvidos: int = 0
-    # Os veredictos ESTRUTURAIS da H2a: o servidor a comparar dois registos
+    # Os veredictos ESTRUTURAIS da H1b e da H1c: o servidor a comparar dois registos
     # seus, sem vocabulário por língua e sem um LLM a julgar.
     #
     # Observados porque sem eles a métrica da H1b SOBRESTIMA a aritmética do
@@ -157,9 +157,9 @@ class Observacao:
     # decorativa, e ler a prosa ali premiava exactamente o que se quer apanhar.
     # --- custo, que a §7.2 pede ao lado de cada número de qualidade --------
     #
-    # Faltava, e sem isto metade das métricas da H1 e da H2b não existia: a
+    # Faltava, e sem isto metade das métricas da H1 e da H2a não existia: a
     # proposta reporta "latência p50/p95 e tokens" em TODAS as condições, e a
-    # pergunta que a H2b faz — a seletividade compensa? — é inteiramente sobre
+    # pergunta que a H2a faz — a seletividade compensa? — é inteiramente sobre
     # custo nas perguntas factuais.
     #
     # A latência é o tempo de RESPOSTA do grafo, somado sobre os turnos do caso,
@@ -184,6 +184,10 @@ class Observacao:
     # Os excertos recuperados por turno, com a nota do reranker contra a pergunta
     # (a que decide o regime desde a ADR 351) e se foram retidos pelo limiar.
     recuperados: list[list[dict]] = field(default_factory=list)
+    # Todos os números que o sistema TINHA À MÃO no caso — resultados de
+    # ferramentas, excertos recuperados e as mensagens do utilizador. É a fonte
+    # contra a qual se medem os valores sem fonte da H1 (`numeros.valores_sem_fonte`).
+    fontes_numericas: list[float] = field(default_factory=list)
     # Por agente, como o estado os conta. O total soma-se na análise: separados,
     # dizem ONDE o custo está, que é o que uma decisão de arquitectura precisa.
     tokens: dict[str, int] = field(default_factory=dict)
@@ -382,6 +386,19 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
                 }
                 for c in (final.get("retrieved_chunks") or [])
             ]
+        )
+        obs.fontes_numericas.extend(
+            numeros_da_fonte(
+                [
+                    mensagem,
+                    # O `report` fecha o turno a MOVER os resultados para o
+                    # histórico (`_folded_history`): no estado final o
+                    # `tool_call_results` está vazio. Lê-se o histórico inteiro.
+                    list((final.get("tool_call_results") or {}).values()),
+                    [list(t.values()) for t in (final.get("history_call_results") or [])],
+                    [c.get("text") for c in (final.get("retrieved_chunks") or [])],
+                ]
+            )
         )
         obs.motivo_terminal = final.get("terminal_reason") or obs.motivo_terminal
         if final.get("terminal_reason") == "llm_timeout":

@@ -18898,3 +18898,48 @@ cada atributo (metodologia: statistical_methodology, aggregation_method, other_n
 definição: long_definition, source_note). Um atributo só fica "por documentar" quando
 estão todos vazios. Teste rápido ao vivo: sem a nota falsa, com o estado
 `answered_without_values` em vez de `delivered_unverified_content`. Unitários: 1634.
+
+## ADR 382 — Todas as métricas, hipótese a hipótese: o script de estatística (2026-12-01)
+
+**Pedido do David:** garantir que cada hipótese é estudada com TODAS as métricas
+que declara. `evals/estatistica.py` tem a especificação em `COMPARACOES`
+(hipótese → condições → casos → métricas → teste), fixada antes de correr
+qualquer condição. A métrica principal é a primeira de cada hipótese (decisão do
+David); Holm por família (H1, H2, H3) só sobre as principais, as restantes são
+exploratórias com IC. Unidade = caso: maioria das repetições nas binárias, média
+nas contínuas. McNemar exato + IC95% bootstrap por caso (10 000, semente fixa).
+Cada comparação sai com todos os casos e sem os casos tocados (ADR 370).
+
+| Hipótese | Condições | Principal | Restantes |
+|---|---|---|---|
+| H1 | isolado → completo | acerto numérico | valores sem fonte, asserções, latência p50/p95, tokens, idas |
+| H1a | isolado → sem verificador | erro numérico | lacuna, valores sem fonte |
+| H1b | sem sandbox → completo (derivadas) | acerto numérico | frase sinalizada, tokens, latência |
+| H1c | sem verificador → completo | erro numérico | lacuna (sempre junta), valores sem fonte, frase sinalizada |
+| H2a | completo → forçada | intervenção do juiz (interpretativas) | fidelidade, custo nas factuais, acerto como controlo |
+| H2b, H2c | — | descritivas: chamadas por caso, motivos terminais; recusas e desfecho | |
+| H3 | C0→C1, C1→C2, C2→C3 (interpretativas) | R@3 normalizado | R@10, R@3, MRR, hit@3, juiz, fidelidade, latência |
+
+A H3 compara os três DEGRAUS, cada um isola uma variável, e não os seis pares.
+C2 é a configuração de produção, logo a corrida "completo" serve as duas.
+
+**Numeração da H2 unificada pela ADR 214:** H2a = recuperação escolhida vs
+forçada, H2b = ciclos limitados, H2c = recusa e recuperação. As ADRs 215, 261 e
+370 e os comentários do código chamavam "H2b" à primeira e à terceira; os
+comentários foram corrigidos, as ADRs ficam como registo.
+
+**Valores inventados (H1) passam a medir-se.** A proposta pedia-os e o arnês não
+os gravava. `numeros.valores_sem_fonte`: números da prosa final que não existem em
+nenhum resultado de ferramenta, excerto ou mensagem do utilizador, com a mesma
+régua em todas as condições. Generoso (arredondamento de 0 a 6 casas, escalas de
+potência de dez, módulo do sinal; anos, potências de dez e marcadores de lista
+não contam), logo erra a favor de NÃO contar uma invenção. As fontes leem-se do
+`history_call_results`: o `report` move os resultados do turno para lá, e no
+estado final o `tool_call_results` está vazio.
+
+**Defeito encontrado no smoke:** o braço isolado gravava latência 0 e 0 tokens,
+e a diferença de custo da H1 seria o custo inteiro do sistema. Corrigido.
+
+Smoke (retido 1, HL-01 e HD-01): sistema 2/2 certos, sem valores sem fonte; o
+isolado erra os dois e inventa em ambos (17,0 µg/m³ contra 16,72; uma variação
+de −3,21 % sobre emissões de memória). ~1,7k contra ~14,5k tokens.
