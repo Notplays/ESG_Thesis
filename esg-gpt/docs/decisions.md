@@ -19121,3 +19121,26 @@ tem).
 A procura de casos iguais: a regra dos acentos dispara em 9 respostas guardadas,
 todas corrompidas, nenhuma legítima; os nomes de país correntes que hesitavam eram só
 os cinco acima.
+
+## ADR 387 — Todo o indicador nomeado noutra língua tem a sua frase em inglês (2026-12-02)
+
+Corrige a correção do HM2-03 na ADR 386, a pedido do David. A resolução procura pelo
+`indicator_en`, que o Contextualizador escreve: desde 2026-11-26 traduziu 220 de 223
+menções fora do inglês (das 3 iguais ao original, 2 já eram nomes ingleses do
+catálogo). O HM2-03 foi a única falha real — copiou "índice de dias de aquecimento".
+
+A ADR 386 tinha alargado a tradução DENTRO do resolvedor (pontuação < 0.55). Era o
+sítio errado: a rede de segurança passava a cobrar uma tradução inútil a menções já em
+inglês com pontuação fraca, e o detetor de língua não a evita (erra em frases curtas).
+Revertido.
+
+Agora o servidor GARANTE a frase inglesa logo depois do Contextualizador
+(`contextualizer._indicadores_em_ingles`): numa pergunta que não está em inglês, um
+indicador com `indicator_en` vazio ou igual ao original é traduzido pelo servidor —
+uma chamada pequena ao mesmo modelo, com o prompt de tradução literal do reranker e
+raciocínio mínimo; os tokens contam no Contextualizador. Se falhar, resolve-se com a
+original, como antes. Só paga quem não recebeu a tradução (~1 em 220).
+
+Ao vivo: HM2-03 3/3 com Heating Degree Days. Uma das três saiu `delivered_incomplete`
+por outro defeito, intermitente: um marcador numa resposta de metodologia que a
+recusa não resolveu à segunda — fica para a próxima leitura da base.

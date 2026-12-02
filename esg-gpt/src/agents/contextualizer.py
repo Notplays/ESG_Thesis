@@ -15,6 +15,7 @@ real tokenizer — good enough to bound prompt growth; exact token counts
 come from response.usage after the call.
 """
 
+import asyncio
 import logging
 import os
 import re
@@ -171,9 +172,13 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             "prompt_versions": {**state["prompt_versions"], "contextualizer": prompt_version},
         }
 
+    lingua = _lingua_servivel(completion.parsed.language) or locale
+    rewritten, tokens_da_traducao = await _indicadores_em_ingles(
+        _previsoes_em_ambito(completion.parsed), lingua, state["trace_id"]
+    )
     return {
         **state,
-        "rewritten": _previsoes_em_ambito(completion.parsed),
+        "rewritten": rewritten,
         # A língua que o agente leu ganha ao palpite do langdetect, quando é
         # uma que o catálogo saiba escrever. Ver `_lingua_servivel`.
         "locale": _lingua_servivel(completion.parsed.language) or locale,
@@ -181,9 +186,63 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         "token_usage": {
             **state["token_usage"],
             "contextualizer": state["token_usage"].get("contextualizer", 0)
-            + completion.token_usage["total_tokens"],
+            + completion.token_usage["total_tokens"]
+            + tokens_da_traducao,
         },
     }
+
+
+async def _indicadores_em_ingles(rewritten, lingua: str | None, trace_id: str):
+    """Todo o indicador nomeado noutra língua tem a sua frase em inglês (ADR 387).
+
+    O catálogo está em inglês e a resolução procura pelo `indicator_en`. Desde
+    2026-11-26 o Contextualizador traduziu 220 de 223; no HM2-03 copiou "índice de
+    dias de aquecimento", e a procura em português deu o Heat Index em vez dos
+    Heating Degree Days. Não se pede ao prompt: o servidor garante — quando a
+    tradução falta ou é a frase original, traduz ele, antes de qualquer resolução."""
+    if (lingua or "en") == "en":
+        return rewritten, 0
+    intents = getattr(rewritten, "intents", None) or []
+    por_traduzir = [
+        i
+        for i, intent in enumerate(intents)
+        if intent.indicator
+        and (
+            not intent.indicator_en
+            or intent.indicator_en.strip().casefold() == intent.indicator.strip().casefold()
+        )
+    ]
+    if not por_traduzir:
+        return rewritten, 0
+    feitas = await asyncio.gather(*(_em_ingles(intents[i].indicator) for i in por_traduzir))
+    novas = list(intents)
+    for i, (traducao, _) in zip(por_traduzir, feitas, strict=True):
+        if traducao:
+            novas[i] = novas[i].model_copy(update={"indicator_en": traducao})
+    logger.info(
+        "indicator_translated_by_server",
+        extra={"trace_id": trace_id, "phrases": [intents[i].indicator for i in por_traduzir]},
+    )
+    return rewritten.model_copy(update={"intents": novas}), sum(t for _, t in feitas)
+
+
+async def _em_ingles(frase: str) -> tuple[str | None, int]:
+    """A frase traduzida, literal, com o mesmo prompt da tradução para o reranker;
+    None se falhar — a resolução segue com a original, como antes."""
+    from src.agents import context_rag
+
+    try:
+        completion = await llm.complete(
+            context_rag._TRADUCAO_PROMPT.format(question=frase),
+            response_model=context_rag._Translation,
+            prompt_version="indicator_translation:1.0.0",
+            reasoning_effort=context_rag.TRANSLATE_REASONING_EFFORT or None,
+        )
+    except Exception:  # noqa: BLE001 - sem tradução, resolve-se com a original
+        logger.exception("indicator_translation_failed")
+        return None, 0
+    traducao = (completion.parsed.english or "").strip() or None
+    return traducao, int(completion.token_usage.get("total_tokens", 0))
 
 
 _ANO = re.compile(r"\b(19|20)\d{2}\b")

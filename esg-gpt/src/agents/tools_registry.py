@@ -308,15 +308,6 @@ async def _buscar_indicadores(texto: str) -> list[tuple[str, str, float]]:
     return [r for r in encontrados if r[2] >= SEMANTIC_SCORE_THRESHOLD]
 
 
-# A tradução corre também numa zona FRACA acima do piso (ADR 386). Medido no
-# HM2-03: "índice de dias de aquecimento" dava o Heat Index a 0.463 — 0.013 acima
-# do piso, logo sem tradução — e "index of days of heating" dá Heating Degree Days
-# a 0.528. Abaixo de 0.55 a versão inglesa ganhou ou empatou em todas as menções
-# medidas ("acesso à eletricidade" 0.484 → 0.675, "área protegida" 0.473 → 0.537);
-# fica com a que pontua mais, como antes.
-_TRADUZIR_ABAIXO_DE = 0.55
-
-
 async def _semantic_fallback(
     question: str, fuzzy_matches: list[resolution.ScoredMatch], trace_id: str
 ) -> list[resolution.ScoredMatch]:
@@ -357,7 +348,7 @@ async def _semantic_fallback(
         # uma chamada ao LLM em quase todas as resoluções, agora que o esquema
         # pede as menções em inglês. O sintoma que interessa é o top-1 não
         # clarear o chão; é esse que a dispara.
-        if not semantic_results or semantic_results[0][2] < _TRADUZIR_ABAIXO_DE:
+        if not semantic_results or semantic_results[0][2] < SEMANTIC_FLOOR_THRESHOLD:
             em_ingles = await context_rag.in_english(question)
             if em_ingles != question:
                 traduzidos = await _buscar_indicadores(em_ingles)

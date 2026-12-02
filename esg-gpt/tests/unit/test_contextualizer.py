@@ -418,3 +418,41 @@ def test_a_forecast_about_an_esg_indicator_is_in_scope():
     )
     novo = _previsoes_em_ambito(r)
     assert [i.in_scope for i in novo.intents] == [True, False]
+
+
+@pytest.mark.asyncio
+async def test_an_untranslated_indicator_is_translated_by_the_server():
+    """ADR 387, HM2-03: o Contextualizador copiou "índice de dias de aquecimento"
+    para o `indicator_en`, e a procura em português deu o indicador errado."""
+    from unittest.mock import AsyncMock, patch
+
+    from src.agents import contextualizer
+    from src.models.contracts import QuestionIntent, RewrittenQuestion
+
+    copiado = QuestionIntent(
+        text="O que mede o índice de dias de aquecimento?",
+        in_scope=True,
+        indicator="índice de dias de aquecimento",
+        indicator_en="índice de dias de aquecimento",
+    )
+    traduzido = QuestionIntent(
+        text="E a área florestal?",
+        in_scope=True,
+        indicator="área florestal",
+        indicator_en="forest area",
+    )
+    r = RewrittenQuestion(
+        standalone_question="x",
+        used_history=False,
+        confidence=1.0,
+        intents=[copiado, traduzido],
+    )
+    traduzir = AsyncMock(return_value=("heating degree days index", 42))
+    with patch.object(contextualizer, "_em_ingles", traduzir):
+        novo, tokens = await contextualizer._indicadores_em_ingles(r, "pt", "t")
+    assert [i.indicator_en for i in novo.intents] == ["heating degree days index", "forest area"]
+    assert tokens == 42
+    traduzir.assert_awaited_once_with("índice de dias de aquecimento")
+    # Numa pergunta em inglês nada se traduz.
+    _, tokens = await contextualizer._indicadores_em_ingles(r, "en", "t")
+    assert tokens == 0
