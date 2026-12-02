@@ -54,3 +54,6 @@ fase7:
   - {id: HU-01, adr: 386, porque: "chavetas à volta de códigos"}
   - {id: HI2-04, adr: 386, porque: "chavetas vazias"}
   - {id: HF2-04, adr: 386, porque: "previsão sobre indicador ESG em âmbito"}
+  - {id: HF2-01, adr: 389, porque: "no_match_note"}
+  - {id: HF-01, adr: 389, porque: "no_match_note"}
+  - {id: HL-16, adr: 389, porque: "valor citado com o campo do ano"}

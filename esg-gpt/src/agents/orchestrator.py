@@ -2951,6 +2951,23 @@ def _com_o_que_nao_se_faz_aqui(state: ESGQueryState, content: object) -> object:
     if not isinstance(content, dict) or content.get("error"):
         return content
     intents = getattr(state.get("rewritten"), "intents", None) or []
+    if any(
+        i.in_scope and getattr(i, "indicator", None) and report._pede_um_ano_futuro(i.text)
+        for i in intents
+    ):
+        # Uma PREVISÃO (ADR 389). A ADR 386 pôs-na em âmbito para a resposta deixar
+        # de dizer "só respondo sobre indicadores ESG" — e sem esta nota o modelo
+        # passou a extrapolar: "Projecting Brazil's forest area to 2050 using a
+        # linear trend … gives 49.765%" (HF2-04, 2.ª base).
+        content = {
+            **content,
+            "forecast_note": (
+                "The question asks about a year that has not happened yet. This system "
+                "reports observed World Bank data only: it never projects, extrapolates or "
+                "estimates future values. Say plainly that there is no value for that year, "
+                "and give the most recent observed value with its year."
+            ),
+        }
     if not any(i.in_scope and report._looks_unservable(i.text) for i in intents):
         return content
     return {

@@ -19184,3 +19184,23 @@ clarificação de país mostra só os candidatos a menos de 0.1 do melhor: "Cong
 oferecia também a República Centro-Africana (0.889), "Korea" os Emirados (0.8).
 Ao vivo, depois: Corea / Corée / Coreia / Congo com dois candidatos cada; "emissões",
 "las emisiones", "les émissions" em 8 de 8 clarificações.
+
+## ADR 389 — O que a 2.ª base da Fase 7 mostrou, lido à mão (2026-12-02)
+
+Base no commit `eb707c9`: 151/152 no arnês, os 75 números com verdade certos. Lidas
+todas as respostas, sete defeitos — um deles causado pela ADR 386.
+
+| Caso | O leitor via | Correção |
+|---|---|---|
+| HF2-04 (regressão da ADR 386) | "Projecting Brazil's forest area to 2050 using a linear trend … 49.765%" | uma previsão sobre um indicador ESG está em âmbito, e por isso o resultado de cada ferramenta leva uma `forecast_note`: o sistema não projeta; diz que não há valor e dá o último observado |
+| HF-01, HF2-01 | 22 chamadas a andar às voltas; "o catálogo contém vários indicadores de inflação" | uma frase sem nenhum indicador no catálogo leva `no_match_note`: não existe, não procurar outra vez, não oferecer o que nenhuma ferramenta devolveu |
+| HL-16 | "fue 2024% en 2024" | uma citação `field: "year"` é o VALOR quando o ano já tem a sua parte (`{v1:year}`) ou quando declara o valor da série naquela morada; `value: 0` continua a ser o ano (ADR 145) |
+| HM2-02, HM2-03 | resposta certa e, no fim, "esta parte do seu pedido não foi respondida" | `numbers_note` no `explain_indicator`: os números do texto do catálogo são texto, nunca marcadores (a regra dos excertos, ADR 357) |
+
+Ao vivo: HF2-04 e HF-04 dizem que não projetam e dão o último valor; HF-01 em 6
+chamadas, a dizer que não há o indicador; HM2-03 sem a nota falsa; HL-16 certo.
+
+Resíduos, conhecidos e não corrigidos: HF2-01 ainda oferece "CPI… diga qual e eu vou
+buscar"; HM2-02 repete o mesmo marcador para dois campos depois da recusa única (ADR
+385); HD-07 "(Chile: Chile, Chile: Peru)"; HL2-01 e HL2-16 com o nome inglês do
+indicador numa frase noutra língua; HQ2-03 recomenda indicadores que o catálogo não tem.

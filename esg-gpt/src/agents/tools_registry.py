@@ -714,6 +714,16 @@ async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) 
                 if apoio
                 else {}
             ),
+            # Nada no catálogo para esta frase, DITO (ADR 389). Com `candidates: []`
+            # e mais nada, o modelo não sabia se a frase estava mal escrita ou se o
+            # indicador não existe: no HF-01 ("taxa de inflação") andou 22 chamadas
+            # a tentar outras palavras e séries, e no HF2-01 afirmou que "o catálogo
+            # contém vários indicadores de inflação" — não contém nenhum.
+            **(
+                {"no_match_note": _NOTA_SEM_INDICADOR.format(phrase=phrase)}
+                if not candidates and not apoio
+                else {}
+            ),
             # A frase inteira de onde esta parte saiu (ADR 339): a cobertura do
             # `report` procura o pedido pela frase que o Contextualizador
             # escreveu, e essa é a lista, não a parte.
@@ -766,6 +776,15 @@ async def resolve_countries_in_question(arguments: dict, state: ESGQueryState) -
             }
         )
     return ToolResult(content={"mentions": mention_results}, state_updates={})
+
+
+_NOTA_SEM_INDICADOR = (
+    "No indicator in this system's catalog matches '{phrase}'. The catalog holds a fixed "
+    "set of World Bank ESG indicators, and this is not one of them. Do not search for it "
+    "again under other words, do not fetch other series in its place, and do not name or "
+    "offer indicators that no tool returned. Say plainly in the answer that this system has "
+    "no data for it, and answer the rest of the question if there is any."
+)
 
 
 _NOTA_LISTA_DE_FONTES = (
@@ -1425,6 +1444,18 @@ async def explain_indicator(arguments: dict, state: ESGQueryState) -> ToolResult
         content={
             "indicator_code": row.indicator_code,
             **{nome: valor for nome, valor in atributos.items() if nome not in em_falta},
+            # Os números DO TEXTO do catálogo são texto (ADR 389). Medido no HM2-02 e
+            # no HM2-03: o modelo pôs um número da metodologia num marcador, que não
+            # resolve — só os valores de uma série resolvem —, a frase saía, e a
+            # resposta, que estava certa, acabava com "esta parte do seu pedido não
+            # foi respondida". A mesma regra dos excertos (ADR 357), dita aqui.
+            "numbers_note": (
+                "Figures inside this catalog text (thresholds, base temperatures, scale "
+                "bounds, years of a method) are ordinary text: write them as they appear. "
+                "Never put them in a {vN} placeholder — a placeholder only takes a value "
+                "from an indicator's data series, and one the server cannot fill removes "
+                "the whole sentence."
+            ),
             **(
                 {
                     "undocumented_fields": em_falta,

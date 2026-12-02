@@ -1390,6 +1390,40 @@ async def _score_grounding(state: ESGQueryState) -> GroundingReport | None:
     return await grounding.score_answer(state["final_answer"], chunks)
 
 
+def _o_valor_com_o_campo_do_ano(
+    cited: dict, resultados: dict, todas: list[dict] | None = None
+) -> dict:
+    """Uma citação `field: "year"` que declara o VALOR do ponto é o valor, com o
+    campo errado (ADR 389).
+
+    Medido no HL-16: "La tasa de finalización … fue {v1}% en {v1_year}" com `v1`
+    citado `field: "year"` e declarado 62.856 — o servidor escreveu o ano no
+    lugar da taxa: "fue 2024% en 2024". Só com a PROVA: o valor declarado é o
+    valor da série naquela morada. Um `field: "year"` com `value: 0` é o ano que
+    o modelo não se deu ao trabalho de declarar (ADR 145), e uma parte
+    (`{v1:year}`, `v1_year`) é um ano por definição — nenhum dos dois se toca."""
+    if cited.get("field") != "year" or cited.get("e_parte"):
+        return cited
+    nome = str(cited.get("placeholder") or "")
+    if "_" in nome or ":" in nome:
+        return cited
+    if any(
+        c.get("e_parte") and c.get("parte_de") == nome and c.get("parte") in ("year", "last_year")
+        for c in todas or []
+    ):
+        # O ANO já tem a sua parte ({v1:year}): o marcador simples é o valor.
+        # Medido no HL-16 com o ano declarado como valor (2024), que a regra
+        # da prova abaixo não apanha.
+        return {**cited, "field": "value"}
+    declarado = _declared_number(cited.get("value"))
+    if not declarado:
+        return cited
+    _, valor_do_ponto = value_refs.resolve_across(resultados, {**cited, "field": "value"})
+    if valor_do_ponto is None or not math.isclose(declarado, valor_do_ponto, rel_tol=1e-2):
+        return cited
+    return {**cited, "field": "value"}
+
+
 def na_escala_da_biblioteca(cited_values: list[dict], resultados: dict) -> list[dict]:
     """Um valor calculado SEM unidade passa para a conta da biblioteca que dá o
     mesmo número com unidade (ADR 386).
@@ -1438,6 +1472,10 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
     # ANTES de resolver as moradas: uma citação declarada `computed` que aponta
     # para um ponto de dados bruto tem a morada errada, e resolvê-la primeiro
     # serviria o número errado com a bênção da verificação (ADR 194).
+    cited_values = [
+        _o_valor_com_o_campo_do_ano(c, state["tool_call_results"], cited_values)
+        for c in cited_values
+    ]
     cited_values, computed_repaired_count = _computed_address_repair(
         cited_values, state["tool_call_results"]
     )

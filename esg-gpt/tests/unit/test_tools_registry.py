@@ -365,6 +365,8 @@ async def test_explain_indicator_returns_rich_metadata_for_resolved_code():
     assert result.content["aggregation_method"] == "Weighted average"
     assert result.content["limitations_and_exceptions"].startswith("Comparisons")
     assert result.content["topics"] == [{"id": "19", "value": "Climate Change"}]
+    # ADR 389: os números do texto do catálogo não vão para marcadores.
+    assert "Never put them in a {vN} placeholder" in result.content["numbers_note"]
 
 
 @pytest.mark.asyncio
@@ -3164,3 +3166,22 @@ async def test_an_ambiguous_country_offers_only_the_real_contenders():
         mencao = resultado.content["mentions"][0]
         assert not mencao["confident"]
         assert {c["code"] for c in mencao["candidates"]} == esperados
+
+
+@pytest.mark.asyncio
+async def test_a_phrase_with_no_indicator_in_the_catalog_is_said_so():
+    """ADR 389: "taxa de inflação" voltava com `candidates: []` e mais nada; o
+    modelo andou 22 chamadas (HF-01) e inventou indicadores de inflação (HF2-01)."""
+    with (
+        patch.object(tools_registry.embeddings, "embed", AsyncMock(return_value=[[0.0]])),
+        patch.object(tools_registry.qdrant, "search_indicators", _busca([], [])),
+        patch.object(tools_registry.context_rag, "in_english", AsyncMock(return_value="inflation")),
+    ):
+        resultado = await tools_registry.resolve_indicators_in_question(
+            {"mentions": ["inflation rate"]}, _base_state()
+        )
+    mencao = resultado.content["mentions"][0]
+    assert mencao["candidates"] == []
+    assert (
+        "No indicator in this system's catalog matches 'inflation rate'" in mencao["no_match_note"]
+    )

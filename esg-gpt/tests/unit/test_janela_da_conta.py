@@ -126,3 +126,50 @@ def test_the_window_comes_from_what_the_calculation_read():
     # Um run_analysis não declara inputs: o servidor não sabe a janela.
     sem_inputs = {"calc": {"output": 41.74, "code": "x"}}
     assert verifier.janela_da_conta(texto, citado, sem_inputs) == (texto, [])
+
+
+def test_a_value_cited_with_the_year_field_is_read_as_the_value():
+    """ADR 389, HL-16: "fue 2024% en 2024" — a taxa citada com `field: "year"`."""
+    resultados = {
+        "f": {
+            "bundles": [
+                {
+                    "country_code": "SEN",
+                    "indicator_code": "SE.PRM.CMPT.ZS",
+                    "values": {"2024": 62.855937},
+                }
+            ]
+        }
+    }
+    base = {
+        "placeholder": "v1",
+        "field": "year",
+        "year": "2024",
+        "country_code": "SEN",
+        "indicator_code": "SE.PRM.CMPT.ZS",
+        "source_tool_call_id": "f",
+    }
+    assert (
+        verifier._o_valor_com_o_campo_do_ano({**base, "value": 62.856}, resultados)["field"]
+        == "value"
+    )
+    # O ano que o modelo não declarou (ADR 145) e o próprio ano ficam ano.
+    for valor in (0, 2024):
+        citado = {**base, "value": valor}
+        assert verifier._o_valor_com_o_campo_do_ano(citado, resultados) == citado
+
+
+def test_with_a_year_part_the_plain_placeholder_is_the_value():
+    """ADR 389, HL-16: "{v1}% en {v1:year}" com `v1` citado `field: "year"` e
+    declarado 2024 — o ano tem a sua parte, logo {v1} é o valor."""
+    base = {"placeholder": "v1", "field": "year", "value": 2024, "year": "2024"}
+    parte = {
+        "placeholder": "v1_year",
+        "field": "year",
+        "e_parte": True,
+        "parte_de": "v1",
+        "parte": "year",
+        "value": 2024,
+    }
+    assert verifier._o_valor_com_o_campo_do_ano(base, {}, [base, parte])["field"] == "value"
+    assert verifier._o_valor_com_o_campo_do_ano(base, {}, [base]) == base

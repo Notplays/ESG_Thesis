@@ -3147,3 +3147,16 @@ def test_without_the_original_phrase_the_word_comes_from_the_translated_options(
     assert (
         orchestrator._palavra_do_utilizador("Quais são as emissões?", "emissões", rotulos) is None
     )
+
+
+def test_a_forecast_is_told_there_are_no_projections():
+    """ADR 389, HF2-04: em âmbito desde a ADR 386, e o modelo extrapolou 2050."""
+    intent = SimpleNamespace(
+        in_scope=True, indicator="forest area", text="What will Brazil's forest area be in 2050?"
+    )
+    state = {"rewritten": SimpleNamespace(intents=[intent])}
+    resultado = orchestrator._com_o_que_nao_se_faz_aqui(state, {"bundles": []})
+    assert "never projects" in resultado["forecast_note"]
+    passado = SimpleNamespace(in_scope=True, indicator="forest area", text="Forest area in 2010?")
+    estado = {"rewritten": SimpleNamespace(intents=[passado])}
+    assert "forecast_note" not in orchestrator._com_o_que_nao_se_faz_aqui(estado, {"bundles": []})
