@@ -108,6 +108,54 @@ async def test_disabled_skips_checking_entirely(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_disabled_still_reads_parts_from_their_address():
+    """ADR 391: sem verificação, uma PARTE ({v1:year}) lê-se da morada. Antes saía
+    o valor do pai no lugar do ano ("71.288 anos em 71.288"); a citação do
+    modelo (v1) continua com o valor que ele declarou, por verificar."""
+    verifier._verify_enabled = False
+    pai = {
+        "placeholder": "v1",
+        "value": 999.0,  # declarado pelo modelo: fica como está
+        "country_code": "PRT",
+        "indicator_code": "AG.LND.FRLS.HA",
+        "year": "2025",
+        "field": "value",
+        "source_tool_call_id": "call_1",
+    }
+    ano = {**pai, "placeholder": "v1_year", "field": "year", "e_parte": True, "parte_de": "v1"}
+    nome = {**pai, "placeholder": "v1_indicator", "field": "indicator_name", "e_parte": True}
+    valor = {**pai, "placeholder": "v1_end_value", "field": "value", "e_parte": True}
+    state = _base_state(cited_values=[pai, ano, nome, valor], tool_call_results=_RESULTADO_FRLS)
+
+    result = await verifier.run(state)
+
+    por_marcador = {c["placeholder"]: c["value"] for c in result["cited_values"]}
+    assert por_marcador == {
+        "v1": 999.0,
+        "v1_year": 2025.0,
+        "v1_indicator": "Tree Cover Loss (hectares)",
+        "v1_end_value": 57136,
+    }
+    assert result["verification"].enabled is False
+    assert result["verification"].verified_count == 0
+
+
+@pytest.mark.asyncio
+async def test_disabled_leaves_an_unresolvable_part_as_it_was():
+    verifier._verify_enabled = False
+    parte = {
+        "placeholder": "v1_year",
+        "value": 1.0,
+        "field": "year",
+        "e_parte": True,
+        "source_tool_call_id": "nao_existe",
+    }
+    result = await verifier.run(_base_state(cited_values=[parte]))
+
+    assert result["cited_values"] == [parte]
+
+
+@pytest.mark.asyncio
 async def test_corrects_when_source_has_explicit_null_error_key():
     """Live-found bug: AnalysisResult.model_dump() (run_analysis) ALWAYS has
     an "error" key, even on success (value None) — unlike fetch_*/resolve_*,

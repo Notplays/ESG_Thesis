@@ -19235,3 +19235,21 @@ Os subconjuntos foram fixados antes de correr qualquer condição
 20+20 derivados (H1b), 14+14 interpretativos (H3 e H2a) e 30 factuais (H2a). A
 estatística (ADR 382) é reportada com todos os casos e outra vez sem os casos
 tocados.
+
+## ADR 391 — Sem verificação, as partes dos marcadores leem-se da morada; o sem_verificador corre de novo (2026-12-02)
+
+A leitura da H1c mostrou 32 de 68 respostas com o ano estragado no sem_verificador ("71.288 anos em
+71.288"), e 0 no completo. A atribuição inicial ao modelo estava errada. As 97 citações de ano com o
+valor errado são TODAS partes criadas pelo servidor: `{v1:year}` é expandido numa cópia do pai, com
+o valor declarado do pai ("uma cópia não afirma nada"). No completo, quem lhe punha o ano era o
+verificador, e com ele desligado ficava o valor do pai. A condição misturava portanto duas funções:
+verificar o que o modelo declarou e apresentar as partes. Por isso não isolava a verificação.
+
+Decisão: com `VERIFY_NUMBERS_ENABLED=false`, as partes (ano, país, nome do indicador, pontas) leem-se
+da morada (`_partes_lidas_da_morada`). As citações do modelo continuam como ele as declarou, por
+verificar. O ramo ligado não muda: já fazia `value = addressed` a cada parte antes de comparar. O
+completo de `eb707c9` continua portanto válido sem nova corrida.
+
+Medição: o sem_verificador volta a correr, 3 corridas por caso nos 68 casos de `numericos_H1`, num
+commit que é `eb707c9` mais só esta alteração (worktree `ESG_Thesis_A`). Os resultados ficam em
+`condicoes/sem_verificador_391/`. Os ficheiros antigos ficam como registo da ablação com o acoplamento.

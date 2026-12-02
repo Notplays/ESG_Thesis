@@ -1025,6 +1025,37 @@ def _computed_level_claims(
     return suspeitas
 
 
+def _partes_lidas_da_morada(state: ESGQueryState, cited_values: list[dict]) -> list[dict]:
+    """Sem verificação, as PARTES de um marcador continuam a ler-se da morada (ADR 391).
+
+    Uma parte ({v1:year}, {v1:country}, {v1:indicator}) é uma cópia que o servidor
+    cria a partir do pai, com o valor declarado do pai: não afirma nada seu. Quem
+    lhe punha o ano era o verificador, e com ele desligado o texto saía "71.288
+    anos em 71.288" — medido na Fase 7, 97 de 97 citações de ano estragadas eram
+    partes. Mostrar uma parte é apresentação, não verificação: as citações do
+    MODELO continuam tal como ele as declarou."""
+    resultados = state.get("tool_call_results") or {}
+    lidas: list[dict] = []
+    for cited in cited_values:
+        if not cited.get("e_parte"):
+            lidas.append(cited)
+            continue
+        campo = cited.get("field") or "value"
+        valor: object = None
+        if campo == "year":
+            valor = _year_as_number(cited.get("year"))
+            if valor is None:
+                valor = _ano_dos_inputs(resultados.get(cited.get("source_tool_call_id")))
+        elif campo == "country_name" and cited.get("country_code"):
+            valor = resolution.localized_country_name(cited["country_code"], state.get("locale"))
+        elif campo in _TEXT_FIELDS:
+            valor = _text_attribute(resultados, cited, _TEXT_FIELDS[campo])[1]
+        else:
+            valor = value_refs.resolve_across(resultados, cited)[1]
+        lidas.append(cited if valor is None else {**cited, "value": valor})
+    return lidas
+
+
 def _ano_dos_inputs(resultado: object) -> float | None:
     """O ano comum a todos os inputs de um cálculo, ou None (ADR 312)."""
     if not isinstance(resultado, dict):
@@ -1467,7 +1498,11 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
 
     if not enabled:
         report = _empty_report(enabled=False, checked_count=len(cited_values))
-        return {**state, "verification": report}
+        return {
+            **state,
+            "verification": report,
+            "cited_values": _partes_lidas_da_morada(state, cited_values),
+        }
 
     # ANTES de resolver as moradas: uma citação declarada `computed` que aponta
     # para um ponto de dados bruto tem a morada errada, e resolvê-la primeiro
