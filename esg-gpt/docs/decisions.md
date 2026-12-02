@@ -19155,3 +19155,13 @@ deixa de perguntar e vai para a perda de floresta primária). Duas pioras apanha
 corrigidas: o prompt das PERGUNTAS devolvia "Question: coal share" (prompt próprio
 para nomes de indicador, `indicator_translation:1.0.1`), e um CÓDIGO
 ("AG.LND.FRLS.HA") traduzido virava terra agrícola (códigos não se traduzem).
+
+## ADR 388 — O resumo das intenções dá ao modelo a frase inglesa do indicador (2026-12-02)
+
+O `_intent_briefing` (acrescentado ao prompt do orquestrador) mostrava o `indicator`
+ORIGINAL e mandava passá-lo "as they are" às ferramentas de resolução. A pré-resolução
+do servidor usa o `indicator_en` (ADR 257, 269); quando era o modelo a chamar o
+resolvedor, a menção chegava ao catálogo inglês na língua da pergunta ("perda de
+cobertura arbórea"). As duas vias passam a usar a mesma frase — o `indicator_en`, que
+o servidor garante desde a ADR 387; a original só quando não há tradução. Pedido do
+David.

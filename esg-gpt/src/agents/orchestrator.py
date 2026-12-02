@@ -710,10 +710,15 @@ def _intent_briefing(intents: list) -> str:
         # resolves each request against its OWN indicator phrase, rather
         # than against the whole message.
         pairing = ""
-        if intent.indicator or intent.countries:
+        # A frase INGLESA do indicador, a mesma que a pré-resolução usa (ADR 388).
+        # Mostrava-se a original e o texto abaixo manda passá-la "as they are"
+        # ao resolvedor: quando era o modelo a chamar, a menção chegava ao
+        # catálogo inglês em português ("perda de cobertura arbórea").
+        indicador = intent.indicator_en or intent.indicator
+        if indicador or intent.countries:
             parts = []
-            if intent.indicator:
-                parts.append(f"indicator: {intent.indicator!r}")
+            if indicador:
+                parts.append(f"indicator: {indicador!r}")
             if intent.countries:
                 parts.append(f"countries: {', '.join(intent.countries)}")
             pairing = f" [{'; '.join(parts)}]"

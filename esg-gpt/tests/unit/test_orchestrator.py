@@ -1292,6 +1292,28 @@ def test_briefing_pairs_each_request_with_its_own_indicator_and_country():
     assert "indicator: 'costa marítima'; countries: Brasil" in briefing
 
 
+def test_the_briefing_hands_over_the_english_indicator_phrase():
+    """ADR 388: o resumo mostrava a frase original e mandava passá-la tal como
+    está ao resolvedor; o catálogo é inglês e a pré-resolução usa o
+    `indicator_en`. As duas vias passam a usar a mesma frase."""
+    from src.models.contracts import QuestionIntent
+
+    briefing = orchestrator._intent_briefing(
+        [
+            QuestionIntent(
+                text="Qual foi o ano com maior perda de cobertura arbórea na Indonésia?",
+                in_scope=True,
+                indicator="perda de cobertura arbórea",
+                indicator_en="tree cover loss",
+                countries=["Indonesia"],
+            )
+        ]
+    )
+
+    assert "indicator: 'tree cover loss'; countries: Indonesia" in briefing
+    assert "perda de cobertura arbórea'" not in briefing
+
+
 def test_briefing_omits_the_pairing_when_a_request_names_neither():
     """Plenty of requests name no indicator and no country — the pairing
     is optional, not a required shape."""
