@@ -19165,3 +19165,10 @@ resolvedor, a menção chegava ao catálogo inglês na língua da pergunta ("per
 cobertura arbórea"). As duas vias passam a usar a mesma frase — o `indicator_en`, que
 o servidor garante desde a ADR 387; a original só quando não há tradução. Pedido do
 David.
+
+**Adenda — a clarificação pergunta na frase do utilizador.** A pergunta da
+clarificação usa a menção ("Qual indicador querias dizer com “{mention}”?"), e a
+menção é a frase inglesa — já era assim na pré-resolução, desde a ADR 269. Procura-se
+em inglês; pergunta-se na frase de quem perguntou: quando a menção é o `indicator_en`
+do seu pedido, a clarificação mostra o `indicator` original (`_mencao_do_utilizador`).
+A lógica da clarificação (quando se pergunta, que candidatos) não muda.

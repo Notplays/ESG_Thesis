@@ -3095,3 +3095,16 @@ def test_a_request_for_a_chart_or_email_is_told_what_does_not_exist_here():
     }
     assert "capability_note" not in orchestrator._com_o_que_nao_se_faz_aqui(sem_pedido, {"x": 1})
     assert orchestrator._com_o_que_nao_se_faz_aqui(state, {"error": "x"}) == {"error": "x"}
+
+
+def test_the_clarification_asks_in_the_user_s_own_phrase():
+    """ADR 388: procura-se em inglês, pergunta-se na frase de quem perguntou —
+    "Qual indicador querias dizer com “perda de cobertura arbórea”?"."""
+    intent = SimpleNamespace(indicator="perda de cobertura arbórea", indicator_en="tree cover loss")
+    state = {"rewritten": SimpleNamespace(intents=[intent])}
+    mencao = {"phrase": "tree cover loss", "request": 1, "candidates": []}
+    assert orchestrator._mencao_do_utilizador(state, mencao)["phrase"] == (
+        "perda de cobertura arbórea"
+    )
+    outra = {"phrase": "forest loss", "request": 1}
+    assert orchestrator._mencao_do_utilizador(state, outra) == outra

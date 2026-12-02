@@ -556,6 +556,29 @@ def _asks_which_indicator(state: ESGQueryState, mention: dict) -> bool:
     return bool(getattr(intents[indice - 1], "asks_which_indicator", False))
 
 
+def _mencao_do_utilizador(state: ESGQueryState, mention: dict) -> dict:
+    """A menção com a frase que o UTILIZADOR escreveu, para a pergunta da
+    clarificação (ADR 388).
+
+    A resolução procura no catálogo pela frase inglesa (`indicator_en`), e a
+    clarificação mostrava-a: "Qual indicador querias dizer com “tree cover
+    loss”?" a quem escreveu "perda de cobertura arbórea". Procura-se em inglês;
+    pergunta-se na frase de quem perguntou. Só quando a menção É o
+    `indicator_en` do seu pedido — qualquer outra frase fica como está."""
+    intents = getattr(state.get("rewritten"), "intents", None) or []
+    indice = mention.get("request")
+    if not isinstance(indice, int) and len(intents) == 1:
+        indice = 1
+    if not isinstance(indice, int) or not 1 <= indice <= len(intents):
+        return mention
+    intent = intents[indice - 1]
+    frase = str(mention.get("phrase") or "").strip().casefold()
+    original, ingles = getattr(intent, "indicator", None), getattr(intent, "indicator_en", None)
+    if original and ingles and frase == ingles.strip().casefold():
+        return {**mention, "phrase": original}
+    return mention
+
+
 async def _forced_clarification_call(
     tool_name: str, original_call_id: str, mention: dict, locale: str | None, trace_id: str
 ) -> tuple[ToolCallRequest, int]:
@@ -3525,6 +3548,8 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
             # tool_calls entry), exactly as if the model had chosen this
             # itself. See _CLARIFICATION_TYPE_BY_TOOL for why this isn't
             # left to the prompt.
+            if pending["name"] == "resolve_indicators_in_question":
+                mention = _mencao_do_utilizador(state, mention)
             forced_call, translation_tokens = await _forced_clarification_call(
                 pending["name"], pending["id"], mention, state.get("locale"), state["trace_id"]
             )
