@@ -3108,3 +3108,42 @@ def test_the_clarification_asks_in_the_user_s_own_phrase():
     )
     outra = {"phrase": "forest loss", "request": 1}
     assert orchestrator._mencao_do_utilizador(state, outra) == outra
+
+
+@pytest.mark.parametrize(
+    "locale,pergunta,esperada",
+    [
+        ("es", "¿Cuál es la esperanza de vida en Corea?", "Corea"),
+        ("fr", "Quelle est l'espérance de vie en Corée ?", "Corée"),
+        ("pt", "Qual é a esperança de vida na Coreia?", "Coreia"),
+    ],
+)
+def test_the_country_clarification_uses_the_user_s_word(locale, pergunta, esperada):
+    """ADR 388: "¿… en Corea?" perguntava "¿Qué país querías decir con “Korea”?"."""
+    state = {"raw_message": pergunta, "locale": locale}
+    mencao = {"phrase": "Korea", "candidates": [{"code": "KOR"}, {"code": "PRK"}]}
+    assert orchestrator._mencao_do_pais(state, mencao)["phrase"] == esperada
+
+
+def test_a_country_word_already_in_the_question_is_kept():
+    state = {"raw_message": "Quelle est l'espérance de vie au Congo ?", "locale": "fr"}
+    mencao = {"phrase": "Congo", "candidates": [{"code": "COD"}, {"code": "COG"}]}
+    assert orchestrator._mencao_do_pais(state, mencao) == mencao
+
+
+def test_without_the_original_phrase_the_word_comes_from_the_translated_options():
+    """ADR 388: o Contextualizador não extraiu o indicador e a menção chegou
+    "emissions"; as opções traduzidas têm "Emissões", que está na pergunta."""
+    rotulos = [
+        "Emissões de metano (CH4) (total) excluindo LULUCF (Mt CO2e)",
+        "Emissões totais de gases de efeito estufa excluindo LULUCF (Mt CO2e)",
+    ]
+    assert (
+        orchestrator._palavra_do_utilizador(
+            "Quais são as emissões de Portugal?", "emissions", rotulos
+        )
+        == "emissões"
+    )
+    assert (
+        orchestrator._palavra_do_utilizador("Quais são as emissões?", "emissões", rotulos) is None
+    )

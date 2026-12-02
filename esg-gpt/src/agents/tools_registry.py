@@ -739,6 +739,12 @@ async def resolve_countries_in_question(arguments: dict, state: ESGQueryState) -
             continue
         pedido = _intent_index_for(state, phrase, as_country=True)
         confiante = _pais_e_confiante(phrase, matches)
+        if not confiante and matches:
+            # Só os candidatos a menos de 0.1 do melhor (ADR 388). Medido ao vivo:
+            # "Corea" oferecia Coreia do Sul, Coreia do Norte e os Emirados Árabes
+            # Unidos (0.8), "Congo" a República Centro-Africana (0.889) — ruído da
+            # semelhança de letras ao lado de um empate verdadeiro a 1.0.
+            matches = [m for m in matches if m.score >= matches[0].score - 0.1]
         mention_results.append(
             {
                 "phrase": phrase,

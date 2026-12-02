@@ -3151,3 +3151,16 @@ async def test_methodology_is_undocumented_only_when_every_field_is_empty(campos
         result = await tools_registry.explain_indicator({"indicator_code": "EN.ATM.CO2E.PC"}, state)
     pedidos = result.content.get("asked_but_undocumented") or []
     assert ("methodology" in pedidos) is por_documentar
+
+
+@pytest.mark.asyncio
+async def test_an_ambiguous_country_offers_only_the_real_contenders():
+    """ADR 388: "Congo" oferecia também a República Centro-Africana (0.889) ao lado
+    do empate COD/COG a 1.0; "Korea" os Emirados (0.8)."""
+    for frase, esperados in (("Congo", {"COD", "COG"}), ("Korea", {"KOR", "PRK"})):
+        resultado = await tools_registry.resolve_countries_in_question(
+            {"mentions": [frase]}, _base_state()
+        )
+        mencao = resultado.content["mentions"][0]
+        assert not mencao["confident"]
+        assert {c["code"] for c in mencao["candidates"]} == esperados

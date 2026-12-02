@@ -19172,3 +19172,15 @@ menção é a frase inglesa — já era assim na pré-resolução, desde a ADR 2
 em inglês; pergunta-se na frase de quem perguntou: quando a menção é o `indicator_en`
 do seu pedido, a clarificação mostra o `indicator` original (`_mencao_do_utilizador`).
 A lógica da clarificação (quando se pergunta, que candidatos) não muda.
+
+**Adenda — países, e a rede de segurança.** Testado ao vivo em PT, ES e FR. Os países
+vêm em inglês por contrato e sem a frase original: "¿… en Corea?" perguntava “Korea”.
+Os candidatos têm nome na língua do utilizador ("Corea del Sur", "Corea del Norte"), e
+a palavra que ele escreveu é a que esses nomes partilham e está na pergunta
+(`_palavra_do_utilizador`). A mesma função é a rede de segurança dos indicadores: o
+Contextualizador às vezes não extrai o indicador (2 em ~10 corridas do teste), não há
+frase original, e as opções já traduzidas dão a palavra ("Emissões"). E uma
+clarificação de país mostra só os candidatos a menos de 0.1 do melhor: "Congo"
+oferecia também a República Centro-Africana (0.889), "Korea" os Emirados (0.8).
+Ao vivo, depois: Corea / Corée / Coreia / Congo com dois candidatos cada; "emissões",
+"las emisiones", "les émissions" em 8 de 8 clarificações.

@@ -579,6 +579,54 @@ def _mencao_do_utilizador(state: ESGQueryState, mention: dict) -> dict:
     return mention
 
 
+def _sem_acentos_minusculas(texto: str) -> str:
+    return "".join(
+        c for c in unicodedata.normalize("NFD", texto or "") if unicodedata.category(c) != "Mn"
+    ).casefold()
+
+
+def _palavra_do_utilizador(pergunta_original: str, frase: str, nomes: list[str]) -> str | None:
+    """A palavra que o utilizador escreveu, procurada nos nomes dos candidatos
+    na língua dele (ADR 388); None se a frase já está na pergunta ou nada casa.
+
+    Prefere a palavra que mais candidatos partilham — "Corea" em "Corea del
+    Sur" e "Corea del Norte", "Emissões" em três nomes de emissões — e devolve-a
+    como está escrita na pergunta."""
+    pergunta = _sem_acentos_minusculas(pergunta_original)
+    if not pergunta or _sem_acentos_minusculas(frase) in pergunta:
+        return None
+    contagem: dict[str, int] = {}
+    for nome in nomes:
+        for palavra in {
+            _sem_acentos_minusculas(p) for p in re.findall(r"[^\W\d_][^\W\d_'’-]{3,}", nome)
+        }:
+            if re.search(rf"\b{re.escape(palavra)}\b", pergunta):
+                contagem[palavra] = contagem.get(palavra, 0) + 1
+    if not contagem:
+        return None
+    melhor = max(contagem, key=lambda k: (contagem[k], len(k)))
+    achado = re.search(rf"\b{re.escape(melhor)}\b", pergunta)
+    return pergunta_original[achado.start() : achado.end()] if achado else melhor
+
+
+def _mencao_do_pais(state: ESGQueryState, mention: dict) -> dict:
+    """A palavra que o utilizador escreveu para o país, na pergunta de
+    clarificação (ADR 388).
+
+    O Contextualizador escreve os países em inglês por contrato e não guarda a
+    frase original: "¿… en Corea?" perguntava "¿Qué país querías decir con
+    “Korea”?". Os candidatos têm nome na língua do utilizador, e a palavra que
+    ele escreveu está lá e na pergunta."""
+    nomes = [
+        resolution.localized_country_name(str(c.get("code")), state.get("locale"))
+        for c in mention.get("candidates") or []
+    ]
+    palavra = _palavra_do_utilizador(
+        str(state.get("raw_message") or ""), str(mention.get("phrase") or ""), nomes
+    )
+    return {**mention, "phrase": palavra} if palavra else mention
+
+
 async def _forced_clarification_call(
     tool_name: str, original_call_id: str, mention: dict, locale: str | None, trace_id: str
 ) -> tuple[ToolCallRequest, int]:
@@ -3550,9 +3598,25 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
             # left to the prompt.
             if pending["name"] == "resolve_indicators_in_question":
                 mention = _mencao_do_utilizador(state, mention)
+            elif pending["name"] == "resolve_countries_in_question":
+                mention = _mencao_do_pais(state, mention)
             forced_call, translation_tokens = await _forced_clarification_call(
                 pending["name"], pending["id"], mention, state.get("locale"), state["trace_id"]
             )
+            if pending["name"] == "resolve_indicators_in_question" and (
+                palavra := _palavra_do_utilizador(
+                    str(state.get("raw_message") or ""),
+                    str(forced_call.arguments.get("mention") or ""),
+                    [str(o.get("label") or "") for o in forced_call.arguments.get("options") or []],
+                )
+            ):
+                # O Contextualizador às vezes não extrai o indicador, e então não
+                # há frase original (medido: "emissões" saía "emissions"). As
+                # opções já vêm na língua do utilizador; a palavra comum que está
+                # na pergunta é a dele.
+                forced_call = forced_call._replace(
+                    arguments={**forced_call.arguments, "mention": palavra}
+                )
             messages = [*messages, llm_agent.assistant_tool_call_message(forced_call)]
             pending_tool_call = {
                 "id": forced_call.id,
