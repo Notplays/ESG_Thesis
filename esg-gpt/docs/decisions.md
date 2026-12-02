@@ -19144,3 +19144,14 @@ original, como antes. Só paga quem não recebeu a tradução (~1 em 220).
 Ao vivo: HM2-03 3/3 com Heating Degree Days. Uma das três saiu `delivered_incomplete`
 por outro defeito, intermitente: um marcador numa resposta de metodologia que a
 recusa não resolveu à segunda — fica para a próxima leitura da base.
+
+**Adenda (mesmo dia) — vale a pena, e não piora?** Medido sobre as 158 menções reais
+que ficaram sem tradução ao longo do projeto (quase todas de versões antigas do
+Contextualizador), resolvidas pela frase original e pela tradução do servidor: 137
+iguais; ~13 melhores (passam a resolver sozinhas e certas — "taxa de desemprego",
+"stress hídrico", "consumo de energia", "大気汚染", "superficie forestale" que ia para
+a perda de floresta primária, e o HM2-03); 1 discutível ("indicador de desflorestação"
+deixa de perguntar e vai para a perda de floresta primária). Duas pioras apanhadas e
+corrigidas: o prompt das PERGUNTAS devolvia "Question: coal share" (prompt próprio
+para nomes de indicador, `indicator_translation:1.0.1`), e um CÓDIGO
+("AG.LND.FRLS.HA") traduzido virava terra agrícola (códigos não se traduzem).

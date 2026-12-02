@@ -207,6 +207,9 @@ async def _indicadores_em_ingles(rewritten, lingua: str | None, trace_id: str):
         i
         for i, intent in enumerate(intents)
         if intent.indicator
+        # Um CÓDIGO não se traduz: "AG.LND.FRLS.HA" virava "Agricultural land,
+        # forest, hectares" e resolvia para terra agrícola (medido, ADR 387).
+        and not _CODIGO.search(intent.indicator)
         and (
             not intent.indicator_en
             or intent.indicator_en.strip().casefold() == intent.indicator.strip().casefold()
@@ -226,6 +229,16 @@ async def _indicadores_em_ingles(rewritten, lingua: str | None, trace_id: str):
     return rewritten.model_copy(update={"intents": novas}), sum(t for _, t in feitas)
 
 
+# Um prompt para NOMES de indicador, não o das perguntas: com o das perguntas a
+# saída vinha às vezes "Question: coal share" (medido nas 158 menções sem
+# tradução, ADR 387). Literal pela mesma razão (ADR 166).
+_TRADUCAO_DO_INDICADOR = (
+    "Translate this name of a statistical indicator into English. Translate literally: "
+    "keep the same words and specificity, add nothing. Return only the English name, "
+    "with no label or prefix.\n\n{phrase}"
+)
+
+
 async def _em_ingles(frase: str) -> tuple[str | None, int]:
     """A frase traduzida, literal, com o mesmo prompt da tradução para o reranker;
     None se falhar — a resolução segue com a original, como antes."""
@@ -233,9 +246,9 @@ async def _em_ingles(frase: str) -> tuple[str | None, int]:
 
     try:
         completion = await llm.complete(
-            context_rag._TRADUCAO_PROMPT.format(question=frase),
+            _TRADUCAO_DO_INDICADOR.format(phrase=frase),
             response_model=context_rag._Translation,
-            prompt_version="indicator_translation:1.0.0",
+            prompt_version="indicator_translation:1.0.1",
             reasoning_effort=context_rag.TRANSLATE_REASONING_EFFORT or None,
         )
     except Exception:  # noqa: BLE001 - sem tradução, resolve-se com a original
@@ -245,6 +258,7 @@ async def _em_ingles(frase: str) -> tuple[str | None, int]:
     return traducao, int(completion.token_usage.get("total_tokens", 0))
 
 
+_CODIGO = re.compile(r"\b[A-Z][A-Z0-9_]*(?:\.[A-Z0-9_]+)+\b")
 _ANO = re.compile(r"\b(19|20)\d{2}\b")
 
 

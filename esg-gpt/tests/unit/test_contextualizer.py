@@ -453,6 +453,16 @@ async def test_an_untranslated_indicator_is_translated_by_the_server():
     assert [i.indicator_en for i in novo.intents] == ["heating degree days index", "forest area"]
     assert tokens == 42
     traduzir.assert_awaited_once_with("índice de dias de aquecimento")
+    # Um código não se traduz.
+    codigo = QuestionIntent(
+        text="AG.LND.FRLS.HA?",
+        in_scope=True,
+        indicator="AG.LND.FRLS.HA",
+        indicator_en="AG.LND.FRLS.HA",
+    )
+    so_codigo = r.model_copy(update={"intents": [codigo]})
+    _, tokens = await contextualizer._indicadores_em_ingles(so_codigo, "pt", "t")
+    assert tokens == 0
     # Numa pergunta em inglês nada se traduz.
     _, tokens = await contextualizer._indicadores_em_ingles(r, "en", "t")
     assert tokens == 0
