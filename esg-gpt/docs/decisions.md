@@ -19204,3 +19204,34 @@ Resíduos, conhecidos e não corrigidos: HF2-01 ainda oferece "CPI… diga qual 
 buscar"; HM2-02 repete o mesmo marcador para dois campos depois da recusa única (ADR
 385); HD-07 "(Chile: Chile, Chile: Peru)"; HL2-01 e HL2-16 com o nome inglês do
 indicador numa frase noutra língua; HQ2-03 recomenda indicadores que o catálogo não tem.
+
+## ADR 390 — O sistema congela para as condições; o completo é a 2.ª base (eb707c9) (2026-12-02)
+
+Corrigir sempre dá sempre uma base nova para comparar, por isso o sistema congela antes
+das condições das hipóteses, e todas as condições correm no MESMO commit que o completo.
+
+Opção B, tentada primeiro: congelar em `8bcdeb2` (ADRs 388–389) e correr o completo
+de novo. O critério para a abandonar foi fixado antes de se ver o resultado:
+reverter para a opção A se passassem menos casos do que na 2.ª base, se algum número
+certo passasse a errado, ou se houvesse mais sinais automáticos de defeito. O resultado
+foi 148/152 contra 151/152, e dois números certos passaram a estar errados, ambos da mesma classe:
+HL-15 "is 2025" e HL2-05 "foi 2024 nascimentos por mulher". O modelo citou um só
+marcador com `field: "year"` para o valor. A reparação da ADR 389 não o apanha,
+porque o valor declarado é o próprio ano e o ano não tem outra parte; nesse caso a
+ADR 145 manda manter o ano. HT-03 também caiu para knowledge mode no 2.º turno.
+A opção B foi rejeitada.
+
+Opção A, a seguida: o completo é a 2.ª base (`evals/runs/fase7/base2`, commit
+`eb707c9`, lida à mão na ADR 389). As outras condições (isolado, sem_verificador,
+sem_sandbox, C0/C1/C3, forçada, completo repetido) correm numa worktree destacada
+nesse commit (`correr_condicoes_A.sh`). O arnês e o `uv.lock` não mudaram entre
+`eb707c9` e o congelamento, e cada `.meta.json` regista o commit e a árvore limpa.
+
+Consequência: as correções das ADRs 388–389 ficam fora dos resultados das hipóteses.
+São trabalho posterior aos retidos, como já era (ADR 368).
+
+Os subconjuntos foram fixados antes de correr qualquer condição
+(`evals/subconjuntos_fase7.yaml`, semente 20261202): 34+34 numéricos (H1a/H1c),
+20+20 derivados (H1b), 14+14 interpretativos (H3 e H2a) e 30 factuais (H2a). A
+estatística (ADR 382) é reportada com todos os casos e outra vez sem os casos
+tocados.
