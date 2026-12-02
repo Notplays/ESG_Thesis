@@ -596,3 +596,21 @@ def test_an_unknown_code_returns_itself_instead_of_raising():
     assert resolution.localized_country_name("LAC", None) == "LAC"
     # O caminho normal não muda.
     assert resolution.localized_country_name("BRA", None) == "Brazil"
+
+
+@pytest.mark.parametrize(
+    "nome,codigo",
+    [
+        ("Turkey", "TUR"),
+        ("Swaziland", "SWZ"),
+        ("Czech Republic", "CZE"),
+        ("Ivory Coast", "CIV"),
+        ("East Timor", "TLS"),
+    ],
+)
+def test_the_common_english_name_of_a_renamed_country_resolves(nome, codigo):
+    """ADR 386, HD-09: "Turkey" dava TUR 0.909 contra TKM 0.833 e o sistema
+    perguntava se era o Turquemenistão."""
+    resolution._countries_cache = None
+    matches = resolution.resolve_country(nome)
+    assert matches[0].code == codigo and matches[0].method == "exact"

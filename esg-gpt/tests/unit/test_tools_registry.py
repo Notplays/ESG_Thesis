@@ -2495,6 +2495,31 @@ async def test_a_low_scoring_mention_is_retried_in_english():
 
 
 @pytest.mark.asyncio
+async def test_a_weak_score_above_the_floor_is_also_retried_in_english():
+    """ADR 386, HM2-03: "índice de dias de aquecimento" dava o Heat Index a 0.463,
+    acima do piso e por isso sem tradução; em inglês, Heating Degree Days a 0.528."""
+    with (
+        patch.object(tools_registry.embeddings, "embed", AsyncMock(return_value=[[0.0]])),
+        patch.object(
+            tools_registry.qdrant,
+            "search_indicators",
+            _busca(
+                [("EN.CLC.HEAT.XD", "Heat Index 35", 0.463)],
+                [("EN.CLC.HDDY.XD", "Heating Degree Days", 0.528)],
+            ),
+        ),
+        patch.object(
+            tools_registry.context_rag,
+            "in_english",
+            AsyncMock(return_value="index of days of heating"),
+        ),
+    ):
+        matches = await tools_registry._semantic_fallback("índice de dias de aquecimento", [], "t")
+
+    assert matches[0].code == "EN.CLC.HDDY.XD"
+
+
+@pytest.mark.asyncio
 async def test_a_translation_that_scores_worse_is_discarded():
     """Medido: três casos que acertavam passaram a errar com a tradução (`ro`,
     `sl`, `sq`). Ficar com o melhor dos dois não os salva todos — o `ro` erra nos

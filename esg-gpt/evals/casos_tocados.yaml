@@ -40,3 +40,17 @@ fase7:
   - {id: HI2-07, adr: 385, porque: "declaração entre aspas não casava com a frase"}
   - {id: HM-08, adr: 385, porque: "lacunas dentro da série ditas pelo servidor; count da série"}
   - {id: HM2-02, adr: 385, porque: "mesmo marcador com campos diferentes recusado"}
+  - {id: HM2-03, adr: 386, porque: "tradução da menção na zona fraca do patamar semântico"}
+  - {id: HD-13, adr: 386, porque: "ponto medido lido pela morada, não pelo output da análise"}
+  - {id: HU-02, adr: 386, porque: "capability_note"}
+  - {id: HU2-01, adr: 386, porque: "capability_note; marcador com moradas diferentes"}
+  - {id: HU2-02, adr: 386, porque: "capability_note"}
+  - {id: HD-16, adr: 386, porque: "escala escrita depois de uma conta em toneladas"}
+  - {id: HD-09, adr: 386, porque: "CAGR na conta da biblioteca; alias Turkey"}
+  - {id: HL-12, adr: 386, porque: "% de um valor medido"}
+  - {id: HL-18, adr: 386, porque: "% de um valor medido"}
+  - {id: HD-04, adr: 386, porque: "janela pelos anos que a conta leu"}
+  - {id: HI-07, adr: 386, porque: "acentos estragados recusados"}
+  - {id: HU-01, adr: 386, porque: "chavetas à volta de códigos"}
+  - {id: HI2-04, adr: 386, porque: "chavetas vazias"}
+  - {id: HF2-04, adr: 386, porque: "previsão sobre indicador ESG em âmbito"}

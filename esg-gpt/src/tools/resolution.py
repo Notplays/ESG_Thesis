@@ -82,7 +82,19 @@ class ScoredMatch(NamedTuple):
 
 # Words that don't literally match "name"/"name_pt" because they're a
 # different grammatical form (adjective vs. noun — "mundial" vs. "Mundo").
-_EXTRA_ALIASES: dict[str, list[str]] = {"WLD": ["mundial"]}
+# Os nomes ingleses CORRENTES de países que o Banco Mundial escreve de outra
+# forma (ADR 386). O Contextualizador traduz "Türkiye"/"Turquia" para "Turkey", e
+# "Turkey" dava TUR 0.909 contra o Turquemenistão 0.833 — abaixo da margem de
+# países, logo uma clarificação (HD-09). Medido sobre os nomes correntes: só estes
+# cinco hesitavam; todos são inequívocos.
+_EXTRA_ALIASES: dict[str, list[str]] = {
+    "WLD": ["mundial"],
+    "TUR": ["Turkey"],
+    "SWZ": ["Swaziland"],
+    "CZE": ["Czech Republic"],
+    "CIV": ["Ivory Coast"],
+    "TLS": ["East Timor"],
+}
 
 # Localized country names for every catalog-supported locale beyond EN/PT
 # (ADR 58), sourced from Babel's CLDR territory data — already a direct

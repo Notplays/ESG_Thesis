@@ -3041,6 +3041,14 @@ def test_nothing_shaped_like_a_placeholder_reaches_the_reader():
     assert set(por_preencher) == {"v1_inputs[0]:value", "v1:year"}
 
 
+def test_a_braced_indicator_code_and_empty_braces_do_not_reach_the_reader():
+    """ADR 386: "(1) {EN.GHG.ALL.MT.CE.AR5} Emissões" (HU-01) e "{ }." (HI2-04)."""
+    texto, _ = report._fill_placeholders("(1) {EN.GHG.ALL.MT.CE.AR5} Emissões totais", [])
+    assert texto == "(1) EN.GHG.ALL.MT.CE.AR5 Emissões totais"
+    texto, _ = report._fill_placeholders("aquíferos sobre-explorados { }.", [])
+    assert texto == "aquíferos sobre-explorados."
+
+
 def test_braces_in_prose_are_not_placeholders():
     texto, por_preencher = report._fill_placeholders("O conjunto {Portugal, Espanha}.", [])
     assert texto == "O conjunto {Portugal, Espanha}." and por_preencher == []
@@ -3070,6 +3078,40 @@ def test_the_symbol_is_never_doubled():
         ("subiu {v1} pontos percentuais", "subiu 15.181 pontos percentuais"),
     ):
         assert report._fill_placeholders(frase, citado, resultados)[0] == esperado
+
+
+def test_a_measured_value_of_a_percentage_indicator_gets_its_symbol():
+    """ADR 386, HL-12: "35 da população tinha acesso a combustíveis limpos"."""
+    citado = [{"placeholder": "v1", "value": 35.0, "kind": "measured", "source_tool_call_id": "f"}]
+    resultados = {"f": {"indicator_name": "Access to clean fuels (% of population)"}}
+    assert (
+        report._fill_placeholders("Em Gana, {v1} da população", citado, resultados)[0]
+        == "Em Gana, 35% da população"
+    )
+    assert (
+        report._fill_placeholders("{v1} percent of people", citado, resultados)[0]
+        == "35 percent of people"
+    )
+    sem_percentagem = {"f": {"indicator_name": "Life expectancy at birth, total (years)"}}
+    assert report._fill_placeholders("{v1} anos", citado, sem_percentagem)[0] == "35 anos"
+
+
+def test_the_scale_written_after_a_tonnes_result_is_the_result_s():
+    """ADR 386, HD-16: a conta em toneladas por milhão de US$ saía "581.682 Mt"."""
+    citado = [
+        {"placeholder": "v1", "value": 581.682, "kind": "computed", "source_tool_call_id": "c"}
+    ]
+    resultados = {"c": {"output": 581.682, "unit": "tonnes CO2e per million US$ of GDP"}}
+    assert (
+        report._fill_placeholders("emitted {v1} Mt CO2 per million US$", citado, resultados)[0]
+        == "emitted 581.682 t CO2 per million US$"
+    )
+    assert (
+        report._fill_placeholders("emitted {v1} tonnes of CO2", citado, resultados)[0]
+        == "emitted 581.682 tonnes of CO2"
+    )
+    em_mt = {"c": {"output": 581.682, "unit": "Mt CO2e"}}
+    assert report._fill_placeholders("{v1} Mt", citado, em_mt)[0] == "581.682 Mt"
 
 
 def test_a_value_that_is_not_a_percentage_is_left_alone():

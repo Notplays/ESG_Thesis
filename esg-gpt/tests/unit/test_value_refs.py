@@ -737,3 +737,58 @@ def test_a_part_copy_reads_its_address_never_the_analysis():
         "source_tool_call_id": "call_f",
     }
     assert value_refs.resolve_across(resultados, copia) == ("call_f", 21.269841)
+
+
+def test_a_year_inside_the_output_is_an_address_not_a_value():
+    """ADR 386, HD-13: o output `{"year": 2016, "value": 2422066}` e o modelo a
+    declarar 2016 — a citação casava com o ANO e a resposta dizia "2016
+    hectares"."""
+    from src.agents import value_refs
+
+    resultados = {"call_a": {"code": "x", "output": {"year": 2016, "value": 2422066.0}}}
+    assert value_refs._matching_analysis(resultados, {"value": 2016}) is None
+    assert value_refs._matching_analysis(resultados, {"value": 2422066}) == (
+        "call_a",
+        2422066.0,
+    )
+
+
+def test_a_measured_point_is_not_read_from_an_analysis_output():
+    """ADR 386, HD-13: o output da análise era o ANO (2016), e a citação medida
+    dos hectares de 2016 nomeava essa análise — "2016 hectares"."""
+    from src.agents import value_refs
+
+    analise = {"code": "x", "output": 2016}
+    medido = {"kind": "measured", "country_code": "IDN", "year": "2016", "field": "value"}
+    assert value_refs.resolve(analise, medido) is None
+    assert value_refs.resolve(analise, {"kind": "computed"}) == 2016.0
+
+
+def test_the_address_finds_the_series_when_the_named_analysis_does_not_serve():
+    from src.agents import value_refs
+
+    resultados = {
+        "analise": {"code": "x", "output": 2016},
+        "fetch": {
+            "bundles": [
+                {
+                    "country_code": "IDN",
+                    "indicator_code": "AG.LND.FRLS.HA",
+                    "values": {"2016": 2422066.0},
+                }
+            ]
+        },
+    }
+    citado = {
+        "kind": "measured",
+        "country_code": "IDN",
+        "indicator_code": "AG.LND.FRLS.HA",
+        "year": "2016",
+        "field": "value",
+        "source_tool_call_id": "analise",
+    }
+    assert value_refs.resolve_across(resultados, citado) == ("fetch", 2422066.0)
+    # E com o modelo a declarar o ANO como valor, de qualquer das fontes.
+    for fonte in ("analise", "fetch"):
+        com_ano = {**citado, "value": 2016, "source_tool_call_id": fonte}
+        assert value_refs.resolve_across(resultados, com_ano) == ("fetch", 2422066.0)

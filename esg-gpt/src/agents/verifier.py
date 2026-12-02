@@ -1144,7 +1144,9 @@ _INTERVALO_DE_ANOS = re.compile(
 )
 
 
-def janela_da_conta(answer: str, cited_values: list[dict]) -> tuple[str, list[dict]]:
+def janela_da_conta(
+    answer: str, cited_values: list[dict], resultados: dict | None = None
+) -> tuple[str, list[dict]]:
     """O texto com o intervalo de anos de cada frase calculada igual ao da conta.
 
     O defeito (ADR 384, D7-01): "Egypt's average PM2.5 exposure over the last
@@ -1160,9 +1162,21 @@ def janela_da_conta(answer: str, cited_values: list[dict]) -> tuple[str, list[di
         placeholder = cited.get("placeholder")
         if not placeholder or cited.get("kind") != "computed" or cited.get("unresolved"):
             continue
+        # Os anos que a CONTA leu, e não os que a citação declara (ADR 386).
+        # Medido no HD-04: a média do Gini do Peru era de 2016–2024 (9 valores) e
+        # a citação declarava só até 2023 — reescrever a frase por ela tornava
+        # falsa uma janela certa. Uma conta sem `inputs_used` (o `run_analysis`)
+        # não diz a janela, e então o servidor não reescreve nada.
+        origem = (resultados or {}).get(cited.get("source_tool_call_id"))
+        if isinstance(origem, dict) and "output" in origem:
+            entradas = origem.get("inputs_used")
+            if not entradas:
+                continue
+        else:
+            entradas = cited.get("inputs")
         anos = {
             int(a)
-            for e in (cited.get("inputs") or [])
+            for e in (entradas or [])
             if isinstance(e, dict) and (a := _year_as_number(e.get("year"))) is not None
         }
         if len(anos) < 2:
@@ -1189,7 +1203,9 @@ def _com_a_janela_da_conta(state: ESGQueryState) -> ESGQueryState:
     if relatorio is None or not relatorio.enabled or not state.get("final_answer"):
         # Sem verificação (a condição (2) da escada) nada se corrige.
         return state
-    texto, reparados = janela_da_conta(state["final_answer"], state.get("cited_values") or [])
+    texto, reparados = janela_da_conta(
+        state["final_answer"], state.get("cited_values") or [], state.get("tool_call_results")
+    )
     if not reparados:
         return state
     logger.info(
@@ -1246,7 +1262,14 @@ async def _check_sentences(state: ESGQueryState) -> ESGQueryState:
                 )
             },
         )
-    removidas = [sentence_check._normalizado(r["sentence"]) for r in relatorio.get("removed") or []]
+    removidas = [
+        sentence_check._normalizado(r["sentence"])
+        for r in [
+            *(relatorio.get("removed") or []),
+            # Sustentadas pelo juiz apesar de declaradas: a declaração cai (ADR 386).
+            *({"sentence": f} for f in relatorio.get("declared_but_supported") or []),
+        ]
+    ]
     declaradas = [
         p
         for p in (state.get("unsupported_parts") or [])
@@ -1254,6 +1277,15 @@ async def _check_sentences(state: ESGQueryState) -> ESGQueryState:
             isinstance(p, str) and any(sentence_check._normalizado(p) in r for r in removidas if r)
         )
     ]
+    if relatorio.get("ran"):
+        # O juiz julgou TODAS as frases de texto (ADR 386, decisão do David: o
+        # juiz ganha). Uma declaração que casa com uma frase já foi tratada — saiu,
+        # ou ficou porque o juiz a sustenta; uma que não casa com nenhuma fala de
+        # algo que não chega ao leitor. Medido no HI2-07: o modelo declarou um
+        # COMENTÁRIO sobre uma frase ("A afirmação de que '…' é um conselho de
+        # política…"), que nunca casava, e a resposta saía "não verificada" com o
+        # juiz a sustentar tudo.
+        declaradas = []
     return {
         **state,
         "final_answer": texto,
@@ -1356,6 +1388,40 @@ async def _score_grounding(state: ESGQueryState) -> GroundingReport | None:
         if not chunk.get("withheld")
     ]
     return await grounding.score_answer(state["final_answer"], chunks)
+
+
+def na_escala_da_biblioteca(cited_values: list[dict], resultados: dict) -> list[dict]:
+    """Um valor calculado SEM unidade passa para a conta da biblioteca que dá o
+    mesmo número com unidade (ADR 386).
+
+    Medido no HD-09: o servidor calculou o CAGR com a biblioteca — 8.53, "% per
+    year" — e o modelo correu também um `run_analysis`, que devolveu a mesma conta
+    como fração (0.0853, sem unidade), e citou essa: "grew at 0.0853 per year". As
+    duas contas são do servidor; ganha a que diz a unidade. Só com fator 100
+    exacto (fração ↔ percentagem) e só para uma conta da biblioteca em "%"."""
+    saida = []
+    for cited in cited_values:
+        origem = resultados.get(cited.get("source_tool_call_id"))
+        valor = cited.get("value")
+        if (
+            cited.get("kind") == "computed"
+            and cited.get("verified")
+            and isinstance(valor, int | float)
+            and not isinstance(valor, bool)
+            and isinstance(origem, dict)
+            and not origem.get("unit")
+        ):
+            for rid, r in resultados.items():
+                saida_r = r.get("output") if isinstance(r, dict) else None
+                if (
+                    isinstance(saida_r, int | float)
+                    and str(r.get("unit") or "").startswith("%")
+                    and math.isclose(saida_r, valor * 100, rel_tol=1e-6)
+                ):
+                    cited = {**cited, "value": saida_r, "source_tool_call_id": rid}
+                    break
+        saida.append(cited)
+    return saida
 
 
 async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
@@ -1681,6 +1747,9 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
             )
         corrected_cited_values.append({**repaired, "value": addressed, "verified": True})
 
+    corrected_cited_values = na_escala_da_biblioteca(
+        corrected_cited_values, state["tool_call_results"]
+    )
     report = VerificationReport(
         enabled=True,
         checked_count=len(cited_values),

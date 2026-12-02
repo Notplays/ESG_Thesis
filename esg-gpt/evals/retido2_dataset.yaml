@@ -427,7 +427,7 @@ cases:
           2014: 101115610
           2024: 132059767
     expected_tools:
-      - "fetch_indicator_data"
+      - ["fetch_indicator_data", "fetch_denominator"]  # ADR 386: a população é uma série de apoio (ADR 369)
       - ["compute", "run_analysis"]
   - locale: "en"
     type: "derived_analysis"

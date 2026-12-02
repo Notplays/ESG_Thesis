@@ -73,8 +73,25 @@ def test_reescrita_aceitavel():
 
 
 @pytest.mark.asyncio
-async def test_o_declarado_pelo_modelo_sai_mesmo_que_o_juiz_o_aceite():
+async def test_o_declarado_que_o_juiz_sustenta_fica():
+    """Decisão do David (2026-12-01, ADR 386): o juiz leu os excertos; se sustenta
+    a frase, a declaração do modelo cai e a frase fica."""
     julgar = AsyncMock(return_value=[_veredicto("supported")] * 3 + [_veredicto("no_claim")])
+    with patch.object(sentence_check.grounding_judge, "julgar", julgar):
+        texto, rel = await sentence_check.verificar(
+            _RESPOSTA, ["excerto"], ["Também agravam a migração para as cidades"]
+        )
+    assert "migração" in texto
+    assert rel["removed"] == []
+    assert rel["declared_but_supported"]
+
+
+@pytest.mark.asyncio
+async def test_o_declarado_que_o_juiz_nao_sustenta_sai():
+    julgar = AsyncMock(
+        return_value=[_veredicto("supported")] * 2
+        + [_veredicto("partially_supported"), _veredicto("no_claim")]
+    )
     with patch.object(sentence_check.grounding_judge, "julgar", julgar):
         texto, rel = await sentence_check.verificar(
             _RESPOSTA, ["excerto"], ["Também agravam a migração para as cidades"]
@@ -88,7 +105,10 @@ async def test_a_declaracao_entre_aspas_casa_com_a_frase():
     """ADR 385, HI2-07: o modelo declarou a frase "entre aspas", e com as aspas a
     declaração nunca casava — a frase ficava no texto e a declaração ficava a
     contar como conteúdo não verificado."""
-    julgar = AsyncMock(return_value=[_veredicto("supported")] * 3 + [_veredicto("no_claim")])
+    julgar = AsyncMock(
+        return_value=[_veredicto("supported")] * 2
+        + [_veredicto("not_supported"), _veredicto("no_claim")]
+    )
     with patch.object(sentence_check.grounding_judge, "julgar", julgar):
         texto, rel = await sentence_check.verificar(
             _RESPOSTA, ["excerto"], ['"Também agravam a migração para as cidades."']
@@ -202,3 +222,25 @@ async def test_o_relatorio_soma_as_afirmacoes_do_juiz():
     with patch.object(sentence_check.grounding_judge, "julgar", julgar):
         _, rel = await sentence_check.verificar(_RESPOSTA, ["excerto"], [])
     assert rel["claims"] == 6 and rel["supported_claims"] == 5
+
+
+@pytest.mark.asyncio
+async def test_after_the_judge_a_declaration_no_longer_marks_the_answer(monkeypatch):
+    """ADR 386, HI2-07: o modelo declarou um COMENTÁRIO sobre uma frase, que
+    nunca casava, e a resposta saía "não verificada" com o juiz a sustentar tudo."""
+    from src.agents import verifier
+
+    monkeypatch.setattr(sentence_check, "_sentence_check_enabled", True)
+    julgar = AsyncMock(return_value=[_veredicto("supported")] * 3 + [_veredicto("no_claim")])
+    estado = {
+        "trace_id": "t",
+        "final_answer": _RESPOSTA,
+        "retrieved_chunks": [{"text": "excerto"}],
+        "unsupported_parts": ["A afirmação de que 'os impactos são vastos' é uma opinião."],
+    }
+    with (
+        patch.object(sentence_check.grounding_judge, "julgar", julgar),
+        patch("src.tools.audit.record_event", AsyncMock()),
+    ):
+        novo = await verifier._check_sentences(estado)
+    assert novo["unsupported_parts"] == []

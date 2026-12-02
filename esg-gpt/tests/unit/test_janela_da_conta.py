@@ -92,3 +92,37 @@ def test_compute_states_the_window_it_used():
     entradas = [{"year": str(a)} for a in DECADA]
     assert _janela_usada(entradas) == "2016–2023 (8 values)"
     assert _janela_usada([{"year": "2023"}]) is None
+
+
+def test_an_unlabelled_fraction_moves_to_the_library_percentage():
+    """ADR 386, HD-09: "grew at 0.0853 per year" com a biblioteca a dar 8.53 % ao ano."""
+    resultados = {
+        "ra": {"code": "x", "output": 0.0853088},
+        "lib": {"code": "x", "output": 8.53088, "unit": "% per year", "operation": "cagr"},
+    }
+    citado = [
+        {
+            "placeholder": "v1",
+            "kind": "computed",
+            "verified": True,
+            "value": 0.0853088,
+            "source_tool_call_id": "ra",
+        }
+    ]
+    novo = verifier.na_escala_da_biblioteca(citado, resultados)
+    assert novo[0]["value"] == 8.53088 and novo[0]["source_tool_call_id"] == "lib"
+    # Sem a conta da biblioteca, nada muda.
+    assert verifier.na_escala_da_biblioteca(citado, {"ra": resultados["ra"]}) == citado
+
+
+def test_the_window_comes_from_what_the_calculation_read():
+    """ADR 386, HD-04: a citação declarava até 2023 e a conta leu até 2024."""
+    texto = "The decade average (2016–2024) was {v1}."
+    citado = [_citado(range(2016, 2024), source_tool_call_id="calc")]
+    leu_ate_2024 = {
+        "calc": {"output": 41.74, "inputs_used": [{"year": str(a)} for a in range(2016, 2025)]}
+    }
+    assert verifier.janela_da_conta(texto, citado, leu_ate_2024) == (texto, [])
+    # Um run_analysis não declara inputs: o servidor não sabe a janela.
+    sem_inputs = {"calc": {"output": 41.74, "code": "x"}}
+    assert verifier.janela_da_conta(texto, citado, sem_inputs) == (texto, [])

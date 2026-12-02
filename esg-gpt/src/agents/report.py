@@ -556,6 +556,15 @@ def _fill_placeholders(
                 escrito + "%",
                 filled,
             )
+        if not isinstance(valor, str) and _em_toneladas(cited, resultados or {}):
+            # A escala escrita a seguir ao número tem de ser a da conta (ADR 386).
+            # Medido no HD-16: a conta devolve "tonnes CO2e per million US$" e o
+            # modelo escreve "581.682 Mt CO2" — um milhão de vezes mais.
+            filled = re.sub(
+                "(" + re.escape(f"{{{name}}}") + r"\s*)(?:Mt|kt|Gt|megatonnes?|kilotonnes?)\b",
+                r"\1t",
+                filled,
+            )
         filled = filled.replace(f"{{{name}}}", escrito)
     # `l\d+` são os marcadores de coleção (ADR 180): um que não resolva tem de
     # ficar visível e ser reportado como qualquer outro, não desaparecer.
@@ -569,19 +578,45 @@ def _fill_placeholders(
     if malformados:
         filled = _MARCADOR_MALFORMADO.sub(LACUNA_VISIVEL, filled)
         unresolved = sorted(set(unresolved) | set(malformados))
+    # Chavetas que não são marcadores mas também não são prosa (ADR 386): um
+    # código de indicador entre chavetas ("(1) {EN.GHG.ALL.MT.CE.AR5} Emissões
+    # totais", HU-01) perde as chavetas, e chavetas vazias ("sobre-explorados
+    # { }.", HI2-04) saem. Chavetas com texto ("{Portugal, Espanha}") ficam.
+    filled = _CODIGO_ENTRE_CHAVETAS.sub(r"\1", filled)
+    filled = re.sub(r"\s*\{\s*\}", "", filled)
     return filled, unresolved
 
 
 # `{v1…}` ou `{l1…}` com qualquer coisa a mais: nunca é texto para o leitor.
 _MARCADOR_MALFORMADO = re.compile(r"\{([vVlL]\d+[^{}\s]{0,40})\}")
+_CODIGO_ENTRE_CHAVETAS = re.compile(r"\{\s*([A-Z][A-Z0-9_]*(?:\.[A-Z0-9_]+)+)\s*\}")
+
+
+def _em_toneladas(cited: dict, resultados: dict) -> bool:
+    """O valor citado é uma conta cuja unidade são toneladas (ADR 369, 386)."""
+    if cited.get("kind") != "computed" or cited.get("field") not in (None, "", "value"):
+        return False
+    origem = resultados.get(cited.get("source_tool_call_id"))
+    unidade = str((origem or {}).get("unit") or "").lower() if isinstance(origem, dict) else ""
+    return unidade.startswith(("tonne", "t ", "t co2", "toneladas"))
 
 
 def _e_em_percentagem(cited: dict, resultados: dict) -> bool:
-    """O valor citado é o resultado de uma conta cuja unidade é "%" (ADR 330)."""
-    if cited.get("field") not in (None, "", "value") or cited.get("kind") != "computed":
+    """O valor citado está em "%": uma conta com essa unidade (ADR 330), ou um
+    valor MEDIDO de um indicador cujo nome a declara (ADR 386).
+
+    Medido na base da Fase 7: "Em Gana, 35 da população tinha acesso a
+    combustíveis limpos" e "2.4 of Uruguay's territory is protected area" — o
+    número certo, a unidade em falta. O catálogo escreve-a no nome ("(% of
+    population)", "(%)"), e o servidor já a sabe."""
+    if cited.get("field") not in (None, "", "value"):
         return False
     origem = resultados.get(cited.get("source_tool_call_id"))
-    return isinstance(origem, dict) and str(origem.get("unit") or "").startswith("%")
+    if not isinstance(origem, dict):
+        return False
+    if cited.get("kind") == "computed":
+        return str(origem.get("unit") or "").startswith("%")
+    return "(%" in str(origem.get("indicator_name") or "")
 
 
 def _o_que_o_catalogo_nao_documenta(state: ESGQueryState) -> dict[str, list[str]]:

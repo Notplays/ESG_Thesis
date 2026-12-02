@@ -186,10 +186,26 @@ def resolve(result: dict, cited: dict) -> float | None:
             return _from_survey(result, cited)
         return _from_country_map(result, cited)
     if _is_analysis(result):
+        if _e_um_ponto_medido(cited):
+            # Um valor MEDIDO com morada completa não se lê de uma análise
+            # (ADR 386). Medido no HD-13: "o ano com maior perda" devolveu o ANO
+            # (2016) como output, o modelo citou os hectares de 2016 com esse id
+            # como fonte, e a resposta dizia "2016 hectares". A morada é a chave
+            # e o id uma pista: sem resolver aqui, a morada encontra a série.
+            return None
         # A derived value has no country and no year — the calculation IS
         # the address, so the call identifies it on its own.
         return _as_number(result.get("output"))
     return None
+
+
+def _e_um_ponto_medido(cited: dict) -> bool:
+    return (
+        cited.get("kind") == "measured"
+        and bool(cited.get("country_code"))
+        and bool(cited.get("year"))
+        and cited.get("field") in (None, "", "value")
+    )
 
 
 def _numeros_em(saida: Any) -> list[float]:
@@ -209,10 +225,21 @@ def _numeros_em(saida: Any) -> list[float]:
     if isinstance(saida, _NUMERIC):
         return [float(saida)]
     if isinstance(saida, dict):
-        return [n for v in saida.values() for n in _numeros_em(v)]
+        return [n for k, v in saida.items() if not _e_morada(k) for n in _numeros_em(v)]
     if isinstance(saida, list):
         return [n for v in saida for n in _numeros_em(v)]
     return []
+
+
+def _e_morada(chave: object) -> bool:
+    """Uma chave de MORADA dentro do output — o ano, o país —, que não é um valor.
+
+    Medido no HD-13 (ADR 386): "o ano com maior perda" devolveu `{"year": 2016,
+    "value": 2422066}`, o modelo declarou 2016 como valor, e a citação casou com
+    o ANO — a resposta dizia "2016, com 2016 hectares perdidos". O ano escreve-se
+    com `{v1:year}`, que resolve pela série."""
+    nome = str(chave).lower()
+    return "year" in nome or nome in {"ano", "date", "country_code", "indicator_code"}
 
 
 def _moradas(entradas: object) -> frozenset[tuple[str, str, str]]:
@@ -311,6 +338,11 @@ def _matching_analysis(tool_call_results: dict[str, dict], cited: dict) -> tuple
         return None
     declarado = _as_number(cited.get("value"))
     if declarado is None:
+        return None
+    if str(cited.get("year") or "").strip() == f"{declarado:g}":
+        # O valor declarado é o ANO da própria citação: não identifica conta
+        # nenhuma, é o ano confundido com o valor (ADR 386, HD-13 — o output da
+        # análise era o ano 2016 e a resposta dizia "2016 hectares").
         return None
     encontrados = [
         (rid, valor)

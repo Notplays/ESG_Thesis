@@ -17,6 +17,7 @@ come from response.usage after the call.
 
 import logging
 import os
+import re
 
 from langgraph.types import interrupt
 
@@ -172,7 +173,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
 
     return {
         **state,
-        "rewritten": completion.parsed,
+        "rewritten": _previsoes_em_ambito(completion.parsed),
         # A língua que o agente leu ganha ao palpite do langdetect, quando é
         # uma que o catálogo saiba escrever. Ver `_lingua_servivel`.
         "locale": _lingua_servivel(completion.parsed.language) or locale,
@@ -183,6 +184,34 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             + completion.token_usage["total_tokens"],
         },
     }
+
+
+_ANO = re.compile(r"\b(19|20)\d{2}\b")
+
+
+def _previsoes_em_ambito(rewritten):
+    """Uma PREVISÃO sobre um indicador ESG está em âmbito, só sem ferramenta
+    (ADR 386).
+
+    Medido no HF2-04: "What will Brazil's forest area be in 2050?" saiu
+    `in_scope: False`, e a resposta dizia "This system only answers questions
+    about World Bank ESG indicators" — falso, a área florestal é um. A pergunta
+    gémea do retido 1 (Polónia, 2040) ficou em âmbito e a resposta foi a certa:
+    não há valor observado, e o último é este. Uma intenção com indicador, país e
+    um ano depois do corrente é essa pergunta; o servidor decide."""
+    from datetime import UTC, datetime
+
+    agora = datetime.now(UTC).year
+    intents = getattr(rewritten, "intents", None) or []
+    mudou = False
+    novas = []
+    for intent in intents:
+        futuro = any(int(m.group()) > agora for m in _ANO.finditer(intent.text or ""))
+        if not intent.in_scope and intent.indicator and intent.countries and futuro:
+            intent = intent.model_copy(update={"in_scope": True})
+            mudou = True
+        novas.append(intent)
+    return rewritten.model_copy(update={"intents": novas}) if mudou else rewritten
 
 
 async def confirm_low_confidence(state: ESGQueryState) -> ESGQueryState:

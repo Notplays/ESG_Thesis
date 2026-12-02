@@ -14,7 +14,8 @@ O que este passo faz, numa resposta que recebeu excertos, ANTES da fundamentaç�
    que não fique mais de 50 % mais longa; senão, saem;
 3. as NÃO SUSTENTADAS saem;
 4. as que o próprio modelo declarou como conhecimento próprio (`unsupported_parts`)
-   saem — numa resposta com fontes, o que não tem fonte não sai.
+   saem — numa resposta com fontes, o que não tem fonte não sai. EXCEPTO se o juiz
+   as der como sustentadas: aí ficam e a declaração cai (ADR 386, decisão do David).
 
 Ficam as sustentadas, as sem afirmação (transições, ofertas, atribuições) e as que
 levam números da API (`{vN}`: têm o seu verificador). Em Knowledge Mode não corre:
@@ -119,7 +120,14 @@ async def verificar(
         trocas: dict[str, str] = {}
         parciais = []
         for i, (frase, v) in enumerate(zip(frases, veredictos, strict=True)):
-            if i in declaradas or v["label"] == "not_supported":
+            if i in declaradas and v["label"] == "supported":
+                # Declarada como conhecimento próprio, mas o JUIZ — que leu os
+                # excertos — dá-a como sustentada: fica, e a declaração cai
+                # (decisão do David, 2026-12-01; afina a ADR 373). Medido no
+                # HI2-07: o modelo declarou a frase principal, o juiz sustentou-a,
+                # e a regra antiga tirava-a da resposta.
+                relatorio.setdefault("declared_but_supported", []).append(frase)
+            elif i in declaradas or v["label"] == "not_supported":
                 trocas[frase] = ""
                 relatorio["removed"].append(
                     {"sentence": frase, "why": "declared" if i in declaradas else "not_supported"}

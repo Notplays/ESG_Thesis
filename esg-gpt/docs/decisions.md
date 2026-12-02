@@ -19088,3 +19088,36 @@ tocados (ADR 370).
 
 Último smoke (HL-20, HD-02, HM-10, HD2-07, HI2-09) sem defeitos do sistema: a base
 da Fase 7 corre a partir deste commit.
+
+## ADR 386 — O que a 1.ª base da Fase 7 mostrou, lido à mão (2026-12-02)
+
+A base (152 casos, commit `e4acf5e`) passou 147 no arnês. Lidas TODAS as respostas
+contra a fonte, os números estavam certos em todos os 76 casos com verdade numérica, e
+havia 17 defeitos que o arnês não via. Corrigidos no servidor, cada um confirmado ao
+vivo; a base volta a correr neste commit.
+
+| Caso | O leitor via | Correção |
+|---|---|---|
+| HM2-03 | "dias de aquecimento" explicado como Heat Index 35 | a menção traduz-se também na zona fraca do patamar semântico (< 0.55), não só abaixo do piso |
+| HD-13 | "2016, com 2016 hectares" | um ponto MEDIDO com morada não se lê do output de uma análise; o ano dentro de um output é morada; um valor declarado igual ao ano da citação não escolhe análise |
+| HU-02, HU2-01, HU2-02 | "plotted as a chart", "posso enviar por e-mail", "I can export" | `capability_note` no resultado de cada ferramenta quando o pedido pede gráfico, mapa, ficheiro ou email |
+| HU2-01 | o mesmo `{v1}` para 1990, 2000, 2010, 2020 | um marcador com MORADAS diferentes é recusado (alarga o HM2-02) |
+| HD-16 | "581.682 Mt CO2e per million USD" | a escala escrita depois de uma conta em toneladas é a da conta |
+| HD-09 | "CAGR … 0.0853" | um valor calculado sem unidade passa para a conta da biblioteca que dá o mesmo ×100 em "%" |
+| HD-09 | "Turkey" → clarificação TUR/TKM/TCA | aliases dos nomes ingleses correntes: Turkey, Swaziland, Czech Republic, Ivory Coast, East Timor |
+| HL-12, HL-18 | "35 da população", "2.4 of the territory" | o "%" de um valor MEDIDO de um indicador cujo nome declara "(%" |
+| HD-04 | janela "2016–2023" sobre uma média de 2016–2024 | a reparação da janela (ADR 384) usa os anos que a CONTA leu; sem `inputs_used` não reescreve |
+| HI-07 (+ 8 respostas antigas, PT e FR) | "inte9rieures", "l27agriculture", "ne3o se3o" | acentos estragados recusados pela `garbled_answer_retry`, com mensagem própria |
+| HU-01, HI2-04 | "{EN.GHG.ALL.MT.CE.AR5}", "{ }" | código entre chavetas perde as chavetas; chavetas vazias saem |
+| HF2-04 | "only answers questions about ESG indicators" a "forest area in 2050" | uma intenção com indicador, país e ano futuro está em âmbito (previsão sem ferramenta) |
+| HI2-07 | "não verificado" com o juiz a sustentar tudo | decisão do David: o juiz ganha à declaração do modelo — uma frase declarada e sustentada fica; depois do juiz, nenhuma declaração conta |
+| HD2-01 | (expectativa) população via `fetch_denominator` reprovada | o caso aceita as duas ferramentas |
+
+Ficam como menores, escritos pelo modelo e indetectáveis com segurança pelo
+servidor: HM2-10 ("vinha da chamada 8.29"), HT-03 (rótulo da poluição do ar numa
+resposta sobre água), HQ2-03 (recomenda a mortalidade materna, que o catálogo não
+tem).
+
+A procura de casos iguais: a regra dos acentos dispara em 9 respostas guardadas,
+todas corrompidas, nenhuma legítima; os nomes de país correntes que hesitavam eram só
+os cinco acima.

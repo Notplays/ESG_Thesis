@@ -395,3 +395,26 @@ async def test_the_contextualizer_runs_at_low_reasoning_effort():
     ):
         await contextualizer.run(state)
     assert mock_complete.call_args.kwargs["reasoning_effort"] == "low"
+
+
+def test_a_forecast_about_an_esg_indicator_is_in_scope():
+    """ADR 386, HF2-04: "What will Brazil's forest area be in 2050?" saía fora de
+    âmbito e a resposta dizia que o sistema só responde sobre indicadores ESG."""
+    from src.agents.contextualizer import _previsoes_em_ambito
+    from src.models.contracts import QuestionIntent, RewrittenQuestion
+
+    previsao = QuestionIntent(
+        text="What will Brazil's forest area be in 2050?",
+        in_scope=False,
+        indicator="forest area",
+        countries=["Brazil"],
+    )
+    fora = QuestionIntent(text="Who is the prime minister in 2030?", in_scope=False)
+    r = RewrittenQuestion(
+        standalone_question=previsao.text,
+        used_history=False,
+        confidence=1.0,
+        intents=[previsao, fora],
+    )
+    novo = _previsoes_em_ambito(r)
+    assert [i.in_scope for i in novo.intents] == [True, False]

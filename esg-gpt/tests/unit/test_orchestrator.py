@@ -2286,6 +2286,16 @@ def test_one_placeholder_cited_with_different_fields_is_sent_back():
     assert "DIFFERENT fields" in mensagem
 
 
+def test_one_placeholder_cited_for_different_years_is_sent_back():
+    """ADR 386, HU2-01: `{v1}` citado para 1990, 2000, 2010 e 2020 saía o mesmo
+    número em todos."""
+    state = _submetida_com_orfao(
+        "1990: {v1}, 2020: {v1}.", [_citacao("v1", year="1990"), _citacao("v1", year="2020")]
+    )
+
+    assert orchestrator._orphan_placeholders(state) == ["{v1}"]
+
+
 def test_the_same_field_cited_twice_is_not_a_conflict():
     state = _submetida_com_orfao("{v1} e outra vez {v1}.", [_citacao("v1"), _citacao("v1")])
 
@@ -2920,6 +2930,35 @@ def test_the_retry_tells_the_model_and_is_spent_once():
     )
 
 
+_ACENTOS_ESTRAGADOS = (
+    "Inondations inte9rieures et urbaines; pertes de productivite9 agricole, "
+    "particulie8rement pour les cultures pluviales."
+)
+
+
+def test_broken_accents_are_refused_with_their_own_message():
+    """ADR 386, HI-07: o modelo escreveu "é" como "e9" e a resposta chegou assim."""
+    estado = _com_a_submissao(_ACENTOS_ESTRAGADOS)
+    assert orchestrator.route_after_agent_step(estado) == "garbled_answer_retry"
+    resultado = orchestrator.garbled_answer_retry(estado)
+    mensagem = resultado["messages"][-1]["content"]
+    assert "answer_text_has_broken_accents" in mensagem
+    assert resultado["refusals"][-1]["reason"] == "answer_text_has_broken_accents"
+
+
+def test_a_broken_apostrophe_is_a_broken_accent_too():
+    texto = "Menacent l27agriculture et la disponibilité d27eau pour l27industrie."
+    assert orchestrator.route_after_agent_step(_com_a_submissao(texto)) == "garbled_answer_retry"
+
+
+def test_codes_and_citations_are_not_broken_accents():
+    texto = (
+        "As emissões de CO2e e a exposição a PM2.5 [e1, e2] subiram entre 2010 e 2020; "
+        "H2O, SO2 e N2O também, e o g20 e os 4x4 não são acentos."
+    )
+    assert orchestrator.route_after_agent_step(_com_a_submissao(texto)) == "verify"
+
+
 def test_after_the_retry_the_server_cuts_at_the_first_schema_name():
     assert orchestrator._sem_o_esquema_derramado(_DERRAMADA) == ("Medidas do Brasil e do Vietname.")
 
@@ -3020,3 +3059,17 @@ def test_o_rotulo_legivel_de_um_campo_tambem_e_derramado():
 
 def test_out_of_scope_numa_frase_normal_nao_e_derramado():
     assert not orchestrator._esquema_derramado("That request is out of scope for this system.")
+
+
+def test_a_request_for_a_chart_or_email_is_told_what_does_not_exist_here():
+    """ADR 386: "Draw me a chart" saía "Here is … plotted as a chart", e "envia-me
+    por email" saía "Posso enviar por e-mail". A nota vai no resultado."""
+    intent = SimpleNamespace(in_scope=True, text="Envia-me por email a série do PIB.")
+    state = {"rewritten": SimpleNamespace(intents=[intent])}
+    com_nota = orchestrator._com_o_que_nao_se_faz_aqui(state, {"bundles": []})
+    assert "cannot draw charts" in com_nota["capability_note"]
+    sem_pedido = {
+        "rewritten": SimpleNamespace(intents=[SimpleNamespace(in_scope=True, text="PIB?")])
+    }
+    assert "capability_note" not in orchestrator._com_o_que_nao_se_faz_aqui(sem_pedido, {"x": 1})
+    assert orchestrator._com_o_que_nao_se_faz_aqui(state, {"error": "x"}) == {"error": "x"}

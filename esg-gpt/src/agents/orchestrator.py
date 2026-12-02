@@ -2863,6 +2863,31 @@ def _com_a_nota_da_premissa(state: ESGQueryState, pending: dict, content: object
     return {**content, "premise_note": " ".join(notas)}
 
 
+def _com_o_que_nao_se_faz_aqui(state: ESGQueryState, content: object) -> object:
+    """Diz ao modelo, no resultado, que gráficos, mapas, ficheiros e emails não
+    existem aqui (ADR 386).
+
+    Medido na base da Fase 7: "Draw me a chart" → "Here is … plotted as a chart";
+    "Envia-me por email" → "Posso enviar por e-mail… confirme o endereço";
+    "Export to a spreadsheet" → "I can export … as a downloadable file". O servidor
+    detetava os três pedidos, mas como os DADOS foram servidos contava-os como
+    servidos e não dizia nada — e o modelo prometia o que não existe."""
+    if not isinstance(content, dict) or content.get("error"):
+        return content
+    intents = getattr(state.get("rewritten"), "intents", None) or []
+    if not any(i.in_scope and report._looks_unservable(i.text) for i in intents):
+        return content
+    return {
+        **content,
+        "capability_note": (
+            "This system cannot draw charts or maps, create, export or download files, or "
+            "send emails or messages. Give the data as text, and say plainly in one sentence "
+            "that the chart, file or email cannot be produced here. Never offer, promise or "
+            "claim to have produced it."
+        ),
+    }
+
+
 def _com_a_nota_do_servidor(state: ESGQueryState, content: object) -> object:
     """O que o servidor JÁ SABE, dito ao modelo no resultado da ferramenta
     (ADR 298).
@@ -3407,8 +3432,13 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
                         state,
                         _com_a_nota_do_servidor(
                             state,
-                            _com_a_leitura_do_calculo(
-                                state, pending, _without_server_only_keys(para_o_modelo or content)
+                            _com_o_que_nao_se_faz_aqui(
+                                state,
+                                _com_a_leitura_do_calculo(
+                                    state,
+                                    pending,
+                                    _without_server_only_keys(para_o_modelo or content),
+                                ),
                             ),
                         ),
                     ),
@@ -3854,12 +3884,21 @@ def _repetidos(state: ESGQueryState, escritos: set[str]) -> set[str]:
     é qual campo. Medido no HM2-02 (ADR 385): `{v1}` citado como nome do
     indicador, organização produtora e método de agregação, e a resposta dizia
     "its producer is Gini index". Recusa-se como um marcador por preencher."""
-    campos: dict[str, set] = {}
+    moradas: dict[str, set] = {}
     for c in state.get("cited_values") or []:
         nome = c.get("placeholder")
         if nome in escritos:
-            campos.setdefault(nome, set()).add(c.get("field"))
-    return {nome for nome, f in campos.items() if len(f) > 1}
+            # A MORADA inteira e não só o campo (ADR 386): no HU2-01 o mesmo
+            # `{v1}` citado para 1990, 2000, 2010 e 2020 saía "58.547" em todos.
+            moradas.setdefault(nome, set()).add(
+                (
+                    c.get("field"),
+                    c.get("country_code"),
+                    c.get("indicator_code"),
+                    str(c.get("year") or ""),
+                )
+            )
+    return {nome for nome, m in moradas.items() if len(m) > 1}
 
 
 # Os argumentos da `submit_final_answer` e o nome da própria ferramenta. São
@@ -3891,6 +3930,22 @@ def _sem_o_esquema_derramado(texto: str) -> str:
     return texto[: encontrado.start()].rstrip(" \n\t,;:{[\"'`") if encontrado else texto
 
 
+# Acentos estragados ao escrever o JSON (ADR 386): "é" saía "e9", "è" "e8", "à"
+# "e0" — o resto do escape \u00e9 perdeu-se. Medido no HI-07 (francês): "Inondations
+# inte9rieures", "productivite9", "particulie8rement". Uma letra seguida de e/f e de
+# um algarismo DENTRO de uma palavra não existe nas línguas servidas; os códigos e
+# as citações ("CO2e", "PM2.5", "[e1]") não casam porque não têm a letra antes.
+# Também o apóstrofo (U+0027 → "27": "l27agriculture", "d27eau", HI-07 na base
+# seguinte): dois dígitos hexadecimais, pelo menos um algarismo, ENTRE letras.
+_ACENTO_ESTRAGADO = re.compile(
+    r"(?<=[a-z])[ef][0-9](?=[a-z]|\b)|(?<=[a-z])(?:[0-9][0-9a-f]|[a-f][0-9])(?=[a-z])"
+)
+
+
+def _acentos_estragados(texto: str | None) -> bool:
+    return bool(texto) and len(_ACENTO_ESTRAGADO.findall(texto)) >= 3
+
+
 def _should_demand_a_clean_answer(state: ESGQueryState) -> bool:
     if state.get("garbled_answer_retry_done"):
         return False
@@ -3898,7 +3953,8 @@ def _should_demand_a_clean_answer(state: ESGQueryState) -> bool:
         return False
     if state["iteration_count"] >= _orcamento(state):
         return False
-    return _esquema_derramado(state.get("final_answer"))
+    texto = state.get("final_answer")
+    return _esquema_derramado(texto) or _acentos_estragados(texto)
 
 
 def garbled_answer_retry(state: ESGQueryState) -> ESGQueryState:
@@ -3923,6 +3979,18 @@ def garbled_answer_retry(state: ESGQueryState) -> ESGQueryState:
             "field in its own argument. Then call submit_final_answer again."
         ),
     }
+    if not _esquema_derramado(state.get("final_answer")):
+        exemplos = _ACENTO_ESTRAGADO.findall(state.get("final_answer") or "")
+        content = {
+            "error": "answer_text_has_broken_accents",
+            "message": (
+                "Your answer was NOT delivered. Its accented letters came out broken — "
+                "for example 'productivite9' for 'productivité', 'rivie8res' for "
+                f"'rivières' ({len(exemplos)} places). Write the same answer again with "
+                "the accented characters themselves (é, è, à, ê, ç), never escape codes. "
+                "Then call submit_final_answer again."
+            ),
+        }
     return {
         **state,
         "messages": [
@@ -3936,7 +4004,7 @@ def garbled_answer_retry(state: ESGQueryState) -> ESGQueryState:
         "pending_tool_call": None,
         "final_answer": None,
         "garbled_answer_retry_done": True,
-        "refusals": _com_recusa(state, "answer_text_contains_the_call"),
+        "refusals": _com_recusa(state, content["error"]),
     }
 
 
@@ -4208,10 +4276,10 @@ def placeholder_retry(state: ESGQueryState) -> ESGQueryState:
         content["message"] += (
             " Note: "
             + ", ".join(f"{{{r}}}" for r in sorted(repetidos))
-            + " is cited more than once with DIFFERENT fields, and a placeholder holds one "
-            "value. Give each field its own placeholder ({v1}, {v2}, ...) or write the "
-            "part in the placeholder itself: {v1:source_organization}, "
-            "{v1:aggregation_method}."
+            + " is cited more than once with DIFFERENT fields or addresses (another year, "
+            "country or indicator), and a placeholder holds one value. Give each value its "
+            "own placeholder ({v1}, {v2}, ...), or write the part in the placeholder "
+            "itself: {v1:source_organization}, {v1:aggregation_method}."
         )
     # A causa mais comum NÃO é a morada: é o `value` declarado não ser um
     # número. Dizê-lo poupa ao modelo corrigir o campo certo pelo motivo
