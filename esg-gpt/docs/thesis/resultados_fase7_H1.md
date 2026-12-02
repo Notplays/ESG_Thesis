@@ -108,43 +108,59 @@ Nas 204 respostas, a regra só falhou um defeito. No HL-11, na 2.ª corrida, o v
 
 | Defeito visível ao leitor | sem_verificador, corrida 1 / 2 / 3 | sem_verificador, maioria de 3 | completo |
 |---|---|---|---|
-| ano substituído pelo valor ("71.288 anos em 71.288") | 28 / 34 / 35 | 32 | 0 |
+| ano substituído pelo valor ("71.288 anos em 71.288"), origem no servidor | 28 / 34 / 35 | 32 | 0 |
 | valor calculado na escala errada ("2.99e-06 toneladas por habitante") | 4 / 4 / 4 | 4 | 0 |
 | **casos com pelo menos um defeito** | **32 / 39 / 38** | **36 / 68 (53 %)** | **0 / 68** |
 
 **A frequência é estável, os casos não.** Os defeitos estão nas 3 corridas em 26 casos, em 2 corridas em 10 e em
-1 corrida em 11. Só 21 dos 68 casos nunca saem estragados. O defeito não pertence a perguntas
-específicas: é uma probabilidade por resposta, de cerca de 0,5, que se mantém de corrida para corrida.
+1 corrida em 11. Só 21 dos 68 casos nunca saem estragados. O que varia de corrida para corrida é a forma
+da frase: se o modelo escreve o ano como parte do marcador (`{v1:year}`) ou como texto. Só a primeira forma passa pela
+cópia do servidor (ver abaixo).
 
-A causa é a mesma nas duas classes. Sem o verificador, o texto leva o valor que o
-modelo DECLAROU na citação. Com ele, leva o valor que a MORADA da citação dá na fonte.
+**De onde vêm os defeitos de ano: do servidor, não do modelo.** O prompt pede ao modelo que mostre o ano de
+um valor com uma PARTE do mesmo marcador: `{{v1:year}}`, sem uma segunda citação. O modelo fá-lo bem. Quem cria a
+citação `v1_year` é o servidor, ao expandir a parte (`orchestrator.py`, em `eb707c9`). Fá-lo como uma CÓPIA do pai, com
+`field: "year"` e o valor declarado do pai: "uma cópia não afirma nada". No sistema completo, é o verificador que lê a
+morada dessa cópia e põe lá o ano. Desligar o verificador desliga também essa resolução, e o texto mostra o valor do pai
+no lugar do ano.
 
-- **Ano:** o modelo declara o marcador do ano com a morada certa (`year: "2024"`) e o
-  valor errado: copia o valor do indicador. O verificador lê o ano da morada.
-  Exemplos: HL-03 "A esperança de vida na Indonésia é de 71.288 anos em 71.288";
-  HL-15 "Georgia's rule of law governance estimate was 0.0953 in 0.0953".
-  O sentido inverso, o ano no lugar do valor, também aparece sem o verificador. Por exemplo, o HL-16 na 2.ª corrida:
-  "fue 2024% en 62.856", com os dois trocados; o HL2-09 na 3.ª corrida: "2024 personas por km²".
-- **Escala:** num rácio entre um indicador em Mt e a população, o modelo declara a saída
-  crua do cálculo (2,99 × 10⁻⁶ Mt por pessoa) e escreve "toneladas". O verificador
-  põe o valor na escala da biblioteca (2,992 t). Casos: HD2-15, HD2-16, HD2-17 e HD2-18 na 1.ª corrida; HD-16, HD-18,
-  HD2-17 e HD2-18 nas outras duas ("0.000582 t of CO2 per million US$", para 581,7). Por maioria, são o HD-16, o HD-18, o
-  HD2-17 e o HD2-18. Só o HD2-18 foi contado como erro pela métrica principal. Nos outros, a comparação do
-  arnês absorve o fator de 10⁶.
+- **Verificação nos dados:** nas 3 corridas do sem_verificador, as 97 citações de ano com o valor errado são TODAS
+  cópias criadas pelo servidor (`v1_year`, `v1_end`, …). Nenhuma foi declarada pelo modelo.
+- **Exemplos:** HL-03 "A esperança de vida na Indonésia é de 71.288 anos em 71.288"; HL-15 "Georgia's rule of law
+  governance estimate was 0.0953 in 0.0953".
+- **A mesma origem tem outras formas:**
+  - a parte do nome do indicador, no HL-11: "In 2022, 55.103 in Romania was 55.103%";
+  - o pai e a cópia trocados: o HL-16 "fue 2024% en 62.856" e o HL2-09 "2024 personas por km²".
+  Nos dois últimos, o `{v1}` já chega ao texto marcado como ano, e o passo exato do servidor que o marcou não foi isolado.
+- **Escala (4 casos por maioria: HD-16, HD-18, HD2-17, HD2-18):** aqui o valor é o que o modelo declara. Num rácio
+  entre um indicador em Mt e a população, o modelo copia a saída crua do cálculo (2,99 × 10⁻⁶ Mt por pessoa) e escreve
+  "toneladas". O verificador põe o valor na escala da biblioteca (2,992 t). Na 2.ª e 3.ª corridas aparece também
+  "0.000582 t of CO2 per million US$", para 581,7. Só o HD2-18 foi contado como erro pela métrica principal. Nos
+  outros, a comparação do arnês absorve o fator de 10⁶.
 
-Leitura: neste conjunto, com o gpt-5-mini, o modelo raramente erra o número pedido,
-quando o tem à frente. O que erra é o que está À VOLTA desse número: o ano a que o valor se refere e a
-unidade em que está escrito. É aí que o verificador faz o seu trabalho. Cerca de metade das
-respostas sai estragada sem ele, em todas as corridas, e nenhuma sai estragada com ele. O verificador funciona como uma
-rede de segurança contra erros de endereçamento, mais do que como um corretor de
-números inventados.
+Leitura, corrigida: a condição sem_verificador não isola só a verificação. No desenho do ESG-GPT, o verificador também
+RESOLVE as partes dos marcadores (ano, país, nome do indicador) e normaliza a escala dos valores calculados. É ele que
+transforma a morada no que o leitor lê. Desligá-lo desliga as duas coisas. Os 32 casos com o ano estragado medem esse
+acoplamento, e não erros do modelo. O modelo endereça bem: ano, país e campo estão certos nas moradas. Os 4 casos de
+escala são os únicos defeitos com origem no modelo.
+
+O que a tese pode dizer:
+- **Resultado confirmatório:** com a métrica pré-registada, o verificador não muda o acerto numérico (nulo).
+- **O que esse nulo esconde:** neste desenho, a verificação e a apresentação dos valores são o mesmo passo. Por isso,
+  "desligar o verificador" não é uma ablação limpa. Uma ablação limpa resolveria as partes sem verificar, e fica como
+  limitação do desenho experimental.
+- **O que o verificador corrige do modelo, neste conjunto:** a escala de valores calculados (4 em 68 casos) e a única
+  resposta errada (HD2-18).
 
 Limites que a tese deve declarar:
 
 1. A contagem dos defeitos é posterior à observação. A regra foi escrita depois de
    ler as respostas, e a métrica pré-registada dá um resultado nulo. Na tese, os dois
-   resultados ficam lado a lado: o nulo como o resultado confirmatório, e a contagem como evidência exploratória
-   que explica o nulo e motiva medir o que a métrica principal não vê.
+   resultados ficam lado a lado: o nulo como o resultado confirmatório, e a contagem como evidência exploratória.
+   A leitura caso a caso começou por atribuir os defeitos de ano ao modelo. A inspeção das citações mostrou que
+   vêm da expansão das partes no servidor (97 em 97). A atribuição foi corrigida antes de entrar na tese.
+2a. A condição sem_verificador não é uma ablação limpa da verificação: desliga também a resolução das partes dos
+   marcadores, que no ESG-GPT é feita pelo verificador. Um desenho futuro separaria as duas funções.
 2. A métrica principal herdou uma cegueira do arnês: aceita o valor pedido em qualquer
    ponto do texto e não verifica o ano nem a escala. É uma limitação do desenho da
    avaliação, não do sistema.
