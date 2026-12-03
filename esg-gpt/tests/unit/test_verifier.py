@@ -156,6 +156,35 @@ async def test_disabled_leaves_an_unresolvable_part_as_it_was():
 
 
 @pytest.mark.asyncio
+async def test_disabled_reads_the_year_of_a_computed_part_from_its_inputs():
+    """ADR 391, the computed branch: a {v2:year} part of a run_analysis has no
+    year of its own, and with verification off it still shows the inputs' year,
+    never the parent's value ("(ano 0.000379)")."""
+    verifier._verify_enabled = False
+    parte = {
+        "placeholder": "v2_year",
+        "value": 0.000379,  # herdado do pai
+        "field": "year",
+        "e_parte": True,
+        "parte_de": "v2",
+        "source_tool_call_id": "call_calc",
+    }
+    resultados = {
+        "call_calc": {
+            "output": 0.000379,
+            "code": "...",
+            "inputs_used": [
+                {"country_code": "POL", "indicator_code": "A", "year": "2024", "value": 1.0},
+                {"country_code": "POL", "indicator_code": "B", "year": "2024", "value": 2.0},
+            ],
+        }
+    }
+    result = await verifier.run(_base_state(cited_values=[parte], tool_call_results=resultados))
+
+    assert result["cited_values"][0]["value"] == 2024
+
+
+@pytest.mark.asyncio
 async def test_corrects_when_source_has_explicit_null_error_key():
     """Live-found bug: AnalysisResult.model_dump() (run_analysis) ALWAYS has
     an "error" key, even on success (value None) — unlike fetch_*/resolve_*,
