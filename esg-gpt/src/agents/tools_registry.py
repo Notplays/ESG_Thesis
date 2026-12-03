@@ -3507,7 +3507,9 @@ TOOL_SCHEMAS: list[dict] = [
                                     "type": "string",
                                     "enum": [
                                         "value",
-                                        "year",
+                                        # Sem "year" (ADR 395): um ano entra só como parte,
+                                        # {v1:year}. Com as duas convenções o modelo
+                                        # citava às vezes o ano no lugar do valor.
                                         # O nome do país do ponto (ADR 307).
                                         "country_name",
                                         "indicator_code",
@@ -3534,9 +3536,12 @@ TOOL_SCHEMAS: list[dict] = [
                                     ],
                                     "description": (
                                         "WHICH PART of the addressed data point to read: "
-                                        '"value" the number; "year" its year; "country_name" '
-                                        'its country; "indicator_code"/"indicator_name" its '
-                                        "indicator. The catalog attributes (unit, periodicity, "
+                                        '"value" the number; "country_name" its country; '
+                                        '"indicator_code"/"indicator_name" its indicator. A '
+                                        "year is never a citation of its own: cite the data "
+                                        "point and write {vN:year} in answer_text. The catalog "
+                                        "attributes "
+                                        "(unit, periodicity, "
                                         "aggregation_method, … other_notes) come from an "
                                         "explain_indicator result, addressed with "
                                         "indicator_code. ALL of these are CITED with a "
@@ -3544,7 +3549,7 @@ TOOL_SCHEMAS: list[dict] = [
                                         'the answer. "count", "coverage_ratio", '
                                         '"first_year", "last_year" are carried by the result '
                                         "about the whole set or series (how far it REACHES; "
-                                        '"year" is one number\'s year). A LIST of names goes '
+                                        "{vN:year} is one number's year). A LIST of names goes "
                                         "in cited_collections, never here."
                                     ),
                                 },

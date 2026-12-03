@@ -19321,3 +19321,31 @@ errada em 0 de 400 corridas (eram 12 de 204 na ADR 391). A leitura encontrou uma
 pedia `field: "year"` a um cálculo sem ano, e o verificador servia o valor do cálculo no lugar do ano ("from 19.107 to
 19.107"). Agora um ano que a morada não tem é um marcador sem valor (`unresolved`). Não muda nenhuma métrica: o arnês
 lê o `v1`.
+
+## ADR 395 — Um ano entra só como parte, {v1:year} (2026-12-03)
+
+**Contexto.** Havia duas convenções para citar um ano: a parte no texto (`{v1:year}`, que o servidor expande para
+`v1_year`) e uma citação própria com `field: "year"`. No completo da ADR 394 houve 122 citações de ano; as 117 que
+vinham de partes estavam todas certas, e as 5 citações próprias eram exatamente os defeitos: o ano no lugar do valor
+("a esperança de vida é de 2024 anos", HL-03, HL-10) e o ano pedido a um cálculo sem ano (HD2-09). Os 6 casos em que
+o erro apareceu nas ADRs 391 e 394 são todos perguntas sem ano (6 de 31 consultas sem ano, 0 de 9 com ano), onde a
+nota do servidor só falava do ano mais recente.
+
+**Decisão.**
+1. `"year"` sai do enum de `field` no esquema do `submit_final_answer`; a descrição diz que um ano nunca é uma citação
+   própria e se escreve `{vN:year}`. Internamente as partes continuam a usar `field: "year"`.
+2. Uma citação de ano escrita pelo modelo é marcada à entrada (`ano_do_modelo`), antes das conversões que o próprio
+   servidor faz. O `will_resolve` diz que não resolve, e a recusa de marcador órfão devolve a resposta ao modelo com
+   a forma certa; se ainda assim passar, o verificador trata-a como lacuna.
+3. A nota das perguntas sem ano diz o VALOR e como citá-lo ("IDN 71.288 in 2024 … cite it with field "value"").
+4. As mensagens da recusa de marcador órfão e da ADR 216 dizem `{vN:year}` em vez de `field="year"`.
+
+**Medição.** As 31 consultas sem ano ×3, condição completa, comparadas com as mesmas 93 corridas do completo da ADR
+394: ano no lugar do valor 3 → 0; acerto 90 → 93 (as 3 abstenções eram esse erro); 4 recusas de marcador órfão, todas
+corrigidas pelo modelo (antes 1); idas ao modelo 1,01 → 1,06; latência mediana 6,9 → 6,4 s, p95 8,0 → 8,8 s. Com 3
+contra 0 a diferença não é significativa sozinha (Fisher nas corridas, p ≈ 0,25); o que pesa é que os quatro casos
+históricos deste erro no retido 1 (HL-03, HL-10, HL-13, HL-15) e os dois do retido 2 (HL2-09, HL2-18) saem certos em
+todas as corridas.
+
+**Consequências.** A família H1 continua reportada no `72a1c1d`; se houver uma corrida final no commit entregue,
+mede-se lá. A H2 e a H3 ficam no `eb707c9`.

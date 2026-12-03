@@ -2253,7 +2253,7 @@ def test_a_placeholder_nobody_cites_is_sent_back():
     conteudo = json.loads(depois["messages"][-1]["content"])
     assert conteudo["error"] == "placeholder_without_a_citation"
     assert "{v3}" in conteudo["message"]
-    assert 'field="year"' in conteudo["message"]
+    assert "{vN:year}" in conteudo["message"]  # ADR 395: o ano entra como parte
 
 
 def test_every_placeholder_cited_goes_straight_to_verify():
@@ -2445,7 +2445,7 @@ def test_a_sentence_that_announces_a_year_and_cites_the_amount_is_sent_back():
 
     conteudo = json.loads(orchestrator.year_field_retry(state)["messages"][-1]["content"])
     assert conteudo["error"] == "year_claimed_but_value_cited"
-    assert 'field="year"' in conteudo["message"]
+    assert "{v1:year}" in conteudo["message"]  # ADR 395: o ano entra como parte
     assert "{v1}" in conteudo["message"]
 
 
@@ -3160,3 +3160,55 @@ def test_a_forecast_is_told_there_are_no_projections():
     passado = SimpleNamespace(in_scope=True, indicator="forest area", text="Forest area in 2010?")
     estado = {"rewritten": SimpleNamespace(intents=[passado])}
     assert "forecast_note" not in orchestrator._com_o_que_nao_se_faz_aqui(estado, {"bundles": []})
+
+
+# --- ADR 395: um ano entra só como parte, {v1:year} ---------------------------
+
+
+async def _submeter(mock_agent_llm, texto: str, citados: list[dict]) -> dict:
+    mock_agent_llm.queue_tool_call(
+        "submit_final_answer",
+        {"answer_text": texto, "cited_values": citados},
+        call_id="call_sub",
+    )
+    estado = _seeded_state(tool_call_results=_RESULTADO_ENDERECAVEL, iteration_count=3)
+    with _patched_session_factory(orchestrator, MagicMock()):
+        return await orchestrator.agent_step(estado)
+
+
+@pytest.mark.asyncio
+async def test_a_year_cited_as_its_own_entry_is_sent_back(mock_agent_llm):
+    """HL-03: "a esperança de vida é de {v1} anos", v1 com field "year" — saía
+    "2024 anos". O modelo recebe a resposta de volta, com a forma certa."""
+    depois = await _submeter(
+        mock_agent_llm, "A taxa foi de {v1}%.", [_citacao("v1", value=2023, field="year")]
+    )
+    assert orchestrator.route_after_agent_step(depois) == "placeholder_retry"
+    conteudo = json.loads(orchestrator.placeholder_retry(depois)["messages"][-1]["content"])
+    assert "{vN:year}" in conteudo["message"]
+
+
+@pytest.mark.asyncio
+async def test_the_value_and_its_year_as_a_part_are_served(mock_agent_llm):
+    from src.agents import verifier
+
+    verifier._verify_enabled = True
+    depois = await _submeter(mock_agent_llm, "Em {v1:year} foi de {v1}%.", [_citacao("v1")])
+    assert orchestrator.route_after_agent_step(depois) == "verify"
+    servidos = {c["placeholder"]: c["value"] for c in (await verifier.run(depois))["cited_values"]}
+    assert servidos == {"v1": 21.5, "v1_year": 2023}
+    verifier._verify_enabled = None
+
+
+@pytest.mark.asyncio
+async def test_an_answer_that_is_only_a_year_still_has_its_point(mock_agent_llm):
+    """ "Em que ano foi o máximo?" — cita-se o ponto e escreve-se só {v1:year}."""
+    from src.agents import verifier
+
+    verifier._verify_enabled = True
+    depois = await _submeter(mock_agent_llm, "O máximo foi em {v1:year}.", [_citacao("v1")])
+    assert orchestrator.route_after_agent_step(depois) == "verify"
+    out = await verifier.run(depois)
+    assert {c["placeholder"]: c["value"] for c in out["cited_values"]}.get("v1_year") == 2023
+    assert out["verification"].reference_unresolved_count == 0
+    verifier._verify_enabled = None

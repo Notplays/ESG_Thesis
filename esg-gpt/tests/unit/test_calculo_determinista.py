@@ -1999,7 +1999,9 @@ def test_um_indicador_so_leva_o_ano_mais_recente_de_cada_pais():
         ]
     }
     nota = orchestrator._com_a_nota_do_servidor(estado, agora)["server_note"]
-    assert "HUN 2024" in nota and "POL 2025" in nota
+    assert "HUN 4.0 in 2024" in nota and "POL 2.1 in 2025" in nota
+    # ADR 395: a nota diz o VALOR e como citá-lo, não só o ano.
+    assert 'field "value"' in nota
 
 
 def test_uma_pergunta_com_ano_nao_leva_a_nota():

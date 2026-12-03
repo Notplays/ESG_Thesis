@@ -2462,6 +2462,13 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         # do resultado (ADR 149, 179), pelo que a superfície nova não precisa de
         # caminho novo a jusante — só de um tipo honesto a montante (ADR 180).
         citados = [] if tudo_fora else list(tool_call.arguments.get("cited_values", []))
+        # Um ano citado pelo MODELO como entrada própria (ADR 395): o esquema já não
+        # o oferece, e o `will_resolve` recusa-o. Marcado aqui, antes das conversões
+        # que o próprio servidor faz para `field: "year"`.
+        citados = [
+            {**c, "ano_do_modelo": True} if isinstance(c, dict) and c.get("field") == "year" else c
+            for c in citados
+        ]
         if not tudo_fora:
             citados += [
                 {
@@ -3229,6 +3236,7 @@ def _com_o_ano_comum_mais_recente(state: ESGQueryState, content: dict) -> dict:
         return content
     resultados = {**(state.get("tool_call_results") or {}), "_agora": content}
     por_serie: dict[tuple[str, str], set[str]] = {}
+    valores: dict[str, dict[str, object]] = {}
     for resultado in resultados.values():
         if not isinstance(resultado, dict) or resultado.get("error"):
             continue
@@ -3238,6 +3246,9 @@ def _com_o_ano_comum_mais_recente(state: ESGQueryState, content: dict) -> dict:
             chave = (str(b.get("indicator_code")), str(b.get("country_code")))
             por_serie.setdefault(chave, set()).update(
                 str(a) for a, v in b["values"].items() if v is not None
+            )
+            valores.setdefault(str(b.get("country_code")), {}).update(
+                {str(a): v for a, v in b["values"].items() if v is not None}
             )
     # Só com DOIS indicadores ou mais — numerador e denominador têm de ser do
     # mesmo ano. Com um indicador e vários países, a resposta certa pode ser o
@@ -3254,12 +3265,19 @@ def _com_o_ano_comum_mais_recente(state: ESGQueryState, content: dict) -> dict:
         }
         if not ultimos:
             return content
-        lista = ", ".join(f"{pais} {ano}" for pais, ano in ultimos.items())
+        # Com o VALOR, e não só o ano (ADR 395): a nota antiga só falava do ano,
+        # e nas perguntas sem ano o modelo citava às vezes o ano como valor
+        # ("a esperança de vida é de 2024 anos", 6 de 31 consultas sem ano).
+        lista = ", ".join(
+            f"{pais} {valores.get(pais, {}).get(ano)} in {ano}" for pais, ano in ultimos.items()
+        )
         return {
             **content,
             "server_note": (
-                f"The question names no year, so the answer must use the most recent year "
-                f"with data for each country: {lista}. Do not cite an earlier year as if it "
+                f"The question names no year, so the answer is the most recent value for "
+                f"each country: {lista}. The reader asked for that VALUE: cite it with "
+                f'field "value" and its year in "year". If you also state the year, cite '
+                f"it as a part such as {{v1:year}}. Do not cite an earlier year as if it "
                 f"were the latest."
             ),
         }
@@ -4347,9 +4365,10 @@ def placeholder_retry(state: ESGQueryState) -> ESGQueryState:
             + ", or the address it gives does not resolve. A placeholder is the only "
             "way a number enters the answer, so one the server cannot fill reaches "
             "the reader as a hole in the middle of a sentence. "
-            'Either make the citation resolve — a YEAR is cited with field="year" '
-            'AND a single year in `year` (never a range like "2013-2023"), a count '
-            'with field="count" — or rewrite the sentence without the placeholder, '
+            "Either make the citation resolve — a YEAR is never a citation of its own: "
+            'cite the data point (field "value", ONE year in `year`, never a range like '
+            '"2013-2023") and write {vN:year} where the year goes, {vN} where the value '
+            'goes; a count with field="count" — or rewrite the sentence without the placeholder, '
             "writing the year as ordinary text. Years you did not read from a tool "
             "result are ordinary text anyway. Then call submit_final_answer again."
         ),
@@ -5587,12 +5606,11 @@ def year_field_retry(state: ESGQueryState) -> ESGQueryState:
             + ", ".join(suspeitos)
             + " as a YEAR, but the citation addresses the measured QUANTITY, so the "
             "server would write the amount where the year belongs. A data point "
-            "carries TWO numbers — the year and the amount — and a citation without "
-            'a `field` means the amount. Add field="year" to '
-            + ("those citations" if len(suspeitos) > 1 else "that citation")
-            + ": the year then comes from the `year` you already put in the address, "
-            "which you got right. Keep the rest of the citation as it is. Then call "
-            "submit_final_answer again."
+            "carries TWO numbers — the year and the amount. Write "
+            + ", ".join(f"{{{m.strip('{}')}:year}}" for m in suspeitos)
+            + " in the sentence instead: the year then comes from the `year` you already "
+            "put in the address, which you got right. Keep the citation as it is. Then "
+            "call submit_final_answer again."
         ),
     }
     mensagens = [

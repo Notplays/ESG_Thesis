@@ -623,6 +623,9 @@ def will_resolve(cited: dict, results: dict) -> bool:
     Os três ramos são os mesmos da verificação, pela mesma ordem: atributo de
     coleção, atributo de texto, e morada numérica.
     """
+    if cited.get("ano_do_modelo"):
+        # Um ano como citação própria (ADR 395): só entra como parte, {v1:year}.
+        return False
     campo = cited.get("field") or ""
     if campo == "country_name":
         return cited.get("country_code") in _countries_in_turn(results)
@@ -958,9 +961,9 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
         # O ano de um valor CALCULADO está nos inputs do cálculo (ADR 312, D-09).
         ano_da_morada = _ano_da_morada(cited, state["tool_call_results"], addressed_id)
         quer_o_ano = cited.get("field") == "year"
-        if quer_o_ano and ano_da_morada is None:
-            # Pede um ano que a morada não tem (ADR 394, HD2-09): servir o valor
-            # da morada escrevia "de 19.107 a 19.107". É um marcador sem valor.
+        if quer_o_ano and (ano_da_morada is None or cited.get("ano_do_modelo")):
+            # Um ano que a morada não tem (ADR 394, HD2-09: "de 19.107 a 19.107"), ou
+            # um ano citado pelo modelo como entrada própria (ADR 395): sem valor.
             reference_unresolved_count += 1
             logger.warning(
                 "verifier_year_not_in_address",
