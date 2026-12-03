@@ -1,4 +1,4 @@
-# Resultados da Fase 7 — família H1 (dados, verificador)
+# Resultados da Fase 7 — família H1 (dados, sandbox, verificador)
 
 Sistema congelado no commit `eb707c9` (ADR 390), modelo gpt-5-mini. O completo é a 2.ª
 base (`evals/runs/fase7/base2`); as outras condições correram no mesmo commit, numa
@@ -14,7 +14,7 @@ escreveu por cima do ficheiro. O isolado do retido 1 foi corrido de novo, no mes
 dessa corrida. Dos agregados guardados, a corrida perdida tinha, no retido 1, 24 erros e 10 abstenções. A nova
 tem 29 e 5. As conclusões não mudam. A taxa de abstenção do isolado varia de corrida para corrida.
 
-## H1 e H1a — o que valem os dados
+## H1 e H1a — o que valem as ferramentas, e os dados sozinhos
 
 | Condição | Número certo | Número errado | Absteve-se | Casos com números sem fonte |
 |---|---|---|---|---|
@@ -25,7 +25,21 @@ tem 29 e 5. As conclusões não mudam. A taxa de abstenção do isolado varia de
 - **H1 (isolado → completo), acerto numérico:** 0,000 → 0,985, Δ = +0,985 [+0,956; +1,000], p < 10⁻⁴ depois de Holm.
   Sem os casos tocados é 0,000 → 1,000.
 - **H1a (isolado → sem_verificador), erro numérico:** 0,824 → 0,015, Δ = −0,809 [−0,897; −0,706],
-  p < 10⁻⁴ depois de Holm.
+  p < 10⁻⁴ depois de Holm. A H1a mede as FERRAMENTAS, não só os dados: no subconjunto há 28 casos
+  derivados, e no sem_verificador esses casos correm com o sandbox ligado. É a H1b que isola o sandbox.
+- **Os dados sozinhos: a H1a nas consultas.** Uma consulta não envolve cálculo, e nela a diferença entre as
+  duas condições são só os dados. Análise secundária, decidida depois de ver os resultados (2026-12-03) e
+  fora do pré-registo; o caso continua a ser a unidade, McNemar exato e bootstrap como acima, sem Holm
+  (`evals/h1a_por_tipo.py`).
+
+  | Tipo | n | Erro, isolado | Erro, sem_verificador | Δ [IC95%] | b / c | p |
+  |---|---|---|---|---|---|---|
+  | consulta | 40 | 0,875 | 0,000 | −0,875 [−0,975; −0,775] | 0 / 35 | < 10⁻⁴ |
+  | derivada | 28 | 0,750 | 0,036 | −0,714 [−0,893; −0,500] | 1 / 21 | < 10⁻⁴ |
+
+  Sem os casos tocados: consulta n = 36, 0,861 → 0,000; derivada n = 20, 0,750 → 0,050 (p = 0,0005). O
+  acerto nas consultas passa de 0 em 40 para 40 em 40. A escada fica assim: os dados (H1a nas consultas),
+  o sandbox (H1b, nas derivadas) e a verificação (H1c).
 
 O que a leitura caso a caso acrescenta:
 
