@@ -133,8 +133,12 @@ comparadas com as 68 do completo.
 - **Os defeitos de ano do servidor desapareceram** (0 em 204, eram 97 citações). Confirma a atribuição: vinham do
   acoplamento, não do modelo.
 - **Escala, origem no modelo, 4 casos por maioria (HD-18, HD2-15, HD2-17, HD2-18).** Num rácio entre um indicador em
-  Mt e a população ou a força de trabalho, o cálculo devolve Mt por pessoa (2,99 × 10⁻⁶) e o modelo escreve
-  "toneladas" sem converter. No completo, o verificador põe o valor na escala certa (2,992 t). Também aparece
+  Mt e a população ou a força de trabalho, o código gerado às vezes multiplica por 10⁶ e às vezes não. O servidor
+  já refaz o rácio na escala fixa antes de devolver o resultado do `run_analysis` (2,992 t por pessoa, ADR 369), mas
+  o resultado traz também a saída crua do código, e o modelo às vezes copia essa (2,99 × 10⁻⁶) e escreve
+  "toneladas". Com o verificador, o leitor vê o valor que a morada serve, o do servidor; sem ele, vê a cópia do
+  modelo. Nas 18 corridas do completo destes 6 casos (base 1, base 2 e a corrida da opção B), a escala sai sempre
+  certa. Também aparece
   "0.000582 t of CO2 per million US$" para 581,7 (HD-16 e HD2-16, 1 corrida cada). A regra automática (três ordens de
   grandeza do valor do completo) marcou 13 corridas; uma é um falso positivo: o HD2-18, na 2.ª corrida, escreve
   "4.28e-06 Mt CO2e per person", que está certo. Ficam 12. A métrica principal não vê nenhuma: o arnês conta todas
@@ -151,8 +155,9 @@ comparadas com as 68 do completo.
 O que a tese pode dizer:
 - **Resultado confirmatório:** com a métrica pré-registada, o verificador não muda o acerto numérico (nulo). Com os
   dados e o sandbox, o modelo copia os números bem: 67 de 68 casos certos sem verificação.
-- **O que o verificador acrescenta:** corrige a escala dos valores calculados que o modelo apresenta mal (4 de 68
-  casos por maioria, 12 de 204 corridas), um erro que a métrica de acerto não vê. Não corrige o ano escrito no lugar
+- **O que o verificador acrescenta:** substitui a cópia do modelo pelo valor que o servidor serve. Neste conjunto,
+  isso corrige a escala dos valores calculados que o modelo copia da saída crua do código (4 de 68 casos por
+  maioria, 12 de 204 corridas), um erro que a métrica de acerto não vê. Não corrige o ano escrito no lugar
   do valor; sinaliza-o.
 
 Limites que a tese deve declarar:
