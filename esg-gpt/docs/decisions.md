@@ -19315,3 +19315,9 @@ para os retirar (memória: congelamento levantado).
 **Consequências.** A família H1 corre de novo neste commit; a H2 e a H3 ficam ligadas ao eb707c9, porque
 medem a recuperação e o juiz. O ano escrito como valor (5 corridas na ADR 391) já não era corrigido pelo
 verificador; se se mantiver, corrige-se no que o modelo lê, não no verificador.
+
+**Depois da corrida (2026-12-03).** A família H1 correu no `72a1c1d`: erro numérico 0,000 → 0,000 na H1c e escala
+errada em 0 de 400 corridas (eram 12 de 204 na ADR 391). A leitura encontrou uma corrida do HD2-09 em que o modelo
+pedia `field: "year"` a um cálculo sem ano, e o verificador servia o valor do cálculo no lugar do ano ("from 19.107 to
+19.107"). Agora um ano que a morada não tem é um marcador sem valor (`unresolved`). Não muda nenhuma métrica: o arnês
+lê o `v1`.

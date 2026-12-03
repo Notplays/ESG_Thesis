@@ -954,7 +954,17 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
             # Os inputs eram POL/2024 e POL/2024. Um ano só, ou nada.
             ano_da_morada = _ano_dos_inputs(state["tool_call_results"].get(addressed_id))
         quer_o_ano = cited.get("field") == "year"
-        if quer_o_ano and ano_da_morada is not None:
+        if quer_o_ano and ano_da_morada is None:
+            # Pede um ano que a morada não tem (ADR 394, HD2-09): servir o valor
+            # da morada escrevia "de 19.107 a 19.107". É um marcador sem valor.
+            reference_unresolved_count += 1
+            logger.warning(
+                "verifier_year_not_in_address",
+                extra={"trace_id": state["trace_id"], "source": source_id},
+            )
+            corrected_cited_values.append({**cited, "verified": False, "unresolved": True})
+            continue
+        if quer_o_ano:
             addressed = ano_da_morada
             cited_year_count += 1
             logger.info(

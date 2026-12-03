@@ -1517,3 +1517,39 @@ def test_a_figure_from_another_tool_result_is_not_found_in_an_excerpt():
     """Só os excertos da chamada citada: um número de um fetch não serve."""
     citado = {"placeholder": "v1", "value": 3810000, "source_tool_call_id": "f1"}
     assert verifier._do_excerto(citado, {**_PESQUISA, "f1": {"output": 1}}) is None
+
+
+@pytest.mark.asyncio
+async def test_a_year_the_address_does_not_have_is_unresolved():
+    """ADR 394, HD2-09: `field: "year"` sobre um cálculo sem ano. Servir o valor
+    da morada escrevia "from 19.107 (1096.3) to 19.107 (10644.49)"."""
+    verifier._verify_enabled = True
+    cagr = 19.10722628035535
+    state = {
+        **_estado_verificacao(
+            [
+                {
+                    "placeholder": "v1",
+                    "value": cagr,
+                    "field": "value",
+                    "kind": "computed",
+                    "source_tool_call_id": "call_calc",
+                    "country_code": "VNM",
+                },
+                {
+                    "placeholder": "v2",
+                    "value": cagr,
+                    "field": "year",
+                    "country_code": "VNM",
+                    "source_tool_call_id": "call_calc",
+                },
+            ]
+        ),
+        "final_answer": "It grew {v1}% per year from {v2}.",
+        "tool_call_results": {"call_calc": {"output": cagr, "code": "..."}},
+    }
+    out = await verifier.run(state)
+    por = {c["placeholder"]: c for c in out["cited_values"]}
+    assert por["v1"]["value"] == pytest.approx(cagr)
+    assert por["v2"].get("unresolved") is True
+    assert out["verification"].reference_unresolved_count == 1
