@@ -7,9 +7,6 @@ dependencies = [
     # API layer
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
-    "bcrypt>=4.0",  # API key hashing (§5.3, ADR 3) — direct, not via passlib
-    # (passlib 1.7.4, last released 2020, is incompatible
-    # with bcrypt>=4.1's removed __about__ module; unmaintained)
     "slowapi>=0.1.9",
     "python-multipart>=0.0.12",
     # Agents & LLM

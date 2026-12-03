@@ -1,7 +1,14 @@
 """API key authentication — static keys per role (user/jury/reviewer/
 experimenter), configured via .env. .env is the source of truth;
-sync_users_from_env() upserts bcrypt hashes into the `users` table on
+sync_users_from_env() upserts SHA-256 hashes into the `users` table on
 startup.
+
+SHA-256, not bcrypt (ADR 393). The keys are 64 random hex characters, so a
+slow hash buys nothing against brute force, and it cost 0.26 s per check on
+the event loop: an invalid key ran 8 checks (rate-limit key + dependency),
+2 s with the whole API frozen, before any limit applied. Keys shorter than
+MIN_KEY_LENGTH are refused, because an unsalted fast hash is only safe for
+keys nobody can guess.
 
 An in-memory cache (refresh_user_cache(), populated after sync at startup)
 holds the small set of (user_id, role, api_key_hash) rows checked at
@@ -15,10 +22,11 @@ request time, for two reasons:
 Trust boundary: possession of the raw key, not a federated identity.
 """
 
+import hashlib
+import hmac
 import logging
 import os
 
-import bcrypt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
@@ -30,8 +38,14 @@ logger = logging.getLogger(__name__)
 
 ROLES = ("user", "jury", "reviewer", "experimenter")
 
+MIN_KEY_LENGTH = 32
+
 _bearer_scheme = HTTPBearer(auto_error=False)
 _cached_users: list[User] = []
+
+
+def _hash_key(raw_key: str) -> str:
+    return hashlib.sha256(raw_key.encode()).hexdigest()
 
 
 async def sync_users_from_env() -> None:
@@ -39,7 +53,7 @@ async def sync_users_from_env() -> None:
 
     Idempotent — safe to call on every startup. Only re-hashes when the key
     actually changed, so a normal restart with an unchanged .env does zero
-    bcrypt work and zero writes.
+    writes.
     """
     session_factory = get_session_factory()
     async with session_factory() as session:
@@ -48,12 +62,15 @@ async def sync_users_from_env() -> None:
             if not raw_key:
                 logger.warning("api_key_missing_in_env", extra={"role": role})
                 continue
+            if len(raw_key) < MIN_KEY_LENGTH:
+                logger.error("api_key_too_short", extra={"role": role})
+                continue
 
+            key_hash = _hash_key(raw_key)
             existing = await session.scalar(select(User).where(User.user_id == role))
-            if existing and bcrypt.checkpw(raw_key.encode(), existing.api_key_hash.encode()):
+            if existing and hmac.compare_digest(existing.api_key_hash, key_hash):
                 continue  # unchanged
 
-            key_hash = bcrypt.hashpw(raw_key.encode(), bcrypt.gensalt()).decode()
             if existing:
                 existing.api_key_hash = key_hash
                 logger.info("api_key_rotated", extra={"user_id": role})
@@ -76,11 +93,11 @@ async def refresh_user_cache() -> None:
 
 def resolve_user_sync(raw_key: str) -> User | None:
     """Verify raw_key against every cached hash. Synchronous — this is what
-    slowapi's key_func calls. Linear scan is fine at this scale (a handful
-    of static role keys, not a multi-tenant key store); bcrypt hashes are
-    salted, so there's no way to look one up by an index on the raw key."""
+    slowapi's key_func calls. One hash per request, then a constant-time
+    comparison against each of the handful of role keys."""
+    key_hash = _hash_key(raw_key)
     for user in _cached_users:
-        if bcrypt.checkpw(raw_key.encode(), user.api_key_hash.encode()):
+        if hmac.compare_digest(user.api_key_hash, key_hash):
             return user
     return None
 

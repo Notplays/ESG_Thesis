@@ -29,15 +29,13 @@ def _clear_cache():
 
 
 def _seed(user_id: str, raw_key: str) -> None:
-    import bcrypt
-
     from src.models.db import User
 
     auth._cached_users.append(
         User(
             user_id=user_id,
             role=user_id,
-            api_key_hash=bcrypt.hashpw(raw_key.encode(), bcrypt.gensalt()).decode(),
+            api_key_hash=auth._hash_key(raw_key),
         )
     )
 

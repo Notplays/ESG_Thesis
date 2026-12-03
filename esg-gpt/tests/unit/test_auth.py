@@ -7,7 +7,6 @@ resolve_user_sync/get_current_user operate on the in-memory cache directly.
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import bcrypt
 import pytest
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
@@ -20,7 +19,7 @@ def _make_user(user_id: str, raw_key: str) -> User:
     return User(
         user_id=user_id,
         role=user_id,
-        api_key_hash=bcrypt.hashpw(raw_key.encode(), bcrypt.gensalt()).decode(),
+        api_key_hash=auth._hash_key(raw_key),
     )
 
 
@@ -92,9 +91,12 @@ class _FakeSessionCM:
         pass
 
 
+_NEW_KEY = "brand-new-key-nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+
+
 @pytest.mark.asyncio
 async def test_sync_users_from_env_inserts_new_user(monkeypatch):
-    monkeypatch.setenv("API_KEY_USER", "brand-new-key")
+    monkeypatch.setenv("API_KEY_USER", _NEW_KEY)
     for role in ("jury", "reviewer", "experimenter"):
         monkeypatch.delenv(f"API_KEY_{role.upper()}", raising=False)
 
@@ -108,17 +110,17 @@ async def test_sync_users_from_env_inserts_new_user(monkeypatch):
     session.add.assert_called_once()
     added_user = session.add.call_args[0][0]
     assert added_user.user_id == "user"
-    assert bcrypt.checkpw(b"brand-new-key", added_user.api_key_hash.encode())
+    assert added_user.api_key_hash == auth._hash_key(_NEW_KEY)
     session.commit.assert_awaited_once()
 
 
 @pytest.mark.asyncio
 async def test_sync_users_from_env_skips_rehash_when_key_unchanged(monkeypatch):
-    monkeypatch.setenv("API_KEY_USER", "same-key")
+    monkeypatch.setenv("API_KEY_USER", "same-key-ssssssssssssssssssssssssssssssss")
     for role in ("jury", "reviewer", "experimenter"):
         monkeypatch.delenv(f"API_KEY_{role.upper()}", raising=False)
 
-    existing = _make_user("user", "same-key")
+    existing = _make_user("user", "same-key-ssssssssssssssssssssssssssssssss")
     session = MagicMock()
     session.scalar = AsyncMock(return_value=existing)
     session.commit = AsyncMock()
@@ -129,6 +131,23 @@ async def test_sync_users_from_env_skips_rehash_when_key_unchanged(monkeypatch):
 
     session.add.assert_not_called()
     assert existing.api_key_hash == original_hash  # not re-hashed
+
+
+@pytest.mark.asyncio
+async def test_sync_users_from_env_refuses_a_short_key(monkeypatch):
+    """A fast unsalted hash is only safe for keys nobody can guess (ADR 393)."""
+    monkeypatch.setenv("API_KEY_USER", "short")
+    for role in ("jury", "reviewer", "experimenter"):
+        monkeypatch.delenv(f"API_KEY_{role.upper()}", raising=False)
+
+    session = MagicMock()
+    session.scalar = AsyncMock(return_value=None)
+    session.commit = AsyncMock()
+
+    with patch.object(auth, "get_session_factory", return_value=lambda: _FakeSessionCM(session)):
+        await auth.sync_users_from_env()
+
+    session.add.assert_not_called()
 
 
 @pytest.mark.asyncio
