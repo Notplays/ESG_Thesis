@@ -45,7 +45,7 @@ def _corta(valor, n: int, completo: bool) -> str:
 
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("thread_id")
+    parser.add_argument("thread_id", help="the checkpoint key: <user_id>:<thread_id> (ADR 393)")
     parser.add_argument("--full", action="store_true", help="Sem truncar.")
     args = parser.parse_args()
 

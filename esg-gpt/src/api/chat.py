@@ -311,15 +311,22 @@ def _response_payload(result: dict, *, thread_id: str, trace_id: str) -> ChatRes
     )
 
 
-@router.post("/chat", response_model=ChatResponse)
-@limiter.limit(DEFAULT_RATE_LIMIT)
-async def chat(
-    request: Request,
-    body: ChatRequest,
-    user: User = Depends(get_current_user),
-) -> ChatResponse:
-    _reject_ambiguous_request(body)
+def checkpoint_key(user_id: str, thread_id: str) -> str:
+    """The checkpoint belongs to the key that created it (ADR 393).
 
+    `thread_id` is chosen by the client. Keyed by it alone, anyone who sent
+    another conversation's id continued it: answered its pending
+    clarification, or asked "where did that number come from?" and read its
+    tool results. On the public site every visitor shares one key, so the id
+    stays a secret the server generates; this prefix keeps the roles apart."""
+    return f"{user_id}:{thread_id}"
+
+
+async def _preparar_turno(
+    request: Request, body: ChatRequest, user: User
+) -> tuple[Any, Any, dict, str]:
+    """What both endpoints do before running the graph."""
+    _reject_ambiguous_request(body)
     # O middleware (src/api/middleware.py) já calculou este id, ligou-o ao
     # ContextVar do logging e devolve-o no cabeçalho da resposta. Voltar a
     # calculá-lo aqui gerava um uuid DIFERENTE quando o cliente não envia
@@ -329,12 +336,23 @@ async def chat(
     checkpointer = await get_checkpointer()
     graph = build_graph(checkpointer)
     config = {
-        "configurable": {"thread_id": body.thread_id},
+        "configurable": {"thread_id": checkpoint_key(user.user_id, body.thread_id)},
         "recursion_limit": RECURSION_LIMIT,
     }
     payload = await _payload_for(
         body, checkpointer, config, user_sub=user.user_id, trace_id=trace_id
     )
+    return graph, payload, config, trace_id
+
+
+@router.post("/chat", response_model=ChatResponse)
+@limiter.limit(DEFAULT_RATE_LIMIT)
+async def chat(
+    request: Request,
+    body: ChatRequest,
+    user: User = Depends(get_current_user),
+) -> ChatResponse:
+    graph, payload, config, trace_id = await _preparar_turno(request, body, user)
 
     result: ESGQueryState = await _detached(graph.ainvoke(payload, config=config))
 
@@ -416,23 +434,7 @@ async def chat_stream(
     event, after `verify` has released it — streaming the text itself would
     put unverified content on the user's screen (invariant #7).
     """
-    _reject_ambiguous_request(body)
-
-    # O middleware (src/api/middleware.py) já calculou este id, ligou-o ao
-    # ContextVar do logging e devolve-o no cabeçalho da resposta. Voltar a
-    # calculá-lo aqui gerava um uuid DIFERENTE quando o cliente não envia
-    # cabeçalho: os logs levavam um id e a base de dados outro, tornando a
-    # auditoria incorrelacionável com os logs (ADR 115).
-    trace_id = getattr(request.state, "request_id", None) or str(uuid.uuid4())
-    checkpointer = await get_checkpointer()
-    graph = build_graph(checkpointer)
-    config = {
-        "configurable": {"thread_id": body.thread_id},
-        "recursion_limit": RECURSION_LIMIT,
-    }
-    payload = await _payload_for(
-        body, checkpointer, config, user_sub=user.user_id, trace_id=trace_id
-    )
+    graph, payload, config, trace_id = await _preparar_turno(request, body, user)
 
     return StreamingResponse(
         _stream_turn(graph, payload, config, thread_id=body.thread_id, trace_id=trace_id),

@@ -93,6 +93,18 @@ def test_an_answer_comes_back_with_its_status_and_lineage():
     assert body["fallback_level"] == "partial"
 
 
+def test_the_checkpoint_belongs_to_the_key_that_sent_the_thread():
+    """ADR 393: another key sending the same thread_id must not continue it."""
+    client, graph, cp_patch, graph_patch = _client(
+        {"status": "verified", "final_answer": "ok", "answer_lineage": []}
+    )
+    with cp_patch, graph_patch:
+        client.post("/v1/chat", json={"thread_id": "t1", "message": "poluição?"})
+
+    config = graph.ainvoke.await_args.kwargs["config"]
+    assert config["configurable"]["thread_id"] == "u1:t1"
+
+
 def test_an_interrupt_comes_back_as_a_clarification_not_an_answer():
     interrupt = MagicMock()
     interrupt.value = {"type": "indicator_ambiguous", "options": []}
