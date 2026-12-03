@@ -1980,17 +1980,18 @@ def _com_desvio(*, rounding: bool, n: int = 1, **overrides) -> dict:
 
 
 @pytest.mark.asyncio
-async def test_a_material_mismatch_no_longer_passes_as_verified():
-    """Era o único dos três sinais sem consequência: contava-se e o turno saía
-    `verified`. O número está certo — a frase à volta dele pode não estar."""
+async def test_a_material_mismatch_is_served_without_a_note():
+    """ADR 394: o verificador serve o valor da morada e o desvio fica para a
+    análise posterior (fila + auditoria). O leitor não recebe uma nota sobre
+    um número que já é o da fonte."""
     session = MagicMock()
     state = _com_desvio(rounding=False, final_answer="O ano mais recente sendo 36.155.")
 
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["status"] == "delivered_low_confidence"
-    assert catalog.get("caveat_reference_mismatch", None, n="1") in result["final_answer"]
+    assert result["status"] == "verified"
+    assert catalog.get("caveat_header", None) not in result["final_answer"]
 
 
 @pytest.mark.asyncio
@@ -2004,7 +2005,7 @@ async def test_a_rounding_mismatch_changes_nothing():
         result = await report.run(state)
 
     assert result["status"] == "verified"
-    assert catalog.get("caveat_reference_mismatch", None, n="1") not in result["final_answer"]
+    assert catalog.get("caveat_header", None) not in result["final_answer"]
 
 
 @pytest.mark.asyncio
@@ -2037,9 +2038,9 @@ async def test_the_magnitudes_reach_the_audit_log():
 
 
 @pytest.mark.asyncio
-async def test_two_caveats_share_one_header():
-    """Um marcador por preencher e um desvio material são avisos diferentes; o
-    cabeçalho é um só."""
+async def test_an_unresolved_placeholder_is_noted_beside_a_mismatch():
+    """Um marcador por preencher é o que o leitor precisa de saber; o desvio
+    material ao lado não acrescenta nota (ADR 394)."""
     session = MagicMock()
     state = _com_desvio(rounding=False, final_answer="A cobertura é {v9} e o valor foi {v1}.")
 
@@ -2048,7 +2049,6 @@ async def test_two_caveats_share_one_header():
 
     assert result["final_answer"].count(catalog.get("caveat_header", None)) == 1
     assert catalog.get("caveat_unresolved", None, n="1") in result["final_answer"]
-    assert catalog.get("caveat_reference_mismatch", None, n="1") in result["final_answer"]
 
 
 # --- unservable_requests derivado do servidor (ADR 175) ------------------

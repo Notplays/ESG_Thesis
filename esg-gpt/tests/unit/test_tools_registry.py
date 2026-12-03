@@ -3110,6 +3110,67 @@ def test_uma_saida_que_nao_e_o_racio_fica_como_esta():
     assert tools_registry.normalizacao_na_escala_do_servidor(dados, {"NZL": 1.0}) is None
 
 
+@pytest.mark.asyncio
+async def test_com_a_escala_do_servidor_o_numero_cru_nao_chega_ao_modelo(monkeypatch):
+    """ADR 394: na corrida da ADR 391 o modelo copiava 2.99e-06 do stdout do
+    sandbox, ao lado da saída já reescalada. Com a escala decidida pelo
+    servidor, o resultado da ferramenta só traz um número."""
+    from src.models.contracts import AnalysisResult
+
+    cru = 10.0376 / 5_290_000
+    dados = _dados_normalizacao(_N2O, 10.0376, "SP.POP.TOTL", 5_290_000)
+    monkeypatch.setattr(tools_registry, "_analysis_source", lambda st, i: ({}, i))
+    monkeypatch.setattr(tools_registry, "_sourced_data_shape", lambda r: ({}, ""))
+    monkeypatch.setattr(tools_registry, "_alinhar_para_normalizacao", lambda d, r: dados)
+    monkeypatch.setattr(tools_registry, "_record_audit_event", AsyncMock())
+    monkeypatch.setattr(
+        tools_registry.prompts,
+        "get_active_prompt",
+        AsyncMock(
+            return_value=SimpleNamespace(
+                template="{question}{data_shape}{data_json}", name="a", version="1"
+            )
+        ),
+    )
+    codigo = SimpleNamespace(
+        code="print(x)",
+        required_data_fields=[],
+        method_description="",
+        formula="a/b",
+        formula_with_values=f"10.0376/5290000 = {cru}",
+    )
+    monkeypatch.setattr(
+        tools_registry.llm,
+        "complete",
+        AsyncMock(return_value=SimpleNamespace(parsed=codigo, token_usage={"total_tokens": 1})),
+    )
+    monkeypatch.setattr(
+        tools_registry.sandbox,
+        "run_in_sandbox",
+        AsyncMock(
+            return_value=AnalysisResult(code="print(x)", output=cru, stdout=str(cru), error=None)
+        ),
+    )
+    estado = {
+        "trace_id": "t-1",
+        "tool_call_results": {"call_pop": {"bundles": []}},
+        "prompt_versions": {},
+        "token_usage": {},
+    }
+    resultado = await tools_registry.run_analysis(
+        {
+            "question": "per capita?",
+            "source_tool_call_id": "call_n2o",
+            "divisor_tool_call_id": "call_pop",
+        },
+        estado,
+    )
+    assert resultado.content["output"] == pytest.approx(cru * 1e6)
+    assert resultado.content["stdout"] == ""
+    assert resultado.content["formula_with_values"] == ""
+    assert str(cru) not in json.dumps(resultado.content)
+
+
 def test_a_unidade_entre_parenteses_nao_e_um_recorte():
     """HD2-19 ao vivo: "births per woman" é a unidade da fertilidade total."""
     from src.agents import tools_registry

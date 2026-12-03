@@ -529,12 +529,7 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
         obs.nao_resolvidos = getattr(verificacao, "reference_unresolved_count", 0) or 0
         obs.frases_sinalizadas = {
             nome: len(getattr(verificacao, nome, None) or [])
-            for nome in (
-                "cross_country_claims",
-                "computed_level_claims",
-                "uncited_normalisations",
-                "reference_mismatches",
-            )
+            for nome in ("reference_mismatches",)
             if getattr(verificacao, nome, None)
         }
         declarados = [c for c in (final.get("cited_values") or []) if c.get("declared_unverified")]

@@ -2528,7 +2528,14 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
             **({"normalised": True} if divisor_id else {}),
             # A ESCALA do servidor, e a unidade dita (ADR 369): {v1:unit}
             # resolve para ela, como para um `compute` (ADR 330).
-            **({"output": escala[0], "unit": escala[1]} if escala else {}),
+            # Com a escala do servidor, o número cru do sandbox sai do resultado:
+            # medido na ADR 391, o modelo copiava-o do stdout (2.99e-06) e o
+            # verificador tinha de o reescalar. Só um número chega ao modelo.
+            **(
+                {"output": escala[0], "unit": escala[1], "stdout": "", "formula_with_values": ""}
+                if escala
+                else {}
+            ),
         },
         state_updates=state_updates,
     )

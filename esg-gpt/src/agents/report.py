@@ -1682,18 +1682,7 @@ def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
     outra natureza: contínuo, sobre texto, e por isso um aviso e não uma
     correção (ADR 156)."""
     fundamentacao = _low_grounding_shown(state)
-    desvios = _material_mismatches(state)
-    relacoes = _cross_country_claims(state) + _uncited_normalisations(state)
-    niveis = _computed_level_claims(state)
-    so_codigo = _code_only_calculations(state)
-    if (
-        not unresolved
-        and fundamentacao is None
-        and not desvios
-        and not relacoes
-        and not niveis
-        and not so_codigo
-    ):
+    if not unresolved and fundamentacao is None:
         return None
     locale = _locale(state)
     linhas = catalog.get("caveat_header", locale)
@@ -1710,34 +1699,6 @@ def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
             "caveat_low_grounding", locale, n=str(len(fundamentacao.unsupported))
         )
         primeira = False
-    if desvios:
-        linhas += ("" if primeira else "\n") + catalog.get(
-            "caveat_reference_mismatch", locale, n=str(desvios)
-        )
-        primeira = False
-    if relacoes:
-        # Nota PRÓPRIA, e não a do desvio material: ali o número está certo e a
-        # frase PODE não estar, porque o modelo queria outra quantidade; aqui a
-        # frase está errada — afirma uma relação entre países e o número descreve
-        # um só. Partilhar a redação dizia "pode" sobre algo que é certo, e "lê
-        # com atenção" sobre algo que não se sustenta (ADR 190).
-        linhas += ("" if primeira else "\n") + catalog.get(
-            "caveat_cross_country_claim", locale, n=str(relacoes)
-        )
-        primeira = False
-    if niveis:
-        # Nota PRÓPRIA e não a de cima: ali a frase compara países e o número
-        # descreve um; aqui o número é uma relação e a frase atribui-o a um país.
-        # Partilhar a redação dizia "frases que comparam países" sobre uma frase
-        # que não compara.
-        linhas += ("" if primeira else "\n") + catalog.get(
-            "caveat_computed_as_level", locale, n=str(niveis)
-        )
-        primeira = False
-    if so_codigo:
-        linhas += ("" if primeira else "\n") + catalog.get(
-            "caveat_code_only", locale, n=str(so_codigo)
-        )
     return linhas
 
 
@@ -1836,62 +1797,6 @@ def _answer_regime(state: ESGQueryState, *, knowledge_mode: bool) -> str:
 # --------------------------------------------------------------------------
 # Fundamentação (§5.2, §6.6, Fase 4.5)
 # --------------------------------------------------------------------------
-
-
-def _uncited_normalisations(state: ESGQueryState) -> int:
-    """Rácios calculados que a resposta não citou (ADR 193).
-
-    Entra na MESMA nota da ADR 190 e não numa nova: o que o leitor precisa de
-    saber é idêntico — o número é real e a afirmação que o usa não está
-    suportada. Ali é uma comparação, aqui é uma normalização."""
-    verification = state.get("verification")
-    if verification is None or not verification.enabled:
-        return 0
-    return len(verification.uncited_normalisations)
-
-
-def _computed_inputs_unresolved(state: ESGQueryState) -> int:
-    """Entradas de um cálculo que não se encontraram em resultado nenhum.
-
-    O número da resposta pode estar certo — não é o valor que falha aqui, é a
-    proveniência dele. Entra no mesmo estado que os outros três sinais porque,
-    para quem lê, diz a mesma coisa: entregue, com menos confiança."""
-    verification = state.get("verification")
-    if verification is None or not verification.enabled:
-        return 0
-    return verification.computed_inputs_unresolved
-
-
-def _code_only_calculations(state: ESGQueryState) -> int:
-    """Valores calculados por código gerado que o servidor não refez (ADR 329)."""
-    verification = state.get("verification")
-    if verification is None or not verification.enabled:
-        return 0
-    return len(verification.code_only_calculations)
-
-
-def _computed_level_claims(state: ESGQueryState) -> int:
-    """Números calculados escritos como o valor próprio de um país só.
-
-    Entra no mesmo estado que o desvio material e a comparação sem suporte: para
-    quem lê, as três dizem a mesma coisa — entregue, com menos confiança. O que
-    muda é a nota, que diz qual é a dúvida."""
-    verification = state.get("verification")
-    if verification is None or not verification.enabled:
-        return 0
-    return len(verification.computed_level_claims)
-
-
-def _cross_country_claims(state: ESGQueryState) -> int:
-    """Frases que abrangem dois países e assentam num só valor bruto (ADR 190).
-
-    Entra no MESMO estado que o desvio material e a fundamentação baixa, e não
-    num novo: para quem lê, as três dizem a mesma coisa — entregue, com menos
-    confiança. O que muda é a nota, que diz qual é a dúvida."""
-    verification = state.get("verification")
-    if verification is None or not verification.enabled:
-        return 0
-    return len(verification.cross_country_claims)
 
 
 def _material_mismatches(state: ESGQueryState) -> int:
@@ -2111,16 +2016,7 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         # Um cálculo que nunca produziu valor é um pedido por servir, ainda
         # que os seus inputs tenham chegado e confiram (ADR 112).
         return "delivered_incomplete"
-    if (
-        unresolved
-        or _low_grounding_shown(state) is not None
-        or _material_mismatches(state)
-        or _cross_country_claims(state)
-        or _uncited_normalisations(state)
-        or _declared_unverified(state)
-        or _computed_level_claims(state)
-        or _computed_inputs_unresolved(state)
-    ):
+    if unresolved or _low_grounding_shown(state) is not None or _declared_unverified(state):
         # A placeholder the model never cited leaves a visible gap in the
         # answer — never "verified", whatever the verifier says about the
         # values that DID get filled.

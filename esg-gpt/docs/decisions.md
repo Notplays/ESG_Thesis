@@ -19288,3 +19288,30 @@ resultados da Fase 7 continuam ligados a `eb707c9`.
 5. **Um só pool do checkpointer** com pedidos simultâneos no arranque (um `asyncio.Lock`).
 6. **Compose:** `POSTGRES_PASSWORD` obrigatória, sem valor por omissão, e Qdrant fixo em v1.18.2, a
    versão em que a coleção foi construída.
+
+## ADR 394 — O verificador serve a morada e deteta; a escala decide-se na origem (2026-12-03)
+
+**Contexto.** O verificador tinha acumulado deveres que não são verificar: reescalar valores
+(`na_escala_da_biblioteca`), trocar o país pelo nomeado na frase, reescrever a janela de anos
+(ADR 384), reinterpretar o campo do ano (ADR 144, 389), sinalizar frases que não conseguia corrigir
+(comparações entre países, rácios citados como nível, cálculos só do código, normalizações não citadas)
+e reescrever a frase com o LLM (`rephrase`, ADR 191). Cada um nasceu de um defeito medido, quase sempre
+porque o modelo não tinha recebido o contexto certo. Por decisão do David, o sistema foi descongelado
+para os retirar (memória: congelamento levantado).
+
+**Decisão.**
+1. O verificador faz três coisas. Resolve cada marcador pela morada e serve o valor da fonte. Conta os
+   desvios entre o declarado e o servido, que vão para a fila de análise e para a auditoria e não geram
+   nota ao leitor. Deteta marcadores sem valor (`reference_unresolved`), que mantêm a nota e tiram o
+   turno de `verified`. O juiz das frases (ADR 373) e a fundamentação ficam como estavam.
+2. O ano vem de `field: "year"` ou de uma parte `{v1:year}`. O servidor deixa de adivinhar que um valor
+   declarado igual ao ano queria o ano.
+3. A escala resolve-se na origem: quando o `run_analysis` reescala um rácio (ADR 369), o resultado da
+   ferramenta deixa de trazer o `stdout` e o `formula_with_values` crus. Na corrida da ADR 391, o modelo
+   copiava `2.99e-06` do stdout.
+4. Saem `rephrase.py`, dez campos do `VerificationReport`, quatro notas do catálogo e cerca de 830
+   linhas do verificador.
+
+**Consequências.** A família H1 corre de novo neste commit; a H2 e a H3 ficam ligadas ao eb707c9, porque
+medem a recuperação e o juiz. O ano escrito como valor (5 corridas na ADR 391) já não era corrigido pelo
+verificador; se se mantiver, corrige-se no que o modelo lê, não no verificador.

@@ -576,66 +576,6 @@ class VerificationReport(BaseModel):
     # sistema é "números verificados, justificações fundamentadas".
     reference_mismatches: list[dict] = Field(default_factory=list)
 
-    # Marcadores cuja FRASE abrange dois ou mais países mas que descansam num
-    # único ponto de dados bruto — a frase afirma uma relação entre países e o
-    # número só descreve um deles (ADR 190). Aviso, nunca reescrita: o servidor
-    # não sabe que relação a frase queria, só que aquele número não a pode
-    # sustentar.
-    cross_country_claims: list[dict] = Field(default_factory=list)
-
-    # Citações declaradas `computed` cuja morada apontava para um ponto de dados
-    # BRUTO e foi reparada para o único cálculo do turno (ADR 194). Reparação,
-    # não aviso — a mesma natureza da reparação de país da ADR 170: o servidor lê
-    # o que o turno já sabe para completar a morada.
-    computed_address_repaired_count: int = 0
-    # Intervalos de anos escritos numa frase com um valor CALCULADO que não eram
-    # os anos da conta, reescritos para os dos inputs (ADR 384, D7-01): "the last
-    # decade (2014–2023) was {v1}" sobre uma média de 2016–2023. O servidor sabe a
-    # janela — são as moradas da citação —, logo decide em vez de avisar.
-    computed_window_repaired: list[dict] = Field(default_factory=list)
-
-    # Normalizações que o servidor CALCULOU e a resposta não citou (ADR 193):
-    # o turno pediu um rácio, o sandbox produziu-o, e o número que chegou ao
-    # leitor foi o valor bruto do numerador. Aqui — ao contrário da ADR 190 — o
-    # servidor SABE o valor certo, e é isso que torna a reescrita da ADR 191
-    # capaz de o corrigir em vez de apenas estreitar a frase.
-    # Um número CALCULADO apresentado como o nível de um país só — a irmã da
-    # ADR 190 e o espelho dela: ali a frase compara países e o número descreve
-    # um, aqui o número é uma relação e a frase atribui-o a um país.
-    #
-    # Medido no D-06 com o sandbox desligado (a condição da H1b): o modelo
-    # calcula a diferença entre dois países, acerta nela, e escreve que é a
-    # produção de um deles. A verificação da ADR 190 não o apanha porque é por
-    # FRASE e o modelo põe o segundo país numa oração à parte.
-    computed_level_claims: list[dict] = Field(default_factory=list)
-    # Entradas de um cálculo que o servidor NÃO encontrou em resultado nenhum
-    # (ADR 259). O esquema promete ao modelo que estes pontos são lidos de volta
-    # e conferidos; sem este contador a promessa não se cumpria, e a declaração
-    # dos inputs seria palavra do modelo a sustentar uma verificação sobre a
-    # palavra do modelo.
-    # As operações que REPRODUZEM um valor calculado a partir dos inputs que a
-    # citação declara (ADR 264). Até aqui o servidor nunca pôde verificar uma
-    # CONTA — só a proveniência dos números que entraram nela.
-    recomputed_as: list[str] = Field(default_factory=list)
-    # Valores que o MODELO calculou e que nenhuma operação sobre os seus próprios
-    # inputs reproduz. Só existem no braço do cálculo de cabeça da H1b, onde
-    # ninguém confronta o número. Não significa errado — significa não explicado
-    # pelos inputs declarados, e isso é uma dúvida, não um veredicto.
-    unexplained_calculations: list[dict] = Field(default_factory=list)
-    # Valores do `run_analysis` — código gerado e executado — que nenhuma
-    # operação da biblioteca reproduz a partir dos inputs declarados (ADR 329).
-    # Os dados de partida foram verificados; a CONTA não foi refeita pelo
-    # servidor. Não muda o estado: diz-se ao leitor o que foi e o que não foi
-    # confirmado, em vez de calar as duas coisas.
-    code_only_calculations: list[dict] = Field(default_factory=list)
-    computed_inputs_unresolved: int = 0
-    uncited_normalisations: list[dict] = Field(default_factory=list)
-
-    # Citações cujo país veio da FRASE e não da morada: o modelo escreveu o
-    # nome de um país e endereçou o valor de outro, e o servidor completou a
-    # morada a partir do texto (ADR 170). Reparação, não aviso.
-    country_repaired_count: int = 0
-
     @property
     def material_mismatch_count(self) -> int:
         """Desvios que NÃO são arredondamento. É este o número que muda o
