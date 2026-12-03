@@ -19263,3 +19263,28 @@ A spec fica por escrever: como o widget fala com a FastAPI (hoje autenticada por
 não pode chegar ao browser), se o OpenWebUI fica para utilizadores autenticados, o limite de pedidos
 para visitantes anónimos e o custo por pergunta (cerca de $0,006 em média). Os resultados da Fase 7
 não mudam: foram medidos no grafo, não na interface.
+
+## ADR 393 — Endurecimento da API e da cache antes do site público (2026-12-03)
+
+Saído de uma auditoria ao repositório, a pensar no site da ADR 392. Fora do grafo medido: os
+resultados da Fase 7 continuam ligados a `eb707c9`.
+
+1. **Chaves por SHA-256, não bcrypt.** Cada comparação bcrypt custava 0,26 s no event loop, e uma
+   chave inválida fazia 8 (a chave do rate limit e a dependência, 4 roles cada): 2 s com a API parada,
+   antes de o limite se aplicar. As chaves têm 64 caracteres aleatórios, e um hash lento não lhes
+   acrescenta nada; chaves com menos de 32 são recusadas no arranque. O `bcrypt` sai das dependências.
+2. **O checkpoint pertence à chave que criou a conversa** (`<user_id>:<thread_id>`). Com o
+   `thread_id` sozinho, quem enviasse o de outra conversa continuava-a. As conversas guardadas com a
+   chave antiga deixam de ser encontradas, o que é aceitável antes do deploy.
+3. **Cache do Banco Mundial por upsert** (`INSERT ... ON CONFLICT DO UPDATE`), nos três caminhos. Dois
+   pedidos que falhavam a cache ao mesmo tempo faziam os dois INSERT e o segundo falhava com
+   `IntegrityError` (reproduzido em `tests/integration/test_worldbank_cache_upsert.py`). O pedido HTTP
+   corre sem sessão aberta, e o Redis só é escrito depois do commit.
+4. **O caminho de vários países respeita `CACHE_ENABLED` na leitura do Postgres.** Não respeitava:
+   com a leitura desligada, como nas avaliações (§7.2), um pedido de vários países ainda era servido
+   por linhas do Postgres com até 7 dias. As linhas são escritas a partir da própria API e o efeito nos
+   valores é nulo quando o indicador não mudou nesse intervalo, mas a afirmação "zero acertos de cache
+   por construção" não vale para esse caminho nas corridas da Fase 7.
+5. **Um só pool do checkpointer** com pedidos simultâneos no arranque (um `asyncio.Lock`).
+6. **Compose:** `POSTGRES_PASSWORD` obrigatória, sem valor por omissão, e Qdrant fixo em v1.18.2, a
+   versão em que a coleção foi construída.
