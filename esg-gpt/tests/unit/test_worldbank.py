@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import httpx
 import pytest
+from sqlalchemy.dialects import postgresql
 
 from src.models.db import ApiCache, IndicatorCatalog
 from src.tools import worldbank
@@ -308,6 +309,12 @@ async def test_fetch_indicator_backs_off_exponentially_between_retries():
     assert mock_sleep.await_args_list == esperados
 
 
+def _upsert(session) -> dict:
+    """The column values of the last cache upsert the code executed."""
+    stmt = session.execute.await_args[0][0]
+    return stmt.compile(dialect=postgresql.dialect()).params
+
+
 @pytest.mark.asyncio
 async def test_get_cached_or_fetch_returns_cached_result_without_hitting_api():
     cached_payload = {
@@ -342,6 +349,7 @@ async def test_get_cached_or_fetch_writes_snapshot_and_cache_on_full_miss():
     session = MagicMock()
     session.scalar = AsyncMock(return_value=None)  # no existing api_cache row
     session.commit = AsyncMock()
+    session.execute = AsyncMock()
 
     with (
         patch.object(worldbank, "get_redis", return_value=redis_mock),
@@ -354,7 +362,8 @@ async def test_get_cached_or_fetch_writes_snapshot_and_cache_on_full_miss():
 
     assert result["cache_hit"] is False
     assert "data_snapshot_id" in result
-    assert session.add.call_count == 2  # DataSnapshot + ApiCache (new row)
+    session.add.assert_called_once()  # DataSnapshot; the ApiCache row is an upsert
+    assert _upsert(session)["response"]["data_snapshot_id"] == result["data_snapshot_id"]
     session.commit.assert_awaited_once()
     redis_mock.set.assert_awaited_once_with(
         worldbank._cache_key("SP.POP.TOTL", "BR", None),
@@ -398,6 +407,7 @@ async def test_get_cached_or_fetch_bulk_writes_one_snapshot_row_not_one_per_coun
     session = MagicMock()
     session.scalar = AsyncMock(return_value=None)
     session.commit = AsyncMock()
+    session.execute = AsyncMock()
 
     fake_by_year = {2021: {"PRT": 4.2, "BRA": 5.1, "DEU": 3.0}}
 
@@ -414,13 +424,13 @@ async def test_get_cached_or_fetch_bulk_writes_one_snapshot_row_not_one_per_coun
 
     assert cache_hit is False
     assert data_snapshot_id is not None
-    assert session.add.call_count == 2  # BulkDataSnapshot + BulkApiCache (new row)
-    snapshot = session.add.call_args_list[0][0][0]
+    session.add.assert_called_once()  # BulkDataSnapshot; the BulkApiCache row is an upsert
+    snapshot = session.add.call_args[0][0]
     assert snapshot.values == {"PRT": 4.2, "BRA": 5.1, "DEU": 3.0}
     assert snapshot.year == 2021
-    cache_row = session.add.call_args_list[1][0][0]
-    assert cache_row.country_selector == "BRA;DEU;PRT"
-    assert cache_row.response["data_snapshot_id"] == data_snapshot_id
+    cache_row = _upsert(session)
+    assert cache_row["country_selector"] == "BRA;DEU;PRT"
+    assert cache_row["response"]["data_snapshot_id"] == data_snapshot_id
     redis_mock.set.assert_awaited_once()
 
 
@@ -599,6 +609,7 @@ async def test_get_cached_or_fetch_uses_distinct_cache_key_when_mrnev_set():
     session = MagicMock()
     session.scalar = AsyncMock(return_value=None)
     session.commit = AsyncMock()
+    session.execute = AsyncMock()
 
     with (
         patch.object(worldbank, "get_redis", return_value=redis_mock),
@@ -664,9 +675,10 @@ async def test_get_cached_or_fetch_serves_from_postgres_on_redis_miss():
 
 
 @pytest.mark.asyncio
-async def test_get_cached_or_fetch_updates_expired_postgres_row_not_inserts():
-    """An expired api_cache row for this cache_key must be UPDATEd, not
-    INSERTed again (cache_key is the primary key)."""
+async def test_get_cached_or_fetch_overwrites_an_expired_row_with_an_upsert():
+    """An expired api_cache row is overwritten through INSERT ... ON CONFLICT
+    DO UPDATE: a plain INSERT over it, or over a row a concurrent request just
+    wrote, failed with IntegrityError (cache_key is the primary key, ADR 393)."""
     now = datetime.now(UTC)
     expired_row = ApiCache(
         cache_key=worldbank._cache_key("SP.POP.TOTL", "BR", None),
@@ -682,6 +694,7 @@ async def test_get_cached_or_fetch_updates_expired_postgres_row_not_inserts():
     session = MagicMock()
     session.scalar = AsyncMock(return_value=expired_row)
     session.commit = AsyncMock()
+    session.execute = AsyncMock()
 
     with (
         patch.object(worldbank, "get_redis", return_value=redis_mock),
@@ -693,9 +706,10 @@ async def test_get_cached_or_fetch_updates_expired_postgres_row_not_inserts():
         result = await get_cached_or_fetch("SP.POP.TOTL", "BR")
 
     assert result["cache_hit"] is False
-    session.add.assert_called_once()  # only DataSnapshot — ApiCache row reused, not re-added
-    assert expired_row.response["indicator_code"] == "SP.POP.TOTL"  # overwritten in place
-    assert expired_row.expires_at > now
+    session.add.assert_called_once()  # only DataSnapshot
+    stmt = session.execute.await_args[0][0]
+    assert "ON CONFLICT (cache_key) DO UPDATE" in str(stmt.compile(dialect=postgresql.dialect()))
+    assert _upsert(session)["expires_at"] > now
     session.commit.assert_awaited_once()
 
 
@@ -1143,6 +1157,7 @@ async def test_get_cached_or_fetch_many_combines_only_the_missing_countries():
     session = MagicMock()
     session.scalars = AsyncMock(return_value=MagicMock(all=MagicMock(return_value=[])))
     session.commit = AsyncMock()
+    session.execute = AsyncMock()
 
     multi_mock = AsyncMock(
         return_value={
@@ -1176,7 +1191,8 @@ async def test_get_cached_or_fetch_many_combines_only_the_missing_countries():
 
     multi_mock.assert_awaited_once_with("SP.POP.TOTL", ["BRA", "DEU"], date_range=None, mrnev=None)
     assert [r["country_code"] for r in results] == ["PRT", "BRA", "DEU"]
-    assert session.add.call_count == 4  # DataSnapshot + ApiCache, per missing country (2)
+    assert session.add.call_count == 2  # one DataSnapshot per missing country
+    assert session.execute.await_count == 2  # one ApiCache upsert per missing country
 
 
 @pytest.mark.asyncio
@@ -1188,6 +1204,7 @@ async def test_get_cached_or_fetch_many_preserves_requested_order():
     session = MagicMock()
     session.scalars = AsyncMock(return_value=MagicMock(all=MagicMock(return_value=[])))
     session.commit = AsyncMock()
+    session.execute = AsyncMock()
 
     multi_mock = AsyncMock(
         return_value={
@@ -1384,6 +1401,7 @@ async def test_with_the_cache_off_a_stored_entry_is_ignored_and_rewritten(monkey
     session = MagicMock()
     session.scalar = AsyncMock(return_value=None)
     session.commit = AsyncMock()
+    session.execute = AsyncMock()
     monkeypatch.setattr(worldbank, "get_session_factory", lambda: lambda: _FakeSessionCM(session))
 
     valores, ano, cobertura, cache_hit, _ = await worldbank.get_cached_or_fetch_bulk(
@@ -1444,3 +1462,32 @@ def test_named_countries_with_no_complete_year_still_get_an_answer():
 
     assert year == 2024
     assert coverage_ratio == 0.5
+
+
+@pytest.mark.asyncio
+async def test_with_the_cache_off_the_many_path_does_not_read_postgres(monkeypatch):
+    """ADR 393: the multi-country path served Postgres rows with reading off."""
+    monkeypatch.setenv("CACHE_ENABLED", "false")
+    redis = AsyncMock()
+    monkeypatch.setattr(worldbank, "get_redis", lambda: redis)
+    session = MagicMock()
+    session.scalars = AsyncMock()
+    session.commit = AsyncMock()
+    session.execute = AsyncMock()
+    monkeypatch.setattr(worldbank, "get_session_factory", lambda: lambda: _FakeSessionCM(session))
+    da_api = {
+        "BRA": {
+            "indicator_code": "SP.POP.TOTL",
+            "country_code": "BRA",
+            "values": {"2021": 1.0},
+            "coverage_ratio": 1.0,
+            "first_year": 2021,
+            "last_year": 2021,
+        }
+    }
+    monkeypatch.setattr(worldbank, "fetch_indicator_multi", AsyncMock(return_value=da_api))
+
+    [resultado] = await worldbank.get_cached_or_fetch_many("SP.POP.TOTL", ["BRA"])
+
+    session.scalars.assert_not_awaited()
+    assert resultado["cache_hit"] is False

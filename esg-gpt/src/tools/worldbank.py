@@ -24,6 +24,7 @@ from typing import TypedDict
 
 import httpx
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from src.api.db import get_redis, get_session_factory
 from src.models.db import ApiCache, BulkApiCache, BulkDataSnapshot, DataSnapshot, IndicatorCatalog
@@ -277,6 +278,40 @@ def _cache_key(
     return f"{key}:mrnev{mrnev}" if mrnev else key
 
 
+async def _gravar_cache(
+    session, modelo: type[ApiCache] | type[BulkApiCache], *, cache_key: str, linha: dict
+) -> None:
+    """INSERT ... ON CONFLICT DO UPDATE (ADR 393).
+
+    Two requests that both missed the cache used to INSERT the same key, and the
+    second failed with IntegrityError. `linha` carries every column but the key;
+    a conflict refreshes only `response` and `expires_at`, as the old UPDATE did."""
+    stmt = pg_insert(modelo).values(cache_key=cache_key, **linha)
+    await session.execute(
+        stmt.on_conflict_do_update(
+            index_elements=[modelo.cache_key],
+            set_={"response": stmt.excluded.response, "expires_at": stmt.excluded.expires_at},
+        )
+    )
+
+
+def _guardar_snapshot(session, data: RawWorldBankData) -> CachedWorldBankData:
+    """Adds the DataSnapshot for a fresh fetch and returns the cache payload."""
+    snapshot_id = uuid.uuid4()
+    session.add(
+        DataSnapshot(
+            id=snapshot_id,
+            indicator_code=data["indicator_code"],
+            country_code=data["country_code"],
+            values=data["values"],
+            coverage_ratio=data["coverage_ratio"],
+            first_year=data["first_year"],
+            last_year=data["last_year"],
+        )
+    )
+    return {**data, "cache_hit": False, "data_snapshot_id": str(snapshot_id)}
+
+
 async def get_cached_or_fetch(
     indicator_code: str,
     country_code: str,
@@ -297,14 +332,11 @@ async def get_cached_or_fetch(
         return cached
 
     session_factory = get_session_factory()
-    async with session_factory() as session:
-        now = datetime.now(UTC)
-        # No expires_at filter here on purpose: need to know if the row
-        # exists even if expired, to decide UPDATE vs INSERT (cache_key is
-        # the PK — a blind INSERT over an expired row raises IntegrityError).
-        existing = await session.scalar(select(ApiCache).where(ApiCache.cache_key == cache_key))
-
-        if existing is not None and existing.expires_at > now and cache_enabled():
+    if cache_enabled():
+        async with session_factory() as session:
+            now = datetime.now(UTC)
+            existing = await session.scalar(select(ApiCache).where(ApiCache.cache_key == cache_key))
+        if existing is not None and existing.expires_at > now:
             # Read-only: never touch existing.expires_at or commit here —
             # serving a cache hit must not extend the row's Postgres
             # validity. Redis's TTL is capped to whatever's left in
@@ -317,41 +349,22 @@ async def get_cached_or_fetch(
             )
             return result
 
-        data = await fetch_indicator(
-            indicator_code, country_code, date_range=date_range, mrnev=mrnev
+    # Fetched with no session open (ADR 393): a session held across the HTTP
+    # retries kept a pooled connection busy for the whole call.
+    data = await fetch_indicator(indicator_code, country_code, date_range=date_range, mrnev=mrnev)
+    async with session_factory() as session:
+        result = _guardar_snapshot(session, data)
+        await _gravar_cache(
+            session,
+            ApiCache,
+            cache_key=cache_key,
+            linha={
+                "indicator_code": indicator_code,
+                "country_code": country_code,
+                "response": dict(result),
+                "expires_at": datetime.now(UTC) + timedelta(seconds=POSTGRES_CACHE_TTL_SECONDS),
+            },
         )
-
-        snapshot_id = uuid.uuid4()
-        result = {
-            **data,
-            "cache_hit": False,
-            "data_snapshot_id": str(snapshot_id),
-        }
-        session.add(
-            DataSnapshot(
-                id=snapshot_id,
-                indicator_code=data["indicator_code"],
-                country_code=data["country_code"],
-                values=data["values"],
-                coverage_ratio=data["coverage_ratio"],
-                first_year=data["first_year"],
-                last_year=data["last_year"],
-            )
-        )
-        expires_at = now + timedelta(seconds=POSTGRES_CACHE_TTL_SECONDS)
-        if existing is not None:
-            existing.response = dict(result)
-            existing.expires_at = expires_at
-        else:
-            session.add(
-                ApiCache(
-                    cache_key=cache_key,
-                    indicator_code=indicator_code,
-                    country_code=country_code,
-                    response=dict(result),
-                    expires_at=expires_at,
-                )
-            )
         await session.commit()
 
     await get_redis().set(cache_key, json.dumps(result), ex=REDIS_CACHE_TTL_SECONDS)
@@ -393,21 +406,23 @@ async def get_cached_or_fetch_many(
         return [results[code] for code in country_codes]
 
     session_factory = get_session_factory()
-    async with session_factory() as session:
-        now = datetime.now(UTC)
-        # No expires_at filter here on purpose, same reasoning as
-        # get_cached_or_fetch: need to know if a row exists even if
-        # expired, to decide UPDATE vs INSERT per country below.
-        existing_rows = (
-            await session.scalars(
-                select(ApiCache).where(
-                    ApiCache.cache_key.in_(cache_keys[code] for code in missing_after_redis)
+    still_missing = list(missing_after_redis)
+    if cache_enabled():
+        # The Postgres tier obeys CACHE_ENABLED like the other two paths. It
+        # did not, here: with reading switched off for an evaluation, a
+        # multi-country fetch was still served from rows up to 7 days old
+        # (ADR 393).
+        async with session_factory() as session:
+            now = datetime.now(UTC)
+            existing_rows = (
+                await session.scalars(
+                    select(ApiCache).where(
+                        ApiCache.cache_key.in_(cache_keys[code] for code in missing_after_redis)
+                    )
                 )
-            )
-        ).all()
+            ).all()
         existing_by_key = {row.cache_key: row for row in existing_rows}
-
-        still_missing: list[str] = []
+        still_missing = []
         for code in missing_after_redis:
             existing = existing_by_key.get(cache_keys[code])
             if existing is not None and existing.expires_at > now:
@@ -425,48 +440,31 @@ async def get_cached_or_fetch_many(
             else:
                 still_missing.append(code)
 
-        if still_missing:
-            fetched = await fetch_indicator_multi(
-                indicator_code, still_missing, date_range=date_range, mrnev=mrnev
-            )
-            expires_at = now + timedelta(seconds=POSTGRES_CACHE_TTL_SECONDS)
+    if still_missing:
+        # No session open during the HTTP call, and Redis written only after
+        # the commit, so it never holds a snapshot id Postgres lacks (ADR 393).
+        fetched = await fetch_indicator_multi(
+            indicator_code, still_missing, date_range=date_range, mrnev=mrnev
+        )
+        expires_at = datetime.now(UTC) + timedelta(seconds=POSTGRES_CACHE_TTL_SECONDS)
+        async with session_factory() as session:
             for code in still_missing:
-                data = fetched[code]
-                snapshot_id = uuid.uuid4()
-                result = {
-                    **data,
-                    "cache_hit": False,
-                    "data_snapshot_id": str(snapshot_id),
-                }
-                session.add(
-                    DataSnapshot(
-                        id=snapshot_id,
-                        indicator_code=data["indicator_code"],
-                        country_code=data["country_code"],
-                        values=data["values"],
-                        coverage_ratio=data["coverage_ratio"],
-                        first_year=data["first_year"],
-                        last_year=data["last_year"],
-                    )
+                result = _guardar_snapshot(session, fetched[code])
+                await _gravar_cache(
+                    session,
+                    ApiCache,
+                    cache_key=cache_keys[code],
+                    linha={
+                        "indicator_code": indicator_code,
+                        "country_code": code,
+                        "response": dict(result),
+                        "expires_at": expires_at,
+                    },
                 )
-                existing = existing_by_key.get(cache_keys[code])
-                if existing is not None:
-                    existing.response = dict(result)
-                    existing.expires_at = expires_at
-                else:
-                    session.add(
-                        ApiCache(
-                            cache_key=cache_keys[code],
-                            indicator_code=indicator_code,
-                            country_code=code,
-                            response=dict(result),
-                            expires_at=expires_at,
-                        )
-                    )
                 results[code] = result
-                await redis.set(cache_keys[code], json.dumps(result), ex=REDIS_CACHE_TTL_SECONDS)
-
-        await session.commit()
+            await session.commit()
+        for code in still_missing:
+            await redis.set(cache_keys[code], json.dumps(results[code]), ex=REDIS_CACHE_TTL_SECONDS)
 
     return [results[code] for code in country_codes]
 
@@ -649,13 +647,13 @@ async def get_cached_or_fetch_bulk(
         )
 
     session_factory = get_session_factory()
-    async with session_factory() as session:
-        now = datetime.now(UTC)
-        existing = await session.scalar(
-            select(BulkApiCache).where(BulkApiCache.cache_key == cache_key)
-        )
-
-        if existing is not None and existing.expires_at > now and cache_enabled():
+    if cache_enabled():
+        async with session_factory() as session:
+            now = datetime.now(UTC)
+            existing = await session.scalar(
+                select(BulkApiCache).where(BulkApiCache.cache_key == cache_key)
+            )
+        if existing is not None and existing.expires_at > now:
             # Read-only, same discipline as get_cached_or_fetch: never
             # extend existing.expires_at here, and cap the Redis TTL to
             # whatever validity is left in Postgres — a cache hit must
@@ -673,31 +671,34 @@ async def get_cached_or_fetch_bulk(
                 result.get("data_snapshot_id"),
             )
 
-        by_year = await fetch_indicator_bulk(
-            indicator_code, country_codes, requested_year=requested_year
-        )
-        if country_codes is not None:
-            requested_codes = country_codes
-        else:
-            requested_codes = sorted({code for values in by_year.values() for code in values})
-        year, values, coverage_ratio = _pick_common_year(
-            by_year, requested_codes, requested_year=requested_year, require_all=require_all
-        )
+    by_year = await fetch_indicator_bulk(
+        indicator_code, country_codes, requested_year=requested_year
+    )
+    if country_codes is not None:
+        requested_codes = country_codes
+    else:
+        requested_codes = sorted({code for values in by_year.values() for code in values})
+    year, values, coverage_ratio = _pick_common_year(
+        by_year, requested_codes, requested_year=requested_year, require_all=require_all
+    )
 
-        # year is None only when by_year is entirely empty (no data at all
-        # for this indicator, any year) — nothing to make reproducible in
-        # that case, so neither table is written and data_snapshot_id stays
-        # None, same "genuinely nothing here" semantics as
-        # coverage_ratio == 0.0 elsewhere in this module.
-        data_snapshot_id: str | None = None
-        result = {
-            "values": values,
-            "year": year,
-            "coverage_ratio": coverage_ratio,
-            "data_snapshot_id": None,
-        }
-        if year is not None:
-            snapshot_id = uuid.uuid4()
+    # year is None only when by_year is entirely empty (no data at all
+    # for this indicator, any year) — nothing to make reproducible in
+    # that case, so neither table is written and data_snapshot_id stays
+    # None, same "genuinely nothing here" semantics as
+    # coverage_ratio == 0.0 elsewhere in this module.
+    data_snapshot_id: str | None = None
+    result = {
+        "values": values,
+        "year": year,
+        "coverage_ratio": coverage_ratio,
+        "data_snapshot_id": None,
+    }
+    if year is not None:
+        snapshot_id = uuid.uuid4()
+        data_snapshot_id = str(snapshot_id)
+        result["data_snapshot_id"] = data_snapshot_id
+        async with session_factory() as session:
             session.add(
                 BulkDataSnapshot(
                     id=snapshot_id,
@@ -707,24 +708,18 @@ async def get_cached_or_fetch_bulk(
                     coverage_ratio=coverage_ratio,
                 )
             )
-            data_snapshot_id = str(snapshot_id)
-            result["data_snapshot_id"] = data_snapshot_id
-
-            expires_at = now + timedelta(seconds=POSTGRES_CACHE_TTL_SECONDS)
-            if existing is not None:
-                existing.response = dict(result)
-                existing.expires_at = expires_at
-            else:
-                session.add(
-                    BulkApiCache(
-                        cache_key=cache_key,
-                        indicator_code=indicator_code,
-                        country_selector=country_selector,
-                        response=dict(result),
-                        expires_at=expires_at,
-                    )
-                )
-        await session.commit()
+            await _gravar_cache(
+                session,
+                BulkApiCache,
+                cache_key=cache_key,
+                linha={
+                    "indicator_code": indicator_code,
+                    "country_selector": country_selector,
+                    "response": dict(result),
+                    "expires_at": datetime.now(UTC) + timedelta(seconds=POSTGRES_CACHE_TTL_SECONDS),
+                },
+            )
+            await session.commit()
 
     await get_redis().set(cache_key, json.dumps(result), ex=REDIS_CACHE_TTL_SECONDS)
     return values, year, coverage_ratio, False, data_snapshot_id
