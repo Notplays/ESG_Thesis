@@ -637,11 +637,20 @@ def will_resolve(cited: dict, results: dict) -> bool:
         return False
     if _do_excerto(cited, results) is not None:
         return True
-    _, addressed = value_refs.resolve_across(results, cited)
-    if addressed is not None:
-        return True
-    # Rede da ADR 145: o modelo cita o RÓTULO do ano, e o ano vem da morada.
-    return _year_as_number(cited.get("year")) is not None and (cited.get("field") == "year")
+    addressed_id, addressed = value_refs.resolve_across(results, cited)
+    if cited.get("field") == "year":
+        # Um ano tem de existir na morada ou nos inputs do cálculo (ADR 394,
+        # HD2-09); senão o orquestrador devolve a resposta ao modelo.
+        return _ano_da_morada(cited, results, addressed_id) is not None
+    return addressed is not None
+
+
+def _ano_da_morada(cited: dict, results: dict, addressed_id: str | None) -> float | None:
+    """O ano da citação, ou o dos inputs de um cálculo (ADR 312); None se não há."""
+    ano = _year_as_number(cited.get("year"))
+    if ano is None and addressed_id is not None:
+        ano = _ano_dos_inputs(results.get(addressed_id))
+    return ano
 
 
 async def run(state: ESGQueryState) -> ESGQueryState:
@@ -946,13 +955,8 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
         # Sem `field`, cai-se na assinatura da ADR 144: o valor declarado ser
         # exatamente o ano da morada. Fica como rede para o modelo que não
         # use o campo novo.
-        ano_da_morada = _year_as_number(cited.get("year"))
-        if ano_da_morada is None and cited.get("field") == "year":
-            # O ano de um valor CALCULADO está nos inputs do cálculo (ADR 312).
-            # Medido no D-09: "(ano {v2})", com v2 a pedir o ano e a apontar
-            # para o `run_analysis` — sem ano na morada, saía "(ano 0.000379)".
-            # Os inputs eram POL/2024 e POL/2024. Um ano só, ou nada.
-            ano_da_morada = _ano_dos_inputs(state["tool_call_results"].get(addressed_id))
+        # O ano de um valor CALCULADO está nos inputs do cálculo (ADR 312, D-09).
+        ano_da_morada = _ano_da_morada(cited, state["tool_call_results"], addressed_id)
         quer_o_ano = cited.get("field") == "year"
         if quer_o_ano and ano_da_morada is None:
             # Pede um ano que a morada não tem (ADR 394, HD2-09): servir o valor

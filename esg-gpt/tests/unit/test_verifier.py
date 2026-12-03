@@ -1553,3 +1553,24 @@ async def test_a_year_the_address_does_not_have_is_unresolved():
     assert por["v1"]["value"] == pytest.approx(cagr)
     assert por["v2"].get("unresolved") is True
     assert out["verification"].reference_unresolved_count == 1
+
+
+def test_a_year_the_address_does_not_have_will_not_resolve():
+    """ADR 394: o orquestrador pergunta antes de encaminhar, e recusa — o modelo
+    corrige o ano em vez de o leitor receber uma lacuna."""
+    resultados = {"call_calc": {"output": 19.107, "code": "..."}}
+    ano = {
+        "placeholder": "v2",
+        "value": 19.107,
+        "field": "year",
+        "source_tool_call_id": "call_calc",
+    }
+    assert verifier.will_resolve(ano, resultados) is False
+    com_inputs = {
+        "call_calc": {
+            "output": 19.107,
+            "code": "...",
+            "inputs_used": [{"year": "2023", "value": 1.0}, {"year": "2023", "value": 2.0}],
+        }
+    }
+    assert verifier.will_resolve(ano, com_inputs) is True
