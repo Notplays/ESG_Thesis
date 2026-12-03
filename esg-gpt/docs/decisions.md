@@ -19253,3 +19253,13 @@ completo de `eb707c9` continua portanto válido sem nova corrida.
 Medição: o sem_verificador volta a correr, 3 corridas por caso nos 68 casos de `numericos_H1`, num
 commit que é `eb707c9` mais só esta alteração (worktree `ESG_Thesis_A`). Os resultados ficam em
 `condicoes/sem_verificador_391/`. Os ficheiros antigos ficam como registo da ablação com o acoplamento.
+
+## ADR 392 — Um site próprio com o agente em widget de chat entra no deploy (2026-12-02)
+
+Decisão do David: o ESG-GPT passa a ter um site próprio em que o visitante clica e conversa com o
+agente, e entra no deploy (Fase 6), não depois da tese. A proposta (§5.1) e a arquitetura têm o
+OpenWebUI como interface. O site acrescenta uma superfície pública nova, e a spec vem antes do código.
+A spec fica por escrever: como o widget fala com a FastAPI (hoje autenticada por API key, ADR 3, que
+não pode chegar ao browser), se o OpenWebUI fica para utilizadores autenticados, o limite de pedidos
+para visitantes anónimos e o custo por pergunta (cerca de $0,006 em média). Os resultados da Fase 7
+não mudam: foram medidos no grafo, não na interface.
