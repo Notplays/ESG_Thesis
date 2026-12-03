@@ -3,7 +3,7 @@ services:
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: esggpt
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpassword}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: esggpt
     ports: ["127.0.0.1:5432:5432"]   # dev only; prod override removes publish
     volumes: [pgdata:/var/lib/postgresql/data]
@@ -25,7 +25,7 @@ services:
     restart: unless-stopped
 
   qdrant:
-    image: qdrant/qdrant:latest
+    image: qdrant/qdrant:v1.18.2   # PINNED: the version the 2,687-chunk collection was built on (ADR 393)
     ports: ["127.0.0.1:6333:6333", "127.0.0.1:6334:6334"]
     volumes: [qdrantdata:/qdrant/storage]
     healthcheck:
@@ -44,7 +44,7 @@ services:
       # Alembic-tracked schema (chat, message, user, ...) that collides with
       # ours (alembic_version is a single table per database, and its "user"
       # table isn't ours) if they share one.
-      DATABASE_URL: "postgresql://esggpt:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/openwebui"
+      DATABASE_URL: "postgresql://esggpt:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/openwebui"
     # Pipe Function (deploy/openwebui/pipe_esg_gpt.py) chama o FastAPI, que
     # corre no host (uv run uvicorn --host 0.0.0.0, não é container). O
     # valor mágico "host-gateway" resolveu para o gateway da bridge DEFAULT
