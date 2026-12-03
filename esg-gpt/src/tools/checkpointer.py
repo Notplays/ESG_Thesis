@@ -29,6 +29,7 @@ manutenção manual quando um contrato novo (Fase 3+) passar a viver em
 state.
 """
 
+import asyncio
 import inspect
 import os
 
@@ -42,6 +43,9 @@ from src.models import contracts
 
 _checkpointer: AsyncPostgresSaver | None = None
 _pool: AsyncConnectionPool | None = None
+# Two requests right after startup both saw None and opened two pools, one of
+# them left open with its connections held (ADR 393).
+_criacao = asyncio.Lock()
 
 
 def _conninfo() -> str:
@@ -58,7 +62,9 @@ def _state_contract_classes() -> list[type]:
 
 async def get_checkpointer() -> AsyncPostgresSaver:
     global _checkpointer, _pool
-    if _checkpointer is None:
+    async with _criacao:
+        if _checkpointer is not None:
+            return _checkpointer
         _pool = AsyncConnectionPool(
             conninfo=_conninfo(),
             kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
