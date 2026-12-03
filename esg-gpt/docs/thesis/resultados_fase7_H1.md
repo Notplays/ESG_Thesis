@@ -3,11 +3,13 @@
 Sistema congelado no commit `eb707c9` (ADR 390), modelo gpt-5-mini. O completo é a 2.ª
 base (`evals/runs/fase7/base2`); as outras condições correram no mesmo commit, numa
 worktree. Subconjunto pré-registado `numericos_H1` (34 casos do retido 1 + 34 do retido
-2, semente 20261202). Uma corrida por caso, exceto no sem_verificador, que tem 3 (a original mais
-`--repeat 2`), resumidas por maioria. Estatística como na ADR 382: o caso é a
+2, semente 20261202). Uma corrida por caso, exceto no sem_verificador, que tem 3 (`--repeat 3`),
+resumidas por maioria. O sem_verificador é a corrida da ADR 391 (`condicoes/sem_verificador_391/`, commit
+`6945852` = `eb707c9` mais só a leitura das partes pela morada); a corrida antiga, com o acoplamento descrito na
+H1c, fica em `condicoes/sem_verificador/` e `sem_verificador_rep/` como registo. Estatística como na ADR 382: o caso é a
 unidade, McNemar exato, IC95% por bootstrap (10 000, semente 20261201), Holm na família
 H1 aplicado só às métricas principais. Cada comparação foi feita com todos os casos (n = 68) e
-sem os casos tocados (n = 56). Resultados em `evals/runs/fase7/condicoes/estatistica_H1.json`.
+sem os casos tocados (n = 56). Resultados em `evals/runs/fase7/condicoes/estatistica_H1_391.json` (o `estatistica_H1.json` é o da corrida antiga).
 
 Nota de procedimento: a 1.ª corrida do isolado no retido 1 perdeu-se. Um erro na fila da repetição
 escreveu por cima do ficheiro. O isolado do retido 1 foi corrido de novo, no mesmo commit, e os números abaixo vêm
@@ -19,12 +21,12 @@ tem 29 e 5. As conclusões não mudam. A taxa de abstenção do isolado varia de
 | Condição | Número certo | Número errado | Absteve-se | Casos com números sem fonte |
 |---|---|---|---|---|
 | isolado (sem ferramentas) | 0 | 56 | 12 | 61 |
-| sem_verificador (maioria de 3) | 67 | 1 | 0 | 0 |
+| sem_verificador (maioria de 3) | 67 | 0 | 1 | 0 |
 | completo | 67 | 0 | 1 | 0 |
 
 - **H1 (isolado → completo), acerto numérico:** 0,000 → 0,985, Δ = +0,985 [+0,956; +1,000], p < 10⁻⁴ depois de Holm.
   Sem os casos tocados é 0,000 → 1,000.
-- **H1a (isolado → sem_verificador), erro numérico:** 0,824 → 0,015, Δ = −0,809 [−0,897; −0,706],
+- **H1a (isolado → sem_verificador), erro numérico:** 0,824 → 0,000, Δ = −0,824 [−0,912; −0,735],
   p < 10⁻⁴ depois de Holm. A H1a mede as FERRAMENTAS, não só os dados: no subconjunto há 28 casos
   derivados, e no sem_verificador esses casos correm com o sandbox ligado. É a H1b que isola o sandbox.
 - **Os dados sozinhos: a H1a nas consultas.** Uma consulta não envolve cálculo, e nela a diferença entre as
@@ -35,9 +37,9 @@ tem 29 e 5. As conclusões não mudam. A taxa de abstenção do isolado varia de
   | Tipo | n | Erro, isolado | Erro, sem_verificador | Δ [IC95%] | b / c | p |
   |---|---|---|---|---|---|---|
   | consulta | 40 | 0,875 | 0,000 | −0,875 [−0,975; −0,775] | 0 / 35 | < 10⁻⁴ |
-  | derivada | 28 | 0,750 | 0,036 | −0,714 [−0,893; −0,500] | 1 / 21 | < 10⁻⁴ |
+  | derivada | 28 | 0,750 | 0,000 | −0,750 [−0,893; −0,571] | 0 / 21 | < 10⁻⁴ |
 
-  Sem os casos tocados: consulta n = 36, 0,861 → 0,000; derivada n = 20, 0,750 → 0,050 (p = 0,0005). O
+  Sem os casos tocados: consulta n = 36, 0,861 → 0,000; derivada n = 20, 0,750 → 0,000 (p = 0,0001). O
   acerto nas consultas passa de 0 em 40 para 40 em 40. A escada fica assim: os dados (H1a nas consultas),
   o sandbox (H1b, nas derivadas) e a verificação (H1c).
 
@@ -107,82 +109,65 @@ separador de milhares ("162139 people" no HL2-17).
 
 ## H1c — o que vale o verificador
 
-**Resultado pré-registado (métrica principal, erro numérico): nulo.** 0,015 → 0,000,
-Δ = −0,015 [−0,044; 0,000], p = 1,0. Sem o verificador, o único erro é o HD2-18, errado em 2 das 3 corridas.
-No completo houve uma única abstenção, noutro caso.
+**Resultado pré-registado (métrica principal, erro numérico): nulo.** 0,000 → 0,000, p = 1,0 (n = 68; sem os
+casos tocados, n = 56, igual). Lacuna 0,015 → 0,015: uma abstenção em cada condição, em casos diferentes.
 
-**Leitura caso a caso (exploratória, não pré-registada).** A métrica principal mede se
-o número pedido aparece no texto. Não mede se o resto da frase está certo. Foram lidas uma a uma as 68 respostas
-do completo e as 204 do sem_verificador (3 corridas). A contagem à mão coincide com uma regra aplicada às citações:
-- uma citação `field: "year"` cujo valor não é o ano da sua morada;
-- um valor calculado a três ou mais ordens de grandeza do valor do completo.
+Esta é a corrida da ADR 391. A primeira corrida do sem_verificador não isolava a verificação: com o verificador
+desligado, as PARTES dos marcadores (`{v1:year}`, o nome do país, o do indicador) também deixavam de ser lidas da
+morada, e o texto mostrava o valor do pai no lugar do ano ("71.288 anos em 71.288"). Nas 3 corridas antigas, as 97
+citações de ano estragadas eram todas cópias criadas pelo servidor, nenhuma declarada pelo modelo, e 36 dos 68 casos
+saíam com pelo menos um defeito por maioria. A ADR 391 separou as duas funções: sem verificação, as partes leem-se da
+morada e as citações do modelo ficam como ele as declarou. O resultado pré-registado não mudou (era 0,015 → 0,000,
+p = 1,0).
 
-Nas 204 respostas, a regra só falhou um defeito. No HL-11, na 2.ª corrida, o valor entra no lugar do nome do país ("In 2022,
-55.103 in Romania was 55.103%").
+**Leitura caso a caso (exploratória, não pré-registada).** A métrica principal mede se o número pedido aparece no
+texto, e não se o resto da frase está certo. Foram lidas uma a uma as 204 respostas do sem_verificador (3 corridas) e
+comparadas com as 68 do completo.
 
-| Defeito visível ao leitor | sem_verificador, corrida 1 / 2 / 3 | sem_verificador, maioria de 3 | completo |
+| Defeito visível ao leitor | sem_verificador, corrida 1 / 2 / 3 | maioria de 3 | completo |
 |---|---|---|---|
-| ano substituído pelo valor ("71.288 anos em 71.288"), origem no servidor | 28 / 34 / 35 | 32 | 0 |
-| valor calculado na escala errada ("2.99e-06 toneladas por habitante") | 4 / 4 / 4 | 4 | 0 |
-| **casos com pelo menos um defeito** | **32 / 39 / 38** | **36 / 68 (53 %)** | **0 / 68** |
+| ano no lugar do valor, vindo do servidor (a antiga cópia do pai) | 0 / 0 / 0 | 0 | 0 |
+| valor calculado na escala errada ("2.99e-06 toneladas por habitante") | 4 / 5 / 3 | 4 | 0 |
+| ano no lugar do valor, declarado pelo modelo ("2024%") | 2 / 2 / 1 | 1 | 1 |
 
-**A frequência é estável, os casos não.** Os defeitos estão nas 3 corridas em 26 casos, em 2 corridas em 10 e em
-1 corrida em 11. Só 21 dos 68 casos nunca saem estragados. O que varia de corrida para corrida é a forma
-da frase: se o modelo escreve o ano como parte do marcador (`{v1:year}`) ou como texto. Só a primeira forma passa pela
-cópia do servidor (ver abaixo).
-
-**De onde vêm os defeitos de ano: do servidor, não do modelo.** O prompt pede ao modelo que mostre o ano de
-um valor com uma PARTE do mesmo marcador: `{{v1:year}}`, sem uma segunda citação. O modelo fá-lo bem. Quem cria a
-citação `v1_year` é o servidor, ao expandir a parte (`orchestrator.py`, em `eb707c9`). Fá-lo como uma CÓPIA do pai, com
-`field: "year"` e o valor declarado do pai: "uma cópia não afirma nada". No sistema completo, é o verificador que lê a
-morada dessa cópia e põe lá o ano. Desligar o verificador desliga também essa resolução, e o texto mostra o valor do pai
-no lugar do ano.
-
-- **Verificação nos dados:** nas 3 corridas do sem_verificador, as 97 citações de ano com o valor errado são TODAS
-  cópias criadas pelo servidor (`v1_year`, `v1_end`, …). Nenhuma foi declarada pelo modelo.
-- **Exemplos:** HL-03 "A esperança de vida na Indonésia é de 71.288 anos em 71.288"; HL-15 "Georgia's rule of law
-  governance estimate was 0.0953 in 0.0953".
-- **A mesma origem tem outras formas:**
-  - a parte do nome do indicador, no HL-11: "In 2022, 55.103 in Romania was 55.103%";
-  - o pai e a cópia trocados: o HL-16 "fue 2024% en 62.856" e o HL2-09 "2024 personas por km²".
-  Nos dois últimos, o `{v1}` já chega ao texto marcado como ano, e o passo exato do servidor que o marcou não foi isolado.
-- **Escala (4 casos por maioria: HD-16, HD-18, HD2-17, HD2-18):** aqui o valor é o que o modelo declara. Num rácio
-  entre um indicador em Mt e a população, o modelo copia a saída crua do cálculo (2,99 × 10⁻⁶ Mt por pessoa) e escreve
-  "toneladas". O verificador põe o valor na escala da biblioteca (2,992 t). Na 2.ª e 3.ª corridas aparece também
-  "0.000582 t of CO2 per million US$", para 581,7. Só o HD2-18 foi contado como erro pela métrica principal. Nos
-  outros, a comparação do arnês absorve o fator de 10⁶.
-
-Leitura, corrigida: a condição sem_verificador não isola só a verificação. No desenho do ESG-GPT, o verificador também
-RESOLVE as partes dos marcadores (ano, país, nome do indicador) e normaliza a escala dos valores calculados. É ele que
-transforma a morada no que o leitor lê. Desligá-lo desliga as duas coisas. Os 32 casos com o ano estragado medem esse
-acoplamento, e não erros do modelo. O modelo endereça bem: ano, país e campo estão certos nas moradas. Os 4 casos de
-escala são os únicos defeitos com origem no modelo.
+- **Os defeitos de ano do servidor desapareceram** (0 em 204, eram 97 citações). Confirma a atribuição: vinham do
+  acoplamento, não do modelo.
+- **Escala, origem no modelo, 4 casos por maioria (HD-18, HD2-15, HD2-17, HD2-18).** Num rácio entre um indicador em
+  Mt e a população ou a força de trabalho, o cálculo devolve Mt por pessoa (2,99 × 10⁻⁶) e o modelo escreve
+  "toneladas" sem converter. No completo, o verificador põe o valor na escala certa (2,992 t). Também aparece
+  "0.000582 t of CO2 per million US$" para 581,7 (HD-16 e HD2-16, 1 corrida cada). A regra automática (três ordens de
+  grandeza do valor do completo) marcou 13 corridas; uma é um falso positivo: o HD2-18, na 2.ª corrida, escreve
+  "4.28e-06 Mt CO2e per person", que está certo. Ficam 12. A métrica principal não vê nenhuma: o arnês conta todas
+  como corretas. Por maioria, 4 casos contra 0 no completo (McNemar exato, p = 0,125).
+- **Ano no lugar do valor, declarado pelo modelo (5 corridas, 4 casos; maioria só no HL-15).** O modelo cita o
+  `{v1}` com `field: "year"` numa frase que pede o valor: HL-13 "was 2024%", HL-15 "is 2025", HL2-09 "2024 personas
+  por km²", HL2-18 "2022% em 2022". O arnês conta-as como abstenção, não como erro. O verificador NÃO corrige esta
+  classe: no completo, o HL-16 sai "fue 2024% en 2024", com a frase sinalizada (é a `frase_sinalizada` 0,000 →
+  0,015). Ocorre nas duas condições e é a mesma classe que ficou como limitação no congelamento (ADR 390).
+- **Outros defeitos, iguais nas duas condições:** o sinal negativo repetido ("diminuíram -3.729%", HD-01 e HD-03), o
+  número inteiro sem separador ("162139", HL2-17) e, numa corrida do HD2-11, dois marcadores sem citação que saem
+  como lacuna ("Quénia —% em 2024"); o modelo deu o nome `v1` às três citações.
 
 O que a tese pode dizer:
-- **Resultado confirmatório:** com a métrica pré-registada, o verificador não muda o acerto numérico (nulo).
-- **O que esse nulo esconde:** neste desenho, a verificação e a apresentação dos valores são o mesmo passo. Por isso,
-  "desligar o verificador" não é uma ablação limpa. Uma ablação limpa resolveria as partes sem verificar, e fica como
-  limitação do desenho experimental.
-- **O que o verificador corrige do modelo, neste conjunto:** a escala de valores calculados (4 em 68 casos) e a única
-  resposta errada (HD2-18).
+- **Resultado confirmatório:** com a métrica pré-registada, o verificador não muda o acerto numérico (nulo). Com os
+  dados e o sandbox, o modelo copia os números bem: 67 de 68 casos certos sem verificação.
+- **O que o verificador acrescenta:** corrige a escala dos valores calculados que o modelo apresenta mal (4 de 68
+  casos por maioria, 12 de 204 corridas), um erro que a métrica de acerto não vê. Não corrige o ano escrito no lugar
+  do valor; sinaliza-o.
 
 Limites que a tese deve declarar:
 
-1. A contagem dos defeitos é posterior à observação. A regra foi escrita depois de
-   ler as respostas, e a métrica pré-registada dá um resultado nulo. Na tese, os dois
-   resultados ficam lado a lado: o nulo como o resultado confirmatório, e a contagem como evidência exploratória.
-   A leitura caso a caso começou por atribuir os defeitos de ano ao modelo. A inspeção das citações mostrou que
-   vêm da expansão das partes no servidor (97 em 97). A atribuição foi corrigida antes de entrar na tese.
-2a. A condição sem_verificador não é uma ablação limpa da verificação: desliga também a resolução das partes dos
-   marcadores, que no ESG-GPT é feita pelo verificador. Um desenho futuro separaria as duas funções.
-2. A métrica principal herdou uma cegueira do arnês: aceita o valor pedido em qualquer
-   ponto do texto e não verifica o ano nem a escala. É uma limitação do desenho da
-   avaliação, não do sistema.
-3. O completo também tem um defeito desta família, no sentido inverso, fora do subconjunto da
-   H1: o HL-16 "fue 2024% en 2024" (o valor substituído pelo ano). Foi corrigido na ADR
-   389, que ficou fora do congelamento.
-4. O completo tem uma corrida por caso no subconjunto da H1. O sem_verificador tem três, e a frequência
-   dos defeitos repetiu-se nelas (32, 39 e 38 casos).
+1. A contagem dos defeitos é posterior à observação e exploratória; o resultado confirmatório é o nulo. A leitura
+   caso a caso da primeira corrida atribuiu os defeitos de ano ao modelo; a inspeção das citações mostrou que vinham
+   do servidor (97 em 97). A atribuição foi corrigida, e a condição foi corrida de novo sem o acoplamento (ADR 391).
+2. A corrida da ADR 391 é de um commit diferente do congelado (`6945852` = `eb707c9` mais só a leitura das partes no
+   ramo desligado; o ramo ligado não muda).
+3. A métrica principal herdou uma cegueira do arnês: aceita o valor pedido em qualquer ponto do texto e não verifica
+   o ano nem a escala. É uma limitação do desenho da avaliação, não do sistema.
+4. O completo tem uma corrida por caso no subconjunto da H1, e o sem_verificador tem três. Com 4 casos contra 0, a
+   diferença na escala não é significativa (p = 0,125).
+5. A condição não testa o padrão de endereçamento em si: nas duas, o modelo escreve o número numa citação
+   estruturada. Uma condição em que o modelo escreve os números livremente no texto fica como trabalho futuro.
 
 ## H1b — o que vale o sandbox
 

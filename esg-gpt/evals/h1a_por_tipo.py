@@ -28,7 +28,8 @@ def _ler(*pastas: str) -> list[dict]:
 
 def main() -> None:
     isolado = _ler("isolado")
-    sem_verificador = _ler("sem_verificador", "sem_verificador_rep")
+    # A condição limpa da ADR 391; a antiga (sem_verificador + _rep) fica como registo.
+    sem_verificador = _ler("sem_verificador_391")
     casos = e._casos(DATASETS)
     tocados = e._tocados("evals/casos_tocados.yaml")
     ids = {r["id"] for r in isolado}
