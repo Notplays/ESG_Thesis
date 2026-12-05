@@ -19349,3 +19349,27 @@ todas as corridas.
 
 **Consequências.** A família H1 continua reportada no `72a1c1d`; se houver uma corrida final no commit entregue,
 mede-se lá. A H2 e a H3 ficam no `eb707c9`.
+
+## ADR 396 — O verificador confere e devolve; as recusas saem do orquestrador (2026-12-05)
+
+**Contexto.** As dez conferências que devolvem uma resposta ao modelo (marcador órfão, valor calculado sem conta,
+pesquisa em falta, cobertura, excertos por citar, ano no lugar da quantidade, seleção errada, critério em falta,
+texto com a chamada, acentos estragados) eram decididas no `route_after_agent_step`, antes do verificador. Com
+`VERIFY_NUMBERS_ENABLED=false` continuavam ligadas, e a condição "sem verificador" da H1c desligava só o serviço dos
+valores pelas moradas, que depois da ADR 394 não muda nada do que o leitor vê. Por decisão do David, conferir e
+mandar refazer é o trabalho da peça de verificação.
+
+**Decisão.**
+1. A submissão vai sempre ao `verify`. O `verifier.run` corre primeiro as conferências
+   (`orchestrator.recusa_da_submissao`); se uma falhar, assinala `recusa_pendente` e o grafo segue para o nó
+   `*_retry` respetivo, que devolve a resposta ao modelo. Nada mais corre nessa passagem: nem o serviço dos valores
+   nem o juiz nem a fundamentação, que são chamadas ao LLM.
+2. As funções de deteção e os nós de recusa ficam no `orchestrator.py`, porque leem os internos do ciclo; a decisão
+   e o encaminhamento passam ao verificador.
+3. Desligado, o verificador não confere nem devolve. A H1c passa a medir a peça inteira.
+
+**Consequências para a tese.** A H1c foi pré-registada como "verificador desligado", e o que o verificador inclui
+mudou depois de um resultado nulo (ADR 394). Fica declarado, com os dois resultados lado a lado: no `72a1c1d`, só
+servir pelas moradas não muda o erro numérico; a corrida nova mede o verificador com as conferências. A H2c deixa de
+ser uma hipótese própria e passa a análise descritiva da H1c (que recusas o verificador fez e se o modelo as
+corrigiu); a H2 fica com a H2a e a H2b. A família H1 corre de novo no commit desta ADR.

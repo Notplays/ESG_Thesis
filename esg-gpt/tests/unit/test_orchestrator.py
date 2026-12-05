@@ -770,7 +770,7 @@ def test_route_after_agent_step_ask_user_to_clarify():
 
 
 def test_route_after_agent_step_verify_when_no_pending():
-    assert orchestrator.route_after_agent_step(_base_state(pending_tool_call=None)) == "verify"
+    assert orchestrator.rota_da_submissao(_base_state(pending_tool_call=None)) == "verify"
 
 
 def test_route_after_execute_tool_goes_to_agent_step_by_default():
@@ -1415,7 +1415,7 @@ def _coverage_state(**overrides):
 
 
 def test_a_submitted_answer_missing_a_request_goes_back_into_the_loop():
-    assert orchestrator.route_after_agent_step(_coverage_state()) == "coverage_retry"
+    assert orchestrator.rota_da_submissao(_coverage_state()) == "coverage_retry"
 
 
 def test_an_answer_covering_every_request_goes_straight_to_verify():
@@ -1440,20 +1440,18 @@ def test_an_answer_covering_every_request_goes_straight_to_verify():
         },
         state["messages"][1],
     ]
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 def test_coverage_retry_happens_at_most_once():
-    assert (
-        orchestrator.route_after_agent_step(_coverage_state(coverage_retry_done=True)) == "verify"
-    )
+    assert orchestrator.rota_da_submissao(_coverage_state(coverage_retry_done=True)) == "verify"
 
 
 def test_a_turn_that_failed_for_another_reason_is_not_retried_for_coverage():
     """cost_budget_exceeded and llm_timeout are not fixable by another pass,
     and their terminal_reason is what report.py renders."""
     state = _coverage_state(terminal_reason="cost_budget_exceeded", final_answer=None)
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 def test_coverage_retry_is_not_attempted_with_no_iterations_left():
@@ -1463,7 +1461,7 @@ def test_coverage_retry_is_not_attempted_with_no_iterations_left():
     state = _coverage_state()
     state["iteration_count"] = orchestrator._orcamento(state)
 
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 def test_coverage_retry_rejects_the_submission_as_its_own_tool_result():
@@ -1563,7 +1561,7 @@ def test_an_unmatched_request_is_not_retried_for_coverage():
     state = _coverage_state()
     state["unmatched_mentions"] = [{"phrase": "floresta", "request": 2}]
 
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 # --- ADR 77: a failed translation keeps the whole menu in one language --
@@ -2050,7 +2048,7 @@ def test_a_computed_citation_with_no_calculation_is_sent_back():
         {"call_f": {"bundles": [{"country_code": "POL", "values": {"2023": 60.1}}]}},
     )
 
-    assert orchestrator.route_after_agent_step(state) == "calculation_retry"
+    assert orchestrator.rota_da_submissao(state) == "calculation_retry"
 
     depois = orchestrator.calculation_retry(state)
     conteudo = json.loads(depois["messages"][-1]["content"])
@@ -2079,7 +2077,7 @@ def test_a_computed_citation_with_a_calculation_present_goes_to_verify():
         },
     )
 
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 def test_a_measured_citation_is_never_sent_back():
@@ -2088,7 +2086,7 @@ def test_a_measured_citation_is_never_sent_back():
         {"call_f": {"bundles": [{"country_code": "POL", "values": {"2023": 60.1}}]}},
     )
 
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 def test_the_calculation_is_demanded_at_most_once():
@@ -2100,7 +2098,7 @@ def test_the_calculation_is_demanded_at_most_once():
     )
     state["calculation_retry_done"] = True
 
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 def test_a_failed_calculation_does_not_count_as_one_that_ran():
@@ -2114,7 +2112,7 @@ def test_a_failed_calculation_does_not_count_as_one_that_ran():
         },
     )
 
-    assert orchestrator.route_after_agent_step(state) == "calculation_retry"
+    assert orchestrator.rota_da_submissao(state) == "calculation_retry"
 
 
 # --- respondeu de cabeça própria sem abrir o corpus (ADR 202) ---
@@ -2146,7 +2144,7 @@ def test_an_own_knowledge_answer_that_never_searched_is_sent_back():
     Vietname. Não ter procurado não é o mesmo que ter procurado e não haver."""
     state = _submetida_sem_busca()
 
-    assert orchestrator.route_after_agent_step(state) == "search_retry"
+    assert orchestrator.rota_da_submissao(state) == "search_retry"
 
     depois = orchestrator.search_retry(state)
     conteudo = json.loads(depois["messages"][-1]["content"])
@@ -2171,20 +2169,20 @@ def test_an_answer_that_did_search_is_never_sent_back():
         tool_call_results={"call_s": {"query": "q", "excerpt_count": 0, "excerpts": []}},
     )
 
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 def test_an_answer_with_no_unsupported_claims_is_never_sent_back():
     """Uma resposta cujos factos todos vêm de ferramentas não precisa do corpus."""
     state = _submetida_sem_busca(unsupported_parts=[])
 
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 def test_the_search_is_demanded_at_most_once():
     state = _submetida_sem_busca(search_retry_done=True)
 
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 # --- um marcador que ninguém preenche (ADR 204) ---
@@ -2247,7 +2245,7 @@ def test_a_placeholder_nobody_cites_is_sent_back():
         [_citacao("v1")],
     )
 
-    assert orchestrator.route_after_agent_step(state) == "placeholder_retry"
+    assert orchestrator.rota_da_submissao(state) == "placeholder_retry"
 
     depois = orchestrator.placeholder_retry(state)
     conteudo = json.loads(depois["messages"][-1]["content"])
@@ -2262,7 +2260,7 @@ def test_every_placeholder_cited_goes_straight_to_verify():
         [_citacao("v1"), _citacao("v2", field="year")],
     )
 
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 def test_a_citation_that_did_not_resolve_is_also_sent_back():
@@ -2279,7 +2277,7 @@ def test_a_citation_that_did_not_resolve_is_also_sent_back():
         [{"placeholder": "v1", "value": 7910.0, "source_tool_call_id": "call_f"}],
     )
 
-    assert orchestrator.route_after_agent_step(state) == "placeholder_retry"
+    assert orchestrator.rota_da_submissao(state) == "placeholder_retry"
 
 
 def test_an_invented_placeholder_name_is_caught_too():
@@ -2303,7 +2301,7 @@ def test_one_placeholder_cited_with_different_fields_is_sent_back():
     )
 
     assert orchestrator._orphan_placeholders(state) == ["{v1}"]
-    assert orchestrator.route_after_agent_step(state) == "placeholder_retry"
+    assert orchestrator.rota_da_submissao(state) == "placeholder_retry"
     mensagem = orchestrator.placeholder_retry(state)["messages"][-1]["content"]
     assert "DIFFERENT fields" in mensagem
 
@@ -2331,7 +2329,7 @@ def test_the_citations_are_demanded_at_most_once():
     )
     state["placeholder_retry_done"] = True
 
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 def test_a_request_declared_unservable_is_not_sent_to_the_corpus():
@@ -2342,7 +2340,7 @@ def test_a_request_declared_unservable_is_not_sent_to_the_corpus():
     que ele já tinha."""
     state = _submetida_sem_busca(unservable_requests=["PIB per capita"])
 
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 def test_an_answer_with_cited_numbers_is_not_sent_to_the_corpus():
@@ -2350,13 +2348,13 @@ def test_an_answer_with_cited_numbers_is_not_sent_to_the_corpus():
     `unsupported_parts` são a prosa à volta de dados reais."""
     state = _submetida_sem_busca(cited_values=[{"placeholder": "v1", "value": 1.0}])
 
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 def test_a_fully_out_of_scope_answer_is_not_sent_to_the_corpus():
     state = _submetida_sem_busca(out_of_scope=["taxa de câmbio"])
 
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 # --- o orçamento devolve uma iteração por recusa do servidor (ADR 210) ---
@@ -2400,7 +2398,7 @@ def test_a_value_that_is_prose_is_diagnosed_as_such():
         [_citacao("v1", value="cerca de 21,5")],
     )
 
-    assert orchestrator.route_after_agent_step(state) == "placeholder_retry"
+    assert orchestrator.rota_da_submissao(state) == "placeholder_retry"
 
     conteudo = json.loads(orchestrator.placeholder_retry(state)["messages"][-1]["content"])
     assert "is not a number" in conteudo["message"]
@@ -2441,7 +2439,7 @@ def test_a_sentence_that_announces_a_year_and_cites_the_amount_is_sent_back():
         [_citacao_de_ponto("v1")],
     )
 
-    assert orchestrator.route_after_agent_step(state) == "year_field_retry"
+    assert orchestrator.rota_da_submissao(state) == "year_field_retry"
 
     conteudo = json.loads(orchestrator.year_field_retry(state)["messages"][-1]["content"])
     assert conteudo["error"] == "year_claimed_but_value_cited"
@@ -2458,7 +2456,7 @@ def test_a_year_word_with_a_digit_in_between_is_not_a_year_claim():
         [_citacao_de_ponto("v1")],
     )
 
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 def test_what_counts_is_the_resolved_number_not_the_declared_one():
@@ -2470,7 +2468,7 @@ def test_what_counts_is_the_resolved_number_not_the_declared_one():
         [_citacao_de_ponto("v1", value=2023.0)],
     )
 
-    assert orchestrator.route_after_agent_step(state) == "year_field_retry"
+    assert orchestrator.rota_da_submissao(state) == "year_field_retry"
 
 
 def test_a_resolved_number_that_is_itself_a_year_is_left_alone():
@@ -2494,7 +2492,7 @@ def test_a_resolved_number_that_is_itself_a_year_is_left_alone():
     )
     state["tool_call_results"] = resultado
 
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 def test_a_citation_that_already_asks_for_the_year_is_left_alone():
@@ -2503,7 +2501,7 @@ def test_a_citation_that_already_asks_for_the_year_is_left_alone():
         [_citacao_de_ponto("v1", field="year")],
     )
 
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 def test_only_one_year_field_refusal_per_turn():
@@ -2513,7 +2511,7 @@ def test_only_one_year_field_refusal_per_turn():
     )
     state["year_field_retry_done"] = True
 
-    assert orchestrator.route_after_agent_step(state) == "verify"
+    assert orchestrator.rota_da_submissao(state) == "verify"
 
 
 # --- A guarda do código resolvido, agora antes do despacho (ADR 218) ----------
@@ -2927,14 +2925,12 @@ def _com_a_submissao(texto: str, **extra) -> dict:
 
 
 def test_a_garbled_answer_is_refused_before_anything_else():
-    assert orchestrator.route_after_agent_step(_com_a_submissao(_DERRAMADA)) == (
-        "garbled_answer_retry"
-    )
+    assert orchestrator.rota_da_submissao(_com_a_submissao(_DERRAMADA)) == ("garbled_answer_retry")
 
 
 def test_a_clean_answer_in_any_language_is_not_refused():
     for texto in ("Medidas do Brasil.", "Mesures du Brésil.", "Меры Бразилии."):
-        assert orchestrator.route_after_agent_step(_com_a_submissao(texto)) == "verify"
+        assert orchestrator.rota_da_submissao(_com_a_submissao(texto)) == "verify"
 
 
 def test_the_retry_tells_the_model_and_is_spent_once():
@@ -2945,9 +2941,7 @@ def test_the_retry_tells_the_model_and_is_spent_once():
     assert "answer_text_contains_the_call" in resultado["messages"][-1]["content"]
     assert resultado["messages"][-1]["tool_call_id"] == "call_s"
     assert (
-        orchestrator.route_after_agent_step(
-            _com_a_submissao(_DERRAMADA, garbled_answer_retry_done=True)
-        )
+        orchestrator.rota_da_submissao(_com_a_submissao(_DERRAMADA, garbled_answer_retry_done=True))
         != "garbled_answer_retry"
     )
 
@@ -2961,7 +2955,7 @@ _ACENTOS_ESTRAGADOS = (
 def test_broken_accents_are_refused_with_their_own_message():
     """ADR 386, HI-07: o modelo escreveu "é" como "e9" e a resposta chegou assim."""
     estado = _com_a_submissao(_ACENTOS_ESTRAGADOS)
-    assert orchestrator.route_after_agent_step(estado) == "garbled_answer_retry"
+    assert orchestrator.rota_da_submissao(estado) == "garbled_answer_retry"
     resultado = orchestrator.garbled_answer_retry(estado)
     mensagem = resultado["messages"][-1]["content"]
     assert "answer_text_has_broken_accents" in mensagem
@@ -2970,7 +2964,7 @@ def test_broken_accents_are_refused_with_their_own_message():
 
 def test_a_broken_apostrophe_is_a_broken_accent_too():
     texto = "Menacent l27agriculture et la disponibilité d27eau pour l27industrie."
-    assert orchestrator.route_after_agent_step(_com_a_submissao(texto)) == "garbled_answer_retry"
+    assert orchestrator.rota_da_submissao(_com_a_submissao(texto)) == "garbled_answer_retry"
 
 
 def test_codes_and_citations_are_not_broken_accents():
@@ -2978,7 +2972,7 @@ def test_codes_and_citations_are_not_broken_accents():
         "As emissões de CO2e e a exposição a PM2.5 [e1, e2] subiram entre 2010 e 2020; "
         "H2O, SO2 e N2O também, e o g20 e os 4x4 não são acentos."
     )
-    assert orchestrator.route_after_agent_step(_com_a_submissao(texto)) == "verify"
+    assert orchestrator.rota_da_submissao(_com_a_submissao(texto)) == "verify"
 
 
 def test_after_the_retry_the_server_cuts_at_the_first_schema_name():
@@ -3027,7 +3021,7 @@ def test_a_declined_clarification_is_not_sent_to_the_documents():
         rewritten=SimpleNamespace(intents=[_intencao_com("GDP per capita")]),
         unmatched_mentions=[{"phrase": "PIB per capita", "request": 1}],
     )
-    assert orchestrator.route_after_agent_step(state) != "search_retry"
+    assert orchestrator.rota_da_submissao(state) != "search_retry"
 
 
 def test_a_metadata_question_is_not_sent_to_the_documents():
@@ -3038,7 +3032,7 @@ def test_a_metadata_question_is_not_sent_to_the_documents():
         text="q", in_scope=True, indicator="tree cover loss", asks_about=["periodicity"]
     )
     state = _submetida_sem_busca(rewritten=SimpleNamespace(intents=[intent]))
-    assert orchestrator.route_after_agent_step(state) != "search_retry"
+    assert orchestrator.rota_da_submissao(state) != "search_retry"
 
 
 def test_a_why_question_that_names_an_indicator_is_still_sent_to_the_documents():
@@ -3064,12 +3058,12 @@ def test_a_question_about_the_system_is_not_sent_to_the_documents():
             },
         ],
     )
-    assert orchestrator.route_after_agent_step(state) != "search_retry"
+    assert orchestrator.rota_da_submissao(state) != "search_retry"
 
 
 def test_an_interpretive_request_is_still_sent_to_the_documents():
     state = _submetida_sem_busca(rewritten=SimpleNamespace(intents=[_intencao_com(None)]))
-    assert orchestrator.route_after_agent_step(state) == "search_retry"
+    assert orchestrator.rota_da_submissao(state) == "search_retry"
 
 
 def test_o_rotulo_legivel_de_um_campo_tambem_e_derramado():
@@ -3183,7 +3177,7 @@ async def test_a_year_cited_as_its_own_entry_is_sent_back(mock_agent_llm):
     depois = await _submeter(
         mock_agent_llm, "A taxa foi de {v1}%.", [_citacao("v1", value=2023, field="year")]
     )
-    assert orchestrator.route_after_agent_step(depois) == "placeholder_retry"
+    assert orchestrator.rota_da_submissao(depois) == "placeholder_retry"
     conteudo = json.loads(orchestrator.placeholder_retry(depois)["messages"][-1]["content"])
     assert "{vN:year}" in conteudo["message"]
 
@@ -3194,7 +3188,7 @@ async def test_the_value_and_its_year_as_a_part_are_served(mock_agent_llm):
 
     verifier._verify_enabled = True
     depois = await _submeter(mock_agent_llm, "Em {v1:year} foi de {v1}%.", [_citacao("v1")])
-    assert orchestrator.route_after_agent_step(depois) == "verify"
+    assert orchestrator.rota_da_submissao(depois) == "verify"
     servidos = {c["placeholder"]: c["value"] for c in (await verifier.run(depois))["cited_values"]}
     assert servidos == {"v1": 21.5, "v1_year": 2023}
     verifier._verify_enabled = None
@@ -3207,8 +3201,45 @@ async def test_an_answer_that_is_only_a_year_still_has_its_point(mock_agent_llm)
 
     verifier._verify_enabled = True
     depois = await _submeter(mock_agent_llm, "O máximo foi em {v1:year}.", [_citacao("v1")])
-    assert orchestrator.route_after_agent_step(depois) == "verify"
+    assert orchestrator.rota_da_submissao(depois) == "verify"
     out = await verifier.run(depois)
     assert {c["placeholder"]: c["value"] for c in out["cited_values"]}.get("v1_year") == 2023
     assert out["verification"].reference_unresolved_count == 0
     verifier._verify_enabled = None
+
+
+# --- ADR 396: é o verificador que confere e devolve ---------------------------
+
+
+@pytest.mark.asyncio
+async def test_the_verifier_sends_a_failing_answer_back_without_serving():
+    from src.agents import verifier
+
+    verifier._verify_enabled = True
+    state = _submetida_com_orfao("A diferença é de {v1} pontos, no ano {v3}.", [_citacao("v1")])
+    out = await verifier.run(state)
+    assert out["recusa_pendente"] == "placeholder_retry"
+    assert out.get("verification") == state.get("verification")  # nada foi servido
+    verifier._verify_enabled = None
+
+
+@pytest.mark.asyncio
+async def test_without_the_verifier_nothing_is_sent_back():
+    """A condição "sem verificador" da H1c desliga a peça inteira."""
+    from src.agents import verifier
+
+    verifier._verify_enabled = False
+    state = _submetida_com_orfao("A diferença é de {v1} pontos, no ano {v3}.", [_citacao("v1")])
+    out = await verifier.run(state)
+    assert out["recusa_pendente"] is None
+    verifier._verify_enabled = None
+
+
+def test_the_graph_routes_from_the_verifier():
+    from src.agents import graph
+
+    assert graph._route_after_verify({"recusa_pendente": "placeholder_retry"}) == (
+        "placeholder_retry"
+    )
+    assert graph._route_after_verify({"recusa_pendente": None}) == "report"
+    assert orchestrator.route_after_agent_step(_submetida_com_orfao("{v3}", [])) == "verify"

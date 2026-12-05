@@ -68,9 +68,10 @@ LangGraph  ← Postgres guarda o estado completo, por conversa
    │   de cada vez, de entre 16        ├── Qdrant: busca vetorial
    │                                   └── Docker: contentor efémero (cálculo)
    │
-   ├─ cinco verificações que podem devolver a resposta ao modelo
+   ├─ verificador: confere a resposta (dez conferências) e, se falha, devolve-a
+   │  ao modelo; se passa, serve cada número da sua morada e julga as frases
    │
-   └─ verifica os números · escreve a proveniência de cada um · registra tudo
+   └─ escreve a proveniência de cada número · registra tudo
 ```
 
 ---
@@ -249,11 +250,12 @@ código vai para o registo de auditoria.
 
 ---
 
-## As verificações: o que o servidor recusa
+## As verificações: o que o verificador recusa
 
-Depois de o modelo submeter uma resposta, o servidor pode **devolvê-la** com o
-motivo. Cinco situações, e o erro chega ao modelo como resultado da sua própria
-chamada — o canal a que ele já reage:
+Depois de o modelo submeter uma resposta, o **verificador** confere-a antes de
+servir qualquer número, e pode **devolvê-la** com o motivo (ADR 396). As
+conferências não usam o LLM; o erro chega ao modelo como resultado da sua própria
+chamada — o canal a que ele já reage. Alguns exemplos:
 
 | situação | exemplo |
 |---|---|

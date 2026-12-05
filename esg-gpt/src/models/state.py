@@ -208,6 +208,8 @@ class ESGQueryState(TypedDict):
     # É o antes; o `status` final do relatório é o depois, e sem o par não se
     # pode dizer se uma recusa melhorou, deixou igual, ou custou o turno.
     refusals: list[dict]
+    # A recusa que o verificador decidiu nesta passagem, ou None (ADR 396).
+    recusa_pendente: str | None
 
     # operational
     fallback_level: Literal["none", "partial", "no_answer"]

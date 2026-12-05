@@ -657,17 +657,36 @@ def _ano_da_morada(cited: dict, results: dict, addressed_id: str | None) -> floa
 
 
 async def run(state: ESGQueryState) -> ESGQueryState:
-    """Verificação numérica e, a seguir, fundamentação (4.5).
+    """Confere a resposta, serve os valores e, a seguir, a fundamentação (4.5).
 
-    Nesta ordem e neste nó porque a fundamentação pontua a prosa DO MODELO:
-    o `report` ainda não acrescentou as suas notas determinísticas nem
-    preencheu os marcadores, e pontuar texto nosso contra os documentos
-    mediria a nossa redação, não a resposta."""
+    Primeiro as conferências determinísticas (ADR 396): se a resposta falha uma,
+    volta ao modelo pelo nó da recusa e nada mais corre, nem o juiz nem a
+    fundamentação, que são chamadas ao LLM. Desligado (`VERIFY_NUMBERS_ENABLED`),
+    o verificador não confere nem devolve: é a condição "sem verificador" da H1c.
+
+    A fundamentação vem no fim e neste nó porque pontua a prosa DO MODELO: o
+    `report` ainda não acrescentou as suas notas determinísticas nem preencheu os
+    marcadores, e pontuar texto nosso contra os documentos mediria a nossa
+    redação, não a resposta."""
+    if _is_verification_enabled():
+        from src.agents import orchestrator
+
+        recusa = orchestrator.recusa_da_submissao(state)
+        if recusa is not None:
+            logger.info(
+                "verifier_sends_the_answer_back",
+                extra={"trace_id": state["trace_id"], "refusal": recusa},
+            )
+            return {**state, "recusa_pendente": recusa}
     verificado = await _verify_numbers(state)
     # Só o que os excertos sustentam sai (ADR 373), antes da fundamentação,
     # que pontua a prosa final.
     verificado = await _check_sentences(verificado)
-    return {**verificado, "grounding": await _score_grounding(verificado)}
+    return {
+        **verificado,
+        "grounding": await _score_grounding(verificado),
+        "recusa_pendente": None,
+    }
 
 
 async def _check_sentences(state: ESGQueryState) -> ESGQueryState:

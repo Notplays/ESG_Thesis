@@ -6287,27 +6287,69 @@ def selection_retry(state: ESGQueryState) -> ESGQueryState:
     }
 
 
+def recusa_da_submissao(state: ESGQueryState) -> str | None:
+    """As conferências da resposta submetida, e o nó que a devolve ao modelo.
+
+    Quem as chama é o VERIFICADOR, antes de servir os valores (ADR 396): conferir
+    a resposta e mandá-la refazer é verificação, e com elas no orquestrador a
+    condição "sem verificador" da H1c desligava só metade da peça. Vivem aqui
+    porque leem os internos do ciclo; a decisão é do verificador. None = passa."""
+    if not _ha_uma_submissao(state):
+        # Sem uma chamada `submit_final_answer` não há a que responder: a recusa
+        # volta como resultado DESSA chamada (o padrão da ADR 73).
+        return None
+    if _should_demand_a_clean_answer(state):
+        return "garbled_answer_retry"
+    if _should_retry_for_coverage(state):
+        return "coverage_retry"
+    if _should_demand_a_calculation(state):
+        return "calculation_retry"
+    if _should_demand_a_search(state):
+        return "search_retry"
+    if _should_demand_excerpt_citations(state):
+        return "citation_retry"
+    if _should_demand_the_missing_citations(state):
+        return "placeholder_retry"
+    if _should_demand_the_year_field(state):
+        return "year_field_retry"
+    if _should_demand_the_right_selection(state):
+        return "selection_retry"
+    return None
+
+
+def _ha_uma_submissao(state: ESGQueryState) -> bool:
+    return any(
+        (chamada.get("function") or {}).get("name") == "submit_final_answer"
+        for m in state.get("messages") or []
+        if m.get("role") == "assistant"
+        for chamada in m.get("tool_calls") or []
+    )
+
+
+def rota_da_submissao(state: ESGQueryState) -> str:
+    """A recusa, ou "verify" quando a resposta passa nas conferências."""
+    return recusa_da_submissao(state) or "verify"
+
+
+# Os nós que devolvem uma resposta ao modelo; o grafo liga-os depois do `verify`.
+NOS_DE_RECUSA = (
+    "garbled_answer_retry",
+    "coverage_retry",
+    "calculation_retry",
+    "search_retry",
+    "citation_retry",
+    "placeholder_retry",
+    "year_field_retry",
+    "selection_retry",
+)
+
+
 def route_after_agent_step(state: ESGQueryState) -> str:
     # submit_final_answer never appears here — agent_step already clears
-    # pending_tool_call to None in that case before returning.
+    # pending_tool_call to None in that case before returning. A resposta
+    # submetida vai sempre ao verificador, que confere e decide (ADR 396).
     pending = state["pending_tool_call"]
     if pending is None:
-        if _should_demand_a_clean_answer(state):
-            return "garbled_answer_retry"
-        if _should_retry_for_coverage(state):
-            return "coverage_retry"
-        if _should_demand_a_calculation(state):
-            return "calculation_retry"
-        if _should_demand_a_search(state):
-            return "search_retry"
-        if _should_demand_excerpt_citations(state):
-            return "citation_retry"
-        if _should_demand_the_missing_citations(state):
-            return "placeholder_retry"
-        if _should_demand_the_year_field(state):
-            return "year_field_retry"
-        if _should_demand_the_right_selection(state):
-            return "selection_retry"
         return "verify"
     if pending["name"] == "ask_user_to_clarify":
         return "ask_user_to_clarify"

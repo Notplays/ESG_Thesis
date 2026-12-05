@@ -72,6 +72,10 @@ def _after_context_confirmation(state: ESGQueryState) -> str:
     return "agent_step"
 
 
+def _route_after_verify(state: ESGQueryState) -> str:
+    return state.get("recusa_pendente") or "report"
+
+
 def build_graph(checkpointer):
     return (
         StateGraph(ESGQueryState)
@@ -107,14 +111,6 @@ def build_graph(checkpointer):
             {
                 "execute_tool": "execute_tool",
                 "ask_user_to_clarify": "ask_user_to_clarify",
-                "coverage_retry": "coverage_retry",
-                "calculation_retry": "calculation_retry",
-                "search_retry": "search_retry",
-                "citation_retry": "citation_retry",
-                "placeholder_retry": "placeholder_retry",
-                "garbled_answer_retry": "garbled_answer_retry",
-                "year_field_retry": "year_field_retry",
-                "selection_retry": "selection_retry",
                 "verify": "verify",
             },
         )
@@ -132,7 +128,13 @@ def build_graph(checkpointer):
         .add_edge("garbled_answer_retry", "agent_step")
         .add_edge("year_field_retry", "agent_step")
         .add_edge("selection_retry", "agent_step")
-        .add_edge("verify", "report")
+        # O verificador confere a resposta e, se falhar, devolve-a ao modelo
+        # pelo nó da recusa (ADR 396); se passar, serve os valores e segue.
+        .add_conditional_edges(
+            "verify",
+            _route_after_verify,
+            {**{no: no for no in orchestrator.NOS_DE_RECUSA}, "report": "report"},
+        )
         .add_edge("report", END)
         .compile(checkpointer=checkpointer)
     )
