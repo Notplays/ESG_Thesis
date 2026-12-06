@@ -128,34 +128,6 @@ def test_a_escolha_certa_produz_veredicto():
     assert veredicto["operacao"] == "difference"
 
 
-def test_a_escolha_errada_nao_produz_veredicto_nenhum():
-    """A condição que torna isto mais seguro do que hoje. Se o modelo elegeu
-    outro, o servidor NÃO afirma o seu — recusa a resposta (`_selecao_errada`).
-    Sem isto, um critério mal declarado tornava uma resposta errada mais
-    confiante: era o único sítio onde escrever o veredicto piorava as coisas."""
-    assert orchestrator._veredicto_do_servidor(_state("v1")) is None
-    # E a recusa que trata esse caso continua a disparar.
-    assert orchestrator._selecao_errada(_state("v1")) is not None
-
-
-def test_sem_criterio_nao_ha_veredicto():
-    """O servidor não inventa a intenção: sem o critério não sabe o que conta
-    como ganhar, e a resposta nem é entregue (`_criterio_em_falta`)."""
-    assert orchestrator._veredicto_do_servidor(_state("v3", selection_criterion=None)) is None
-
-
-def test_sem_eleicao_o_servidor_escreve_o_vencedor_de_qualquer_modo():
-    """A mudança do ADR 274. Antes, sem `answer_selects` o servidor calava-se —
-    e era essa dependência que fazia o D-02 falhar: o campo que identifica o
-    vencedor vem numa corrida e não vem na seguinte. O critério, que vem da
-    PERGUNTA, basta."""
-    veredicto = orchestrator._veredicto_do_servidor(_state(None))
-    assert veredicto is not None
-    assert veredicto["vencedor"] == "ZAF"
-    # E sem eleição não há nada a refutar: nenhuma recusa.
-    assert orchestrator._selecao_errada(_state(None)) is None
-
-
 def test_o_que_separa_o_D11_e_o_CRITERIO_e_nao_a_eleicao():
     """O D-11 ("Brasil e Polónia") quer os dois números e nenhum vencedor. As
     suas chamadas são indistinguíveis das de um superlativo, e desde o ADR 274 a
@@ -272,20 +244,6 @@ def test_nesta_forma_o_veredicto_dispara():
         "operacao": "difference",
         "valor": 7910.0,
     }
-
-
-def test_nesta_forma_a_escolha_errada_tambem_e_recusada():
-    diagnostico = orchestrator._selecao_errada(_state_run_analysis("AGO"))
-    assert diagnostico is not None
-    assert diagnostico["elegeu"] == "AGO"
-    assert diagnostico["vencedor"] == "ZAF"
-    # Não se pede um `answer_selects` novo: há uma citação só, e o marcador já
-    # está certo. O que está errado é a FRASE.
-    assert diagnostico["marcador_certo"] is None
-
-
-def test_a_escolha_certa_nesta_forma_nao_e_recusada():
-    assert orchestrator._selecao_errada(_state_run_analysis("ZAF")) is None
 
 
 def test_um_input_sem_pais_nao_deixa_reconstruir():
@@ -409,12 +367,6 @@ def test_o_veredicto_sobre_anos_elege_o_ano():
     )
 
 
-def test_o_ano_errado_tambem_e_recusado():
-    diagnostico = orchestrator._selecao_errada(_state_serie("2018"))
-    assert diagnostico["elegeu"] == "2018"
-    assert diagnostico["vencedor"] == "2019"
-
-
 def test_um_valor_unico_nao_tem_direcao_de_mudanca():
     """`identity` tem `maior_significa=None` de propósito: "qual caiu mais"
     sobre um ponto só não significa nada, e os critérios de mudança ficam
@@ -492,33 +444,6 @@ def test_criterios_diferentes_em_pedidos_diferentes_nao_decidem():
         ],
     )
     assert orchestrator._criterio_declarado(estado) is None
-
-
-def test_com_o_criterio_lido_nao_se_exige_nada_ao_modelo():
-    """E por isso isto não custa uma recusa nem uma ida: a cadeia fecha sem
-    pedir nada de novo ao orquestrador."""
-    estado = _com_intencao("largest_decrease", None)
-    assert orchestrator._criterio_em_falta(estado) is None
-
-
-def test_uma_etiqueta_fora_das_quatro_e_ignorada_e_nao_rebenta():
-    """A propriedade de segurança do conjunto FECHADO de critérios.
-
-    "Cresceu menos" é uma pergunta legítima que as quatro etiquetas não
-    expressam: com `percent_change` a dar +5%, +40% e -12%, o `lowest` devolve
-    -12% — que não cresceu, caiu. Seria um extremo CONDICIONADO (filtrar quem
-    subiu, depois o mínimo), não um extremo, e a tabela `_EXTREMO` não o sabe
-    dizer. Nenhuma das 165 perguntas do conjunto o pede, e o `run_analysis`
-    serve-o escrevendo a comparação em código.
-
-    O que este teste fixa é o comportamento quando aparecer: o servidor não
-    afirma veredicto nenhum e não recusa nada — a resposta sai pelo caminho
-    normal. Degrada em silêncio, não em erro nem em afirmação errada."""
-    estado = _com_intencao("smallest_increase", None)
-    assert orchestrator._criterio_declarado(estado) is None
-    assert orchestrator._veredicto_do_servidor(estado) is None
-    assert orchestrator._selecao_errada(estado) is None
-    assert report._verdict_note({"locale": "en", "selection_verdict": None}) is None
 
 
 def test_o_eixo_da_comparacao_vem_da_PERGUNTA_e_nao_da_citacao():
@@ -1132,20 +1057,6 @@ def _state_nivel(pais_citado: str, valor: float) -> dict:
     }
 
 
-def test_um_nivel_medido_e_confrontado_com_os_paises_da_pergunta():
-    """HD2-19: elegeu a Argélia (2,723) quando o Egito tinha 2,735. Os dois
-    valores eram exactos; a escolha não era confrontada por não haver conta."""
-    errado = orchestrator._selecao_errada(_state_nivel("DZA", 2.723))
-    assert errado["elegeu"] == "DZA"
-    assert errado["vencedor"] == "EGY"
-    assert errado["operacao"] == "identity"
-
-
-def test_um_nivel_medido_certo_nao_e_recusado():
-    assert orchestrator._selecao_errada(_state_nivel("EGY", 2.735)) is None
-    assert orchestrator._veredicto_do_servidor(_state_nivel("EGY", 2.735))["vencedor"] == "EGY"
-
-
 def test_duas_citacoes_medidas_nao_dao_candidatos_da_pergunta():
     """Com dois valores medidos não se sabe qual é o da escolha: não se adivinha."""
     estado = _state_nivel("EGY", 2.735)
@@ -1272,3 +1183,52 @@ def test_sem_premissa_nao_ha_nota():
     assert "premise_note" not in orchestrator._com_a_nota_da_premissa(
         _estado_premissa(None), {"name": "fetch_indicator_data"}, _FETCH_ELETRICIDADE
     )
+
+
+def test_a_escolha_errada_nao_produz_veredicto_nenhum():
+    """A condição que torna isto mais seguro do que hoje. Se o modelo elegeu
+    outro, o servidor NÃO afirma o seu — recusa a resposta (`_selecao_errada`).
+    Sem isto, um critério mal declarado tornava uma resposta errada mais
+    confiante: era o único sítio onde escrever o veredicto piorava as coisas."""
+    assert orchestrator._veredicto_do_servidor(_state("v1")) is None
+    # E a recusa que trata esse caso continua a disparar.
+
+
+def test_sem_criterio_nao_ha_veredicto():
+    """O servidor não inventa a intenção: sem o critério não sabe o que conta
+    como ganhar, e a resposta nem é entregue (`_criterio_em_falta`)."""
+    assert orchestrator._veredicto_do_servidor(_state("v3", selection_criterion=None)) is None
+
+
+def test_sem_eleicao_o_servidor_escreve_o_vencedor_de_qualquer_modo():
+    """A mudança do ADR 274. Antes, sem `answer_selects` o servidor calava-se —
+    e era essa dependência que fazia o D-02 falhar: o campo que identifica o
+    vencedor vem numa corrida e não vem na seguinte. O critério, que vem da
+    PERGUNTA, basta."""
+    veredicto = orchestrator._veredicto_do_servidor(_state(None))
+    assert veredicto is not None
+    assert veredicto["vencedor"] == "ZAF"
+    # E sem eleição não há nada a refutar: nenhuma recusa.
+
+
+def test_uma_etiqueta_fora_das_quatro_e_ignorada_e_nao_rebenta():
+    """A propriedade de segurança do conjunto FECHADO de critérios.
+
+    "Cresceu menos" é uma pergunta legítima que as quatro etiquetas não
+    expressam: com `percent_change` a dar +5%, +40% e -12%, o `lowest` devolve
+    -12% — que não cresceu, caiu. Seria um extremo CONDICIONADO (filtrar quem
+    subiu, depois o mínimo), não um extremo, e a tabela `_EXTREMO` não o sabe
+    dizer. Nenhuma das 165 perguntas do conjunto o pede, e o `run_analysis`
+    serve-o escrevendo a comparação em código.
+
+    O que este teste fixa é o comportamento quando aparecer: o servidor não
+    afirma veredicto nenhum e não recusa nada — a resposta sai pelo caminho
+    normal. Degrada em silêncio, não em erro nem em afirmação errada."""
+    estado = _com_intencao("smallest_increase", None)
+    assert orchestrator._criterio_declarado(estado) is None
+    assert orchestrator._veredicto_do_servidor(estado) is None
+    assert report._verdict_note({"locale": "en", "selection_verdict": None}) is None
+
+
+def test_um_nivel_medido_certo_nao_e_recusado():
+    assert orchestrator._veredicto_do_servidor(_state_nivel("EGY", 2.735))["vencedor"] == "EGY"

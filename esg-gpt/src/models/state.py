@@ -191,12 +191,8 @@ class ESGQueryState(TypedDict):
     # Uma recusa só por turno, como a de cobertura (ADR 202).
     search_retry_done: bool
     placeholder_retry_done: bool
-    # Uma recusa só por turno, como as outras.
-    selection_retry_done: bool
     # O que a verificação por frase retirou ou reescreveu (ADR 373).
     sentence_check: dict | None
-    # O critério foi pedido uma vez; a recusa não se repete (ADR 267).
-    selection_criterion_demanded: bool
     # As recusas DESTE turno, com a resposta que cada uma rejeitou (ADR 215).
     # É o antes; o `status` final do relatório é o depois, e sem o par não se
     # pode dizer se uma recusa melhorou, deixou igual, ou custou o turno.

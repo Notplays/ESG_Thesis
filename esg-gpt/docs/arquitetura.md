@@ -45,6 +45,24 @@ Consequência: **um número inventado é impossível por construção.** Não é
 detectado depois — não há por onde entrar. Se a morada não resolver, o marcador
 fica vazio e isso é visível, em vez de sair um número plausível e errado.
 
+O resto do ponto de dados escreve-se da **mesma citação**, por partes: `{v1:year}`
+o ano, `{v1:start}` e `{v1:end}` as duas pontas de uma variação,
+`{v1:start_value}`/`{v1:end_value}` os valores nessas pontas. Um ano **nunca** é
+uma citação própria (ADR 395): era assim que o modelo punha o ano no lugar do
+valor (*"a esperança de vida foi de 2024 anos"*).
+
+```
+resposta do modelo:  "Caiu {v1}% de {v1:start} para {v1:end}."
+                            ↓
+o leitor vê:         "Caiu -3.729% de 2013 para 2023."
+```
+
+E o que o servidor pode decidir, decide-o ele, em vez de deixar o modelo
+adivinhar e corrigir depois: resolve o indicador e vai buscar os dados antes da
+primeira volta do modelo, faz as contas determinísticas (variação, rácio, por
+habitante) sem pedir código, e escolhe a escala de um rácio na origem, para que o
+modelo só veja um número para cada coisa (ADR 279, 394).
+
 O que isto **não** garante: um número verdadeiro debaixo de uma frase errada. O
 sistema tem verificações próprias para isso, descritas mais abaixo.
 
@@ -68,7 +86,7 @@ LangGraph  ← Postgres guarda o estado completo, por conversa
    │   de cada vez, de entre 16        ├── Qdrant: busca vetorial
    │                                   └── Docker: contentor efémero (cálculo)
    │
-   ├─ verificador: confere a resposta (dez conferências) e, se falha, devolve-a
+   ├─ verificador: confere a resposta (três conferências) e, se falha, devolve-a
    │  ao modelo; se passa, serve cada número da sua morada e julga as frases
    │
    └─ escreve a proveniência de cada número · registra tudo
@@ -89,9 +107,10 @@ trabalho.
 
 ### LangGraph — o ciclo de decisão
 
-Um grafo de 12 nós. O coração é um ciclo: o modelo escolhe uma ferramenta, o
+Um grafo de 10 nós. O coração é um ciclo: o modelo escolhe uma ferramenta, o
 servidor executa-a, o resultado volta ao modelo, e repete — até ele chamar
-"submeter resposta".
+"submeter resposta". A submissão vai **sempre** ao verificador, que a aceita ou a
+devolve ao ciclo por um dos três nós de recusa.
 
 **Uma ferramenta por volta, no máximo 16 voltas.** Se esgotar, a pergunta
 degrada para "não sei" com motivo registado, nunca para um erro.
@@ -250,26 +269,43 @@ código vai para o registo de auditoria.
 
 ---
 
-## As verificações: o que o verificador recusa
+## As verificações: o que o verificador faz
 
-Depois de o modelo submeter uma resposta, o **verificador** confere-a antes de
-servir qualquer número, e pode **devolvê-la** com o motivo (ADR 396). As
-conferências não usam o LLM; o erro chega ao modelo como resultado da sua própria
-chamada — o canal a que ele já reage. São quatro (ADR 398):
+O verificador é a peça que **confere e manda refazer** (ADR 396). Corre quando o
+modelo submete uma resposta, em três passos:
+
+1. **Confere** a resposta, sem LLM. Se uma conferência falha, a resposta volta ao
+   modelo com o motivo, como resultado da sua própria chamada — o canal a que ele
+   já reage — e nada mais corre nessa passagem.
+2. **Serve** cada número da sua morada.
+3. **Julga** as frases que vêm dos relatórios (o juiz e a fundamentação, com LLM).
+
+São três conferências (ADR 398) — as que dispararam nas corridas do sistema atual;
+as outras foram criadas para defeitos que entretanto se corrigiram na origem:
 
 | situação | exemplo |
 |---|---|
+| escreveu um marcador que ninguém preenche | *"de {v2}% em 2010 para {v3}%"* com só o `v1` citado — o leitor veria dois buracos |
 | ficou um pedido por servir | perguntaram pelo Brasil **e** pela Índia, a resposta só traz o Brasil |
 | respondeu de memória sem procurar | afirmou algo sobre um relatório sem ter lido nenhum |
-| escreveu um marcador que ninguém preenche | *"no ano {v3}"* sem citar o `v3` — o leitor veria um buraco |
-| elegeu o vencedor errado, ou sem critério | *"a mortalidade mais alta é na Nigéria"* quando os dados dão o Quénia |
 
 A chamada derramada no texto (*"… cited_values: []}"*) não é uma recusa: o
 servidor corta a resposta no primeiro identificador do esquema, sem ir ao modelo.
+Numa pergunta *"qual deles"*, o servidor refaz a comparação e escreve ele próprio
+o vencedor, quando o modelo não o diz (ADR 271).
+
+O verificador também **deteta** sem recusar: um valor que o modelo declarou e
+que não é o da morada vai para a fila de análise e para a auditoria.
 
 Uma recusa por tipo e por pergunta, e cada uma dá uma volta extra de orçamento.
 **Nenhuma bloqueia**: se o orçamento acabar, a resposta recusada é entregue —
 fica guardada precisamente para isso.
+
+**Com o verificador desligado** (só na avaliação, a condição (2) da H1): não há
+conferências nem recusas, nada é servido, e o modelo escreve ele próprio os
+números na frase, arredondados a duas casas (ADR 397). É o que mostra quanto o
+verificador vale — e, com dados limpos, vale pouco em exatidão: o modelo copia os
+números quase sem erros.
 
 E no fim, cada número da resposta leva a sua **proveniência**: de que ferramenta
 veio, de que leitura da API (o *snapshot*), se foi confirmado contra a fonte, e —

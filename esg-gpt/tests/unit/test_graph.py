@@ -76,7 +76,6 @@ def test_build_graph_wires_the_expected_nodes():
         "placeholder_retry",
         # O texto da resposta levou o resto da chamada dentro (ADR 357).
         # A recusa que confronta a escolha de "qual deles" com os dados (ADR 267).
-        "selection_retry",
         "verify",
         "report",
     }
@@ -118,11 +117,5 @@ def test_every_refusal_node_is_counted_in_both_budgets():
     # Todo o nó de recusa tem o seu travão: é esta metade que impede esquecer
     # uma recusa nova, e não admite excepções.
     assert {f"{nome}_done" for nome in nos_de_recusa} <= set(orchestrator._RECUSAS)
-    # E todo o travão é de um nó, ou está declarado como travão extra de um nó
-    # que dispara mais de uma vez por turno — nunca um resto não explicado.
-    extra = set(orchestrator._RECUSAS) - {f"{nome}_done" for nome in nos_de_recusa}
-    assert extra == set(orchestrator._RECUSAS_SEM_NO_PROPRIO), (
-        f"travões sem nó e sem explicação: {extra - orchestrator._RECUSAS_SEM_NO_PROPRIO}. "
-        "Cada um custa iterações ao orçamento, e um resto não declarado é a falha "
-        "da ADR 216 outra vez."
-    )
+    # E todo o travão é de um nó: um resto não explicado é a falha da ADR 216.
+    assert set(orchestrator._RECUSAS) == {f"{nome}_done" for nome in nos_de_recusa}

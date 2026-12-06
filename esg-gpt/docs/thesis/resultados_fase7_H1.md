@@ -144,6 +144,10 @@ números acerta os 68 casos.
 | idas ao modelo, média | 1,26 | 1,27 | 1,28 |
 | latência, mediana | 6,8 s | 7,0 s | 7,8 s |
 
+- **As recusas, depois desta corrida (ADR 398).** Das 8 recusas do completo, 7 eram um marcador sem citação e 1 um
+  valor calculado sem cálculo (HD2-15). O sistema ficou depois só com as recusas que dispararam no sistema atual:
+  marcador sem citação, cobertura e resposta sem pesquisar. O HD2-15, corrido 3 vezes sem a recusa do cálculo, saiu
+  certo e verificado nas 3, porque o servidor já faz a conta por habitante. Nenhuma métrica desta corrida muda.
 - **Os dois números errados.** HL-20: "17.37% in 2025" em duas corridas, e na terceira "18.20% in 2023", um ano que não
   é o mais recente. HD-18: "0.00 tonnes CO2e per person"; o resultado vinha na escala 10⁻⁶ e o arredondamento a duas
   casas apagou-o. Com o verificador, nenhum dos dois chega ao leitor: o ano vem da morada e o valor é servido na escala
@@ -224,6 +228,11 @@ Leitura:
 - **O sandbox também resolve a janela.** Nas 4 médias da última década, sem sandbox o modelo escolhe 2014–2023.
   Com o cálculo do servidor, a janela é a dos dados (2016–2024 ou 2016–2023).
   Os dois valores não se comparam e nenhum foi pontuado. É uma diferença de definição, não um erro medido.
+
+**Um vencedor errado no completo, em 1 de 3 corridas (HD-20):** "La producción de electricidad renovable en Chile
+fue mayor en 2021, con 48.082 %"; o certo é 1992 (82,7 %). O modelo só olhou para os anos recentes, e por isso não
+havia candidatos para o servidor confrontar. Por maioria o caso está certo. O defeito resolve-se no servidor (o ano
+extremo escolhido sobre a série inteira), não com uma recusa; fica anotado.
 
 **Custo do sandbox:** os tokens sobem 4 284 por pergunta, Δ = [+1 999; +6 823], porque o modelo escreve o código. A
 mediana da latência praticamente não muda: 8,8 s sem sandbox e 9,0 s com ele, Δ = +0,2 [−1,0; +1,2]. A métrica

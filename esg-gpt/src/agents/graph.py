@@ -87,7 +87,6 @@ def build_graph(checkpointer):
         .add_node("coverage_retry", orchestrator.coverage_retry)
         .add_node("search_retry", orchestrator.search_retry)
         .add_node("placeholder_retry", orchestrator.placeholder_retry)
-        .add_node("selection_retry", orchestrator.selection_retry)
         .add_node("verify", verifier.run)
         .add_node("report", report.run)
         .set_entry_point("contextualize")
@@ -119,7 +118,6 @@ def build_graph(checkpointer):
         .add_edge("coverage_retry", "agent_step")
         .add_edge("search_retry", "agent_step")
         .add_edge("placeholder_retry", "agent_step")
-        .add_edge("selection_retry", "agent_step")
         # O verificador confere a resposta e, se falhar, devolve-a ao modelo
         # pelo nó da recusa (ADR 396); se passar, serve os valores e segue.
         .add_conditional_edges(

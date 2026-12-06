@@ -19419,7 +19419,7 @@ prosa; as respostas guardadas foram relidas (`evals/isolado_arredondado.py`, que
 duas casas apagou um valor na escala 10⁻⁶). **Resultado:** H1c nula (0 → 0, n = 68); H1a 0,809 → 0,000; H1 0,015 →
 1,000 (`estatistica_H1_397.json`).
 
-## ADR 398 — Quatro recusas; a chamada derramada corta-se no servidor (2026-12-06)
+## ADR 398 — Três recusas; a chamada derramada corta-se no servidor (2026-12-06)
 
 **Contexto.** O verificador tinha oito recusas, quase todas criadas enquanto o sistema tinha defeitos que entretanto
 se corrigiram na origem. Contadas em todas as corridas da Fase 7 (2 724): marcador sem citação 98, texto estragado 19
@@ -19437,3 +19437,13 @@ vencedor errado 3, excertos por citar 1, ano no lugar da quantidade 0 (a ADR 395
 **Consequências.** Nas corridas da H1 usadas na tese, das recusas que saem só uma disparou, uma vez no completo do
 `9bd498d` (valor calculado sem cálculo, 1 em 240); nenhuma métrica muda. A H2 e a H3 ficam no `eb707c9`. É uma
 simplificação do sistema entregue, não um resultado medido.
+
+**Adenda (2026-12-06): sai também o vencedor errado — ficam três.** Pela mesma regra (só as que disparam no sistema
+atual), a recusa do vencedor errado e do critério em falta também sai: nas corridas do `9bd498d` não disparou nenhuma
+vez em 32 respostas a perguntas "qual deles" (completo e sem sandbox), e as 3 vezes da Fase 7 foram em commits
+antigos. O único vencedor errado da última corrida (HD-20, 1 de 3 corridas: "mayor en 2021" em vez de 1992) passou
+sem ela, porque o modelo só olhou para os anos recentes e não havia candidatos para confrontar; resolve-se no
+servidor, escolhendo o ano extremo sobre a série inteira. Fica o veredicto que o servidor escreve quando o modelo não
+diz o vencedor (ADR 271), que usa a mesma comparação. A recusa do valor calculado sem cálculo, a única das que saíram
+que disparou na última corrida (HD2-15, 1 em 240), foi corrida 3 vezes sem ela: certa e verificada nas 3. Ficam
+três recusas: marcador sem citação, cobertura e resposta sem pesquisar; o grafo passa a 10 nós.
