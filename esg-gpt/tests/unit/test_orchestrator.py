@@ -2038,26 +2038,6 @@ def _submetida(cited: list[dict], resultados: dict) -> dict:
     )
 
 
-def test_a_computed_citation_with_no_calculation_is_sent_back():
-    """O D-06: o modelo declara uma diferença e aponta para o valor de um dos
-    países, sem nunca chamar o run_analysis. A ADR 194 repara a morada quando há
-    um cálculo; aqui não há nenhum, e pedir no prompt falhou 0/9 em duas
-    versões. Recusa-se, que é o canal a que ele já reage."""
-    state = _submetida(
-        [{"placeholder": "v1", "value": 60.1, "kind": "computed", "source_tool_call_id": "call_f"}],
-        {"call_f": {"bundles": [{"country_code": "POL", "values": {"2023": 60.1}}]}},
-    )
-
-    assert orchestrator.rota_da_submissao(state) == "calculation_retry"
-
-    depois = orchestrator.calculation_retry(state)
-    conteudo = json.loads(depois["messages"][-1]["content"])
-    assert conteudo["error"] == "computed_value_was_never_computed"
-    assert "{v1}" in conteudo["message"]
-    # A resposta submetida FICA: se o orçamento acabar, ainda é entregue.
-    assert depois["final_answer"] == "A diferença é de {v1} pontos percentuais."
-
-
 def test_a_computed_citation_with_a_calculation_present_goes_to_verify():
     """Com um cálculo no turno não há nada a exigir — a ADR 194 trata a morada."""
     state = _submetida(
@@ -2099,23 +2079,6 @@ def test_the_calculation_is_demanded_at_most_once():
     state["calculation_retry_done"] = True
 
     assert orchestrator.rota_da_submissao(state) == "verify"
-
-
-def test_a_failed_calculation_does_not_count_as_one_that_ran():
-    """Um run_analysis que estourou não dá uma morada para citar — a exigência
-    mantém-se, e é ela que dá ao modelo a chance de tentar outra vez."""
-    state = _submetida(
-        [{"placeholder": "v1", "value": 60.1, "kind": "computed", "source_tool_call_id": "call_f"}],
-        {
-            "call_f": {"bundles": [{"country_code": "POL", "values": {"2023": 60.1}}]},
-            "call_c": {"output": None, "error": "sandbox_error"},
-        },
-    )
-
-    assert orchestrator.rota_da_submissao(state) == "calculation_retry"
-
-
-# --- respondeu de cabeça própria sem abrir o corpus (ADR 202) ---
 
 
 def _submetida_sem_busca(**overrides) -> dict:
@@ -2430,23 +2393,6 @@ def _citacao_de_ponto(placeholder: str, **extra) -> dict:
     }
 
 
-def test_a_sentence_that_announces_a_year_and_cites_the_amount_is_sent_back():
-    """O D-07, medido 3 em 3 e idêntico byte a byte: "O ano com maior perda ... foi
-    12460." O 12460 VEIO de uma ferramenta, logo a verificação por construção
-    não tem nada a dizer — e o turno saía `verified`."""
-    state = _submetida_com_orfao(
-        "O ano com maior perda de floresta primária na Etiópia foi {v1}.",
-        [_citacao_de_ponto("v1")],
-    )
-
-    assert orchestrator.rota_da_submissao(state) == "year_field_retry"
-
-    conteudo = json.loads(orchestrator.year_field_retry(state)["messages"][-1]["content"])
-    assert conteudo["error"] == "year_claimed_but_value_cited"
-    assert "{v1:year}" in conteudo["message"]  # ADR 395: o ano entra como parte
-    assert "{v1}" in conteudo["message"]
-
-
 def test_a_year_word_with_a_digit_in_between_is_not_a_year_claim():
     """A condição que torna a regra segura: aqui quem governa o marcador é
     "hectares", e a palavra-"ano" pertence ao 2023 que a antecede. Sem o "sem
@@ -2457,18 +2403,6 @@ def test_a_year_word_with_a_digit_in_between_is_not_a_year_claim():
     )
 
     assert orchestrator.rota_da_submissao(state) == "verify"
-
-
-def test_what_counts_is_the_resolved_number_not_the_declared_one():
-    """Declarar 2023 no `value` não isenta: o que vai para a frase é o número que
-    a MORADA resolve (21.5 contra este resultado), e é esse que tem de ser
-    julgado. O valor declarado nunca é o número escrito — é só o que se confronta."""
-    state = _submetida_com_orfao(
-        "O ano com maior perda foi {v1}.",
-        [_citacao_de_ponto("v1", value=2023.0)],
-    )
-
-    assert orchestrator.rota_da_submissao(state) == "year_field_retry"
 
 
 def test_a_resolved_number_that_is_itself_a_year_is_left_alone():
@@ -2924,47 +2858,17 @@ def _com_a_submissao(texto: str, **extra) -> dict:
     )
 
 
-def test_a_garbled_answer_is_refused_before_anything_else():
-    assert orchestrator.rota_da_submissao(_com_a_submissao(_DERRAMADA)) == ("garbled_answer_retry")
+def test_a_spilled_call_is_cut_by_the_server_not_refused():
+    """ADR 398: a chamada derramada no texto já não é uma recusa; o servidor corta
+    no primeiro identificador do esquema, sem uma ida ao modelo."""
+    assert orchestrator.rota_da_submissao(_com_a_submissao(_DERRAMADA)) == "verify"
+    limpo = orchestrator._sem_o_esquema_derramado(_DERRAMADA)
+    assert "cited_values" not in limpo and "answer_text" not in limpo
 
 
 def test_a_clean_answer_in_any_language_is_not_refused():
     for texto in ("Medidas do Brasil.", "Mesures du Brésil.", "Меры Бразилии."):
         assert orchestrator.rota_da_submissao(_com_a_submissao(texto)) == "verify"
-
-
-def test_the_retry_tells_the_model_and_is_spent_once():
-    resultado = orchestrator.garbled_answer_retry(_com_a_submissao(_DERRAMADA))
-
-    assert resultado["garbled_answer_retry_done"] is True
-    assert resultado["final_answer"] is None
-    assert "answer_text_contains_the_call" in resultado["messages"][-1]["content"]
-    assert resultado["messages"][-1]["tool_call_id"] == "call_s"
-    assert (
-        orchestrator.rota_da_submissao(_com_a_submissao(_DERRAMADA, garbled_answer_retry_done=True))
-        != "garbled_answer_retry"
-    )
-
-
-_ACENTOS_ESTRAGADOS = (
-    "Inondations inte9rieures et urbaines; pertes de productivite9 agricole, "
-    "particulie8rement pour les cultures pluviales."
-)
-
-
-def test_broken_accents_are_refused_with_their_own_message():
-    """ADR 386, HI-07: o modelo escreveu "é" como "e9" e a resposta chegou assim."""
-    estado = _com_a_submissao(_ACENTOS_ESTRAGADOS)
-    assert orchestrator.rota_da_submissao(estado) == "garbled_answer_retry"
-    resultado = orchestrator.garbled_answer_retry(estado)
-    mensagem = resultado["messages"][-1]["content"]
-    assert "answer_text_has_broken_accents" in mensagem
-    assert resultado["refusals"][-1]["reason"] == "answer_text_has_broken_accents"
-
-
-def test_a_broken_apostrophe_is_a_broken_accent_too():
-    texto = "Menacent l27agriculture et la disponibilité d27eau pour l27industrie."
-    assert orchestrator.rota_da_submissao(_com_a_submissao(texto)) == "garbled_answer_retry"
 
 
 def test_codes_and_citations_are_not_broken_accents():
@@ -3069,12 +2973,12 @@ def test_an_interpretive_request_is_still_sent_to_the_documents():
 def test_o_rotulo_legivel_de_um_campo_tambem_e_derramado():
     """HI2-01 (ADR 371): "Unsupported parts: nenhum — …" chegou ao leitor."""
     texto = "As cheias afectam a economia. Unsupported parts: nenhum — todas as afirmações."
-    assert orchestrator._esquema_derramado(texto)
     assert orchestrator._sem_o_esquema_derramado(texto) == "As cheias afectam a economia."
 
 
 def test_out_of_scope_numa_frase_normal_nao_e_derramado():
-    assert not orchestrator._esquema_derramado("That request is out of scope for this system.")
+    texto = "That request is out of scope for this system."
+    assert orchestrator._sem_o_esquema_derramado(texto) == texto
 
 
 def test_a_request_for_a_chart_or_email_is_told_what_does_not_exist_here():

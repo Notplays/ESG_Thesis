@@ -42,26 +42,6 @@ def test_the_calculation_tool_is_withdrawn_not_discouraged():
     assert {"fetch_indicator_data", "submit_final_answer"} <= nomes
 
 
-def test_the_calculation_retry_does_not_demand_a_tool_that_is_gone():
-    """Sem sandbox, uma citação `computed` sem análise é o que a condição
-    PRODUZ, não um defeito. Exigir o cálculo gastava o turno a pedir uma
-    ferramenta que já não está na lista."""
-    estado = {
-        "calculation_retry_done": False,
-        "terminal_reason": None,
-        "final_answer": "A diferença é {v1} pontos.",
-        "iteration_count": 1,
-        "rewritten": None,
-        "cited_values": [{"placeholder": "v1", "value": 29.6, "kind": "computed"}],
-        "tool_call_results": {},
-        "refusals": [],
-    }
-    with patch.dict("os.environ", {"SANDBOX_ENABLED": "true"}):
-        assert orchestrator._should_demand_a_calculation(estado)
-    with patch.dict("os.environ", {"SANDBOX_ENABLED": "false"}):
-        assert not orchestrator._should_demand_a_calculation(estado)
-
-
 def test_a_computed_number_without_an_address_is_a_gap_while_the_sandbox_is_on():
     """A porta está FECHADA no sistema que serve pedidos: a ADR 107 continua a
     valer, e um número sem morada continua a ser lacuna."""

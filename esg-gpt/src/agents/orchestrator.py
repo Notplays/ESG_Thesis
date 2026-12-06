@@ -143,15 +143,11 @@ MAX_TOOL_ITERATIONS = 16
 # Limitado a +4 por construção (uma recusa de cada tipo por turno), pelo que o
 # travão de descontrolo continua a existir — o pior caso passa de 12 para 16.
 _RECUSAS = (
-    "garbled_answer_retry_done",
     "coverage_retry_done",
-    "calculation_retry_done",
     "search_retry_done",
     "placeholder_retry_done",
-    "year_field_retry_done",
     "selection_retry_done",
     "selection_criterion_demanded",
-    "citation_retry_done",
 )
 
 # Travões que NÃO correspondem a um nó próprio: o `selection_retry` dispara duas
@@ -2474,11 +2470,15 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         # servidor não se pede ao modelo.
         tudo_fora = bool(intents) and not any(intent.in_scope for intent in intents)
         state_out["final_answer"] = "" if tudo_fora else tool_call.arguments.get("answer_text")
-        if state.get("garbled_answer_retry_done") and state_out["final_answer"]:
-            # Já recusada uma vez e voltou estragada: o servidor corta no primeiro
-            # identificador do esquema. O que vem antes é a resposta; o que vem
-            # depois são os outros argumentos e as notas do modelo (ADR 357).
-            state_out["final_answer"] = _sem_o_esquema_derramado(state_out["final_answer"])
+        if state_out["final_answer"]:
+            # A chamada derramada no texto: o servidor corta no primeiro
+            # identificador do esquema, sem uma ida ao modelo (ADR 398; antes era
+            # uma recusa, ADR 357). O que vem antes é a resposta; o que vem
+            # depois são os outros argumentos e as notas do modelo.
+            limpo = _sem_o_esquema_derramado(state_out["final_answer"])
+            if limpo != state_out["final_answer"]:
+                logger.info("spilled_schema_cut", extra={"trace_id": state["trace_id"]})
+                state_out["final_answer"] = limpo
         # As coleções entram na MESMA lista das citações, com o nome da coleção
         # no campo `field`: o verificador já resolve um `field` para texto lido
         # do resultado (ADR 149, 179), pelo que a superfície nova não precisa de
@@ -3878,106 +3878,6 @@ def _e_um_calculo(resultado: object) -> bool:
     return "output" in resultado or isinstance(resultado.get("values"), dict)
 
 
-def _computed_without_a_calculation(state: ESGQueryState) -> list[dict]:
-    """Citações declaradas `computed` sem nenhum `run_analysis` no turno.
-
-    A ADR 194 fecha "endereçou o número errado": com um cálculo no turno, a
-    morada repara-se para ele. O D-06 é a OUTRA lacuna — o modelo não calcula
-    nada e aponta a diferença para o valor de um dos países, pelo que não há
-    nada para onde reparar. Medido 0/9 com as duas versões de prompt que lhe
-    pediam o cálculo (ADR 196): pedir não resolve, recusar resolve.
-    """
-    results = state.get("tool_call_results") or {}
-    if any(_e_um_calculo(r) for r in results.values()):
-        return []
-    return [c for c in (state.get("cited_values") or []) if c.get("kind") == "computed"]
-
-
-def _should_demand_a_calculation(state: ESGQueryState) -> bool:
-    """As mesmas guardas do retry de cobertura: só uma resposta REALMENTE
-    submetida, uma vez só, e com orçamento de iterações para a corrigir."""
-    if state.get("calculation_retry_done"):
-        return False
-    if state.get("terminal_reason") is not None:
-        return False
-    if not state.get("final_answer"):
-        return False
-    if state["iteration_count"] >= _orcamento(state):
-        return False
-    if not sandbox.is_enabled():
-        # Sem sandbox, uma citação `computed` sem análise é o que a condição da
-        # H1b PRODUZ, não um defeito. Exigir o cálculo aqui gastava o turno a
-        # pedir uma ferramenta que já não está na lista.
-        return False
-    return bool(_computed_without_a_calculation(state))
-
-
-def calculation_retry(state: ESGQueryState) -> ESGQueryState:
-    """Recusa uma resposta que afirma uma quantidade calculada sem a calcular.
-
-    O padrão da ADR 73, igual ao `coverage_retry`: o erro é devolvido como
-    resultado da própria chamada `submit_final_answer` do modelo, que é o canal
-    a que ele já reage. A resposta submetida fica EM ESTADO — se a segunda
-    tentativa for melhor, o `agent_step` sobrepõe-se; se o orçamento acabar, a
-    anterior ainda é entregue, com o aviso que já tinha.
-    """
-    pedidos = _computed_without_a_calculation(state)
-    submit_call_id = None
-    for message in reversed(state["messages"]):
-        if message.get("role") != "assistant":
-            continue
-        for tool_call in message.get("tool_calls") or []:
-            if tool_call["function"]["name"] == "submit_final_answer":
-                submit_call_id = tool_call["id"]
-                break
-        if submit_call_id is not None:
-            break
-
-    logger.warning(
-        "calculation_retry_triggered",
-        extra={
-            "trace_id": state["trace_id"],
-            "placeholders": [c.get("placeholder") for c in pedidos],
-        },
-    )
-    content = {
-        "error": "computed_value_was_never_computed",
-        "message": (
-            "Your answer was NOT delivered. You declared "
-            + ", ".join(f"{{{c.get('placeholder')}}}" for c in pedidos)
-            + ' as kind="computed" — a quantity that had to be calculated — but no '
-            "run_analysis ran in this turn, so there is no computed number to point at. "
-            "A raw data point is never the difference, ratio or per-capita figure "
-            "between others, however close it looks: pointing at one puts a real number "
-            "under a false sentence. Call run_analysis over the data you already "
-            "fetched (pass divisor_tool_call_id too if the question asks per capita or "
-            "per unit of GDP), then submit_final_answer again addressing its result. "
-            "If the calculation genuinely cannot be done with these tools, say so in "
-            "the answer and list it in unservable_requests instead."
-        ),
-    }
-    mensagens = [
-        *state["messages"],
-        {
-            "role": "tool",
-            "tool_call_id": submit_call_id,
-            "content": json.dumps(content, ensure_ascii=False),
-        },
-    ]
-    return {
-        **state,
-        "messages": mensagens,
-        "pending_tool_call": None,
-        "calculation_retry_done": True,
-        "refusals": _com_recusa(state, "computed_value_was_never_computed"),
-    }
-
-
-# Qualquer NOME entre chaves, não só `v1`: o modelo inventa `{v1_year}` e um
-# regex que só aceitasse `v\d+` deixava-o chegar ao leitor como texto literal —
-# medido numa resposta que saiu `verified` (ADR 205).
-
-
 def _com_recusa(state: ESGQueryState, motivo: str) -> list[dict]:
     """A lista de recusas deste turno, com esta acrescentada (ADR 215).
 
@@ -4077,91 +3977,9 @@ _ESQUEMA_DERRAMADO = re.compile(
 )
 
 
-def _esquema_derramado(texto: str | None) -> bool:
-    return bool(texto) and _ESQUEMA_DERRAMADO.search(texto) is not None
-
-
 def _sem_o_esquema_derramado(texto: str) -> str:
     encontrado = _ESQUEMA_DERRAMADO.search(texto)
     return texto[: encontrado.start()].rstrip(" \n\t,;:{[\"'`") if encontrado else texto
-
-
-# Acentos estragados ao escrever o JSON (ADR 386): "é" saía "e9", "è" "e8", "à"
-# "e0" — o resto do escape \u00e9 perdeu-se. Medido no HI-07 (francês): "Inondations
-# inte9rieures", "productivite9", "particulie8rement". Uma letra seguida de e/f e de
-# um algarismo DENTRO de uma palavra não existe nas línguas servidas; os códigos e
-# as citações ("CO2e", "PM2.5", "[e1]") não casam porque não têm a letra antes.
-# Também o apóstrofo (U+0027 → "27": "l27agriculture", "d27eau", HI-07 na base
-# seguinte): dois dígitos hexadecimais, pelo menos um algarismo, ENTRE letras.
-_ACENTO_ESTRAGADO = re.compile(
-    r"(?<=[a-z])[ef][0-9](?=[a-z]|\b)|(?<=[a-z])(?:[0-9][0-9a-f]|[a-f][0-9])(?=[a-z])"
-)
-
-
-def _acentos_estragados(texto: str | None) -> bool:
-    return bool(texto) and len(_ACENTO_ESTRAGADO.findall(texto)) >= 3
-
-
-def _should_demand_a_clean_answer(state: ESGQueryState) -> bool:
-    if state.get("garbled_answer_retry_done"):
-        return False
-    if state.get("terminal_reason") is not None:
-        return False
-    if state["iteration_count"] >= _orcamento(state):
-        return False
-    texto = state.get("final_answer")
-    return _esquema_derramado(texto) or _acentos_estragados(texto)
-
-
-def garbled_answer_retry(state: ESGQueryState) -> ESGQueryState:
-    """Recusa uma resposta cujo texto leva o resto da chamada dentro (ADR 357)."""
-    submit_call_id = None
-    for message in reversed(state["messages"]):
-        if message.get("role") != "assistant":
-            continue
-        for tool_call in message.get("tool_calls") or []:
-            if tool_call["function"]["name"] == "submit_final_answer":
-                submit_call_id = tool_call["id"]
-                break
-        if submit_call_id is not None:
-            break
-    logger.warning("garbled_answer_retry_triggered", extra={"trace_id": state["trace_id"]})
-    content = {
-        "error": "answer_text_contains_the_call",
-        "message": (
-            "Your answer was NOT delivered. Its answer_text contains the other arguments "
-            "of submit_final_answer and your own notes, which would reach the reader "
-            "verbatim. Put only the text for the reader in answer_text, and each other "
-            "field in its own argument. Then call submit_final_answer again."
-        ),
-    }
-    if not _esquema_derramado(state.get("final_answer")):
-        exemplos = _ACENTO_ESTRAGADO.findall(state.get("final_answer") or "")
-        content = {
-            "error": "answer_text_has_broken_accents",
-            "message": (
-                "Your answer was NOT delivered. Its accented letters came out broken — "
-                "for example 'productivite9' for 'productivité', 'rivie8res' for "
-                f"'rivières' ({len(exemplos)} places). Write the same answer again with "
-                "the accented characters themselves (é, è, à, ê, ç), never escape codes. "
-                "Then call submit_final_answer again."
-            ),
-        }
-    return {
-        **state,
-        "messages": [
-            *state["messages"],
-            {
-                "role": "tool",
-                "tool_call_id": submit_call_id,
-                "content": json.dumps(content, ensure_ascii=False),
-            },
-        ],
-        "pending_tool_call": None,
-        "final_answer": None,
-        "garbled_answer_retry_done": True,
-        "refusals": _com_recusa(state, content["error"]),
-    }
 
 
 def _non_numeric_declarations(state: ESGQueryState) -> list[str]:
@@ -4577,84 +4395,6 @@ def search_retry(state: ESGQueryState) -> ESGQueryState:
 
 
 _CITACAO_NA_RESPOSTA = re.compile(r"\[e\d+(?:\s*,\s*e\d+)*\]")
-
-
-def _excertos_por_citar(state: ESGQueryState) -> list[str]:
-    """Os ids dos excertos entregues, quando a resposta não cita NENHUM (ADR 372).
-
-    Estreito de propósito, para começar: só a resposta que recebeu excertos e
-    não cita nenhum, e com pelo menos duas frases que não são números da API.
-    Uma resposta que cita alguns e esquece outros não é recusada — mede-se a
-    cobertura primeiro, e só depois se decide se vale uma ida ao modelo."""
-    from src.agents import grounding, tools_registry
-
-    if not tools_registry.text_citations_enabled():
-        return []
-    ids = tools_registry.ids_dos_excertos(state.get("retrieved_chunks") or [])
-    texto = state.get("final_answer") or ""
-    if not ids or _CITACAO_NA_RESPOSTA.search(texto):
-        return []
-    if len(grounding._qualitative_sentences(texto)) < 2:
-        return []
-    return sorted(ids.values(), key=lambda e: int(e[1:]))
-
-
-def _should_demand_excerpt_citations(state: ESGQueryState) -> bool:
-    if state.get("citation_retry_done"):
-        return False
-    if state.get("terminal_reason") is not None:
-        return False
-    if not state.get("final_answer"):
-        return False
-    if state["iteration_count"] >= _orcamento(state):
-        return False
-    return bool(_excertos_por_citar(state))
-
-
-def citation_retry(state: ESGQueryState) -> ESGQueryState:
-    """Recusa uma resposta RAG que não cita nenhum dos excertos (ADR 372).
-
-    O padrão da ADR 73: o erro volta como resultado da própria chamada
-    `submit_final_answer`, e a resposta submetida fica em estado — se o
-    orçamento acabar, ainda é entregue."""
-    submit_call_id = None
-    for message in reversed(state["messages"]):
-        if message.get("role") != "assistant":
-            continue
-        for tool_call in message.get("tool_calls") or []:
-            if tool_call["function"]["name"] == "submit_final_answer":
-                submit_call_id = tool_call["id"]
-                break
-        if submit_call_id is not None:
-            break
-    ids = _excertos_por_citar(state)
-    logger.warning("citation_retry_triggered", extra={"trace_id": state["trace_id"], "ids": ids})
-    content = {
-        "error": "uncited_excerpts",
-        "message": (
-            "Your answer was NOT delivered. This turn received document excerpts "
-            f"({', '.join(ids)}) and the answer cites none of them, so the reader cannot "
-            "tell which sentence comes from which source. End every sentence that uses an "
-            'excerpt with its id(s) in square brackets, before the full stop: "… [e2]." '
-            "A sentence from your own knowledge carries no id and goes in "
-            "unsupported_parts. Keep the content; call submit_final_answer again."
-        ),
-    }
-    mensagens = [
-        *state["messages"],
-        {
-            "role": "tool",
-            "tool_call_id": submit_call_id,
-            "content": json.dumps(content, ensure_ascii=False),
-        },
-    ]
-    return {
-        **state,
-        "messages": mensagens,
-        "pending_tool_call": None,
-        "citation_retry_done": True,
-        "refusals": _com_recusa(state, "uncited_excerpts"),
-    }
 
 
 def _should_retry_for_coverage(state: ESGQueryState) -> bool:
@@ -5592,71 +5332,6 @@ def _ano_citado(cited: dict) -> float | None:
         return None
 
 
-def _should_demand_the_year_field(state: ESGQueryState) -> bool:
-    if state.get("year_field_retry_done"):
-        return False
-    if state.get("terminal_reason") is not None:
-        return False
-    if not state.get("final_answer"):
-        return False
-    if state["iteration_count"] >= _orcamento(state):
-        return False
-    return bool(_year_claims(state))
-
-
-def year_field_retry(state: ESGQueryState) -> ESGQueryState:
-    """Recusa uma frase que anuncia um ano e cita a quantidade (ADR 216).
-
-    O padrão da ADR 73, como as outras quatro: o erro volta como resultado da
-    própria chamada `submit_final_answer`.
-    """
-    suspeitos = _year_claims(state)
-    submit_call_id = None
-    for message in reversed(state["messages"]):
-        if message.get("role") != "assistant":
-            continue
-        for tool_call in message.get("tool_calls") or []:
-            if tool_call["function"]["name"] == "submit_final_answer":
-                submit_call_id = tool_call["id"]
-                break
-        if submit_call_id is not None:
-            break
-
-    logger.warning(
-        "year_field_retry_triggered",
-        extra={"trace_id": state["trace_id"], "placeholders": suspeitos},
-    )
-    content = {
-        "error": "year_claimed_but_value_cited",
-        "message": (
-            "Your answer was NOT delivered. Your sentence announces "
-            + ", ".join(suspeitos)
-            + " as a YEAR, but the citation addresses the measured QUANTITY, so the "
-            "server would write the amount where the year belongs. A data point "
-            "carries TWO numbers — the year and the amount. Write "
-            + ", ".join(f"{{{m.strip('{}')}:year}}" for m in suspeitos)
-            + " in the sentence instead: the year then comes from the `year` you already "
-            "put in the address, which you got right. Keep the citation as it is. Then "
-            "call submit_final_answer again."
-        ),
-    }
-    mensagens = [
-        *state["messages"],
-        {
-            "role": "tool",
-            "tool_call_id": submit_call_id,
-            "content": json.dumps(content, ensure_ascii=False),
-        },
-    ]
-    return {
-        **state,
-        "messages": mensagens,
-        "pending_tool_call": None,
-        "year_field_retry_done": True,
-        "refusals": _com_recusa(state, "year_claimed_but_value_cited"),
-    }
-
-
 def _rotulo_dos_inputs(cited: dict) -> str | None:
     """O país (ou o ano) de que uma citação calculada fala.
 
@@ -6325,20 +6000,12 @@ def recusa_da_submissao(state: ESGQueryState) -> str | None:
         # Sem uma chamada `submit_final_answer` não há a que responder: a recusa
         # volta como resultado DESSA chamada (o padrão da ADR 73).
         return None
-    if _should_demand_a_clean_answer(state):
-        return "garbled_answer_retry"
     if _should_retry_for_coverage(state):
         return "coverage_retry"
-    if _should_demand_a_calculation(state):
-        return "calculation_retry"
     if _should_demand_a_search(state):
         return "search_retry"
-    if _should_demand_excerpt_citations(state):
-        return "citation_retry"
     if _should_demand_the_missing_citations(state):
         return "placeholder_retry"
-    if _should_demand_the_year_field(state):
-        return "year_field_retry"
     if _should_demand_the_right_selection(state):
         return "selection_retry"
     return None
@@ -6360,13 +6027,9 @@ def rota_da_submissao(state: ESGQueryState) -> str:
 
 # Os nós que devolvem uma resposta ao modelo; o grafo liga-os depois do `verify`.
 NOS_DE_RECUSA = (
-    "garbled_answer_retry",
     "coverage_retry",
-    "calculation_retry",
     "search_retry",
-    "citation_retry",
     "placeholder_retry",
-    "year_field_retry",
     "selection_retry",
 )
 

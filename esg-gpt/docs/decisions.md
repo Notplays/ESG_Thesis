@@ -19418,3 +19418,22 @@ prosa; as respostas guardadas foram relidas (`evals/isolado_arredondado.py`, que
 `desfecho_gravado`). Ficam 2 erros reais: HL-20 (um ano que não é o mais recente) e HD-18 ("0.00", o arredondamento a
 duas casas apagou um valor na escala 10⁻⁶). **Resultado:** H1c nula (0 → 0, n = 68); H1a 0,809 → 0,000; H1 0,015 →
 1,000 (`estatistica_H1_397.json`).
+
+## ADR 398 — Quatro recusas; a chamada derramada corta-se no servidor (2026-12-06)
+
+**Contexto.** O verificador tinha oito recusas, quase todas criadas enquanto o sistema tinha defeitos que entretanto
+se corrigiram na origem. Contadas em todas as corridas da Fase 7 (2 724): marcador sem citação 98, texto estragado 19
+(a chamada no texto 13, acentos partidos 6), cobertura 8, resposta sem pesquisar 6, valor calculado sem cálculo 4,
+vencedor errado 3, excertos por citar 1, ano no lugar da quantidade 0 (a ADR 395 tornou-a inútil).
+
+**Decisão (do David: só as que funcionam, no máximo quatro).**
+1. Ficam: marcador sem citação, cobertura, resposta sem pesquisar e vencedor errado (com o critério em falta). A
+   última dispara pouco, mas é a única que impede uma resposta errada sobre números certos, que mais nada vê.
+2. Saem: valor calculado sem cálculo (o servidor faz as contas desde a ADR 279), excertos por citar, ano no lugar da
+   quantidade, e o texto estragado como recusa.
+3. A chamada derramada no texto passa a ser cortada pelo servidor no primeiro identificador do esquema, sempre e
+   sem uma ida ao modelo (antes só à segunda tentativa). Os acentos partidos deixam de ser tratados (6 em 2 724).
+
+**Consequências.** Nas corridas da H1 usadas na tese, das recusas que saem só uma disparou, uma vez no completo do
+`9bd498d` (valor calculado sem cálculo, 1 em 240); nenhuma métrica muda. A H2 e a H3 ficam no `eb707c9`. É uma
+simplificação do sistema entregue, não um resultado medido.

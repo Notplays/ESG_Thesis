@@ -63,16 +63,6 @@ def _estado_recusa(texto: str) -> dict:
     }
 
 
-def test_uma_resposta_rag_sem_nenhuma_citacao_e_recusada():
-    texto = "As cheias custam 5% do PIB por ano. As estradas estão em risco."
-    assert orchestrator._excertos_por_citar(_estado_recusa(texto)) == ["e1", "e2", "e3"]
-
-
-def test_uma_resposta_com_uma_citacao_passa():
-    texto = "As cheias custam 5% do PIB por ano [e2]. As estradas estão em risco."
-    assert orchestrator._excertos_por_citar(_estado_recusa(texto)) == []
-
-
 def test_excertos_da_mesma_seccao_sao_uma_fonte_so():
     """HI-02 ao vivo: "[1] [2] [3]" e três linhas iguais na nota de fontes."""
     mesma = [_chunk("a", "Vietnam CCDR", "4.3.1"), _chunk("b", "Vietnam CCDR", "4.3.1")]

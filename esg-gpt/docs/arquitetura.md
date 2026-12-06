@@ -255,15 +255,17 @@ código vai para o registo de auditoria.
 Depois de o modelo submeter uma resposta, o **verificador** confere-a antes de
 servir qualquer número, e pode **devolvê-la** com o motivo (ADR 396). As
 conferências não usam o LLM; o erro chega ao modelo como resultado da sua própria
-chamada — o canal a que ele já reage. Alguns exemplos:
+chamada — o canal a que ele já reage. São quatro (ADR 398):
 
 | situação | exemplo |
 |---|---|
 | ficou um pedido por servir | perguntaram pelo Brasil **e** pela Índia, a resposta só traz o Brasil |
-| disse que calculou e não calculou | declarou uma taxa de crescimento e citou um valor bruto |
 | respondeu de memória sem procurar | afirmou algo sobre um relatório sem ter lido nenhum |
 | escreveu um marcador que ninguém preenche | *"no ano {v3}"* sem citar o `v3` — o leitor veria um buraco |
-| a frase anuncia um ano e a citação dá a quantidade | *"o ano com maior perda foi 12460"* |
+| elegeu o vencedor errado, ou sem critério | *"a mortalidade mais alta é na Nigéria"* quando os dados dão o Quénia |
+
+A chamada derramada no texto (*"… cited_values: []}"*) não é uma recusa: o
+servidor corta a resposta no primeiro identificador do esquema, sem ir ao modelo.
 
 Uma recusa por tipo e por pergunta, e cada uma dá uma volta extra de orçamento.
 **Nenhuma bloqueia**: se o orçamento acabar, a resposta recusada é entregue —
