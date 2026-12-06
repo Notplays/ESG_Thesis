@@ -2759,3 +2759,44 @@ def test_uma_evolucao_ou_um_extremo_ou_uma_operacao_ficam():
     # O Contextualizador leu uma operação.
     estado = _estado_l08("{v1}", [_zaf_l08("2024")], operacao="max")
     assert orchestrator._com_o_ano_mais_recente(estado)[0]["year"] == "2024"
+
+
+def _estado_extremo(criterio, paises=("Chile",)):
+    estado = _estado(
+        pergunta="¿En qué año fue mayor la producción de electricidad renovable en Chile?",
+        de=None,
+        ate=None,
+        operacao=None,
+        paises=paises,
+    )
+    estado["rewritten"].intents[0].selection_criterion = criterio
+    estado["tool_call_results"] = {}
+    return estado
+
+
+def test_o_ano_do_maximo_de_um_pais_e_o_da_serie_inteira_nao_o_mais_recente():
+    """ADR 399, HD-20: a nota do ano mais recente dizia "CHL 48.08 in 2021" a uma
+    pergunta "em que ano foi mais alto", e o modelo respondia 2021; é 1992."""
+    agora = {"bundles": [_bundle_d09("REN", {"1992": 82.69, "2010": 35.0, "2021": 48.08})]}
+    nota = orchestrator._com_a_nota_do_servidor(_estado_extremo("highest"), agora)["server_note"]
+    assert "82.69 in 1992" in nota
+    assert "most recent value" not in nota
+
+
+def test_o_minimo_tambem():
+    agora = {"bundles": [_bundle_d09("REN", {"1992": 82.69, "2010": 35.0, "2021": 48.08})]}
+    nota = orchestrator._com_a_nota_do_servidor(_estado_extremo("lowest"), agora)["server_note"]
+    assert "35.0 in 2010" in nota
+
+
+def test_com_varios_paises_continua_a_ser_o_mais_recente_de_cada_um():
+    """HD2-19: "qual tem a fertilidade mais alta" compara PAÍSES no ano mais recente."""
+    estado = _estado_extremo("highest", paises=("Egypt", "Tunisia"))
+    agora = {
+        "bundles": [
+            {"country_code": "EGY", "indicator_code": "F", "values": {"2010": 3.4, "2024": 2.7}},
+            {"country_code": "TUN", "indicator_code": "F", "values": {"2010": 2.0, "2024": 1.6}},
+        ]
+    }
+    nota = orchestrator._com_a_nota_do_servidor(estado, agora)["server_note"]
+    assert "most recent value" in nota

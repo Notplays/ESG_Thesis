@@ -19447,3 +19447,18 @@ servidor, escolhendo o ano extremo sobre a série inteira. Fica o veredicto que 
 diz o vencedor (ADR 271), que usa a mesma comparação. A recusa do valor calculado sem cálculo, a única das que saíram
 que disparou na última corrida (HD2-15, 1 em 240), foi corrida 3 vezes sem ela: certa e verificada nas 3. Ficam
 três recusas: marcador sem citação, cobertura e resposta sem pesquisar; o grafo passa a 10 nós.
+
+## ADR 399 — "Em que ano foi o mais alto": o servidor lê o extremo da série (2026-12-06)
+
+**Contexto.** HD-20, 1 de 3 corridas no `9bd498d`: "La producción de electricidad renovable en Chile fue mayor en
+2021, con 48.082 %"; o certo é 1992 (82,7 %). O defeito era do servidor: a pergunta não nomeia ano, e a nota do ano
+mais recente (ADR 319, 395) dizia ao modelo "the answer is the most recent value for each country: CHL 48.08 in 2021"
+— o contrário do que a pergunta pede.
+
+**Decisão.** Quando o critério da pergunta é `highest` ou `lowest` (lido pelo contextualizador) e a série é de UM
+país, a nota passa a ser o extremo da série inteira: "over the whole series fetched for CHL (first–last year), the highest
+is 82.69 in 1992. Cite that point … Do not answer with the most recent year." Com vários países ("qual tem a
+fertilidade mais alta") a comparação é entre países no ano mais recente de cada um, e a nota antiga fica.
+Dizer e não recusar: zero idas ao modelo.
+
+**Verificado.** HD-20, HD-13 e HD-14 (as perguntas do mesmo tipo), 3 corridas cada: 9 de 9 certas e verificadas.

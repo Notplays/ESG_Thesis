@@ -3229,6 +3229,44 @@ def _selecao_de_um_ano(state: ESGQueryState) -> str | None:
     return citado.get("placeholder")
 
 
+def _o_extremo_da_serie(state: ESGQueryState, valores: dict[str, dict[str, object]]) -> str | None:
+    """A nota de uma pergunta "em que ano foi o mais alto/baixo", de UM país (ADR 399).
+
+    Medido no HD-20 ("¿en qué año fue mayor la producción de electricidad renovable
+    en Chile?"), 1 de 3 corridas: "fue mayor en 2021, con 48.082 %", e o certo é
+    1992 (82,7 %). A culpa era do servidor: a pergunta não nomeia ano, e a nota do
+    ano mais recente dizia "the answer is the most recent value: CHL 48.08 in
+    2021" — o contrário do que a pergunta pede. O modelo obedeceu.
+
+    O servidor tem a série inteira e lê o extremo ele próprio; o modelo cita-o.
+    Só com UM país: com vários, "qual tem a mais alta" compara países no ano mais
+    recente de cada um, e essa nota continua a ser a certa."""
+    criterio = _criterio_declarado(state)
+    if criterio not in ("highest", "lowest") or len(valores) != 1:
+        return None
+    pais, serie = next(iter(valores.items()))
+    pontos = {
+        a: float(v)
+        for a, v in serie.items()
+        if a.isdigit() and int(a) <= _ano_corrente() and isinstance(v, (int, float))
+    }
+    if len(pontos) < 2:
+        return None
+    alvo = max(pontos.values()) if criterio == "highest" else min(pontos.values())
+    anos = sorted(a for a, v in pontos.items() if v == alvo)
+    palavra = "highest" if criterio == "highest" else "lowest"
+    citar = (
+        "Write that value and its year."
+        if _numeros_em_prosa()
+        else f'Cite that point (field "value", year "{anos[0]}") and write its year as {{v1:year}}.'
+    )
+    return (
+        f"The question asks when the value was {palavra}, not for the latest one: over the "
+        f"whole series fetched for {pais} ({min(pontos)}–{max(pontos)}), the {palavra} is "
+        f"{alvo} in {' and '.join(anos)}. {citar} Do not answer with the most recent year."
+    )
+
+
 def _com_o_ano_comum_mais_recente(state: ESGQueryState, content: dict) -> dict:
     """A nota do ano quando a pergunta não nomeia ano NENHUM (ADR 316).
 
@@ -3266,6 +3304,9 @@ def _com_o_ano_comum_mais_recente(state: ESGQueryState, content: dict) -> dict:
     # mesmo ano. Com um indicador e vários países, a resposta certa pode ser o
     # ano mais recente de CADA um, e essa decisão já tem dono (ADR 206).
     if len({indicador for indicador, _ in por_serie}) < 2:
+        extremo = _o_extremo_da_serie(state, valores)
+        if extremo is not None:
+            return {**content, "server_note": extremo}
         # Um indicador só: o mais recente de CADA país (ADR 319). Medido no
         # L-03 ("qual é a taxa de desemprego da África do Sul?"): a resposta
         # usou 2023 com dados até 2025. Por país e não comum: numa consulta a

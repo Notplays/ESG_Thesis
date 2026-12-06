@@ -231,8 +231,10 @@ Leitura:
 
 **Um vencedor errado no completo, em 1 de 3 corridas (HD-20):** "La producción de electricidad renovable en Chile
 fue mayor en 2021, con 48.082 %"; o certo é 1992 (82,7 %). O modelo só olhou para os anos recentes, e por isso não
-havia candidatos para o servidor confrontar. Por maioria o caso está certo. O defeito resolve-se no servidor (o ano
-extremo escolhido sobre a série inteira), não com uma recusa; fica anotado.
+havia candidatos para o servidor confrontar. Por maioria o caso está certo. A culpa era do servidor: a nota do ano
+mais recente dizia "the answer is the most recent value: CHL 48.08 in 2021" a uma pergunta sobre o máximo. Corrigido
+depois da corrida (ADR 399): numa série de um país, a nota passa a ser o extremo da série inteira. HD-20, HD-13 e HD-14,
+3 corridas cada: 9 de 9 certas.
 
 **Custo do sandbox:** os tokens sobem 4 284 por pergunta, Δ = [+1 999; +6 823], porque o modelo escreve o código. A
 mediana da latência praticamente não muda: 8,8 s sem sandbox e 9,0 s com ele, Δ = +0,2 [−1,0; +1,2]. A métrica
