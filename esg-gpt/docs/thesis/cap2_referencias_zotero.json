@@ -1,0 +1,914 @@
+[
+ {
+  "type": "paper-conference",
+  "title": "Self-RAG: Learning to retrieve, generate, and critique through self-reflection",
+  "author": [
+   {
+    "family": "Asai",
+    "given": "Akari"
+   },
+   {
+    "family": "Wu",
+    "given": "Zeqiu"
+   },
+   {
+    "family": "Wang",
+    "given": "Yizhong"
+   },
+   {
+    "family": "Sil",
+    "given": "Avirup"
+   },
+   {
+    "family": "Hajishirzi",
+    "given": "Hannaneh"
+   }
+  ],
+  "container-title": "The Twelfth International Conference on Learning Representations",
+  "DOI": "10.48550/arXiv.2310.11511",
+  "issued": {
+   "date-parts": [
+    [
+     "2024"
+    ]
+   ]
+  },
+  "id": "asai2024"
+ },
+ {
+  "type": "article-journal",
+  "title": "Aggregate confusion: The divergence of ESG ratings",
+  "author": [
+   {
+    "family": "Berg",
+    "given": "Florian"
+   },
+   {
+    "family": "Kölbel",
+    "given": "Julian F."
+   },
+   {
+    "family": "Rigobon",
+    "given": "Roberto"
+   }
+  ],
+  "container-title": "Review of Finance",
+  "volume": "26",
+  "issue": "6",
+  "page": "1315-1344",
+  "DOI": "10.1093/rof/rfac033",
+  "issued": {
+   "date-parts": [
+    [
+     "2022"
+    ]
+   ]
+  },
+  "id": "berg2022"
+ },
+ {
+  "type": "paper-conference",
+  "title": "FinQA: A dataset of numerical reasoning over financial data",
+  "author": [
+   {
+    "family": "Chen",
+    "given": "Zhiyu"
+   },
+   {
+    "family": "Chen",
+    "given": "Wenhu"
+   },
+   {
+    "family": "Smiley",
+    "given": "Charese"
+   },
+   {
+    "family": "Shah",
+    "given": "Sameena"
+   },
+   {
+    "family": "Borova",
+    "given": "Iana"
+   },
+   {
+    "family": "Langdon",
+    "given": "Dylan"
+   },
+   {
+    "family": "Moussa",
+    "given": "Reema"
+   },
+   {
+    "family": "Beane",
+    "given": "Matt"
+   },
+   {
+    "family": "Huang",
+    "given": "Ting-Hao"
+   },
+   {
+    "family": "Routledge",
+    "given": "Bryan"
+   },
+   {
+    "family": "Wang",
+    "given": "William Yang"
+   }
+  ],
+  "container-title": "Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing",
+  "page": "3697-3711",
+  "publisher": "Association for Computational Linguistics",
+  "DOI": "10.18653/v1/2021.emnlp-main.300",
+  "issued": {
+   "date-parts": [
+    [
+     "2021"
+    ]
+   ]
+  },
+  "id": "chen2021"
+ },
+ {
+  "type": "paper-conference",
+  "title": "Reciprocal rank fusion outperforms Condorcet and individual rank learning methods",
+  "author": [
+   {
+    "family": "Cormack",
+    "given": "Gordon V."
+   },
+   {
+    "family": "Clarke",
+    "given": "Charles L. A."
+   },
+   {
+    "family": "Büttcher",
+    "given": "Stefan"
+   }
+  ],
+  "container-title": "Proceedings of the 32nd International ACM SIGIR Conference on Research and Development in Information Retrieval",
+  "page": "758-759",
+  "publisher": "Association for Computing Machinery",
+  "DOI": "10.1145/1571941.1572114",
+  "issued": {
+   "date-parts": [
+    [
+     "2009"
+    ]
+   ]
+  },
+  "id": "cormack2009"
+ },
+ {
+  "type": "paper-conference",
+  "title": "RAGAs: Automated evaluation of retrieval augmented generation",
+  "author": [
+   {
+    "family": "Es",
+    "given": "Shahul"
+   },
+   {
+    "family": "James",
+    "given": "Jithin"
+   },
+   {
+    "family": "Espinosa Anke",
+    "given": "Luis"
+   },
+   {
+    "family": "Schockaert",
+    "given": "Steven"
+   }
+  ],
+  "container-title": "Proceedings of the 18th Conference of the European Chapter of the Association for Computational Linguistics: System Demonstrations",
+  "page": "150-158",
+  "publisher": "Association for Computational Linguistics",
+  "DOI": "10.18653/v1/2024.eacl-demo.16",
+  "issued": {
+   "date-parts": [
+    [
+     "2024"
+    ]
+   ]
+  },
+  "id": "es2024"
+ },
+ {
+  "type": "paper-conference",
+  "title": "Precise zero-shot dense retrieval without relevance labels",
+  "author": [
+   {
+    "family": "Gao",
+    "given": "Luyu"
+   },
+   {
+    "family": "Ma",
+    "given": "Xueguang"
+   },
+   {
+    "family": "Lin",
+    "given": "Jimmy"
+   },
+   {
+    "family": "Callan",
+    "given": "Jamie"
+   }
+  ],
+  "container-title": "Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+  "page": "1762-1777",
+  "publisher": "Association for Computational Linguistics",
+  "DOI": "10.18653/v1/2023.acl-long.99",
+  "issued": {
+   "date-parts": [
+    [
+     "2023"
+    ]
+   ]
+  },
+  "id": "gao2023hyde"
+ },
+ {
+  "type": "paper-conference",
+  "title": "PAL: Program-aided language models",
+  "author": [
+   {
+    "family": "Gao",
+    "given": "Luyu"
+   },
+   {
+    "family": "Madaan",
+    "given": "Aman"
+   },
+   {
+    "family": "Zhou",
+    "given": "Shuyan"
+   },
+   {
+    "family": "Alon",
+    "given": "Uri"
+   },
+   {
+    "family": "Liu",
+    "given": "Pengfei"
+   },
+   {
+    "family": "Yang",
+    "given": "Yiming"
+   },
+   {
+    "family": "Callan",
+    "given": "Jamie"
+   },
+   {
+    "family": "Neubig",
+    "given": "Graham"
+   }
+  ],
+  "container-title": "Proceedings of the 40th International Conference on Machine Learning",
+  "collection-title": "Proceedings of Machine Learning Research",
+  "volume": "202",
+  "page": "10764-10799",
+  "publisher": "PMLR",
+  "URL": "https://proceedings.mlr.press/v202/gao23f.html",
+  "issued": {
+   "date-parts": [
+    [
+     "2023"
+    ]
+   ]
+  },
+  "id": "gao2023pal"
+ },
+ {
+  "type": "paper-conference",
+  "title": "Enabling large language models to generate text with citations",
+  "author": [
+   {
+    "family": "Gao",
+    "given": "Tianyu"
+   },
+   {
+    "family": "Yen",
+    "given": "Howard"
+   },
+   {
+    "family": "Yu",
+    "given": "Jiatong"
+   },
+   {
+    "family": "Chen",
+    "given": "Danqi"
+   }
+  ],
+  "container-title": "Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing",
+  "page": "6465-6488",
+  "publisher": "Association for Computational Linguistics",
+  "DOI": "10.18653/v1/2023.emnlp-main.398",
+  "issued": {
+   "date-parts": [
+    [
+     "2023"
+    ]
+   ]
+  },
+  "id": "gao2023alce"
+ },
+ {
+  "type": "paper-conference",
+  "title": "CRITIC: Large language models can self-correct with tool-interactive critiquing",
+  "author": [
+   {
+    "family": "Gou",
+    "given": "Zhibin"
+   },
+   {
+    "family": "Shao",
+    "given": "Zhihong"
+   },
+   {
+    "family": "Gong",
+    "given": "Yeyun"
+   },
+   {
+    "family": "Shen",
+    "given": "Yelong"
+   },
+   {
+    "family": "Yang",
+    "given": "Yujiu"
+   },
+   {
+    "family": "Duan",
+    "given": "Nan"
+   },
+   {
+    "family": "Chen",
+    "given": "Weizhu"
+   }
+  ],
+  "container-title": "The Twelfth International Conference on Learning Representations",
+  "DOI": "10.48550/arXiv.2305.11738",
+  "issued": {
+   "date-parts": [
+    [
+     "2024"
+    ]
+   ]
+  },
+  "id": "gou2024"
+ },
+ {
+  "type": "article-journal",
+  "title": "Design science in information systems research",
+  "author": [
+   {
+    "family": "Hevner",
+    "given": "Alan R."
+   },
+   {
+    "family": "March",
+    "given": "Salvatore T."
+   },
+   {
+    "family": "Park",
+    "given": "Jinsoo"
+   },
+   {
+    "family": "Ram",
+    "given": "Sudha"
+   }
+  ],
+  "container-title": "MIS Quarterly",
+  "volume": "28",
+  "issue": "1",
+  "page": "75-105",
+  "DOI": "10.2307/25148625",
+  "issued": {
+   "date-parts": [
+    [
+     "2004"
+    ]
+   ]
+  },
+  "id": "hevner2004"
+ },
+ {
+  "type": "paper-conference",
+  "title": "Adaptive-RAG: Learning to adapt retrieval-augmented large language models through question complexity",
+  "author": [
+   {
+    "family": "Jeong",
+    "given": "Soyeong"
+   },
+   {
+    "family": "Baek",
+    "given": "Jinheon"
+   },
+   {
+    "family": "Cho",
+    "given": "Sukmin"
+   },
+   {
+    "family": "Hwang",
+    "given": "Sung Ju"
+   },
+   {
+    "family": "Park",
+    "given": "Jong C."
+   }
+  ],
+  "container-title": "Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers)",
+  "page": "7036-7050",
+  "publisher": "Association for Computational Linguistics",
+  "DOI": "10.18653/v1/2024.naacl-long.389",
+  "issued": {
+   "date-parts": [
+    [
+     "2024"
+    ]
+   ]
+  },
+  "id": "jeong2024"
+ },
+ {
+  "type": "article-journal",
+  "title": "When can LLMs actually correct their own mistakes? A critical survey of self-correction of LLMs",
+  "author": [
+   {
+    "family": "Kamoi",
+    "given": "Ryo"
+   },
+   {
+    "family": "Zhang",
+    "given": "Yusen"
+   },
+   {
+    "family": "Zhang",
+    "given": "Nan"
+   },
+   {
+    "family": "Han",
+    "given": "Jiawei"
+   },
+   {
+    "family": "Zhang",
+    "given": "Rui"
+   }
+  ],
+  "container-title": "Transactions of the Association for Computational Linguistics",
+  "volume": "12",
+  "page": "1417-1440",
+  "DOI": "10.1162/tacl_a_00713",
+  "issued": {
+   "date-parts": [
+    [
+     "2024"
+    ]
+   ]
+  },
+  "id": "kamoi2024"
+ },
+ {
+  "type": "paper-conference",
+  "title": "Dense passage retrieval for open-domain question answering",
+  "author": [
+   {
+    "family": "Karpukhin",
+    "given": "Vladimir"
+   },
+   {
+    "family": "Oguz",
+    "given": "Barlas"
+   },
+   {
+    "family": "Min",
+    "given": "Sewon"
+   },
+   {
+    "family": "Lewis",
+    "given": "Patrick"
+   },
+   {
+    "family": "Wu",
+    "given": "Ledell"
+   },
+   {
+    "family": "Edunov",
+    "given": "Sergey"
+   },
+   {
+    "family": "Chen",
+    "given": "Danqi"
+   },
+   {
+    "family": "Yih",
+    "given": "Wen-tau"
+   }
+  ],
+  "container-title": "Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing",
+  "page": "6769-6781",
+  "publisher": "Association for Computational Linguistics",
+  "DOI": "10.18653/v1/2020.emnlp-main.550",
+  "issued": {
+   "date-parts": [
+    [
+     "2020"
+    ]
+   ]
+  },
+  "id": "karpukhin2020"
+ },
+ {
+  "type": "paper-conference",
+  "title": "Retrieval-augmented generation for knowledge-intensive NLP tasks",
+  "author": [
+   {
+    "family": "Lewis",
+    "given": "Patrick"
+   },
+   {
+    "family": "Perez",
+    "given": "Ethan"
+   },
+   {
+    "family": "Piktus",
+    "given": "Aleksandra"
+   },
+   {
+    "family": "Petroni",
+    "given": "Fabio"
+   },
+   {
+    "family": "Karpukhin",
+    "given": "Vladimir"
+   },
+   {
+    "family": "Goyal",
+    "given": "Naman"
+   },
+   {
+    "family": "Küttler",
+    "given": "Heinrich"
+   },
+   {
+    "family": "Lewis",
+    "given": "Mike"
+   },
+   {
+    "family": "Yih",
+    "given": "Wen-tau"
+   },
+   {
+    "family": "Rocktäschel",
+    "given": "Tim"
+   },
+   {
+    "family": "Riedel",
+    "given": "Sebastian"
+   },
+   {
+    "family": "Kiela",
+    "given": "Douwe"
+   }
+  ],
+  "container-title": "Advances in Neural Information Processing Systems",
+  "volume": "33",
+  "page": "9459-9474",
+  "URL": "https://proceedings.neurips.cc/paper/2020/hash/6b493230205f780e1bc26945df7481e5-Abstract.html",
+  "issued": {
+   "date-parts": [
+    [
+     "2020"
+    ]
+   ]
+  },
+  "id": "lewis2020"
+ },
+ {
+  "type": "article-journal",
+  "title": "Lost in the middle: How language models use long contexts",
+  "author": [
+   {
+    "family": "Liu",
+    "given": "Nelson F."
+   },
+   {
+    "family": "Lin",
+    "given": "Kevin"
+   },
+   {
+    "family": "Hewitt",
+    "given": "John"
+   },
+   {
+    "family": "Paranjape",
+    "given": "Ashwin"
+   },
+   {
+    "family": "Bevilacqua",
+    "given": "Michele"
+   },
+   {
+    "family": "Petroni",
+    "given": "Fabio"
+   },
+   {
+    "family": "Liang",
+    "given": "Percy"
+   }
+  ],
+  "container-title": "Transactions of the Association for Computational Linguistics",
+  "volume": "12",
+  "page": "157-173",
+  "DOI": "10.1162/tacl_a_00638",
+  "issued": {
+   "date-parts": [
+    [
+     "2024"
+    ]
+   ]
+  },
+  "id": "liu2024"
+ },
+ {
+  "type": "paper-conference",
+  "title": "When not to trust language models: Investigating effectiveness of parametric and non-parametric memories",
+  "author": [
+   {
+    "family": "Mallen",
+    "given": "Alex"
+   },
+   {
+    "family": "Asai",
+    "given": "Akari"
+   },
+   {
+    "family": "Zhong",
+    "given": "Victor"
+   },
+   {
+    "family": "Das",
+    "given": "Rajarshi"
+   },
+   {
+    "family": "Khashabi",
+    "given": "Daniel"
+   },
+   {
+    "family": "Hajishirzi",
+    "given": "Hannaneh"
+   }
+  ],
+  "container-title": "Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+  "page": "9802-9822",
+  "publisher": "Association for Computational Linguistics",
+  "DOI": "10.18653/v1/2023.acl-long.546",
+  "issued": {
+   "date-parts": [
+    [
+     "2023"
+    ]
+   ]
+  },
+  "id": "mallen2023"
+ },
+ {
+  "type": "article",
+  "title": "Passage re-ranking with BERT",
+  "author": [
+   {
+    "family": "Nogueira",
+    "given": "Rodrigo"
+   },
+   {
+    "family": "Cho",
+    "given": "Kyunghyun"
+   }
+  ],
+  "publisher": "arXiv",
+  "DOI": "10.48550/arXiv.1901.04085",
+  "issued": {
+   "date-parts": [
+    [
+     "2019"
+    ]
+   ]
+  },
+  "id": "nogueira2019"
+ },
+ {
+  "type": "paper-conference",
+  "title": "Toolformer: Language models can teach themselves to use tools",
+  "author": [
+   {
+    "family": "Schick",
+    "given": "Timo"
+   },
+   {
+    "family": "Dwivedi-Yu",
+    "given": "Jane"
+   },
+   {
+    "family": "Dessì",
+    "given": "Roberto"
+   },
+   {
+    "family": "Raileanu",
+    "given": "Roberta"
+   },
+   {
+    "family": "Lomeli",
+    "given": "Maria"
+   },
+   {
+    "family": "Hambro",
+    "given": "Eric"
+   },
+   {
+    "family": "Zettlemoyer",
+    "given": "Luke"
+   },
+   {
+    "family": "Cancedda",
+    "given": "Nicola"
+   },
+   {
+    "family": "Scialom",
+    "given": "Thomas"
+   }
+  ],
+  "container-title": "Advances in Neural Information Processing Systems",
+  "volume": "36",
+  "page": "68539-68551",
+  "DOI": "10.52202/075280-2997",
+  "issued": {
+   "date-parts": [
+    [
+     "2023"
+    ]
+   ]
+  },
+  "id": "schick2023"
+ },
+ {
+  "type": "paper-conference",
+  "title": "BEIR: A heterogeneous benchmark for zero-shot evaluation of information retrieval models",
+  "author": [
+   {
+    "family": "Thakur",
+    "given": "Nandan"
+   },
+   {
+    "family": "Reimers",
+    "given": "Nils"
+   },
+   {
+    "family": "Rücklé",
+    "given": "Andreas"
+   },
+   {
+    "family": "Srivastava",
+    "given": "Abhishek"
+   },
+   {
+    "family": "Gurevych",
+    "given": "Iryna"
+   }
+  ],
+  "container-title": "Proceedings of the Neural Information Processing Systems Track on Datasets and Benchmarks",
+  "DOI": "10.48550/arXiv.2104.08663",
+  "issued": {
+   "date-parts": [
+    [
+     "2021"
+    ]
+   ]
+  },
+  "id": "thakur2021"
+ },
+ {
+  "type": "article-journal",
+  "title": "ChatClimate: Grounding conversational AI in climate science",
+  "author": [
+   {
+    "family": "Vaghefi",
+    "given": "Saeid Ashraf"
+   },
+   {
+    "family": "Stammbach",
+    "given": "Dominik"
+   },
+   {
+    "family": "Muccione",
+    "given": "Veruska"
+   },
+   {
+    "family": "Bingler",
+    "given": "Julia"
+   },
+   {
+    "family": "Ni",
+    "given": "Jingwei"
+   },
+   {
+    "family": "Kraus",
+    "given": "Mathias"
+   },
+   {
+    "family": "Allen",
+    "given": "Simon"
+   },
+   {
+    "family": "Colesanti-Senni",
+    "given": "Chiara"
+   },
+   {
+    "family": "Wekhof",
+    "given": "Tobias"
+   },
+   {
+    "family": "Schimanski",
+    "given": "Tobias"
+   },
+   {
+    "family": "Gostlow",
+    "given": "Glen"
+   },
+   {
+    "family": "Yu",
+    "given": "Tingyu"
+   },
+   {
+    "family": "Wang",
+    "given": "Qian"
+   },
+   {
+    "family": "Webersinke",
+    "given": "Nicolas"
+   },
+   {
+    "family": "Huggel",
+    "given": "Christian"
+   },
+   {
+    "family": "Leippold",
+    "given": "Markus"
+   }
+  ],
+  "container-title": "Communications Earth & Environment",
+  "volume": "4",
+  "DOI": "10.1038/s43247-023-01084-x",
+  "issued": {
+   "date-parts": [
+    [
+     "2023"
+    ]
+   ]
+  },
+  "id": "vaghefi2023",
+  "number": "480"
+ },
+ {
+  "type": "paper-conference",
+  "title": "ReAct: Synergizing reasoning and acting in language models",
+  "author": [
+   {
+    "family": "Yao",
+    "given": "Shunyu"
+   },
+   {
+    "family": "Zhao",
+    "given": "Jeffrey"
+   },
+   {
+    "family": "Yu",
+    "given": "Dian"
+   },
+   {
+    "family": "Du",
+    "given": "Nan"
+   },
+   {
+    "family": "Shafran",
+    "given": "Izhak"
+   },
+   {
+    "family": "Narasimhan",
+    "given": "Karthik"
+   },
+   {
+    "family": "Cao",
+    "given": "Yuan"
+   }
+  ],
+  "container-title": "The Eleventh International Conference on Learning Representations",
+  "DOI": "10.48550/arXiv.2210.03629",
+  "issued": {
+   "date-parts": [
+    [
+     "2023"
+    ]
+   ]
+  },
+  "id": "yao2023"
+ }
+]
