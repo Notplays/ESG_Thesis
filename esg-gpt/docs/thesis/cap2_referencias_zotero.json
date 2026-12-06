@@ -910,5 +910,97 @@
    ]
   },
   "id": "yao2023"
+ },
+ {
+  "type": "paper-conference",
+  "title": "Document ranking with a pretrained sequence-to-sequence model",
+  "author": [
+   {
+    "family": "Nogueira",
+    "given": "Rodrigo"
+   },
+   {
+    "family": "Jiang",
+    "given": "Zhiying"
+   },
+   {
+    "family": "Pradeep",
+    "given": "Ronak"
+   },
+   {
+    "family": "Lin",
+    "given": "Jimmy"
+   }
+  ],
+  "container-title": "Findings of the Association for Computational Linguistics: EMNLP 2020",
+  "page": "708-718",
+  "publisher": "Association for Computational Linguistics",
+  "DOI": "10.18653/v1/2020.findings-emnlp.63",
+  "issued": {
+   "date-parts": [
+    [
+     "2020"
+    ]
+   ]
+  },
+  "id": "nogueira2020"
+ },
+ {
+  "type": "paper-conference",
+  "title": "Evaluating ChatNetZero, an LLM-chatbot to demystify climate pledges",
+  "author": [
+   {
+    "family": "Hsu",
+    "given": "Angel"
+   },
+   {
+    "family": "Laney",
+    "given": "Mason"
+   },
+   {
+    "family": "Zhang",
+    "given": "Ji"
+   },
+   {
+    "family": "Manya",
+    "given": "Diego"
+   },
+   {
+    "family": "Farczadi",
+    "given": "Linda"
+   }
+  ],
+  "container-title": "Proceedings of the 1st Workshop on Natural Language Processing Meets Climate Change (ClimateNLP 2024)",
+  "page": "82-92",
+  "publisher": "Association for Computational Linguistics",
+  "DOI": "10.18653/v1/2024.climatenlp-1.6",
+  "issued": {
+   "date-parts": [
+    [
+     "2024"
+    ]
+   ]
+  },
+  "id": "hsu2024"
+ },
+ {
+  "type": "article",
+  "title": "Tool receipts, not zero-knowledge proofs: Practical hallucination detection for AI agents",
+  "author": [
+   {
+    "family": "Basu",
+    "given": "Abhinaba"
+   }
+  ],
+  "publisher": "arXiv",
+  "DOI": "10.48550/arXiv.2603.10060",
+  "issued": {
+   "date-parts": [
+    [
+     "2026"
+    ]
+   ]
+  },
+  "id": "basu2026"
  }
 ]
