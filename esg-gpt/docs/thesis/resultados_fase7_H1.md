@@ -172,6 +172,14 @@ O que a tese pode dizer:
   errados e 3 unidades erradas em 204 corridas sem ele, contra 0 e 0 em 240 com ele (e 1 ano no lugar do valor, que o
   verificador ainda não confere), sem custo de latência nem de idas ao modelo.
 
+Texto para o capítulo 5 (H1c), em inglês:
+
+> H1c compares the full system with the same system with the verifier switched off, in which the model writes the
+> numbers itself. With clean data the model copies numbers almost without error (in 204 runs, one value taken from
+> an older year, "18.20% in 2023" instead of 17.37% in 2025; one rounded away to "0.00 tonnes"; and three wrong
+> units, such as "2.99 Mt CO2e per person" instead of 2.99 tonnes), so verification adds no measurable accuracy and
+> only catches these slips.
+
 Limites que a tese deve declarar:
 
 1. A condição foi redefinida duas vezes depois de resultados nulos (ADR 394/396 e ADR 397), e a régua da prosa foi
