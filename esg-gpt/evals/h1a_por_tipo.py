@@ -27,9 +27,10 @@ def _ler(*pastas: str) -> list[dict]:
 
 
 def main() -> None:
-    isolado = _ler("isolado")
-    # A corrida da ADR 394 (72a1c1d); a da ADR 391 e as antigas ficam como registo.
-    sem_verificador = _ler("sem_verificador_394")
+    # A régua da ADR 397 nos dois braços em prosa: o isolado relido e a condição
+    # (2) com os números escritos pelo modelo. As corridas antigas ficam como registo.
+    isolado = _ler("isolado_397")
+    sem_verificador = _ler("sem_verificador_397")
     casos = e._casos(DATASETS)
     tocados = e._tocados("evals/casos_tocados.yaml")
     ids = {r["id"] for r in isolado}

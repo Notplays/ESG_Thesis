@@ -102,6 +102,76 @@ def numeros_em(texto: str) -> list[float]:
     return valores
 
 
+def _textos(token: str) -> list[str]:
+    """As mesmas leituras do `_leituras`, como texto com ponto decimal — para
+    saber quantas casas o modelo ESCREVEU, que o float perde ("90.0" e "90")."""
+    sinal = "-" if token[0] in "-−" else ""
+    corpo = token.lstrip("-−")
+    pontos, virgulas = corpo.count("."), corpo.count(",")
+    if pontos and virgulas:
+        decimal = "." if corpo.rfind(".") > corpo.rfind(",") else ","
+        milhares = "," if decimal == "." else "."
+        return [sinal + corpo.replace(milhares, "").replace(decimal, ".")]
+    separador = "." if pontos else ("," if virgulas else "")
+    if not separador:
+        return [sinal + corpo]
+    partes = corpo.split(separador)
+    if len(partes) > 2:
+        return [sinal + "".join(partes)]
+    inteiro, resto = partes
+    if not _GRUPO_DE_MILHARES.match(resto):
+        return [f"{sinal}{inteiro}.{resto}"]
+    return [f"{sinal}{inteiro}.{resto}", f"{sinal}{inteiro}{resto}"]
+
+
+def numeros_com_casas(texto: str) -> list[tuple[float, int, int]]:
+    """(valor, casas decimais escritas, algarismos significativos) de cada
+    leitura de cada token — o que a regra do arredondamento precisa (ADR 397)."""
+    saida: list[tuple[float, int, int]] = []
+    for token in _TOKEN.findall(texto or ""):
+        for t in _textos(token):
+            try:
+                valor = float(t)
+            except ValueError:
+                continue
+            casas = len(t.split(".")[1]) if "." in t else 0
+            significativos = len(t.lstrip("-").replace(".", "").lstrip("0"))
+            saida.append((valor, casas, significativos))
+    return saida
+
+
+def bate_arredondado(esperado: float, escritos: list[tuple[float, int, int]]) -> bool:
+    """O valor da fonte, arredondado às casas que o modelo escreveu, é algum dos
+    números escritos? (ADR 397)
+
+    Para os braços em que o modelo escreve o número na prosa (o isolado e a
+    condição (2) da escada): "15.42" para 15.416666 é a fonte arredondada, e
+    contá-lo como erro mediria o arredondamento e não a resposta. "15.24" e
+    "15.4" para 15.46 continuam errados. Um número de UM algarismo significativo
+    não conta: o "5" de "under-5" bateria com qualquer valor entre 4,5 e 5,5.
+
+    Duas folgas que a prosa precisa e a citação não, as duas medidas na corrida
+    da ADR 397:
+    - o SINAL: na prosa ele vai no verbo ("caíram 3.73%" para −3,729), que é o
+      que o prompt pede. Compara-se o valor absoluto; um sentido trocado
+      ("aumentaram" numa descida) fica para a leitura à mão.
+    - a ESCALA: uma potência de dez exata, como o `_potencia_de_dez` aceita nas
+      citações ("6.78 toneladas por habitante" contra 6776378,3 no dataset),
+      com o arredondamento aplicado depois de reescalar."""
+    if esperado == 0:
+        return any(v == 0 for v, _, s in escritos if s >= 1)
+    for valor, casas, significativos in escritos:
+        if significativos < 2 or valor == 0:
+            continue
+        expoente = round(math.log10(abs(esperado) / abs(valor)))
+        reescalado = abs(esperado) / 10**expoente
+        # Meia unidade da última casa escrita, com folga de vírgula flutuante: o
+        # mesmo que arredondar, sem escolher a regra do empate (30.5 → 30 ou 31).
+        if abs(reescalado - abs(valor)) <= 0.5 * 10**-casas * (1 + 1e-9):
+            return True
+    return False
+
+
 def parece_um_ano(valor: float) -> bool:
     """Um inteiro no intervalo em que as séries do Banco Mundial vivem.
 

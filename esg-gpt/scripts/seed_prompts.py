@@ -371,6 +371,22 @@ PROMPT_REGISTRY = [
         "1.1.0",
         "orchestrator_system_mental_arithmetic_v1.1.0.md",
     ),
+    # A condição (2) da escada da H1 (VERIFY_NUMBERS_ENABLED=false, ADR 397): o
+    # v1.47.0 com os marcadores trocados por "escreve tu os números", como a
+    # §7.4 descreve a condição. Só a avaliação o carrega, e só com a flag
+    # desligada.
+    (
+        "orchestrator_system_prose_numbers",
+        "1.0.0",
+        "orchestrator_system_prose_numbers_v1.0.0.md",
+    ),
+    # 1.1.0: arredondado a duas casas, como uma pessoa escreve (decisão do
+    # David, 2026-12-06); a 1.0.0 copiava o número cru ("15.416666666666664%").
+    (
+        "orchestrator_system_prose_numbers",
+        "1.1.0",
+        "orchestrator_system_prose_numbers_v1.1.0.md",
+    ),
     ("baseline_closed_book", "1.0.0", "baseline_closed_book_v1.0.0.md"),
     # 1.1.0: o modelo passa a DECLARAR os números que afirma, num campo, em vez
     # de os deixar para o medidor ler da prosa.

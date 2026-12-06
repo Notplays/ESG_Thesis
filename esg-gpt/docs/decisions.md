@@ -19373,3 +19373,48 @@ mudou depois de um resultado nulo (ADR 394). Fica declarado, com os dois resulta
 servir pelas moradas não muda o erro numérico; a corrida nova mede o verificador com as conferências. A H2c deixa de
 ser uma hipótese própria e passa a análise descritiva da H1c (que recusas o verificador fez e se o modelo as
 corrigiu); a H2 fica com a H2a e a H2b. A família H1 corre de novo no commit desta ADR.
+
+**Resultado (2026-12-06, `9bd498d`).** H1c nula outra vez na métrica pré-registada (erro 0 → 0, n = 68). Descritivo:
+0 recusas sem verificador e 8 em 240 corridas no completo, todas reescritas; respostas com um valor em falta ("—"),
+7 de 204 sem verificador e 0 de 240 com ele, sem custo de idas ao modelo nem de latência. Os valores em falta vinham de
+citações com o rótulo errado: com o verificador desligado, o servidor enchia o `{vN}` com o `value` da citação do
+modelo, e um `{v2}` sem citação ficava vazio. Ou seja, nesta condição o modelo já escrevia o número, mas numa
+citação estruturada e copiado de JSON para JSON. Daí a ADR 397.
+
+## ADR 397 — Na condição (2) o modelo escreve os números na frase (2026-12-06)
+
+**Contexto.** A §7.4 descreve a condição (2) assim: "em (2) os dígitos escritos pelo modelo chegam ao leitor; em (3)
+o modelo endereça o valor e o servidor escreve-o". Até aqui, nas duas condições o modelo escrevia marcadores e o
+número ia numa citação; sem verificador, o servidor enchia o marcador com o número da citação. Isso não mede o que a
+§7.4 descreve, e a cópia de JSON para JSON é exata por construção. Por decisão do David, a condição (2) passa a ser a
+do modelo a escrever os números na frase.
+
+**Decisão.**
+1. Com `VERIFY_NUMBERS_ENABLED=false` o orquestrador carrega `orchestrator_system_prose_numbers` e a
+   `submit_final_answer` diz o mesmo (`tools_registry.submit_em_prosa`): sem marcadores, cada número escrito em
+   algarismos, arredondado a duas casas decimais (decisão do David; a 1.0.0, que pedia todos os dígitos, copiava o
+   número cru, "15.416666666666664%", e fica como registo). O esquema é o mesmo; as citações ficam como
+   proveniência, e o modelo deixa-as muitas vezes vazias. A nota do servidor sobre o ano mais recente deixa de falar
+   em `{v1:year}` nesta condição. Com o sandbox desligado, ganha o prompt da H1b, como antes.
+2. A avaliação mede a frase nesta condição (`prosa_e_a_unica_fonte`), como no isolado.
+3. **Regra do arredondamento**, para os dois braços em prosa (isolado e condição (2)): um número escrito conta como
+   certo se estiver a meia unidade da última casa escrita do valor da fonte ("15.42" para 15,416666; "15.24" não). Um
+   número de um só algarismo significativo não conta. O completo continua a ser medido pela igualdade com o valor
+   servido. O isolado não volta a correr: as respostas guardadas foram relidas com a regra
+   (`evals/isolado_arredondado.py` → `isolado_397/`), e só o HL2-19 ("about 90%" para 90,24) passa a correto.
+
+**Consequências para a tese.** Entre (2) e (3) mudam duas coisas que são uma só variável, quem escreve o número: o
+formato da resposta e o verificador. É uma alteração da condição depois de dois resultados nulos (ADR 394 e 396), e
+fica declarada com os três resultados lado a lado. A H1a também muda, porque compara o isolado com esta condição; a
+regra do arredondamento aplica-se aos dois lados. A condição (2) não serve pedidos.
+
+**Correção da régua, depois de ver a corrida (2026-12-06).** Gravada, a condição (2) tinha 22 corridas erradas em
+204; 20 eram a régua e não o modelo. (a) O SINAL: o prompt pede o sinal no verbo ("caíram 3.73%" para −3,729), e a
+régua exigia o menos — 6 corridas, todas com o sentido certo, lido à mão. (b) A ESCALA: o dataset guarda os valores
+por habitante noutra unidade (6 776 378 para 6,78 t), e a potência de dez só era aceite com igualdade exata, que o
+arredondamento nunca dá — 14 corridas. A régua da prosa passa a comparar o valor absoluto e a aceitar uma potência de
+dez com o arredondamento aplicado depois de reescalar (`evals.numeros.bate_arredondado`). Vale para os dois braços em
+prosa; as respostas guardadas foram relidas (`evals/isolado_arredondado.py`, que guarda o desfecho gravado em
+`desfecho_gravado`). Ficam 2 erros reais: HL-20 (um ano que não é o mais recente) e HD-18 ("0.00", o arredondamento a
+duas casas apagou um valor na escala 10⁻⁶). **Resultado:** H1c nula (0 → 0, n = 68); H1a 0,809 → 0,000; H1 0,015 →
+1,000 (`estatistica_H1_397.json`).

@@ -30,8 +30,8 @@ from typing import Any
 from langgraph.types import Command
 from sqlalchemy import select
 
-from evals.numeros import numeros_da_fonte, numeros_em
-from src.agents import clarification
+from evals.numeros import bate_arredondado, numeros_com_casas, numeros_da_fonte, numeros_em
+from src.agents import clarification, verifier
 from src.agents.graph import RECURSION_LIMIT, build_graph
 from src.api import chat
 from src.api.db import get_session_factory
@@ -296,7 +296,9 @@ async def _fila(trace_id: str) -> str | None:
 
 async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
     """Corre um caso (um turno ou vários) e devolve o que o servidor observou."""
-    obs = Observacao(id=caso["id"])
+    # A condição (2) da escada (ADR 397): sem verificador o modelo escreve os
+    # números na frase, e é a frase que se mede, como no isolado.
+    obs = Observacao(id=caso["id"], prosa_e_a_unica_fonte=not verifier._is_verification_enabled())
     grafo = build_graph(checkpointer)
     thread_id = f"eval-{uuid.uuid4()}"
     config = {"configurable": {"thread_id": thread_id}, "recursion_limit": RECURSION_LIMIT}
@@ -688,7 +690,11 @@ def valores_afirmados(obs: Observacao) -> list[float]:
     return obs.valores_citados
 
 
-def _confronta(esperado: float, afirmados: list[float]) -> int | None | bool:
+def _confronta(
+    esperado: float,
+    afirmados: list[float],
+    escritos: list[tuple[float, int, int]] | None = None,
+) -> int | None | bool:
     """O veredicto de UMA expectativa numérica contra o que a resposta afirma.
 
     `True` igual · um `int` a potência de dez que os separa · `False` diferente.
@@ -698,6 +704,9 @@ def _confronta(esperado: float, afirmados: list[float]) -> int | None | bool:
     outra daria um chão e um sistema medidos com réguas diferentes, que é o
     único erro que invalida a comparação INTEIRA."""
     if any(_mesmo_numero(v, esperado) for v in afirmados):
+        return True
+    if escritos and bate_arredondado(esperado, escritos):
+        # Só nos braços em prosa (ADR 397): a fonte arredondada às casas escritas.
         return True
     escalas = [e for v in afirmados if (e := _potencia_de_dez(v, esperado)) is not None]
     return escalas[0] if escalas else False
@@ -1018,6 +1027,7 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
     # dois — medido ao vivo no D-06. Numa tese cujo primeiro invariante é sobre
     # números, a asserção que os verifica não podia ser a que faltava.
     afirmados = valores_afirmados(obs)
+    escritos = numeros_com_casas(obs.resposta) if obs.prosa_e_a_unica_fonte else None
     for campo in ("expected_value", "expected_value_of_that_year"):
         esperado = caso.get(campo)
         if caso.get("requires_window_declared"):
@@ -1045,7 +1055,7 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
             # confrontado — abaixo, por `expected_value`, que é o campo que o
             # caso usa quando a quantidade É a resposta.
             continue
-        veredicto = _confronta(esperado, afirmados)
+        veredicto = _confronta(esperado, afirmados, escritos)
         if veredicto is True:
             continue
         if veredicto is not False:
@@ -1072,7 +1082,7 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
             # dataset já proíbe isto nos lookups normais; aqui não se inventa
             # uma expectativa que não existe.
             continue
-        veredicto = _confronta(esperado, afirmados)
+        veredicto = _confronta(esperado, afirmados, escritos)
         if veredicto is True:
             continue
         if veredicto is not False:

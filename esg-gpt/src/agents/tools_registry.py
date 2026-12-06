@@ -3831,6 +3831,36 @@ TOOL_SCHEMAS = [
 ]
 
 
+# A condição (2) da escada da H1 (ADR 397): sem verificador, o modelo escreve
+# ele próprio os números na frase, como a §7.4 descreve ("em (2) os dígitos
+# escritos pelo modelo chegam ao leitor"). O esquema é o mesmo — as citações
+# ficam como proveniência — e só o que se diz ao modelo muda, como no prompt.
+_SUBMIT_EM_PROSA = (
+    "Submit the final answer; ends the loop. Write every number in answer_text "
+    "yourself, as digits: the tool result's number rounded to two decimal places "
+    "(15.416666 → 15.42); there are no "
+    "placeholders and nothing is substituted into your text. List each number "
+    "you wrote in cited_values as its provenance (tool call + country, "
+    "indicator, year), labelled v1, v2, ... in `placeholder`; the label never "
+    "appears in answer_text. A field that does not apply is null."
+)
+_TEXTO_EM_PROSA = (
+    'The answer, with every number written out as digits: "Life expectancy in '
+    'Portugal was 81.5 years in 2023." Never write {v1} or any name in braces.'
+)
+
+
+def submit_em_prosa(entrada: dict) -> dict:
+    """A `submit_final_answer` da condição (2): a mesma, com as duas descrições
+    que falavam de marcadores trocadas."""
+    import copy
+
+    nova = copy.deepcopy(entrada)
+    nova["function"]["description"] = _SUBMIT_EM_PROSA
+    nova["function"]["parameters"]["properties"]["answer_text"]["description"] = _TEXTO_EM_PROSA
+    return nova
+
+
 # ask_user_to_clarify and submit_final_answer never appear here — routed
 # separately by the orchestrator (see module docstring).
 def unidade_do_calculo(resultados: dict, operacao: str, entradas: list[dict]) -> str | None:

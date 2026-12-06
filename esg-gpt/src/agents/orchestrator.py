@@ -56,6 +56,7 @@ from src.agents.tools_registry import (
     TOOL_SCHEMAS,
     ToolResult,
     build_clarification_request,
+    submit_em_prosa,
 )
 from src.models import sanitize
 from src.models.contracts import TranslatedIndicatorOptions
@@ -84,8 +85,24 @@ ORCHESTRATOR_PROMPT_NAME = "orchestrator_system"
 ORCHESTRATOR_PROMPT_SEM_SANDBOX = "orchestrator_system_mental_arithmetic"
 
 
+# A condição (2) da escada da H1 (ADR 397): sem verificador, o modelo escreve
+# os números na frase. Pela mesma razão do de cima: um prompt que manda usar
+# marcadores numa configuração em que ninguém os confere mediria a confusão.
+ORCHESTRATOR_PROMPT_EM_PROSA = "orchestrator_system_prose_numbers"
+
+
+def _numeros_em_prosa() -> bool:
+    from src.agents import verifier
+
+    return not verifier._is_verification_enabled()
+
+
 def _nome_do_prompt() -> str:
-    return ORCHESTRATOR_PROMPT_NAME if sandbox.is_enabled() else ORCHESTRATOR_PROMPT_SEM_SANDBOX
+    if not sandbox.is_enabled():
+        return ORCHESTRATOR_PROMPT_SEM_SANDBOX
+    if _numeros_em_prosa():
+        return ORCHESTRATOR_PROMPT_EM_PROSA
+    return ORCHESTRATOR_PROMPT_NAME
 
 
 # Hard cap on tool-call loop iterations, guarding against the model never
@@ -868,6 +885,11 @@ def _ferramentas_para(state: ESGQueryState) -> list[dict]:
         # não resolve, recusar resolve, e foi isso que a ADR 196 mediu 0/9 no
         # sentido oposto.
         disponiveis = [e for e in disponiveis if e["function"]["name"] != "run_analysis"]
+    if _numeros_em_prosa():
+        disponiveis = [
+            submit_em_prosa(e) if e["function"]["name"] == "submit_final_answer" else e
+            for e in disponiveis
+        ]
     return disponiveis
 
 
@@ -3275,10 +3297,15 @@ def _com_o_ano_comum_mais_recente(state: ESGQueryState, content: dict) -> dict:
             **content,
             "server_note": (
                 f"The question names no year, so the answer is the most recent value for "
-                f"each country: {lista}. The reader asked for that VALUE: cite it with "
-                f'field "value" and its year in "year". If you also state the year, cite '
-                f"it as a part such as {{v1:year}}. Do not cite an earlier year as if it "
-                f"were the latest."
+                f"each country: {lista}. The reader asked for that VALUE"
+                + (
+                    # Na condição (2) não há marcadores (ADR 397).
+                    ": write it, and its year. "
+                    if _numeros_em_prosa()
+                    else ': cite it with field "value" and its year in "year". If you also '
+                    "state the year, cite it as a part such as {v1:year}. "
+                )
+                + "Do not cite an earlier year as if it were the latest."
             ),
         }
     comuns = set.intersection(*por_serie.values())

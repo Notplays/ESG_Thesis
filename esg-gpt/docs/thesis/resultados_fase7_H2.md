@@ -95,6 +95,11 @@ congelamento. Nenhum caso terminou por um guarda de execução (recursão ou or�
 
 ## H2c — recusa e recuperação (descritiva)
 
+> **Passou para a H1c (ADR 396).** As recusas passaram a ser do verificador, e a condição sem verificador
+> desliga-as. A recusa e recuperação é agora a parte descritiva da H1c (`resultados_fase7_H1.md`, corrida do
+> `9bd498d`: 0 recusas sem verificador, 8 em 240 corridas no completo). O registo abaixo é o da 2.ª base completa,
+> no `eb707c9`, e fica como estava.
+
 13 dos 152 casos tiveram pelo menos uma recusa do servidor, num total de 15 recusas. Em 13 delas o modelo reescreveu a
 resposta (`rewritten`) e em 2 não mudou nada. Motivos: marcador sem citação (8), cobertura incompleta (2),
 resposta sem ter pesquisado (2), valor calculado que nunca foi calculado (1), candidato errado

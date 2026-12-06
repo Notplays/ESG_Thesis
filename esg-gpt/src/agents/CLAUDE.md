@@ -70,7 +70,8 @@ das quatro da H3 (`RETRIEVAL_MODE`/`RERANK_ENABLED`/`HYDE_ENABLED`):
 `VERIFY_NUMBERS_ENABLED=false` é a condição (2) da escada da H1 — o mesmo grafo
 sem o verificador inteiro: nem as conferências que devolvem a resposta ao modelo
 (`orchestrator.recusa_da_submissao`, chamadas pelo `verifier.run`, ADR 396) nem o
-serviço dos valores pelas moradas. `FORCE_RETRIEVAL=true` é a condição forçada da
+serviço dos valores pelas moradas; e o modelo escreve os números na frase, arredondados
+a duas casas (`orchestrator_system_prose_numbers`, ADR 397). `FORCE_RETRIEVAL=true` é a condição forçada da
 H2a: o `agent_step` monta ele próprio a primeira chamada ao
 `search_esg_documents`, com os países resolvidos no servidor, e salta o LLM
 nessa iteração. Passa pelo `execute_tool` como qualquer outra chamada — nenhum
