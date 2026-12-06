@@ -913,6 +913,40 @@
  },
  {
   "type": "paper-conference",
+  "title": "Document ranking with a pretrained sequence-to-sequence model",
+  "author": [
+   {
+    "family": "Nogueira",
+    "given": "Rodrigo"
+   },
+   {
+    "family": "Jiang",
+    "given": "Zhiying"
+   },
+   {
+    "family": "Pradeep",
+    "given": "Ronak"
+   },
+   {
+    "family": "Lin",
+    "given": "Jimmy"
+   }
+  ],
+  "container-title": "Findings of the Association for Computational Linguistics: EMNLP 2020",
+  "page": "708-718",
+  "publisher": "Association for Computational Linguistics",
+  "DOI": "10.18653/v1/2020.findings-emnlp.63",
+  "issued": {
+   "date-parts": [
+    [
+     "2020"
+    ]
+   ]
+  },
+  "id": "nogueira2020"
+ },
+ {
+  "type": "paper-conference",
   "title": "Evaluating ChatNetZero, an LLM-chatbot to demystify climate pledges",
   "author": [
    {
