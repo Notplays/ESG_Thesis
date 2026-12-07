@@ -1,25 +1,20 @@
 # Resultados da Fase 7 — família H1 (dados, sandbox, verificador)
 
-Modelo gpt-5-mini. A família H1 corre no commit `9bd498d` (ADR 396): o verificador confere a resposta submetida e,
-se houver um problema, devolve-a ao modelo; com o verificador desligado não há conferência nem recusa nenhuma. É o
-terceiro commit da família desde o descongelamento: `72a1c1d` (ADR 394, o verificador serve e deteta) e `c45e2cb`
-(ADR 395, um ano só entra como parte `{v1:year}`) vêm antes. O isolado é a corrida do commit congelado `eb707c9`
-(ADR 390): corre fora do grafo, e nada do que mudou lhe toca. **Desde a ADR 397, a condição sem verificador é a da
-§7.4: o modelo escreve os números na frase, arredondados a duas casas** (prompt `orchestrator_system_prose_numbers`
-1.1.0, corrida `sem_verificador_397/`, na árvore principal sobre o `9bd498d`). Os dois braços em prosa, o isolado e
-esta condição, são medidos com a régua da ADR 397 (o número escrito é a fonte arredondada às casas escritas, com o
-sinal no verbo e a escala do dataset); o isolado não correu de novo, as respostas guardadas foram relidas
-(`isolado_397/`). Subconjuntos pré-registados `numericos_H1` (34 casos do
-retido 1 + 34 do retido 2, semente 20261202) e `derivadas_H1b` (20 + 20). O completo e o sem_verificador têm 3 corridas
-por caso (`--repeat 3`), resumidas por maioria; o sem_sandbox tem uma. As corridas estão em
-`condicoes/{completo,sem_verificador,sem_sandbox}_396/`; as da ADR 394, da ADR 391 e do `eb707c9` ficam como registo.
-Uma corrida perdeu-se por indisponibilidade da API do Banco Mundial (`worldbank_unavailable`, HL-18 no sem_verificador)
-e foi corrida de novo; nenhum caso ficou sem medida. A corrida do sem_verificador parou a meio do retido 2 quando a
-sessão fechou e foi retomada nos 9 casos que faltavam, no mesmo commit. Estatística como na ADR 382: o caso é a unidade,
-McNemar exato, IC95% por bootstrap (10 000, semente 20261201), Holm na família H1 aplicado só às métricas principais.
-Cada comparação foi feita com todos os casos (n = 68) e sem os casos tocados (n = 56). Resultados em
-`evals/runs/fase7/condicoes/estatistica_H1_397.json`; os da condição anterior, com o modelo a citar, em
-`estatistica_H1_396.json`.
+Modelo gpt-5-mini. **A família H1 corre no sistema final**, commit `1a5247d` (o último código é o `b2ad980`, ADR 399),
+corridas `condicoes/{completo,sem_verificador,sem_sandbox}_final/` (`final.sh`, 2026-12-06/07). O completo corre no
+mesmo lote para a H1, a H1b e a H2a. O verificador confere a resposta submetida e, se houver um problema, devolve-a
+ao modelo (ADR 396); só ficam três recusas (ADR 398). Na condição sem verificador o modelo escreve os números na
+frase, arredondados a duas casas (ADR 397, prompt `orchestrator_system_prose_numbers` 1.1.0). O isolado corre fora do
+grafo e não voltou a correr: as respostas guardadas foram relidas com a régua da ADR 397 (`isolado_397/`). Os dois
+braços em prosa, o isolado e o sem verificador, são medidos com essa régua (o número escrito é a fonte arredondada às
+casas escritas, com o sinal no verbo e a escala do dataset). Subconjuntos pré-registados `numericos_H1` (34 casos do
+retido 1 + 34 do retido 2, semente 20261202) e `derivadas_H1b` (20 + 20). O completo e o sem verificador têm 3 corridas
+por caso (`--repeat 3`), resumidas por maioria; o sem sandbox tem uma. Nenhum caso ficou sem medida. Estatística como
+na ADR 382: o caso é a unidade, McNemar exato, IC95% por bootstrap (10 000, semente 20261201), Holm na família H1
+aplicado só às métricas principais. Cada comparação foi feita com todos os casos (n = 68) e sem os casos tocados
+(n = 56). Resultados em `evals/runs/fase7/condicoes/estatistica_final.json`. As corridas anteriores (`*_396`,
+`sem_verificador_397`, `estatistica_H1_396.json` e `_397.json`) ficam como registo; face à do `9bd498d`, as métricas
+pré-registadas não mudam, exceto a H1b (o HD2-02 volta a falhar sem sandbox).
 
 Nota de procedimento: a 1.ª corrida do isolado no retido 1 perdeu-se. Um erro na fila da repetição
 escreveu por cima do ficheiro. O isolado do retido 1 foi corrido de novo, no mesmo commit, e os números abaixo vêm
@@ -37,7 +32,7 @@ tem 29 e 5. As conclusões não mudam. A taxa de abstenção do isolado varia de
 - **H1 (isolado → completo), acerto numérico:** 0,015 → 1,000, Δ = +0,985 [+0,956; +1,000], p < 10⁻⁴ depois de
   Holm. Sem os casos tocados é 0,018 → 1,000 (n = 56). O único acerto do isolado é o HL2-19, "about 90%" para 90,24,
   que a régua da ADR 397 aceita. Por corrida, o completo acerta 203 de 204; a corrida que falha é o HL-18
-  (ver H1c).
+  (ver H1c). O sem verificador acerta 204 de 204.
 - **H1a (isolado → sem_verificador), erro numérico:** 0,809 → 0,000, Δ = −0,809 [−0,897; −0,706],
   p < 10⁻⁴ depois de Holm (sem os casos tocados, 0,804 → 0,000). Os dois braços escrevem os números na frase, e a
   única diferença são os dados. A H1a mede as FERRAMENTAS, não só os dados: no subconjunto há 28 casos
@@ -109,16 +104,17 @@ não extraiu nenhum número que não fosse a resposta. Há três padrões.
   - o "19" de COVID-19 (HL2-17).
   Os 61 casos com números sem fonte são os 56 errados mais estes 5 falsos positivos.
 - **Custo:** as ferramentas não tornam a resposta mais lenta. A mediana da latência até desce, de 9,5 s no isolado
-  para 6,8 s no completo (Δ = −2,7 [−3,4; −1,3]), porque o gpt-5-mini raciocina longamente mesmo sem ferramentas.
-  Os tokens multiplicam-se por 10 (1 883 → 18 967 por pergunta) e as idas ao modelo sobem de 1 para 1,30.
+  para 6,9 s no completo (Δ = −2,6 [−3,4; −1,3]), porque o gpt-5-mini raciocina longamente mesmo sem ferramentas.
+  Os tokens multiplicam-se por 10 (1 883 → 19 164 por pergunta) e as idas ao modelo sobem de 1 para 1,32.
 
 Leitura: só os dados tornam a resposta numérica possível. Os números que o modelo dá
 de memória são, na maioria, plausíveis, desatualizados e errados. Quando o indicador não é exatamente
 o que conhece, o modelo troca-o por um vizinho, às vezes dizendo-o, às vezes sem o dizer.
 
-Defeitos de redação comuns às duas condições, que não dependem do verificador: o sinal negativo repetido
-("diminuíram -3.729%" no HD-01, "redução de -2.585%" no HD-03) e um número inteiro sem
-separador de milhares ("162139 people" no HL2-17).
+Defeitos de redação do completo, que não dependem do verificador: o sinal negativo repetido ("diminuíram -3.729%"
+no HD-01, "redução de -2.585%" no HD-03) e inteiros sem separador de milhares ("162139 people" no HL2-17, "2422066
+hectares" no HD-13). Sem verificador o sinal vai no verbo, como o prompt pede, mas o arredondamento fixo produz
+"162139.00 people".
 
 ## H1c — o que vale o verificador
 
@@ -128,68 +124,71 @@ modelo escreve ele próprio os números na frase, arredondados a duas casas, e n
 quem escreve o número. A antiga H2c (recusa e recuperação) é a parte descritiva desta hipótese.
 
 **Resultado pré-registado (métrica principal, erro numérico): nulo.** 0,000 → 0,000, p = 1,0 (n = 68; sem os casos
-tocados, n = 56, igual). Lacuna, valores sem fonte e frase sinalizada: 0 → 0. Por maioria de 3, o modelo a escrever os
-números acerta os 68 casos.
+tocados, n = 56, igual). Lacuna, valores sem fonte e frase sinalizada: 0 → 0. Por maioria de 3, as duas condições
+acertam os 68 casos.
 
-**Por corrida (descritivo, não pré-registado):**
+**Por corrida (descritivo, não pré-registado), no subconjunto `numericos_H1`:**
 
-| | sem_verificador, números na prosa (ADR 397) | completo (`9bd498d`) | sem_verificador a citar (ADR 396, registo) |
+| | sem verificador, números na prosa | completo | registo: sem verificador / completo no `9bd498d` |
 |---|---|---|---|
-| corridas | 204 | 240 | 204 |
-| número errado | **2** (HL-20, HD-18) | 0 | 0 |
-| unidade errada com o número certo | 3 (HD2-15 ×2, HD-16) | 0 | 0 |
-| valor em falta ("—") | 0 | 0 | 7 |
-| ano no lugar do valor | 0 | 1 (HL-18) | 0 |
-| recusas | 0 | 8, todas reescritas | 0 |
-| idas ao modelo, média | 1,26 | 1,27 | 1,28 |
-| latência, mediana | 6,8 s | 7,0 s | 7,8 s |
+| corridas | 204 | 204 | 204 / 204 |
+| número errado | 0 | 0 | 2 (HL-20, HD-18) / 0 |
+| unidade errada com o número certo | 1 (HD-16, "Mt") | 0 | 3 / 0 |
+| ano no lugar do valor | 0 | 1 (HL-18) | 0 / 1 (HL-18) |
+| valores em falta ("—") | 0 | 2 (HD-10, HD-12) | 0 / 0 |
+| respostas com citações (proveniência) | 2 | 204 | 2 / 204 |
+| recusas | 0 | 6 (marcador sem citação) | 0 / 8 |
+| idas ao modelo, média | 1,27 | 1,32 | 1,26 / 1,30 |
+| latência, mediana | 8,6 s | 6,9 s | 6,8 s / 6,8 s |
 
-- **As recusas, depois desta corrida (ADR 398).** Das 8 recusas do completo, 7 eram um marcador sem citação e 1 um
-  valor calculado sem cálculo (HD2-15). O sistema ficou depois só com as recusas que dispararam no sistema atual:
-  marcador sem citação, cobertura e resposta sem pesquisar. O HD2-15, corrido 3 vezes sem a recusa do cálculo, saiu
-  certo e verificado nas 3, porque o servidor já faz a conta por habitante. Nenhuma métrica desta corrida muda.
-- **Os dois números errados.** HL-20: "17.37% in 2025" em duas corridas, e na terceira "18.20% in 2023", um ano que não
-  é o mais recente. HD-18: "0.00 tonnes CO2e per person"; o resultado vinha na escala 10⁻⁶ e o arredondamento a duas
-  casas apagou-o. Com o verificador, nenhum dos dois chega ao leitor: o ano vem da morada e o valor é servido na escala
-  que o servidor decide.
-- **A unidade.** "2.99 Mt CO2e por pessoa" (HD2-15) e "581.68 Mt CO2 per million US$" (HD-16): o número está certo
-  em toneladas e o modelo escreve a unidade do indicador de origem. A métrica não o vê. No completo, as mesmas
-  perguntas dizem "toneladas".
-- **O que o arredondamento fixo produz.** "64.00 espécies" (HL-14), "162139.00 people" (HL2-17), "35.00%": não são
-  erros, mas são números que ninguém escreveria. O completo escreve "64" e "162139".
-- **A régua da prosa foi corrigida depois de ver a corrida.** Gravada, a corrida tinha 22 corridas erradas; 20 eram a
-  régua: o sinal no verbo ("caíram 3.73%" para −3,729, HD-01 e HD-03, 6 corridas, todas com o sentido certo, lido à
-  mão) e a escala do dataset ("6.78 toneladas por habitante" para 6 776 378, 14 corridas). A correção aplica-se aos
-  dois braços em prosa; no isolado não mudou nada além do HL2-19, que já passava pelo arredondamento.
+- **Sem verificador, o modelo não errou nenhum número.** Os dois erros do `9bd498d` (HL-20, um ano que não era o mais
+  recente; HD-18, "0.00" por arredondar um valor na escala 10⁻⁶) não se repetiram: o HL-20 diz "17.37% in 2025" nas 3
+  corridas e o HD-18 "5.20 tonnes". Fica uma unidade errada em 1 de 3 corridas do HD-16 ("581.68 Mt CO2 per million
+  US$", com o número certo em toneladas).
+- **As três corridas defeituosas do completo vêm do próprio mecanismo das moradas.** No HL-18 o modelo citou o ano
+  como se fosse o valor: "2025 of Uruguay's territory is protected area (2025)" (já acontecia no `9bd498d`). No HD-10 e
+  no HD-12 a diferença está certa, mas os valores dos dois países saem "Romania —%, Bulgaria —%": o modelo escreveu
+  marcadores sem citação, a recusa devolveu a resposta, e a reescrita deixou-os por citar; a resposta sai com baixa
+  confiança e uma nota. Nas 9 corridas sem verificador destes três casos, as nove estão certas ("2.40%",
+  "55.15% vs 46.19%", "18.76% y 30.08%"). Cada um falha em 1 de 3 corridas, e por maioria os casos estão certos.
+- **As recusas.** As 6 são um marcador sem citação: 4 reescritas para `verified`, 2 que ficam com baixa confiança
+  (HD-10, HD-12). As outras duas recusas que sobram (cobertura, resposta sem pesquisar) não dispararam.
+- **O que o arredondamento fixo produz.** "64.00 espécies" (HL-14), "162139.00 people" (HL2-17): não são erros, mas
+  são números que ninguém escreveria. O completo escreve "64" e "162139".
+- **A régua da prosa foi corrigida depois de ver a corrida do `9bd498d` (ADR 397).** Gravada, essa corrida tinha 22
+  corridas erradas; 20 eram a régua: o sinal no verbo ("caíram 3.73%" para −3,729, 6 corridas, todas com o sentido
+  certo, lido à mão) e a escala do dataset ("6.78 toneladas por habitante" para 6 776 378, 14 corridas). A corrida
+  final já foi medida com a régua corrigida.
 - **Na condição anterior (ADR 396)**, com o modelo a citar e o verificador desligado, o efeito era outro: 7 respostas
   em 204 com um valor em falta ("—"), por citações com o rótulo errado, e 0 no completo.
 
 O que a tese pode dizer:
 - **Resultado confirmatório: nulo.** Com dados limpos e um resultado de ferramenta com o número pronto, o gpt-5-mini
-  copia os números para a frase quase sem erros: 202 de 204 corridas certas, 68 de 68 casos por maioria. A H1a mostra
-  que o ganho está nos dados (0,809 → 0); o verificador não acrescenta exatidão mensurável neste conjunto.
-- **Descritivo:** o que o verificador muda é o que o erro de cópia raro e a apresentação deixam passar: 2 números
-  errados e 3 unidades erradas em 204 corridas sem ele, contra 0 e 0 em 240 com ele (e 1 ano no lugar do valor, que o
-  verificador ainda não confere), sem custo de latência nem de idas ao modelo.
+  copia os números para a frase sem erros: 204 de 204 corridas certas sem verificador, 68 de 68 casos por maioria nas
+  duas condições. A H1a mostra que o ganho está nos dados (0,809 → 0); o verificador não acrescenta exatidão
+  mensurável neste conjunto.
+- **Descritivo:** o verificador tem modos de falha próprios, raros: 3 corridas em 204 (um ano no lugar do valor, dois
+  pares de marcadores vazios), contra 1 unidade errada sem ele. O que ele dá é a proveniência: com ele, cada número
+  tem uma morada (204 de 204 respostas com citações); sem ele, as citações ficam quase sempre vazias (2 de 204).
 
 Texto para o capítulo 5 (H1c), em inglês:
 
 > H1c compares the full system with the same system with the verifier switched off, in which the model writes the
-> numbers itself. With clean data the model copies numbers almost without error (in 204 runs, one value taken from
-> an older year, "18.20% in 2023" instead of 17.37% in 2025; one rounded away to "0.00 tonnes"; and three wrong
-> units, such as "2.99 Mt CO2e per person" instead of 2.99 tonnes), so verification adds no measurable accuracy and
-> only catches these slips.
+> numbers itself. With clean data the model copied every number correctly (204 of 204 runs), so verification adds no
+> measurable accuracy. The address mechanism has its own rare failures: in three of 204 runs the model cited the
+> year as the value ("2025 of Uruguay's territory") or left two placeholders without a citation, which reached the
+> reader as "—%". What the verifier provides is provenance: every number in the answer points to the tool result it
+> came from, which the answers written without it almost never state.
 
 Limites que a tese deve declarar:
 
 1. A condição foi redefinida duas vezes depois de resultados nulos (ADR 394/396 e ADR 397), e a régua da prosa foi
-   corrigida depois de ver a corrida. Ficam declaradas, com os três resultados lado a lado; o confirmatório é o nulo.
+   corrigida depois de ver a corrida. Ficam declaradas; o confirmatório é o nulo, e não mudou na corrida final.
 2. A contagem dos defeitos é posterior à observação e exploratória.
-3. A família H1 corre num commit diferente do congelado; a H2 e a H3 ficam no `eb707c9`. A condição (2) correu na
-   árvore principal sobre o `9bd498d`, com as alterações da ADR 397 por gravar.
+3. A H1 e a H2a correm no sistema final (`1a5247d`). A H3 fica no `eb707c9`: mede a recuperação, cujo código não
+   mudou desde então. O isolado corre fora do grafo.
 4. A régua da prosa aceita o valor absoluto; um sentido trocado só se apanha à mão (lido: nenhum). E não vê a unidade.
-5. Nesta condição o modelo deixa as citações quase sempre vazias (2 de 204 corridas com citações): sem verificador,
-   a resposta não tem proveniência.
+5. Sem verificador, a resposta não tem proveniência: o modelo deixa as citações quase sempre vazias.
 
 ## H1b — o que vale o sandbox
 
@@ -198,20 +197,20 @@ década) não há valor de verdade, e por isso a métrica principal fica com n =
 sem_sandbox, o `run_analysis` sai da lista de ferramentas. O modelo faz as contas ele próprio, e uma citação `computed` guarda o valor
 que ele DECLARA, marcado `declared_unverified`. O servidor também não calcula por ele (ADR 383).
 
-**Resultado pré-registado (métrica principal, acerto numérico):** 0,444 → 1,000,
-Δ = +0,556 [+0,389; +0,722], p < 10⁻⁴ depois de Holm. Sem os casos tocados: 0,462 → 1,000 (n = 26).
-O completo acerta os 36 casos. O sem_sandbox acerta 16 e erra 20. Face à corrida do `72a1c1d`, só o HD2-02 muda
-(agora certo); face à do `eb707c9`, também o HD2-12, que passa a citar a diferença.
+**Resultado pré-registado (métrica principal, acerto numérico):** 0,417 → 1,000,
+Δ = +0,583 [+0,417; +0,750], p < 10⁻⁴ depois de Holm. Sem os casos tocados: 0,423 → 1,000 (n = 26).
+O completo acerta os 36 casos. O sem_sandbox acerta 15 e erra 21. Face à corrida do `9bd498d`, só o HD2-02 muda: volta
+a escrever "15.4%" e falha, como no `eb707c9`. Face à do `eb707c9`, muda o HD2-12, que passa a citar a diferença.
 
 As 40 respostas, lidas uma a uma e agrupadas pela operação que a pergunta pede. A descrição das falhas vem da
-leitura da corrida do `eb707c9`; na do `72a1c1d` os desfechos por caso são os mesmos, exceto as duas trocas acima.
+leitura da corrida do `eb707c9`; na corrida final os desfechos por caso são os mesmos, exceto o HD2-12.
 
 | Operação | n | Sem sandbox (certos) | Completo | O que corre mal sem sandbox |
 |---|---|---|---|---|
 | selecionar o ano ou o país extremo | 8 | 8 | 8 | nada: não há aritmética |
 | valor direto (densidade) | 1 | 1 | 1 | nada |
 | diferença em pontos percentuais | 6 | 6 | 6 | nada |
-| variação percentual | 6 | 1 | 6 | 4 falham por menos de 1 % (−3,695 % contra −3,729 %); o HD-03 dá 2,751 % para uma queda de −2,585 %; o HD2-02, que antes escrevia "15.4%", acerta na corrida do `9bd498d` |
+| variação percentual | 6 | 0 | 6 | 4 falham por menos de 1 % (−3,695 % contra −3,729 %); o HD-03 dá 2,751 % para uma queda de −2,585 %; o HD2-02 escreve "15.4%" (certo só na corrida do `9bd498d`) |
 | rácio entre países | 4 | 0 | 4 | falham por menos de 0,1 %, e 3 ficam certos na precisão mostrada; mas o HD2-06 e o HD2-07 negam a própria conta ("No computed ratio … is available here") |
 | crescimento anual composto | 4 | 0 | 4 | erros de 8 %, 16 %, 34 % e 387 %; o HD2-08 calcula pontos percentuais por ano em vez de uma taxa composta |
 | por habitante, trabalhador ou PIB (mudança de unidade) | 7 | 0 | 7 | 6 ficam mil vezes abaixo ("0.00677 toneladas por habitante" contra 6,776); o HD-18 acerta o número e escreve "Mt" em vez de toneladas |
@@ -220,7 +219,7 @@ leitura da corrida do `eb707c9`; na do `72a1c1d` os desfechos por caso são os m
 Leitura:
 
 - **Sem o sandbox, o modelo acerta o que não exige contas ou exige só uma subtração.** Acerta os 15
-  casos de seleção, valor direto e diferença, e só 1 dos 21 das outras operações (o HD2-02), contando o acerto com a tolerância do sistema (10⁻⁶).
+  casos de seleção, valor direto e diferença, e nenhum dos 21 das outras operações, contando o acerto com a tolerância do sistema (10⁻⁶).
 - **Há duas famílias de falha, com custos muito diferentes para quem lê.**
   1. *Aritmética aproximada* (variação percentual, rácio): o modelo calcula com os inputs
      já arredondados no texto e falha na 3.ª ou 4.ª casa. Ao leitor, um destes erros
@@ -230,24 +229,22 @@ Leitura:
      Num valor per capita, o modelo divide Mt por pessoas e escreve toneladas, e fica mil vezes abaixo.
      Num crescimento composto, confunde a taxa composta com a média linear ou erra a potência.
      Estes erros não são de arredondamento: o número sai simplesmente errado.
-- **O sistema avisa o leitor.** Das 40 respostas sem sandbox, 32 saem com baixa confiança.
-  As outras 8 são `verified` e não têm conta nenhuma: são seleções e valores diretos.
+- **O sistema avisa o leitor.** Das 40 respostas sem sandbox, 31 saem com baixa confiança.
+  As outras 9 são `verified` e não têm conta nenhuma: são seleções e valores diretos.
   Uma resposta sem sandbox nunca sai como verificada se tiver uma conta.
 - **O sandbox também resolve a janela.** Nas 4 médias da última década, sem sandbox o modelo escolhe 2014–2023.
   Com o cálculo do servidor, a janela é a dos dados (2016–2024 ou 2016–2023).
   Os dois valores não se comparam e nenhum foi pontuado. É uma diferença de definição, não um erro medido.
 
-**Um vencedor errado no completo, em 1 de 3 corridas (HD-20):** "La producción de electricidad renovable en Chile
-fue mayor en 2021, con 48.082 %"; o certo é 1992 (82,7 %). O modelo só olhou para os anos recentes, e por isso não
-havia candidatos para o servidor confrontar. Por maioria o caso está certo. A culpa era do servidor: a nota do ano
-mais recente dizia "the answer is the most recent value: CHL 48.08 in 2021" a uma pergunta sobre o máximo. Corrigido
-depois da corrida (ADR 399): numa série de um país, a nota passa a ser o extremo da série inteira. HD-20, HD-13 e HD-14,
-3 corridas cada: 9 de 9 certas.
+**O ano do extremo (HD-20).** No `9bd498d` o completo errou o vencedor em 1 de 3 corridas ("mayor en 2021, con
+48.082 %"; o certo é 1992, 82,7 %), porque a nota do servidor dizia o valor mais recente a uma pergunta sobre o máximo.
+Corrigido pela ADR 399: numa série de um país, a nota passa a ser o extremo da série inteira. Na corrida final o HD-20,
+o HD-13 e o HD-14 estão certos nas 3 corridas.
 
-**Custo do sandbox:** os tokens sobem 4 284 por pergunta, Δ = [+1 999; +6 823], porque o modelo escreve o código. A
-mediana da latência praticamente não muda: 8,8 s sem sandbox e 9,0 s com ele, Δ = +0,2 [−1,0; +1,2]. A métrica
-secundária "frase sinalizada" deixou de existir com a ADR 394. No sem_sandbox, 6 respostas foram devolvidas ao modelo
-por um marcador sem citação; 5 foram reescritas.
+**Custo do sandbox:** os tokens sobem 4 508 por pergunta, Δ = [+2 391; +6 791], porque o modelo escreve o código. A
+mediana da latência praticamente não muda: 9,6 s sem sandbox e 8,8 s com ele, Δ = −0,8 [−1,7; +0,9]. A métrica
+secundária "frase sinalizada" deixou de existir com a ADR 394. No sem_sandbox houve 7 recusas por um marcador sem
+citação.
 
 Limites: houve uma corrida por caso no sem_sandbox, e a classificação por operação foi feita depois de ler as respostas,
 por isso é exploratória. A métrica principal foi pré-registada e é ela que sustenta a conclusão.

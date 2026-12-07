@@ -19462,3 +19462,17 @@ fertilidade mais alta") a comparação é entre países no ano mais recente de c
 Dizer e não recusar: zero idas ao modelo.
 
 **Verificado.** HD-20, HD-13 e HD-14 (as perguntas do mesmo tipo), 3 corridas cada: 9 de 9 certas e verificadas.
+
+## ADR 400 — A H1 e a H2a correm de novo no sistema final (2026-12-07)
+
+**Contexto.** A H1 tinha sido medida no `9bd498d` e a H2a no `eb707c9`; as ADRs 398 e 399 mudaram o sistema depois.
+Para a tese não ter de explicar versões, por decisão do David, as condições com agente correm no sistema entregue.
+
+**Decisão.** `final.sh` no commit `1a5247d` (último código: `b2ad980`), 790 corridas: completo ×3 (H1, H1b e H2a no
+mesmo lote), sem verificador ×3, sem sandbox ×1, forçada ×3. Não correm o isolado (fora do grafo) nem a H3 (a
+recuperação não mudou desde o `eb707c9`).
+
+**Resultado.** As conclusões não mudam: H1 0,015 → 1,000; H1a 0,809 → 0,000; H1b 0,417 → 1,000 (o HD2-02 volta a
+falhar sem sandbox); H1c nula (0 → 0; sem verificador, 204 de 204 corridas certas); H2a nula (0,727 → 0,591, p = 0,51).
+Defeito novo, descrito e não corrigido: no HD-10 e no HD-12, 1 em 3 corridas, a reescrita depois da recusa deixa os
+valores dos países por citar ("—%"). Detalhe em `resultados_fase7_H1.md` e `_H2.md`.
