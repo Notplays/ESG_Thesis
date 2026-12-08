@@ -3197,3 +3197,23 @@ def test_the_graph_routes_from_the_verifier():
     )
     assert graph._route_after_verify({"recusa_pendente": None}) == "report"
     assert orchestrator.route_after_agent_step(_submetida_com_orfao("{v3}", [])) == "verify"
+
+
+@pytest.mark.asyncio
+async def test_a_tool_named_for_langsmith_returns_its_result_unchanged(monkeypatch):
+    # ADR 416: the named run is a wrapper only; with tracing off it is a plain call.
+    monkeypatch.delenv("LANGSMITH_TRACING", raising=False)
+    esperado = ToolResult(content={"value": 1}, state_updates={"k": 2})
+    chamadas = []
+
+    async def ferramenta(arguments, state):
+        chamadas.append(arguments)
+        return esperado
+
+    resultado = await orchestrator._executar_com_nome(
+        "fetch_indicator_data", ferramenta, {"indicator_code": "X"}, _base_state()
+    )
+
+    assert resultado is esperado
+    assert chamadas == [{"indicator_code": "X"}]
+    orchestrator._marca_no_trace("servidor decide: x", {"a": 1}, {"b": 2})  # never raises

@@ -19789,3 +19789,45 @@ com `health: ok`. Com `ops_runs` vazia os dois alertas de tarefas dispararam; de
 de restore voltaram a `inactive`. A primeira tentativa de trace no LangSmith deu 401: a chave no `.env` está
 vazia. O tracing passa a ligar-se só quando a chave existe (`${LANGSMITH_API_KEY:+true}`). O caminho do
 LangSmith ainda não foi visto a funcionar, e os emails também não, por falta de conta SMTP.
+
+## ADR 416 — No LangSmith, cada ferramenta aparece com o seu nome (2026-12-08)
+
+**Observado (David).** O LangGraph regista os nós pelo nome: um turno mostrava `agent_step` e `execute_tool`
+repetidos, e para saber que ferramenta correu era preciso abrir cada passo.
+
+**Decisão.** No `execute_tool`, a chamada passa por `_executar_com_nome`: uma entrada `run_type="tool"` com o nome
+da ferramenta, os argumentos como entrada e o conteúdo do resultado como saída (nunca o estado inteiro). Os passos
+sem ferramenta nem modelo ficam com nome também: `servidor decide: <ferramenta>` no `agent_step` de uma chamada
+montada pelo servidor, e `<ferramenta> (repetida)` numa repetição servida do resultado anterior. Com o tracing
+desligado, as duas funções são uma chamada simples.
+
+**Verificado.** Uma pergunta derivada ao vivo mostra `fetch_indicator_data [tool]`, `compute [tool]` e
+`servidor decide: …` na árvore do trace.
+
+## ADR 417 — O small talk com raciocínio mínimo (2026-12-08)
+
+**Medido no LangSmith.** "Olá! O que consegues fazer?" levou 19,7 s; só a chamada do `answer_system_question`
+gastou 11,3 s e 1465 tokens de saída, quase tudo raciocínio, para um parágrafo de apresentação.
+
+**Decisão.** `SYSTEM_ANSWER_REASONING_EFFORT` (por omissão `minimal`), pelo mesmo padrão das outras chamadas
+mecânicas (tradução, geração de código).
+
+**Verificado.** 3 corridas: 12,1 s, 9,6 s e 9,5 s, com respostas equivalentes.
+
+## ADR 418 — O juiz do RAG com raciocínio mínimo (2026-12-08)
+
+**Medido.** Amostra com rótulo humano (`evals/juiz_validacao_amostra.json`: 40 frases em 28 respostas), prompt
+atual do juiz, 3 corridas por nível:
+
+| | `low` | `minimal` |
+|---|---|---|
+| apanha parciais ou sem fonte (de 14) | 12, 12, 12 | 14, 14, 13 |
+| mantém as sustentadas (de 7) | 6, 6, 6 | 5, 5, 5 |
+| rótulo igual ao humano (de 40) | 29–35 | 28–30 |
+| segundos por chamada, mediana / p90 / máx. | 3,9 / 7,1 / 14,3 | 2,3 / 3,6 / 5,2 |
+
+**Decisão (David).** `minimal` por omissão: o p90 de 7,1 s pesava demasiado na resposta do RAG. O custo é cortar
+uma frase sustentada a mais em cada 7 (n = 7, indicativo). `GROUNDING_JUDGE_REASONING_EFFORT=low` repõe o nível em
+que o juiz foi validado (κ = 0,74). Vale também para o juiz sobre os resultados das ferramentas (ADR 408, desligado).
+
+Atualização pós-tese, fora do sistema medido (resultados em `1a5247d`).

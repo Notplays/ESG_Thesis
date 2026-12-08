@@ -43,6 +43,7 @@ from types import SimpleNamespace
 import openai
 from babel import Locale
 from langgraph.types import interrupt
+from langsmith import traceable
 
 from src.agents import context_rag, report, tools_registry, value_refs
 from src.agents.clarification import (
@@ -54,6 +55,7 @@ from src.agents.clarification import (
 from src.agents.tools_registry import (
     TOOL_DISPATCH,
     TOOL_SCHEMAS,
+    ToolFn,
     ToolResult,
     build_clarification_request,
     submit_em_prosa,
@@ -1259,6 +1261,35 @@ def _fetch_antecipado(state: ESGQueryState) -> dict | None:
     }
 
 
+# LangSmith (ADR 416): the graph's nodes are traced by name, so a turn showed
+# `agent_step` and `execute_tool` over and over and never WHICH tool ran. Each
+# tool call becomes a child run named after the tool, with its arguments in
+# and its result out (never the whole state). With tracing off both helpers
+# are a plain call.
+async def _executar_com_nome(
+    nome: str, tool_fn: ToolFn, arguments: dict, state: ESGQueryState
+) -> ToolResult:
+    @traceable(
+        name=nome,
+        run_type="tool",
+        process_inputs=lambda _entrada: {"arguments": arguments},
+        process_outputs=lambda saida: {"output": getattr(saida, "content", saida)},
+    )
+    async def _corre(arguments: dict, state: ESGQueryState) -> ToolResult:
+        return await tool_fn(arguments, state)
+
+    return await _corre(arguments, state)
+
+
+def _marca_no_trace(nome: str, entrada: dict, saida: dict) -> None:
+    """A step that ran no tool and no model (a server-built call, a repeat
+    served from the earlier result), named so the trace says what happened."""
+    try:
+        traceable(name=nome, run_type="tool")(lambda arguments: saida)(entrada)
+    except Exception:  # noqa: BLE001 - tracing must never cost a turn
+        logger.debug("trace_marker_failed", exc_info=True)
+
+
 def _conversa_ja_respondida(
     state: ESGQueryState, tool_call: ToolCallRequest
 ) -> ToolCallRequest | None:
@@ -2353,6 +2384,9 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         or _calculo_determinista(state)
         or _explicacoes_encadeadas(state)
     ):
+        _marca_no_trace(
+            f"servidor decide: {forcada['name']}", forcada["arguments"], {"sem_ida_ao_modelo": True}
+        )
         logger.info(
             "agent_step_forced_tool_call",
             extra={
@@ -3486,6 +3520,7 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
                 ),
             }
         )
+        _marca_no_trace(f"{pending['name']} (repetida)", pending["arguments"], para_o_modelo)
         updates: dict = {
             "duplicate_calls": (state.get("duplicate_calls") or 0) + 1,
             "duplicate_signatures": {**repetidas, signature: vezes},
@@ -3588,7 +3623,9 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         inicio_da_ferramenta = time.perf_counter()
         try:
             tool_fn = TOOL_DISPATCH[pending["name"]]
-            result: ToolResult = await tool_fn(pending["arguments"], state)
+            result: ToolResult = await _executar_com_nome(
+                pending["name"], tool_fn, pending["arguments"], state
+            )
         except Exception as exc:  # noqa: BLE001 - never let a tool bug crash the whole graph
             logger.error(
                 "execute_tool_unexpected_error",
