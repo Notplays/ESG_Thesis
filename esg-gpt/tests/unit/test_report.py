@@ -761,6 +761,22 @@ async def test_the_group_the_question_asked_for_is_recorded_not_just_its_members
 
 
 @pytest.mark.asyncio
+async def test_question_trace_records_the_latency_of_the_request(monkeypatch):
+    # ADR 414: seconds from the request start in the state to the report node.
+    session = MagicMock()
+    state = _base_state(final_answer="Aqui está.", request_started_at=1000.0)
+    monkeypatch.setattr(report.time, "time", lambda: 1012.3456)
+
+    with _patched_session_factory(session):
+        await report.run(state)
+
+    from src.models.db import QuestionTrace
+
+    traces = [c[0][0] for c in session.add.call_args_list if isinstance(c[0][0], QuestionTrace)]
+    assert traces[0].latency_s == 12.346
+
+
+@pytest.mark.asyncio
 async def test_a_question_naming_no_group_records_an_empty_list():
     session = MagicMock()
     state = _base_state(final_answer="Aqui está.")

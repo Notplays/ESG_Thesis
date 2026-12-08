@@ -11,6 +11,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -173,6 +174,10 @@ class QuestionTrace(Base):
     fallback_level: Mapped[str | None] = mapped_column(String(16), index=True)
     terminal_reason: Mapped[str | None] = mapped_column(String(48))
     iteration_count: Mapped[int | None] = mapped_column(Integer)
+    # Seconds from the start of the HTTP request that produced the answer to
+    # the report node (ADR 414); a resumed clarification counts from the
+    # resume, not from the person's reading time.
+    latency_s: Mapped[float | None] = mapped_column(Float)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True

@@ -7,6 +7,7 @@ the per-turn keys makes a second question continue the first one's
 tool-calling loop.
 """
 
+import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -30,6 +31,17 @@ def test_a_new_turn_never_resends_the_conversation_keys():
     turn = chat._new_turn_state(_request(), user_sub="u1", trace_id="tr1")
 
     assert not set(turn) & set(chat._CONVERSATION_KEYS)
+
+
+def test_a_new_turn_and_a_resume_both_start_the_latency_clock():
+    # ADR 414: a resumed clarification counts from the resume, not from the
+    # first request, so the person's reading time is never latency.
+    turn = chat._new_turn_state(_request(), user_sub="u1", trace_id="tr1")
+    assert isinstance(turn["request_started_at"], float)
+
+    body = chat.ChatRequest(resume="EN.ATM.CO2E.PC", thread_id="t1")
+    comando = asyncio.run(chat._payload_for(body, None, {}, user_sub="u1", trace_id="tr1"))
+    assert isinstance(comando.update["request_started_at"], float)
 
 
 def test_a_new_turn_resets_every_per_turn_key():

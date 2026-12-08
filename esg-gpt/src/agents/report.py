@@ -32,6 +32,7 @@ prose."""
 import json
 import logging
 import re
+import time
 import unicodedata
 from typing import Any
 
@@ -287,6 +288,7 @@ async def _record_question_trace(
         answer_regime=answer_regime,
         terminal_reason=state.get("terminal_reason"),
         iteration_count=state.get("iteration_count"),
+        latency_s=_latencia(state),
         **outcome,
     )
     try:
@@ -310,6 +312,12 @@ async def _record_question_trace(
             logger.exception("question_trace_write_failed", extra={"trace_id": state["trace_id"]})
     except Exception:  # noqa: BLE001 - observability must never break an answer
         logger.exception("question_trace_write_failed", extra={"trace_id": state["trace_id"]})
+
+
+def _latencia(state: ESGQueryState) -> float | None:
+    """Seconds since the HTTP request that produced this answer began (ADR 414)."""
+    inicio = state.get("request_started_at")
+    return round(time.time() - inicio, 3) if inicio else None
 
 
 async def _insert_question_trace(fields: dict[str, Any]) -> None:

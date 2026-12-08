@@ -47,6 +47,7 @@ locales.
 import asyncio
 import json
 import logging
+import time
 import uuid
 from collections.abc import AsyncIterator
 from typing import Any
@@ -134,6 +135,7 @@ def _new_turn_state(request: ChatRequest, *, user_sub: str, trace_id: str) -> di
         "raw_message": request.message,
         "thread_id": request.thread_id,
         "trace_id": trace_id,
+        "request_started_at": time.time(),
         "user_sub": user_sub,
         "locale": request.locale,
         "history_window": request.history_window,
@@ -203,7 +205,8 @@ async def _payload_for(
     body: ChatRequest, checkpointer, config: dict, *, user_sub: str, trace_id: str
 ) -> Any:
     if body.resume is not None:
-        return Command(resume=body.resume)
+        # ADR 414: the latency of a resumed turn counts from the resume.
+        return Command(resume=body.resume, update={"request_started_at": time.time()})
     turn = _new_turn_state(body, user_sub=user_sub, trace_id=trace_id)
     if not await _thread_has_history(checkpointer, config):
         turn |= _fresh_conversation_state()

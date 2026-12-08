@@ -167,6 +167,9 @@ class ESGQueryState(TypedDict):
     # número a frio sobrestima o que um utilizador espera por uma margem que
     # ninguém sabia quantificar.
     tool_latency: dict[str, float]
+    # Wall-clock start (time.time()) of the HTTP request now being served,
+    # set for a new question and again on a resume (ADR 414).
+    request_started_at: float | None
     retrieved_chunks: list[dict]
     verification: VerificationReport | None
     # A fundamentação da prosa contra os excertos recuperados (§5.2, 4.5).

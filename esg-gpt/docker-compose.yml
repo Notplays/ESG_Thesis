@@ -1,5 +1,14 @@
+# Rotation for every service (ADR 414): the json-file driver had no max-size, so
+# each container's log grew without limit on the VPS disk. 5 x 10 MB per service.
+x-logging: &logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   postgres:
+    logging: *logs
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: esggpt
@@ -16,6 +25,7 @@ services:
     restart: unless-stopped
 
   redis:
+    logging: *logs
     image: redis:7-alpine
     mem_limit: 256m
     ports: ["127.0.0.1:6379:6379"]
@@ -27,6 +37,7 @@ services:
     restart: unless-stopped
 
   qdrant:
+    logging: *logs
     image: qdrant/qdrant:v1.18.2   # PINNED: the version the 2,687-chunk collection was built on (ADR 393)
     ports: ["127.0.0.1:6333:6333", "127.0.0.1:6334:6334"]
     volumes: [qdrantdata:/qdrant/storage]
@@ -39,6 +50,7 @@ services:
     restart: unless-stopped
 
   openwebui:
+    logging: *logs
     image: ghcr.io/open-webui/open-webui:0.6.30   # PINNED (>=0.6.30, proposal §5.3)
     ports: ["127.0.0.1:3000:8080"]
     environment:
@@ -71,6 +83,7 @@ services:
   # Porta SEPARADA da 3000, que fica como estava: se isto correr mal, o caminho
   # antigo continua lá.
   webui-cache:
+    logging: *logs
     image: nginx:1.27-alpine
     ports: ["127.0.0.1:3001:8080"]
     volumes:
@@ -83,6 +96,7 @@ services:
   # Publicada no gateway da rede (172.28.0.1), não em 0.0.0.0: o OpenWebUI e os
   # scripts do host chegam-lhe, a internet não, seja qual for a firewall.
   api:
+    logging: *logs
     build: .
     image: esg-gpt-api:latest
     env_file: .env
@@ -108,6 +122,7 @@ services:
   # Só está na rede `sandbox`, partilhada com a API. A porta em 127.0.0.1 serve
   # as avaliações e os testes que correm no host; compose.prod.yml retira-a.
   executor:
+    logging: *logs
     build: deploy/executor
     image: esg-gpt-executor:latest
     environment:
