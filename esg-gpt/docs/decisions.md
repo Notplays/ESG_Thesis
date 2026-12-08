@@ -19831,3 +19831,20 @@ uma frase sustentada a mais em cada 7 (n = 7, indicativo). `GROUNDING_JUDGE_REAS
 que o juiz foi validado (κ = 0,74). Vale também para o juiz sobre os resultados das ferramentas (ADR 408, desligado).
 
 Atualização pós-tese, fora do sistema medido (resultados em `1a5247d`).
+
+## ADR 419 — Uma frase calculada de uma série de apoio vai à série (2026-12-08)
+
+**Medido ao vivo.** "Qual a taxa de crescimento da população de Angola entre 2010 e 2020?" pedia ao utilizador
+que escolhesse entre a taxa de fecundidade e a conclusão do primário. A menção era "population growth rate"; a
+regex das séries de apoio (ADR 369) pede a frase inteira, e o índice semântico só tem indicadores ESG.
+
+**Decisão.** Numa frase sem confiança que a regex não apanha, o servidor compara a frase com os nomes das séries
+de apoio por embeddings: se o melhor nome passa 0,40 e fica acima do melhor indicador ESG, a menção leva o
+`support_series_code` e uma nota a dizer que se calcula dela com `compute`. Sem regras de texto novas. Medido em
+20 frases: "population growth" 0,506 vs 0,379; "population density" 0,515 vs 0,656 (fica ESG); "labor force
+participation rate" 0,610 vs 0,786 (fica ESG). O PIB fica de fora: está em US$ correntes, e um crescimento
+calculado daí mede inflação e câmbio. Falha das embeddings → ficam os candidatos que havia.
+
+**Limite conhecido.** "urban population growth" vai à população total (0,412 vs 0,330): não há série urbana.
+
+Atualização pós-tese, fora do sistema medido (resultados em `1a5247d`).

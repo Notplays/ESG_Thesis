@@ -656,6 +656,64 @@ def _serie_de_apoio(phrase: str, confident: bool) -> str | None:
     return next((c for c, padrao in _SERIES_DE_APOIO if padrao.match(phrase or "")), None)
 
 
+# ADR 419: uma frase que se CALCULA a partir de uma série de apoio ("population
+# growth rate") não casa a regex acima, que pede a frase inteira, e a busca
+# semântica — que só vê indicadores ESG — oferecia a fecundidade e a conclusão do
+# primário. Decide-se por semelhança: a série de apoio ganha quando o nome dela
+# está mais perto da frase do que o melhor indicador ESG. Medido em 20 frases:
+# "population growth" 0.506 vs 0.379, "population density" 0.515 vs 0.656 (fica
+# ESG), "fertility rate" 0.356 vs 0.691. Só contagens: o PIB fica de fora porque
+# está em US$ correntes e um "crescimento do PIB" daí mede inflação e câmbio.
+_APOIO_POR_SEMELHANCA: dict[str, str] = {
+    "SP.POP.TOTL": "Population, total",
+    "SL.TLF.TOTL.IN": "Labor force, total",
+    "AG.LND.TOTL.K2": "Land area (sq. km)",
+}
+_vetores_apoio: list[list[float]] | None = None
+
+_NOTA_CALCULADA_DE_APOIO = (
+    "'{phrase}' has no ESG indicator: it is computed from the SUPPORT series {code} "
+    "({name}). Do not offer the user other indicators for it and do not ask which one. "
+    "Fetch {code} with fetch_denominator (not fetch_indicator_data) for the years the "
+    "question needs and compute the answer from those values with compute (a growth rate "
+    "or change uses the values at the start and end of the period). Say in the answer that "
+    "it was computed from {name}; nothing about it in unsupported_parts."
+)
+
+
+def _cosseno(a: list[float], b: list[float]) -> float:
+    norma = (sum(x * x for x in a) ** 0.5) * (sum(y * y for y in b) ** 0.5)
+    return sum(x * y for x, y in zip(a, b, strict=True)) / norma if norma else 0.0
+
+
+async def _apoio_por_semelhanca(
+    pendentes: dict[int, tuple[str, list[resolution.ScoredMatch]]], trace_id: str
+) -> dict[int, str]:
+    """Para as frases sem confiança que a regex não apanhou: o código da série de
+    apoio cujo nome está mais perto da frase do que o melhor candidato ESG.
+    Uma falha das embeddings não custa a resolução — fica o que havia."""
+    global _vetores_apoio
+    if not pendentes:
+        return {}
+    try:
+        if _vetores_apoio is None:
+            _vetores_apoio = await embeddings.embed(list(_APOIO_POR_SEMELHANCA.values()))
+        indices = list(pendentes)
+        vetores = await embeddings.embed([pendentes[i][0] for i in indices])
+    except Exception:
+        logger.warning("support_series_similarity_failed", extra={"trace_id": trace_id})
+        return {}
+    escolhidos: dict[int, str] = {}
+    for i, vetor in zip(indices, vetores, strict=True):
+        semanticos = [m.score for m in pendentes[i][1] if m.method == "semantic"]
+        a_bater = max(semanticos, default=SEMANTIC_SCORE_THRESHOLD)
+        notas = [_cosseno(vetor, v) for v in _vetores_apoio]
+        melhor = max(range(len(notas)), key=notas.__getitem__)
+        if notas[melhor] >= SEMANTIC_SCORE_THRESHOLD and notas[melhor] > a_bater:
+            escolhidos[i] = list(_APOIO_POR_SEMELHANCA)[melhor]
+    return escolhidos
+
+
 async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) -> ToolResult:
     resolved_codes = set(state.get("resolved_indicator_codes", []))
     phrases = arguments["mentions"]
@@ -697,6 +755,25 @@ async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) 
         for candidate in mention_data[i][2]:
             candidate["description"] = descriptions.get(candidate["code"])
 
+    calculadas = await _apoio_por_semelhanca(
+        {
+            i: (phrases[i], matches_per_phrase[i])
+            for i in non_confident
+            if _serie_de_apoio(phrases[i], False) is None
+        },
+        state["trace_id"],
+    )
+    apoio_de: dict[int, tuple[str, str]] = {}
+    for i, (phrase, (confident, _, _)) in enumerate(zip(phrases, mention_data, strict=True)):
+        if codigo := _serie_de_apoio(phrase, confident):
+            apoio_de[i] = (codigo, _NOTA_SERIE_DE_APOIO.format(phrase=phrase, code=codigo))
+        elif codigo := calculadas.get(i):
+            nome = _APOIO_POR_SEMELHANCA[codigo]
+            apoio_de[i] = (
+                codigo,
+                _NOTA_CALCULADA_DE_APOIO.format(phrase=phrase, code=codigo, name=nome),
+            )
+
     mention_results = [
         {
             "phrase": phrase,
@@ -706,15 +783,9 @@ async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) 
             # Uma série de APOIO pedida por si (ADR 369): os candidatos ESG que a
             # frase trouxe não são o que ela pede, e oferecê-los era o HD2-01 —
             # "população" a dar a escolher a densidade populacional.
-            "candidates": [] if (apoio := _serie_de_apoio(phrase, confident)) else candidates,
-            **(
-                {
-                    "support_series_code": apoio,
-                    "support_series_note": _NOTA_SERIE_DE_APOIO.format(phrase=phrase, code=apoio),
-                }
-                if apoio
-                else {}
-            ),
+            # Ou uma frase que se CALCULA de uma (ADR 419), com a nota que diz como.
+            "candidates": [] if (apoio := apoio_de.get(i)) else candidates,
+            **({"support_series_code": apoio[0], "support_series_note": apoio[1]} if apoio else {}),
             # Nada no catálogo para esta frase, DITO (ADR 389). Com `candidates: []`
             # e mais nada, o modelo não sabia se a frase estava mal escrita ou se o
             # indicador não existe: no HF-01 ("taxa de inflação") andou 22 chamadas
@@ -730,8 +801,8 @@ async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) 
             # escreveu, e essa é a lista, não a parte.
             **({"split_from": origem_de[phrase]} if phrase in origem_de else {}),
         }
-        for phrase, (confident, low_confidence, candidates) in zip(
-            phrases, mention_data, strict=True
+        for i, (phrase, (confident, low_confidence, candidates)) in enumerate(
+            zip(phrases, mention_data, strict=True)
         )
     ]
 

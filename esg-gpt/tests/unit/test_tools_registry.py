@@ -3046,6 +3046,79 @@ def test_que_frases_nomeiam_uma_serie_de_apoio(frase, codigo):
     assert tools_registry._serie_de_apoio(frase, confident=False) == codigo
 
 
+async def _resolver_com_semelhanca(frase, matches, vetor_da_frase, monkeypatch):
+    """Nomes das séries de apoio nos eixos 0, 1, 2; a frase onde se quiser."""
+    monkeypatch.setattr(tools_registry, "_vetores_apoio", None)
+
+    async def embed(textos):
+        if textos == list(tools_registry._APOIO_POR_SEMELHANCA.values()):
+            return [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+        return [vetor_da_frase]
+
+    with (
+        patch("src.agents.tools_registry._indicator_mentions", AsyncMock(return_value=matches)),
+        patch("src.tools.resolution.short_descriptions_for", AsyncMock(return_value={})),
+        patch("src.tools.embeddings.embed", embed),
+    ):
+        result = await tools_registry.resolve_indicators_in_question(
+            {"mentions": [frase]}, _base_state()
+        )
+    return result.content["mentions"][0]
+
+
+@pytest.mark.asyncio
+async def test_uma_frase_calculada_da_populacao_vai_a_serie_de_apoio(monkeypatch):
+    """ADR 419: "population growth rate" oferecia a fecundidade (0.417) e a
+    conclusão do primário; o nome da população total está mais perto (0.436)."""
+    fecundidade = ScoredMatch(
+        code="SP.DYN.TFRT.IN", name="Fertility rate", score=0.417, method="semantic"
+    )
+    mencao = await _resolver_com_semelhanca(
+        "population growth rate", [fecundidade], [0.9, 0.1, 0.0], monkeypatch
+    )
+    assert mencao["candidates"] == []
+    assert mencao["support_series_code"] == "SP.POP.TOTL"
+    assert "compute" in mencao["support_series_note"]
+    assert "no_match_note" not in mencao
+
+
+@pytest.mark.asyncio
+async def test_um_indicador_esg_mais_perto_ganha_a_serie_de_apoio(monkeypatch):
+    densidade = ScoredMatch(
+        code="EN.POP.DNST", name="Population density", score=0.95, method="semantic"
+    )
+    mencao = await _resolver_com_semelhanca(
+        "population density", [densidade], [0.6, 0.0, 0.8], monkeypatch
+    )
+    assert mencao["candidates"][0]["code"] == "EN.POP.DNST"
+    assert "support_series_code" not in mencao
+
+
+@pytest.mark.asyncio
+async def test_sem_embeddings_ficam_os_candidatos_que_havia(monkeypatch):
+    monkeypatch.setattr(tools_registry, "_vetores_apoio", None)
+    fecundidade = ScoredMatch(
+        code="SP.DYN.TFRT.IN", name="Fertility rate", score=0.417, method="semantic"
+    )
+    with (
+        patch(
+            "src.agents.tools_registry._indicator_mentions",
+            AsyncMock(return_value=[fecundidade]),
+        ),
+        patch("src.tools.resolution.short_descriptions_for", AsyncMock(return_value={})),
+        patch("src.tools.embeddings.embed", AsyncMock(side_effect=RuntimeError("down"))),
+    ):
+        result = await tools_registry.resolve_indicators_in_question(
+            {"mentions": ["population growth rate"]}, _base_state()
+        )
+    assert result.content["mentions"][0]["candidates"][0]["code"] == "SP.DYN.TFRT.IN"
+
+
+def test_o_pib_nao_e_decidido_por_semelhanca():
+    """US$ correntes: um crescimento calculado daí mede inflação e câmbio."""
+    assert "NY.GDP.MKTP.CD" not in tools_registry._APOIO_POR_SEMELHANCA
+
+
 @pytest.mark.asyncio
 async def test_population_density_nao_e_uma_serie_de_apoio():
     densidade = ScoredMatch(
