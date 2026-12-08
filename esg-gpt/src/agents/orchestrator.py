@@ -1259,6 +1259,41 @@ def _fetch_antecipado(state: ESGQueryState) -> dict | None:
     }
 
 
+def _conversa_ja_respondida(
+    state: ESGQueryState, tool_call: ToolCallRequest
+) -> ToolCallRequest | None:
+    """A repetição do `answer_system_question` vira a submissão da resposta que
+    ele já deu neste turno (ADR 411).
+
+    Medido no golden (T-09 "Obrigado!", T-10 "E em português, por favor?"): o
+    modelo repetiu a chamada 20 e 25 vezes, a receber "STOP" e depois
+    `call_blocked_for_this_turn`, até ao `cost_budget_exceeded`, e a pessoa
+    ficou sem resposta a um obrigado. Só a REPETIÇÃO é trocada: a primeira
+    chamada segue, e num turno misto o modelo continua livre de ir aos dados."""
+    if tool_call.name != "answer_system_question":
+        return None
+    for anterior in report._tool_calls_named(state, "answer_system_question"):
+        resultado = state["tool_call_results"].get(anterior["id"])
+        if isinstance(resultado, dict) and resultado.get("answer"):
+            logger.info("system_answer_repeat_submitted", extra={"trace_id": state["trace_id"]})
+            return ToolCallRequest(
+                id=tool_call.id,
+                name="submit_final_answer",
+                arguments={
+                    "answer_text": resultado["answer"],
+                    "cited_values": [],
+                    "answer_selects": None,
+                    "selection_criterion": None,
+                    "unsupported_parts": None,
+                    "cited_collections": None,
+                    "out_of_scope": None,
+                    "suggested_follow_ups": None,
+                    "unservable_requests": None,
+                },
+            )
+    return None
+
+
 def _explicacoes_encadeadas(state: ESGQueryState) -> dict | None:
     """O `explain_indicator` dos OUTROS indicadores buscados, depois de o modelo
     pedir o primeiro (ADR 338).
@@ -2428,7 +2463,7 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         result["orchestrator_llm_calls"] = llm_calls
         return result
 
-    tool_call = turn.tool_call
+    tool_call = _conversa_ja_respondida(state, turn.tool_call) or turn.tool_call
     if PREFETCH_MODE == "shadow":
         _comparar_com_o_antecipado(state, antecipado, tool_call)
     messages = [*messages, llm_agent.assistant_tool_call_message(tool_call)]

@@ -135,6 +135,56 @@ async def test_agent_step_submit_final_answer_clears_pending_and_sets_final(mock
     assert result["cited_values"] == []
 
 
+def _ja_respondeu_a_conversa(**overrides) -> dict:
+    """Um turno em que o `answer_system_question` já deu a sua resposta."""
+    return _seeded_state(
+        messages=[
+            {"role": "system", "content": "seeded"},
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "id": "c1",
+                        "type": "function",
+                        "function": {"name": "answer_system_question", "arguments": "{}"},
+                    }
+                ],
+            },
+            {"role": "tool", "tool_call_id": "c1", "content": '{"answer": "De nada!"}'},
+        ],
+        tool_call_results={"c1": {"answer": "De nada!"}},
+        **overrides,
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_repeated_system_question_submits_the_answer_it_already_gave(mock_agent_llm):
+    # ADR 411 (T-09 "Obrigado!"): the model repeated the call 20 times until
+    # cost_budget_exceeded. The repeat now becomes the submission.
+    mock_agent_llm.queue_tool_call(
+        "answer_system_question", {"question": "Obrigado!"}, call_id="c2"
+    )
+    result = await orchestrator.agent_step(_ja_respondeu_a_conversa())
+
+    assert result["pending_tool_call"] is None
+    assert result["final_answer"] == "De nada!"
+    assert result["terminal_reason"] is None
+
+
+@pytest.mark.asyncio
+async def test_after_a_system_answer_the_model_may_still_fetch_data(mock_agent_llm):
+    # A mixed turn ("olá, e o CO2 de Portugal?") keeps going to the data.
+    mock_agent_llm.queue_tool_call(
+        "fetch_indicator_data",
+        {"indicator_code": "EN.ATM.CO2E.PC", "country_codes": ["PRT"]},
+        call_id="c2",
+    )
+    result = await orchestrator.agent_step(_ja_respondeu_a_conversa())
+
+    assert result["pending_tool_call"]["name"] == "fetch_indicator_data"
+    assert result["final_answer"] is None
+
+
 @pytest.mark.asyncio
 async def test_agent_step_degrades_on_llm_timeout(mock_agent_llm):
     mock_agent_llm.side_effect = TimeoutError("unreachable")

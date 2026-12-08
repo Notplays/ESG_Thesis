@@ -19705,3 +19705,25 @@ ligado não acontecia: o valor vem da morada, não da cópia do modelo.
 **Medido.** T-12, 3 corridas em prosa: 0 números sem fonte (uma com 1299.18 em 2024, duas só com o país).
 
 Atualização pós-tese, fora do sistema medido (resultados em `1a5247d`).
+
+## ADR 411 — A repetição do `answer_system_question` é submetida pelo servidor (2026-12-08)
+
+**Observado.** Golden 85, modo prosa: no T-09 ("Obrigado!") e no T-10 ("E em português, por favor?") o modelo
+chamou `answer_system_question` 20 e 25 vezes no segundo turno, com 25 tokens de saída por ida. Recebeu
+`duplicate_call_reused`, depois "STOP" e por fim `call_blocked_for_this_turn`, e continuou até ao
+`cost_budget_exceeded`; a pessoa recebeu "não consegui chegar a uma resposta" a um obrigado. O contexto crescia
+a cada ida, por isso ele lia os avisos. É intermitente: 1 em 2 corridas de cada caso, 0 em 3 reproduções.
+
+**Decisão.** Se o modelo pede `answer_system_question` quando uma chamada anterior do mesmo turno já devolveu uma
+resposta, o servidor troca o pedido por um `submit_final_answer` com essa resposta. Só a repetição é trocada: a
+primeira chamada segue, e num turno misto o modelo continua a poder ir aos dados. Custa no máximo uma ida, contra
+as 20 a 25 do ciclo.
+
+**Alternativa.** Submeter logo depois da primeira resposta poupava essa ida em todo o small talk, mas cortava os
+turnos mistos ("olá, e o CO2 de Portugal?").
+
+**Verificado.** Dois testes unitários (a repetição submete; depois da resposta o modelo ainda pode ir aos dados).
+T-09 e T-10, 3 corridas cada: nenhum ciclo, mas também nenhuma repetição, por isso a troca não chegou a disparar
+ao vivo.
+
+Atualização pós-tese, fora do sistema medido (resultados em `1a5247d`).
