@@ -2788,6 +2788,9 @@ def normalizacao_na_escala_do_servidor(
 # --------------------------------------------------------------------------
 
 SYSTEM_PROMPT_NAME = "system_answer"
+# ADR 417: small talk needs no reasoning. Measured in LangSmith, "Olá! O que
+# consegues fazer?" spent 11.3 s and 1465 output tokens in this call alone.
+SYSTEM_ANSWER_REASONING_EFFORT = os.environ.get("SYSTEM_ANSWER_REASONING_EFFORT", "minimal").strip()
 EXPLAIN_PREVIOUS_PROMPT_NAME = "explain_previous_answer"
 _NOTHING_TO_EXPLAIN = (
     "NOTHING_TO_EXPLAIN — no calculation or lookup happened earlier in this conversation"
@@ -2802,7 +2805,10 @@ async def answer_system_question(arguments: dict, state: ESGQueryState) -> ToolR
 
     try:
         completion = await llm.complete(
-            prompt, response_model=SystemAnswer, prompt_version=prompt_version
+            prompt,
+            response_model=SystemAnswer,
+            prompt_version=prompt_version,
+            reasoning_effort=SYSTEM_ANSWER_REASONING_EFFORT or None,
         )
     except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error("answer_system_question_llm_timeout", extra={"trace_id": state["trace_id"]})

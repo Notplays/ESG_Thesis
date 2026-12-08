@@ -3552,3 +3552,32 @@ def test_countries_at_different_scales_are_left_as_they_are():
     dados = _dados_dois_paises()
     saida = {"PRT": 40.6 / 10.3e6, "ESP": 214.4 / 47.4e6 * 1e6}
     assert tools_registry.normalizacao_na_escala_do_servidor(dados, saida) is None
+
+
+@pytest.mark.asyncio
+async def test_small_talk_asks_the_model_for_minimal_reasoning():
+    # ADR 417: "Olá! O que consegues fazer?" spent 11.3 s and 1465 output
+    # tokens in this one call, almost all of it reasoning.
+    from src.models.contracts import SystemAnswer
+    from src.tools.prompts import LoadedPrompt
+
+    completo = AsyncMock(
+        return_value=SimpleNamespace(
+            parsed=SystemAnswer(answer="Olá!"), token_usage={"total_tokens": 5}
+        )
+    )
+    with (
+        patch(
+            "src.tools.prompts.get_active_prompt",
+            AsyncMock(
+                return_value=LoadedPrompt(
+                    name="system_answer", version="1.0.0", template="{question}"
+                )
+            ),
+        ),
+        patch("src.tools.llm.complete", completo),
+    ):
+        result = await tools_registry.answer_system_question({"question": "Olá!"}, _base_state())
+
+    assert result.content == {"answer": "Olá!"}
+    assert completo.await_args.kwargs["reasoning_effort"] == "minimal"
