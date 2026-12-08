@@ -3365,3 +3365,35 @@ def test_methodology_in_other_fields_is_documented():
         ["methodology"], ["statistical_methodology", "aggregation_method", "other_notes"]
     )
     assert "como é calculado" in report._undocumented_note(todos)
+
+
+# --- o estado com a prosa conferida (ADR 406) --------------------------------
+
+
+def _prosa(**campos) -> VerificationReport:
+    return _empty_verification(enabled=False, prose_checked=True, **campos)
+
+
+def test_prose_whose_numbers_all_have_a_source_is_verified():
+    state = _base_state(verification=_prosa(prose_number_count=2))
+
+    assert report._status_for(state, [], []) == "verified"
+
+
+def test_prose_with_a_number_without_source_is_low_confidence_and_says_which():
+    state = _base_state(verification=_prosa(prose_number_count=2, prose_unsourced=[7.9]))
+
+    assert report._status_for(state, [], []) == "delivered_low_confidence"
+    assert "7.9" in report._caveat_note(state, [])
+
+
+def test_prose_without_numbers_is_not_called_verified():
+    state = _base_state(verification=_prosa(prose_number_count=0))
+
+    assert report._status_for(state, [], []) == "answered_without_values"
+
+
+def test_verifier_off_without_the_prose_check_stays_completed():
+    state = _base_state(verification=_empty_verification(enabled=False))
+
+    assert report._status_for(state, [], []) == "completed"

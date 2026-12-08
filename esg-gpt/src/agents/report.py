@@ -1682,11 +1682,19 @@ def _caveat_note(state: ESGQueryState, unresolved: list[str]) -> str | None:
     outra natureza: contínuo, sobre texto, e por isso um aviso e não uma
     correção (ADR 156)."""
     fundamentacao = _low_grounding_shown(state)
-    if not unresolved and fundamentacao is None:
+    sem_fonte = _prosa_sem_fonte(state)
+    if not unresolved and fundamentacao is None and not sem_fonte:
         return None
     locale = _locale(state)
     linhas = catalog.get("caveat_header", locale)
     primeira = True
+    if sem_fonte:
+        linhas += catalog.get(
+            "caveat_prose_unsourced",
+            locale,
+            values=", ".join(f"{v:g}" for v in sem_fonte),
+        )
+        primeira = False
     if unresolved:
         linhas += catalog.get("caveat_unresolved", locale, n=str(len(unresolved)))
         primeira = False
@@ -1988,6 +1996,13 @@ def falhas_de_infraestrutura_por_recuperar(state: ESGQueryState) -> list[str]:
     return sorted(set(falhadas.values()))
 
 
+def _prosa_sem_fonte(state: ESGQueryState) -> list[float]:
+    """Os números da prosa que nenhuma fonte explica, quando o verificador está
+    desligado e o modelo os escreveu (ADR 406)."""
+    verificacao = state.get("verification")
+    return list(getattr(verificacao, "prose_unsourced", None) or [])
+
+
 def _declared_unverified(state: ESGQueryState) -> list[dict]:
     """Citações cujo número é a aritmética do MODELO, sem morada que o confronte.
 
@@ -2016,7 +2031,12 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         # Um cálculo que nunca produziu valor é um pedido por servir, ainda
         # que os seus inputs tenham chegado e confiram (ADR 112).
         return "delivered_incomplete"
-    if unresolved or _low_grounding_shown(state) is not None or _declared_unverified(state):
+    if (
+        unresolved
+        or _low_grounding_shown(state) is not None
+        or _declared_unverified(state)
+        or _prosa_sem_fonte(state)
+    ):
         # A placeholder the model never cited leaves a visible gap in the
         # answer — never "verified", whatever the verifier says about the
         # values that DID get filled.
@@ -2032,7 +2052,7 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         # sinais que não tinha consequência nenhuma — contava-se e seguia
         # `verified` (ADR 169).
         return "delivered_low_confidence"
-    if verification is None or not verification.enabled:
+    if verification is None or not (verification.enabled or verification.prose_checked):
         return "completed"
     if _unsupported_claims(state) or _o_que_o_catalogo_nao_documenta(state):
         # O segundo caso (ADR 341): a pergunta pediu um atributo que o
@@ -2052,7 +2072,10 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
             if _knowledge_mode(state)
             else "delivered_unverified_content"
         )
-    if not verification.checked_count:
+    conferidos = (
+        verification.checked_count if verification.enabled else verification.prose_number_count
+    )
+    if not conferidos:
         # Nada foi verificado porque nada havia para verificar. "verified"
         # aqui é verdade vazia — um "todos" sobre conjunto vazio — e
         # mentira prática: observado em uso real, uma recusa de pedido fora

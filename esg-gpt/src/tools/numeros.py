@@ -241,7 +241,11 @@ def indice_da_fonte(fontes: list[float]) -> set[float]:
 # quantidade. Sem isto o braço isolado, cuja única fonte é a pergunta, pagava
 # os seus passos numerados como invenções que o sistema (com mais fontes onde
 # um 2 aparece por acaso) quase nunca pagava: réguas diferentes.
-_ENUMERACAO = re.compile(r"\(\d{1,2}\)|(?m:^\s*(?:[-*•]\s*)?\d{1,2}[.)](?=\s))")
+# Também a meio da linha, "… 1) reduzir …; 4) investir …" (ADR 406): medido nas
+# respostas em produção, sem isto o "4" contava como número sem fonte.
+_ENUMERACAO = re.compile(
+    r"\(\d{1,2}\)|(?m:^\s*(?:[-*•]\s*)?\d{1,2}[.)](?=\s))|(?<![\w.,(])\d{1,2}\)(?=\s)"
+)
 
 
 def _potencia_de_dez(x: float) -> bool:
@@ -249,6 +253,25 @@ def _potencia_de_dez(x: float) -> bool:
     não valores. Medido no smoke: um braço isolado que se ABSTEVE escreveu a
     fórmula da variação com "× 100" e contava como valor inventado."""
     return x >= 1 and float(x).is_integer() and math.log10(x).is_integer()
+
+
+def _tokens_afirmados(resposta: str) -> list[list[float]]:
+    """As leituras de cada token que conta como quantidade afirmada: sem
+    enumerações, anos e potências de dez."""
+    texto = _ENUMERACAO.sub(" ", resposta or "")
+    saida = []
+    for token in _TOKEN.findall(texto):
+        leituras = _leituras(token)
+        if not leituras or any(parece_um_ano(x) or _potencia_de_dez(x) for x in leituras):
+            continue
+        saida.append(leituras)
+    return saida
+
+
+def quantos_numeros_afirmados(resposta: str) -> int:
+    """Quantos números a resposta afirma, com a mesma exclusão do
+    `valores_sem_fonte` (ADR 406: zero números não é uma resposta verificada)."""
+    return len(_tokens_afirmados(resposta))
 
 
 def valores_sem_fonte(resposta: str, fontes: list[float]) -> list[float]:
@@ -259,12 +282,8 @@ def valores_sem_fonte(resposta: str, fontes: list[float]) -> list[float]:
     leituras tem fonte se UMA delas tiver. Devolve a primeira leitura de cada
     token sem fonte, por ordem."""
     indice = indice_da_fonte(fontes)
-    sem: list[float] = []
-    texto = _ENUMERACAO.sub(" ", resposta or "")
-    for token in _TOKEN.findall(texto):
-        leituras = _leituras(token)
-        if not leituras or any(parece_um_ano(x) or _potencia_de_dez(x) for x in leituras):
-            continue
-        if not any(round(x, 6) in indice or round(abs(x), 6) in indice for x in leituras):
-            sem.append(leituras[0])
-    return sem
+    return [
+        leituras[0]
+        for leituras in _tokens_afirmados(resposta)
+        if not any(round(x, 6) in indice or round(abs(x), 6) in indice for x in leituras)
+    ]

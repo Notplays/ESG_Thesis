@@ -30,7 +30,7 @@ import unicodedata
 from src.agents import grounding, value_refs
 from src.models.contracts import GroundingReport, RankedChunk, VerificationReport
 from src.models.state import ESGQueryState
-from src.tools import resolution, sandbox
+from src.tools import numeros, resolution, sandbox
 
 logger = logging.getLogger(__name__)
 
@@ -787,20 +787,57 @@ async def _score_grounding(state: ESGQueryState) -> GroundingReport | None:
     return await grounding.score_answer(state["final_answer"], chunks)
 
 
+def _conferir_a_prosa(state: ESGQueryState, *, checked_count: int) -> VerificationReport:
+    """Com o verificador desligado, confere os números que o modelo ESCREVEU (ADR 406).
+
+    Na produção o modelo escreve os números na frase: na H1c foi o que errou
+    menos (0 em 204 corridas, contra 3 do mecanismo das moradas). Mas sem
+    conferência nada se pode dizer ao leitor sobre eles. Esta é a régua da ADR
+    397, a mesma das avaliações: cada número da prosa tem de ser um valor dos
+    resultados das ferramentas desta conversa, dos excertos recuperados ou da
+    pergunta — arredondado (0 a 6 casas) ou numa potência de dez. Anos,
+    potências de dez e enumerações não contam. Determinística, sem LLM."""
+    fontes = numeros.numeros_da_fonte(
+        [
+            state.get("tool_call_results") or {},
+            # Os resultados de turnos anteriores: um seguimento pode repetir um
+            # número já servido (o `report` move-os para aqui no fim do turno).
+            state.get("history_call_results") or [],
+            [c.get("text") for c in (state.get("retrieved_chunks") or [])],
+            state.get("raw_message") or "",
+            getattr(state.get("rewritten"), "standalone_question", "") or "",
+        ]
+    )
+    resposta = state["final_answer"] or ""
+    sem_fonte = numeros.valores_sem_fonte(resposta, fontes)
+    if sem_fonte:
+        logger.info(
+            "verifier_prose_numbers_without_source",
+            extra={"trace_id": state.get("trace_id"), "values": sem_fonte},
+        )
+    return VerificationReport(
+        enabled=False,
+        checked_count=checked_count,
+        verified_count=0,
+        prose_checked=True,
+        prose_number_count=numeros.quantos_numeros_afirmados(resposta),
+        prose_unsourced=sem_fonte,
+    )
+
+
 async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
     enabled = _is_verification_enabled()
     cited_values = state["cited_values"] or []
 
-    if state["final_answer"] is None or not cited_values:
-        return {**state, "verification": _empty_report(enabled=enabled)}
-
-    if not enabled:
-        report = _empty_report(enabled=False, checked_count=len(cited_values))
+    if not enabled and state["final_answer"] is not None:
         return {
             **state,
-            "verification": report,
+            "verification": _conferir_a_prosa(state, checked_count=len(cited_values)),
             "cited_values": _partes_lidas_da_morada(state, cited_values),
         }
+
+    if state["final_answer"] is None or not cited_values:
+        return {**state, "verification": _empty_report(enabled=enabled)}
 
     verified_count = 0
     repaired_source_count = 0

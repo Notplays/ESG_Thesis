@@ -1574,3 +1574,61 @@ def test_a_year_the_address_does_not_have_will_not_resolve():
         }
     }
     assert verifier.will_resolve(ano, com_inputs) is True
+
+
+# --- a prosa conferida com o verificador desligado (ADR 406) ----------------
+
+
+@pytest.mark.asyncio
+async def test_disabled_checks_the_numbers_written_in_the_prose():
+    """O modelo escreveu 4.2: é o 4.1873 do resultado, arredondado."""
+    verifier._verify_enabled = False
+    state = _base_state(tool_call_results={"call_1": {"values": {"2021": 4.1873}}})
+
+    relatorio = (await verifier.run(state))["verification"]
+
+    assert relatorio.prose_checked is True
+    assert relatorio.prose_number_count == 1
+    assert relatorio.prose_unsourced == []
+
+
+@pytest.mark.asyncio
+async def test_disabled_flags_a_number_no_source_explains():
+    verifier._verify_enabled = False
+    state = _base_state(
+        final_answer="Emissions were 4.2 t per person, and 7.9 in Spain.",
+        tool_call_results={"call_1": {"values": {"2021": 4.1873}}},
+    )
+
+    relatorio = (await verifier.run(state))["verification"]
+
+    assert relatorio.prose_unsourced == [7.9]
+
+
+@pytest.mark.asyncio
+async def test_disabled_accepts_a_rescaled_value_and_ignores_years():
+    """3.95 t por pessoa a partir de 3.947e-06 Mt; o 2020 é uma morada."""
+    verifier._verify_enabled = False
+    state = _base_state(
+        final_answer="In 2020 Portugal emitted 3.95 tonnes of CO2 per person.",
+        tool_call_results={"call_1": {"output": {"PRT": 3.94717687468905e-06}}},
+    )
+
+    relatorio = (await verifier.run(state))["verification"]
+
+    assert relatorio.prose_number_count == 1
+    assert relatorio.prose_unsourced == []
+
+
+@pytest.mark.asyncio
+async def test_disabled_accepts_a_number_served_in_an_earlier_turn():
+    verifier._verify_enabled = False
+    state = _base_state(
+        final_answer="As before, Portugal was at 4.19.",
+        tool_call_results={},
+        history_call_results=[{"call_0": {"values": {"2021": 4.1873}}}],
+    )
+
+    relatorio = (await verifier.run(state))["verification"]
+
+    assert relatorio.prose_unsourced == []

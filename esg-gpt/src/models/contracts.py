@@ -575,6 +575,13 @@ class VerificationReport(BaseModel):
     # emparelhamento) foi construído e retirado (ADR 174). O que vive neste
     # sistema é "números verificados, justificações fundamentadas".
     reference_mismatches: list[dict] = Field(default_factory=list)
+    # Com o verificador desligado o modelo escreve os números na prosa, e é a
+    # prosa que se confere (ADR 406): cada número tem de ser um valor dos
+    # resultados das ferramentas, dos excertos ou da pergunta, arredondado ou
+    # numa potência de dez (`src.tools.numeros.valores_sem_fonte`).
+    prose_checked: bool = False
+    prose_number_count: int = 0
+    prose_unsourced: list[float] = Field(default_factory=list)
 
     @property
     def material_mismatch_count(self) -> int:

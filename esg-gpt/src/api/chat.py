@@ -262,7 +262,11 @@ def _status_note(result: dict) -> str | None:
     decide-o aqui, onde sabe se houve linhagem, em vez de o cliente o
     inferir."""
     status = result.get("status")
-    if status == "verified" and not (result.get("answer_lineage") or []):
+    # Com o verificador desligado não há linhagem: o que se conferiu foram os
+    # números escritos na prosa, e o `report` só dá `verified` se houver algum
+    # e todos tiverem fonte (ADR 406).
+    prosa_conferida = getattr(result.get("verification"), "prose_checked", False)
+    if status == "verified" and not prosa_conferida and not (result.get("answer_lineage") or []):
         status = "answered_without_values"
     try:
         return catalog.get(f"status_{status}", result.get("locale"))

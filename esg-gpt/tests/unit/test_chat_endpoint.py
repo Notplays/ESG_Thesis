@@ -303,3 +303,17 @@ def test_a_client_supplied_request_id_is_still_honoured():
         )
 
     assert resposta.json()["trace_id"] == "pedido-do-cliente"
+
+
+def test_prose_checked_answer_keeps_the_verified_note_without_lineage():
+    """ADR 406: sem verificador não há linhagem; a prosa conferida é o que vale."""
+    from src.models.contracts import VerificationReport
+
+    prosa = VerificationReport(
+        enabled=False, checked_count=0, verified_count=0, prose_checked=True, prose_number_count=1
+    )
+    com = {"status": "verified", "answer_lineage": [], "verification": prosa, "locale": "en"}
+    sem = {"status": "verified", "answer_lineage": [], "verification": None, "locale": "en"}
+
+    assert "Numbers confirmed" in chat._status_note(com)
+    assert "Numbers confirmed" not in chat._status_note(sem)

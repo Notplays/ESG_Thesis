@@ -14,6 +14,13 @@ services:
     ports: !reset []
   executor:
     ports: !reset []
+  api:
+    environment:
+      # The model writes the numbers in the prose (ADR 406): H1c measured 0 wrong
+      # numbers in 204 runs this way, against 3 defective runs from the
+      # placeholder mechanism. The answer status is then "completed", not
+      # "verified": nothing was checked against the source.
+      VERIFY_NUMBERS_ENABLED: "false"
 
 networks:
   # No route out of the API <-> executor network at all.

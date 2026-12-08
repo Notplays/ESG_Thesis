@@ -19564,3 +19564,50 @@ não fica desatualizado quando a imagem mudar. Substitui a nota que a ADR 402 ju
 Verificado ao vivo: o índice de entropia corre com a 1.4.0 e dá Brasil 1, Índia 0,662, África do Sul 0.
 
 Atualização pós-tese, fora do sistema medido: sem `make evals` (os resultados ficam em `1a5247d`).
+
+## ADR 405 — O método dito na resposta; o per capita reescalado para vários países (2026-12-08)
+
+Testes ao vivo do sandbox deram três defeitos. Ficam corrigidos dois. O terceiro, o per capita calculado de um total,
+não se corrige:
+- **O método.** O coeficiente de variação saiu 0,536 sem dizer que usava o desvio-padrão populacional; o
+  amostral dá 0,600. O resultado do `run_analysis` traz um `method_note`: dizer numa oração curta, na língua do
+  utilizador, o método do `method_description`.
+- **A escala do per capita com vários países.** A reescala do servidor (ADR 369) só corria com um país. "CO2 per
+  capita de Portugal e Espanha" saiu `{"PRT": 3.95e-06, "ESP": 4.53e-06}` como "toneladas", e são Mt por pessoa.
+  `normalizacao_na_escala_do_servidor` aceita agora um dicionário país → valor; reescala só se todos os países
+  casarem na MESMA escala.
+- **Não corrigido: per capita de um total e menus por assunto.** Foi construído com regras sobre a frase ("per
+  capita", partir em "and", filtrar o menu por palavras), limitadas ao inglês do sistema, e retirado: o David não
+  quer regras de texto por língua. Estas perguntas voltam ao menu de antes. A alternativa sem regras de texto é um
+  campo estruturado do Contextualizador (por exemplo `normalise_by`), que fica por fazer.
+
+Atualização pós-tese, fora do sistema medido (resultados em `1a5247d`).
+
+## ADR 406 — Em produção o modelo escreve os números e a prosa é conferida (2026-12-08)
+
+**Decisão do David:** a produção corre sem o verificador das moradas (`VERIFY_NUMBERS_ENABLED=false` em
+`deploy/compose.prod.yml`). Na H1c foi o modo que errou menos: 0 números errados em 204 corridas, contra 3
+corridas defeituosas do mecanismo das moradas (ADR 400). Perde-se a linhagem por número.
+
+Sem conferência, o estado seria `completed`, e marcar `verified` sem conferir nada seria falso para o leitor. Por
+isso o verificador desligado confere a PROSA: `src/tools/numeros.py`, a régua da ADR 397 que as avaliações usavam,
+passa de `evals/` para `src/` (a imagem não leva `evals/`). Cada número escrito tem de ser um valor dos resultados
+das ferramentas, dos excertos ou da pergunta, arredondado (0 a 6 casas) ou numa potência de dez. Anos, potências de
+dez e enumerações não contam. É determinística e não chama nenhum LLM.
+- todos com fonte → `verified`, com o selo "números confirmados";
+- algum sem fonte → `delivered_low_confidence`, e a nota diz quais (`caveat_prose_unsourced`, nas 47 línguas);
+- nenhum número → `answered_without_values`.
+
+**Limite, dito:** a régua é generosa de propósito. Um número que por acaso coincide com outro valor da fonte passa,
+e um inteiro pequeno encontra quase sempre uma fonte. Confere que o número existe na fonte, não que é o valor certo
+para a frase. Ao vivo, três perguntas (consulta, diferença, duas séries em português) saíram `verified`.
+
+**Medido.** Nas 204 corridas guardadas da H1c sem verificador (ADR 400) a régua não deu nenhum número sem fonte. No
+golden dataset (85 casos, uma corrida, verificador desligado): 46 `verified`, 24 sem números, 7 em modo
+conhecimento, 4 com conteúdo não verificado, 2 incompletos e 2 com baixa confiança. Os 20 casos com verdade numérica
+estão todos certos. Os dois avisos eram falsos, enumerações a meio da linha ("…; 4) investir…", I-06 e A-09). A régua
+passa a ignorar também "n)" a meio do texto. Os resultados de turnos anteriores (`history_call_results`) contam como
+fonte, como já contavam nas avaliações.
+
+Atualização pós-tese, fora do sistema medido: o desenvolvimento nesta VPS continua com o verificador ligado, e os
+resultados ficam em `1a5247d`.

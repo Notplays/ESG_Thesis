@@ -153,3 +153,13 @@ def test_list_markers_are_order_not_values():
     assert valores_sem_fonte(texto, []) == []
     # Um número a meio da frase continua a ser um valor.
     assert valores_sem_fonte("a taxa foi 2.5 em 2020", []) == [2.5]
+
+
+def test_an_inline_enumeration_is_not_a_number_without_source():
+    """ADR 406: "1) reduzir …; 4) investir …" a meio da linha é ordem, não valor."""
+    texto = "Medidas: 1) reduzir a subsidência; 2) recarga; 4) investir em diques."
+    assert valores_sem_fonte(texto, []) == []
+
+
+def test_a_closing_parenthesis_after_a_value_with_decimals_still_counts():
+    assert valores_sem_fonte("Emissions fell (to 4.25) last year.", []) == [4.25]
