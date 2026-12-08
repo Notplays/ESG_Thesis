@@ -14,6 +14,8 @@ services:
     ports: !reset []
   executor:
     ports: !reset []
+  grafana:
+    ports: !reset []
   api:
     environment:
       # The model writes the numbers in the prose (ADR 406): H1c measured 0 wrong
@@ -21,6 +23,9 @@ services:
       # placeholder mechanism. The answer status is then "completed", not
       # "verified": nothing was checked against the source.
       VERIFY_NUMBERS_ENABLED: "false"
+      # LangSmith off until the public site states, in its privacy notice, that
+      # questions are sent to it (ADR 415).
+      LANGSMITH_TRACING: "false"
 
 networks:
   # No route out of the API <-> executor network at all.

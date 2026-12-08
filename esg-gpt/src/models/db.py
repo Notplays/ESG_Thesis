@@ -8,11 +8,13 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     DateTime,
     Float,
     ForeignKey,
+    Identity,
     Index,
     Integer,
     String,
@@ -345,6 +347,23 @@ class PromptVersion(Base):
     template: Mapped[str] = mapped_column(String)
     is_active: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class OpsRun(Base):
+    """One run of a host job (backup, restore_test), written by the script when
+    it ends (ADR 415). Grafana alerts on the absence of a recent ok row, which
+    also catches a script that died half-way and wrote nothing."""
+
+    __tablename__ = "ops_runs"
+    __table_args__ = (Index("ix_ops_runs_job_finished_at", "job", "finished_at"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    job: Mapped[str] = mapped_column(String(32))
+    ok: Mapped[bool] = mapped_column(Boolean)
+    detail: Mapped[str | None] = mapped_column(Text)
+    finished_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
 
 class AnalysisQueueEntry(Base):

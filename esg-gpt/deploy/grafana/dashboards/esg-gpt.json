@@ -1,0 +1,342 @@
+{
+  "uid": "esg-gpt-sistema",
+  "title": "ESG-GPT — sistema",
+  "tags": [
+    "esg-gpt"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "refresh": "5m",
+  "editable": false,
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Perguntas por dia, por estado",
+      "description": "Só tráfego real (com utilizador): as avaliações ficam de fora.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "esg-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "esg-pg"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT $__timeGroupAlias(created_at, '1d'), status AS metric, count(*) AS value\nFROM question_trace\nWHERE $__timeFilter(created_at) AND user_id IS NOT NULL\nGROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Turnos degradados, por motivo",
+      "description": "Taxonomia de falhas (src/agents/CLAUDE.md). cost_budget_exceeded aqui é um ciclo.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "esg-pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "esg-pg"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT $__timeGroupAlias(created_at, '1d'), terminal_reason AS metric, count(*) AS value\nFROM question_trace\nWHERE $__timeFilter(created_at) AND user_id IS NOT NULL AND terminal_reason IS NOT NULL\nGROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Custo por dia (USD, preços de tabela do gpt-5-mini)",
+      "description": "Entrada 0,25 $/M, entrada em cache 0,025 $/M, saída 2 $/M. Só pedidos HTTP contam tokens.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "esg-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "esg-pg"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT $__timeGroupAlias(created_at, '1d'), sum(((token_usage->>'prompt_tokens')::bigint - (token_usage->>'cached_tokens')::bigint) * 0.25 / 1e6 + (token_usage->>'cached_tokens')::bigint * 0.025 / 1e6 + (token_usage->>'completion_tokens')::bigint * 2.0 / 1e6) AS custo\nFROM audit_log\nWHERE event_type = 'report_completed' AND $__timeFilter(created_at)\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Latência por dia (p50 e p95, segundos)",
+      "description": "Do início do pedido HTTP que produziu a resposta ao nó report (ADR 414).",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "esg-pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "esg-pg"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT $__timeGroupAlias(created_at, '1d'),\n  percentile_cont(0.5) WITHIN GROUP (ORDER BY latency_s) AS p50,\n  percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_s) AS p95\nFROM question_trace\nWHERE $__timeFilter(created_at) AND user_id IS NOT NULL AND latency_s IS NOT NULL\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Taxas por dia (% das perguntas)",
+      "description": "'Números sem fonte' é a conferência da prosa (ADR 406): deve ficar perto de zero.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "esg-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "esg-pg"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT $__timeGroupAlias(created_at, '1d'),\n  100.0 * avg((status = 'answered_from_model_knowledge')::int) AS \"knowledge mode\",\n  100.0 * avg((status = 'delivered_low_confidence')::int) AS \"confiança baixa\",\n  100.0 * avg((jsonb_array_length(coalesce(verification->'prose_unsourced', '[]'::jsonb)) > 0)::int) AS \"números sem fonte\"\nFROM question_trace\nWHERE $__timeFilter(created_at) AND user_id IS NOT NULL\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Perguntas com problema: copiar o trace_id para o LangSmith",
+      "description": "No LangSmith, procurar pelo metadado trace_id. Numa clarificação retomada o pedido HTTP tem outro id.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "esg-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "esg-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT created_at AS quando, trace_id, status, terminal_reason AS motivo, latency_s AS segundos,\n  verification->'prose_unsourced' AS \"números sem fonte\", left(raw_message, 120) AS pergunta\nFROM question_trace\nWHERE $__timeFilter(created_at) AND user_id IS NOT NULL\n  AND (terminal_reason IS NOT NULL\n       OR status IN ('degraded', 'delivered_low_confidence', 'delivered_incomplete')\n       OR jsonb_array_length(coalesce(verification->'prose_unsourced', '[]'::jsonb)) > 0)\nORDER BY created_at DESC LIMIT 100"
+        }
+      ],
+      "options": {
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Tarefas do host (backup, teste de restore)",
+      "description": "A última corrida de cada tarefa. Os alertas disparam se faltar uma corrida ok recente.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "esg-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "esg-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT DISTINCT ON (job) job AS tarefa, ok, finished_at AS fim, detail AS detalhe\nFROM ops_runs\nORDER BY job, finished_at DESC"
+        }
+      ],
+      "options": {
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    }
+  ]
+}

@@ -19763,3 +19763,29 @@ outra vez numa retoma (`Command(resume=..., update=...)`): numa clarificação c
 escolha, nunca o tempo que a pessoa leva a ler as opções. A alternativa, um `UPDATE` no `chat.py` depois do grafo,
 pedia uma segunda escrita e outro caminho de código. As linhas anteriores ficam a `NULL`. Verificado ao vivo: uma
 pergunta de consulta gravou 6,891 s.
+
+## ADR 415 — Observabilidade: Grafana sobre o Postgres, LangSmith para o modelo, UptimeRobot para estar no ar (2026-12-08)
+
+**Decisão (David).** Três ferramentas, cada uma com a sua pergunta; o documento é `docs/observabilidade.md`.
+- **Grafana 12.4.3**, só com o Postgres como fonte, por um papel `grafana_ro` que lê `question_trace`,
+  `audit_log` e `ops_runs`. Sete painéis e quatro alertas por email (backup em falta, teste de restore em
+  falta, custo diário acima de 2 USD, 3 ou mais turnos degradados numa hora). **Sem Prometheus**, desvio da
+  proposta: cada pergunta já está na auditoria, e num só nó um segundo armazém de métricas repetia o mesmo.
+- **LangSmith** só na API (as avaliações no host não gastam a quota), ligado no desenvolvimento quando
+  existe a chave e desligado em produção até o site ter aviso de privacidade. O cliente da OpenAI é
+  embrulhado com `wrap_openai` quando o tracing está ligado; o `trace_id` vai como metadado.
+- **UptimeRobot** para a disponibilidade, depois do domínio: o Grafana na mesma VPS não pode avisar que ela
+  caiu.
+
+**`ops_runs`** (migração `c7f1a3e5b9d2`): o `backup.sh` e o `restore_test.sh` escrevem uma linha no fim, com
+sucesso ou falha. Os alertas disparam pela falta de uma corrida boa recente.
+
+**Encontrado ao montar.** Os `GRANT` ao `grafana_ro` passaram a ir no dump, e o teste de restore falhou
+("role grafana_ro does not exist"); um restore numa VPS nova pelo `setup.sh` falharia igual, porque o papel só
+é criado depois. O restore passa a usar `--no-privileges`, e o `setup.sh` volta a dar as permissões.
+
+**Verificado.** Fonte de dados `OK`; as sete consultas dos painéis correm sem erro; as quatro regras carregam
+com `health: ok`. Com `ops_runs` vazia os dois alertas de tarefas dispararam; depois de um backup e de um teste
+de restore voltaram a `inactive`. A primeira tentativa de trace no LangSmith deu 401: a chave no `.env` está
+vazia. O tracing passa a ligar-se só quando a chave existe (`${LANGSMITH_API_KEY:+true}`). O caminho do
+LangSmith ainda não foi visto a funcionar, e os emails também não, por falta de conta SMTP.

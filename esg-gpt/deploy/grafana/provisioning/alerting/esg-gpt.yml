@@ -1,0 +1,200 @@
+# Alerts and where they go (ADR 415). Every rule fires on the ABSENCE of good
+# news too: a query with no row counts as alerting.
+apiVersion: 1
+contactPoints:
+- orgId: 1
+  name: email
+  receivers:
+  - uid: email-dono
+    type: email
+    settings:
+      addresses: ${ALERT_EMAIL}
+      singleEmail: true
+policies:
+- orgId: 1
+  receiver: email
+  group_by:
+  - alertname
+  repeat_interval: 12h
+groups:
+- orgId: 1
+  name: esg-gpt
+  folder: ESG-GPT
+  interval: 5m
+  rules:
+  - uid: backup-em-falta
+    title: Backup em falta
+    condition: C
+    for: 0m
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: Não há um backup bem-sucedido há mais de 26 h (o cron corre às 03:30
+        UTC).
+    labels:
+      sistema: esg-gpt
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: esg-pg
+      model:
+        refId: A
+        format: table
+        rawQuery: true
+        editorMode: code
+        rawSql: 'SELECT coalesce(extract(epoch FROM now() - max(finished_at)) / 3600,
+          9999) AS horas
+
+          FROM ops_runs WHERE job = ''backup'' AND ok'
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 26
+  - uid: restore-test-em-falta
+    title: Teste de restore em falta
+    condition: C
+    for: 0m
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: Não há um teste de restore aprovado há mais de 8 dias (o cron corre
+        ao domingo às 05:00 UTC).
+    labels:
+      sistema: esg-gpt
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: esg-pg
+      model:
+        refId: A
+        format: table
+        rawQuery: true
+        editorMode: code
+        rawSql: 'SELECT coalesce(extract(epoch FROM now() - max(finished_at)) / 3600,
+          9999) AS horas
+
+          FROM ops_runs WHERE job = ''restore_test'' AND ok'
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 192
+  - uid: custo-diario
+    title: Custo diário acima do teto
+    condition: C
+    for: 0m
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: O custo do modelo hoje (UTC) passou 2 USD, a preços de tabela do gpt-5-mini.
+    labels:
+      sistema: esg-gpt
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: esg-pg
+      model:
+        refId: A
+        format: table
+        rawQuery: true
+        editorMode: code
+        rawSql: "SELECT coalesce(sum(((token_usage->>'prompt_tokens')::bigint - (token_usage->>'cached_tokens')::bigint)\
+          \ * 0.25 / 1e6\n  + (token_usage->>'cached_tokens')::bigint * 0.025 / 1e6\
+          \ + (token_usage->>'completion_tokens')::bigint * 2.0 / 1e6), 0) AS usd\n\
+          FROM audit_log WHERE event_type = 'report_completed' AND created_at >= date_trunc('day',\
+          \ now())"
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 2
+  - uid: degradados
+    title: Turnos degradados na última hora
+    condition: C
+    for: 0m
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: '3 ou mais respostas degradadas na última hora: ver o painel ''Perguntas
+        com problema''.'
+    labels:
+      sistema: esg-gpt
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: esg-pg
+      model:
+        refId: A
+        format: table
+        rawQuery: true
+        editorMode: code
+        rawSql: 'SELECT count(*) AS turnos FROM question_trace
+
+          WHERE user_id IS NOT NULL AND terminal_reason IS NOT NULL AND created_at
+          >= now() - interval ''1 hour'''
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 2

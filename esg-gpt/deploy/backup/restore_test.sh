@@ -17,7 +17,18 @@ QDRANT_IMAGE="qdrant/qdrant:v1.18.2"   # same pin as docker-compose.yml
 tag="esg-restore-test-$$"
 net="$tag-net"; pg="$tag-pg"; qd="$tag-qdrant"
 
-cleanup() { docker rm -f "$pg" "$qd" > /dev/null 2>&1 || true; docker network rm "$net" > /dev/null 2>&1 || true; }
+COMPOSE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
+# The throwaway containers go; the result is written to the LIVE database's
+# ops_runs, where Grafana alerts when no passing run is recent (ADR 415).
+cleanup() {
+    local rc=$? ok=false
+    (( rc == 0 )) && ok=true
+    docker rm -f "$pg" "$qd" > /dev/null 2>&1 || true; docker network rm "$net" > /dev/null 2>&1 || true
+    docker compose --project-directory "$COMPOSE_DIR" exec -T postgres psql -U esggpt -d esggpt -Atc \
+        "insert into ops_runs (job, ok, detail) values ('restore_test', $ok, 'exit $rc $(basename "$src")')" \
+        > /dev/null 2>&1 || echo "could not record the run in ops_runs"
+}
 trap cleanup EXIT
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
 
@@ -37,7 +48,7 @@ until docker exec "$pg" pg_isready -U esggpt -d esggpt > /dev/null 2>&1; do slee
 docker exec "$pg" createdb -U esggpt openwebui
 for db in esggpt openwebui; do
     log "pg_restore $db"
-    docker exec -i "$pg" pg_restore -U esggpt -d "$db" --no-owner --exit-on-error < "$src/$db.dump"
+    docker exec -i "$pg" pg_restore -U esggpt -d "$db" --no-owner --no-privileges --exit-on-error < "$src/$db.dump"
 done
 
 curl_net() { docker run --rm --network "$net" -v "$src:/in:ro" "$CURL_IMAGE" -fsS "$@"; }

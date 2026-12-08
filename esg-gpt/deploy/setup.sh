@@ -46,6 +46,14 @@ for var in POSTGRES_PASSWORD API_KEY_USER LLM_PROVIDER LLM_MODEL \
            AZURE_FOUNDRY_ENDPOINT AZURE_FOUNDRY_API_KEY; do
     grep -qE "^${var}=.+" .env || die "$var is empty in .env"
 done
+# Grafana (ADR 415): its admin login and the read-only database role it uses.
+for key in GRAFANA_ADMIN_PASSWORD GRAFANA_DB_PASSWORD; do
+    if ! grep -qE "^$key=.{24,}" .env; then
+        sed -i "/^$key=/d" .env
+        echo "$key=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')" >> .env
+        echo "generated $key in .env"
+    fi
+done
 if ! grep -qE "^SANDBOX_EXECUTOR_TOKEN=.{32,}" .env; then
     sed -i '/^SANDBOX_EXECUTOR_TOKEN=/d' .env
     echo "SANDBOX_EXECUTOR_TOKEN=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" >> .env
@@ -80,7 +88,7 @@ if [[ -n "$RESTORE_DIR" ]]; then
     tables="$(psql_q esggpt "select count(*) from information_schema.tables where table_schema='public'")"
     [[ "$tables" == "0" ]] || die "database esggpt is not empty ($tables tables); --restore is for a fresh VPS"
     for db in esggpt openwebui; do
-        dc exec -T postgres pg_restore -U esggpt -d "$db" --no-owner --clean --if-exists \
+        dc exec -T postgres pg_restore -U esggpt -d "$db" --no-owner --no-privileges --clean --if-exists \
             < "$RESTORE_DIR/$db.dump"
     done
     dc up -d --wait qdrant
@@ -101,6 +109,17 @@ fi
 # --- 5. Migrations ----------------------------------------------------------
 step "5/7 database migrations"
 dc run --rm --no-deps -T api alembic upgrade head
+
+# Grafana reads three tables and nothing else (ADR 415). Idempotent: the role
+# is created once and its password follows .env on every run.
+grafana_pw="$(grep -E '^GRAFANA_DB_PASSWORD=' .env | cut -d= -f2-)"
+dc exec -T postgres psql -U esggpt -d esggpt -v ON_ERROR_STOP=1 -v pw="$grafana_pw" > /dev/null <<'SQL'
+SELECT 'CREATE ROLE grafana_ro LOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'grafana_ro')\gexec
+ALTER ROLE grafana_ro WITH LOGIN PASSWORD :'pw';
+GRANT CONNECT ON DATABASE esggpt TO grafana_ro;
+GRANT USAGE ON SCHEMA public TO grafana_ro;
+GRANT SELECT ON question_trace, audit_log, ops_runs TO grafana_ro;
+SQL
 
 # --- 6. Everything up -------------------------------------------------------
 step "6/7 all services"

@@ -37,6 +37,16 @@ json_get() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
 
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
 
+# Every run leaves a row in ops_runs, ok or not; Grafana alerts when no ok row
+# is recent enough (ADR 415). Never lets the record itself fail the backup.
+record_run() {
+    local rc=$? ok=false
+    (( rc == 0 )) && ok=true
+    psql_q esggpt "insert into ops_runs (job, ok, detail) values ('backup', $ok, 'exit $rc $stamp')" \
+        > /dev/null 2>&1 || log "could not record the run in ops_runs"
+}
+trap record_run EXIT
+
 # --- Postgres -------------------------------------------------------------
 # The dump and the row counts restore_test.sh compares against must see the SAME
 # moment. Counted after the dump, they disagreed whenever something wrote in

@@ -124,6 +124,10 @@ def _provider_config() -> tuple[str, str, str]:
     raise ValueError(f"Unknown LLM_PROVIDER: {provider!r}")
 
 
+def _tracing_ligado() -> bool:
+    return os.getenv("LANGSMITH_TRACING", "").strip().lower() == "true"
+
+
 def get_client() -> tuple[openai.AsyncOpenAI, str]:
     """Lazy-singleton client + the model/deployment string to send it with."""
     global _client, _model
@@ -135,6 +139,13 @@ def get_client() -> tuple[openai.AsyncOpenAI, str]:
         # ~33 minutes retrying because 2 of ours x 3 of the SDK x 10s ran
         # inside a loop of up to MAX_TOOL_ITERATIONS (ADR 104).
         _client = openai.AsyncOpenAI(base_url=base_url, api_key=api_key, max_retries=0)
+        if _tracing_ligado():
+            # ADR 415: each model call becomes an LLM run inside the LangGraph
+            # trace, with its messages and tokens. Off (the default), nothing
+            # leaves the VPS and the client is the plain one.
+            from langsmith.wrappers import wrap_openai
+
+            _client = wrap_openai(_client)
         _model = model
     return _client, _model
 

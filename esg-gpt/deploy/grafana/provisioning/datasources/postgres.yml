@@ -1,0 +1,18 @@
+# The only datasource (ADR 415): our Postgres, through a role that can SELECT
+# question_trace, audit_log and ops_runs and nothing else (deploy/setup.sh).
+apiVersion: 1
+datasources:
+  - name: ESG-GPT Postgres
+    uid: esg-pg
+    type: grafana-postgresql-datasource
+    url: postgres:5432
+    user: grafana_ro
+    isDefault: true
+    editable: false
+    jsonData:
+      database: esggpt
+      sslmode: disable
+      postgresVersion: 1500
+      timescaledb: false
+    secureJsonData:
+      password: ${GRAFANA_DB_PASSWORD}

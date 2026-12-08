@@ -4,6 +4,7 @@ Mocks the openai.AsyncOpenAI client entirely — no real Groq/Foundry calls.
 Per CLAUDE.md testing discipline: "Unit tests mock LLM calls."
 """
 
+import inspect
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import openai
@@ -212,6 +213,22 @@ def test_the_client_disables_the_sdk_own_retries(_groq_env):
     is what logs it and decides what counts as transient."""
     client, _ = llm.get_client()
 
+    assert client.max_retries == 0
+
+
+def test_the_client_is_plain_unless_langsmith_tracing_is_on(_groq_env, monkeypatch):
+    # ADR 415: with tracing off, nothing is wrapped and nothing leaves the VPS.
+    monkeypatch.delenv("LANGSMITH_TRACING", raising=False)
+    client, _ = llm.get_client()
+    # The SDK's own bound method; LangSmith swaps it for a plain function.
+    assert inspect.ismethod(client.chat.completions.create)
+
+
+def test_the_client_is_wrapped_for_langsmith_when_tracing_is_on(_groq_env, monkeypatch):
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    monkeypatch.setattr(llm, "_client", None)
+    client, _ = llm.get_client()
+    assert not inspect.ismethod(client.chat.completions.create)
     assert client.max_retries == 0
 
 

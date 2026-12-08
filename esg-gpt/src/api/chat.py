@@ -345,6 +345,8 @@ async def _preparar_turno(
     config = {
         "configurable": {"thread_id": checkpoint_key(user.user_id, body.thread_id)},
         "recursion_limit": RECURSION_LIMIT,
+        # ADR 415: the id Grafana lists is the one to search in LangSmith.
+        "metadata": {"trace_id": trace_id},
     }
     payload = await _payload_for(
         body, checkpointer, config, user_sub=user.user_id, trace_id=trace_id

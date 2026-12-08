@@ -106,6 +106,10 @@ services:
       REDIS_URL: "redis://redis:6379/0"
       QDRANT_URL: "http://qdrant:6333"
       SANDBOX_EXECUTOR_URL: "http://executor:8100"
+      # LangSmith (ADR 415): only the API traces, so the evals that run on the
+      # host with the same .env never spend the quota. On as soon as the key
+      # exists, silent without one. Off in production (compose.prod.yml).
+      LANGSMITH_TRACING: "${LANGSMITH_API_KEY:+true}"
     ports: ["172.28.0.1:8000:8000"]
     volumes: [hfcache:/app/.cache/huggingface]
     networks: [default, sandbox]
@@ -137,7 +141,36 @@ services:
     mem_limit: 64m
     restart: unless-stopped
 
+  # Painéis do sistema e alertas (ADR 415): lê o Postgres por um papel só de
+  # leitura e mais nada. Sem Prometheus: cada pergunta já está na auditoria.
+  # Publicado só em 127.0.0.1 (túnel SSH); em produção não publica.
+  grafana:
+    logging: *logs
+    image: grafana/grafana-oss:12.4.3
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD is required (deploy/setup.sh)}"
+      GRAFANA_DB_PASSWORD: "${GRAFANA_DB_PASSWORD:?GRAFANA_DB_PASSWORD is required (deploy/setup.sh)}"
+      ALERT_EMAIL: "${ALERT_EMAIL:-alertas@example.invalid}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_SMTP_ENABLED: "${GF_SMTP_ENABLED:-false}"
+      GF_SMTP_HOST: "${GF_SMTP_HOST:-}"
+      GF_SMTP_USER: "${GF_SMTP_USER:-}"
+      GF_SMTP_PASSWORD: "${GF_SMTP_PASSWORD:-}"
+      GF_SMTP_FROM_ADDRESS: "${GF_SMTP_FROM_ADDRESS:-}"
+    ports: ["127.0.0.1:3002:3000"]
+    volumes:
+      - grafanadata:/var/lib/grafana
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      postgres: {condition: service_healthy}
+    mem_limit: 256m
+    restart: unless-stopped
+
 volumes:
+  grafanadata:
   hfcache:
   pgdata:
   qdrantdata:
