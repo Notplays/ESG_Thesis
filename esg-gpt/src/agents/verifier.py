@@ -826,6 +826,22 @@ async def _score_grounding(state: ESGQueryState) -> GroundingReport | None:
     return await grounding.score_answer(state["final_answer"], chunks)
 
 
+def _sem_ids_internos(state: ESGQueryState) -> str:
+    """A prosa sem os ids das chamadas às ferramentas (ADR 406).
+
+    Medido no D-10, 1 corrida em 4: o modelo escreveu "(fetch call id:
+    225cb475-a7c7-…)" a seguir a cada valor. É ruído interno para o leitor, e a
+    régua leu os dígitos do id como números sem fonte. Sai o id, e o parêntese que
+    o contém; a chave é o id que o servidor conhece, não as palavras à volta."""
+    texto = state["final_answer"] or ""
+    for id_ in sorted(state.get("tool_call_results") or {}, key=len, reverse=True):
+        if len(id_) < 8 or id_ not in texto:
+            continue
+        texto = re.sub(r"\s*\([^()]*" + re.escape(id_) + r"[^()]*\)", "", texto)
+        texto = texto.replace(id_, "")
+    return texto
+
+
 def _conferir_a_prosa(state: ESGQueryState, *, checked_count: int) -> VerificationReport:
     """Com o verificador desligado, confere os números que o modelo ESCREVEU (ADR 406).
 
@@ -869,6 +885,7 @@ async def _verify_numbers(state: ESGQueryState) -> ESGQueryState:
     cited_values = state["cited_values"] or []
 
     if not enabled and state["final_answer"] is not None:
+        state = {**state, "final_answer": _sem_ids_internos(state)}
         return {
             **state,
             "verification": _conferir_a_prosa(state, checked_count=len(cited_values)),

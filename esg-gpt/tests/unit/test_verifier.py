@@ -1705,3 +1705,19 @@ async def test_without_a_declaration_the_judge_does_not_run_outside_rag():
 
     julgar.assert_not_awaited()
     assert resultado["final_answer"] == _FORA_DO_RAG
+
+
+@pytest.mark.asyncio
+async def test_disabled_removes_tool_call_ids_written_in_the_prose():
+    """D-10: "(fetch call id: 225cb475-…)" no texto; os dígitos do id não são números."""
+    verifier._verify_enabled = False
+    id_ = "225cb475-a7c7-4f34-8670-4a10971dcc64-pre-f0"
+    state = _base_state(
+        final_answer=f"Portugal 1.27 (fetch call id: {id_}), Argentina 0.45.",
+        tool_call_results={id_: {"values": {"2025": 1.2716242, "2024": 0.4512}}},
+    )
+
+    resultado = await verifier.run(state)
+
+    assert resultado["final_answer"] == "Portugal 1.27, Argentina 0.45."
+    assert resultado["verification"].prose_unsourced == []
