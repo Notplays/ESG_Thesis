@@ -2658,6 +2658,19 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
             # nada. O número é real, a unidade na frase é falsa, e o desvio
             # material não o apanha porque o declarado e o endereçado coincidem.
             **({"normalised": True} if divisor_id else {}),
+            # O método DITO na resposta (ADR 405). Medido: o coeficiente de
+            # variação saiu 0.536 sem dizer que era o desvio-padrão populacional
+            # — o amostral dava 0.600, e o leitor não sabia qual tinha.
+            **(
+                {
+                    "method_note": (
+                        "In the answer, state in one short clause, in the user's language, "
+                        f"the method used: {result.method_description}"
+                    )
+                }
+                if result.error is None and result.method_description
+                else {}
+            ),
             # A ESCALA do servidor, e a unidade dita (ADR 369): {v1:unit}
             # resolve para ela, como para um `compute` (ADR 330).
             # Com a escala do servidor, o número cru do sandbox sai do resultado:
@@ -2682,7 +2695,9 @@ _POR_UNIDADE_DO_DIVISOR = {
 }
 
 
-def normalizacao_na_escala_do_servidor(data: dict, output: object) -> tuple[float, str] | None:
+def normalizacao_na_escala_do_servidor(
+    data: dict, output: object
+) -> tuple[float | dict[str, float], str] | None:
     """O rácio sujeito/divisor refeito pelo servidor, numa escala FIXA, e a unidade.
 
     Medido no retido 2 (ADR 369): o código gerado multiplica por 10⁶ umas vezes
@@ -2695,28 +2710,49 @@ def normalizacao_na_escala_do_servidor(data: dict, output: object) -> tuple[floa
     ou t no sujeito; por unidade, por mil ou por milhão no divisor), e só assim
     sabe que o código fez a conta certa. Depois devolve o mesmo rácio,
     calculado das duas séries, em toneladas (quando o sujeito vem em Mt) e por
-    milhão de US$ no PIB, por unidade no resto, que é como se lê. Só com um
-    país, um valor escalar e uma escala que case; senão None, e a saída do
-    código fica como está."""
-    if isinstance(output, bool) or not isinstance(output, int | float) or output == 0:
-        return None
+    milhão de US$ no PIB, por unidade no resto, que é como se lê.
+
+    A saída é um valor (um país) ou um dicionário país → valor (ADR 405: "CO2 per
+    capita de Portugal e Espanha" saiu {"PRT": 3.95e-06, ...} e a frase disse
+    "toneladas"). Num dicionário, TODOS os países têm de casar na MESMA escala.
+    Senão None, e a saída do código fica como está."""
     sujeito, divisor = data.get("subject") or {}, data.get("divisor") or {}
     ano = data.get("latest_shared_year")
     bs, bd = sujeito.get("bundles") or [], divisor.get("bundles") or []
-    if len(bs) != 1 or len(bd) != 1 or ano is None:
+    if not bs or not bd or ano is None:
+        return None
+    if isinstance(output, dict):
+        saidas = output
+    elif len(bs) == 1 and len(bd) == 1:
+        saidas = {bs[0].get("country_code"): output}
+    else:
+        return None
+    if not saidas or any(
+        isinstance(v, bool) or not isinstance(v, int | float) or v == 0 for v in saidas.values()
+    ):
         return None
     codigo_divisor = str(bd[0].get("indicator_code") or divisor.get("indicator_code"))
     por = _POR_UNIDADE_DO_DIVISOR.get(codigo_divisor)
     unidade_sujeito = operations.unidade_do_nome(
         sujeito.get("indicator_name") or bs[0].get("indicator_name")
     )
-    a, b = (bs[0].get("values") or {}).get(ano), (bd[0].get("values") or {}).get(ano)
-    if por is None or not unidade_sujeito or not a or not b:
+    if por is None or not unidade_sujeito:
         return None
-    cru = float(a) / float(b)
+    sujeito_de = {b.get("country_code"): b for b in bs}
+    divisor_de = {b.get("country_code"): b for b in bd}
+    crus: dict = {}
+    for pais in saidas:
+        a = ((sujeito_de.get(pais) or {}).get("values") or {}).get(ano)
+        b = ((divisor_de.get(pais) or {}).get("values") or {}).get(ano)
+        if not a or not b:
+            return None
+        crus[pais] = float(a) / float(b)
     em_mt = unidade_sujeito.startswith("Mt ")
     casa = any(
-        abs(float(output) - cru * ms * md) <= 1e-6 * abs(cru * ms * md)
+        all(
+            abs(float(saidas[p]) - cru * ms * md) <= 1e-6 * abs(cru * ms * md)
+            for p, cru in crus.items()
+        )
         for ms in ((1.0, 1e6) if em_mt else (1.0,))
         for md in (1.0, 1e3, 1e6)
     )
@@ -2727,7 +2763,9 @@ def normalizacao_na_escala_do_servidor(data: dict, output: object) -> tuple[floa
     md = 1e6 if codigo_divisor == "NY.GDP.MKTP.CD" else 1.0
     nome_sujeito = ("tonnes " + unidade_sujeito[3:]) if em_mt else unidade_sujeito
     nome_divisor = f"per million {plural}" if md == 1e6 else f"per {singular}"
-    return cru * ms * md, f"{nome_sujeito} {nome_divisor}"
+    reescalados = {p: cru * ms * md for p, cru in crus.items()}
+    valor = reescalados if isinstance(output, dict) else next(iter(reescalados.values()))
+    return valor, f"{nome_sujeito} {nome_divisor}"
 
 
 # --------------------------------------------------------------------------

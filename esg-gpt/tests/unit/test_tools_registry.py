@@ -3463,3 +3463,78 @@ async def test_timeouts_and_executor_failures_are_not_repaired(erro):
 async def test_a_success_costs_a_single_generation():
     _, prompts_vistos, _ = await _analisar_com([_ok()])
     assert len(prompts_vistos) == 1
+
+
+# --- método dito e escala por país (ADR 405) ---------------------------------
+
+
+@pytest.mark.asyncio
+async def test_a_successful_analysis_asks_for_its_method_in_the_answer():
+    async def gerar(prompt, **_kwargs):
+        codigo = GeneratedAnalysisCode(
+            code="result = 0.536",
+            method_description="coefficient of variation with the population standard deviation",
+            formula="f",
+            formula_with_values="1",
+        )
+        return SimpleNamespace(parsed=codigo, token_usage={"total_tokens": 1})
+
+    async def correr(code, data, **_kwargs):
+        return AnalysisResult(code=code, output=0.536, stdout="", error=None)
+
+    prompt = LoadedPrompt(name="analysis_generate_code", version="1.4.0", template="{data_shape}")
+    with (
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=prompt)),
+        patch("src.tools.llm.complete", gerar),
+        patch("src.tools.sandbox.run_in_sandbox", correr),
+        patch("src.agents.tools_registry._record_audit_event", AsyncMock()),
+    ):
+        r = await tools_registry.run_analysis(
+            {"question": "cv", "source_tool_call_id": "call_a"},
+            _base_state(tool_call_results={"call_a": ELETRICIDADE}),
+        )
+    assert "population standard deviation" in r.content["method_note"]
+
+
+def _dados_dois_paises():
+    co2 = "Carbon dioxide (CO2) emissions (total) excluding LULUCF (Mt CO2e)"
+    return {
+        "subject": {
+            "indicator_name": co2,
+            "bundles": [
+                {"country_code": "PRT", "values": {"2020": 40.6}},
+                {"country_code": "ESP", "values": {"2020": 214.4}},
+            ],
+        },
+        "divisor": {
+            "indicator_code": "SP.POP.TOTL",
+            "bundles": [
+                {
+                    "country_code": "PRT",
+                    "indicator_code": "SP.POP.TOTL",
+                    "values": {"2020": 10.3e6},
+                },
+                {
+                    "country_code": "ESP",
+                    "indicator_code": "SP.POP.TOTL",
+                    "values": {"2020": 47.4e6},
+                },
+            ],
+        },
+        "latest_shared_year": "2020",
+    }
+
+
+def test_mt_per_person_for_several_countries_becomes_tonnes_per_person():
+    """Ao vivo: {"PRT": 3.95e-06, "ESP": 4.53e-06} e a frase dizia "toneladas"."""
+    dados = _dados_dois_paises()
+    saida = {"PRT": 40.6 / 10.3e6, "ESP": 214.4 / 47.4e6}
+    valor, unidade = tools_registry.normalizacao_na_escala_do_servidor(dados, saida)
+    assert valor == pytest.approx({"PRT": 40.6 / 10.3e6 * 1e6, "ESP": 214.4 / 47.4e6 * 1e6})
+    assert unidade == "tonnes CO2e per person"
+
+
+def test_countries_at_different_scales_are_left_as_they_are():
+    dados = _dados_dois_paises()
+    saida = {"PRT": 40.6 / 10.3e6, "ESP": 214.4 / 47.4e6 * 1e6}
+    assert tools_registry.normalizacao_na_escala_do_servidor(dados, saida) is None
