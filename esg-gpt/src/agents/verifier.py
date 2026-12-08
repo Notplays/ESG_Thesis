@@ -21,6 +21,7 @@ marked divergent instead; report.py decides how to phrase that to the user.
 Grounding (RAG citation matching) is out of scope — not implemented yet.
 """
 
+import json
 import logging
 import math
 import os
@@ -689,6 +690,30 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     }
 
 
+_CORPUS_TOOL = "search_esg_documents"
+# Um resultado de ferramenta como fonte do juiz: o suficiente para o nome, a
+# descrição e as notas do catálogo, sem mandar séries inteiras ao LLM.
+_MAX_CARACTERES_POR_RESULTADO = 8000
+
+
+def _procurou_documentos(state: ESGQueryState) -> bool:
+    return any(
+        (tool_call.get("function") or {}).get("name") == _CORPUS_TOOL
+        for message in state.get("messages") or []
+        if message.get("role") == "assistant"
+        for tool_call in message.get("tool_calls") or []
+    )
+
+
+def _resultados_como_fontes(state: ESGQueryState) -> list[str]:
+    """Os resultados das ferramentas deste turno, como texto para o juiz."""
+    return [
+        json.dumps(resultado, ensure_ascii=False, default=str)[:_MAX_CARACTERES_POR_RESULTADO]
+        for resultado in (state.get("tool_call_results") or {}).values()
+        if resultado
+    ]
+
+
 async def _check_sentences(state: ESGQueryState) -> ESGQueryState:
     """Julga as frases da resposta RAG e retira ou reescreve as sem suporte."""
     from src.agents import sentence_check
@@ -701,16 +726,30 @@ async def _check_sentences(state: ESGQueryState) -> ESGQueryState:
         for c in state.get("retrieved_chunks") or []
         if isinstance(c, dict) and not c.get("withheld") and c.get("text")
     ]
+    so_as_declaradas = False
     if not excertos:
-        return state
+        # Fora do RAG (ADR 407): quando o modelo declara partes como conhecimento
+        # próprio, o juiz decide-as contra os resultados das ferramentas, em vez
+        # de a declaração valer por si. Não em Knowledge Mode: aí procurou-se e não
+        # havia documentos, e a prosa do modelo é a resposta certa (§5.2).
+        if not state.get("unsupported_parts") or _procurou_documentos(state):
+            return state
+        excertos = _resultados_como_fontes(state)
+        so_as_declaradas = True
+        if not excertos:
+            return state
     texto, relatorio = await sentence_check.verificar(
-        state["final_answer"], excertos, list(state.get("unsupported_parts") or [])
+        state["final_answer"],
+        excertos,
+        list(state.get("unsupported_parts") or []),
+        so_as_declaradas=so_as_declaradas,
     )
     if relatorio.get("ran"):
         logger.info(
             "sentence_check_completed",
             extra={
                 "trace_id": state["trace_id"],
+                "tool_results_as_sources": so_as_declaradas,
                 "sentences": relatorio.get("sentences"),
                 "removed": len(relatorio["removed"]),
                 "rewritten": len(relatorio["rewritten"]),

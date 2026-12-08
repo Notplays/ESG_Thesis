@@ -19611,3 +19611,38 @@ fonte, como já contavam nas avaliações.
 
 Atualização pós-tese, fora do sistema medido: o desenvolvimento nesta VPS continua com o verificador ligado, e os
 resultados ficam em `1a5247d`.
+
+## ADR 407 — Fora do RAG, o juiz decide as partes que o modelo declara (2026-12-08)
+
+**Problema.** Fora do RAG, "números confirmados, texto não" vinha só da palavra do modelo: o campo
+`unsupported_parts`, em que ele próprio lista o que escreveu de memória. O campo falha nos dois sentidos. No T-05 o
+modelo declarou uma limitação ("a população da costa não foi determinada"), que não é conhecimento seu. Na corrida
+seguinte do mesmo caso não declarou nada. Os estudos concluem o mesmo: um modelo deteta mal as próprias confabulações
+(arXiv 2508.08139).
+
+**Decisão do David.** Quando o modelo declara partes como suas, corre o juiz das frases (`sentence_check`, ADR 373),
+só sobre as frases declaradas e contra os resultados das ferramentas desse turno (até 8 000 caracteres por
+resultado). As regras são as do RAG: sustentada, fica e a declaração cai; parcial, fica a versão do juiz; não
+sustentada, sai. Não corre em Knowledge Mode, porque aí procurou-se e não havia documentos, e a prosa do modelo é a
+resposta certa (§5.2). Custa uma chamada ao LLM, e só nas respostas com declaração (4 em 85 no golden).
+
+**Limite.** Uma frase inventada que o modelo NÃO declara continua por detetar fora do RAG.
+
+**Alternativa medida e rejeitada: verificadores pequenos no CPU, em vez do juiz LLM.** Nas 21 frases com afirmações
+da amostra com rótulo humano (`evals/juiz_validacao_amostra.json`: 7 sustentadas, 14 parciais ou não), cada frase
+julgada na língua original e traduzida para inglês:
+
+| | apanha (de 14) | mantém boas (de 7) | AUC | s/frase (3 núcleos) |
+|---|---|---|---|---|
+| juiz LLM v1.1 | 12 | 7 | — | uma chamada por resposta |
+| HHEM-2.1-Open, original / inglês | 14 / 8 | 1 / 3 | 0,62 / 0,57 | 3,3 / 3,0 |
+| MiniCheck RoBERTa, original / inglês | 14 / 12 | 0 / 0 | 0,78 / 0,66 | 9,2 / 8,2 |
+| MiniCheck DeBERTa, original / inglês | 13 / 13 | 0 / 0 | 0,43 / 0,55 | 13 / 11 |
+
+O MiniCheck Flan-T5 não correu por falta de memória com o stack ligado. Os verificadores pequenos rejeitam quase
+tudo, separam pouco melhor do que o acaso, e são mais lentos do que o juiz nesta VPS. A tradução para inglês não os
+melhora, por isso não se mantêm duas versões da resposta. A causa provável é o tipo de frase: foram treinados com
+afirmações curtas e atómicas, e as nossas são resumos longos, com listas, de excertos com milhares de caracteres.
+Com n = 21 o resultado é indicativo, mas a distância para o juiz é grande.
+
+Atualização pós-tese, fora do sistema medido (resultados em `1a5247d`).

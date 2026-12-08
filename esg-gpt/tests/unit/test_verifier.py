@@ -1632,3 +1632,76 @@ async def test_disabled_accepts_a_number_served_in_an_earlier_turn():
     relatorio = (await verifier.run(state))["verification"]
 
     assert relatorio.prose_unsourced == []
+
+
+# --- o juiz fora do RAG, só nas partes declaradas (ADR 407) -----------------
+
+_DECLARADA = "A população da costa não foi determinada separadamente no catálogo."
+_FORA_DO_RAG = "A população total de Cabo Verde foi 527326 habitantes em 2025. " + _DECLARADA
+
+
+def _estado_declarado(**extra) -> dict:
+    campos = {
+        "final_answer": _FORA_DO_RAG,
+        "unsupported_parts": [_DECLARADA],
+        "retrieved_chunks": [],
+        "messages": [],
+        "tool_call_results": {"call_1": {"indicator_name": "Population, total"}},
+        **extra,
+    }
+    return _base_state(**campos)
+
+
+async def _julgar_com(rotulo: str, state: dict):
+    from src.agents import sentence_check
+
+    julgar = AsyncMock(
+        return_value=[{"sentence": "", "label": rotulo, "excerpt": None, "reason": ""}]
+    )
+    sentence_check._sentence_check_enabled = True
+    with (
+        patch.object(sentence_check.grounding_judge, "julgar", julgar),
+        patch("src.tools.audit.record_event", AsyncMock()),
+    ):
+        resultado = await verifier._check_sentences(state)
+    return resultado, julgar
+
+
+@pytest.mark.asyncio
+async def test_a_declared_part_the_tools_support_stays_and_the_declaration_drops():
+    resultado, julgar = await _julgar_com("supported", _estado_declarado())
+
+    assert julgar.await_args.args[0] == [_DECLARADA]  # só a declarada é julgada
+    assert "Population, total" in julgar.await_args.args[1][0]
+    assert _DECLARADA in resultado["final_answer"]
+    assert resultado["unsupported_parts"] == []
+
+
+@pytest.mark.asyncio
+async def test_a_declared_part_the_tools_do_not_support_leaves_the_answer():
+    resultado, _ = await _julgar_com("not_supported", _estado_declarado())
+
+    assert _DECLARADA not in resultado["final_answer"]
+    assert "527326" in resultado["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_knowledge_mode_is_not_judged_against_tool_results():
+    procurou = [
+        {
+            "role": "assistant",
+            "tool_calls": [{"id": "s1", "function": {"name": "search_esg_documents"}}],
+        }
+    ]
+    resultado, julgar = await _julgar_com("not_supported", _estado_declarado(messages=procurou))
+
+    julgar.assert_not_awaited()
+    assert resultado["unsupported_parts"] == [_DECLARADA]
+
+
+@pytest.mark.asyncio
+async def test_without_a_declaration_the_judge_does_not_run_outside_rag():
+    resultado, julgar = await _julgar_com("not_supported", _estado_declarado(unsupported_parts=[]))
+
+    julgar.assert_not_awaited()
+    assert resultado["final_answer"] == _FORA_DO_RAG

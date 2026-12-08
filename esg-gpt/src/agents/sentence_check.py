@@ -97,14 +97,25 @@ def reescrita_aceitavel(antes: str, depois: str) -> bool:
 
 
 async def verificar(
-    answer: str, excertos: list[str], declaradas_pelo_modelo: list[str]
+    answer: str,
+    excertos: list[str],
+    declaradas_pelo_modelo: list[str],
+    *,
+    so_as_declaradas: bool = False,
 ) -> tuple[str, dict]:
     """A resposta só com o que tem suporte, e o relatório do que mudou.
+
+    `so_as_declaradas` (ADR 407): fora do RAG, o juiz só julga as frases que o
+    modelo declarou como conhecimento próprio, contra os resultados das
+    ferramentas; as outras ficam como estão (os números têm a sua régua).
 
     Nunca levanta: uma falha do juiz devolve a resposta como estava, com
     `ran: False`, e o sistema volta ao comportamento de antes."""
     frases = grounding._qualitative_sentences(answer)
     relatorio = {"ran": False, "removed": [], "rewritten": [], "outcomes": []}
+    if so_as_declaradas:
+        indices = _declaradas(frases, declaradas_pelo_modelo)
+        frases = [f for i, f in enumerate(frases) if i in indices]
     if not frases or not excertos:
         return answer, relatorio
     try:
