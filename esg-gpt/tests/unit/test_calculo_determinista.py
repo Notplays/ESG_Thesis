@@ -790,9 +790,16 @@ async def test_sem_calculo_do_servidor_a_analise_corre_como_antes():
         "prompt_versions": {},
         "token_usage": {},
     }
-    resultado = await tools_registry.run_analysis(
-        {"question": "x?", "source_tool_call_id": "call_fetch"}, estado
-    )
+    # Sem base de dados nem LLM: o prompt é o de teste e a geração de código
+    # falha logo — basta ver que o pedido não é recusado por repetição.
+    with (
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_prompt())),
+        patch("src.tools.llm.complete", AsyncMock(side_effect=TimeoutError)),
+        patch("src.agents.tools_registry._record_audit_event", AsyncMock()),
+    ):
+        resultado = await tools_registry.run_analysis(
+            {"question": "x?", "source_tool_call_id": "call_fetch"}, estado
+        )
     # Segue o caminho normal: o que importa é NÃO ser recusado por repetição.
     assert resultado.content.get("error") != "already_computed"
 
@@ -835,6 +842,7 @@ async def test_o_esforco_chega_ao_llm():
         "token_usage": {},
     }
     with (
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=_prompt())),
         patch("src.tools.llm.complete", espiao),
         patch("src.agents.tools_registry._record_audit_event", AsyncMock()),
     ):
