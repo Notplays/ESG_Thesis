@@ -74,6 +74,8 @@ clarificação retomada, o pedido HTTP da retoma tem um id seu; procura-se tamb�
   gastarem a quota.
 - No desenvolvimento liga-se sozinho quando existe `LANGSMITH_API_KEY` no `.env`. Sem a chave fica
   desligado e calado.
+- A conta está na região da UE: `LANGSMITH_ENDPOINT=https://eu.api.smith.langchain.com`. Sem isto a
+  biblioteca envia para os EUA e recebe 403.
 - **Em produção está desligado** (`compose.prod.yml`). Liga-se quando o site público tiver um aviso de
   privacidade a dizer que as perguntas vão para o LangSmith: as perguntas, os resultados das ferramentas e
   as respostas saem da VPS. Os segredos (chaves do Azure, chaves de API) não saem, porque não entram nas
@@ -100,6 +102,5 @@ verificar.
 
 | O quê | Quem | Onde |
 |---|---|---|
-| Chave do LangSmith | David cria a conta e a chave | `LANGSMITH_API_KEY` no `.env`, depois `docker compose up -d api` |
 | Conta SMTP para os alertas | David (por exemplo, uma palavra-passe de aplicação do Gmail) | `ALERT_EMAIL`, `GF_SMTP_ENABLED=true`, `GF_SMTP_HOST`, `GF_SMTP_USER`, `GF_SMTP_PASSWORD`, `GF_SMTP_FROM_ADDRESS` no `.env`, depois `docker compose up -d grafana` |
 | UptimeRobot | David, depois do domínio | Monitor HTTP para `https://<domínio>/health/ready` |
