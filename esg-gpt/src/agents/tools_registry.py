@@ -43,6 +43,7 @@ from src.agents.clarification import with_decline_option
 from src.api.db import get_session_factory
 from src.models.contracts import (
     CATALOG_FIELDS_OF,
+    AnalysisResult,
     ClarificationOption,
     ClarificationRequest,
     ExplainPreviousAnswer,
@@ -2171,6 +2172,38 @@ def _indicadores_do_turno(state: ESGQueryState, source_result: dict, source_id: 
     return entradas
 
 
+# Uma só ronda: a segunda já dá a maior parte do ganho, e cada uma custa uma ida
+# ao modelo e uma execução no sandbox.
+#
+# O que NÃO se repara: o tempo esgotado (um ciclo que não acaba repetia-se mais
+# 30 s) e uma falha do executor, que não é do código.
+_ERROS_NAO_REPARAVEIS = ("sandbox_timeout", "sandbox_executor_error")
+
+
+def _erro_reparavel(erro: str | None) -> bool:
+    return erro is not None and not erro.startswith(_ERROS_NAO_REPARAVEIS)
+
+
+def _nota_de_reparacao(codigo: str, erro: str) -> str:
+    return (
+        "\n\nYOUR PREVIOUS CODE FAILED in the sandbox. Write it again, fixing the "
+        "cause. Compute the SAME thing the question asks: never switch to a simpler "
+        "calculation to avoid the error.\n"
+        f"Previous code:\n{codigo}\nError:\n{erro}"
+    )
+
+
+async def _correr_codigo(gerado: GeneratedAnalysisCode, data: dict) -> AnalysisResult:
+    resultado = await sandbox.run_in_sandbox(gerado.code, data)
+    return resultado.model_copy(
+        update={
+            "method_description": gerado.method_description,
+            "formula": gerado.formula,
+            "formula_with_values": gerado.formula_with_values,
+        }
+    )
+
+
 def _nota_do_pandas() -> str:
     """O pandas do sandbox, dito no `data_shape` (ADR 402). O gerador escreve
     pandas 2 por hábito: medido, `DataFrame.applymap` — removido no 3.0 —
@@ -2549,21 +2582,47 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
             state_updates=state_updates_on_gap,
         )
 
-    result = await sandbox.run_in_sandbox(completion.parsed.code, data)
-    result = result.model_copy(
-        update={
-            "method_description": completion.parsed.method_description,
-            "formula": completion.parsed.formula,
-            "formula_with_values": completion.parsed.formula_with_values,
-        }
-    )
+    tokens = completion.token_usage["total_tokens"]
+    result = await _correr_codigo(completion.parsed, data)
+
+    # A ronda de correção (ADR 403). Um erro do CÓDIGO volta ao gerador uma vez,
+    # com o código e o erro; é o que os code interpreters fazem, e duas rondas
+    # dão 76–95% do ganho possível (arXiv 2604.10508). Sem ela, o erro chegava ao
+    # orquestrador e, medido, o modelo declarava outra conta em vez da pedida: um
+    # rácio entre os indicadores, que saiu `verified` com o nome de índice.
+    if _erro_reparavel(result.error):
+        logger.warning(
+            "run_analysis_sandbox_error",
+            extra={"trace_id": state["trace_id"], "error": result.error, "attempt": 1},
+        )
+        await _record_audit_event(
+            state["trace_id"],
+            "sandbox_error",
+            {"code": result.code, "error": result.error, "attempt": 1},
+        )
+        try:
+            reparada = await llm.complete(
+                prompt + _nota_de_reparacao(result.code, result.error),
+                response_model=GeneratedAnalysisCode,
+                prompt_version=prompt_version,
+                timeout=ANALYSIS_TIMEOUT_SECONDS,
+                reasoning_effort=ANALYSIS_REASONING_EFFORT,
+            )
+        except (TimeoutError, llm.SchemaRefused):
+            reparada = None
+        if reparada is not None:
+            tokens += reparada.token_usage["total_tokens"]
+            result = await _correr_codigo(reparada.parsed, data)
+            logger.info(
+                "run_analysis_repair_attempted",
+                extra={"trace_id": state["trace_id"], "repaired": result.error is None},
+            )
 
     state_updates = {
         "prompt_versions": {**state["prompt_versions"], "run_analysis": prompt_version},
         "token_usage": {
             **state["token_usage"],
-            "run_analysis": state["token_usage"].get("run_analysis", 0)
-            + completion.token_usage["total_tokens"],
+            "run_analysis": state["token_usage"].get("run_analysis", 0) + tokens,
         },
     }
 

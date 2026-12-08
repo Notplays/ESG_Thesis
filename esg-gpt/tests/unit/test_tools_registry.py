@@ -3356,3 +3356,88 @@ def test_the_declared_pandas_version_is_the_one_the_image_installs():
     ).read_text()
     pin = re.search(r'"pandas==([^"]+)"', dockerfile).group(1)
     assert pin == tools_registry.sandbox.SANDBOX_PANDAS_VERSION
+
+
+# --- a ronda de correção (ADR 403) -----------------------------------------
+
+
+async def _analisar_com(resultados_do_sandbox: list[AnalysisResult]) -> tuple[object, list, list]:
+    """run_analysis com o sandbox a devolver `resultados_do_sandbox` por ordem.
+    Devolve o ToolResult, os prompts que chegaram ao gerador e os códigos corridos."""
+    prompts_vistos: list[str] = []
+    codigos: list[str] = []
+
+    async def gerar(prompt, **_kwargs):
+        prompts_vistos.append(prompt)
+        codigo = GeneratedAnalysisCode(
+            code=f"result = {len(prompts_vistos)}",
+            method_description="m",
+            formula="f",
+            formula_with_values="1",
+        )
+        return SimpleNamespace(parsed=codigo, token_usage={"total_tokens": 10})
+
+    fila = list(resultados_do_sandbox)
+
+    async def correr(code, data, **_kwargs):
+        codigos.append(code)
+        return fila.pop(0).model_copy(update={"code": code})
+
+    prompt = LoadedPrompt(
+        name="analysis_generate_code", version="1.3.0", template="{data_shape}|{data_json}"
+    )
+    state = _base_state(tool_call_results={"call_a": ELETRICIDADE})
+    with (
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=prompt)),
+        patch("src.tools.llm.complete", gerar),
+        patch("src.tools.sandbox.run_in_sandbox", correr),
+        patch("src.agents.tools_registry._record_audit_event", AsyncMock()),
+    ):
+        resultado = await tools_registry.run_analysis(
+            {"question": "x", "source_tool_call_id": "call_a"}, state
+        )
+    return resultado, prompts_vistos, codigos
+
+
+def _ok(v=1.0):
+    return AnalysisResult(code="", output=v, stdout="", error=None)
+
+
+def _falha(erro):
+    return AnalysisResult(code="", output=None, stdout="", error=erro)
+
+
+@pytest.mark.asyncio
+async def test_a_code_error_is_repaired_once_with_the_code_and_the_error():
+    erro = "AttributeError: module 'pandas' has no attribute 'np'"
+    resultado, prompts_vistos, codigos = await _analisar_com([_falha(erro), _ok(7.0)])
+
+    assert resultado.content["error"] is None and resultado.content["output"] == 7.0
+    assert len(prompts_vistos) == 2
+    assert "result = 1" in prompts_vistos[1] and erro in prompts_vistos[1]
+    assert "never switch to a simpler calculation" in prompts_vistos[1]
+    assert codigos == ["result = 1", "result = 2"]
+    assert resultado.state_updates["token_usage"]["run_analysis"] == 20
+
+
+@pytest.mark.asyncio
+async def test_only_one_repair_round():
+    resultado, prompts_vistos, _ = await _analisar_com(
+        [_falha("KeyError: 'a'"), _falha("KeyError: 'b'")]
+    )
+    assert len(prompts_vistos) == 2
+    assert resultado.content["error"] == "KeyError: 'b'"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("erro", ["sandbox_timeout (30.0s)", "sandbox_executor_error: refused"])
+async def test_timeouts_and_executor_failures_are_not_repaired(erro):
+    resultado, prompts_vistos, _ = await _analisar_com([_falha(erro)])
+    assert len(prompts_vistos) == 1
+    assert resultado.content["error"] == erro
+
+
+@pytest.mark.asyncio
+async def test_a_success_costs_a_single_generation():
+    _, prompts_vistos, _ = await _analisar_com([_ok()])
+    assert len(prompts_vistos) == 1

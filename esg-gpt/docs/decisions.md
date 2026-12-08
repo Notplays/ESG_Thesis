@@ -19537,3 +19537,19 @@ rácio entre os dois indicadores como conta, o servidor refê-lo e a resposta sa
 método pedido.
 
 Fora do sistema medido: os resultados da Fase 7 continuam ligados a `1a5247d`.
+
+## ADR 403 — Uma ronda de correção do código gerado (2026-12-08)
+
+Os code interpreters (OpenAI, smolagents, E2B) devolvem ao modelo o código e o erro e deixam-no
+reescrever; duas rondas dão 76–95% do ganho possível, e os erros de nome reparam-se em ~77% dos
+casos (arXiv 2604.10508). Aqui o erro do sandbox ia ao orquestrador e, medido na ADR 402, o modelo
+declarava outra conta em vez da pedida.
+
+O `run_analysis` volta a gerar o código UMA vez quando o código falha, com o código anterior, o erro
+e a instrução de calcular a mesma coisa. Não repara o tempo esgotado (repetia 30 s) nem uma falha do
+executor (não é do código). O primeiro erro fica no audit log (`sandbox_error`, `attempt: 1`), e os
+tokens das duas gerações somam-se. Sem versão nova do prompt: a nota junta-se ao prompt formatado,
+como a do pandas. Custo: uma ida ao modelo e uma execução, só quando falha.
+
+Atualização pós-tese, fora do sistema medido: os resultados da Fase 7 continuam ligados a `1a5247d`
+e não se voltam a correr avaliações por causa dela.
