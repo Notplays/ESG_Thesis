@@ -618,6 +618,8 @@ async def test_named_countries_are_what_gets_fetched_not_every_country():
 
     assert result.content["shared_year"] == "2023"
     assert {b["country_code"] for b in result.content["bundles"]} == {"ZAF", "POL"}
+    # ADR 410 (T-12): the values of that year sit next to it.
+    assert result.content["shared_year_values"] == {"ZAF": 81.6, "POL": 60.1}
 
 
 @pytest.mark.asyncio
@@ -2664,6 +2666,18 @@ def test_bundle_year_warning_accepts_an_open_range_end():
         )
         is None
     )
+
+
+def test_bundle_year_warning_says_an_empty_year_holds_no_value_at_all():
+    # F-04 (ADR 409): asked for 2030, the result said `last_year: 2025` with
+    # `values: {}`, and the model filled 2025 from memory (5.8 and 5.2; the
+    # source has 2.976). The warning now says there is no number to write.
+    bundles = [_bundle({"2025": None, "2030": None})]
+    aviso = tools_registry._bundle_year_warning(
+        bundles, year=2030, year_range_start=None, year_range_end=None
+    )
+    assert aviso is not None
+    assert "2030" in aviso and "no value" in aviso and "fetch it" in aviso
 
 
 def test_bundle_year_warning_open_end_still_flags_an_empty_window():

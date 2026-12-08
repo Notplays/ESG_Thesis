@@ -892,7 +892,14 @@ def _bundle_year_warning(
     have data. The agent decides what to do with the warning (e.g. admit
     the gap in its answer); this never blocks on its own."""
     if year is not None and any(b.values.get(str(year)) is None for b in bundles):
-        return f"requested year {year} has no real data in at least one series"
+        # The second sentence is ADR 409 (F-04): with `last_year` but no value
+        # in hand, the model wrote the last year's value from memory.
+        return (
+            f"requested year {year} has no real data in at least one series. "
+            "This result holds no value for that series, for that year or any "
+            "other: write no number for it. If the answer needs another year's "
+            "value, fetch it first."
+        )
     if year_range_start is not None:
         # An open end is legitimate: the orchestrator drops `year_range_end`
         # when the question names no end year (ADR 291). It crashed here with
@@ -1034,6 +1041,13 @@ async def _fetch_serie(arguments: dict, state: ESGQueryState) -> ToolResult:
             key=int,
         )
         content["shared_year"] = partilhados[-1] if partilhados else None
+        if partilhados:
+            # ADR 410 (T-12): with only the year, the model copied the value out
+            # of 165 numbers and wrote 1039.4 for Brazil (the source has
+            # 1299.18). The values go next to the year it is told to use.
+            content["shared_year_values"] = {
+                b.country_code: b.values[partilhados[-1]] for b in bundles
+            }
         content["shared_year_note"] = "The latest year EVERY country above has data for" + (
             ". Compare and subtract on this year: a year where only one of them "
             "reported does not answer a question about both."

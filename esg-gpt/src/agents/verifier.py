@@ -26,6 +26,7 @@ import logging
 import math
 import os
 import re
+import time
 import unicodedata
 
 from src.agents import grounding, value_refs
@@ -706,12 +707,27 @@ def _procurou_documentos(state: ESGQueryState) -> bool:
 
 
 def _resultados_como_fontes(state: ESGQueryState) -> list[str]:
-    """Os resultados das ferramentas deste turno, como texto para o juiz."""
+    """Os resultados das ferramentas deste turno e dos anteriores, como texto para
+    o juiz: um seguimento pode repetir o que um turno anterior serviu."""
+    resultados = [
+        *(state.get("tool_call_results") or {}).values(),
+        *(r for turno in state.get("history_call_results") or [] for r in turno.values()),
+    ]
     return [
         json.dumps(resultado, ensure_ascii=False, default=str)[:_MAX_CARACTERES_POR_RESULTADO]
-        for resultado in (state.get("tool_call_results") or {}).values()
+        for resultado in resultados
         if resultado
     ]
+
+
+def _juiz_sobre_ferramentas() -> bool:
+    """O juiz julga TODAS as frases fora do RAG, contra os resultados das
+    ferramentas (ADR 408). Desligado por omissão até a medição decidir."""
+    return os.environ.get("TOOL_RESULTS_JUDGE_ENABLED", "false").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+    }
 
 
 async def _check_sentences(state: ESGQueryState) -> ESGQueryState:
@@ -727,17 +743,26 @@ async def _check_sentences(state: ESGQueryState) -> ESGQueryState:
         if isinstance(c, dict) and not c.get("withheld") and c.get("text")
     ]
     so_as_declaradas = False
+    das_ferramentas = not excertos
     if not excertos:
         # Fora do RAG (ADR 407): quando o modelo declara partes como conhecimento
         # próprio, o juiz decide-as contra os resultados das ferramentas, em vez
         # de a declaração valer por si. Não em Knowledge Mode: aí procurou-se e não
         # havia documentos, e a prosa do modelo é a resposta certa (§5.2).
-        if not state.get("unsupported_parts") or _procurou_documentos(state):
+        #
+        # Com o interruptor da ADR 408, julga TODAS as frases, declaradas ou não:
+        # medido no X-07, uma conclusão sem base ("a premissa de 400 % é falsa")
+        # saiu com o selo de números confirmados, sem o modelo a declarar.
+        if _procurou_documentos(state):
+            return state
+        todas = _juiz_sobre_ferramentas()
+        if not todas and not state.get("unsupported_parts"):
             return state
         excertos = _resultados_como_fontes(state)
-        so_as_declaradas = True
+        so_as_declaradas = not todas
         if not excertos:
             return state
+    inicio = time.perf_counter()
     texto, relatorio = await sentence_check.verificar(
         state["final_answer"],
         excertos,
@@ -749,7 +774,9 @@ async def _check_sentences(state: ESGQueryState) -> ESGQueryState:
             "sentence_check_completed",
             extra={
                 "trace_id": state["trace_id"],
-                "tool_results_as_sources": so_as_declaradas,
+                "tool_results_as_sources": das_ferramentas,
+                "only_declared": so_as_declaradas,
+                "seconds": round(time.perf_counter() - inicio, 2),
                 "sentences": relatorio.get("sentences"),
                 "removed": len(relatorio["removed"]),
                 "rewritten": len(relatorio["rewritten"]),

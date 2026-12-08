@@ -19646,3 +19646,62 @@ afirmações curtas e atómicas, e as nossas são resumos longos, com listas, de
 Com n = 21 o resultado é indicativo, mas a distância para o juiz é grande.
 
 Atualização pós-tese, fora do sistema medido (resultados em `1a5247d`).
+
+## ADR 408 — O juiz sobre todas as respostas fora do RAG: medido, desligado em produção (2026-12-08)
+
+**Interruptor.** `TOOL_RESULTS_JUDGE_ENABLED` (por omissão `false`): fora do RAG, o juiz julga TODAS as frases contra
+os resultados das ferramentas, e não só as que o modelo declara (ADR 407).
+
+**Medido.** Golden 85, modo prosa, uma corrida com o juiz em `low` e outra em `minimal`; cada frase retirada ou
+reescrita lida à mão contra a fonte.
+
+| | `low` | `minimal` |
+|---|---|---|
+| respostas fora do RAG julgadas | 65 | 66 |
+| com alguma frase mexida | 13 | 11 |
+| invenção real apanhada | 2 (F-04, X-07) | 3–4 (F-04, X-07, T-12; T-04 discutível) |
+| excesso de zelo (frase verdadeira ou útil cortada) | 11 | 7–8 |
+| segundos do juiz, mediana / p90 / máx. | 2,7 / 7,5 / 18 | 2,2 / 3,5 / 10 |
+
+Nenhuma das invenções estava declarada em `unsupported_parts`. As de número (F-04, T-12) já eram apanhadas pela
+régua da prosa (ADR 406), e a causa foi corrigida no servidor (ADR 409, ADR 410). A régua corre antes do juiz, por
+isso um número que o juiz reescreva não é conferido (T-12: o juiz escreveu 1299.18, que por acaso está certo).
+
+**Decisão (David).** Desligado em produção: a taxa de invenção de texto fora do RAG fica abaixo de 2 % por resposta,
+e a maior parte das intervenções do juiz cortava frases verdadeiras.
+
+Atualização pós-tese, fora do sistema medido (resultados em `1a5247d`).
+
+## ADR 409 — Um ano pedido sem dados: o resultado diz que não há número para escrever (2026-12-08)
+
+**Observado.** F-04 ("taxa de desemprego da Polónia em 2030"), modo prosa: o servidor pede 2030 e o resultado traz
+`values: {}`, `last_year: 2025` e o aviso "requested year 2030 has no real data". O modelo ficou com o ano mas sem o
+valor, e escreveu-o de memória: 5,8 numa corrida, 5,2 noutra (a fonte tem 2,976). A régua da prosa (ADR 406) marcou
+os dois e o juiz retirou-os. Com o verificador ligado, 0 em 7 corridas guardadas do F-04: sem morada, o número não
+tinha de onde vir. A H1c não o podia ver: as 68 perguntas numéricas pedem dados que existem.
+
+**Decisão.** O aviso do `fetch_indicator_data` acrescenta: "This result holds no value for that series, for that
+year or any other: write no number for it. If the answer needs another year's value, fetch it first." No resultado
+da ferramenta e não no prompt, pela regra do servidor que diz (ADR 298).
+
+**Medido.** F-04, 3 corridas em prosa: 0 números sem fonte. Uma foi buscar 2025 e escreveu 2,98; duas disseram
+que 2025 é o último ano, sem número.
+
+**Alternativa.** Pôr no resultado o último valor observado: poupa a segunda ida, mas muda o que o fetch devolve e
+o servidor passaria a escolher um ano que ninguém pediu. Fica em aberto se o padrão aparecer noutros casos.
+
+Atualização pós-tese, fora do sistema medido (resultados em `1a5247d`).
+
+## ADR 410 — O ano comum vem com os valores desse ano (2026-12-08)
+
+**Observado.** T-12 ("só o maior" entre Angola, Brasil e Vietname), modo prosa: o fetch sem ano devolve as três
+séries inteiras (165 números) e `shared_year: 2024`. O modelo escreveu 1039.4 para o Brasil e citou 2019; nenhum
+ano da série tem esse valor (2019: 1200.31; 2024: 1299.18). Foi um erro de cópia, não memória. Com o verificador
+ligado não acontecia: o valor vem da morada, não da cópia do modelo.
+
+**Decisão.** Com mais de um país, o resultado leva `shared_year_values`, o valor de cada país nesse ano, ao lado do
+`shared_year`. É a mesma classe do ADR 409: o servidor dizia o ano mas não o valor.
+
+**Medido.** T-12, 3 corridas em prosa: 0 números sem fonte (uma com 1299.18 em 2024, duas só com o país).
+
+Atualização pós-tese, fora do sistema medido (resultados em `1a5247d`).

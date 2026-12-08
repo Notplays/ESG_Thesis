@@ -1721,3 +1721,32 @@ async def test_disabled_removes_tool_call_ids_written_in_the_prose():
 
     assert resultado["final_answer"] == "Portugal 1.27, Argentina 0.45."
     assert resultado["verification"].prose_unsourced == []
+
+
+@pytest.mark.asyncio
+async def test_with_the_switch_every_sentence_outside_rag_is_judged(monkeypatch):
+    """ADR 408: o X-07 não declarou nada e a conclusão saiu sem base."""
+    monkeypatch.setenv("TOOL_RESULTS_JUDGE_ENABLED", "true")
+    from src.agents import sentence_check
+
+    julgar = AsyncMock(
+        return_value=[
+            {"sentence": "", "label": "supported", "excerpt": None, "reason": ""},
+            {"sentence": "", "label": "not_supported", "excerpt": None, "reason": ""},
+        ]
+    )
+    sentence_check._sentence_check_enabled = True
+    state = _estado_declarado(
+        final_answer="O valor de 2023 é 1136251 hectares. Portanto, a premissa é falsa.",
+        unsupported_parts=[],
+        history_call_results=[{"call_0": {"note": "turno anterior"}}],
+    )
+    with (
+        patch.object(sentence_check.grounding_judge, "julgar", julgar),
+        patch("src.tools.audit.record_event", AsyncMock()),
+    ):
+        resultado = await verifier._check_sentences(state)
+
+    assert len(julgar.await_args.args[0]) == 2
+    assert any("turno anterior" in f for f in julgar.await_args.args[1])
+    assert "falsa" not in resultado["final_answer"]
