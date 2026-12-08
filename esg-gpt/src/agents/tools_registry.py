@@ -2120,6 +2120,69 @@ _NORMALISED_DATA_SHAPE = (
 )
 
 
+# Várias séries, uma por indicador (ADR 402). Medido ao vivo: "índice composto
+# pelo método da entropia, a partir do acesso à eletricidade e das renováveis"
+# buscava os DOIS indicadores e o `run_analysis` recebia um só — a fonte nomeada.
+# O índice saiu calculado sobre uma série, e a resposta admitiu-o. O servidor
+# sabe o que buscou neste turno, por isso DECIDE: toda a série por país deste
+# turno chega ao código, a fonte nomeada primeiro.
+_MULTI_INDICATOR_DATA_SHAPE = (
+    "data has ONE key, data['indicators']: a list with one entry per indicator "
+    "fetched for this question, the one named as the source first. Each entry has "
+    "indicator_code, indicator_name (the catalog name, which carries the UNIT) and "
+    "bundles, a list with one object per country holding country_code and values "
+    "(a dict mapping year string, e.g. '2021', to a float or null). Use EVERY "
+    "indicator the question names. The units differ: combine indicators only "
+    "through a unit-free step the question asks for (normalisation, weights, an "
+    "index, a ranking), and match values by country_code AND by year — never "
+    "mix years. When the question asks for several results, return them together "
+    "in one dict assigned to `result`."
+)
+
+
+def _indicadores_do_turno(state: ESGQueryState, source_result: dict, source_id: str) -> list[dict]:
+    """Uma entrada por indicador entre as séries por país deste turno.
+
+    A fonte nomeada vem primeiro; um indicador repetido (a mesma série buscada
+    duas vezes) entra uma só vez. Só os resultados com `bundles` — séries por
+    país e por ano —, porque é a única forma em que dois indicadores se
+    emparelham por país E por ano."""
+    vistos: set[str] = set()
+    entradas: list[dict] = []
+    candidatos = {source_id: source_result, **_usable_fetch_results(state)}
+    for resultado in candidatos.values():
+        bundles = resultado.get("bundles") if isinstance(resultado, dict) else None
+        if not bundles:
+            continue
+        codigo = next((b.get("indicator_code") for b in bundles if b.get("indicator_code")), None)
+        if codigo is None or codigo in vistos:
+            continue
+        vistos.add(codigo)
+        entradas.append(
+            {
+                "indicator_code": codigo,
+                "indicator_name": resultado.get("indicator_name"),
+                "bundles": [
+                    {"country_code": b.get("country_code"), "values": b.get("values") or {}}
+                    for b in bundles
+                ],
+            }
+        )
+    return entradas
+
+
+def _nota_do_pandas() -> str:
+    """O pandas do sandbox, dito no `data_shape` (ADR 402). O gerador escreve
+    pandas 2 por hábito: medido, `DataFrame.applymap` — removido no 3.0 —
+    fez falhar o índice composto duas vezes seguidas."""
+    return (
+        f"\nThe sandbox runs pandas {sandbox.SANDBOX_PANDAS_VERSION}: "
+        "DataFrame.applymap no longer exists (use DataFrame.map), DataFrame.append "
+        "no longer exists (use pd.concat), Series.iteritems is Series.items, and pd.np "
+        "does not exist: numpy is already bound as `np`."
+    )
+
+
 def _alinhar_para_normalizacao(subject: dict, divisor: dict) -> dict:
     """As duas séries restritas aos anos em que AMBAS têm dados, por país.
 
@@ -2368,6 +2431,22 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
         )
     data, data_shape = _sourced_data_shape(source_result)
 
+    indicadores = (
+        _indicadores_do_turno(state, source_result, resolved_id)
+        if not divisor_id and "bundles" in source_result
+        else []
+    )
+    if len(indicadores) > 1:
+        data = {"indicators": indicadores}
+        data_shape = _MULTI_INDICATOR_DATA_SHAPE
+        logger.info(
+            "analysis_multi_indicator",
+            extra={
+                "trace_id": state["trace_id"],
+                "indicators": [i["indicator_code"] for i in indicadores],
+            },
+        )
+
     if divisor_id:
         divisor_result = (state.get("tool_call_results") or {}).get(divisor_id)
         if not isinstance(divisor_result, dict) or divisor_result.get("error"):
@@ -2406,7 +2485,9 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
         )
 
     loaded = await prompts.get_active_prompt(ANALYSIS_PROMPT_NAME)
-    prompt = loaded.template.format(question=question, data_shape=data_shape, data_json=str(data))
+    prompt = loaded.template.format(
+        question=question, data_shape=data_shape + _nota_do_pandas(), data_json=str(data)
+    )
     prompt_version = f"{loaded.name}:{loaded.version}"
 
     try:
@@ -3239,9 +3320,12 @@ TOOL_SCHEMAS: list[dict] = [
         "function": {
             "name": "run_analysis",
             "description": (
-                "Run a derived calculation (growth rate, ranking, comparison, ...) over data "
-                "already fetched this conversation. Never pass raw numbers as arguments — "
-                "point at the fetch_* tool_call_id that already retrieved the data."
+                "Run a derived calculation (growth rate, ranking, comparison, index, ...) "
+                "over data already fetched this conversation. Never pass raw numbers as "
+                "arguments — point at the fetch_* tool_call_id that already retrieved the "
+                "data. When the question combines several indicators, fetch each one first: "
+                "every per-country series fetched this turn reaches the calculation, so "
+                "one call can combine them and return several results."
             ),
             "parameters": {
                 "type": "object",

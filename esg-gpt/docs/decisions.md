@@ -19506,3 +19506,34 @@ Verificado: a API não tem socket nem CLI; o OpenWebUI não alcança o executor;
 testes de integração do sandbox (sem rede, read-only, timeout sem órfãos) passam através do
 executor; `--prod` retira as portas e a análise continua a correr; o backup e o restore passam nos
 dois modos. Não exercido: o `--restore` numa VPS vazia.
+
+## ADR 402 — A análise recebe todas as séries do turno, e o gerador sabe o pandas do sandbox (2026-12-08)
+
+Medido ao vivo, com a pergunta "índice composto pelo método da entropia a partir do acesso à
+eletricidade e das renováveis, Brasil, Índia e África do Sul": o modelo buscava os dois indicadores
+e o `run_analysis` recebia só o nomeado. O índice saiu calculado sobre uma série e a resposta
+admitiu-o. Noutras duas corridas o código usou `DataFrame.applymap`, que o pandas 3 removeu.
+
+1. **O servidor decide os dados.** Sem divisor, todas as séries por país deste turno, uma por
+   indicador e a fonte nomeada primeiro, chegam ao código em `data['indicators']` (forma descrita
+   no `data_shape`, sem versão nova do prompt, como na ADR 178). Dois, três ou mais indicadores, e
+   o código pode devolver vários resultados num dicionário. Um só indicador e a normalização com
+   divisor mantêm a forma de antes.
+2. **O servidor diz a versão.** O `data_shape` acaba com a versão do pandas do sandbox e as três
+   remoções que o gerador mais escreve (`applymap`, `append`, `iteritems`). A imagem fixa
+   `pandas==3.0.3` (estava `>=2.2`, e uma reconstrução trouxe o 3.1.2); um teste garante que a
+   constante e a imagem coincidem.
+
+3. **O sandbox aceita os hábitos.** Avisado, o gerador escreveu `pd.np` na corrida seguinte. O
+   sandbox liga `np` no namespace e define `pd.np` e `DataFrame.applymap` (= `map`): aliases que
+   não mudam nenhum resultado.
+
+Resultado ao vivo, na mesma pergunta: os dois indicadores chegam ao código, pesos 0,499/0,501,
+índice Brasil 1, Índia 0,662, África do Sul 0, cinco números com proveniência do sandbox.
+
+Encontrado e NÃO corrigido: numa corrida intermédia, com o sandbox a falhar, o modelo declarou o
+rácio entre os dois indicadores como conta, o servidor refê-lo e a resposta saiu `verified` a chamar
+"índice de entropia" a um rácio. O verificador confere a aritmética da conta declarada, não se é o
+método pedido.
+
+Fora do sistema medido: os resultados da Fase 7 continuam ligados a `1a5247d`.

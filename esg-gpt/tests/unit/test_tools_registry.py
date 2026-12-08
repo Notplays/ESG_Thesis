@@ -3246,3 +3246,113 @@ async def test_a_phrase_with_no_indicator_in_the_catalog_is_said_so():
     assert (
         "No indicator in this system's catalog matches 'inflation rate'" in mencao["no_match_note"]
     )
+
+
+# --- várias séries numa análise e o pandas do sandbox (ADR 402) ------------
+
+
+def _serie(codigo: str, nome: str, valores: dict) -> dict:
+    return {
+        "indicator_name": nome,
+        "bundles": [
+            {"indicator_code": codigo, "country_code": pais, "values": v}
+            for pais, v in valores.items()
+        ],
+    }
+
+
+async def _analisar(state: dict, argumentos: dict) -> tuple[dict, str]:
+    """Corre o run_analysis com LLM e sandbox simulados; devolve o `data` que
+    chegou ao sandbox e o prompt que chegou ao gerador de código."""
+    visto: dict = {}
+
+    async def gerar(prompt, **_kwargs):
+        visto["prompt"] = prompt
+        codigo = GeneratedAnalysisCode(
+            code="result = 1.0", method_description="m", formula="f", formula_with_values="1"
+        )
+        return SimpleNamespace(parsed=codigo, token_usage={"total_tokens": 1})
+
+    async def correr(code, data, **_kwargs):
+        visto["data"] = data
+        return AnalysisResult(code=code, output=1.0, stdout="", error=None)
+
+    prompt = LoadedPrompt(
+        name="analysis_generate_code", version="1.3.0", template="{data_shape}|{data_json}"
+    )
+    with (
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=prompt)),
+        patch("src.tools.llm.complete", gerar),
+        patch("src.tools.sandbox.run_in_sandbox", correr),
+        patch("src.agents.tools_registry._record_audit_event", AsyncMock()),
+    ):
+        await tools_registry.run_analysis(argumentos, state)
+    return visto["data"], visto["prompt"]
+
+
+ELETRICIDADE = _serie(
+    "EG.ELC.ACCS.ZS", "Access to electricity (%)", {"BRA": {"2020": 99.8}, "IND": {"2020": 96.5}}
+)
+RENOVAVEIS = _serie(
+    "EG.FEC.RNEW.ZS", "Renewable energy (%)", {"BRA": {"2020": 49.9}, "IND": {"2020": 32.1}}
+)
+
+
+@pytest.mark.asyncio
+async def test_every_indicator_fetched_this_turn_reaches_the_code():
+    """Medido: um índice de dois indicadores corria sobre um só, o nomeado."""
+    state = _base_state(tool_call_results={"call_a": ELETRICIDADE, "call_b": RENOVAVEIS})
+
+    data, prompt = await _analisar(
+        state, {"question": "composite index", "source_tool_call_id": "call_b"}
+    )
+
+    assert [i["indicator_code"] for i in data["indicators"]] == ["EG.FEC.RNEW.ZS", "EG.ELC.ACCS.ZS"]
+    assert data["indicators"][1]["bundles"][0] == {"country_code": "BRA", "values": {"2020": 99.8}}
+    assert "data['indicators']" in prompt
+
+
+@pytest.mark.asyncio
+async def test_three_indicators_all_arrive():
+    terceiro = _serie("EN.GHG.ALL.PC.CE.AR5", "GHG per capita", {"BRA": {"2020": 6.0}})
+    state = _base_state(
+        tool_call_results={"call_a": ELETRICIDADE, "call_b": RENOVAVEIS, "call_c": terceiro}
+    )
+    data, _ = await _analisar(state, {"question": "x", "source_tool_call_id": "call_a"})
+    assert len(data["indicators"]) == 3
+
+
+@pytest.mark.asyncio
+async def test_one_indicator_keeps_the_old_shape():
+    """O mesmo indicador buscado duas vezes não é uma análise de dois."""
+    state = _base_state(tool_call_results={"call_a": ELETRICIDADE, "call_a2": ELETRICIDADE})
+    data, prompt = await _analisar(state, {"question": "growth", "source_tool_call_id": "call_a"})
+    assert "bundles" in data and "indicators" not in data
+    assert "data['indicators']" not in prompt
+
+
+@pytest.mark.asyncio
+async def test_a_divisor_keeps_the_normalisation_shape():
+    state = _base_state(tool_call_results={"call_a": ELETRICIDADE, "call_b": RENOVAVEIS})
+    data, _ = await _analisar(
+        state,
+        {"question": "ratio", "source_tool_call_id": "call_a", "divisor_tool_call_id": "call_b"},
+    )
+    assert set(data) >= {"subject", "divisor"} and "indicators" not in data
+
+
+@pytest.mark.asyncio
+async def test_the_code_generator_is_told_the_sandbox_pandas_version():
+    state = _base_state(tool_call_results={"call_a": ELETRICIDADE})
+    _, prompt = await _analisar(state, {"question": "x", "source_tool_call_id": "call_a"})
+    assert f"pandas {tools_registry.sandbox.SANDBOX_PANDAS_VERSION}" in prompt
+    assert "applymap" in prompt
+    assert "bound as `np`" in prompt
+
+
+def test_the_declared_pandas_version_is_the_one_the_image_installs():
+    dockerfile = (
+        pathlib.Path(__file__).resolve().parents[2] / "deploy" / "sandbox" / "Dockerfile"
+    ).read_text()
+    pin = re.search(r'"pandas==([^"]+)"', dockerfile).group(1)
+    assert pin == tools_registry.sandbox.SANDBOX_PANDAS_VERSION

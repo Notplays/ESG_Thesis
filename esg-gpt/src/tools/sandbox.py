@@ -44,6 +44,10 @@ _MARGEM_HTTP_S = 15.0
 # o quinto não teria onde correr e só adiantava a disputa. Esperar 30s por um
 # cálculo é aceitável; perder a base de dados não é. O executor tem o mesmo
 # tecto e recusa (429) o quinto; este semáforo faz esperar em vez de falhar.
+# A versão do pandas da imagem do sandbox (deploy/sandbox/Dockerfile), dita ao
+# gerador de código (ADR 402). Um teste garante que as duas não divergem.
+SANDBOX_PANDAS_VERSION = "3.0.3"
+
 MAX_SANDBOXES_SIMULTANEOS = 4
 _lugares = asyncio.Semaphore(MAX_SANDBOXES_SIMULTANEOS)
 
