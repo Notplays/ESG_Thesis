@@ -72,8 +72,7 @@ async def casos(cliente: httpx.AsyncClient) -> list[dict]:
     out.append(
         _base(
             "N-02",
-            "How many years higher was life expectancy at birth in Chile than in "
-            "Bolivia in 2019?",
+            "How many years higher was life expectancy at birth in Chile than in Bolivia in 2019?",
             "en",
             expected_value=chl[2019] - bol[2019],
             indicator_code="SP.DYN.LE00.IN",
