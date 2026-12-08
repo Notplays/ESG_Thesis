@@ -2243,7 +2243,11 @@ def _calculo_determinista(state: ESGQueryState) -> dict | None:
         # Se ele já escreveu o código, o resultado é dele: refazer a conta aqui
         # duplicava-a e dava duas moradas para o mesmo número.
         return None
-    nome = _operacao_da_pergunta(state) or _operacao_da_escolha(state)
+    nome = (
+        _operacao_da_pergunta(state)
+        or _operacao_da_escolha(state)
+        or _distancia_entre_dois_paises(state)
+    )
     if nome is None or nome in operations.INTERNAS:
         # Sem operação declarada o servidor não adivinha a unidade: "quanto
         # variou" em hectares e em percentagem são respostas diferentes.
@@ -2267,6 +2271,30 @@ def _calculo_determinista(state: ESGQueryState) -> dict | None:
             "arguments": {"operation": conta, "inputs": entradas},
         }
     return _variacao_que_acompanha(state, nome, operacao)
+
+
+def _distancia_entre_dois_paises(state: ESGQueryState) -> str | None:
+    """`gap` para dois países num só ano, quando a pergunta não declara conta (ADR 423).
+
+    Medido ao vivo: "Compara o acesso a eletricidade de Angola e Moçambique em
+    2022" não declara operação, e o modelo escreveu a diferença de cabeça (15.30
+    pontos percentuais), que a régua da prosa marcou sem fonte. A conta custa zero
+    idas ao modelo; ele decide se a escreve. `gap` e não `difference`: sem sinal,
+    não há "−15.3" para virar o sentido da frase."""
+    intents = [i for i in (getattr(state.get("rewritten"), "intents", None) or []) if i.in_scope]
+    if len(intents) != 1:
+        return None
+    intent = intents[0]
+    anos = {a for a in (intent.year_from, intent.year_to) if a}
+    if (
+        intent.operation
+        or intent.selection_criterion
+        or intent.last_n_years
+        or len(intent.countries or []) != 2
+        or len(anos) != 1
+    ):
+        return None
+    return "gap"
 
 
 def _operacao_no_eixo(nome: str, entradas: list[dict]) -> tuple[str, list[dict]]:

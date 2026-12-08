@@ -1437,6 +1437,50 @@ def test_numa_serie_em_percentagem_a_mudanca_nao_ganha_variacao_relativa():
     assert orchestrator._calculo_determinista(estado) is None
 
 
+_FETCH_DOIS = {
+    "tool_call_id": "call_fetch",
+    "bundles": [
+        {"country_code": "AGO", "indicator_code": "EG.ELC.ACCS.ZS", "values": {"2022": 48.5}},
+        {"country_code": "MOZ", "indicator_code": "EG.ELC.ACCS.ZS", "values": {"2022": 33.2}},
+    ],
+}
+
+
+def test_dois_paises_num_ano_sem_conta_declarada_levam_a_distancia():
+    """ADR 423: a diferença escrita de cabeça (15.30) era marcada sem fonte."""
+    estado = _estado(
+        pergunta="Compara o acesso a eletricidade de Angola e Moçambique em 2022.",
+        operacao=None,
+        de="2022",
+        ate="2022",
+        paises=("Angola", "Mozambique"),
+        fetch=_FETCH_DOIS,
+    )
+    forcada = orchestrator._calculo_determinista(estado)
+    assert forcada["arguments"]["operation"] == "gap"
+    assert {e["country_code"] for e in forcada["arguments"]["inputs"]} == {"AGO", "MOZ"}
+
+
+@pytest.mark.parametrize(
+    "mudanca",
+    [
+        {"paises": ("Angola", "Mozambique", "Zambia")},
+        {"de": "2010"},
+        {"operacao": "ratio"},
+    ],
+)
+def test_a_distancia_so_entre_dois_paises_num_ano_sem_conta(mudanca):
+    base = {
+        "operacao": None,
+        "de": "2022",
+        "ate": "2022",
+        "paises": ("Angola", "Mozambique"),
+        "fetch": _FETCH_DOIS,
+    }
+    estado = _estado(**{**base, **mudanca})
+    assert orchestrator._distancia_entre_dois_paises(estado) is None
+
+
 def test_outras_operacoes_nao_ganham_variacao():
     """Uma variação percentual JÁ É o tamanho da mudança."""
     estado = _estado(operacao="percent_change")

@@ -19898,3 +19898,18 @@ já o aponta); com vários → fica como declarada. O modo da tese não muda.
 | entradas na linhagem | 0 em 7 | 1, 1, 2, 1, 4 |
 
 Atualização pós-tese, fora do sistema medido (resultados em `1a5247d`).
+
+## ADR 423 — Dois países num ano sem conta declarada levam a distância do servidor (2026-12-08)
+
+**Medido ao vivo.** "Compara o acesso a eletricidade de Angola e Moçambique em 2022." não declara operação
+(`operation: null`); o servidor não calculava nada, o modelo escreveu a diferença de cabeça (15.30 pontos
+percentuais) e a régua da prosa marcou-a sem fonte → `delivered_low_confidence`.
+
+**Decisão.** Um só pedido, dois países, um ano, sem operação, critério nem janela: o servidor calcula o `gap` (sem
+sinal, para não haver um "−15.3" a virar o sentido da frase) antes de devolver ao modelo, que decide se o escreve.
+Zero idas ao modelo.
+
+**Verificado.** A mesma pergunta sai `verified`, 15.30 com fonte, 9 s. "Qual era a esperança de vida em Portugal e
+em Espanha em 2020?" leva o mesmo cálculo, e a resposta não o usa: só os dois valores, `verified`, 7 s.
+
+Atualização pós-tese, fora do sistema medido (resultados em `1a5247d`).
