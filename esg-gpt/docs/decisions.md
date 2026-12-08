@@ -19727,3 +19727,39 @@ T-09 e T-10, 3 corridas cada: nenhum ciclo, mas também nenhuma repetição, por
 ao vivo.
 
 Atualização pós-tese, fora do sistema medido (resultados em `1a5247d`).
+
+## ADR 412 — O backup conta as linhas no mesmo snapshot do dump (2026-12-08)
+
+**Observado.** O primeiro teste de restore à mão falhou: `audit_log` esperava 21877 linhas e o restore tinha 21875;
+as outras 43 tabelas e coleções batiam certo. As contagens do MANIFEST eram tiradas DEPOIS do `pg_dump`, noutra
+transação, e o cron de limpeza das 03:30 escreveu duas linhas `clarification_expired` às 03:30:02, pelo meio. O
+backup estava íntegro; a contagem era de outro instante. Em produção, qualquer pedido durante o backup fazia o
+mesmo.
+
+**Decisão.** Por base de dados, uma transação `repeatable read` exporta o snapshot (`pg_export_snapshot()`), o
+`pg_dump --snapshot` lê por ele, e as contagens correm dentro dessa mesma transação.
+
+**Verificado.** Backup novo e `restore_test.sh`: 44 de 44 iguais. Sem escritas concorrentes nessa corrida; a
+garantia para esse caso é a semântica do snapshot exportado.
+
+## ADR 413 — Sem Loki (2026-12-08)
+
+**Decisão (David).** O passo 4 da Fase 6 decidia o Loki pela RAM medida. Fica de fora: os logs continuam em JSON no
+stdout com `trace_id` (`docker compose logs`), e a análise de domínio faz-se sobre a tabela de auditoria no
+Postgres. Medido nesta VPS (7,6 GB): os 7 contentores usam cerca de 1,65 GB e há cerca de 4 GB disponíveis; um
+Loki com o Promtail não cabia mal, mas não responde a nada que a auditoria não responda já.
+
+## ADR 414 — Rotação dos logs do Docker e latência na `question_trace` (2026-12-08)
+
+**Rotação.** O driver `json-file` estava sem `max-size`: o log de cada contentor crescia sem limite no disco da
+VPS. Todos os serviços do `docker-compose.yml` passam a usar a âncora `x-logging` (10 MB × 5 ficheiros, cerca de
+50 MB por serviço no máximo). Os contentores do sandbox são efémeros e apagados no fim, por isso ficam de fora.
+Verificado: os 7 contentores recriados com a nova configuração, a API `ok` e o OpenWebUI saudável.
+
+**Latência.** A `question_trace` não tinha tempo nenhum, e os painéis de p50/p95 (Grafana sobre o Postgres)
+precisavam dele. Coluna nova `latency_s` (migração `b4e8c2d6f0a1`): segundos desde o início do pedido HTTP que
+produziu a resposta até ao nó `report`. O início fica no estado (`request_started_at`), posto numa pergunta nova e
+outra vez numa retoma (`Command(resume=..., update=...)`): numa clarificação conta o tempo do sistema depois da
+escolha, nunca o tempo que a pessoa leva a ler as opções. A alternativa, um `UPDATE` no `chat.py` depois do grafo,
+pedia uma segunda escrita e outro caminho de código. As linhas anteriores ficam a `NULL`. Verificado ao vivo: uma
+pergunta de consulta gravou 6,891 s.

@@ -38,21 +38,33 @@ json_get() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
 
 # --- Postgres -------------------------------------------------------------
-log "pg_dump esggpt"
-dc exec -T postgres pg_dump -U esggpt -Fc --exclude-table-data='checkpoint*' esggpt \
-    > "$tmp/esggpt.dump"
-log "pg_dump openwebui"
-dc exec -T postgres pg_dump -U esggpt -Fc openwebui > "$tmp/openwebui.dump"
-
-# Row counts at backup time: restore_test.sh compares against these.
-for db in esggpt openwebui; do
+# The dump and the row counts restore_test.sh compares against must see the SAME
+# moment. Counted after the dump, they disagreed whenever something wrote in
+# between: on 2026-12-08 the 03:30 clarification cleanup added 2 audit rows and
+# the restore test failed on an intact backup. One open transaction exports its
+# snapshot; pg_dump reads through it and the counts run inside it.
+dump_and_count() {
+    local db="$1"; shift
+    local snap n t tables
     tables="$(psql_q "$db" "select table_name from information_schema.tables
         where table_schema='public' and table_type='BASE TABLE'
         and table_name not like 'checkpoint%' order by 1")"
+    coproc PG { dc exec -T postgres psql -U esggpt -d "$db" -Atq -v ON_ERROR_STOP=1; }
+    echo "begin isolation level repeatable read; select pg_export_snapshot();" >&"${PG[1]}"
+    read -r snap <&"${PG[0]}"
+    log "pg_dump $db"
+    dc exec -T postgres pg_dump -U esggpt -Fc --snapshot="$snap" "$@" "$db" > "$tmp/$db.dump"
     for t in $tables; do
-        echo "pg $db.$t $(psql_q "$db" "select count(*) from \"$t\"")" >> "$tmp/MANIFEST"
+        echo "select count(*) from \"$t\";" >&"${PG[1]}"
+        read -r n <&"${PG[0]}"
+        echo "pg $db.$t $n" >> "$tmp/MANIFEST"
     done
-done
+    echo "commit;" >&"${PG[1]}"
+    exec {PG[1]}>&-
+    wait "$PG_PID"
+}
+dump_and_count esggpt --exclude-table-data='checkpoint*'
+dump_and_count openwebui
 
 # --- Qdrant ---------------------------------------------------------------
 collections="$(curl_net "$QDRANT/collections" \
