@@ -227,7 +227,7 @@
       "gridPos": {
         "x": 0,
         "y": 16,
-        "w": 24,
+        "w": 12,
         "h": 8
       },
       "targets": [
@@ -253,6 +253,57 @@
             }
           },
           "unit": "percent"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Utilizadores diferentes por dia",
+      "description": "Contas distintas (user_id) com pelo menos uma pergunta nesse dia. Uma conta é uma chave de API, não uma pessoa.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "esg-pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "esg-pg"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT $__timeGroupAlias(created_at, '1d'), count(DISTINCT user_id) AS utilizadores\nFROM question_trace\nWHERE $__timeFilter(created_at) AND user_id IS NOT NULL\nGROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
