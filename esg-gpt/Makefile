@@ -1,6 +1,8 @@
 .PHONY: dev test test-integration evals lint check-env ingest migrate sandbox-image nltk-data
 
 dev:
+	# A API do compose (ADR 401) ocupa a porta 8000 no gateway: `docker compose
+	# stop api` antes, e `docker compose start api` depois.
 	# --host 0.0.0.0: o container do OpenWebUI precisa de alcançar isto via
 	# host.docker.internal (extra_hosts no docker-compose.yml) — 127.0.0.1
 	# do host não é visível de dentro de um container. Porta 8000 continua

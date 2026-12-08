@@ -4,5 +4,7 @@
 # pandas is baked in on purpose: the container runs with --network none
 # (src/tools/sandbox.py), so nothing can be installed at execution time.
 FROM python:3.12-slim
-RUN pip install --no-cache-dir "pandas>=2.2"
+# Pinned to the uv.lock version: an unpinned rebuild pulled pandas 3.1 and changed
+# what generated code may call (applymap is gone). Bump both together.
+RUN pip install --no-cache-dir "pandas==3.0.3"
 COPY run.py /sandbox/run.py

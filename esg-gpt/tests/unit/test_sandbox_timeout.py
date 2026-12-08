@@ -1,68 +1,98 @@
-"""O orçamento de tempo do sandbox cobre a CRIAÇÃO do container (ADR 111).
+"""O cliente do sandbox: o pedido ao executor (ADR 401) e o tecto de lugares.
 
-Primeiro teste unitário desta peça — os existentes são de integração e
-exigem Docker. Aqui simula-se o `docker run` para exercitar exactamente os
-dois caminhos que não tinham cobertura: criação lenta e recolha do processo.
+O contentor em si é do executor (tests/unit/test_executor.py); aqui verifica-se
+que a API traduz cada resposta possível do executor no mesmo AnalysisResult de
+antes, e que nenhuma falha do executor pendura o pedido ou escapa como exceção.
 """
 
 import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch
+import json
+from unittest.mock import patch
 
+import httpx
 import pytest
 
 from src.tools import sandbox
 
 
-@pytest.mark.asyncio
-async def test_a_slow_container_creation_times_out_instead_of_hanging():
-    """A criação estava FORA do wait_for: um daemon do Docker bloqueado
-    pendurava o pedido sem tecto nenhum."""
+def _executor(handler):
+    """Substitui o httpx.AsyncClient por um que responde com `handler`."""
+    real = httpx.AsyncClient
 
-    async def _nunca_cria(*args, **kwargs):
-        await asyncio.sleep(10)
+    def _factory(*args, **kwargs):
+        return real(*args, transport=httpx.MockTransport(handler), **kwargs)
 
-    with (
-        patch.object(sandbox.asyncio, "create_subprocess_exec", _nunca_cria),
-        patch.object(sandbox, "_kill_container", AsyncMock()) as matar,
-    ):
-        resultado = await asyncio.wait_for(
-            sandbox.run_in_sandbox("result = 1", {}, timeout=0.05), timeout=3
-        )
-
-    assert resultado.error.startswith("sandbox_timeout")
-    assert resultado.output is None
-    # Limpo pelo NOME, que é gerado antes de existir processo — é isso que
-    # torna o caminho recuperável quando o timeout cai durante a criação.
-    matar.assert_awaited_once()
+    return patch.object(sandbox.httpx, "AsyncClient", _factory)
 
 
-@pytest.mark.asyncio
-async def test_a_timed_out_process_is_reaped():
-    """O wait_for cancela o communicate, não o processo: sem recolha
-    explícita, o filho do `docker run` ficava por aguardar."""
+async def test_sends_exactly_code_data_timeout_with_the_token(monkeypatch):
+    monkeypatch.setenv("SANDBOX_EXECUTOR_TOKEN", "t" * 40)
+    monkeypatch.setenv("SANDBOX_EXECUTOR_URL", "http://executor:8100")
+    visto = {}
 
-    async def _demora(*_):
-        await asyncio.sleep(10)
+    def handler(request: httpx.Request) -> httpx.Response:
+        visto["url"] = str(request.url)
+        visto["auth"] = request.headers["Authorization"]
+        visto["body"] = json.loads(request.content)
+        out = json.dumps({"ok": True, "result": 2.0})
+        return httpx.Response(200, json={"returncode": 0, "stdout": out, "stderr": ""})
 
-    proc = MagicMock()
-    # Nao AsyncMock com side_effect: esse devolve a corrotina como VALOR, e
-    # o await produz um objecto em vez do par (stdout, stderr).
-    proc.communicate = _demora
-    proc.kill = MagicMock()
-    proc.wait = AsyncMock()
+    with _executor(handler):
+        r = await sandbox.run_in_sandbox("result = 2.0", {"v": [1]}, timeout=7)
 
-    async def _cria(*args, **kwargs):
-        return proc
+    assert r.error is None and r.output == 2.0
+    assert visto["url"] == "http://executor:8100/run"
+    assert visto["auth"] == "Bearer " + "t" * 40
+    assert visto["body"] == {"code": "result = 2.0", "data": {"v": [1]}, "timeout": 7}
 
-    with (
-        patch.object(sandbox.asyncio, "create_subprocess_exec", _cria),
-        patch.object(sandbox, "_kill_container", AsyncMock()),
-    ):
-        resultado = await sandbox.run_in_sandbox("result = 1", {}, timeout=0.05)
 
-    assert resultado.error.startswith("sandbox_timeout")
-    proc.kill.assert_called_once()
-    proc.wait.assert_awaited_once()
+async def test_executor_timeout_answer_becomes_sandbox_timeout():
+    with _executor(lambda _: httpx.Response(200, json={"timeout": True})):
+        r = await sandbox.run_in_sandbox("import time; time.sleep(99)", {}, timeout=1)
+    assert r.error.startswith("sandbox_timeout") and r.output is None
+
+
+async def test_a_hung_executor_times_out_instead_of_hanging():
+    def handler(request):
+        raise httpx.ReadTimeout("hung", request=request)
+
+    with _executor(handler):
+        r = await asyncio.wait_for(sandbox.run_in_sandbox("result = 1", {}, timeout=1), 3)
+    assert r.error.startswith("sandbox_timeout")
+
+
+@pytest.mark.parametrize(
+    "resposta",
+    [httpx.Response(401, json={"error": "unauthorized"}), httpx.Response(200, text="not json")],
+)
+async def test_executor_errors_are_reported_not_raised(resposta):
+    with _executor(lambda _: resposta):
+        r = await sandbox.run_in_sandbox("result = 1", {})
+    assert r.error.startswith("sandbox_executor_error") and r.output is None
+
+
+async def test_unreachable_executor_is_reported_not_raised():
+    def handler(request):
+        raise httpx.ConnectError("refused", request=request)
+
+    with _executor(handler):
+        r = await sandbox.run_in_sandbox("result = 1", {})
+    assert r.error.startswith("sandbox_executor_error")
+
+
+async def test_nonzero_exit_carries_stderr():
+    resp = {"returncode": 137, "stdout": "", "stderr": "OOMKilled"}
+    with _executor(lambda _: httpx.Response(200, json=resp)):
+        r = await sandbox.run_in_sandbox("result = 1", {})
+    assert r.error == "OOMKilled"
+
+
+async def test_code_error_from_the_wrapper_is_passed_through():
+    out = json.dumps({"ok": False, "error": "ZeroDivisionError: division by zero"})
+    resp = {"returncode": 0, "stdout": out, "stderr": ""}
+    with _executor(lambda _: httpx.Response(200, json=resp)):
+        r = await sandbox.run_in_sandbox("result = 1 / 0", {})
+    assert "ZeroDivisionError" in r.error
 
 
 @pytest.mark.asyncio

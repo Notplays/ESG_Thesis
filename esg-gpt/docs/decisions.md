@@ -19476,3 +19476,33 @@ recuperação não mudou desde o `eb707c9`).
 falhar sem sandbox); H1c nula (0 → 0; sem verificador, 204 de 204 corridas certas); H2a nula (0,727 → 0,591, p = 0,51).
 Defeito novo, descrito e não corrigido: no HD-10 e no HD-12, 1 em 3 corridas, a reescrita depois da recusa deixa os
 valores dos países por citar ("—%"). Detalhe em `resultados_fase7_H1.md` e `_H2.md`.
+
+## ADR 401 — A API em contentor sem o socket do Docker; um executor dedicado lança o sandbox (2026-12-07)
+
+O sandbox lança um `docker run` por análise (ADR 110), e quem fala com o daemon do Docker é root no
+host. Com a API a fazê-lo, um defeito na parte exposta (FastAPI, LangGraph, dezenas de dependências,
+texto de visitantes do site da ADR 392) dava a VPS inteira. A primeira opção pensada, a API no host
+como serviço systemd, não resolvia: o utilizador está no grupo `docker`, que é root pela mesma via.
+
+Decisão do David: três peças, tudo em Compose.
+- **API** em contentor, utilizador sem privilégios, SEM socket e sem CLI do Docker. Pede ao executor
+  `{code, data, timeout}` por HTTP (`src/tools/sandbox.py`), com um token partilhado.
+- **Executor** (`deploy/executor/`, ~150 linhas, só a biblioteca padrão): o único com o socket. Aceita
+  exatamente essas três chaves, recusa o resto (400), sem token (401), o quinto pedido simultâneo
+  (429). Monta ele próprio o `docker run`: nada do pedido chega à linha de comando. Contentor
+  read-only, `cap_drop: ALL`, 64 MB. Continua a ser root no host por via do socket; a defesa é ser
+  pequeno.
+- **Sandbox**: a mesma imagem e as mesmas flags de antes, movidas sem alteração para o executor. Por
+  isso os resultados medidos (H1b) não dependem desta mudança.
+
+Rede `sandbox` só entre a API e o executor; em produção (`deploy/compose.prod.yml`) é `internal`, e
+nem os serviços de dados nem o executor publicam portas. Em dev ficam em 127.0.0.1, para as
+avaliações e os scripts que correm no host. A API publica-se no gateway da rede (172.28.0.1), que o
+host e o OpenWebUI alcançam e a internet não.
+
+`deploy/setup.sh` monta tudo numa VPS só com Docker: imagens, migrações num contentor, compose, cron
+(os scripts de manutenção correm por `docker compose exec api`) e, com `--restore`, um backup.
+Verificado: a API não tem socket nem CLI; o OpenWebUI não alcança o executor; sem token, 401; os
+testes de integração do sandbox (sem rede, read-only, timeout sem órfãos) passam através do
+executor; `--prod` retira as portas e a análise continua a correr; o backup e o restore passam nos
+dois modos. Não exercido: o `--restore` numa VPS vazia.

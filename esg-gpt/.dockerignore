@@ -1,0 +1,10 @@
+# Build context of the API image (Dockerfile): only what it copies.
+*
+!pyproject.toml
+!uv.lock
+!src/
+!scripts/
+!migrations/
+!alembic.ini
+!.python-version
+**/__pycache__

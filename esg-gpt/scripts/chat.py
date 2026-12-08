@@ -24,7 +24,8 @@ import uuid
 
 import httpx
 
-BACKEND = os.environ.get("ESG_GPT_URL", "http://localhost:8000")
+# The API container is published on the compose bridge gateway (ADR 401), not localhost.
+BACKEND = os.environ.get("ESG_GPT_URL", "http://172.28.0.1:8000")
 TIMEOUT = 180.0
 
 
