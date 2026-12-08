@@ -2571,6 +2571,7 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         # do resultado (ADR 149, 179), pelo que a superfície nova não precisa de
         # caminho novo a jusante — só de um tipo honesto a montante (ADR 180).
         citados = [] if tudo_fora else list(tool_call.arguments.get("cited_values", []))
+        declaradas_em_prosa = list(citados) if _numeros_em_prosa() else []
         # Um ano citado pelo MODELO como entrada própria (ADR 395): o esquema já não
         # o oferece, e o `will_resolve` recusa-o. Marcado aqui, antes das conversões
         # que o próprio servidor faz para `field: "year"`.
@@ -2650,11 +2651,86 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         state_out["selection_verdict"] = _veredicto_do_servidor(state_out)
         # Por ÚLTIMO: as cópias de parte refazem-se do pai JÁ corrigido (ADR 322).
         state_out["cited_values"] = _com_as_partes_refeitas(state_out)
+        if declaradas_em_prosa and not tudo_fora:
+            state_out["cited_values"] = _com_as_citacoes_da_prosa(
+                declaradas_em_prosa,
+                state_out["cited_values"],
+                state_out.get("tool_call_results") or {},
+            )
         state_out["unsupported_parts"] = tool_call.arguments.get("unsupported_parts", [])
         state_out["unservable_requests"] = tool_call.arguments.get("unservable_requests", [])
         state_out["suggested_follow_ups"] = tool_call.arguments.get("suggested_follow_ups", [])
 
     return state_out
+
+
+def _com_as_citacoes_da_prosa(
+    declaradas: list[dict], atuais: list[dict], resultados: dict
+) -> list[dict]:
+    """As citações que o modelo declarou em prosa, completadas da fonte (ADR 422).
+
+    Em prosa o texto não tem marcadores, e o `_sem_as_citacoes_que_o_texto_nao_usa`
+    tirava TODAS (menos a da escolha): a linhagem saía vazia em todas as respostas,
+    medido em 7 de 7. Voltam aqui, no fim, depois das transformações dos
+    marcadores, que não são para elas. O modelo só declara o valor e a chamada; o
+    país, o indicador, o ano e o valor exato lêem-se do resultado."""
+    ja = {c.get("placeholder") for c in atuais if isinstance(c, dict) and c.get("placeholder")}
+    return [
+        *atuais,
+        *(
+            _completa_da_fonte(c, resultados)
+            for c in declaradas
+            if isinstance(c, dict) and c.get("placeholder") not in ja
+        ),
+    ]
+
+
+def _escrito_como(fonte: float, escrito: float) -> bool:
+    """`escrito` é `fonte` arredondado (0 a 6 casas), sem olhar ao sinal ("caiu
+    36.74%" escreve sem o menos a variação de -36.737) e numa escala de mil, como a
+    régua da prosa aceita ("6.78 toneladas" de 6776378 g)."""
+    return any(
+        math.isclose(abs(round(fonte / 10**e, k)), abs(escrito), abs_tol=1e-9)
+        for e in (0, 3, 6, 9, -3, -6)
+        for k in range(7)
+    )
+
+
+def _completa_da_fonte(cited: dict, resultados: dict) -> dict:
+    """Um ponto do resultado que o valor escrito arredonda: com um só, a citação
+    leva a morada e o valor exato; com vários, fica como declarada; com nenhum,
+    fica por resolver e sai da linhagem (a régua da prosa já o aponta)."""
+    valor = cited.get("value")
+    resultado = resultados.get(str(cited.get("source_tool_call_id")))
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+        return {**cited, "unresolved": True}
+    if not isinstance(resultado, dict):
+        return {**cited, "unresolved": True}
+    pontos: list[dict] = []
+    for bundle in resultado.get("bundles") or []:
+        if not isinstance(bundle, dict):
+            continue
+        for ano, fonte in (bundle.get("values") or {}).items():
+            if isinstance(fonte, (int, float)) and _escrito_como(fonte, valor):
+                pontos.append(
+                    {
+                        "country_code": bundle.get("country_code"),
+                        "indicator_code": bundle.get("indicator_code")
+                        or resultado.get("indicator_code"),
+                        "year": str(ano),
+                        "value": fonte,
+                        "kind": "measured",
+                    }
+                )
+    saida = resultado.get("output")
+    numerica = isinstance(saida, (int, float)) and not isinstance(saida, bool)
+    if numerica and _escrito_como(saida, valor):
+        pontos.append({"value": saida, "kind": "computed"})
+    if not pontos:
+        return {**cited, "unresolved": True}
+    if len(pontos) > 1:
+        return cited
+    return {**cited, **pontos[0], "field": "value", "verified": True}
 
 
 # cache_hit joins the snapshot ids here (ADR 88): it is a fact about our

@@ -19874,3 +19874,27 @@ pontos percentuais, e uma variação relativa ao lado lê-se como pontos.
 
 **Verificado.** A mesma pergunta: dois `compute` (change, percent_change), sem `run_analysis`, `verified`, −23,60 Mt e
 36,74 %, 12 s. Acesso à eletricidade em Angola 2000–2022: só a mudança, 24,30 pontos percentuais, `verified`.
+
+## ADR 422 — Em prosa, citações com três campos e a linhagem completada pelo servidor (2026-12-08)
+
+**Medido.** Em 7 respostas em prosa, os `cited_values` eram 74–362 tokens contra 44–103 do resto do
+`submit_final_answer`, 79 % dos tokens de saída do passo final (o esquema é `strict`: o modelo escreve as nove
+propriedades de cada citação, nulas ou não). E o servidor deitava-as fora: sem marcadores no texto, o
+`_sem_as_citacoes_que_o_texto_nao_usa` tirava todas menos a da escolha, e a linhagem saía vazia em 7 de 7.
+
+**Decisão.** Em prosa a citação tem três campos — `placeholder` (o rótulo que o `answer_selects` usa), `value` e
+`source_tool_call_id` — e o prompt passa a `orchestrator_system_prose_numbers` 1.2.0. No fim da submissão o servidor
+devolve-as à lista e completa cada uma do resultado: o ponto que o valor escrito arredonda (0–6 casas, sem sinal,
+escala de mil) dá o país, o indicador, o ano e o valor exato. Sem ponto → por resolver, fora da linhagem (a régua
+já o aponta); com vários → fica como declarada. O modo da tese não muda.
+
+**Verificado.** As mesmas 5 perguntas:
+
+| | antes | depois |
+|---|---|---|
+| tokens de saída do passo final (CO2 de Portugal) | 463 | 259 |
+| tempo do passo final (CO2 de Portugal) | 4,9 s | 2,8 s |
+| tempo do passo final, 5 perguntas | — | 1,6–2,8 s |
+| entradas na linhagem | 0 em 7 | 1, 1, 2, 1, 4 |
+
+Atualização pós-tese, fora do sistema medido (resultados em `1a5247d`).

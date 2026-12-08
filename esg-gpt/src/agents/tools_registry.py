@@ -4104,10 +4104,16 @@ _SUBMIT_EM_PROSA = (
     "yourself, as digits: the tool result's number rounded to two decimal places "
     "(15.416666 → 15.42); there are no "
     "placeholders and nothing is substituted into your text. List each number "
-    "you wrote in cited_values as its provenance (tool call + country, "
-    "indicator, year), labelled v1, v2, ... in `placeholder`; the label never "
-    "appears in answer_text. A field that does not apply is null."
+    "you wrote in cited_values with three fields: a label (v1, v2, ...) in "
+    "`placeholder` that never appears in answer_text, the `value` as written, and "
+    "the `source_tool_call_id` of the call whose result holds it. A field that "
+    "does not apply is null."
 )
+
+# Os três campos de uma citação em prosa (ADR 422). O esquema é `strict`, logo o
+# modelo escreve TODAS as propriedades, nulas ou não: as outras seis custavam
+# ~80 % dos tokens de saída do passo final, e o servidor lê-as do resultado.
+_CAMPOS_DA_CITACAO_EM_PROSA = ("placeholder", "value", "source_tool_call_id")
 _TEXTO_EM_PROSA = (
     'The answer, with every number written out as digits: "Life expectancy in '
     'Portugal was 81.5 years in 2023." Never write {v1} or any name in braces.'
@@ -4121,7 +4127,21 @@ def submit_em_prosa(entrada: dict) -> dict:
 
     nova = copy.deepcopy(entrada)
     nova["function"]["description"] = _SUBMIT_EM_PROSA
-    nova["function"]["parameters"]["properties"]["answer_text"]["description"] = _TEXTO_EM_PROSA
+    propriedades = nova["function"]["parameters"]["properties"]
+    propriedades["answer_text"]["description"] = _TEXTO_EM_PROSA
+    item = propriedades["cited_values"]["items"]
+    item["properties"] = {
+        k: v for k, v in item["properties"].items() if k in _CAMPOS_DA_CITACAO_EM_PROSA
+    }
+    item["required"] = sorted(item["properties"])
+    item["properties"]["placeholder"] = {
+        **item["properties"]["placeholder"],
+        "description": "A label for this entry (v1, v2, ...); never written in answer_text.",
+    }
+    item["properties"]["value"] = {
+        **item["properties"]["value"],
+        "description": "The number as you wrote it in answer_text.",
+    }
     return nova
 
 

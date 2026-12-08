@@ -86,6 +86,82 @@ def test_without_the_sandbox_the_mental_arithmetic_prompt_still_wins(sem_verific
         assert orchestrator._nome_do_prompt() == orchestrator.ORCHESTRATOR_PROMPT_SEM_SANDBOX
 
 
+def test_a_citation_in_prose_has_three_fields():
+    """ADR 422: em `strict` o modelo escreve todas as propriedades; as outras seis
+    eram ~80 % dos tokens de saída do passo final."""
+    from src.agents.tools_registry import TOOL_SCHEMAS, submit_em_prosa
+
+    original = next(e for e in TOOL_SCHEMAS if e["function"]["name"] == "submit_final_answer")
+    item = submit_em_prosa(original)["function"]["parameters"]["properties"]["cited_values"]
+    campos = {"placeholder", "value", "source_tool_call_id"}
+    assert set(item["items"]["properties"]) == campos
+    assert set(item["items"]["required"]) == campos
+    assert item["items"]["additionalProperties"] is False
+    # A original continua com a morada inteira, para o modo da tese.
+    assert (
+        "country_code"
+        in original["function"]["parameters"]["properties"]["cited_values"]["items"]["properties"]
+    )
+
+
+_RESULTADOS = {
+    "f1": {
+        "indicator_code": "EG.ELC.ACCS.ZS",
+        "bundles": [
+            {"country_code": "AGO", "values": {"2021": 47.1, "2022": 48.5}},
+            {"country_code": "MOZ", "values": {"2022": 33.2}},
+        ],
+    },
+    "c1": {"output": -36.73703, "code": ""},
+}
+
+
+def test_a_prose_citation_takes_its_address_from_the_result():
+    completa = orchestrator._completa_da_fonte(
+        {"placeholder": "v1", "value": 48.5, "source_tool_call_id": "f1"}, _RESULTADOS
+    )
+    assert completa["country_code"] == "AGO"
+    assert completa["indicator_code"] == "EG.ELC.ACCS.ZS"
+    assert completa["year"] == "2022"
+    assert completa["kind"] == "measured"
+    assert completa["verified"] is True
+
+
+def test_a_computed_prose_citation_keeps_the_exact_value_without_the_sign():
+    completa = orchestrator._completa_da_fonte(
+        {"placeholder": "v1", "value": 36.74, "source_tool_call_id": "c1"}, _RESULTADOS
+    )
+    assert completa["value"] == -36.73703
+    assert completa["kind"] == "computed"
+
+
+def test_a_prose_citation_with_no_match_leaves_the_lineage():
+    assert orchestrator._completa_da_fonte(
+        {"placeholder": "v1", "value": 15.3, "source_tool_call_id": "f1"}, _RESULTADOS
+    )["unresolved"]
+
+
+def test_an_ambiguous_prose_citation_stays_as_declared():
+    resultados = {
+        "f1": {"bundles": [{"country_code": "AGO", "values": {"2021": 48.5, "2022": 48.5}}]}
+    }
+    declarada = {"placeholder": "v1", "value": 48.5, "source_tool_call_id": "f1"}
+    assert orchestrator._completa_da_fonte(declarada, resultados) == declarada
+
+
+def test_the_prose_citations_come_back_after_the_marker_filter():
+    """Sem marcadores no texto o filtro tirava todas: a linhagem saía vazia."""
+    declaradas = [
+        {"placeholder": "v1", "value": 48.5, "source_tool_call_id": "f1"},
+        {"placeholder": "v2", "value": 33.2, "source_tool_call_id": "f1"},
+    ]
+    eleita = {**declaradas[0], "country_code": "AGO"}
+    juntas = orchestrator._com_as_citacoes_da_prosa(declaradas, [eleita], _RESULTADOS)
+    assert [c["placeholder"] for c in juntas] == ["v1", "v2"]
+    assert juntas[0] is eleita
+    assert juntas[1]["country_code"] == "MOZ"
+
+
 def test_the_schema_is_otherwise_the_same():
     from src.agents.tools_registry import TOOL_SCHEMAS, submit_em_prosa
 

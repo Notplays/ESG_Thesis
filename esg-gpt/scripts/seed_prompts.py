@@ -391,6 +391,14 @@ PROMPT_REGISTRY = [
         "1.1.0",
         "orchestrator_system_prose_numbers_v1.1.0.md",
     ),
+    # 1.2.0: citações com três campos (placeholder, value, source_tool_call_id);
+    # o servidor lê o país, o indicador e o ano do resultado (ADR 422). Os
+    # outros seis eram ~80 % dos tokens de saída do passo final.
+    (
+        "orchestrator_system_prose_numbers",
+        "1.2.0",
+        "orchestrator_system_prose_numbers_v1.2.0.md",
+    ),
     ("baseline_closed_book", "1.0.0", "baseline_closed_book_v1.0.0.md"),
     # 1.1.0: o modelo passa a DECLARAR os números que afirma, num campo, em vez
     # de os deixar para o medidor ler da prosa.
