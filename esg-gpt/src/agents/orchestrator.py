@@ -2304,18 +2304,46 @@ def _variacao_que_acompanha(state: ESGQueryState, nome: str, operacao) -> dict |
     Corrigir, não recusar: o servidor calcula o número que falta — Etiópia
     −68,2%, Vietname −42,9% — com morada própria, e o modelo passa a ter o que
     citar. Zero idas: são passos do servidor como os outros cálculos."""
-    if nome not in _NIVEL_SEM_VARIACAO:
+    nivel = nome in _NIVEL_SEM_VARIACAO
+    if not nivel and nome != "difference":
         return None
     feitas = _computes_ja_pedidos(state, operacao="percent_change")
     for calculo in _calculos_da_pergunta(state, operacao):
-        if calculo["chave"] in feitas or len(calculo["inputs"]) != 2:
+        entradas = calculo["inputs"]
+        if calculo["chave"] in feitas or len(entradas) != 2:
+            continue
+        if not nivel and not (entradas := _mudanca_no_tempo_sem_percentagem(state, entradas)):
             continue
         return {
             "id": _id_de_chamada(state["trace_id"], f"pre-calc-var-{len(feitas)}"),
             "name": "compute",
-            "arguments": {"operation": "percent_change", "inputs": calculo["inputs"]},
+            "arguments": {"operation": "percent_change", "inputs": entradas},
         }
     return None
+
+
+# ADR 421: "quanto variaram as emissões de Portugal entre 2000 e 2020" — o
+# servidor calculava só a mudança absoluta (−23,60 Mt). O modelo queria também a
+# percentagem, chamava o `run_analysis`, levava `already_computed` e fazia-a de
+# cabeça (36,71, a régua apanhou-a). A mesma correção do ADR 303: o servidor
+# calcula a variação percentual com os mesmos dois pontos, sem ida ao modelo.
+
+
+def _mudanca_no_tempo_sem_percentagem(state: ESGQueryState, entradas: list[dict]) -> list[dict]:
+    """Os dois pontos por ordem cronológica, se são um país em dois anos de um
+    indicador que NÃO é já uma percentagem; senão, lista vazia. Numa série em %
+    a mudança são pontos percentuais, e uma variação relativa ao lado dela é o
+    "aumentou 40%" que se lê como pontos."""
+    paises = {e.get("country_code") for e in entradas}
+    anos = [str(e.get("year") or "") for e in entradas]
+    if len(paises) != 1 or len(set(anos)) != 2 or not all(a.isdigit() for a in anos):
+        return []
+    unidade = tools_registry.unidade_do_calculo(
+        state.get("tool_call_results") or {}, "identity", entradas
+    )
+    if operations.e_percentagem(unidade):
+        return []
+    return sorted(entradas, key=lambda e: str(e.get("year")))
 
 
 async def agent_step(state: ESGQueryState) -> ESGQueryState:

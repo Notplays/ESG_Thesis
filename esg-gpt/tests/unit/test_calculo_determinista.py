@@ -1408,6 +1408,35 @@ def test_depois_do_indice_o_servidor_calcula_a_variacao_com_os_mesmos_pontos():
     assert orchestrator._calculo_determinista(estado) is None
 
 
+def test_depois_da_mudanca_absoluta_o_servidor_calcula_a_variacao_percentual():
+    """ADR 421: com só a mudança absoluta, o modelo fazia a percentagem de
+    cabeça. O servidor dá-lha, com os mesmos dois pontos e sem ida ao modelo."""
+    estado = _estado(operacao="difference")
+    primeiro = orchestrator._calculo_determinista(estado)
+    assert primeiro["arguments"]["operation"] == "change"
+
+    estado["messages"] = [*estado["messages"], _compute_com("change")]
+    segundo = orchestrator._calculo_determinista(estado)
+    assert segundo["arguments"]["operation"] == "percent_change"
+    assert [e["year"] for e in segundo["arguments"]["inputs"]] == ["2010", "2022"]
+    assert "-pre-calc-" in segundo["id"]
+
+    estado["messages"] = [*estado["messages"], _compute_com("percent_change")]
+    assert orchestrator._calculo_determinista(estado) is None
+
+
+def test_numa_serie_em_percentagem_a_mudanca_nao_ganha_variacao_relativa():
+    """Pontos percentuais: um "aumentou 40%" ao lado lê-se como pontos."""
+    fetch = {
+        **_FETCH,
+        "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+        "indicator_name": "Access to electricity (% of population)",
+    }
+    estado = _estado(operacao="difference", fetch=fetch)
+    estado["messages"] = [*estado["messages"], _compute_com("change")]
+    assert orchestrator._calculo_determinista(estado) is None
+
+
 def test_outras_operacoes_nao_ganham_variacao():
     """Uma variação percentual JÁ É o tamanho da mudança."""
     estado = _estado(operacao="percent_change")
