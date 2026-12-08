@@ -19553,3 +19553,14 @@ como a do pandas. Custo: uma ida ao modelo e uma execução, só quando falha.
 
 Atualização pós-tese, fora do sistema medido: os resultados da Fase 7 continuam ligados a `1a5247d`
 e não se voltam a correr avaliações por causa dela.
+
+## ADR 404 — O prompt do gerador de código diz as bibliotecas do sandbox (2026-12-08)
+
+`analysis_generate_code` 1.4.0, ativa: uma secção "Libraries available" com o que está no namespace
+(`pd` = pandas `{pandas_version}`, `np` = numpy, `data`, builtins), a proibição de imports e o que o
+pandas 3 removeu (`applymap`, `append`, `iteritems`, `pd.np`). A versão é um argumento do template,
+preenchido pela constante `SANDBOX_PANDAS_VERSION`, que um teste liga à imagem do sandbox: o prompt
+não fica desatualizado quando a imagem mudar. Substitui a nota que a ADR 402 juntava ao `data_shape`.
+Verificado ao vivo: o índice de entropia corre com a 1.4.0 e dá Brasil 1, Índia 0,662, África do Sul 0.
+
+Atualização pós-tese, fora do sistema medido: sem `make evals` (os resultados ficam em `1a5247d`).

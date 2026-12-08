@@ -112,6 +112,10 @@ PROMPT_REGISTRY = [
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),
     ("analysis_generate_code", "1.3.0", "analysis_generate_code_v1.3.0.md"),
+    # 1.4.0: secção "Libraries available" — pandas {pandas_version} (a constante
+    # ligada à imagem do sandbox), numpy como `np`, e o que o pandas 3 removeu
+    # (ADR 404). Substitui a nota que o servidor juntava ao `data_shape`.
+    ("analysis_generate_code", "1.4.0", "analysis_generate_code_v1.4.0.md"),
     ("system_answer", "1.0.0", "system_answer_v1.0.0.md"),
     ("explain_previous_answer", "1.0.0", "explain_previous_answer_v1.0.0.md"),
     ("explain_previous_answer", "1.1.0", "explain_previous_answer_v1.1.0.md"),

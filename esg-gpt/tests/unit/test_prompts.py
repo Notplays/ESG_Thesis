@@ -126,7 +126,8 @@ async def test_set_active_version_raises_for_unknown_version():
 # the test is exactly that these two can drift apart silently.
 _EXPECTED_FORMAT_ARGS: dict[str, set[str]] = {
     "contextualizer_rewrite": {"history", "new_message"},
-    "analysis_generate_code": {"question", "data_shape", "data_json"},
+    # pandas_version: a partir da 1.4.0 (ADR 404), a versão da imagem do sandbox.
+    "analysis_generate_code": {"question", "data_shape", "data_json", "pandas_version"},
     "system_answer": {"question"},
     "explain_previous_answer": {"question", "facts"},
     "orchestrator_system": {"question"},

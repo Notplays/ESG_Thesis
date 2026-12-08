@@ -2204,18 +2204,6 @@ async def _correr_codigo(gerado: GeneratedAnalysisCode, data: dict) -> AnalysisR
     )
 
 
-def _nota_do_pandas() -> str:
-    """O pandas do sandbox, dito no `data_shape` (ADR 402). O gerador escreve
-    pandas 2 por hábito: medido, `DataFrame.applymap` — removido no 3.0 —
-    fez falhar o índice composto duas vezes seguidas."""
-    return (
-        f"\nThe sandbox runs pandas {sandbox.SANDBOX_PANDAS_VERSION}: "
-        "DataFrame.applymap no longer exists (use DataFrame.map), DataFrame.append "
-        "no longer exists (use pd.concat), Series.iteritems is Series.items, and pd.np "
-        "does not exist: numpy is already bound as `np`."
-    )
-
-
 def _alinhar_para_normalizacao(subject: dict, divisor: dict) -> dict:
     """As duas séries restritas aos anos em que AMBAS têm dados, por país.
 
@@ -2518,8 +2506,12 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
         )
 
     loaded = await prompts.get_active_prompt(ANALYSIS_PROMPT_NAME)
+    # `pandas_version` só existe a partir da 1.4.0; as anteriores ignoram-no.
     prompt = loaded.template.format(
-        question=question, data_shape=data_shape + _nota_do_pandas(), data_json=str(data)
+        question=question,
+        data_shape=data_shape,
+        data_json=str(data),
+        pandas_version=sandbox.SANDBOX_PANDAS_VERSION,
     )
     prompt_version = f"{loaded.name}:{loaded.version}"
 

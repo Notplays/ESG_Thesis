@@ -3342,12 +3342,34 @@ async def test_a_divisor_keeps_the_normalisation_shape():
 
 
 @pytest.mark.asyncio
-async def test_the_code_generator_is_told_the_sandbox_pandas_version():
+async def test_the_code_generator_is_told_the_sandbox_libraries():
+    """A 1.4.0 diz as bibliotecas, com a versão da constante ligada à imagem (ADR 404)."""
+    ficheiro = (
+        pathlib.Path(tools_registry.__file__).parent
+        / "prompts"
+        / "analysis_generate_code_v1.4.0.md"
+    )
+    real = LoadedPrompt(
+        name="analysis_generate_code", version="1.4.0", template=ficheiro.read_text()
+    )
+    visto = {}
+
+    async def gerar(prompt, **_kwargs):
+        visto["prompt"] = prompt
+        raise TimeoutError
+
     state = _base_state(tool_call_results={"call_a": ELETRICIDADE})
-    _, prompt = await _analisar(state, {"question": "x", "source_tool_call_id": "call_a"})
+    with (
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=real)),
+        patch("src.tools.llm.complete", gerar),
+        patch("src.agents.tools_registry._record_audit_event", AsyncMock()),
+    ):
+        await tools_registry.run_analysis({"question": "x", "source_tool_call_id": "call_a"}, state)
+
+    prompt = visto["prompt"]
     assert f"pandas {tools_registry.sandbox.SANDBOX_PANDAS_VERSION}" in prompt
-    assert "applymap" in prompt
-    assert "bound as `np`" in prompt
+    assert "`np` — numpy" in prompt and "applymap" in prompt
+    assert "{" not in prompt.split("The actual value of `data`")[0]  # tudo preenchido
 
 
 def test_the_declared_pandas_version_is_the_one_the_image_installs():
