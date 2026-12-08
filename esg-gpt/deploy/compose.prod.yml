@@ -20,8 +20,9 @@ services:
     environment:
       # The model writes the numbers in the prose (ADR 406): H1c measured 0 wrong
       # numbers in 204 runs this way, against 3 defective runs from the
-      # placeholder mechanism. The answer status is then "completed", not
-      # "verified": nothing was checked against the source.
+      # placeholder mechanism. The prose ruler then checks every number in the
+      # text against the fetched values: "verified" when all match, and
+      # "delivered_low_confidence" naming the ones that don't.
       VERIFY_NUMBERS_ENABLED: "false"
       # LangSmith off until the public site states, in its privacy notice, that
       # questions are sent to it (ADR 415).

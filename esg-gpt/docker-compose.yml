@@ -110,6 +110,11 @@ services:
       # host with the same .env never spend the quota. On as soon as the key
       # exists, silent without one. Off in production (compose.prod.yml).
       LANGSMITH_TRACING: "${LANGSMITH_API_KEY:+true}"
+      # The API runs as in production, numbers in the prose (ADR 406, ADR 420).
+      # The thesis configuration (placeholders + verifier) is per run:
+      # VERIFY_NUMBERS_ENABLED=true docker compose up -d api. The evals run on
+      # the host and keep the code default, so they are untouched by this.
+      VERIFY_NUMBERS_ENABLED: "${VERIFY_NUMBERS_ENABLED:-false}"
     ports: ["172.28.0.1:8000:8000"]
     volumes: [hfcache:/app/.cache/huggingface]
     networks: [default, sandbox]

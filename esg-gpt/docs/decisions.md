@@ -19848,3 +19848,29 @@ calculado daí mede inflação e câmbio. Falha das embeddings → ficam os cand
 **Limite conhecido.** "urban population growth" vai à população total (0,412 vs 0,330): não há série urbana.
 
 Atualização pós-tese, fora do sistema medido (resultados em `1a5247d`).
+
+## ADR 420 — A API do stack de desenvolvimento corre como em produção (2026-12-08)
+
+**Achado.** As perguntas de teste ao vivo corriam em modo marcador (`{v1}` + `cited_values`), porque o
+`VERIFY_NUMBERS_ENABLED` só estava em `compose.prod.yml`: não exercitavam o caminho que produção corre.
+
+**Decisão (David).** O `docker-compose.yml` põe `VERIFY_NUMBERS_ENABLED=${VERIFY_NUMBERS_ENABLED:-false}` na API:
+números na prosa e régua de prosa (ADR 406), como em produção. A configuração da tese liga-se por corrida
+(`VERIFY_NUMBERS_ENABLED=true docker compose up -d api`) quando o trabalho é sobre a escrita. As avaliações correm
+no host com o default do código e não mudam.
+
+**Verificado.** 5 perguntas: 3 `verified` (números na prosa conferidos), 2 `delivered_low_confidence` com a régua a
+nomear o número feito de cabeça (uma diferença 15.3 e uma percentagem 36.71, sem `compute`).
+
+## ADR 421 — A mudança no tempo leva a variação percentual calculada pelo servidor (2026-12-08)
+
+**Medido ao vivo.** "Qual foi a variação das emissões totais de CO2 de Portugal entre 2000 e 2020?": o servidor
+calculava só a mudança absoluta (−23,60 Mt). O modelo queria também a percentagem, chamava o `run_analysis`, levava
+`already_computed` e fazia-a de cabeça: 36,71 (certo: 36,74), marcado pela régua → `delivered_low_confidence`.
+
+**Decisão.** Como no ADR 303: depois da `difference` de um país em dois anos, o servidor calcula a
+`percent_change` com os mesmos dois pontos, sem ida ao modelo. Não numa série já em percentagem: aí a mudança são
+pontos percentuais, e uma variação relativa ao lado lê-se como pontos.
+
+**Verificado.** A mesma pergunta: dois `compute` (change, percent_change), sem `run_analysis`, `verified`, −23,60 Mt e
+36,74 %, 12 s. Acesso à eletricidade em Angola 2000–2022: só a mudança, 24,30 pontos percentuais, `verified`.
