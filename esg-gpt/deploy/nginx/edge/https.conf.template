@@ -41,12 +41,24 @@ server {
         proxy_set_header X-Forwarded-Proto https;
     }
 
+    # O OpenWebUI esteve aqui até 2026-12-09: os endereços dele (favoritos,
+    # separadores abertos) seguem para o app., em vez de darem 404 no site.
+    location ~ ^/(api|ws|_app|static|auth|error|c|admin|workspace|channels|notes|manifest\.json)(/|$) {
+        # O index do OpenWebUI vinha sem Cache-Control e o browser guardava-o:
+        # isto apaga a cache de quem ainda o tem (as chamadas dele chegam aqui).
+        add_header Clear-Site-Data '"cache"' always;
+        return 301 https://app.${DOMAIN}$request_uri;
+    }
+
     # O site (ADR 437): estático, montado do ./site.
+    error_page 404 /404.html;
     location / {
         root /usr/share/nginx/site;
         index index.html;
         try_files $uri $uri/ =404;
         location ~* \.(css|js|jpg|svg)$ { expires 1h; }
+        location ~* \.html$ { expires -1; }
+        location = / { expires -1; try_files /index.html =404; }
     }
 }
 
