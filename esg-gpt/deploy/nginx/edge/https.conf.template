@@ -59,7 +59,10 @@ server {
         root /usr/share/nginx/site;
         index index.html;
         try_files $uri $uri/ =404;
-        location ~* \.(css|js|jpg|svg)$ { expires 1h; }
+        # Só aqui: na API o gzip podia reter o stream SSE.
+        gzip on;
+        gzip_types text/css application/javascript image/svg+xml application/xml;
+        location ~*\.(css|js|jpg|svg)$ { expires 1h; }
         location ~* \.html$ { expires -1; }
         location = / { expires -1; try_files /index.html =404; }
     }
