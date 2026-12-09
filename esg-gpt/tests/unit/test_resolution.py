@@ -614,3 +614,37 @@ def test_the_common_english_name_of_a_renamed_country_resolves(nome, codigo):
     resolution._countries_cache = None
     matches = resolution.resolve_country(nome)
     assert matches[0].code == codigo and matches[0].method == "exact"
+
+
+# --- an alignment that starts inside a word decides nothing (2026-12-09) ---
+
+
+def test_a_fuzzy_match_starting_mid_word_stays_below_auto_accept():
+    """Live: "Air quality" aligned with "ater quality" inside "water quality"
+    at 0.90 and resolved to the water indicator, so PM2.5 was never tried."""
+    name = "Proportion of bodies of water with good ambient water quality"
+
+    score = resolution._best_variant_score(
+        "Air quality", "air quality", [name], use_significant_word_logic=True
+    )
+
+    assert score < 0.85
+
+
+def test_a_fuzzy_match_at_a_word_start_keeps_its_score():
+    name = "Proportion of bodies of water with good ambient water quality"
+
+    score = resolution._best_variant_score(
+        "water quality", "water quality", [name], use_significant_word_logic=True
+    )
+
+    assert score >= 0.85
+
+
+def test_countries_keep_plain_partial_ratio():
+    """ADR 61: the country path has no word logic, and this change leaves it so."""
+    plain = resolution._best_variant_score(
+        "ater", "ater", ["Water"], use_significant_word_logic=False
+    )
+
+    assert plain == 1.0

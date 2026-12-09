@@ -240,9 +240,33 @@ def _best_variant_score(
         _has_substring_match(query_lower, variant) for variant in variants
     ):
         return 1.0
-    score = max(fuzz.partial_ratio(query, variant) / 100.0 for variant in variants)
-    if use_significant_word_logic and _missing_topic_word(query_lower, variants):
+    if not use_significant_word_logic:
+        return max(fuzz.partial_ratio(query, variant) / 100.0 for variant in variants)
+    score = max(_partial_score_at_a_word(query, variant) for variant in variants)
+    if _missing_topic_word(query_lower, variants):
         return min(score, _MISSING_TOPIC_WORD_SCORE_CAP)
+    return score
+
+
+# partial_ratio aligns the query ANYWHERE inside the name, including from the
+# middle of a word. Seen live (2026-12-09): "Air quality" aligned with "ater
+# quality" inside "...ambient water quality" at 0.90, above the 0.85
+# auto-accept, so the fuzzy stage answered with certainty and the semantic stage
+# (PM2.5, 0.465) never ran. An alignment that starts inside a word is a
+# character coincidence, not a match: capped below auto-accept, so it can still
+# rank but never decides alone. Indicators only; countries keep plain
+# partial_ratio (ADR 61).
+_MID_WORD_SCORE_CAP = 0.6  # provisional, same cap as a missing topic word
+
+
+def _partial_score_at_a_word(query: str, name: str) -> float:
+    alignment = fuzz.partial_ratio_alignment(query, name)
+    if alignment is None:
+        return 0.0
+    score = alignment.score / 100.0
+    start = alignment.dest_start
+    if 0 < start < len(name) and name[start - 1].isalnum() and name[start].isalnum():
+        return min(score, _MID_WORD_SCORE_CAP)
     return score
 
 
