@@ -360,3 +360,94 @@ async def test_uma_abertura_de_lista_que_cita_a_fonte_fica():
         texto, rel = await sentence_check.verificar(resposta, ["excerto"], [])
     assert texto == resposta
     assert not rel.get("meta_removed")
+
+
+def _estado_com_numero_sem_fonte() -> dict:
+    from src.agents import verifier
+
+    estado = {
+        "trace_id": "t",
+        "final_answer": (
+            "O PIB per capita de Portugal foi 31 742 USD em 2023. A tendência é de subida."
+        ),
+        "tool_call_results": {
+            "c1": {"indicator": "NY.GDP.PCAP.CD", "value": 27331.2, "year": 2023}
+        },
+        "retrieved_chunks": [],
+        "sentence_check": None,
+    }
+    return {**estado, "verification": verifier._conferir_a_prosa(estado, checked_count=0)}
+
+
+@pytest.mark.asyncio
+async def test_um_numero_sem_fonte_vai_ao_juiz_e_sai(monkeypatch):
+    """ADR 435: em vez de sair com a nota dos valores sem fonte, a frase vai ao juiz,
+    contra os resultados das ferramentas, e o que ele não sustenta sai."""
+    from src.agents import verifier
+
+    monkeypatch.setattr(sentence_check, "_sentence_check_enabled", True)
+    estado = _estado_com_numero_sem_fonte()
+    assert estado["verification"].prose_unsourced
+    julgar = AsyncMock(return_value=[_veredicto("not_supported")])
+    with (
+        patch.object(sentence_check.grounding_judge, "julgar", julgar),
+        patch("src.tools.audit.record_event", AsyncMock()),
+    ):
+        novo = await verifier._julgar_numeros_sem_fonte(estado)
+    # Só a frase do número vai ao juiz, e as fontes são os resultados das ferramentas.
+    assert julgar.await_args.args[0] == ["O PIB per capita de Portugal foi 31 742 USD em 2023."]
+    assert "27331.2" in julgar.await_args.args[1][0]
+    assert novo["final_answer"] == "A tendência é de subida."
+    assert novo["verification"].prose_unsourced == []
+    assert novo["sentence_check"]["ran"] and len(novo["sentence_check"]["removed"]) == 1
+
+
+@pytest.mark.asyncio
+async def test_o_que_o_juiz_sustenta_fica_mas_a_regua_nao_afrouxa(monkeypatch):
+    """A tolerância da régua não muda: um número que o juiz aceita e a régua não
+    encontra continua com a nota."""
+    from src.agents import verifier
+
+    monkeypatch.setattr(sentence_check, "_sentence_check_enabled", True)
+    estado = _estado_com_numero_sem_fonte()
+    julgar = AsyncMock(return_value=[_veredicto("supported")])
+    with (
+        patch.object(sentence_check.grounding_judge, "julgar", julgar),
+        patch("src.tools.audit.record_event", AsyncMock()),
+    ):
+        novo = await verifier._julgar_numeros_sem_fonte(estado)
+    assert novo["final_answer"] == estado["final_answer"]
+    assert novo["verification"].prose_unsourced == estado["verification"].prose_unsourced
+
+
+@pytest.mark.asyncio
+async def test_se_o_juiz_ja_julgou_todas_as_frases_nao_corre_outra_vez(monkeypatch):
+    from src.agents import verifier
+
+    monkeypatch.setattr(sentence_check, "_sentence_check_enabled", True)
+    estado = {
+        **_estado_com_numero_sem_fonte(),
+        "sentence_check": {"ran": True, "all_sentences": True, "removed": []},
+    }
+    julgar = AsyncMock()
+    with patch.object(sentence_check.grounding_judge, "julgar", julgar):
+        novo = await verifier._julgar_numeros_sem_fonte(estado)
+    julgar.assert_not_awaited()
+    assert novo is estado
+
+
+def test_a_segunda_passagem_soma_ao_relatorio_do_juiz():
+    from src.agents import verifier
+
+    junto = verifier._juntar_relatorios(
+        {"ran": True, "removed": [{"sentence": "a"}], "labels": {"supported": 2}, "sentences": 3},
+        {
+            "ran": True,
+            "removed": [{"sentence": "b"}],
+            "labels": {"supported": 1, "not_supported": 1},
+            "sentences": 2,
+        },
+    )
+    assert [r["sentence"] for r in junto["removed"]] == ["a", "b"]
+    assert junto["labels"] == {"supported": 3, "not_supported": 1}
+    assert junto["sentences"] == 5

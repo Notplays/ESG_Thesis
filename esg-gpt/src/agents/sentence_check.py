@@ -120,6 +120,7 @@ async def verificar(
     declaradas_pelo_modelo: list[str],
     *,
     so_as_declaradas: bool = False,
+    so_estas: list[str] | None = None,
 ) -> tuple[str, dict]:
     """A resposta só com o que tem suporte, e o relatório do que mudou.
 
@@ -127,12 +128,18 @@ async def verificar(
     modelo declarou como conhecimento próprio, contra os resultados das
     ferramentas; as outras ficam como estão (os números têm a sua régua).
 
+    `so_estas` (ADR 435): o juiz só julga estas frases, sem as tratar como
+    declaradas: as frases com números que a régua da prosa não encontrou na fonte.
+
     Nunca levanta: uma falha do juiz devolve a resposta como estava, com
     `ran: False`, e o sistema volta ao comportamento de antes."""
     frases = grounding._qualitative_sentences(answer)
     relatorio = {"ran": False, "removed": [], "rewritten": [], "outcomes": []}
     if so_as_declaradas:
         indices = _declaradas(frases, declaradas_pelo_modelo)
+        frases = [f for i, f in enumerate(frases) if i in indices]
+    if so_estas is not None:
+        indices = _declaradas(frases, so_estas)
         frases = [f for i, f in enumerate(frases) if i in indices]
     if not frases or not excertos:
         return answer, relatorio

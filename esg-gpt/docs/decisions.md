@@ -20118,3 +20118,22 @@ respostas e os ids dos excertos gravados, e o texto dos excertos do `esg_corpus_
 0,952 / 0,975 / 0,939 / 0,967; só C0 → C1 exclui 0 (+0,023 [+0,005; +0,048]).
 Answer Correctness e Context Recall não: precisam de respostas de referência que as
 interpretativas não têm, e o Recall@K com ouro anotado já cobre o segundo.
+
+## ADR 435 — Um número sem fonte vai ao juiz; healthchecks do grafana e do webui-cache (2026-12-09)
+
+**Contexto.** Em prosa, um número que a régua (ADR 406) não encontra na fonte ficava no texto, e a
+resposta saía com reservas com a nota dos valores sem fonte: o leitor recebia um número que o
+sistema sabia não conferir. 11 casos a 2026-12-08, todos `delivered_low_confidence`.
+**Decisão.** `verifier._julgar_numeros_sem_fonte`, depois do juiz normal: as frases com números sem
+fonte vão ao juiz (`sentence_check.verificar(..., so_estas=…)`) contra os excertos e os resultados
+das ferramentas; sai ou é reescrito o que não sustentam, e a régua corre outra vez. O que o juiz
+mantém e a régua continua sem encontrar fica com a nota — a tolerância da régua não muda (1e-6).
+Não corre quando o juiz já julgou todas as frases (RAG, ADR 408). O relatório soma as duas
+passagens, e a nota "foram retiradas N afirmações" conta ambas.
+**Medição.** Os 5 casos reais repetidos 2× já não produzem números sem fonte (as ADR 425–427
+tiraram a causa); o passo não disparou. Com o juiz real sobre três estados sintéticos, 2× cada,
+o mesmo resultado nas duas: uma previsão inventada sai (fica o valor de 2023); uma variação certa
+(36,7 %) calculada pelo modelo sai, ficando os dois valores que a dão (invariante 1: as contas
+são do servidor ou do sandbox); uma razão certa (1,6×) o juiz sustenta, e a nota fica.
+**Healthchecks.** `grafana` por `/api/health`; `webui-cache` por `/nginx-health`, servido pelo
+próprio nginx para não repetir o do OpenWebUI. Os 8 serviços ficam `healthy`.

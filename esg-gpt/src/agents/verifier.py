@@ -28,6 +28,7 @@ import os
 import re
 import time
 import unicodedata
+from collections import Counter
 
 from src.agents import grounding, value_refs
 from src.models.contracts import (
@@ -689,6 +690,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     # Só o que os excertos sustentam sai (ADR 373), antes da fundamentação,
     # que pontua a prosa final.
     verificado = await _check_sentences(verificado)
+    verificado = await _julgar_numeros_sem_fonte(verificado)
     return {
         **verificado,
         # O juiz já disse de onde vem cada frase (ADR 430); a semelhança por
@@ -835,6 +837,9 @@ async def _check_sentences(state: ESGQueryState) -> ESGQueryState:
         # política…"), que nunca casava, e a resposta saía "não verificada" com o
         # juiz a sustentar tudo.
         declaradas = []
+    if relatorio.get("ran"):
+        # Todas as frases passaram pelo juiz, ou só as declaradas (ADR 435).
+        relatorio = {**relatorio, "all_sentences": not so_as_declaradas}
     return {
         **state,
         "final_answer": texto,
@@ -912,17 +917,8 @@ def _sem_ids_internos(state: ESGQueryState) -> str:
     return texto
 
 
-def _conferir_a_prosa(state: ESGQueryState, *, checked_count: int) -> VerificationReport:
-    """Com o verificador desligado, confere os números que o modelo ESCREVEU (ADR 406).
-
-    Na produção o modelo escreve os números na frase: na H1c foi o que errou
-    menos (0 em 204 corridas, contra 3 do mecanismo das moradas). Mas sem
-    conferência nada se pode dizer ao leitor sobre eles. Esta é a régua da ADR
-    397, a mesma das avaliações: cada número da prosa tem de ser um valor dos
-    resultados das ferramentas desta conversa, dos excertos recuperados ou da
-    pergunta — arredondado (0 a 6 casas) ou numa potência de dez. Anos,
-    potências de dez e enumerações não contam. Determinística, sem LLM."""
-    fontes = numeros.numeros_da_fonte(
+def _numeros_da_fonte(state: ESGQueryState) -> list[float]:
+    return numeros.numeros_da_fonte(
         [
             state.get("tool_call_results") or {},
             # Os resultados de turnos anteriores: um seguimento pode repetir um
@@ -933,6 +929,120 @@ def _conferir_a_prosa(state: ESGQueryState, *, checked_count: int) -> Verificati
             getattr(state.get("rewritten"), "standalone_question", "") or "",
         ]
     )
+
+
+_LISTAS_DO_JUIZ = ("removed", "rewritten", "meta_removed", "outcomes", "sources")
+
+
+def _juntar_relatorios(anterior: dict, novo: dict) -> dict:
+    """O relatório do juiz com uma segunda passagem somada: a nota ao leitor e o
+    estado leem a soma, não a última chamada."""
+    if not anterior.get("ran"):
+        return novo
+    rotulos = Counter(anterior.get("labels") or {}) + Counter(novo.get("labels") or {})
+    return {
+        **anterior,
+        **{k: [*(anterior.get(k) or []), *(novo.get(k) or [])] for k in _LISTAS_DO_JUIZ},
+        **{
+            k: (anterior.get(k) or 0) + (novo.get(k) or 0)
+            for k in ("sentences", "claims", "supported_claims")
+        },
+        "labels": dict(rotulos),
+    }
+
+
+async def _julgar_numeros_sem_fonte(state: ESGQueryState) -> ESGQueryState:
+    """Uma frase com um número que a régua não encontrou na fonte vai ao juiz (ADR 435).
+
+    Antes, o número ficava no texto e a resposta saía "com reservas", com a nota
+    dos valores sem fonte: o leitor recebia um número que o sistema sabia não
+    conferir. Agora o juiz julga ESSAS frases contra os excertos e os resultados
+    das ferramentas, e sai ou é reescrito o que eles não sustentam — a mesma
+    regra do texto (ADR 373). Depois a régua corre outra vez: o que o juiz
+    manteve e a régua continua sem encontrar fica com a nota, como antes; a
+    tolerância da régua não muda.
+
+    Só quando o juiz ainda não viu essas frases: no RAG, e com a ADR 408, já
+    julgou todas."""
+    from src.agents import sentence_check
+    from src.tools import audit
+
+    verificacao = state.get("verification")
+    anterior = state.get("sentence_check") or {}
+    if (
+        not sentence_check.sentence_check_enabled()
+        or not state.get("final_answer")
+        or verificacao is None
+        or not verificacao.prose_checked
+        or not verificacao.prose_unsourced
+        or (anterior.get("ran") and anterior.get("all_sentences"))
+    ):
+        return state
+    numeros_fonte = _numeros_da_fonte(state)
+    frases = [
+        f
+        for f in grounding._split_sentences(state["final_answer"])
+        if numeros.valores_sem_fonte(f, numeros_fonte)
+    ]
+    fontes = [
+        *(
+            c["text"]
+            for c in state.get("retrieved_chunks") or []
+            if isinstance(c, dict) and not c.get("withheld") and c.get("text")
+        ),
+        *_resultados_como_fontes(state),
+    ]
+    if not frases or not fontes:
+        return state
+    inicio = time.perf_counter()
+    texto, relatorio = await sentence_check.verificar(
+        state["final_answer"], fontes, [], so_estas=frases
+    )
+    if not relatorio.get("ran"):
+        return state
+    novo = {**state, "final_answer": texto}
+    nova_verificacao = _conferir_a_prosa(novo, checked_count=verificacao.checked_count)
+    logger.info(
+        "sentence_check_unsourced_numbers",
+        extra={
+            "trace_id": state["trace_id"],
+            "seconds": round(time.perf_counter() - inicio, 2),
+            "values_before": verificacao.prose_unsourced,
+            "values_after": nova_verificacao.prose_unsourced,
+            "removed": len(relatorio["removed"]),
+            "rewritten": len(relatorio["rewritten"]),
+        },
+    )
+    await audit.record_event(
+        state["trace_id"],
+        "sentence_check_unsourced_numbers",
+        {
+            "values_before": verificacao.prose_unsourced,
+            "values_after": nova_verificacao.prose_unsourced,
+            **{k: relatorio.get(k) for k in ("removed", "rewritten", "labels")},
+        },
+    )
+    return {
+        **novo,
+        "verification": nova_verificacao,
+        "sentence_check": {
+            **_juntar_relatorios(anterior, relatorio),
+            "all_sentences": bool(anterior.get("all_sentences")),
+        },
+    }
+
+
+def _conferir_a_prosa(state: ESGQueryState, *, checked_count: int) -> VerificationReport:
+    """Com o verificador desligado, confere os números que o modelo ESCREVEU (ADR 406).
+
+    Na produção o modelo escreve os números na frase: na H1c foi o que errou
+    menos (0 em 204 corridas, contra 3 do mecanismo das moradas). Mas sem
+    conferência nada se pode dizer ao leitor sobre eles. Esta é a régua da ADR
+    397, a mesma das avaliações: cada número da prosa tem de ser um valor dos
+    resultados das ferramentas desta conversa, dos excertos recuperados ou da
+    pergunta — arredondado (0 a 6 casas) ou numa potência de dez. Anos,
+    potências de dez e enumerações não contam. Determinística, sem LLM."""
+    fontes = _numeros_da_fonte(state)
     resposta = state["final_answer"] or ""
     sem_fonte = numeros.valores_sem_fonte(resposta, fontes)
     if sem_fonte:
