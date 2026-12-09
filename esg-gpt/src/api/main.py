@@ -18,6 +18,7 @@ from fastapi import Depends, FastAPI, Request
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
+from src.api.access import router as access_router
 from src.api.auth import get_current_user, refresh_user_cache, sync_users_from_env
 from src.api.chat import router as chat_router
 from src.api.health import router as health_router
@@ -60,6 +61,7 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(RequestIDMiddleware)
 app.include_router(health_router)
 app.include_router(chat_router)
+app.include_router(access_router)
 logger.info("app_startup", extra={"title": app.title})
 
 

@@ -27,7 +27,7 @@ import hmac
 import logging
 import os
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Cookie, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 
@@ -37,6 +37,11 @@ from src.models.db import User
 logger = logging.getLogger(__name__)
 
 ROLES = ("user", "jury", "reviewer", "experimenter")
+
+# The visitor's session on the public site (ADR 437): HttpOnly, so the page's
+# JavaScript never holds it. Only `visitor` users are accepted through it — a
+# role key in a cookie is refused, so the two ways in stay separate.
+SESSION_COOKIE = "artemis_session"
 
 MIN_KEY_LENGTH = 32
 
@@ -102,11 +107,25 @@ def resolve_user_sync(raw_key: str) -> User | None:
     return None
 
 
+def resolve_visitor_sync(session_token: str | None) -> User | None:
+    """The visitor whose session token this is, or None. Called directly (not
+    through FastAPI) the cookie parameter is still its `Cookie()` default."""
+    if not isinstance(session_token, str) or not session_token:
+        return None
+    user = resolve_user_sync(session_token)
+    return user if user is not None and user.role == "visitor" else None
+
+
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+    session_token: str | None = Cookie(default=None, alias=SESSION_COOKIE),
 ) -> User:
-    """FastAPI dependency — Authorization: Bearer <api_key>."""
+    """FastAPI dependency — Authorization: Bearer <api_key>, or a visitor's
+    session cookie (ADR 437)."""
     if credentials is None:
+        visitor = resolve_visitor_sync(session_token)
+        if visitor is not None:
+            return visitor
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Missing API key")
     user = resolve_user_sync(credentials.credentials)
     if user is None:

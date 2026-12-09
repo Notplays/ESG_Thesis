@@ -22,9 +22,17 @@ from fastapi import Request
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
-from src.api.auth import resolve_user_sync
+from src.api.auth import SESSION_COOKIE, resolve_user_sync, resolve_visitor_sync
 
 DEFAULT_RATE_LIMIT = "5/minute"
+
+
+def client_ip(request: Request) -> str:
+    """The visitor's address. Behind the `edge` nginx every request comes from
+    its container, so the address it saw is in X-Real-IP, which it overwrites
+    on every request (ADR 436); the API is not reachable from outside except
+    through it. Without the header (OpenWebUI, host scripts) it is the peer."""
+    return request.headers.get("x-real-ip") or get_remote_address(request)
 
 
 def rate_limit_key(request: Request) -> str:
@@ -34,7 +42,10 @@ def rate_limit_key(request: Request) -> str:
         user = resolve_user_sync(raw_key)
         if user is not None:
             return user.user_id
-    return get_remote_address(request)
+    visitor = resolve_visitor_sync(request.cookies.get(SESSION_COOKIE))
+    if visitor is not None:
+        return visitor.user_id
+    return client_ip(request)
 
 
 limiter = Limiter(

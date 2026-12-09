@@ -20158,3 +20158,43 @@ Em produção, 2026-12-09: o `.me` publicou a delegação ~5 min depois do regis
 (dry-run) e depois o real passaram; certificado Let's Encrypt válido até 2027-03-09; de fora,
 `http://esg-gpt.me` → 301, `https://esg-gpt.me/health/ready` 200, `/` 200; `certbot renew
 --dry-run` passa. Abertas ao mundo só 22, 80 e 443.
+
+## ADR 437 — A Ártemis por pedido: o David aprova por email, 0,50 USD por aprovação (2026-12-09)
+
+**Contexto.** O site público (ADR 392, spec em `docs/site_spec.md`) põe o agente num widget. A API
+key não pode ir para o browser (ADR 3), e uma rota anónima deixaria o custo e o abuso nas mãos de
+quem chegasse. Decisão do David: o acesso é pedido, aprovado por ele, e limitado por pessoa.
+**Decisão.**
+- O visitante pede acesso com o email e o motivo; o David recebe um email com um link de revisão
+  (token aleatório guardado com hash, uso único, 7 dias). O GET mostra o pedido, só o POST decide:
+  os leitores de links do Gmail fazem GET e não podem aprovar.
+- Um email é um utilizador (normalizado em minúsculas). Na aprovação cria-se um utilizador com o
+  papel `visitor` na tabela `users`, para a auditoria e os limites seguirem o caminho de sempre, e
+  0,50 USD de crédito. Um pedido de um email já ativo é um pedido de crédito: +0,50 USD.
+- O visitante recebe um link de entrada (uso único, 7 dias) que prova que o email é dele e o troca
+  por uma sessão: um token aleatório num cookie HttpOnly, Secure, SameSite=Strict, cujo hash é o
+  `api_key_hash` do utilizador. Nunca a key mestra. Entrar noutro dispositivo roda o token.
+- O saldo é verificado antes de cada pergunta: o gasto é a soma dos `token_usage` dos turnos do
+  utilizador, com os preços do alerta de custo (um teste prende os dois). A última pergunta pode
+  passar o limite em no máximo uma pergunta.
+- Recusa: o visitante recebe um email curto. Retenção dos pedidos e emails: 12 meses depois do
+  último uso (`/privacy`).
+- O único ponto anónimo é o formulário: 3 pedidos por hora por IP, campo armadilha.
+- Os emails saem pela conta SMTP do Grafana (as mesmas variáveis, sem duplicar a palavra-passe).
+**Alternativas.** Uma rota anónima com limites por IP (o rascunho da spec): mais simples, mas o
+custo fica sem dono. O nginx a injetar a key: o mesmo acesso anónimo, disfarçado de autenticado.
+**Implementação.** `src/api/access.py` (rotas `/v1/access/*`), `src/api/costs.py` (a fórmula do
+custo, presa por teste aos preços do alerta), `src/api/mailer.py` (`GF_SMTP_*`, nunca levanta),
+tabelas `visitors` e `access_requests` (migração `d8e2f4a6b1c3`; o papel `visitor` entra no check
+de `users`). O `chat` verifica o saldo antes do grafo (402 `budget_exhausted`) e soma o custo do
+turno dentro da tarefa destacada, para que um cliente que desliga pague a pergunta na mesma. O
+`edge` passa o `/v1/` à API com o `X-Real-IP`, que é por onde a API conta os pedidos anónimos.
+Sessão de um dispositivo de cada vez; revogar é, por agora, um `UPDATE visitors SET status='revoked'`.
+**Verificação.** 9 testes unitários e 6 de integração contra o Postgres e o Redis de dev (o fluxo
+inteiro, uso único dos links, GET que não decide, honeypot, 3/hora por IP, logout); 1797 unitários.
+Em `esg-gpt.me`: `/v1/access/me` 401 sem sessão, `/v1/access/review/x` 404.
+Ensaio real, 2026-12-09, com o email do David: pedido → email → aprovação → email → entrada no
+telemóvel; o mesmo link no PC deu 404 (uso único). Daí uma correção: o link de entrada passou a
+ser como o de revisão, o GET mostra um botão e só o POST cria a sessão, porque os filtros de email
+das empresas (Outlook Safe Links) abrem os links antes da pessoa e gastavam-no. Repetido no PC com
+um link novo (`/login-link`): passou.

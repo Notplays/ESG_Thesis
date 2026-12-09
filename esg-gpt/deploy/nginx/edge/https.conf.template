@@ -18,8 +18,21 @@ server {
 
     client_max_body_size 64m;
 
-    # Só a saúde da API é pública (UptimeRobot). O /v1 continua fechado até ao
-    # widget do site (ADR 392): o OpenWebUI chega à API pela rede interna.
+    # A API (ADR 437): o acesso por pedido e o chat do widget. Sem key nem
+    # sessão, o /v1 responde 401; o X-Real-IP é sempre o deste nginx, nunca o
+    # que o cliente mande, e é nele que a API conta os pedidos anónimos.
+    location /v1/ {
+        proxy_pass http://api:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        # SSE do /v1/chat/stream: sem buffer, e uma pergunta pode levar minutos.
+        proxy_buffering off;
+        proxy_read_timeout 300s;
+    }
+
+    # A saúde da API (UptimeRobot).
     location /health/ {
         proxy_pass http://api:8000;
         proxy_set_header Host $host;

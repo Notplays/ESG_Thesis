@@ -17,6 +17,7 @@ from sqlalchemy import (
     Identity,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     func,
@@ -64,7 +65,7 @@ class User(Base):
     __tablename__ = "users"
     __table_args__ = (
         CheckConstraint(
-            "role IN ('user', 'jury', 'reviewer', 'experimenter')",
+            "role IN ('user', 'jury', 'reviewer', 'experimenter', 'visitor')",
             name="ck_users_role",
         ),
     )
@@ -74,6 +75,45 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(32))
     api_key_hash: Mapped[str] = mapped_column(String(128), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Visitor(Base):
+    """A person approved to use Ártemis on the public site (ADR 437).
+
+    One email, one visitor, one row in `users` with the role `visitor`: the
+    audit and the rate limit follow the same path as every other user. The
+    session token's hash lives in `users.api_key_hash`; the one-use login
+    link's hash lives here.
+    """
+
+    __tablename__ = "visitors"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.user_id"), primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    status: Mapped[str] = mapped_column(String(16), default="active")  # active | revoked
+    credit_usd: Mapped[float] = mapped_column(Numeric(10, 6), default=0)
+    spent_usd: Mapped[float] = mapped_column(Numeric(10, 6), default=0)
+    login_token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    login_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AccessRequest(Base):
+    """A request for access or for more credit, waiting for David (ADR 437)."""
+
+    __tablename__ = "access_requests"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    email: Mapped[str] = mapped_column(String(254), index=True)
+    reason: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(String(16))  # access | credit
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    review_token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    review_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ip_hash: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class AuditLog(Base):

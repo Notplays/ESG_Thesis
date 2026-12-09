@@ -60,6 +60,7 @@ from pydantic import BaseModel, Field
 from src.agents import report
 from src.agents.graph import RECURSION_LIMIT, build_graph
 from src.agents.orchestrator import _RECUSAS as _FLAGS_DE_RECUSA
+from src.api.access import ensure_budget, record_spend
 from src.api.auth import get_current_user
 from src.api.rate_limit import DEFAULT_RATE_LIMIT, limiter
 from src.i18n import catalog
@@ -340,6 +341,8 @@ async def _preparar_turno(
 ) -> tuple[Any, Any, dict, str]:
     """What both endpoints do before running the graph."""
     _reject_ambiguous_request(body)
+    # Um visitante do site sem saldo não chega ao grafo (ADR 437).
+    await ensure_budget(user)
     # O middleware (src/api/middleware.py) já calculou este id, ligou-o ao
     # ContextVar do logging e devolve-o no cabeçalho da resposta. Voltar a
     # calculá-lo aqui gerava um uuid DIFERENTE quando o cliente não envia
@@ -369,7 +372,14 @@ async def chat(
 ) -> ChatResponse:
     graph, payload, config, trace_id = await _preparar_turno(request, body, user)
 
-    result: ESGQueryState = await _detached(graph.ainvoke(payload, config=config))
+    async def turno() -> ESGQueryState:
+        # O gasto conta-se dentro da tarefa destacada: um cliente que desliga
+        # não leva a resposta, mas a pergunta foi paga na mesma.
+        resultado = await graph.ainvoke(payload, config=config)
+        await record_spend(user, trace_id)
+        return resultado
+
+    result: ESGQueryState = await _detached(turno())
 
     response = _response_payload(result, thread_id=body.thread_id, trace_id=trace_id)
     logger.info(
@@ -384,7 +394,13 @@ async def chat(
 
 
 async def _stream_turn(
-    graph, payload: Any, config: dict, *, thread_id: str, trace_id: str
+    graph,
+    payload: Any,
+    config: dict,
+    *,
+    thread_id: str,
+    trace_id: str,
+    user: User | None = None,
 ) -> AsyncIterator[str]:
     """Drive the graph and emit one `progress` event per node, then exactly
     one terminal event.
@@ -411,6 +427,10 @@ async def _stream_turn(
             logger.exception("chat_stream_failed", extra={"trace_id": trace_id})
             final["__error__"] = True
         finally:
+            # Aqui e não depois do ciclo: se o cliente desligar, o gerador fecha
+            # e o que vem a seguir ao `yield` nunca corre; esta tarefa corre.
+            if user is not None:
+                await record_spend(user, trace_id)
             await queue.put(None)
 
     task = asyncio.ensure_future(run())
@@ -452,7 +472,9 @@ async def chat_stream(
     graph, payload, config, trace_id = await _preparar_turno(request, body, user)
 
     return StreamingResponse(
-        _stream_turn(graph, payload, config, thread_id=body.thread_id, trace_id=trace_id),
+        _stream_turn(
+            graph, payload, config, thread_id=body.thread_id, trace_id=trace_id, user=user
+        ),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
