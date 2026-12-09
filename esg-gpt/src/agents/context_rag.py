@@ -257,8 +257,15 @@ async def retrieve(
 
     try:
         ordenados = await _pontuar(pergunta, brutos)
-        if (not ordenados or ordenados[0].rerank_score < LOW_CONTEXT_THRESHOLD) and (
-            alternative_query and alternative_query.strip() != question.strip()
+        # Só com país. Sem ele a primeira pesquisa já correu o corpus inteiro e a
+        # síntese de vários países; a nova tentativa (tradução, embedding, mais
+        # reranker) custava ~2 s nas perguntas gerais que acabam em Knowledge
+        # Mode (medido 2026-12-09), e a ADR 351 mediu-a em perguntas com país.
+        if (
+            countries
+            and (not ordenados or ordenados[0].rerank_score < LOW_CONTEXT_THRESHOLD)
+            and alternative_query
+            and alternative_query.strip() != question.strip()
         ):
             vistos = {b.get("chunk_id") for b in brutos}
             novos = [

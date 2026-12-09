@@ -435,6 +435,27 @@ async def test_the_retry_finding_nothing_better_stays_low_context():
     assert low_context is True
 
 
+@pytest.mark.asyncio
+async def test_without_a_country_the_model_query_does_not_retry():
+    """Sem país a primeira pesquisa já cobriu o corpus inteiro e a síntese; a
+    nova tentativa custava ~2 s nas perguntas que acabam em Knowledge Mode."""
+    pesquisas = AsyncMock(return_value=_brutos("c1"))
+    with (
+        _condicao(),
+        _ja_em_ingles(),
+        patch("src.tools.qdrant.search_corpus", pesquisas),
+        patch("src.tools.reranker.score", AsyncMock(return_value=[0.1])) as pontuar,
+    ):
+        _, low_context = await context_rag.retrieve("Why?", alternative_query="other words")
+
+    # Duas pesquisas do estágio 1 (corpus + documentos de vários países), nenhuma
+    # com a consulta do modelo.
+    assert pesquisas.await_count == 2
+    assert all(c.args[0] != "other words" for c in pesquisas.await_args_list)
+    assert pontuar.await_count == 1
+    assert low_context is True
+
+
 def test_stage1_uses_the_official_name_for_another_spelling_of_the_same_country():
     """ADR 355: o relatório escreve "Cabo Verde"; a tradução, "Cape Verde"."""
     texto = context_rag._com_os_nomes_oficiais("Climate risks for Cape Verde?", ["CPV"])
