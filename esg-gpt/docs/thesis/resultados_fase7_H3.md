@@ -61,6 +61,31 @@ Nenhum intervalo exclui 0. A P@3 dá os mesmos Δ que o R@3 normalizado, porque 
 perguntas têm 3 ou mais chunks-ouro e aí as duas dividem por 3. A precisão está subestimada: o
 ouro é um subconjunto do que é relevante, e um chunk útil não anotado conta como erro.
 
+### Context Precision (juiz LLM)
+
+A P@K acima só conta o ouro anotado. Aqui um juiz LLM (gpt-5-mini, `evals/metricas_juiz.py`,
+ADR 434) decide se cada excerto que CHEGOU AO MODELO ajuda a responder à pergunta, e a métrica
+é a Context Precision da RAGAS (média de P@k nas posições relevantes). O juiz vê só a pergunta:
+cada excerto único de uma pergunta é julgado uma vez e o rótulo serve às quatro condições.
+Corridas do `eb707c9`, 22 interpretativas.
+
+| Condição | Excertos por resposta | Context Precision |
+|---|---|---|
+| C0 denso | 6,1 | 0,952 |
+| C1 + reranker | 3,5 | 0,975 |
+| C2 + híbrido | 3,5 | 0,939 |
+| C3 + HyDE | 3,5 | 0,967 |
+
+| Degrau | Δ [IC95%] |
+|---|---|
+| C0 → C1 | **+0,023 [+0,005; +0,048]** |
+| C1 → C2 | −0,037 [−0,114; +0,003] |
+| C2 → C3 | +0,028 [−0,002; +0,085] |
+
+O reranker é o único degrau cujo intervalo exclui 0: o modelo recebe menos excertos e mais
+deles servem. Descritivo, sem Holm; e os valores estão perto do teto (o juiz aceita a maior
+parte dos excertos), o que deixa pouca margem para distinguir condições.
+
 ## Leitura caso a caso
 
 1. **A recuperação está perto do teto, e é por isso que a H3 não consegue separar as condições.** Em 19 dos

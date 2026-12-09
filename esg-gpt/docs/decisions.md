@@ -20102,3 +20102,19 @@ calculadas sobre os registos já gravados de C0–C3, sem nova corrida. Ficam fo
 comparações de `estatistica.py`: são descritivas e não mudam a Holm nem os relatórios congelados.
 **Resultado.** NDCG@10 0,618 / 0,646 / 0,618 / 0,556; nenhum Δ por degrau exclui 0
 (`docs/thesis/resultados_fase7_H3.md`). A P@K subestima: o ouro é um subconjunto do relevante.
+
+## ADR 434 — Answer Relevancy e Context Precision, descritivas, sobre as corridas congeladas (2026-12-09)
+
+**Contexto.** Um chatbot sem uma medida de "responde ao que foi perguntado" fica a meio; a §7
+só tinha fidelidade e acerto. Decisão do David: reportar mesmo fora das hipóteses.
+**Decisão.** `evals/metricas_juiz.py`, juiz gpt-5-mini, sem nova corrida do sistema: lê as
+respostas e os ids dos excertos gravados, e o texto dos excertos do `esg_corpus_v4`.
+- Answer Relevancy à DeepEval (frases relevantes/frases), não à RAGAS (perguntas geradas +
+  cosseno): uma fração de frases lê-se, um cosseno não tem escala. Rodapés do servidor
+  cortados pelos textos do catálogo, não por listas de palavras.
+- Context Precision à RAGAS, mas o juiz vê só a pergunta: cada excerto é julgado uma vez e o
+  rótulo serve às quatro condições, para que a diferença venha da recuperação e não do juiz.
+**Resultado.** Relevância 0,993 (n = 124; interpretativas 0,980). Context Precision C0–C3
+0,952 / 0,975 / 0,939 / 0,967; só C0 → C1 exclui 0 (+0,023 [+0,005; +0,048]).
+Answer Correctness e Context Recall não: precisam de respostas de referência que as
+interpretativas não têm, e o Recall@K com ouro anotado já cobre o segundo.
