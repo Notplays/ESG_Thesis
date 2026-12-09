@@ -3,7 +3,7 @@
 ## A imagem em 30 segundos
 
 ```
-internet ──► porta 22 (SSH)        só isto está aberto; 80/443 quando houver domínio + nginx
+internet ──► porta 22 (SSH), 80/443 (edge: nginx + TLS, perfil `edge`, ADR 436)
 ─────────────────────────────── VPS ─────────────────────────────────────────────
  docker compose
    rede default (172.28.0.0/16)                         rede sandbox (internal)
@@ -65,6 +65,14 @@ cp .env.example .env                                   # preencher; nunca vai pa
 scp -r velha:~/backups/esg-gpt/<stamp> ~/restore/      # trazer o último backup
 deploy/setup.sh --prod --restore ~/restore/<stamp>
 ```
+
+**Domínio e TLS** (ADR 436), uma vez:
+1. registo A do domínio para o IP da VPS (só A, sem AAAA);
+2. `sudo ufw route allow proto tcp from any to any port 80` e o mesmo para `443` (o Docker passa à
+   frente do UFW; por porta e não pelo IP do contentor, que muda quando é recriado);
+3. no `.env`: `DOMAIN`, `LETSENCRYPT_EMAIL`, `COMPOSE_PROFILES=edge`;
+4. `deploy/tls.sh --staging` para ensaiar (dry-run, não guarda nada), depois `deploy/tls.sh`.
+A renovação é automática (serviço `certbot`).
 
 **Atualizar**: `git pull && deploy/setup.sh --prod` (o script é idempotente). Nesta VPS, que também
 serve para desenvolvimento, corre-se sem `--prod`, para os scripts do host chegarem aos dados por

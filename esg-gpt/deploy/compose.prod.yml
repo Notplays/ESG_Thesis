@@ -3,7 +3,7 @@
 # and the executor stay published on 127.0.0.1 for the scripts and evals that run
 # on the host.
 #
-# Still to come: nginx + TLS (needs a domain), routing / -> openwebui, /api -> api.
+# nginx + TLS is the `edge` profile of docker-compose.yml (ADR 436).
 
 services:
   postgres:

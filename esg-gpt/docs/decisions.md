@@ -20137,3 +20137,24 @@ o mesmo resultado nas duas: uma previsão inventada sai (fica o valor de 2023); 
 são do servidor ou do sandbox); uma razão certa (1,6×) o juiz sustenta, e a nota fica.
 **Healthchecks.** `grafana` por `/api/health`; `webui-cache` por `/nginx-health`, servido pelo
 próprio nginx para não repetir o do OpenWebUI. Os 8 serviços ficam `healthy`.
+
+## ADR 436 — Entrada pública: domínio `.me` do GitHub Student Pack, nginx `edge` e certbot por webroot (2026-12-09)
+
+**Contexto.** Sem domínio não há TLS, e sem TLS nem o UptimeRobot nem o site (ADR 392). A VPS é ao
+mesmo tempo dev e produção, por isso a entrada tem de correr aqui, sem o `compose.prod.yml`.
+**Decisão.** Domínio `.me` da Namecheap, grátis no 1.º ano pelo GitHub Student Developer Pack (o
+subdomínio dynDNS do deSEC não deixou registar). Só registo A: a rede Docker não tem IPv6 e um
+AAAA faria a Let's Encrypt validar por um caminho que não existe. Serviço `edge` (nginx) no perfil `edge` (`COMPOSE_PROFILES=edge`), a única porta
+pública (80/443): `/` vai ao `webui-cache`, `/health/` à API; o `/v1` fica fechado até ao widget.
+O 443 só é gerado no arranque se o certificado existir, pelo que o nginx sobe antes da primeira
+emissão (`deploy/tls.sh`, com `--staging` para ensaiar). Um `certbot` renova por webroot de 12 em
+12 h e o `edge` recarrega à mesma cadência.
+**Alternativas.** O `nginx-proxy` + `acme-companion` pede o socket do Docker, que é root (ADR 401
+deixou-o só no executor). O Caddy fazia o TLS sozinho, mas o nginx é a escolha da proposta
+(§5.12) e já está no stack.
+**Verificação.** `nginx -t` com e sem certificado; com um certificado de teste na rede interna:
+80 → 301 para https, `/health/ready` 200, `/` 200 (OpenWebUI).
+Em produção, 2026-12-09: o `.me` publicou a delegação ~5 min depois do registo; `tls.sh --staging`
+(dry-run) e depois o real passaram; certificado Let's Encrypt válido até 2027-03-09; de fora,
+`http://esg-gpt.me` → 301, `https://esg-gpt.me/health/ready` 200, `/` 200; `certbot renew
+--dry-run` passa. Abertas ao mundo só 22, 80 e 443.
