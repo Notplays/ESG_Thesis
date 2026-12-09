@@ -2881,3 +2881,109 @@ def test_com_varios_paises_continua_a_ser_o_mais_recente_de_cada_um():
     }
     nota = orchestrator._com_a_nota_do_servidor(estado, agora)["server_note"]
     assert "most recent value" in nota
+
+
+# --- o "por habitante" simples, feito pelo servidor (ADR 425) -------------------
+
+_METANO = {
+    "tool_call_id": "call_fetch",
+    "indicator_code": "EN.GHG.CH4.MT.CE.AR5",
+    "indicator_name": "Methane (CH4) emissions (total) excluding LULUCF (Mt CO2e)",
+    "bundles": [{"country_code": "PRT", "values": {"2020": 11.5, "2021": 11.3}}],
+}
+_POPULACAO = {
+    "indicator_code": "SP.POP.TOTL",
+    "indicator_name": "Population, total",
+    "role": "denominator",
+    "bundles": [{"country_code": "PRT", "values": {"2020": 10297081.0, "2021": 10361831.0}}],
+}
+
+
+def _chamada(id_, nome, argumentos):
+    import json
+
+    return {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [
+            {
+                "id": id_,
+                "type": "function",
+                "function": {"name": nome, "arguments": json.dumps(argumentos)},
+            }
+        ],
+    }
+
+
+def _estado_por_habitante(paises=("Portugal",)):
+    estado = _estado(
+        pergunta="Quais foram as emissões de metano de Portugal por habitante em 2020?",
+        operacao=None,
+        de="2020",
+        ate="2020",
+        paises=paises,
+        fetch=_METANO,
+    )
+    estado["rewritten"] = estado["rewritten"].model_copy(
+        update={
+            "standalone_question_en": "What were Portugal's methane emissions per person in 2020?"
+        }
+    )
+    estado["messages"] = [
+        *estado["messages"],
+        _chamada("call_fetch", "fetch_indicator_data", {"indicator_code": "X", "year": 2020}),
+    ]
+    return estado
+
+
+def test_o_servidor_busca_o_divisor_de_um_por_habitante_simples():
+    """Era uma ida ao modelo (1,8 s) só para seguir a nota do ADR 369."""
+    forcada = orchestrator._normalizacao_do_servidor(_estado_por_habitante())
+    assert forcada["name"] == "fetch_denominator"
+    assert forcada["arguments"] == {
+        "indicator_code": "SP.POP.TOTL",
+        "country_codes": ["PRT"],
+        "year": 2020,
+    }
+
+
+def test_com_o_divisor_o_servidor_pede_a_divisao_sem_codigo():
+    estado = _estado_por_habitante()
+    estado["messages"] = [
+        *estado["messages"],
+        _chamada("call_den", "fetch_denominator", {"indicator_code": "SP.POP.TOTL"}),
+    ]
+    estado["tool_call_results"] = {**estado["tool_call_results"], "call_den": _POPULACAO}
+    forcada = orchestrator._normalizacao_do_servidor(estado)
+    assert forcada["name"] == "run_analysis"
+    assert forcada["arguments"]["source_tool_call_id"] == "call_fetch"
+    assert forcada["arguments"]["divisor_tool_call_id"] == "call_den"
+    assert forcada["arguments"]["server_ratio"] is True
+    assert forcada["arguments"]["server_ratio_year"] == "2020"
+
+    estado["messages"] = [*estado["messages"], _chamada("call_ra", "run_analysis", {})]
+    assert orchestrator._normalizacao_do_servidor(estado) is None
+
+
+def test_um_por_habitante_com_outra_conta_fica_com_o_modelo():
+    estado = _estado_por_habitante()
+    estado["rewritten"].intents[0].operation = "percent_change"
+    assert orchestrator._normalizacao_do_servidor(estado) is None
+
+
+def test_a_distancia_entre_dois_paises_nao_se_aplica_a_um_por_habitante():
+    estado = _estado_por_habitante(paises=("Portugal", "Spain"))
+    assert orchestrator._distancia_entre_dois_paises(estado) is None
+
+
+def test_a_divisao_do_servidor_sai_em_toneladas_por_pessoa_no_ano_pedido():
+    from src.agents import tools_registry
+
+    dados = tools_registry._alinhar_para_normalizacao(_METANO, _POPULACAO)
+    feita = tools_registry._razao_do_servidor(dados, "2020")
+    assert feita["output"] == pytest.approx(11.5e6 / 10297081.0)
+    assert feita["unit"].startswith("tonnes")
+    assert feita["computed_by"] == "server"
+    assert feita["code"] == ""
+    # Um ano que uma das séries não tem: corre o sandbox.
+    assert tools_registry._razao_do_servidor(dados, "2019") is None

@@ -2590,6 +2590,17 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
             },
         )
 
+    if divisor_id and arguments.get("server_ratio"):
+        # Só chamadas que o SERVIDOR montou trazem isto (ADR 425): o esquema
+        # oferecido ao modelo não o tem.
+        feita = _razao_do_servidor(data, arguments.get("server_ratio_year"))
+        if feita is not None:
+            logger.info(
+                "normalisation_done_by_server",
+                extra={"trace_id": state["trace_id"], "output": feita["output"]},
+            )
+            return ToolResult(content=feita, state_updates={})
+
     loaded = await prompts.get_active_prompt(ANALYSIS_PROMPT_NAME)
     # `pandas_version` só existe a partir da 1.4.0; as anteriores ignoram-no.
     prompt = loaded.template.format(
@@ -2769,6 +2780,56 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
         },
         state_updates=state_updates,
     )
+
+
+def _razao_do_servidor(data: dict, ano_pedido: str | None = None) -> dict | None:
+    """Sujeito ÷ divisor no último ano comum, na escala do servidor, sem código (ADR 425).
+
+    É a conta que a `normalizacao_na_escala_do_servidor` já refazia para conferir o
+    código gerado; aqui é a conta. None quando ela não a consegue fazer (sem ano
+    comum, um valor a zero, unidade desconhecida), e aí corre o sandbox. Com um
+    ano pedido na pergunta, é esse — se as duas séries o tiverem."""
+    if ano_pedido is not None:
+        if str(ano_pedido) not in (data.get("shared_years") or []):
+            return None
+        data = {**data, "latest_shared_year": str(ano_pedido)}
+    ano = data.get("latest_shared_year")
+    bs = (data.get("subject") or {}).get("bundles") or []
+    bd = (data.get("divisor") or {}).get("bundles") or []
+    divisor_de = {b.get("country_code"): b for b in bd}
+    crus: dict = {}
+    for b in bs:
+        pais = b.get("country_code")
+        a = (b.get("values") or {}).get(ano)
+        d = ((divisor_de.get(pais) or {}).get("values") or {}).get(ano)
+        if not a or not d:
+            return None
+        crus[pais] = float(a) / float(d)
+    if not crus:
+        return None
+    saida = crus if len(crus) > 1 else next(iter(crus.values()))
+    escala = normalizacao_na_escala_do_servidor(data, saida)
+    if escala is None:
+        return None
+    nome_sujeito = (data.get("subject") or {}).get("indicator_name") or "the indicator"
+    nome_divisor = (data.get("divisor") or {}).get("indicator_name") or "the divisor"
+    metodo = f"{nome_sujeito} divided by {nome_divisor}, in {ano}"
+    return {
+        "code": "",
+        "output": escala[0],
+        "unit": escala[1],
+        "stdout": "",
+        "error": None,
+        "method_description": metodo,
+        "formula": "subject / divisor",
+        "formula_with_values": "",
+        "normalised": True,
+        "computed_by": "server",
+        "method_note": (
+            "In the answer, state in one short clause, in the user's language, "
+            f"the method used: {metodo}"
+        ),
+    }
 
 
 # O que cada série de apoio mede, como o leitor diz "por ___".

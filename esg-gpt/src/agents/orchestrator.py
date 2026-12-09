@@ -2286,6 +2286,9 @@ def _distancia_entre_dois_paises(state: ESGQueryState) -> str | None:
         return None
     intent = intents[0]
     anos = {a for a in (intent.year_from, intent.year_to) if a}
+    if _divisor_pedido(state) is not None:
+        # Por habitante: a distância entre dois TOTAIS não é o que se pergunta.
+        return None
     if (
         intent.operation
         or intent.selection_criterion
@@ -2438,6 +2441,7 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         or _resolucao_antecipada(state)
         or (antecipado if PREFETCH_MODE == "on" else None)
         or _calculo_determinista(state)
+        or _normalizacao_do_servidor(state)
         or _explicacoes_encadeadas(state)
     ):
         _marca_no_trace(
@@ -3049,6 +3053,112 @@ _POR_QUE_DIVISOR: tuple[tuple[str, str, re.Pattern[str]], ...] = (
     ),
     ("AG.LND.TOTL.K2", "km2", re.compile(r"\bper (square kilomet|sq\.? ?km|km2|km²)", re.I)),
 )
+
+
+def _divisor_pedido(state: ESGQueryState) -> tuple[str, str] | None:
+    """(código da série de apoio, "por ___") que a pergunta em inglês pede."""
+    pergunta = getattr(state.get("rewritten"), "standalone_question_en", None) or ""
+    return next(((c, por) for c, por, padrao in _POR_QUE_DIVISOR if padrao.search(pergunta)), None)
+
+
+def _e_um_total(resultado: dict) -> bool:
+    """Uma série que ainda não está por ___ nem em percentagem."""
+    unidade = operations.unidade_do_nome(resultado.get("indicator_name")) or ""
+    return " per " not in f" {unidade.lower()} " and not unidade.startswith("%")
+
+
+def _normalizacao_simples(state: ESGQueryState) -> bool:
+    """Um pedido, sem outra conta, critério nem janela: o valor por ___ e mais nada."""
+    intents = [i for i in (getattr(state.get("rewritten"), "intents", None) or []) if i.in_scope]
+    if len(intents) != 1:
+        return False
+    intent = intents[0]
+    anos = {a for a in (intent.year_from, intent.year_to) if a}
+    return not (
+        intent.operation or intent.selection_criterion or intent.last_n_years or len(anos) > 1
+    )
+
+
+def _normalizacao_do_servidor(state: ESGQueryState) -> dict | None:
+    """O divisor e a divisão de um "por habitante" simples, montados pelo servidor (ADR 425).
+
+    Medido ao vivo ("emissões de metano de Portugal por habitante em 2020"): duas
+    idas ao modelo só para seguir a nota do ADR 369 (`fetch_denominator`, 1,8 s;
+    `run_analysis`, 1,4 s), e depois 2,5 s a gerar `subject / divisor` e 2 s no
+    contentor, quando a `normalizacao_na_escala_do_servidor` já refaz essa conta
+    ela própria. Aqui o servidor busca o divisor e pede a divisão com
+    `server_ratio`, que a faz sem código. Fora do caso simples fica a nota."""
+    if not _preresolucao_ligada() or not sandbox.is_enabled() or not _normalizacao_simples(state):
+        return None
+    achado = _divisor_pedido(state)
+    if achado is None:
+        return None
+    codigo, por = achado
+    resultados = state.get("tool_call_results") or {}
+    chamadas = {c["id"]: c for c in report._tool_calls_named(state, "fetch_indicator_data")}
+    sujeito_id = next(
+        (
+            i
+            for i in reversed(list(chamadas))
+            if isinstance(resultados.get(i), dict)
+            and not resultados[i].get("error")
+            and resultados[i].get("bundles")
+            and _e_um_total(resultados[i])
+        ),
+        None,
+    )
+    if sujeito_id is None:
+        return None
+    sujeito = resultados[sujeito_id]
+    paises = sorted(
+        {b.get("country_code") for b in sujeito["bundles"] if isinstance(b, dict)} - {None}
+    )
+    divisor_id = next(
+        (
+            c["id"]
+            for c in report._tool_calls_named(state, "fetch_denominator")
+            if isinstance(resultados.get(c["id"]), dict)
+            and not resultados[c["id"]].get("error")
+            and resultados[c["id"]].get("indicator_code") == codigo
+        ),
+        None,
+    )
+    if divisor_id is None:
+        if report._tool_calls_named(state, "fetch_denominator"):
+            return None
+        try:
+            anos = json.loads(chamadas[sujeito_id]["function"].get("arguments") or "{}")
+        except (TypeError, ValueError):
+            anos = {}
+        return {
+            "id": _id_de_chamada(state["trace_id"], "pre-den"),
+            "name": "fetch_denominator",
+            "arguments": {
+                "indicator_code": codigo,
+                "country_codes": paises,
+                **{
+                    k: anos[k]
+                    for k in ("year", "year_range_start", "year_range_end")
+                    if anos.get(k) is not None
+                },
+            },
+        }
+    if report._tool_calls_named(state, "run_analysis"):
+        return None
+    nome = sujeito.get("indicator_name") or sujeito.get("indicator_code") or "the indicator"
+    intent = next(i for i in state["rewritten"].intents if i.in_scope)
+    ano = intent.year_to or intent.year_from
+    return {
+        "id": _id_de_chamada(state["trace_id"], "pre-norm"),
+        "name": "run_analysis",
+        "arguments": {
+            "question": f"{nome} per {por}",
+            "source_tool_call_id": sujeito_id,
+            "divisor_tool_call_id": divisor_id,
+            "server_ratio": True,
+            **({"server_ratio_year": str(ano)} if ano else {}),
+        },
+    }
 
 
 def _com_a_nota_da_normalizacao(state: ESGQueryState, pending: dict, content: object) -> object:

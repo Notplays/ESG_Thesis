@@ -19913,3 +19913,45 @@ Zero idas ao modelo.
 em Espanha em 2020?" leva o mesmo cálculo, e a resposta não o usa: só os dois valores, `verified`, 7 s.
 
 Atualização pós-tese, fora do sistema medido (resultados em `1a5247d`).
+
+## ADR 424 — Esperas curtas nas chamadas externas da pergunta, e as repetições no log (2026-12-08)
+
+**Medido ao vivo.** Um lookup levou 33 s: 27 s em silêncio numa chamada de embeddings que responde em 0,1–1 s (o tecto
+era 60 s, pensado para os lotes da ingestão, e as repetições não deixavam log). Uma pergunta per capita levou 30 s:
+duas tentativas penduradas de 8 s à World Bank, numa série de um país que saudável responde em 0,25 s.
+
+**Decisão.** Embeddings: 10 s para até 8 textos (a pergunta), 60 s para os lotes; cada tentativa falhada regista
+`embeddings_retry`. World Bank: 2 s para uma série de até 5 países (`SERIES_TIMEOUT_SECONDS`); o bulk e as listas
+longas (uma região) ficam nos 8 s. O ADR 354 mediu que a API degradada ou responde em menos de 0,2 s ou não
+responde, por isso a espera curta só troca tempo perdido por mais uma tentativa.
+
+## ADR 425 — O "por habitante" simples feito pelo servidor (2026-12-08)
+
+**Medido ao vivo.** "Emissões de metano de Portugal por habitante em 2020": duas idas ao modelo só para seguir a nota
+do ADR 369 (`fetch_denominator` 1,8 s, `run_analysis` 1,4 s), 2,5 s a gerar `subject / divisor` e 2 s no contentor.
+A `normalizacao_na_escala_do_servidor` já refazia esta divisão para conferir o código.
+
+**Decisão.** Um pedido sem operação, critério nem janela, com "per ___" na pergunta em inglês e um total buscado: o
+servidor busca o divisor e chama o `run_analysis` com `server_ratio` (só chamadas do servidor o trazem), que divide
+no ano pedido, na escala do servidor, sem código. A linhagem marca `computed_by: server`. Sem ano comum ou com um
+valor a zero, corre o sandbox como antes; fora do caso simples fica a nota. A distância entre dois países (ADR 423)
+não se aplica a um "por habitante".
+
+**Verificado.** Metano: o turno depois da clarificação de 30 s (21 s de World Bank) para 2,6 s, 1,12 t CO2e por
+habitante como antes. N2O da Nova Zelândia (HD2-17): 7,6 s, uma ida ao modelo.
+
+## ADR 426 — O Contextualizador fica em `low`: `minimal` medido e recusado (2026-12-08)
+
+**Medido.** 44 perguntas (30 do conjunto principal por tipo, 14 derivadas extra), `low` duas vezes e `minimal` uma,
+comparando os campos que o servidor lê (âmbito, países, operação, janela, critério):
+
+| | mediana | p90 | tokens de saída | difere do `low` |
+|---|---|---|---|---|
+| `low` | 4,6 s | 5,4 s | 450 | 2/44 (só a grafia da região) |
+| `minimal` | 2,3 s | 3,5 s | 227 | 10/44 |
+
+Do `minimal`: N-11 e N-12 partem dois países em dois pedidos (estraga a comparação), Z-03 põe "a capital da
+Mongólia" em âmbito, A-09 e M-02 inventam um critério. Dois mudam para melhor (D-04 `ratio`, N-07 `highest`).
+
+**Decisão.** Fica `low`, como o ADR 300 tinha decidido. Metade da latência do Contextualizador não paga 8 pedidos em
+44 mal lidos, porque é deles que o servidor tira a conta, a janela e o critério.

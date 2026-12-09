@@ -342,6 +342,10 @@ def _computed_by(state: ESGQueryState, cited: dict) -> str:
     derivado baixaria a taxa de uso do sandbox sem deixar rasto de porquê, e a
     §7.1 leria isso como o sandbox a ser menos necessário em vez de menos
     chamado (ADR 187)."""
+    resultado = (state.get("tool_call_results") or {}).get(cited.get("source_tool_call_id"))
+    if isinstance(resultado, dict) and resultado.get("computed_by") == "server":
+        # A divisão de um "por habitante" simples, sem código (ADR 425).
+        return "server"
     if _tool_name_for(state, cited.get("source_tool_call_id")) == _SANDBOX_TOOL:
         return "sandbox"
     if (cited.get("field") or "") in _SERVER_DERIVED_FIELDS:
