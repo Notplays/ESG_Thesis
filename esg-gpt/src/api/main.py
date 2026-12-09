@@ -43,16 +43,36 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # conta que nenhuma outra paga. Sem `await`: o arranque não espera, o
     # healthcheck não depende de um download do HuggingFace, e uma falha degrada
     # para o carregamento tardio — o comportamento anterior.
-    tarefa = asyncio.create_task(reranker.preload())
+    tarefas = [
+        asyncio.create_task(reranker.preload()),
+        asyncio.create_task(_preload_sparse()),
+    ]
     try:
         yield
     finally:
         # Uma tarefa de segundo plano não recolhida à saída é um aviso do
         # asyncio e um ficheiro aberto a menos no desligar.
-        if not tarefa.done():
-            tarefa.cancel()
-        with contextlib.suppress(asyncio.CancelledError, Exception):
-            await tarefa
+        for tarefa in tarefas:
+            if not tarefa.done():
+                tarefa.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await tarefa
+
+
+async def _preload_sparse() -> None:
+    """O modelo esparso da pesquisa híbrida, pela mesma razão do reranker.
+
+    Medido a 2026-12-09: a primeira pesquisa de cada processo pagava ~3 s a
+    descarregar e carregar o fastembed, e a primeira pergunta depois de um
+    deploy levou 21 s na pesquisa contra 6,7 s a quente. Falhar aqui só devolve
+    o carregamento tardio."""
+    from src.ingestion.pipeline import sparse_vectors
+
+    try:
+        await asyncio.to_thread(sparse_vectors, ["warm-up"])
+        logger.info("sparse_model_preloaded")
+    except Exception:  # noqa: BLE001 - degrada para o carregamento na 1.ª pesquisa
+        logger.warning("sparse_model_preload_failed", exc_info=True)
 
 
 app = FastAPI(title="ESG-GPT", lifespan=lifespan)
