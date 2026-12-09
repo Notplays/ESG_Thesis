@@ -4,3 +4,8 @@
 # dias. O que sustenta uma afirmação fica em `evals/` com nome próprio e
 # commitado; o resto corre para cá.
 evals/runs/
+
+# material das aulas e revisão de literatura (fora do git)
+docs/thesis/Class_02_Literature_Review_T83_RM_II.pdf
+docs/thesis/Deliverable 02_T83_RM_II (2).pdf
+docs/thesis/ESG-GPT_Literature_Review.docx
