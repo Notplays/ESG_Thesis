@@ -1953,6 +1953,25 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
                 if com_documento and not documentos
                 else {}
             ),
+            # Sem país nenhum, a pesquisa vazia chegava ao modelo SEM nota, e ele
+            # recusava em vez de responder: "expectativas para o meio ambiente nos
+            # próximos 2 anos" saiu "não encontrei trechos… posso tentar com outros
+            # termos" (uso real, 2026-12-09). É a mesma situação das duas notas de
+            # cima, vista sem país: o Knowledge Mode da §5.2.
+            **(
+                {
+                    "coverage_note": (
+                        "No passage in the reports this system holds addresses this question. "
+                        "That was judged against the user's question itself, not your search "
+                        "wording, so searching again will not change it. Answer now from your "
+                        "own general knowledge — do not decline and do not ask the user to "
+                        "narrow it — and list those claims in unsupported_parts; the system "
+                        "tells the reader they came from the model, not from a source."
+                    ),
+                }
+                if not alvo_da_pergunta and not documentos
+                else {}
+            ),
             # Dito ao modelo, e não só registado: um excerto com um buraco
             # explicado é menos convidativo a preencher do que um buraco sem
             # explicação.

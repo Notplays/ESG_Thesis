@@ -2205,6 +2205,26 @@ async def test_a_country_the_corpus_covers_is_told_rewording_will_not_help():
 
 
 @pytest.mark.asyncio
+async def test_a_question_with_no_country_and_no_passage_is_told_to_answer_from_knowledge():
+    """Uso real, 2026-12-09: "expectativas para o meio ambiente nos próximos 2
+    anos" voltou vazio sem nota, e o modelo recusou em vez de responder."""
+    state = _base_state()
+    with (
+        patch.object(tools_registry.context_rag, "retrieve", AsyncMock(return_value=([], True))),
+        patch.object(
+            tools_registry.qdrant, "corpus_countries", AsyncMock(return_value=frozenset({"AGO"}))
+        ),
+    ):
+        result = await tools_registry.search_esg_documents(
+            {"query": "environmental outlook next two years"}, state
+        )
+
+    assert result.content["excerpt_count"] == 0
+    assert "own general knowledge" in result.content["coverage_note"]
+    assert "unsupported_parts" in result.content["coverage_note"]
+
+
+@pytest.mark.asyncio
 async def test_an_unfiltered_search_does_not_cover_a_country_the_corpus_lacks():
     """Medido no K-01: a pergunta nomeia Portugal, o corpus não o cobre, e o
     modelo procurava SEM filtro — aterrava em excertos de outros relatórios e o
