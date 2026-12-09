@@ -92,7 +92,7 @@ async def test_simple_question_fetches_data_and_submits_answer(llm_agent_cassett
 
         assert "__interrupt__" not in result
         assert result["final_answer"] is not None
-        assert result["status"] in ("verified", "completed", "delivered_low_confidence")
+        assert result["status"] in ("verified", "completed", "delivered_with_caveats")
 
         tool_names = _tool_calls_made(result)
         assert "fetch_region_membership" in tool_names

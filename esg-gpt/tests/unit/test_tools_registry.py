@@ -2956,6 +2956,21 @@ async def test_excerpt_ids_only_when_the_verifier_runs(verificador, ids):
 
 
 @pytest.mark.asyncio
+async def test_the_search_result_says_the_answer_language():
+    """ADR 431: seis excertos em inglês e uma resposta em português saiu em inglês."""
+    estado = _base_state(rewritten=SimpleNamespace(language="pt", intents=[]))
+    with patch("src.tools.qdrant.search_corpus", AsyncMock(return_value=[_excerpt()])):
+        result = await tools_registry.search_esg_documents({"query": "q"}, estado)
+
+    assert result.content["answer_language"] == "Portuguese"
+
+
+def test_an_unknown_language_code_says_nothing():
+    assert tools_registry._nome_da_lingua({"locale": "qq"}) is None
+    assert tools_registry._nome_da_lingua({}) is None
+
+
+@pytest.mark.asyncio
 async def test_no_excerpts_no_sources_note():
     with patch("src.tools.qdrant.search_corpus", AsyncMock(return_value=[])):
         result = await tools_registry.search_esg_documents({"query": "q"}, _base_state())

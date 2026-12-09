@@ -1598,6 +1598,19 @@ def text_citations_enabled() -> bool:
     return _text_citations_enabled
 
 
+def _nome_da_lingua(state: ESGQueryState) -> str | None:
+    """O nome inglês da língua da pergunta ("Portuguese"), pelo CLDR."""
+    from babel import Locale, UnknownLocaleError
+
+    codigo = getattr(state.get("rewritten"), "language", None) or state.get("locale")
+    if not codigo:
+        return None
+    try:
+        return Locale.parse(str(codigo).strip().replace("-", "_")).get_display_name("en")
+    except (ValueError, TypeError, UnknownLocaleError):
+        return None
+
+
 def ids_no_texto() -> bool:
     """Se o modelo cita os excertos por id no texto (ADR 372).
 
@@ -1898,6 +1911,10 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
             # (ADR 345). Medido no I-10 e no K-02: o modelo escrevia a sua por
             # cima, e a resposta saía com duas (ADR 353).
             **({"sources_list_note": _NOTA_LISTA_DE_FONTES} if documentos else {}),
+            # A língua da resposta, ao lado dos excertos em inglês (ADR 431): era
+            # só a pergunta, no topo do prompt, a dizê-la, e uma resposta longa
+            # escrita sobre seis excertos em inglês saiu em inglês (1 em 83).
+            **({"answer_language": lingua} if (lingua := _nome_da_lingua(state)) else {}),
             **({"citation_note": _NOTA_CITACAO} if documentos and ids_no_texto() else {}),
             **({"low_context": True} if low_context else {}),
             # Dois factos, e o modelo precisa de os distinguir (ADR 198). Até à ADR

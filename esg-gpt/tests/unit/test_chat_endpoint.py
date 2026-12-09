@@ -327,5 +327,21 @@ def test_prose_checked_answer_keeps_the_verified_note_without_lineage():
     com = {"status": "verified", "answer_lineage": [], "verification": prosa, "locale": "en"}
     sem = {"status": "verified", "answer_lineage": [], "verification": None, "locale": "en"}
 
-    assert "Numbers confirmed" in chat._status_note(com)
-    assert "Numbers confirmed" not in chat._status_note(sem)
+    assert "Confirmed" in chat._status_note(com)
+    assert "Confirmed" not in chat._status_note(sem)
+
+
+def test_a_rag_answer_the_judge_confirmed_keeps_the_verified_note():
+    """ADR 432: sem números e sem linhagem, o texto que o juiz conferiu é confirmado."""
+    from src.models.contracts import GroundingReport
+
+    juiz = GroundingReport(enabled=True, reason="judged")
+    resultado = {
+        "status": "verified",
+        "answer_lineage": [],
+        "verification": None,
+        "sentence_check": {"ran": True},
+        "grounding": juiz,
+        "locale": "pt",
+    }
+    assert "Confirmado" in chat._status_note(resultado)

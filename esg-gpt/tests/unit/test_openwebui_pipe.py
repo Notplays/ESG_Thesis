@@ -95,7 +95,7 @@ def test_a_status_without_a_sentence_is_shown_raw():
 def test_the_gap_label_comes_from_the_server_too():
     saida = pipe_mod._render(
         {
-            "status": "delivered_low_confidence",
+            "status": "delivered_with_caveats",
             "answer": "Coverage is {v2}.",
             "gap_label": "[value not available]",
             "status_note": "⚠️ …",

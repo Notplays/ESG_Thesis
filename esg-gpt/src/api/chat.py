@@ -57,6 +57,7 @@ from fastapi.responses import StreamingResponse
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
+from src.agents import report
 from src.agents.graph import RECURSION_LIMIT, build_graph
 from src.agents.orchestrator import _RECUSAS as _FLAGS_DE_RECUSA
 from src.api.auth import get_current_user
@@ -269,7 +270,12 @@ def _status_note(result: dict) -> str | None:
     # números escritos na prosa, e o `report` só dá `verified` se houver algum
     # e todos tiverem fonte (ADR 406).
     prosa_conferida = getattr(result.get("verification"), "prose_checked", False)
-    if status == "verified" and not prosa_conferida and not (result.get("answer_lineage") or []):
+    if (
+        status == "verified"
+        and not prosa_conferida
+        and not (result.get("answer_lineage") or [])
+        and not report.texto_confirmado_pelo_juiz(result)
+    ):
         status = "answered_without_values"
     try:
         return catalog.get(f"status_{status}", result.get("locale"))

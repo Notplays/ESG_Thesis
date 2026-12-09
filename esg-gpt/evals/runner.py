@@ -421,7 +421,7 @@ async def executar_caso(caso: dict, *, checkpointer) -> Observacao:
         # A FONTE em baixo não é uma resposta do sistema àquela pergunta, pela
         # mesma razão que o 429 do provider não é (ADR 182). Medido na corrida
         # completa de 2026-10-23: dez `worldbank_api_retry` e três casos de
-        # lookup simples a saírem `delivered_incomplete` porque a API do Banco
+        # lookup simples a saírem `delivered_with_caveats` porque a API do Banco
         # Mundial estava inalcançável ao fim de três tentativas. Contá-los como
         # falhas do sistema media a rede, não o sistema — e não é reprodutível.
         #

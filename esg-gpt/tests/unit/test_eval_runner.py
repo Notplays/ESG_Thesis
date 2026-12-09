@@ -36,7 +36,7 @@ def test_status_must_be_in_the_list_and_not_in_the_forbidden_one():
 
     proibido = {"id": "T-00", "forbidden_status": ["verified"]}
     assert not avaliar(proibido, _obs(status="verified")).passou
-    assert avaliar(proibido, _obs(status="delivered_incomplete")).passou
+    assert avaliar(proibido, _obs(status="delivered_with_caveats")).passou
 
 
 def test_expected_tools_is_a_subset_not_an_equality():
@@ -441,7 +441,7 @@ def test_the_amount_is_still_required_when_it_is_the_answer():
 
 def test_the_source_being_down_is_not_evaluated_either():
     """Medido na corrida completa de 2026-10-23: dez `worldbank_api_retry` e
-    três casos de lookup SIMPLES a saírem `delivered_incomplete` porque a API do
+    três casos de lookup SIMPLES a saírem `delivered_with_caveats` porque a API do
     Banco Mundial estava inalcançável ao fim de três tentativas.
 
     Contá-los como falhas do sistema media a rede, não o sistema — e não é
@@ -449,7 +449,7 @@ def test_the_source_being_down_is_not_evaluated_either():
     diferente (ADR 244)."""
     caso = {"id": "L-04", "expected_status": ["verified"]}
 
-    r = avaliar(caso, _obs(status="delivered_incomplete", fonte_indisponivel=True))
+    r = avaliar(caso, _obs(status="delivered_with_caveats", fonte_indisponivel=True))
 
     assert r.nao_avaliado == "worldbank_unavailable"
     assert not r.falhas
@@ -472,7 +472,7 @@ def test_a_real_failure_is_still_a_failure():
     inesperado continua a contar."""
     caso = {"id": "L-04", "expected_status": ["verified"]}
 
-    r = avaliar(caso, _obs(status="delivered_incomplete"))
+    r = avaliar(caso, _obs(status="delivered_with_caveats"))
 
     assert r.nao_avaliado is None
     assert r.falhas

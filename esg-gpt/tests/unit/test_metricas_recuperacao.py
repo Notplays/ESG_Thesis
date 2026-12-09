@@ -1,5 +1,7 @@
 """As métricas da H3 (evals/metricas_recuperacao.py, ADR 343)."""
 
+import math
+
 import pytest
 
 from evals import metricas_recuperacao as m
@@ -44,3 +46,22 @@ def test_todas_reports_every_metric():
         "mrr",
         "hit_at_3",
     }
+
+
+def test_precision_divides_by_k_not_by_gold():
+    assert m.precision_at_k([([1, 4], 3)], 3) == pytest.approx(1 / 3)
+    assert m.precision_at_k([([1, 2, 3], 3)], 10) == pytest.approx(0.3)
+
+
+def test_ndcg_is_one_when_gold_fills_the_first_places():
+    assert m.ndcg_at_k([([1, 2], 2)], 10) == pytest.approx(1.0)
+    # Mais ouro do que lugares: o ideal são os k primeiros lugares.
+    assert m.ndcg_at_k([([1, 2, 3, 5], 6)], 3) == pytest.approx(1.0)
+
+
+def test_ndcg_rewards_moving_gold_up_even_inside_the_same_top_k():
+    """O que o reranker faz com stage1_top_k=10: o Recall@10 não muda, o NDCG@10 sim."""
+    baixo, alto = [([9], 1)], [([1], 1)]
+    assert m.recall_at_k(baixo, 10) == m.recall_at_k(alto, 10)
+    assert m.ndcg_at_k(baixo, 10) == pytest.approx(1 / math.log2(10))
+    assert m.ndcg_at_k(alto, 10) == pytest.approx(1.0)

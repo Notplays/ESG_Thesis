@@ -22,7 +22,9 @@
   "note_documented_periodicity": "- دورية {indicator}, وفقًا لكاتالوج World Bank: {value}.",
   "note_documented_aggregation": "- طريقة التجميع لـ{indicator}, وفقًا لكاتالوج World Bank: {value}.",
   "note_documented_unit": "- وحدة {indicator}, وفقًا لكاتالوج World Bank: {value}.",
-  "note_documented_source": "- مصدر {indicator}, وفقًا لكاتالوج World Bank: {value}."
+  "note_documented_source": "- مصدر {indicator}, وفقًا لكاتالوج World Bank: {value}.",
+  "status_verified": "✅ **مؤكد** — كل ما يذكره هذا الجواب تم التحقق منه مقابل مصادره.",
+  "status_delivered_with_caveats": "⚠️ **مع تحفظات** — جزء من هذا الجواب لم يتم تأكيده أو تُرك دون إجابة; الملاحظة أدناه توضح أي جزء."
  },
  "be": {
   "status_answered_from_model_knowledge": "ℹ️ **Веданне мадэлі** — у карпусе няма дакумента, які гэта ахоплівае, таму тлумачэнне — уласнае мадэлі. Лічбы ўсё ж правераныя праз World Bank.",
@@ -47,7 +49,9 @@
   "note_documented_periodicity": "- Перыядычнасць для {indicator}, па каталогу World Bank: {value}.",
   "note_documented_aggregation": "- Метад агрэгацыі для {indicator}, па каталогу World Bank: {value}.",
   "note_documented_unit": "- Адзінка для {indicator}, па каталогу World Bank: {value}.",
-  "note_documented_source": "- Крыніца для {indicator}, па каталогу World Bank: {value}."
+  "note_documented_source": "- Крыніца для {indicator}, па каталогу World Bank: {value}.",
+  "status_verified": "✅ **Пацверджана** — усё, што ўтрымлівае гэты адказ, было праверана па яго крыніцах.",
+  "status_delivered_with_caveats": "⚠️ **З агаворкамі** — частка гэтага адказу не атрымала пацверджання або засталася без адказу; ніжэй пазначана, што менавіта."
  },
  "bg": {
   "status_answered_from_model_knowledge": "ℹ️ **Model knowledge** — няма документ в корпуса, който да покрива това, така че обяснението е собствено на модела. Числата все пак бяха проверени спрямо World Bank.",
@@ -72,7 +76,9 @@
   "note_documented_periodicity": "- Периодичност на {indicator}, според каталога на World Bank: {value}.",
   "note_documented_aggregation": "- Метод за агрегиране на {indicator}, според каталога на World Bank: {value}.",
   "note_documented_unit": "- Единица на {indicator}, според каталога на World Bank: {value}.",
-  "note_documented_source": "- Източник на {indicator}, според каталога на World Bank: {value}."
+  "note_documented_source": "- Източник на {indicator}, според каталога на World Bank: {value}.",
+  "status_verified": "✅ **Потвърдено** — всичко, което този отговор твърди, беше проверено спрямо източниците му.",
+  "status_delivered_with_caveats": "⚠️ **С резерви** — част от този отговор не можа да бъде потвърдена или остана без отговор; бележката по-долу посочва коя."
  },
  "bn": {
   "status_answered_from_model_knowledge": "ℹ️ **মডেল জ্ঞান** — কর্পাসে কোনো নথি এটি কভার করেনি, সুতরাং ব্যাখ্যাটি মডেলের নিজস্ব। সংখ্যাগুলো এখনও World Bank-এর বিরুদ্ধে যাচাই করা হয়েছে।",
@@ -97,7 +103,9 @@
   "note_documented_periodicity": "- {indicator} এর পুনরাবৃত্তির সময়কাল, World Bank ক্যাটালগ অনুযায়ী: {value}.",
   "note_documented_aggregation": "- {indicator} এর সংকলন পদ্ধতি, World Bank ক্যাটালগ অনুযায়ী: {value}.",
   "note_documented_unit": "- {indicator} এর একক, World Bank ক্যাটালগ অনুযায়ী: {value}.",
-  "note_documented_source": "- {indicator} এর উৎস, World Bank ক্যাটালগ অনুযায়ী: {value}."
+  "note_documented_source": "- {indicator} এর উৎস, World Bank ক্যাটালগ অনুযায়ী: {value}.",
+  "status_verified": "✅ **নিশ্চিত** — এই উত্তরে যা কিছু বলা হয়েছে সবটাই তার সূত্রগুলোর সঙ্গে যাচাই করা হয়েছে।",
+  "status_delivered_with_caveats": "⚠️ **শর্তসাপেক্ষ** — এই উত্তরের কিছু অংশ নিশ্চিত করা যায়নি বা অনুত্তরিত রাখা হয়েছে; নিচের নোটে কোন অংশ তা বলা আছে।"
  },
  "bs": {
   "status_answered_from_model_knowledge": "ℹ️ **Znanje modela** — nijedan dokument u korpusu nije pokrivao ovo, pa je objašnjenje modelovo. Bilo koji brojevi su i dalje provjereni prema podacima World Bank.",
@@ -122,7 +130,9 @@
   "note_documented_periodicity": "- Periodičnost {indicator}, prema katalogu World Bank: {value}.",
   "note_documented_aggregation": "- Metoda agregacije {indicator}, prema katalogu World Bank: {value}.",
   "note_documented_unit": "- Jedinica {indicator}, prema katalogu World Bank: {value}.",
-  "note_documented_source": "- Izvor {indicator}, prema katalogu World Bank: {value}."
+  "note_documented_source": "- Izvor {indicator}, prema katalogu World Bank: {value}.",
+  "status_verified": "✅ **Potvrđeno** — sve što ovaj odgovor navodi provjereno je u izvorima.",
+  "status_delivered_with_caveats": "⚠️ **Uz rezervu** — dio ovog odgovora nije se mogao potvrditi ili je ostao neodgovoren; bilješka ispod navodi koji dio."
  },
  "cs": {
   "status_answered_from_model_knowledge": "ℹ️ **Znalosti modelu** — žádný dokument v korpusu to nepokrýval, takže vysvětlení je dílem modelu. Jakákoli čísla byla přesto ověřena vůči World Bank.",
@@ -147,7 +157,9 @@
   "note_documented_periodicity": "- Periodicita ukazatele {indicator}, podle katalogu World Bank: {value}.",
   "note_documented_aggregation": "- Metoda agregace ukazatele {indicator}, podle katalogu World Bank: {value}.",
   "note_documented_unit": "- Jednotka ukazatele {indicator}, podle katalogu World Bank: {value}.",
-  "note_documented_source": "- Zdroj ukazatele {indicator}, podle katalogu World Bank: {value}."
+  "note_documented_source": "- Zdroj ukazatele {indicator}, podle katalogu World Bank: {value}.",
+  "status_verified": "✅ **Potvrzeno** — vše v této odpovědi bylo ověřeno vůči zdrojům.",
+  "status_delivered_with_caveats": "⚠️ **S výhradami** — část této odpovědi nemohla být potvrzena nebo zůstala nezodpovězena; níže je uvedeno, která."
  },
  "da": {
   "status_answered_from_model_knowledge": "ℹ️ **Modellens viden** — intet dokument i korpuset dækkede dette, så forklaringen er modellens egen. Eventuelle tal blev stadig kontrolleret mod World Bank.",
@@ -172,7 +184,9 @@
   "note_documented_periodicity": "- Periodicitet for {indicator}, ifølge World Bank-kataloget: {value}.",
   "note_documented_aggregation": "- Aggregeringsmetode for {indicator}, ifølge World Bank-kataloget: {value}.",
   "note_documented_unit": "- Enhed for {indicator}, ifølge World Bank-kataloget: {value}.",
-  "note_documented_source": "- Kilde for {indicator}, ifølge World Bank-kataloget: {value}."
+  "note_documented_source": "- Kilde for {indicator}, ifølge World Bank-kataloget: {value}.",
+  "status_verified": "✅ **Bekræftet** — alt, hvad dette svar angiver, blev kontrolleret mod dets kilder.",
+  "status_delivered_with_caveats": "⚠️ **Med forbehold** — en del af dette svar kunne ikke bekræftes eller blev efterladt ubesvaret; noten nedenfor angiver hvilke."
  },
  "el": {
   "status_answered_from_model_knowledge": "ℹ️ **Γνώση μοντέλου** — κανένα έγγραφο στο corpus δεν κάλυπτε αυτό, οπότε η εξήγηση προέρχεται από το μοντέλο. Οι αριθμοί ελέγχθηκαν πάντως έναντι του World Bank.",
@@ -197,7 +211,9 @@
   "note_documented_periodicity": "- Περιοδικότητα του {indicator}, σύμφωνα με τον κατάλογο του World Bank: {value}.",
   "note_documented_aggregation": "- Μέθοδος συγκέντρωσης του {indicator}, σύμφωνα με τον κατάλογο του World Bank: {value}.",
   "note_documented_unit": "- Μονάδα του {indicator}, σύμφωνα με τον κατάλογο του World Bank: {value}.",
-  "note_documented_source": "- Πηγή του {indicator}, σύμφωνα με τον κατάλογο του World Bank: {value}."
+  "note_documented_source": "- Πηγή του {indicator}, σύμφωνα με τον κατάλογο του World Bank: {value}.",
+  "status_verified": "✅ **Επιβεβαιώθηκε** — όλα όσα δηλώνει αυτή η απάντηση ελέγχθηκαν με τις πηγές της.",
+  "status_delivered_with_caveats": "⚠️ **Με επιφυλάξεις** — μέρος αυτής της απάντησης δεν μπόρεσε να επιβεβαιωθεί ή έμεινε αναπάντητο; η σημείωση παρακάτω λέει ποιο."
  },
  "et": {
   "status_answered_from_model_knowledge": "ℹ️ **Mudeli teadmised** — ükski dokument korpuses ei hõlmanud seda, seega on selgitus mudeli oma. Kõiki numbreid kontrolliti siiski World Bank andmetega.",
@@ -222,7 +238,9 @@
   "note_documented_periodicity": "- {indicator} perioodilisus, vastavalt World Bank kataloogile: {value}.",
   "note_documented_aggregation": "- {indicator} agregatsioonimeetod, vastavalt World Bank kataloogile: {value}.",
   "note_documented_unit": "- {indicator} ühik, vastavalt World Bank kataloogile: {value}.",
-  "note_documented_source": "- {indicator} allikas, vastavalt World Bank kataloogile: {value}."
+  "note_documented_source": "- {indicator} allikas, vastavalt World Bank kataloogile: {value}.",
+  "status_verified": "✅ **Kinnitatud** — kõike, mida see vastus väidab, kontrolliti selle allikate vastu.",
+  "status_delivered_with_caveats": "⚠️ **Piirangutega** — osa sellest vastusest ei olnud võimalik kinnitada või jäi vastuseta; allpool olev märge ütleb, millise osa kohta see kehtib."
  },
  "fi": {
   "status_answered_from_model_knowledge": "ℹ️ **Mallin tieto** — korpuksessa ei ollut dokumenttia tästä, joten selitys on mallin oma. Numerot tarkistettiin silti World Bankista.",
@@ -247,7 +265,9 @@
   "note_documented_periodicity": "- {indicator} - periodisuus, World Bankin luettelon mukaan: {value}.",
   "note_documented_aggregation": "- {indicator} - aggregointimenetelmä, World Bankin luettelon mukaan: {value}.",
   "note_documented_unit": "- {indicator} - yksikkö, World Bankin luettelon mukaan: {value}.",
-  "note_documented_source": "- {indicator} - lähde, World Bankin luettelon mukaan: {value}."
+  "note_documented_source": "- {indicator} - lähde, World Bankin luettelon mukaan: {value}.",
+  "status_verified": "✅ **Vahvistettu** — kaikki tässä vastauksessa esitetyt tiedot tarkistettiin lähteistä.",
+  "status_delivered_with_caveats": "⚠️ **Varauksin** — osa tästä vastauksesta ei voitu vahvistaa tai jäi vastaamatta; alla oleva huomautus kertoo, mikä."
  },
  "ga": {
   "status_answered_from_model_knowledge": "ℹ️ **Eolas an mhúnla** — níor chlúdaigh aon doiciméad sa chorpas é seo, mar sin is ón múnla féin an míniú. Rinneadh seiceáil fós ar na huimhreacha in aghaidh an World Bank.",
@@ -272,7 +292,9 @@
   "note_documented_periodicity": "- Minicíocht {indicator}, de réir catalóige an World Bank: {value}.",
   "note_documented_aggregation": "- Modh comhiomlánaithe {indicator}, de réir catalóige an World Bank: {value}.",
   "note_documented_unit": "- Aonad {indicator}, de réir catalóige an World Bank: {value}.",
-  "note_documented_source": "- Foinse {indicator}, de réir catalóige an World Bank: {value}."
+  "note_documented_source": "- Foinse {indicator}, de réir catalóige an World Bank: {value}.",
+  "status_verified": "✅ **Deimhnithe** — seiceáiladh gach rud a deir an freagra seo i gcoinne a fhoinsí.",
+  "status_delivered_with_caveats": "⚠️ **Le coinníollacha** — níorbh fhéidir cuid den fhreagra seo a dhearbhú nó fágadh gan fhreagairt; tugann an nóta thíos le fios cé acu."
  },
  "hi": {
   "status_answered_from_model_knowledge": "ℹ️ **मॉडल ज्ञान** — संग्रह में कोई दस्तावेज़ इस विषय को कवर नहीं करता, इसलिए यह व्याख्या मॉडल की अपनी है। किसी भी संख्याओं की जाँच अभी भी World Bank से की गई।",
@@ -297,7 +319,9 @@
   "note_documented_periodicity": "- {indicator} की आवधिकता, World Bank कैटलॉग के अनुसार: {value}.",
   "note_documented_aggregation": "- {indicator} की समेकन विधि, World Bank कैटलॉग के अनुसार: {value}.",
   "note_documented_unit": "- {indicator} की इकाई, World Bank कैटलॉग के अनुसार: {value}.",
-  "note_documented_source": "- {indicator} का स्रोत, World Bank कैटलॉग के अनुसार: {value}."
+  "note_documented_source": "- {indicator} का स्रोत, World Bank कैटलॉग के अनुसार: {value}.",
+  "status_verified": "✅ **पुष्ट** — इस उत्तर की हर बात स्रोतों से जाँची गई।",
+  "status_delivered_with_caveats": "⚠️ **कुछ शर्तों के साथ** — इस उत्तर का कुछ हिस्सा पुष्ट नहीं किया जा सका या अनुत्तरित रहा; नीचे का नोट बताता है कौन-सा।"
  },
  "hr": {
   "status_answered_from_model_knowledge": "ℹ️ **Znanje modela** — nijedan dokument u korpusu to nije pokrivao, pa je objašnjenje modela. Brojevi su ipak provjereni prema World Bank.",
@@ -322,7 +346,9 @@
   "note_documented_periodicity": "- Periodičnost {indicator}, prema katalogu World Bank: {value}.",
   "note_documented_aggregation": "- Metoda agregiranja {indicator}, prema katalogu World Bank: {value}.",
   "note_documented_unit": "- Jedinica {indicator}, prema katalogu World Bank: {value}.",
-  "note_documented_source": "- Izvor {indicator}, prema katalogu World Bank: {value}."
+  "note_documented_source": "- Izvor {indicator}, prema katalogu World Bank: {value}.",
+  "status_verified": "✅ **Potvrđeno** — sve što ovaj odgovor navodi provjereno je u izvorima.",
+  "status_delivered_with_caveats": "⚠️ **S ograničenjima** — dio ovog odgovora nije se mogao potvrditi ili je ostao bez odgovora; napomena u nastavku navodi koji su to."
  },
  "hu": {
   "status_answered_from_model_knowledge": "ℹ️ **A modell tudása** — a korpuszban nem volt olyan dokumentum, amely ezt lefedte, így a magyarázat a modell sajátja. A számokat továbbra is ellenőriztük a World Bank adataival.",
@@ -347,7 +373,9 @@
   "note_documented_periodicity": "- {indicator} periodicitása, a World Bank katalógusa szerint: {value}.",
   "note_documented_aggregation": "- {indicator} aggregálási módszere, a World Bank katalógusa szerint: {value}.",
   "note_documented_unit": "- {indicator} mértékegysége, a World Bank katalógusa szerint: {value}.",
-  "note_documented_source": "- {indicator} forrása, a World Bank katalógusa szerint: {value}."
+  "note_documented_source": "- {indicator} forrása, a World Bank katalógusa szerint: {value}.",
+  "status_verified": "✅ **Megerősítve** — mindent, amit ez a válasz állít, ellenőriztünk a forrásokkal.",
+  "status_delivered_with_caveats": "⚠️ **Fenntartásokkal** — a válasz egy része nem volt megerősíthető vagy válaszolatlanul maradt; az alábbi megjegyzés megmondja, melyik."
  },
  "id": {
   "status_answered_from_model_knowledge": "ℹ️ **Pengetahuan model** — tidak ada dokumen dalam korpus yang membahas ini, jadi penjelasan berasal dari model. Angka-angkanya tetap diperiksa terhadap World Bank.",
@@ -372,7 +400,9 @@
   "note_documented_periodicity": "- Periodisitas {indicator}, menurut katalog World Bank: {value}.",
   "note_documented_aggregation": "- Metode agregasi {indicator}, menurut katalog World Bank: {value}.",
   "note_documented_unit": "- Satuan {indicator}, menurut katalog World Bank: {value}.",
-  "note_documented_source": "- Sumber {indicator}, menurut katalog World Bank: {value}."
+  "note_documented_source": "- Sumber {indicator}, menurut katalog World Bank: {value}.",
+  "status_verified": "✅ **Dikonfirmasi** — semua pernyataan dalam jawaban ini telah diperiksa terhadap sumbernya.",
+  "status_delivered_with_caveats": "⚠️ **Dengan catatan** — sebagian dari jawaban ini tidak dapat dikonfirmasi atau dibiarkan tanpa jawaban; catatan di bawah menyebutkan yang mana."
  },
  "is": {
   "status_answered_from_model_knowledge": "ℹ️ **Þekking líkansins** — ekkert skjal í gagnasafninu fjallaði um þetta, svo útskýringin er frá sjálfu líkaninu. Öll tölur voru samt staðfestar hjá World Bank.",
@@ -397,7 +427,9 @@
   "note_documented_periodicity": "- Tíðni fyrir {indicator}, samkvæmt World Bank skrá: {value}.",
   "note_documented_aggregation": "- Samantektaraðferð fyrir {indicator}, samkvæmt World Bank skrá: {value}.",
   "note_documented_unit": "- Eining fyrir {indicator}, samkvæmt World Bank skrá: {value}.",
-  "note_documented_source": "- Heimild fyrir {indicator}, samkvæmt World Bank skrá: {value}."
+  "note_documented_source": "- Heimild fyrir {indicator}, samkvæmt World Bank skrá: {value}.",
+  "status_verified": "✅ **Staðfest** — allt sem þetta svar segir var staðfest út frá heimildum þess.",
+  "status_delivered_with_caveats": "⚠️ **Með fyrirvara** — hluti þessa svars gat ekki verið staðfest eða var ósvarað; athugasemdin hér að neðan segir hvaða atriði."
  },
  "ja": {
   "status_answered_from_model_knowledge": "ℹ️ **モデル知識** — コーパス内にこの件を扱う文書はありませんでした。したがって説明はモデル自身のものです。数値は引き続き World Bank で確認しました。",
@@ -422,7 +454,9 @@
   "note_documented_periodicity": "- {indicator}の周期性、World Bankカタログによれば: {value}.",
   "note_documented_aggregation": "- {indicator}の集計方法、World Bankカタログによれば: {value}.",
   "note_documented_unit": "- {indicator}の単位、World Bankカタログによれば: {value}.",
-  "note_documented_source": "- {indicator}の出典、World Bankカタログによれば: {value}."
+  "note_documented_source": "- {indicator}の出典、World Bankカタログによれば: {value}.",
+  "status_verified": "✅ **確認済み** — この回答の記述はすべて出典と照合されました。",
+  "status_delivered_with_caveats": "⚠️ **注意点あり** — この回答の一部は確認できなかったか未回答でした; 下の注記にどの部分かが示されています。"
  },
  "ko": {
   "status_answered_from_model_knowledge": "ℹ️ **모델 지식** — 코퍼스의 어떤 문서도 이를 다루지 않았으므로 설명은 모델 자체의 것입니다. 수치는 여전히 World Bank를 기준으로 확인되었습니다.",
@@ -447,7 +481,9 @@
   "note_documented_periodicity": "- {indicator}의 주기, World Bank 카탈로그 기준: {value}.",
   "note_documented_aggregation": "- {indicator}의 집계 방법, World Bank 카탈로그 기준: {value}.",
   "note_documented_unit": "- {indicator}의 단위, World Bank 카탈로그 기준: {value}.",
-  "note_documented_source": "- {indicator}의 출처, World Bank 카탈로그 기준: {value}."
+  "note_documented_source": "- {indicator}의 출처, World Bank 카탈로그 기준: {value}.",
+  "status_verified": "✅ **확인됨** — 이 답변에 적힌 모든 내용은 출처와 대조하여 확인되었습니다.",
+  "status_delivered_with_caveats": "⚠️ **제한사항 있음** — 이 답변의 일부는 확인할 수 없었거나 미답변으로 남아 있습니다; 아래 메모에 어떤 부분인지 적혀 있습니다."
  },
  "lt": {
   "status_answered_from_model_knowledge": "ℹ️ **Modelio žinios** — korpuse nebuvo dokumento, kuris tai apimtų, todėl paaiškinimas yra modelio. Skaičiai vis tiek buvo patikrinti pagal World Bank.",
@@ -472,7 +508,9 @@
   "note_documented_periodicity": "- {indicator} periodiškumas, pagal World Bank katalogą: {value}.",
   "note_documented_aggregation": "- {indicator} agregavimo metodas, pagal World Bank katalogą: {value}.",
   "note_documented_unit": "- {indicator} vienetas, pagal World Bank katalogą: {value}.",
-  "note_documented_source": "- {indicator} šaltinis, pagal World Bank katalogą: {value}."
+  "note_documented_source": "- {indicator} šaltinis, pagal World Bank katalogą: {value}.",
+  "status_verified": "✅ **Patvirtinta** — viskas, ką teigia šis atsakymas, buvo patikrinta pagal šaltinius.",
+  "status_delivered_with_caveats": "⚠️ **Su išlygomis** — dalis šio atsakymo negalėjo būti patvirtinta arba liko neatsakyta; žemiau esanti pastaba nurodo, kurią."
  },
  "lv": {
   "status_answered_from_model_knowledge": "ℹ️ **Modeļa zināšanas** — korpusā nebija neviena dokumenta, kas to aptvertu, tāpēc skaidrojums ir modeļa paša. Jebkuri skaitļi tomēr tika pārbaudīti pret World Bank.",
@@ -497,7 +535,9 @@
   "note_documented_periodicity": "- {indicator} periodiskums, saskaņā ar World Bank katalogu: {value}.",
   "note_documented_aggregation": "- {indicator} agregācijas metode, saskaņā ar World Bank katalogu: {value}.",
   "note_documented_unit": "- {indicator} mērvienība, saskaņā ar World Bank katalogu: {value}.",
-  "note_documented_source": "- {indicator} avots, saskaņā ar World Bank katalogu: {value}."
+  "note_documented_source": "- {indicator} avots, saskaņā ar World Bank katalogu: {value}.",
+  "status_verified": "✅ **Apstiprināts** — viss, ko šī atbilde apgalvo, tika pārbaudīts pret tās avotiem.",
+  "status_delivered_with_caveats": "⚠️ **Ar atrunām** — daļa no šīs atbildes nebija iespējams apstiprināt vai palika neatbildēta; zemāk esošā piezīme norāda, kura."
  },
  "mk": {
   "status_answered_from_model_knowledge": "ℹ️ **Знаење на моделот** — ниту еден документ во корпусот не го опфати ова, така што објаснувањето е од моделот. Сепак, бројките беа проверени според World Bank.",
@@ -522,7 +562,9 @@
   "note_documented_periodicity": "- Периодичност на {indicator}, според каталогот на World Bank: {value}.",
   "note_documented_aggregation": "- Метод на агрегирање на {indicator}, според каталогот на World Bank: {value}.",
   "note_documented_unit": "- Единица на {indicator}, според каталогот на World Bank: {value}.",
-  "note_documented_source": "- Извор на {indicator}, според каталогот на World Bank: {value}."
+  "note_documented_source": "- Извор на {indicator}, според каталогот на World Bank: {value}.",
+  "status_verified": "✅ **Потврдено** — сè што овој одговор тврди беше проверено според неговите извори.",
+  "status_delivered_with_caveats": "⚠️ **Со резерви** — дел од овој одговор не беше потврден или остана без одговор; забелешката подолу кажува што."
  },
  "mr": {
   "status_answered_from_model_knowledge": "ℹ️ **मॉडेल ज्ञान** — या संग्रहातील कोणतेही दस्तऐवज यावर कव्हर करत नव्हते, त्यामुळे स्पष्टीकरण मॉडेलचे स्वतःचे आहे. सर्व संख्या अद्याप World Bank कडून तपासल्या गेल्या.",
@@ -547,7 +589,9 @@
   "note_documented_periodicity": "- {indicator} साठी वारंवारता, World Bank कॅटलॉगनुसार: {value}.",
   "note_documented_aggregation": "- {indicator} साठी समेकन पद्धत, World Bank कॅटलॉगनुसार: {value}.",
   "note_documented_unit": "- {indicator} साठी एकक, World Bank कॅटलॉगनुसार: {value}.",
-  "note_documented_source": "- {indicator} साठी स्रोत, World Bank कॅटलॉगनुसार: {value}."
+  "note_documented_source": "- {indicator} साठी स्रोत, World Bank कॅटलॉगनुसार: {value}.",
+  "status_verified": "✅ **पुष्टी** — या उत्तरात म्हटलेल्या सर्व गोष्टींची त्यांच्या स्रोतांशी तपासणी केली गेली.",
+  "status_delivered_with_caveats": "⚠️ **अटींसह** — या उत्तराचा काही भाग पुष्टी करता आला नाही किंवा त्याला उत्तर देण्यात आले नाही; खालील नोंद कोणता भाग आहे ते सांगते."
  },
  "mt": {
   "status_answered_from_model_knowledge": "ℹ️ **Għarfien tal-mudell** — l-ebda dokument fil-korpus ma kkopri dan, għalhekk l-ispjegazzjoni hija tal-mudell innifsu. In-numri ġew ivverifikati kontra l-World Bank.",
@@ -572,7 +616,9 @@
   "note_documented_periodicity": "- Periodicità ta' {indicator}, skont il-katalgu tal-World Bank: {value}.",
   "note_documented_aggregation": "- Metodu ta' aggregazzjoni ta' {indicator}, skont il-katalgu tal-World Bank: {value}.",
   "note_documented_unit": "- Unità ta' {indicator}, skont il-katalgu tal-World Bank: {value}.",
-  "note_documented_source": "- Sors ta' {indicator}, skont il-katalgu tal-World Bank: {value}."
+  "note_documented_source": "- Sors ta' {indicator}, skont il-katalgu tal-World Bank: {value}.",
+  "status_verified": "✅ **Konfermat** — kollox li din ir-risposta tgħid ġie ivverifikat kontra s-sorsi tagħha.",
+  "status_delivered_with_caveats": "⚠️ **B'riservi** — parti minn din ir-risposta ma setgħetx tiġi kkonfermata jew ma ngħatatx risposta; in-nota hawn taħt tgħid liema."
  },
  "nl": {
   "status_answered_from_model_knowledge": "ℹ️ **Modelkennis** — geen document in het corpus behandelde dit, dus de uitleg is van het model zelf. Eventuele cijfers werden nog gecontroleerd aan de hand van de World Bank.",
@@ -597,7 +643,9 @@
   "note_documented_periodicity": "- Periodiciteit van {indicator}, volgens de World Bank-catalogus: {value}.",
   "note_documented_aggregation": "- Aggregatiemethode van {indicator}, volgens de World Bank-catalogus: {value}.",
   "note_documented_unit": "- Eenheid van {indicator}, volgens de World Bank-catalogus: {value}.",
-  "note_documented_source": "- Bron van {indicator}, volgens de World Bank-catalogus: {value}."
+  "note_documented_source": "- Bron van {indicator}, volgens de World Bank-catalogus: {value}.",
+  "status_verified": "✅ **Bevestigd** — alles in dit antwoord werd gecontroleerd aan de hand van de bronnen.",
+  "status_delivered_with_caveats": "⚠️ **Met kanttekeningen** — een deel van dit antwoord kon niet worden bevestigd of bleef onbeantwoord; de onderstaande notitie geeft aan welke."
  },
  "no": {
   "status_answered_from_model_knowledge": "ℹ️ **Modellkunnskap** — intet dokument i korpuset dekket dette, så forklaringen er modellens egen. Tallene ble likevel kontrollert mot World Bank.",
@@ -622,7 +670,9 @@
   "note_documented_periodicity": "- Periodisitet for {indicator}, ifølge World Bank-katalogen: {value}.",
   "note_documented_aggregation": "- Aggregeringsmetode for {indicator}, ifølge World Bank-katalogen: {value}.",
   "note_documented_unit": "- Enhet for {indicator}, ifølge World Bank-katalogen: {value}.",
-  "note_documented_source": "- Kilde for {indicator}, ifølge World Bank-katalogen: {value}."
+  "note_documented_source": "- Kilde for {indicator}, ifølge World Bank-katalogen: {value}.",
+  "status_verified": "✅ **Bekreftet** — alt dette svaret sier ble kontrollert mot kildene.",
+  "status_delivered_with_caveats": "⚠️ **Med forbehold** — deler av dette svaret kunne ikke bekreftes eller ble stående ubesvart; notatet nedenfor sier hvilke."
  },
  "pl": {
   "status_answered_from_model_knowledge": "ℹ️ **Wiedza modelu** — żaden dokument w korpusie nie obejmował tego, więc wyjaśnienie pochodzi od modelu. Wszelkie liczby mimo to zostały sprawdzone w World Bank.",
@@ -647,7 +697,9 @@
   "note_documented_periodicity": "- Okresowość {indicator}, zgodnie z katalogiem World Bank: {value}.",
   "note_documented_aggregation": "- Metoda agregacji {indicator}, zgodnie z katalogiem World Bank: {value}.",
   "note_documented_unit": "- Jednostka {indicator}, zgodnie z katalogiem World Bank: {value}.",
-  "note_documented_source": "- Źródło {indicator}, zgodnie z katalogiem World Bank: {value}."
+  "note_documented_source": "- Źródło {indicator}, zgodnie z katalogiem World Bank: {value}.",
+  "status_verified": "✅ **Potwierdzone** — wszystko, co ta odpowiedź stwierdza, zostało sprawdzone względem jej źródeł.",
+  "status_delivered_with_caveats": "⚠️ **Z zastrzeżeniami** — część tej odpowiedzi nie została potwierdzona lub pozostała bez odpowiedzi; poniższa uwaga wskazuje, która część."
  },
  "ro": {
   "status_answered_from_model_knowledge": "ℹ️ **Cunoștințele modelului** — niciun document din corpus nu a acoperit acest lucru, așa că explicația este proprie modelului. Orice cifre au fost totuși verificate în World Bank.",
@@ -672,7 +724,9 @@
   "note_documented_periodicity": "- Periodicitatea pentru {indicator}, conform catalogului World Bank: {value}.",
   "note_documented_aggregation": "- Metoda de agregare pentru {indicator}, conform catalogului World Bank: {value}.",
   "note_documented_unit": "- Unitatea de măsură pentru {indicator}, conform catalogului World Bank: {value}.",
-  "note_documented_source": "- Sursa pentru {indicator}, conform catalogului World Bank: {value}."
+  "note_documented_source": "- Sursa pentru {indicator}, conform catalogului World Bank: {value}.",
+  "status_verified": "✅ **Confirmat** — tot ce afirmă acest răspuns a fost verificat în raport cu sursele sale.",
+  "status_delivered_with_caveats": "⚠️ **Cu rezerve** — o parte din acest răspuns nu a putut fi confirmată sau a rămas fără răspuns; nota de mai jos spune care."
  },
  "ru": {
   "status_answered_from_model_knowledge": "ℹ️ **Знания модели** — в корпусе не найден документ, который это покрывал, поэтому объяснение является собственным выводом модели. Любые числовые данные всё же проверялись по World Bank.",
@@ -697,7 +751,9 @@
   "note_documented_periodicity": "- Периодичность {indicator}, по каталогу World Bank: {value}.",
   "note_documented_aggregation": "- Метод агрегации {indicator}, по каталогу World Bank: {value}.",
   "note_documented_unit": "- Единица измерения {indicator}, по каталогу World Bank: {value}.",
-  "note_documented_source": "- Источник {indicator}, по каталогу World Bank: {value}."
+  "note_documented_source": "- Источник {indicator}, по каталогу World Bank: {value}.",
+  "status_verified": "✅ **Подтверждено** — всё, что говорится в этом ответе, проверено по источникам.",
+  "status_delivered_with_caveats": "⚠️ **С оговорками** — часть этого ответа не удалось подтвердить или оставлена без ответа; ниже указано, какая."
  },
  "sk": {
   "status_answered_from_model_knowledge": "ℹ️ **Znalosti modelu** — v korpuse nebol žiadny dokument, ktorý by toto pokrýval, takže vysvetlenie je dielom modelu. Akékoľvek čísla boli stále overené prostredníctvom World Bank.",
@@ -722,7 +778,9 @@
   "note_documented_periodicity": "- Periodicita {indicator}, podľa katalógu World Bank: {value}.",
   "note_documented_aggregation": "- Spôsob agregácie {indicator}, podľa katalógu World Bank: {value}.",
   "note_documented_unit": "- Jednotka {indicator}, podľa katalógu World Bank: {value}.",
-  "note_documented_source": "- Zdroj {indicator}, podľa katalógu World Bank: {value}."
+  "note_documented_source": "- Zdroj {indicator}, podľa katalógu World Bank: {value}.",
+  "status_verified": "✅ **Potvrdené** — všetko, čo táto odpoveď uvádza, bolo skontrolované v jej zdrojoch.",
+  "status_delivered_with_caveats": "⚠️ **S výhradami** — časť tejto odpovede sa nedala potvrdiť alebo zostala nezodpovedaná; nižšie uvedená poznámka uvádza, ktorá časť to je."
  },
  "sl": {
   "status_answered_from_model_knowledge": "ℹ️ **Model knowledge** — noben dokument v korpusu tega ni pokrival, zato je razlaga modelova. Vsa števila so bila še vedno preverjena pri World Bank.",
@@ -747,7 +805,9 @@
   "note_documented_periodicity": "- Periodičnost {indicator}, po katalogu World Bank: {value}.",
   "note_documented_aggregation": "- Metoda agregiranja {indicator}, po katalogu World Bank: {value}.",
   "note_documented_unit": "- Enota {indicator}, po katalogu World Bank: {value}.",
-  "note_documented_source": "- Vir {indicator}, po katalogu World Bank: {value}."
+  "note_documented_source": "- Vir {indicator}, po katalogu World Bank: {value}.",
+  "status_verified": "✅ **Potrjeno** — vse, kar ta odgovor navaja, je bilo preverjeno glede na njegove vire.",
+  "status_delivered_with_caveats": "⚠️ **S pomisleki** — del tega odgovora ni bilo mogoče potrditi ali je ostal brez odgovora; spodnja opomba pove, kateri."
  },
  "sq": {
   "status_answered_from_model_knowledge": "ℹ️ **Njohuritë e modelit** — asnjë dokument në korpus nuk mbuloi këtë, kështu që shpjegimi është i modelit. Çdo numër u kontrollua ende kundrejt World Bank.",
@@ -772,7 +832,9 @@
   "note_documented_periodicity": "- Periodiciteti i {indicator}, sipas katalogut të World Bank: {value}.",
   "note_documented_aggregation": "- Metoda e agregimit e {indicator}, sipas katalogut të World Bank: {value}.",
   "note_documented_unit": "- Njësia e {indicator}, sipas katalogut të World Bank: {value}.",
-  "note_documented_source": "- Burimi i {indicator}, sipas katalogut të World Bank: {value}."
+  "note_documented_source": "- Burimi i {indicator}, sipas katalogut të World Bank: {value}.",
+  "status_verified": "✅ **Konfirmuar** — gjithçka që thotë kjo përgjigje u kontrollua kundrejt burimeve.",
+  "status_delivered_with_caveats": "⚠️ **Me rezervë** — një pjesë e kësaj përgjigje nuk mund të konfirmohej ose mbeti pa përgjigje; shënimi më poshtë tregon se cila."
  },
  "sr": {
   "status_answered_from_model_knowledge": "ℹ️ **Znanje modela** — nijedan dokument u korpusu nije obuhvatao ovo, pa je objašnjenje delo modela. Brojke su ipak proverene u World Bank.",
@@ -797,7 +859,9 @@
   "note_documented_periodicity": "- Periodičnost {indicator}, prema katalogu World Bank: {value}.",
   "note_documented_aggregation": "- Metod agregacije {indicator}, prema katalogu World Bank: {value}.",
   "note_documented_unit": "- Jedinica {indicator}, prema katalogu World Bank: {value}.",
-  "note_documented_source": "- Izvor {indicator}, prema katalogu World Bank: {value}."
+  "note_documented_source": "- Izvor {indicator}, prema katalogu World Bank: {value}.",
+  "status_verified": "✅ **Potvrđeno** — sve što ovaj odgovor navodi je provereno u izvorima.",
+  "status_delivered_with_caveats": "⚠️ **Sa zamerkama** — deo ovog odgovora nije mogao biti potvrđen ili je ostao bez odgovora; napomena ispod navodi koji."
  },
  "sv": {
   "status_answered_from_model_knowledge": "ℹ️ **Modellkunskap** — inget dokument i korpusen täckte detta, så förklaringen är modellens egen. Alla siffror kontrollerades fortfarande mot World Bank.",
@@ -822,7 +886,9 @@
   "note_documented_periodicity": "- Periodicitet för {indicator}, enligt World Bank-katalogen: {value}.",
   "note_documented_aggregation": "- Aggregeringsmetod för {indicator}, enligt World Bank-katalogen: {value}.",
   "note_documented_unit": "- Enhet för {indicator}, enligt World Bank-katalogen: {value}.",
-  "note_documented_source": "- Källa för {indicator}, enligt World Bank-katalogen: {value}."
+  "note_documented_source": "- Källa för {indicator}, enligt World Bank-katalogen: {value}.",
+  "status_verified": "✅ **Bekräftat** — allt i detta svar kontrollerades mot dess källor.",
+  "status_delivered_with_caveats": "⚠️ **Med förbehåll** — delar av detta svar kunde inte bekräftas eller lämnades obesvarade; anmärkningen nedan anger vilka."
  },
  "sw": {
   "status_answered_from_model_knowledge": "ℹ️ **Ujuzi wa modeli** — hakuna hati katika korpasi iliyofunika hili, hivyo maelezo ni ya modeli mwenyewe. Nambari zozote zilihakikiwa dhidi ya World Bank.",
@@ -847,7 +913,9 @@
   "note_documented_periodicity": "- Utaratibu wa kurudia wa {indicator}, kulingana na katalogi ya World Bank: {value}.",
   "note_documented_aggregation": "- Njia ya kuchanganisha ya {indicator}, kulingana na katalogi ya World Bank: {value}.",
   "note_documented_unit": "- Kitengo cha {indicator}, kulingana na katalogi ya World Bank: {value}.",
-  "note_documented_source": "- Chanzo cha {indicator}, kulingana na katalogi ya World Bank: {value}."
+  "note_documented_source": "- Chanzo cha {indicator}, kulingana na katalogi ya World Bank: {value}.",
+  "status_verified": "✅ **Imethibitishwa** — kila kinachosemwa katika jibu hili kiliangaliwa dhidi ya vyanzo vyake.",
+  "status_delivered_with_caveats": "⚠️ **Kwa masharti** — sehemu ya jibu hili haikuweza kuthibitishwa au ilibaki bila jibu; maelezo hapo chini yanaeleza ni zipi."
  },
  "ta": {
   "status_answered_from_model_knowledge": "ℹ️ **மாதிரி அறிவு** — காப்பகத்தில் எந்த ஆவணமும் இதை உள்ளடக்கவில்லை, ஆகவே விளக்கம் மாதிரியின் சொந்தமாகும். எண்கள் இன்னும் World Bank மூலம் சரிபார்க்கப்பட்டன.",
@@ -872,7 +940,9 @@
   "note_documented_periodicity": "- {indicator} இன் மீள்தொடர்ச்சி, World Bank அட்டவணையின் படி: {value}.",
   "note_documented_aggregation": "- {indicator} இன் தொகை முறை, World Bank அட்டவணையின் படி: {value}.",
   "note_documented_unit": "- {indicator} இன் அலகு, World Bank அட்டவணையின் படி: {value}.",
-  "note_documented_source": "- {indicator} இன் மூலம், World Bank அட்டவணையின் படி: {value}."
+  "note_documented_source": "- {indicator} இன் மூலம், World Bank அட்டவணையின் படி: {value}.",
+  "status_verified": "✅ **உறுதிசெய்யப்பட்டது** — இந்த பதில் கூறிய அனைத்தும் அதன் ஆதாரங்களுடன் ஒப்பிட்டு சரிபார்க்கப்பட்டது.",
+  "status_delivered_with_caveats": "⚠️ **குறிப்புகள் உள்ளன** — இந்த பதிலின் ஒரு பகுதியை சரிபார்க்க முடியவில்லையோ அல்லது அது பதிலளிக்கப்படவில்லை; கீழே உள்ள குறிப்பு எந்த பகுதியை என்பதை குறிப்பிடுகிறது."
  },
  "te": {
   "status_answered_from_model_knowledge": "ℹ️ **మోడల్ జ్ఞానం** — కార్పస్‌లో ఏ డాక్యుమెంట్ ఇది కవర్ చేయలేదు, కాబట్టి వివరణ మోడల్ స్వంతం. ఏ సంఖ్యలు ఉన్నా కూడా World Bank తో తనిఖీ చేయబడ్డాయి.",
@@ -897,7 +967,9 @@
   "note_documented_periodicity": "- {indicator} యొక్క పునరావృతత, World Bank క్యాటలాగ్ ప్రకారం: {value}.",
   "note_documented_aggregation": "- {indicator} యొక్క సంకలనం పద్ధతి, World Bank క్యాటలాగ్ ప్రకారం: {value}.",
   "note_documented_unit": "- {indicator} యొక్క యూనిట్, World Bank క్యాటలాగ్ ప్రకారం: {value}.",
-  "note_documented_source": "- {indicator} యొక్క మూలం, World Bank క్యాటలాగ్ ప్రకారం: {value}."
+  "note_documented_source": "- {indicator} యొక్క మూలం, World Bank క్యాటలాగ్ ప్రకారం: {value}.",
+  "status_verified": "✅ **నిర్ధారించబడింది** — ఈ సమాధానంలో చెప్పబడిన ప్రతీ విషయం దాని మూలాలతో తనిఖీ చేయబడింది.",
+  "status_delivered_with_caveats": "⚠️ **పరిమితులతో** — ఈ సమాధానంలోని కొన్ని భాగాలను నిర్ధారించలేకపోయాం లేదా అవి సమాధానరహితంగా వదిలివేయబడ్డాయి; క్రింద ఉన్న గమనిక ఏవో తెలిపిస్తుంది."
  },
  "tr": {
   "status_answered_from_model_knowledge": "ℹ️ **Model bilgisi** — korpusta bu konuyu kapsayan hiçbir belge yoktu, bu yüzden açıklama modelin kendisine ait. Sayılar yine de World Bank verilerine göre kontrol edildi.",
@@ -922,7 +994,9 @@
   "note_documented_periodicity": "- {indicator} periyodikliği, World Bank kataloguna göre: {value}.",
   "note_documented_aggregation": "- {indicator} agregasyon yöntemi, World Bank kataloguna göre: {value}.",
   "note_documented_unit": "- {indicator} birimi, World Bank kataloguna göre: {value}.",
-  "note_documented_source": "- {indicator} kaynağı, World Bank kataloguna göre: {value}."
+  "note_documented_source": "- {indicator} kaynağı, World Bank kataloguna göre: {value}.",
+  "status_verified": "✅ **Doğrulandı** — bu yanıtın belirttiği her şey kaynaklarıyla kontrol edildi.",
+  "status_delivered_with_caveats": "⚠️ **Uyarılarla** — bu yanıtın bir bölümü doğrulanamadı veya yanıtsız bırakıldı; aşağıdaki not hangi kısmın olduğunu belirtir."
  },
  "uk": {
   "status_answered_from_model_knowledge": "ℹ️ **Знання моделі** — жоден документ у корпусі не охоплював це, тож пояснення — власне моделі. Будь-які числа все одно були перевірені через World Bank.",
@@ -947,7 +1021,9 @@
   "note_documented_periodicity": "- Періодичність {indicator}, згідно з каталогом World Bank: {value}.",
   "note_documented_aggregation": "- Метод агрегації {indicator}, згідно з каталогом World Bank: {value}.",
   "note_documented_unit": "- Одиниця вимірювання {indicator}, згідно з каталогом World Bank: {value}.",
-  "note_documented_source": "- Джерело {indicator}, згідно з каталогом World Bank: {value}."
+  "note_documented_source": "- Джерело {indicator}, згідно з каталогом World Bank: {value}.",
+  "status_verified": "✅ **Підтверджено** — все, що стверджує ця відповідь, було перевірено за її джерелами.",
+  "status_delivered_with_caveats": "⚠️ **Із застереженнями** — частину цієї відповіді не вдалося підтвердити або вона залишилася без відповіді; у примітці нижче вказано, що саме."
  },
  "ur": {
   "status_answered_from_model_knowledge": "ℹ️ **ماڈل کا علم** — کارپس میں کوئی دستاویز اس کا احاطہ نہیں کرتی، اس لیے یہ وضاحت ماڈل کی اپنی ہے۔ اعداد و شمار پھر بھی World Bank کے خلاف چیک کیے گئے۔",
@@ -972,7 +1048,9 @@
   "note_documented_periodicity": "- {indicator} کی تکرار, World Bank کے کیٹلاگ کے مطابق: {value}.",
   "note_documented_aggregation": "- {indicator} کی تجمیع کا طریقہ, World Bank کے کیٹلاگ کے مطابق: {value}.",
   "note_documented_unit": "- {indicator} کی اکائی, World Bank کے کیٹلاگ کے مطابق: {value}.",
-  "note_documented_source": "- {indicator} کا ماخذ, World Bank کے کیٹلاگ کے مطابق: {value}."
+  "note_documented_source": "- {indicator} کا ماخذ, World Bank کے کیٹلاگ کے مطابق: {value}.",
+  "status_verified": "✅ **تصدیق شدہ** — اس جواب میں جو کچھ بھی کہا گیا ہے اسے اس کے ذرائع کے مطابق جانچا گیا۔",
+  "status_delivered_with_caveats": "⚠️ **احتیاط کے ساتھ** — اس جواب کا ایک حصہ تصدیق نہیں کیا جا سکا یا اسے بے جواب چھوڑ دیا گیا؛ نیچے والا نوٹ بتاتا ہے کون سا۔"
  },
  "vi": {
   "status_answered_from_model_knowledge": "ℹ️ **Kiến thức của mô hình** — không có tài liệu nào trong kho tài liệu đề cập đến điều này, nên phần giải thích là của chính mô hình. Mọi con số vẫn được kiểm tra với World Bank.",
@@ -997,7 +1075,9 @@
   "note_documented_periodicity": "- Tần suất của {indicator}, theo danh mục của World Bank: {value}.",
   "note_documented_aggregation": "- Phương pháp tổng hợp của {indicator}, theo danh mục của World Bank: {value}.",
   "note_documented_unit": "- Đơn vị của {indicator}, theo danh mục của World Bank: {value}.",
-  "note_documented_source": "- Nguồn của {indicator}, theo danh mục của World Bank: {value}."
+  "note_documented_source": "- Nguồn của {indicator}, theo danh mục của World Bank: {value}.",
+  "status_verified": "✅ **Đã xác nhận** — mọi điều câu trả lời này nêu đều đã được đối chiếu với các nguồn.",
+  "status_delivered_with_caveats": "⚠️ **Có lưu ý** — một phần của câu trả lời này không thể được xác nhận hoặc bị bỏ ngỏ; ghi chú bên dưới cho biết phần nào."
  },
  "zh": {
   "status_answered_from_model_knowledge": "ℹ️ **模型知识** — 语料库中没有文档涵盖此内容，因此解释为模型自身的说明。任何数值仍已通过 World Bank 核实。",
@@ -1022,6 +1102,8 @@
   "note_documented_periodicity": "- {indicator} 的周期性，按 World Bank 目录：{value}.",
   "note_documented_aggregation": "- {indicator} 的聚合方法，按 World Bank 目录：{value}.",
   "note_documented_unit": "- {indicator} 的单位，按 World Bank 目录：{value}.",
-  "note_documented_source": "- {indicator} 的来源，按 World Bank 目录：{value}."
+  "note_documented_source": "- {indicator} 的来源，按 World Bank 目录：{value}.",
+  "status_verified": "✅ **已确认** — 本答案所述内容均已根据其来源核实。",
+  "status_delivered_with_caveats": "⚠️ **有保留** — 本答案的部分内容无法确认或未给出答案；下方的说明会指出具体项。"
  }
 }

@@ -46,7 +46,11 @@ logger = logging.getLogger(__name__)
 # deixar o pior caso explodir (2 tentativas + backoff = ~61s por chamada).
 # PROVISÓRIO: calibrar contra a distribuição de latência que o
 # llm_call_duration_ms abaixo passa a registar.
-REQUEST_TIMEOUT_SECONDS = 30.0
+# 15 s desde o ADR 431: medido em 165 chamadas, p99 de 6,0 s e máximo normal de
+# 6 s, com o raciocínio em `minimal` e o histórico curto de hoje. Uma chamada
+# pendurada custava 30 s antes da repetição (K-01: 35 s no passo final, a
+# repetição respondeu em 5 s).
+REQUEST_TIMEOUT_SECONDS = 15.0
 RETRY_ATTEMPTS = 2
 
 # Esforço de raciocínio da ESCOLHA DE FERRAMENTA, por local de chamada como
@@ -135,7 +139,15 @@ async def agent_step(
             last_exc = exc
             logger.warning(
                 "agent_step_retry",
-                extra={"model": model, "prompt_version": prompt_version, "attempt": attempt},
+                extra={
+                    "model": model,
+                    "prompt_version": prompt_version,
+                    "attempt": attempt,
+                    # O tipo do erro (ADR 431): sem ele, um limite de tempo e um
+                    # 429 davam a mesma linha e só os tempos os distinguiam.
+                    "error": type(exc).__name__,
+                    "seconds": round(time.monotonic() - inicio, 1),
+                },
             )
             if attempt < llm.attempts_for(exc):
                 # Ours, now that the SDK's retries are off (ADR 104). O tempo

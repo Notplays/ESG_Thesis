@@ -38,7 +38,7 @@
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT $__timeGroupAlias(created_at, '1d'), status AS metric, count(*) AS value\nFROM question_trace\nWHERE $__timeFilter(created_at) AND user_id IS NOT NULL\nGROUP BY 1, 2 ORDER BY 1"
+          "rawSql": "SELECT $__timeGroupAlias(created_at, '1d'), CASE WHEN status IN ('delivered_incomplete', 'delivered_low_confidence', 'delivered_unverified_content') THEN 'delivered_with_caveats' ELSE status END AS metric, count(*) AS value\nFROM question_trace\nWHERE $__timeFilter(created_at) AND user_id IS NOT NULL\nGROUP BY 1, 2 ORDER BY 1"
         }
       ],
       "fieldConfig": {
@@ -240,7 +240,7 @@
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT $__timeGroupAlias(created_at, '1d'),\n  100.0 * avg((status = 'answered_from_model_knowledge')::int) AS \"knowledge mode\",\n  100.0 * avg((status = 'delivered_low_confidence')::int) AS \"confiança baixa\",\n  100.0 * avg((jsonb_array_length(coalesce(verification->'prose_unsourced', '[]'::jsonb)) > 0)::int) AS \"números sem fonte\"\nFROM question_trace\nWHERE $__timeFilter(created_at) AND user_id IS NOT NULL\nGROUP BY 1 ORDER BY 1"
+          "rawSql": "SELECT $__timeGroupAlias(created_at, '1d'),\n  100.0 * avg((status = 'answered_from_model_knowledge')::int) AS \"knowledge mode\",\n  100.0 * avg((CASE WHEN status IN ('delivered_incomplete', 'delivered_low_confidence', 'delivered_unverified_content') THEN 'delivered_with_caveats' ELSE status END = 'delivered_with_caveats')::int) AS \"com reservas\",\n  100.0 * avg((jsonb_array_length(coalesce(verification->'prose_unsourced', '[]'::jsonb)) > 0)::int) AS \"números sem fonte\"\nFROM question_trace\nWHERE $__timeFilter(created_at) AND user_id IS NOT NULL\nGROUP BY 1 ORDER BY 1"
         }
       ],
       "fieldConfig": {
@@ -342,7 +342,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT created_at AS quando, trace_id, status, terminal_reason AS motivo, latency_s AS segundos,\n  verification->'prose_unsourced' AS \"números sem fonte\", left(raw_message, 120) AS pergunta\nFROM question_trace\nWHERE $__timeFilter(created_at) AND user_id IS NOT NULL\n  AND (terminal_reason IS NOT NULL\n       OR status IN ('degraded', 'delivered_low_confidence', 'delivered_incomplete')\n       OR jsonb_array_length(coalesce(verification->'prose_unsourced', '[]'::jsonb)) > 0)\nORDER BY created_at DESC LIMIT 100"
+          "rawSql": "SELECT created_at AS quando, trace_id, CASE WHEN status IN ('delivered_incomplete', 'delivered_low_confidence', 'delivered_unverified_content') THEN 'delivered_with_caveats' ELSE status END AS status, terminal_reason AS motivo, latency_s AS segundos,\n  verification->'prose_unsourced' AS \"números sem fonte\", left(raw_message, 120) AS pergunta\nFROM question_trace\nWHERE $__timeFilter(created_at) AND user_id IS NOT NULL\n  AND (terminal_reason IS NOT NULL\n       OR CASE WHEN status IN ('delivered_incomplete', 'delivered_low_confidence', 'delivered_unverified_content') THEN 'delivered_with_caveats' ELSE status END IN ('degraded', 'delivered_with_caveats')\n       OR jsonb_array_length(coalesce(verification->'prose_unsourced', '[]'::jsonb)) > 0)\nORDER BY created_at DESC LIMIT 100"
         }
       ],
       "options": {

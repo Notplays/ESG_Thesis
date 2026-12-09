@@ -424,7 +424,7 @@ async def test_field_year_without_a_year_in_the_address_falls_back(_resultado_co
 async def test_the_indicator_code_can_be_cited_as_text(_resultado_com_valor):
     """Observado em uso real (ADR 149): o modelo escreveu "(código {v3})" e
     o código não é número — o marcador ficava por preencher e a resposta
-    descia a delivered_low_confidence por um dado que a ferramenta tinha."""
+    descia a delivered_with_caveats por um dado que a ferramenta tinha."""
     state = _estado_verificacao(
         [
             {
@@ -1079,7 +1079,7 @@ async def test_the_empty_series_list_is_rendered_and_an_empty_one_is_a_gap():
 @pytest.mark.asyncio
 async def test_grounding_ignores_the_chunks_the_low_context_gate_withheld():
     """Medido pelo arnês (ADR 182): o K-01 saía com regime `knowledge_mode` E
-    estado `delivered_low_confidence` ao mesmo tempo, o que a §5.2 exclui — em
+    estado `delivered_with_caveats` ao mesmo tempo, o que a §5.2 exclui — em
     Knowledge Mode o grounding é SALTADO. A causa: os candidatos retidos pelo
     limiar de contexto baixo ficam no estado para a §7.1 medir o Recall, e o
     grounding pontuava a resposta contra texto que o modelo nunca viu."""

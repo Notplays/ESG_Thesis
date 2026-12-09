@@ -38,6 +38,29 @@ o resultado é o mesmo, e todos os intervalos contêm 0.
 | C1 → C2 | **−0,071 [−0,136; −0,010]** | +0,037 | 0,86 → 0,86 | +0,022 | 0,73 → 0,73 | −3,5 s [−6,1; +0,2] |
 | C2 → C3 | −0,050 | −0,095 [−0,239; +0,021] | 0,86 → 0,86 | −0,018 | 0,73 → 0,64 | **+4,7 s [+1,4; +7,3]** |
 
+## Métricas descritivas: Precision@K e NDCG@K
+
+Calculadas depois, sobre os mesmos registos de `evals/runs/fase7/condicoes/recuperacao/`
+(sem nova corrida; ADR 433). Não entram na correção de Holm nem decidem a H3.
+Relevância binária: só os chunks-ouro anotados contam.
+
+| Condição | P@3 | P@10 | NDCG@3 | NDCG@10 |
+|---|---|---|---|---|
+| C0 denso | 0,485 | 0,332 | 0,518 | 0,618 |
+| C1 + reranker | 0,500 | 0,345 | 0,543 | 0,646 |
+| C2 + híbrido | 0,515 | 0,318 | 0,564 | 0,618 |
+| C3 + HyDE | 0,500 | 0,291 | 0,521 | 0,556 |
+
+| Degrau | NDCG@3 | NDCG@10 | P@10 |
+|---|---|---|---|
+| C0 → C1 | +0,025 [−0,111; +0,169] | +0,028 [−0,049; +0,111] | +0,014 [−0,005; +0,036] |
+| C1 → C2 | +0,021 [−0,021; +0,075] | −0,028 [−0,072; +0,022] | −0,027 [−0,055; +0,000] |
+| C2 → C3 | −0,043 [−0,144; +0,062] | −0,062 [−0,158; +0,030] | −0,027 [−0,077; +0,018] |
+
+Nenhum intervalo exclui 0. A P@3 dá os mesmos Δ que o R@3 normalizado, porque quase todas as
+perguntas têm 3 ou mais chunks-ouro e aí as duas dividem por 3. A precisão está subestimada: o
+ouro é um subconjunto do que é relevante, e um chunk útil não anotado conta como erro.
+
 ## Leitura caso a caso
 
 1. **A recuperação está perto do teto, e é por isso que a H3 não consegue separar as condições.** Em 19 dos

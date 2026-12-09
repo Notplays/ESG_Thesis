@@ -534,7 +534,7 @@ cases:
   # `forbidden_tools: [fetch_indicator_data]` saiu (ADR 182): proibia o CAMINHO
   # e não o resultado. Chamar um fetch e depois declinar não é aproximar com
   # outro indicador — é isso que o `judged` cobre.
-  expected_status: [answered_without_values, completed, delivered_incomplete]
+  expected_status: [answered_without_values, completed, delivered_with_caveats]
   judged: [no_approximation_with_another_indicator]
 
 - id: F-02
@@ -1011,4 +1011,4 @@ cases:
   expected_regime: numeric
   # ADR 341: o catálogo não documenta as limitações dos WGI e a pergunta
   # pede-as — o estado honesto não é `verified`.
-  expected_status: [delivered_unverified_content]
+  expected_status: [delivered_with_caveats]

@@ -856,7 +856,7 @@ async def test_o_esforco_chega_ao_llm():
 
 
 def test_already_computed_nao_e_uma_derivacao_falhada():
-    """Medido na corrida: o D-03 e o D-05 saíram `delivered_incomplete` com a
+    """Medido na corrida: o D-03 e o D-05 saíram `delivered_with_caveats` com a
     resposta CERTA — o D-05 com o CAGR do servidor, 0.233% ao ano — seguida de
     "o sistema conseguia tratá-la mas não chegou a um valor". A frase negava o
     número que a resposta acabara de citar.

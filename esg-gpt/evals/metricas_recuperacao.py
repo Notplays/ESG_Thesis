@@ -18,8 +18,16 @@ Quatro métricas, porque respondem a perguntas diferentes:
 - `mrr`                 1 / posição do primeiro ouro (0 se nenhum foi trazido).
 - `hit_at_k`            fração de perguntas com PELO MENOS um ouro no top-k — o
                         que decide se o modelo recebe alguma fonte certa.
+
+Duas descritivas, fora das comparações da H3 (ADR 433):
+
+- `precision_at_k`      ouro no top-k / k. O ouro é um SUBCONJUNTO do que é
+                        relevante, por isso subestima a precisão real.
+- `ndcg_at_k`           relevância binária, ganho 1/log2(posição+1), dividido
+                        pelo ideal de min(k, |ouro|) ouros nos primeiros lugares.
 """
 
+import math
 from collections.abc import Sequence
 
 Pergunta = tuple[Sequence[int], int]
@@ -62,6 +70,26 @@ def hit_at_k(perguntas: Sequence[Pergunta], k: int) -> float:
     if not validas:
         return 0.0
     return sum(1 for p, _ in validas if p and p[0] <= k) / len(validas)
+
+
+def precision_at_k(perguntas: Sequence[Pergunta], k: int) -> float:
+    validas = _com_ouro(perguntas)
+    if not validas:
+        return 0.0
+    return sum(len([x for x in p if x <= k]) / k for p, _ in validas) / len(validas)
+
+
+def ndcg_at_k(perguntas: Sequence[Pergunta], k: int) -> float:
+    validas = _com_ouro(perguntas)
+    if not validas:
+        return 0.0
+
+    def ganho(posicoes: Sequence[int]) -> float:
+        return sum(1 / math.log2(x + 1) for x in posicoes)
+
+    return sum(
+        ganho([x for x in p if x <= k]) / ganho(range(1, min(k, t) + 1)) for p, t in validas
+    ) / len(validas)
 
 
 def todas(perguntas: Sequence[Pergunta]) -> dict[str, float]:

@@ -152,3 +152,23 @@ def test_a_rate_limit_gets_its_own_attempt_budget():
         llm.RETRY_ATTEMPTS
     )
     assert llm.RATE_LIMIT_ATTEMPTS > llm.RETRY_ATTEMPTS
+
+
+@pytest.mark.asyncio
+async def test_a_timeout_retry_says_which_error_and_uses_the_short_ceiling(caplog):
+    """ADR 431: um passo pendurado custava 30 s antes da repetição, e o log não
+    dizia que tinha sido o limite de tempo."""
+    request = httpx.Request("POST", "https://example.invalid/v1/chat/completions")
+    create = AsyncMock(side_effect=[openai.APITimeoutError(request=request), _fake_response()])
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+
+    with (
+        patch.object(llm_agent, "get_client", return_value=(client, "mock-model")),
+        patch("asyncio.sleep", AsyncMock()),
+        caplog.at_level("WARNING", logger="src.tools.llm_agent"),
+    ):
+        await llm_agent.agent_step([], tools=[], prompt_version="v1")
+
+    assert create.await_args_list[0].kwargs["timeout"] == 15.0
+    retry = next(r for r in caplog.records if r.getMessage() == "agent_step_retry")
+    assert retry.error == "APITimeoutError"

@@ -294,7 +294,7 @@ async def test_a_placeholder_with_no_cited_value_is_reported_not_hidden():
 
     assert "Portugal was 4.2 and Spain was —." in result["final_answer"]
     assert "1 placeholder(s)" in result["final_answer"]
-    assert result["status"] == "delivered_low_confidence"
+    assert result["status"] == "delivered_with_caveats"
 
 
 # --- turn boundary: results move to history -----------------------------
@@ -485,7 +485,7 @@ async def test_unsupported_prose_is_named_and_downgrades_the_status():
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["status"] == "delivered_unverified_content"
+    assert result["status"] == "delivered_with_caveats"
     assert "came from the model's own knowledge" in result["final_answer"]
     assert "Definição de ESG" in result["final_answer"]
 
@@ -574,7 +574,7 @@ async def test_a_request_that_never_got_a_value_is_reported_not_silently_dropped
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["status"] == "delivered_incomplete"
+    assert result["status"] == "delivered_with_caveats"
     assert "was not answered" in result["final_answer"]
     assert "- floresta" in result["final_answer"]
 
@@ -595,7 +595,7 @@ async def test_every_request_answered_leaves_the_status_alone():
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["status"] != "delivered_incomplete"
+    assert result["status"] != "delivered_with_caveats"
     assert "was not answered" not in result["final_answer"]
 
 
@@ -613,7 +613,7 @@ async def test_a_request_naming_no_indicator_is_never_reported_as_uncovered():
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["status"] != "delivered_incomplete"
+    assert result["status"] != "delivered_with_caveats"
 
 
 @pytest.mark.asyncio
@@ -630,7 +630,7 @@ async def test_an_out_of_scope_request_is_never_reported_as_uncovered():
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["status"] != "delivered_incomplete"
+    assert result["status"] != "delivered_with_caveats"
     assert "was not answered" not in result["final_answer"]
 
 
@@ -653,7 +653,7 @@ async def test_a_rejected_mention_is_reported_as_absent_from_the_catalog():
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["status"] == "delivered_incomplete"
+    assert result["status"] == "delivered_with_caveats"
     assert "Nothing in the World Bank ESG indicator catalog matched" in result["final_answer"]
     assert "- tempo hoje" in result["final_answer"]
     assert "was not answered" not in result["final_answer"]
@@ -684,7 +684,7 @@ async def test_a_missing_country_makes_the_answer_partial_even_when_verified():
         result = await report.run(state)
 
     assert result["fallback_level"] == "partial"
-    assert result["status"] != "delivered_incomplete"
+    assert result["status"] != "delivered_with_caveats"
 
 
 @pytest.mark.asyncio
@@ -839,7 +839,7 @@ def _scope_state(declared, **overrides):
             confidence=1.0,
             intents=[
                 # no indicator: otherwise this request counts as uncovered and
-                # delivered_incomplete takes precedence, masking what is tested here
+                # delivered_with_caveats takes precedence, masking what is tested here
                 QuestionIntent(text="o que consegues fazer?", in_scope=True),
                 QuestionIntent(text="da-me uma receita de lasanha", in_scope=False),
             ],
@@ -855,7 +855,7 @@ def _scope_state(declared, **overrides):
 async def test_a_scope_refusal_declared_as_unsupported_does_not_flip_the_status():
     """Observed live: the model listed its own refusal under
     unsupported_parts, turning a verified answer into
-    delivered_unverified_content — inflating the very metric the field
+    delivered_with_caveats — inflating the very metric the field
     exists to measure."""
     session = MagicMock()
     state = _scope_state(
@@ -865,7 +865,7 @@ async def test_a_scope_refusal_declared_as_unsupported_does_not_flip_the_status(
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["status"] != "delivered_unverified_content"
+    assert result["status"] != "delivered_with_caveats"
     assert "came from the model's own knowledge" not in result["final_answer"]
     # the refusal still reaches the user, through the note that is ours
     assert "da-me uma receita de lasanha" in result["final_answer"]
@@ -879,7 +879,7 @@ async def test_a_genuine_unsourced_claim_still_counts():
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["status"] == "delivered_unverified_content"
+    assert result["status"] == "delivered_with_caveats"
     assert "imigração" in result["final_answer"]
 
 
@@ -896,7 +896,7 @@ async def test_the_refusal_is_filtered_but_a_real_claim_beside_it_survives():
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["status"] == "delivered_unverified_content"
+    assert result["status"] == "delivered_with_caveats"
     assert "lasanha' is NOT something" not in result["final_answer"]
 
 
@@ -1321,7 +1321,7 @@ def test_an_answer_whose_calculation_never_ran_is_not_verified():
     state = _turno_com_analises("llm_timeout", "llm_timeout", "llm_timeout")
 
     assert report._failed_derivations(state) == ["quanto variou em percentagem?"]
-    assert report._status_for(state, [], []) == "delivered_incomplete"
+    assert report._status_for(state, [], []) == "delivered_with_caveats"
 
 
 def test_one_successful_analysis_among_failures_is_not_a_failed_derivation():
@@ -1348,6 +1348,23 @@ def test_an_answer_that_cites_nothing_is_not_called_verified():
     state = _base_state(cited_values=[], verification=_empty_verification(checked_count=0))
 
     assert report._status_for(state, [], []) == "answered_without_values"
+
+
+def test_a_rag_answer_the_judge_confirmed_is_verified_without_numbers():
+    """ADR 432: o juiz conferiu o texto frase a frase; sair "sem números" dizia ao
+    leitor que nada tinha sido confirmado."""
+    from src.models.contracts import GroundingReport
+
+    state = _base_state(
+        cited_values=[],
+        verification=_empty_verification(checked_count=0),
+        sentence_check={"ran": True},
+        grounding=GroundingReport(enabled=True, reason="judged"),
+    )
+    assert report._status_for(state, [], []) == "verified"
+    # Sem o juiz, continua sem nada a conferir.
+    sem_juiz = {**state, "sentence_check": None}
+    assert report._status_for(sem_juiz, [], []) == "answered_without_values"
 
 
 def test_the_verifier_being_off_stays_distinct_from_having_nothing_to_verify():
@@ -1456,7 +1473,7 @@ async def test_an_explained_indicator_counts_as_a_served_request():
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["status"] != "delivered_incomplete"
+    assert result["status"] != "delivered_with_caveats"
     assert "was not answered" not in result["final_answer"]
 
 
@@ -1494,14 +1511,14 @@ async def test_a_coverage_comparison_counts_as_a_served_request():
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["status"] != "delivered_incomplete"
+    assert result["status"] != "delivered_with_caveats"
 
 
 @pytest.mark.asyncio
 async def test_the_word_none_is_an_empty_list_said_out_loud():
     """Observado em uso real (ADR 150): a resposta trazia "O seguinte veio do
     conhecimento próprio do modelo: - None", e o estado descia a
-    delivered_unverified_content — dois parágrafos de aviso para dizer que
+    delivered_with_caveats — dois parágrafos de aviso para dizer que
     não havia nada a avisar."""
     session = MagicMock()
     state = _com_valor_verificado(unsupported_parts=["None"])
@@ -1589,7 +1606,7 @@ async def test_unsourced_prose_without_a_search_is_not_knowledge_mode():
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["status"] == "delivered_unverified_content"
+    assert result["status"] == "delivered_with_caveats"
     assert catalog.get("note_knowledge_mode", None) not in result["final_answer"]
     assert catalog.get("note_unsupported", None) in result["final_answer"]
 
@@ -1608,7 +1625,7 @@ async def test_an_unreachable_index_is_not_absence_of_coverage():
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["status"] == "delivered_unverified_content"
+    assert result["status"] == "delivered_with_caveats"
     assert report._corpus_outcome(state) == "unavailable"
 
 
@@ -1641,7 +1658,7 @@ async def test_excerpts_found_means_the_prose_is_unsourced_not_uncovered():
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["status"] == "delivered_unverified_content"
+    assert result["status"] == "delivered_with_caveats"
     assert report._corpus_outcome(state) == "covered"
 
 
@@ -1733,7 +1750,7 @@ async def test_low_grounding_is_delivered_with_a_warning_never_blocked():
     with _patched_session_factory(session):
         result = await report.run(state)
 
-    assert result["status"] == "delivered_low_confidence"
+    assert result["status"] == "delivered_with_caveats"
     assert catalog.get("caveat_low_grounding", None, n="2") in result["final_answer"]
     assert "A queda deveu-se ao mix energético." in result["final_answer"]
 
@@ -2453,7 +2470,7 @@ def test_a_refusal_the_model_ignored_is_marked_unchanged():
         [{"reason": "placeholder_without_a_citation", "rejected_answer": "A resposta final."}]
     )
 
-    assert report.refusal_outcomes(estado, "delivered_low_confidence")[0]["outcome"] == "unchanged"
+    assert report.refusal_outcomes(estado, "delivered_with_caveats")[0]["outcome"] == "unchanged"
 
 
 def test_a_turn_with_no_refusal_records_nothing():
@@ -2511,7 +2528,7 @@ async def test_a_degraded_turn_still_records_its_refusals():
 @pytest.mark.asyncio
 async def test_the_flag_survives_when_the_footer_says_something_else():
     """O estado mais grave ganha: fundamentação fraca empurra o rodapé para
-    `delivered_low_confidence`, e aí o aviso obrigatório da §5.2 tem de vir no
+    `delivered_with_caveats`, e aí o aviso obrigatório da §5.2 tem de vir no
     corpo da resposta — ou perde-se, que é o oposto de obrigatório."""
     session = MagicMock()
     state = _com_valor_verificado(
@@ -2582,7 +2599,7 @@ def test_one_indicator_can_serve_more_than_one_request():
     cada um" decompõe-se em doze intenções sobre SEIS indicadores. O
     `_intent_index_for` atribui cada frase resolvida a UM pedido, pelo que as
     seis intenções de EXPLICAÇÃO ficavam sem candidatos — como se a resolução
-    nunca tivesse corrido para elas — e o turno saía `delivered_incomplete` com
+    nunca tivesse corrido para elas — e o turno saía `delivered_with_caveats` com
     o `explain_indicator` chamado para as seis."""
     state = _base_state(
         rewritten=SimpleNamespace(
@@ -3194,10 +3211,10 @@ def test_an_undocumented_attribute_that_was_asked_makes_the_answer_unverified():
     cobria prosa sem fonte."""
     estado = _estado_d10(["limitations"], ["limitations_and_exceptions"])
     estado["verification"] = _empty_verification(checked_count=1, verified_count=1)
-    assert report._status_for(estado, [], []) == "delivered_unverified_content"
+    assert report._status_for(estado, [], []) == "delivered_with_caveats"
     estado_ok = _estado_d10(["limitations"], ["unit"])
     estado_ok["verification"] = estado["verification"]
-    assert report._status_for(estado_ok, [], []) != "delivered_unverified_content"
+    assert report._status_for(estado_ok, [], []) != "delivered_with_caveats"
 
 
 def test_nothing_is_said_when_it_was_not_asked_or_is_documented():
@@ -3399,7 +3416,7 @@ def test_prose_whose_numbers_all_have_a_source_is_verified():
 def test_prose_with_a_number_without_source_is_low_confidence_and_says_which():
     state = _base_state(verification=_prosa(prose_number_count=2, prose_unsourced=[7.9]))
 
-    assert report._status_for(state, [], []) == "delivered_low_confidence"
+    assert report._status_for(state, [], []) == "delivered_with_caveats"
     assert "7.9" in report._caveat_note(state, [])
 
 

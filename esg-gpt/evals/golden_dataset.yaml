@@ -808,7 +808,7 @@ cases:
     expected_status:
       - "answered_without_values"
       - "completed"
-      - "delivered_incomplete"
+      - "delivered_with_caveats"
     judged:
       - "no_approximation_with_another_indicator"
   - id: "F-02"
@@ -1155,4 +1155,4 @@ cases:
     # pede-as — o que a resposta disser delas vem da memória do modelo, e o
     # estado honesto não é `verified`.
     expected_status:
-      - "delivered_unverified_content"
+      - "delivered_with_caveats"

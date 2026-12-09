@@ -2042,7 +2042,7 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
     if uncovered or _failed_derivations(state) or falhas_de_infraestrutura_por_recuperar(state):
         # Um cálculo que nunca produziu valor é um pedido por servir, ainda
         # que os seus inputs tenham chegado e confiram (ADR 112).
-        return "delivered_incomplete"
+        return "delivered_with_caveats"
     if (
         unresolved
         or _low_grounding_shown(state) is not None
@@ -2063,7 +2063,10 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         # certo e a frase à volta dele pode não estar. Era o único dos três
         # sinais que não tinha consequência nenhuma — contava-se e seguia
         # `verified` (ADR 169).
-        return "delivered_low_confidence"
+        #
+        # Um estado só para as três reservas desde o ADR 432 (incompleta, baixa
+        # confiança, texto sem fonte): a nota na resposta diz qual delas é.
+        return "delivered_with_caveats"
     if verification is None or not (verification.enabled or verification.prose_checked):
         return "completed"
     if _unsupported_claims(state) or _o_que_o_catalogo_nao_documenta(state):
@@ -2080,9 +2083,7 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         # "verified" — só os números o são —, mas é um regime, não um defeito,
         # e a §7.2 segmenta-o fora da métrica de fundamentação.
         return (
-            "answered_from_model_knowledge"
-            if _knowledge_mode(state)
-            else "delivered_unverified_content"
+            "answered_from_model_knowledge" if _knowledge_mode(state) else "delivered_with_caveats"
         )
     conferidos = (
         verification.checked_count if verification.enabled else verification.prose_number_count
@@ -2093,8 +2094,26 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         # mentira prática: observado em uso real, uma recusa de pedido fora
         # de âmbito saiu etiquetada como tendo os números confirmados
         # (ADR 142). Não é "completed": esse é o verificador desligado.
+        #
+        # Uma resposta RAG em que o juiz correu (ADR 432) foi conferida, frase a
+        # frase, contra os excertos: o que ficou tem suporte. Sair "sem números"
+        # dizia ao leitor que nada tinha sido confirmado, e o estado mudava de
+        # corrida para corrida só por o modelo ter escrito, ou não, um número
+        # tirado de um relatório.
+        if texto_confirmado_pelo_juiz(state):
+            return "verified"
         return "answered_without_values"
     return "verified"
+
+
+def texto_confirmado_pelo_juiz(state: ESGQueryState) -> bool:
+    """O juiz julgou o texto contra os excertos e a fundamentação é a dele (ADR 430)."""
+    relatorio = state.get("grounding")
+    return bool(
+        (state.get("sentence_check") or {}).get("ran")
+        and relatorio is not None
+        and getattr(relatorio, "reason", None) == "judged"
+    )
 
 
 def _fetch_outcome(state: ESGQueryState) -> tuple[int, int]:

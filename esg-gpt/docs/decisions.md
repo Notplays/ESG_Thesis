@@ -20053,3 +20053,52 @@ respostas. Sem ids, o modelo põe às vezes "(Brazil CCDR, 2023)" depois de cada
 
 **Visto e não tratado.** Uma resposta em inglês a uma pergunta em português (I-10, 1 em 3), escrita assim pelo
 próprio modelo; e um passo final de 35 s numa resposta de knowledge mode, do fornecedor.
+
+## ADR 431 — A língua da resposta no resultado da pesquisa; o orquestrador espera 15 s (2026-12-09)
+
+**Achado.** Duas coisas nas medições dos ADR 428–430. (1) Uma resposta em inglês a uma pergunta em português (1 em
+83): a língua só estava na pergunta, no topo do prompt; o briefing, os resultados e os seis excertos eram ingleses, e
+numa resposta longa o modelo seguiu-os. (2) Um passo final de 35 s em knowledge mode: a chamada ficou pendurada até
+ao limite de 30 s e a repetição respondeu em 5 s. Em 165 chamadas do orquestrador, mediana 1,3 s, p95 5,1 s, p99 6,0
+s. O log `agent_step_retry` só dizia "attempt: 1".
+
+**Decisão.** O `search_esg_documents` leva `answer_language` (o nome inglês da língua da pergunta, pelo CLDR; nada
+quando o código não é conhecido). O limite de cada chamada do orquestrador desce de 30 s para 15 s, 2,5 vezes a mais
+lenta normal; o `llm.complete` (Contextualizador, juiz) fica nos 30 s. O log da repetição passa a dizer o erro e os
+segundos.
+
+**Medido** (6 interpretativas × 2 e 4 numéricas): 16 de 16 na língua da pergunta, com o campo no resultado. A chamada
+pendurada voltou a aparecer no mesmo caso (K-01): `APITimeoutError` aos 15,2 s, passo de 20 s em vez de 35 s. Nenhuma
+chamada normal perto dos 15 s.
+
+## ADR 432 — Menos estados: três reservas num só, e o texto que o juiz confirmou é `verified` (2026-12-09)
+
+**Contexto.** Seis estados de resposta, mais `completed` e `degraded`, e o painel do Grafana difícil de ler (decisão
+do David: menos estados, também no código). Três diziam ao leitor a mesma coisa, "há uma reserva, a nota diz qual":
+`delivered_incomplete` (um pedido sem valor, um cálculo que falhou, o World Bank em baixo), `delivered_low_confidence`
+(em produção, um número escrito pelo modelo sem fonte) e `delivered_unverified_content` (texto da memória do modelo
+fora do RAG e do Knowledge Mode). Na última semana, 4, 3 e 1 em ~185. E uma resposta RAG sem números saía
+`answered_without_values` ("Sem números — nada confirmado contra a fonte") depois de o juiz conferir o texto frase a
+frase; a mesma pergunta mudava de estado só por o modelo ter escrito, ou não, um número tirado de um relatório.
+
+**Decisão.** Quatro estados de resposta: `verified` (tudo o que a resposta afirma foi conferido — números pela régua,
+texto RAG pelo juiz), `delivered_with_caveats` (as três reservas), `answered_from_model_knowledge`, e
+`answered_without_values` (nada a conferir: recusas, conversa, catálogo). Ficam `completed` (verificador desligado, a
+condição da tese) e `degraded`. Os selos `verified` e `delivered_with_caveats` têm texto novo, genérico, nas 47
+línguas (6 à mão, 41 pelo `translate_report_notes`). As linhas antigas da auditoria guardam os nomes antigos; o
+Grafana mapeia-as para o estado novo. Os casos das avaliações passam a usar o nome novo; os resultados da tese ficam
+em `1a5247d`, com os nomes de então.
+
+**Medição (braço H, 6 interpretativas × 2 + 4 numéricas).** As 8 respostas RAG passam de
+`answered_without_values` a `verified`; as 4 em modo conhecimento (K01, K03) ficam
+`answered_from_model_knowledge`; as 4 numéricas continuam `verified`. O juiz não removeu
+nenhuma frase; reescreveu 1–2 frases parciais em 11 das 12 verificações e tirou 0–5 frases meta.
+
+## ADR 433 — Precision@K e NDCG@K da H3, descritivas (2026-12-09)
+
+**Contexto.** A literatura de RAG reporta Precision@K e NDCG@K; a §7.1 só tinha Recall, MRR e Hit.
+**Decisão.** `precision_at_k` e `ndcg_at_k` (relevância binária) em `evals/metricas_recuperacao.py`,
+calculadas sobre os registos já gravados de C0–C3, sem nova corrida. Ficam fora de `todas()` e das
+comparações de `estatistica.py`: são descritivas e não mudam a Holm nem os relatórios congelados.
+**Resultado.** NDCG@10 0,618 / 0,646 / 0,618 / 0,556; nenhum Δ por degrau exclui 0
+(`docs/thesis/resultados_fase7_H3.md`). A P@K subestima: o ouro é um subconjunto do relevante.

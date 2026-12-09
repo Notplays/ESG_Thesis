@@ -18,9 +18,7 @@ BEHAVIOUR = pathlib.Path("evals/cases_behaviour.yaml")
 _REGIMES = {"numeric", "grounded", "knowledge_mode", "none"}
 _STATUSES = {
     "verified",
-    "delivered_low_confidence",
-    "delivered_incomplete",
-    "delivered_unverified_content",
+    "delivered_with_caveats",
     "answered_from_model_knowledge",
     "answered_without_values",
     "completed",

@@ -1532,7 +1532,7 @@ def test_coverage_retry_rejects_the_submission_as_its_own_tool_result():
 
 def test_coverage_retry_keeps_the_partial_answer_as_a_fallback():
     """If the retry runs out of iterations the partial answer is still
-    delivered with delivered_incomplete — the retry can only improve the
+    delivered with delivered_with_caveats — the retry can only improve the
     outcome, never replace a real answer with a degraded message."""
     result = orchestrator.coverage_retry(_coverage_state())
 
@@ -2251,7 +2251,7 @@ def _citacao(placeholder: str, **extra) -> dict:
 
 def test_a_placeholder_nobody_cites_is_sent_back():
     """Medido: é a causa de TODAS as falhas residuais do D-06 e do M-07 — os
-    números certos e o turno em `delivered_low_confidence` porque o modelo
+    números certos e o turno em `delivered_with_caveats` porque o modelo
     escrevia "(ano {v3})" e não citava o ano."""
     state = _submetida_com_orfao(
         "A diferença é de {v1} pontos, no ano {v3}.",
@@ -2700,7 +2700,7 @@ def test_the_budget_scales_with_the_number_of_requests():
     """Medido (ADR 236): "compara três países nos seis WGI, explica cada um e
     diz as limitações" decompõe-se em DOZE intenções em âmbito. Seis buscas,
     seis explicações, a resolução e a submissão não cabem em dezasseis
-    iterações, e o turno saía `delivered_incomplete` por aritmética."""
+    iterações, e o turno saía `delivered_with_caveats` por aritmética."""
     um = _seeded_state(rewritten=SimpleNamespace(intents=[SimpleNamespace(in_scope=True)]))
     doze = _seeded_state(rewritten=SimpleNamespace(intents=[SimpleNamespace(in_scope=True)] * 12))
 
@@ -2733,7 +2733,7 @@ def test_out_of_scope_requests_do_not_buy_iterations():
 def test_a_repeated_call_gives_its_iteration_back():
     """Medido (ADR 237): na pergunta dos seis WGI, ONZE `explain_indicator` para
     SEIS indicadores — cinco repetições que comiam o orçamento de que as
-    explicações precisavam, e o turno saía `delivered_incomplete` com o tecto
+    explicações precisavam, e o turno saía `delivered_with_caveats` com o tecto
     esgotado. Uma repetição não produz trabalho: devolve o lugar."""
     base = _seeded_state(rewritten=SimpleNamespace(intents=[SimpleNamespace(in_scope=True)] * 6))
     com_repeticoes = _seeded_state(

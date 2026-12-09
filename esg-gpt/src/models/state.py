@@ -210,24 +210,19 @@ class ESGQueryState(TypedDict):
     status: Literal[
         "pending",
         "verified",
-        "delivered_low_confidence",
-        # An in-scope request that named an indicator never got a value —
-        # part of the question was dropped, not answered badly.
-        "delivered_incomplete",
-        # Every cited number checked out, but part of the prose came from
-        # the model's own knowledge rather than from a source.
-        "delivered_unverified_content",
+        # Um estado para as três reservas (ADR 432): parte do que se perguntou
+        # ficou por responder, um número não tem fonte, ou o texto veio da
+        # memória do modelo fora do Knowledge Mode. A nota na resposta diz qual.
+        # Eram três estados (delivered_incomplete, delivered_low_confidence,
+        # delivered_unverified_content), com os nomes que a tese usa.
+        "delivered_with_caveats",
         # O verificador correu e não tinha nada para verificar: a resposta
-        # não cita um único valor. Distinto de "verified", que afirma uma
-        # garantia sobre números, e distinto de "completed", que é o
-        # verificador DESLIGADO — a condição (2) da escada da §7.4. Colapsar
-        # os dois faria a H1c comparar duas ausências diferentes (ADR 142).
+        # não cita um único valor e não é um texto RAG que o juiz confirmou
+        # (esse é "verified", ADR 432). Distinto de "completed", que é o
+        # verificador DESLIGADO — a condição (2) da escada da §7.4 (ADR 142).
         # Knowledge Mode (§5.2): prosa do conhecimento paramétrico DEPOIS de
-        # o corpus ter sido pesquisado e não ter devolvido nada. Distinto de
-        # delivered_unverified_content, que é a mesma prosa sem sequer se ter
-        # procurado — ali há uma recuperação em falta, aqui não há fontes. A
-        # §7.2 segmenta estas respostas FORA da métrica de fundamentação, e
-        # isso exige poder distingui-las numa query (ADR 155).
+        # o corpus ter sido pesquisado e não ter devolvido nada. A §7.2
+        # segmenta estas respostas FORA da métrica de fundamentação (ADR 155).
         "answered_from_model_knowledge",
         "answered_without_values",
         "completed",

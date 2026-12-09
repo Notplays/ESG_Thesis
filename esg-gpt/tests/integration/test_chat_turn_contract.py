@@ -114,7 +114,7 @@ async def test_a_turn_leaves_an_attributable_question_trace_row():
         "iteration_count": 3,
     }
     await report._record_question_trace(
-        state, status="delivered_incomplete", fallback_level="partial", uncovered_requests=[]
+        state, status="delivered_with_caveats", fallback_level="partial", uncovered_requests=[]
     )
 
     async with session_factory() as session:
@@ -124,7 +124,7 @@ async def test_a_turn_leaves_an_attributable_question_trace_row():
 
     assert row.user_id == user_id
     assert row.raw_message == "qual a poluição do ar no Brasil?"
-    assert row.status == "delivered_incomplete"
+    assert row.status == "delivered_with_caveats"
     assert row.unservable_requests == ["faz-me um grafico"]
 
 
@@ -158,7 +158,7 @@ async def test_a_failed_tool_is_recorded_as_a_failure_not_as_a_missing_tool():
         "iteration_count": 2,
     }
     await report._record_question_trace(
-        state, status="delivered_incomplete", fallback_level="no_answer", uncovered_requests=[]
+        state, status="delivered_with_caveats", fallback_level="no_answer", uncovered_requests=[]
     )
 
     async with session_factory() as session:
