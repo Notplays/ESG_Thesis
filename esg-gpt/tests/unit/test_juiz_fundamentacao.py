@@ -109,7 +109,7 @@ def test_a_amostra_nao_mostra_o_rotulo_do_juiz():
     ]
     amostra = juiz.amostra_para_rotular(julgadas, n=8)
     assert {"item", "caso", "trace_ids", "frase", "rotulo_humano"} == set(amostra[0])
-    assert len(amostra) == 4
+    assert len(amostra) == len(juiz.ROTULOS)
 
 
 @pytest.mark.asyncio

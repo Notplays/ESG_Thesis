@@ -107,7 +107,11 @@ def reescrita_aceitavel(antes: str, depois: str) -> bool:
     process_inputs=lambda entrada: {"answer": entrada.get("answer")},
     process_outputs=lambda saida: {
         "final_answer": saida[0],
-        **{k: saida[1].get(k) for k in ("removed", "rewritten", "labels") if saida[1].get(k)},
+        **{
+            k: saida[1].get(k)
+            for k in ("removed", "rewritten", "meta_removed", "labels")
+            if saida[1].get(k)
+        },
     },
 )
 async def verificar(
@@ -144,8 +148,26 @@ async def verificar(
         declaradas = _declaradas(frases, declaradas_pelo_modelo)
         trocas: dict[str, str] = {}
         parciais = []
+        # De onde vem cada frase que FICA, pelo número do excerto que o juiz deu
+        # (ADR 430): é daqui que sai a lista de fontes quando o juiz correu.
+        fontes: list[dict] = []
         for i, (frase, v) in enumerate(zip(frases, veredictos, strict=True)):
-            if i in declaradas and v["label"] == "supported":
+            if v["label"] == "supported":
+                fontes.append({"sentence": frase, "excerpt": v.get("excerpt")})
+            # Uma frase que acaba em ":" abre o que vem a seguir ("Os riscos, segundo
+            # o relatório X, incluem:"): é estrutura, mesmo a citar a fonte. Medido
+            # no ADR 430: sem ela a resposta começava a meio de uma lista.
+            if v["label"] == "meta" and frase.rstrip().endswith(":"):
+                continue
+            if v["label"] == "meta":
+                # Sobre a resposta ou as fontes, não sobre o mundo (ADR 430): uma
+                # oferta, "estes pontos vêm do relatório X". O leitor já recebe a
+                # lista de fontes do servidor, e uma oferta aqui não é uma das que o
+                # sistema sabe cumprir (`suggested_follow_ups`). Sai, e não conta
+                # como afirmação sem suporte na nota ao leitor.
+                trocas[frase] = ""
+                relatorio.setdefault("meta_removed", []).append(frase)
+            elif i in declaradas and v["label"] == "supported":
                 # Declarada como conhecimento próprio, mas o JUIZ — que leu os
                 # excertos — dá-a como sustentada: fica, e a declaração cai
                 # (decisão do David, 2026-12-01; afina a ADR 373). Medido no
@@ -163,12 +185,14 @@ async def verificar(
                         "sentence": frase,
                         "reason": v["reason"],
                         "supported_text": v.get("supported_text"),
+                        "excerpt": v.get("excerpt"),
                     }
                 )
         for p in parciais:
             nova = p["supported_text"]
             if nova and reescrita_aceitavel(p["sentence"], nova):
                 trocas[p["sentence"]] = nova
+                fontes.append({"sentence": nova, "excerpt": p.get("excerpt")})
                 relatorio["rewritten"].append({"before": p["sentence"], "after": nova})
                 relatorio["outcomes"].append({"reason": p["reason"], "outcome": "corrected"})
             else:
@@ -185,4 +209,5 @@ async def verificar(
         return answer, {**relatorio, "ran": False, "error": True}
     relatorio["ran"] = True
     relatorio["sentences"] = len(frases)
+    relatorio["sources"] = fontes
     return (_sem_as_frases(answer, trocas) if trocas else answer), relatorio

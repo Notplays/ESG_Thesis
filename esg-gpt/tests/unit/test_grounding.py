@@ -126,19 +126,58 @@ def test_an_answer_that_is_only_values_has_no_qualitative_content():
 
 
 def test_abreviaturas_nao_partem_a_frase():
-    """HI2-10/HX2-04: "(cit. mesma fonte, sec. 5.2)" e "(por ex. PAYGO)" saíam
-    como fragmentos sem afirmação."""
+    """HI2-10/HX2-04: "(cit. mesma fonte, sec. 5.2)" saía como fragmento. Sem
+    lista de palavras (ADR 430): continua porque o que vem a seguir é minúscula
+    ou dígito, em qualquer língua."""
     from src.agents import grounding
 
     texto = (
         "A perda pressiona as famílias pobres (cit. mesma fonte, sec. 5.2). "
-        "Combinar rede e soluções off-grid com modelos (por ex. PAYGO) que funcionem. "
+        "Las pérdidas (p. ej. la sequía) son altas. "
+        "Die Verluste (z. B. die Dürre) sind hoch. "
+        "Потери (т. е. засуха) высоки. "
         "- Proteção contra riscos climáticos."
     )
     assert grounding._qualitative_sentences(texto) == [
         "A perda pressiona as famílias pobres (cit. mesma fonte, sec. 5.2).",
-        "Combinar rede e soluções off-grid com modelos (por ex. PAYGO) que funcionem.",
+        "Las pérdidas (p. ej. la sequía) son altas.",
+        "Die Verluste (z. B. die Dürre) sind hoch.",
+        "Потери (т. е. засуха) высоки.",
         "- Proteção contra riscos climáticos.",
+    ]
+
+
+def test_os_terminadores_cjk_partem_sem_espaco():
+    from src.agents import grounding
+
+    assert grounding._split_sentences("森林が減少した。政府は対策を講じた。") == [
+        "森林が減少した。",
+        "政府は対策を講じた。",
+        "",
+    ]
+
+
+def test_cada_linha_e_uma_frase():
+    """ADR 430: uma atribuição, um título e uma lista sem pontos finais eram uma
+    "frase" só; marcada `meta`, a medida do Vietname saía com ela."""
+    from src.agents import grounding
+
+    texto = "(Fonte: Brazil CCDR, 2023)\n\nViet Nam:\n- Pagamentos PFES a agricultores"
+    assert grounding._qualitative_sentences(texto) == [
+        "(Fonte: Brazil CCDR, 2023)",
+        "Viet Nam:",
+        "- Pagamentos PFES a agricultores",
+    ]
+
+
+def test_uma_abreviatura_antes_de_maiuscula_ainda_parte():
+    """O caso que a regra não apanha, e porque se aceita: o bocado não tem
+    afirmação e o juiz deixa-o ficar como `no_claim`."""
+    from src.agents import grounding
+
+    assert grounding._split_sentences("Modelos (por ex. PAYGO) funcionam.") == [
+        "Modelos (por ex.",
+        "PAYGO) funcionam.",
     ]
 
 

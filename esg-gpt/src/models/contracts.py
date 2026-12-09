@@ -499,7 +499,9 @@ class SentenceGrounding(BaseModel):
     """One qualitative sentence and the chunk that best supports it."""
 
     sentence: str
-    score: float
+    # None quando é o juiz a dizer de onde vem a frase (ADR 430): ele dá o
+    # excerto, não uma pontuação de semelhança.
+    score: float | None = None
     best_chunk_id: str | None = None
 
 
@@ -649,7 +651,7 @@ class RephrasedClaim(BaseModel):
 
 # --- Verificação por frase da resposta RAG (ADRs 370, 373) -----------------
 
-JudgeLabel = Literal["supported", "partially_supported", "not_supported", "no_claim"]
+JudgeLabel = Literal["supported", "partially_supported", "not_supported", "no_claim", "meta"]
 
 
 class SentenceVerdict(BaseModel):

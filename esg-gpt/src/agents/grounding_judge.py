@@ -15,7 +15,7 @@ from src.tools import llm, prompts
 logger = logging.getLogger(__name__)
 
 PROMPT_NAME = "grounding_judge"
-ROTULOS = ("supported", "partially_supported", "not_supported", "no_claim")
+ROTULOS = ("supported", "partially_supported", "not_supported", "no_claim", "meta")
 # `minimal` desde o ADR 418 (decisão do David, pela latência): na amostra com
 # rótulo humano, p90 de 7,1 s para 3,6 s, apanha 13-14 de 14 frases más (12 com
 # `low`) e mantém 5 de 7 boas (6 com `low`). A validação original foi em `low`;

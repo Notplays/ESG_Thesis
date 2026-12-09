@@ -42,38 +42,10 @@ GROUNDING_THRESHOLD = 0.75
 # two directions.
 _EMBEDDING_WEIGHT = 0.5
 
-_SENTENCE_END = re.compile(r"[.!?]\s+")
-# Abbreviations that end in a period without ending the sentence (ADR 371).
-# Measured on the held-out answers: "(cit. mesma fonte, sec. 5.2)" and "(por
-# ex. PAYGO)" were cut into fragments ("mesma fonte, sec.", "PAYGO) que
-# funcionem…") that score low against every excerpt and carry no claim.
-_ABREVIATURAS = frozenset(
-    {
-        "cit",
-        "sec",
-        "secs",
-        "ex",
-        "e.g",
-        "i.e",
-        "cf",
-        "p",
-        "pp",
-        "vol",
-        "fig",
-        "figs",
-        "n",
-        "no",
-        "nº",
-        "aprox",
-        "approx",
-        "vs",
-        "ver",
-        "cap",
-        "art",
-        "pág",
-        "págs",
-    }
-)
+# Fim de frase sem lista de palavras (ADR 430): um terminador seguido de espaço,
+# ou um terminador CJK, que não leva espaço. Quem decide é o carácter seguinte
+# (ver `_split_sentences`), como na segmentação do Unicode (UAX #29).
+_SENTENCE_END = re.compile(r"[.!?]\s+|[。！？]\s*")
 # A sentence carrying a {vN} placeholder is sourced in the OTHER channel:
 # its figure comes from the API and the numeric verifier already checked it
 # against the snapshot. Scoring it here would punish it for not appearing in
@@ -144,22 +116,35 @@ def citacoes(sentence: str) -> list[str]:
 
 
 def _split_sentences(text: str) -> list[str]:
-    """Split at . ! ? followed by space — except after an abbreviation, or when
-    the next character is lowercase, a digit or a closing bracket, none of
-    which starts a sentence."""
+    """Each line on its own, then split at . ! ? followed by space, or at 。！？ —
+    except when the next character is lowercase, a digit or a closing bracket,
+    none of which starts a sentence in any cased script, or when the period
+    follows a single letter.
+
+    The line comes first (ADR 430): an item of a list has no full stop before
+    the next, and "Source: the Brazil CCDR (2023)" + "Viet Nam:" + a bullet
+    were one "sentence"; the judge labelled it `meta` and the bullet went with
+    it. Measured: a Vietnam measure lost, and its heading.
+
+    No abbreviation list (ADR 430; ADR 371 had one, in Portuguese and English
+    only): "sec. 5.2" and "p. ej. la" continue because of what follows,
+    "z. B." because "z" is a single letter. "por ex. PAYGO" still splits; the
+    fragment carries no claim and the judge labels it `no_claim`, so it stays."""
     partes: list[str] = []
-    inicio = 0
-    for fim in _SENTENCE_END.finditer(text):
-        antes = text[inicio : fim.start()].split()
-        palavra = antes[-1].lstrip("(\"'«“").lower() if antes else ""
-        seguinte = text[fim.end() : fim.end() + 1]
-        if fim.group().startswith(".") and palavra in _ABREVIATURAS:
-            continue
-        if seguinte and (seguinte.islower() or seguinte.isdigit() or seguinte in ")]"):
-            continue
-        partes.append(text[inicio : fim.start() + 1])
-        inicio = fim.end()
-    partes.append(text[inicio:])
+    for linha in text.split("\n"):
+        inicio = 0
+        for fim in _SENTENCE_END.finditer(linha):
+            seguinte = linha[fim.end() : fim.end() + 1]
+            if seguinte and (seguinte.islower() or seguinte.isdigit() or seguinte in ")]"):
+                continue
+            # Uma letra sozinha antes do ponto é uma abreviatura ou uma inicial
+            # em qualquer língua ("z. B.", "J. Smith"), não o fim de uma frase.
+            antes = linha[inicio : fim.start()].split()
+            if fim.group().startswith(".") and antes and len(antes[-1].lstrip("(\"'«“")) == 1:
+                continue
+            partes.append(linha[inicio : fim.start() + 1])
+            inicio = fim.end()
+        partes.append(linha[inicio:])
     return partes
 
 

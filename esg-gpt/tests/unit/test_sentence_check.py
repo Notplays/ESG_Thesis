@@ -46,6 +46,33 @@ async def test_sai_o_nao_sustentado_e_o_parcial_fica_na_versao_do_juiz():
 
 
 @pytest.mark.asyncio
+async def test_uma_frase_meta_sai_sem_contar_como_sem_suporte():
+    """ADR 430: a oferta e o "estes pontos vêm do relatório" saem; a transição
+    fica, e a nota ao leitor não as conta como afirmações sem suporte."""
+    resposta = (
+        "As cheias custam cerca de 5% do PIB por ano. "
+        "Em resumo: os impactos são vastos. "
+        "Estes pontos vêm do relatório do Banco Mundial. "
+        "Se quiser, posso procurar outros países."
+    )
+    julgar = AsyncMock(
+        return_value=[
+            _veredicto("supported"),
+            _veredicto("no_claim"),
+            _veredicto("meta"),
+            _veredicto("meta"),
+        ]
+    )
+    with patch.object(sentence_check.grounding_judge, "julgar", julgar):
+        texto, rel = await sentence_check.verificar(resposta, ["excerto"], [])
+    assert texto == (
+        "As cheias custam cerca de 5% do PIB por ano. Em resumo: os impactos são vastos."
+    )
+    assert rel["removed"] == []
+    assert len(rel["meta_removed"]) == 2
+
+
+@pytest.mark.asyncio
 async def test_uma_versao_muito_mais_longa_nao_e_aceite():
     """ADR 378: o juiz pode reescrever, mas uma frase 50 % mais longa já é outra."""
     longa = "Afectam escolas, centros de saúde, estradas, pontes, portos e redes " * 3
@@ -143,6 +170,7 @@ def test_os_prompts_do_juiz_e_da_reescrita_formatam_sem_erro():
     for nome in (
         "grounding_judge_v1.1.0.md",
         "grounding_judge_v1.2.0.md",
+        "grounding_judge_v1.5.0.md",
         "supported_rewrite_v1.0.1.md",
     ):
         texto = (pasta / nome).read_text().format(excerpts="[1] x", sentences="[1] y")
@@ -244,3 +272,91 @@ async def test_after_the_judge_a_declaration_no_longer_marks_the_answer(monkeypa
     ):
         novo = await verifier._check_sentences(estado)
     assert novo["unsupported_parts"] == []
+
+
+@pytest.mark.asyncio
+async def test_as_fontes_sao_os_excertos_que_o_juiz_deu(monkeypatch):
+    """ADR 430: o excerto de cada frase que fica é o do juiz, e a semelhança por
+    embeddings não corre."""
+    from src.agents import grounding, verifier
+
+    monkeypatch.setattr(sentence_check, "_sentence_check_enabled", True)
+    julgar = AsyncMock(
+        return_value=[
+            {**_veredicto("supported"), "excerpt": 2},
+            {
+                **_veredicto("partially_supported"),
+                "excerpt": 1,
+                "supported_text": "Afectam escolas e centros de saúde.",
+            },
+            _veredicto("not_supported"),
+            _veredicto("no_claim"),
+        ]
+    )
+    estado = {
+        "trace_id": "t",
+        "final_answer": _RESPOSTA,
+        "retrieved_chunks": [
+            {"chunk_id": "c1", "text": "um"},
+            {"chunk_id": "cx", "text": "retido", "withheld": True},
+            {"chunk_id": "c2", "text": "dois"},
+        ],
+        "unsupported_parts": [],
+        "cited_values": [],
+        "tool_call_results": {},
+    }
+    semelhanca = AsyncMock()
+    with (
+        patch.object(sentence_check.grounding_judge, "julgar", julgar),
+        patch("src.tools.audit.record_event", AsyncMock()),
+        patch.object(grounding, "score_answer", semelhanca),
+        patch.object(verifier, "_verify_enabled", False),
+    ):
+        novo = await verifier.run(estado)
+    semelhanca.assert_not_awaited()
+    fontes = {(s.sentence, s.best_chunk_id) for s in novo["grounding"].sentences}
+    assert fontes == {
+        ("As cheias custam cerca de 5% do PIB por ano [e2].", "c2"),
+        ("Afectam escolas e centros de saúde.", "c1"),
+    }
+    assert novo["grounding"].enabled and not novo["grounding"].skipped
+
+
+@pytest.mark.asyncio
+async def test_com_o_juiz_em_falha_corre_a_semelhanca(monkeypatch):
+    from src.agents import grounding, verifier
+    from src.models.contracts import GroundingReport
+
+    monkeypatch.setattr(sentence_check, "_sentence_check_enabled", True)
+    estado = {
+        "trace_id": "t",
+        "final_answer": _RESPOSTA,
+        "retrieved_chunks": [
+            {"chunk_id": "c1", "text": "um", "score": 0.9, "document_id": "d", "metadata": {}}
+        ],
+        "unsupported_parts": [],
+        "cited_values": [],
+        "tool_call_results": {},
+    }
+    semelhanca = AsyncMock(return_value=GroundingReport(enabled=True, score=0.8))
+    with (
+        patch.object(sentence_check.grounding_judge, "julgar", AsyncMock(side_effect=RuntimeError)),
+        patch("src.tools.audit.record_event", AsyncMock()),
+        patch.object(grounding, "score_answer", semelhanca),
+        patch.object(verifier, "_verify_enabled", False),
+    ):
+        novo = await verifier.run(estado)
+    semelhanca.assert_awaited_once()
+    assert novo["grounding"].score == 0.8
+
+
+@pytest.mark.asyncio
+async def test_uma_abertura_de_lista_que_cita_a_fonte_fica():
+    """ADR 430: "segundo o relatório X, incluem:" abre a lista; sem ela a resposta
+    começava num item."""
+    resposta = "Os riscos, segundo o relatório X, incluem:\n- Secas mais longas."
+    julgar = AsyncMock(return_value=[_veredicto("meta"), _veredicto("supported")])
+    with patch.object(sentence_check.grounding_judge, "julgar", julgar):
+        texto, rel = await sentence_check.verificar(resposta, ["excerto"], [])
+    assert texto == resposta
+    assert not rel.get("meta_removed")

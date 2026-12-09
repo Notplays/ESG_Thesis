@@ -20017,3 +20017,39 @@ juiz tira-os antes de julgar, e o `_resposta_rag` depende dos excertos entregues
 As frases ficam mais curtas e o juiz reescreve menos (13 % contra 21 % das frases). As atribuições continuam, agora
 sem ids e legíveis ("These points are summarized from the Ethiopia Country Climate and Development Report (2024).").
 O modelo quer dizer de onde vem a resposta; tirá-las pediria uma regra de texto, e não se faz.
+
+## ADR 430 — O juiz decide sozinho: frases `meta`, corte por linhas sem dicionário, fontes do juiz (2026-12-09)
+
+**Contexto.** Depois do ADR 429 as frases sobre as fontes continuavam ("These points are drawn from the Ethiopia
+CCDR (2024)."), e houve uma oferta impossível ("Se quiser, posso trazer excertos específicos desses relatórios…").
+O juiz já as reconhecia, mas como `no_claim`, que fica sempre, porque também é o rótulo dos títulos e transições. E a
+lista de fontes saía de uma segunda peça, a semelhança por embeddings, que escolhia o excerto de cada frase sem saber
+o que o juiz tinha decidido.
+
+**Decisão.**
+1. Juiz 1.5.0: `meta` separado de `no_claim` — ofertas, frases sobre a resposta e frases que só dizem a fonte. O
+   servidor tira-as do texto e não as conta na nota "Foram retiradas N afirmações". Uma frase `meta` que acaba em
+   ":" fica: abre a lista que vem a seguir.
+2. O corte das frases começa na linha. Medido antes desta regra: uma atribuição, o título "Viet Nam:" e a medida
+   seguinte eram uma "frase"; marcada `meta`, a medida do Vietname e o título saíram com ela (2 respostas em 12).
+3. Sem lista de abreviaturas (a do ADR 371 era só portuguesa e inglesa): uma frase continua se o carácter seguinte
+   for minúscula, dígito ou parêntese a fechar, ou se o ponto vier depois de uma letra sozinha ("z. B.", "J.");
+   `。！？` acabam a frase sem espaço. Testado em pt, es, de, ru e ja. "por ex. PAYGO" ainda parte; o bocado é `no_claim`.
+4. A lista de fontes vem do excerto que o juiz deu a cada frase que fica (`_fundamentacao_do_juiz`). A semelhança por
+   embeddings só corre se o juiz falhar.
+
+**Medido** (6 interpretativas × 2; D = juiz 1.5.0 com o corte antigo, E = tudo):
+
+| | D | E |
+|---|---|---|
+| frases `meta` tiradas | 16 | 20 |
+| tiradas com conteúdo dentro | 3 | 0 |
+| frases julgadas / reescritas / removidas | 121 / 25 / 1 | 69 / 12 / 0 |
+| latência RAG, mediana | 20,7 s | 19,3 s |
+
+A diferença de latência está dentro do ruído; a semelhança custava 0,3–1,1 s medidos à parte. As aberturas a citar o
+relatório saíam em E (a resposta começava num item) e a regra do ":" foi acrescentada depois: confirmada em 3
+respostas. Sem ids, o modelo põe às vezes "(Brazil CCDR, 2023)" depois de cada item; saem como `meta`.
+
+**Visto e não tratado.** Uma resposta em inglês a uma pergunta em português (I-10, 1 em 3), escrita assim pelo
+próprio modelo; e um passo final de 35 s numa resposta de knowledge mode, do fornecedor.

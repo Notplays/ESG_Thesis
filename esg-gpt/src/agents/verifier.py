@@ -30,7 +30,12 @@ import time
 import unicodedata
 
 from src.agents import grounding, value_refs
-from src.models.contracts import GroundingReport, RankedChunk, VerificationReport
+from src.models.contracts import (
+    GroundingReport,
+    RankedChunk,
+    SentenceGrounding,
+    VerificationReport,
+)
 from src.models.state import ESGQueryState
 from src.tools import numeros, resolution, sandbox
 
@@ -686,7 +691,12 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     verificado = await _check_sentences(verificado)
     return {
         **verificado,
-        "grounding": await _score_grounding(verificado),
+        # O juiz já disse de onde vem cada frase (ADR 430); a semelhança por
+        # embeddings só quando ele não correu ou falhou.
+        "grounding": verificado.get("grounding")
+        if (verificado.get("sentence_check") or {}).get("ran")
+        and verificado.get("grounding") is not None
+        else await _score_grounding(verificado),
         "recusa_pendente": None,
     }
 
@@ -737,11 +747,12 @@ async def _check_sentences(state: ESGQueryState) -> ESGQueryState:
 
     if not sentence_check.sentence_check_enabled() or state.get("final_answer") is None:
         return state
-    excertos = [
-        c.get("text", "")
+    recebidos = [
+        c
         for c in state.get("retrieved_chunks") or []
         if isinstance(c, dict) and not c.get("withheld") and c.get("text")
     ]
+    excertos = [c["text"] for c in recebidos]
     so_as_declaradas = False
     das_ferramentas = not excertos
     if not excertos:
@@ -780,6 +791,7 @@ async def _check_sentences(state: ESGQueryState) -> ESGQueryState:
                 "sentences": relatorio.get("sentences"),
                 "removed": len(relatorio["removed"]),
                 "rewritten": len(relatorio["rewritten"]),
+                "meta_removed": len(relatorio.get("meta_removed") or []),
             },
         )
         await audit.record_event(
@@ -790,6 +802,7 @@ async def _check_sentences(state: ESGQueryState) -> ESGQueryState:
                 for k in (
                     "removed",
                     "rewritten",
+                    "meta_removed",
                     "outcomes",
                     "sentences",
                     "labels",
@@ -828,7 +841,37 @@ async def _check_sentences(state: ESGQueryState) -> ESGQueryState:
         # O que saiu do texto já não é "conhecimento próprio por avisar".
         "unsupported_parts": declaradas,
         "sentence_check": relatorio,
+        **(
+            {"grounding": _fundamentacao_do_juiz(relatorio, recebidos)}
+            if relatorio.get("ran") and not das_ferramentas
+            else {}
+        ),
     }
+
+
+def _fundamentacao_do_juiz(relatorio: dict, recebidos: list[dict]) -> GroundingReport:
+    """A fundamentação de uma resposta RAG dita pelo juiz (ADR 430).
+
+    Antes corria, além do juiz, uma semelhança por embeddings só para escolher o
+    excerto de cada frase, que dá a lista de fontes: uma segunda peça a decidir o
+    mesmo, que podia discordar do juiz. Agora o excerto de cada frase que fica é
+    o que o juiz deu; a semelhança só corre se o juiz falhar."""
+    frases = []
+    for fonte in relatorio.get("sources") or []:
+        n = fonte.get("excerpt")
+        chunk = recebidos[n - 1] if isinstance(n, int) and 1 <= n <= len(recebidos) else None
+        frases.append(
+            SentenceGrounding(
+                sentence=fonte["sentence"],
+                best_chunk_id=chunk.get("chunk_id") if chunk else None,
+            )
+        )
+    return GroundingReport(
+        enabled=True,
+        reason="judged",
+        sentences=frases,
+        chunk_ids=[c.get("chunk_id") for c in recebidos if c.get("chunk_id")],
+    )
 
 
 async def _score_grounding(state: ESGQueryState) -> GroundingReport | None:
