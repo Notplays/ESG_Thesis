@@ -62,6 +62,7 @@ from src.agents.graph import RECURSION_LIMIT, build_graph
 from src.agents.orchestrator import _RECUSAS as _FLAGS_DE_RECUSA
 from src.api.access import ensure_budget, record_spend
 from src.api.auth import get_current_user
+from src.api.db import get_redis
 from src.api.rate_limit import DEFAULT_RATE_LIMIT, limiter
 from src.i18n import catalog
 from src.models.contracts import Turn
@@ -200,6 +201,53 @@ def _reject_ambiguous_request(body: ChatRequest) -> None:
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Send exactly one of `message` (a new question) or `resume` (an answer to a "
             "pending clarification).",
+        )
+
+
+# One turn at a time per thread. Two resumes landing together wrote two values
+# for the same channel in one step, and LangGraph refused every later call on
+# that thread (found 2026-12-09, a visitor double-clicking an option). The TTL
+# covers the edge's 300 s read timeout; the lock is freed when the turn ends.
+_TURN_LOCK_TTL_S = 330
+
+
+def _turn_lock_key(config: dict) -> str:
+    return f"chat:turn:{config['configurable']['thread_id']}"
+
+
+async def _take_thread(config: dict, trace_id: str) -> bool:
+    try:
+        return bool(
+            await get_redis().set(_turn_lock_key(config), trace_id, nx=True, ex=_TURN_LOCK_TTL_S)
+        )
+    except Exception:  # noqa: BLE001 - Redis down must not take the chat down with it
+        logger.warning("chat_turn_lock_unavailable", exc_info=True)
+        return True
+
+
+async def _free_thread(config: dict, trace_id: str) -> None:
+    try:
+        redis = get_redis()
+        key = _turn_lock_key(config)
+        held = await redis.get(key)
+        if held is not None and (held.decode() if isinstance(held, bytes) else held) == trace_id:
+            await redis.delete(key)
+    except Exception:  # noqa: BLE001 - the TTL frees it anyway
+        logger.warning("chat_turn_unlock_failed", exc_info=True)
+
+
+async def _reject_resume_without_question(graph: Any, config: dict) -> None:
+    """A resume only answers a clarification the thread is parked on.
+
+    The widget sent a second resume when an option was clicked twice; with
+    nothing pending the graph ran the last turn again, and the visitor paid
+    for the same answer twice. The server refuses it before the graph.
+    """
+    snapshot = await graph.aget_state(config)
+    if not snapshot.interrupts:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "no_pending_clarification"},
         )
 
 
@@ -357,9 +405,20 @@ async def _preparar_turno(
         # ADR 415: the id Grafana lists is the one to search in LangSmith.
         "metadata": {"trace_id": trace_id},
     }
-    payload = await _payload_for(
-        body, checkpointer, config, user_sub=user.user_id, trace_id=trace_id
-    )
+    if not await _take_thread(config, trace_id):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail={"code": "turn_in_progress"}
+        )
+    # From here the caller frees the thread when the turn ends.
+    try:
+        if body.resume is not None:
+            await _reject_resume_without_question(graph, config)
+        payload = await _payload_for(
+            body, checkpointer, config, user_sub=user.user_id, trace_id=trace_id
+        )
+    except BaseException:
+        await _free_thread(config, trace_id)
+        raise
     return graph, payload, config, trace_id
 
 
@@ -375,9 +434,12 @@ async def chat(
     async def turno() -> ESGQueryState:
         # O gasto conta-se dentro da tarefa destacada: um cliente que desliga
         # não leva a resposta, mas a pergunta foi paga na mesma.
-        resultado = await graph.ainvoke(payload, config=config)
-        await record_spend(user, trace_id)
-        return resultado
+        try:
+            resultado = await graph.ainvoke(payload, config=config)
+            await record_spend(user, trace_id)
+            return resultado
+        finally:
+            await _free_thread(config, trace_id)
 
     result: ESGQueryState = await _detached(turno())
 
@@ -431,6 +493,7 @@ async def _stream_turn(
             # e o que vem a seguir ao `yield` nunca corre; esta tarefa corre.
             if user is not None:
                 await record_spend(user, trace_id)
+            await _free_thread(config, trace_id)
             await queue.put(None)
 
     task = asyncio.ensure_future(run())

@@ -128,7 +128,6 @@ const balance = panel.querySelector('.a-balance');
 
 let me = null;       // {email, remaining_usd, …} when signed in
 let busy = false;
-let awaiting = null; // a pending clarification
 
 function setFoot(html) { foot.innerHTML = html; }
 function scrollEnd() { body.scrollTop = body.scrollHeight; }
@@ -209,8 +208,10 @@ function bubble(m) {
   if (m.role === 'user') return `<div class="a-msg a-user"><p>${esc(m.text)}</p></div>`;
   if (m.role === 'error') return `<div class="a-msg a-bot a-err-msg"><p>${esc(m.text)}</p></div>`;
   const note = m.note ? `<div class="a-status">${inline(m.note)}</div>` : '';
-  const options = (m.options || []).map(o =>
-    `<button type="button" data-resume="${esc(o.value)}">${esc(o.label || o.value)}</button>`).join('');
+  // One answer per clarification: once chosen, the options stay visible but inert.
+  const options = (m.options || []).map(o => m.chosen
+    ? `<button type="button" disabled${o.value === m.chosen ? ' class="a-chosen"' : ''}>${esc(o.label || o.value)}</button>`
+    : `<button type="button" data-resume="${esc(o.value)}">${esc(o.label || o.value)}</button>`).join('');
   return `<div class="a-msg a-bot">${markdown(m.text)}${options ? `<div class="a-sugg">${options}</div>` : ''}${note}</div>`;
 }
 
@@ -270,7 +271,15 @@ async function send(text, resume) {
   busy = true;
   const log = store.log;
   const history = historyWindow(log);
-  log.push({role: 'user', text: resume ? (awaiting?.labels?.[resume] || resume) : text});
+  let said = text;
+  if (resume) {
+    const asked = [...log].reverse().find(m => m.options?.length);
+    if (!asked || asked.chosen) { busy = false; return; }
+    said = asked.options.find(o => o.value === resume)?.label || resume;
+  }
+  // Any open clarification is closed: answered by this click, or left behind by a new question.
+  for (const m of log) if (m.options?.length && !m.chosen) m.chosen = resume || '-';
+  log.push({role: 'user', text: said});
   store.log = log;
   renderLog();
   const progress = document.createElement('div');
@@ -282,7 +291,6 @@ async function send(text, resume) {
   const payload = resume
     ? {thread_id: store.thread, resume}
     : {thread_id: store.thread, message: text, history_window: history.length ? history : null};
-  awaiting = null;
   let reply = null;
   try {
     const res = await fetch(API + '/chat/stream', {
@@ -293,7 +301,13 @@ async function send(text, resume) {
     });
     if (res.status === 402) { progress.remove(); await refreshMe(); renderBalance(); viewEmpty(); return; }
     if (res.status === 401) { progress.remove(); me = null; viewRequest('Your session has ended. Request access again, or ask for a new login link below.'); return; }
-    if (res.status === 429) { reply = {role: 'error', text: 'Too many questions in a short time. Please wait a minute and try again.'}; }
+    if (res.status === 409) {
+      const code = (await res.json().catch(() => ({})))?.detail?.code;
+      reply = {role: 'error', text: code === 'turn_in_progress'
+        ? 'Ártemis is still answering your previous question. Please wait for it.'
+        : 'That question was already answered.'};
+    }
+    else if (res.status === 429) { reply = {role: 'error', text: 'Too many questions in a short time. Please wait a minute and try again.'}; }
     else if (!res.ok || !res.body) { reply = {role: 'error', text: 'Ártemis could not answer right now. Please try again.'}; }
     else {
       const reader = res.body.getReader();
@@ -316,7 +330,6 @@ async function send(text, resume) {
           else if (ev === 'clarification') {
             const c = d.clarification || {};
             const options = (c.options || []).map(o => ({value: String(o.value), label: o.label || String(o.value)}));
-            awaiting = {labels: Object.fromEntries(options.map(o => [o.value, o.label]))};
             reply = {role: 'bot', text: c.prompt || 'Which did you mean?', options, note: c.hint};
           } else if (ev === 'error') reply = {role: 'error', text: 'Something went wrong while answering. Please try again.'};
         }

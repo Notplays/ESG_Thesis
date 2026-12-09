@@ -69,12 +69,15 @@ def test_the_first_turn_of_a_thread_initializes_the_conversation_keys():
     assert fresh["resolved_indicator_codes"] == []
 
 
-def _client(graph_result, *, has_history=False):
+def _client(graph_result, *, has_history=False, pending_question=True):
     app_user = User(user_id="u1", role="user", api_key_hash="x")
     checkpointer = MagicMock()
     checkpointer.aget_tuple = AsyncMock(return_value=object() if has_history else None)
     graph = MagicMock()
     graph.ainvoke = AsyncMock(return_value=graph_result)
+    graph.aget_state = AsyncMock(
+        return_value=MagicMock(interrupts=(MagicMock(),) if pending_question else ())
+    )
 
     from src.api.main import app
 
@@ -141,6 +144,22 @@ def test_a_resume_drives_the_graph_with_a_command_not_a_new_state():
 
     payload = graph.ainvoke.await_args[0][0]
     assert payload.resume == "EN.ATM.PM25.MC.M3"
+
+
+def test_a_resume_with_no_pending_question_never_reaches_the_graph():
+    """A second click on a clarification option re-ran the last turn and
+    charged the visitor again."""
+    client, graph, cp_patch, graph_patch = _client(
+        {"status": "verified", "final_answer": "ok", "answer_lineage": []},
+        has_history=True,
+        pending_question=False,
+    )
+    with cp_patch, graph_patch:
+        response = client.post("/v1/chat", json={"thread_id": "t1", "resume": "EN.ATM.PM25.MC.M3"})
+
+    assert response.status_code == 409
+    assert response.json()["detail"]["code"] == "no_pending_clarification"
+    graph.ainvoke.assert_not_awaited()
 
 
 @pytest.mark.parametrize(
@@ -345,3 +364,71 @@ def test_a_rag_answer_the_judge_confirmed_keeps_the_verified_note():
         "locale": "pt",
     }
     assert "Confirmado" in chat._status_note(resultado)
+
+
+class _FakeRedis:
+    def __init__(self, held: dict | None = None):
+        self.data = dict(held or {})
+
+    async def set(self, key, value, nx=False, ex=None):
+        if nx and key in self.data:
+            return None
+        self.data[key] = value
+        return True
+
+    async def get(self, key):
+        return self.data.get(key)
+
+    async def delete(self, key):
+        self.data.pop(key, None)
+
+
+def test_a_second_turn_on_a_busy_thread_is_refused_before_the_graph():
+    """Two resumes landing together broke the thread for good (2026-12-09)."""
+    redis = _FakeRedis({"chat:turn:u1:t1": "another-trace"})
+    client, graph, cp_patch, graph_patch = _client(
+        {"status": "verified", "final_answer": "ok", "answer_lineage": []}, has_history=True
+    )
+    with cp_patch, graph_patch, patch.object(chat, "get_redis", return_value=redis):
+        response = client.post("/v1/chat", json={"thread_id": "t1", "resume": "X"})
+
+    assert response.status_code == 409
+    assert response.json()["detail"]["code"] == "turn_in_progress"
+    graph.ainvoke.assert_not_awaited()
+    assert redis.data == {"chat:turn:u1:t1": "another-trace"}
+
+
+def test_the_thread_is_free_again_once_the_turn_ends():
+    redis = _FakeRedis()
+    client, graph, cp_patch, graph_patch = _client(
+        {"status": "verified", "final_answer": "ok", "answer_lineage": []}
+    )
+    with cp_patch, graph_patch, patch.object(chat, "get_redis", return_value=redis):
+        first = client.post("/v1/chat", json={"thread_id": "t1", "message": "poluição?"})
+        second = client.post("/v1/chat", json={"thread_id": "t1", "message": "e em 2010?"})
+
+    assert (first.status_code, second.status_code) == (200, 200)
+    assert redis.data == {}
+
+
+def test_a_refused_resume_frees_the_thread():
+    redis = _FakeRedis()
+    client, graph, cp_patch, graph_patch = _client({}, has_history=True, pending_question=False)
+    with cp_patch, graph_patch, patch.object(chat, "get_redis", return_value=redis):
+        response = client.post("/v1/chat", json={"thread_id": "t1", "resume": "X"})
+
+    assert response.status_code == 409
+    assert redis.data == {}
+
+
+def test_a_redis_outage_does_not_block_the_chat():
+    broken = MagicMock()
+    broken.set = AsyncMock(side_effect=ConnectionError("redis down"))
+    broken.get = AsyncMock(side_effect=ConnectionError("redis down"))
+    client, graph, cp_patch, graph_patch = _client(
+        {"status": "verified", "final_answer": "ok", "answer_lineage": []}
+    )
+    with cp_patch, graph_patch, patch.object(chat, "get_redis", return_value=broken):
+        response = client.post("/v1/chat", json={"thread_id": "t1", "message": "poluição?"})
+
+    assert response.status_code == 200

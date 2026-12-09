@@ -178,3 +178,5 @@ footer .wrap{grid-template-columns:minmax(0,1fr)}
 .a-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media(max-width:600px){.a-panel{right:0;bottom:0;width:100vw;height:100dvh;border:0}}
 @media(prefers-reduced-motion:reduce){.a-dot{animation:none}}
+.a-sugg button:disabled{color:var(--muted);cursor:default;background:#fff;border-color:var(--line)}
+.a-sugg button.a-chosen{color:var(--ink);border-color:var(--blue);font-weight:600}
