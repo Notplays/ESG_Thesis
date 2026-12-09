@@ -35,7 +35,8 @@ from src.api.auth import SESSION_COOKIE, get_current_user, refresh_user_cache
 from src.api.costs import turn_cost_usd
 from src.api.db import get_session_factory
 from src.api.rate_limit import client_ip, limiter
-from src.models.db import AccessRequest, AuditLog, User, Visitor
+from src.models.db import AccessRequest, User, Visitor
+from src.tools import token_meter
 
 logger = logging.getLogger(__name__)
 
@@ -115,17 +116,18 @@ async def ensure_budget(user: User) -> None:
 
 async def record_spend(user: User, trace_id: str) -> None:
     """Adds the turn's cost to the visitor's spend. Never raises: the answer is
-    already written, and losing a cent of accounting is not worth losing it."""
+    already written, and losing a cent of accounting is not worth losing it.
+
+    The cost is this request's own token count (`token_meter`, the same totals
+    the audit row stores), not a read-back of the audit row by trace_id: that
+    row can be missing (a turn that ends in a clarification writes none; a
+    failed insert is swallowed) or belong to another turn under a reused id,
+    and both billed the visitor nothing (security review, 2026-12-09)."""
     if user.role != "visitor":
         return
     try:
+        cost = Decimal(str(round(turn_cost_usd(token_meter.summary()), 6)))
         async with get_session_factory()() as session, session.begin():
-            usage = await session.scalar(
-                select(AuditLog.token_usage).where(
-                    AuditLog.trace_id == trace_id, AuditLog.event_type == "report_completed"
-                )
-            )
-            cost = Decimal(str(round(turn_cost_usd(usage), 6)))
             await session.execute(
                 update(Visitor)
                 .where(Visitor.user_id == user.user_id)

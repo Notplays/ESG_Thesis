@@ -32,8 +32,31 @@ async def test_generates_request_id_when_absent(app: FastAPI) -> None:
 
 
 @pytest.mark.asyncio
-async def test_forwards_client_supplied_request_id(app: FastAPI) -> None:
+async def test_forwards_a_client_supplied_uuid(app: FastAPI) -> None:
+    sent = str(uuid.uuid4())
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        resp = await client.get("/echo-trace-id", headers={REQUEST_ID_HEADER: "client-supplied-id"})
-    assert resp.headers[REQUEST_ID_HEADER] == "client-supplied-id"
-    assert resp.json()["trace_id"] == "client-supplied-id"
+        resp = await client.get("/echo-trace-id", headers={REQUEST_ID_HEADER: sent})
+    assert resp.headers[REQUEST_ID_HEADER] == sent
+    assert resp.json()["trace_id"] == sent
+
+
+@pytest.mark.asyncio
+async def test_nginx_request_id_is_read_as_a_uuid(app: FastAPI) -> None:
+    """nginx's $request_id is 32 hex digits; it becomes the same UUID."""
+    sent = uuid.uuid4().hex
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        resp = await client.get("/echo-trace-id", headers={REQUEST_ID_HEADER: sent})
+    assert resp.headers[REQUEST_ID_HEADER] == str(uuid.UUID(sent))
+
+
+@pytest.mark.parametrize("sent", ["client-supplied-id", "a" * 65, "x" * 200])
+@pytest.mark.asyncio
+async def test_a_request_id_that_is_not_a_uuid_is_replaced(app: FastAPI, sent: str) -> None:
+    """Security review, 2026-12-09: a 65-character id broke the varchar(64)
+    audit insert and the visitor's turn was billed nothing."""
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        resp = await client.get("/echo-trace-id", headers={REQUEST_ID_HEADER: sent})
+    request_id = resp.headers[REQUEST_ID_HEADER]
+    assert request_id != sent
+    uuid.UUID(request_id)
+    assert resp.json()["trace_id"] == request_id

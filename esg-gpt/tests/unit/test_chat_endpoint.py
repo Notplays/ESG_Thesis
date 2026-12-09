@@ -330,10 +330,10 @@ def test_a_client_supplied_request_id_is_still_honoured():
         resposta = client.post(
             "/v1/chat",
             json={"thread_id": "t1", "message": "olá?"},
-            headers={"X-Request-ID": "pedido-do-cliente"},
+            headers={"X-Request-ID": "6f1c2b9e-1d3a-4c5b-8e7f-0a1b2c3d4e5f"},
         )
 
-    assert resposta.json()["trace_id"] == "pedido-do-cliente"
+    assert resposta.json()["trace_id"] == "6f1c2b9e-1d3a-4c5b-8e7f-0a1b2c3d4e5f"
 
 
 def test_prose_checked_answer_keeps_the_verified_note_without_lineage():

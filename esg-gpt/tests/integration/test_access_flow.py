@@ -19,6 +19,7 @@ from src.api.auth import SESSION_COOKIE
 from src.api.db import get_session_factory
 from src.api.main import app
 from src.models.db import AccessRequest, AuditLog, User, Visitor
+from src.tools import token_meter
 
 _LINK = re.compile(r"/v1/access/(review|login)/([A-Za-z0-9_-]+)")
 
@@ -99,20 +100,17 @@ async def test_full_flow_from_request_to_credit(client, email):
         me = (await client.get("/v1/access/me")).json()
         assert me == {"email": email, "credit_usd": 0.5, "spent_usd": 0.0, "remaining_usd": 0.5}
 
-        # A turn that cost 0.60 USD empties the balance.
-        async with get_session_factory()() as session, session.begin():
+        # A turn that cost 0.60 USD empties the balance. The cost is the
+        # request's own token count, never a read-back of the audit row.
+        async with get_session_factory()() as session:
             visitor = await session.scalar(select(Visitor).where(Visitor.email == email))
-            session.add(
-                AuditLog(
-                    trace_id="test-access-1",
-                    event_type="report_completed",
-                    token_usage={
-                        "prompt_tokens": 0,
-                        "cached_tokens": 0,
-                        "completion_tokens": 300_000,
-                    },
-                )
-            )
+        token_meter.start()
+        token_meter.record(
+            step="orchestrator",
+            model="m",
+            prompt_version="v",
+            usage={"prompt_tokens": 0, "cached_tokens": 0, "completion_tokens": 300_000},
+        )
         user = User(user_id=visitor.user_id, role="visitor", api_key_hash="x")
         await access.record_spend(user, "test-access-1")
         assert await access.remaining_usd(visitor.user_id) == Decimal("-0.1")
