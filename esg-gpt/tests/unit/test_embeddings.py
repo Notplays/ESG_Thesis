@@ -58,3 +58,47 @@ async def test_a_transient_failure_backs_off_before_retrying():
 
     assert vectors == [[0.1, 0.2]]
     assert slept == [1]
+
+
+@pytest.mark.asyncio
+async def test_a_question_waits_less_than_an_ingestion_batch():
+    """ADR 424: um pedido pendurado de uma frase custou 27 s a um lookup."""
+    vistos: list[float] = []
+    response = MagicMock()
+    response.data = [MagicMock(embedding=[0.1])]
+
+    async def _create(**kwargs):
+        vistos.append(kwargs["timeout"])
+        return response
+
+    fake = MagicMock()
+    fake.embeddings.create = _create
+    with patch.object(embeddings, "get_client", return_value=fake):
+        await embeddings.embed(["uma frase"])
+        await embeddings.embed(["x"] * 64)
+    assert vistos == [embeddings.QUERY_TIMEOUT_SECONDS, embeddings.REQUEST_TIMEOUT_SECONDS]
+
+
+@pytest.mark.asyncio
+async def test_every_failed_attempt_is_logged(caplog):
+    response = MagicMock()
+    response.data = [MagicMock(embedding=[0.1])]
+    falhas = [openai.APITimeoutError(request=MagicMock())]
+
+    async def _create(**kwargs):
+        if falhas:
+            raise falhas.pop()
+        return response
+
+    async def _sleep(_seconds):
+        return None
+
+    fake = MagicMock()
+    fake.embeddings.create = _create
+    with (
+        patch.object(embeddings, "get_client", return_value=fake),
+        patch.object(embeddings.asyncio, "sleep", _sleep),
+        caplog.at_level("WARNING"),
+    ):
+        await embeddings.embed(["texto"])
+    assert [r.message for r in caplog.records] == ["embeddings_retry"]

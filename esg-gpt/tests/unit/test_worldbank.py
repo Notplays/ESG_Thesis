@@ -1491,3 +1491,35 @@ async def test_with_the_cache_off_the_many_path_does_not_read_postgres(monkeypat
 
     session.scalars.assert_not_awaited()
     assert resultado["cache_hit"] is False
+
+
+def _client_que_regista_o_timeout(vistos):
+    class _Client:
+        def __init__(self, *args, timeout=None, **kwargs):
+            vistos.append(timeout)
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def get(self, url, params=None):
+            return _FakeResponse(SUCCESS_PAYLOAD)
+
+    return _Client
+
+
+@pytest.mark.asyncio
+async def test_uma_serie_de_poucos_paises_espera_pouco():
+    """ADR 424: duas tentativas penduradas de 8 s custaram 21 s a uma pergunta."""
+    vistos: list = []
+    with patch("httpx.AsyncClient", _client_que_regista_o_timeout(vistos)):
+        await fetch_indicator("SP.POP.TOTL", "BR")
+        await worldbank.fetch_indicator_multi("SP.POP.TOTL", ["BRA", "PRT"])
+        await worldbank.fetch_indicator_multi("SP.POP.TOTL", [f"C{i:02d}" for i in range(12)])
+    assert vistos == [
+        worldbank.SERIES_TIMEOUT_SECONDS,
+        worldbank.SERIES_TIMEOUT_SECONDS,
+        worldbank.REQUEST_TIMEOUT_SECONDS,
+    ]

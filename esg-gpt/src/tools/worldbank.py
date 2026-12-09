@@ -90,6 +90,13 @@ RETRY_ATTEMPTS = 5
 # de uma resposta saudável observada, e nenhuma resposta legítima medida passou
 # de 0,5 s.
 REQUEST_TIMEOUT_SECONDS = 8.0
+# Uma série de POUCOS países (ADR 424): saudável responde em 0,25–0,28 s, e o
+# ADR 354 mediu que, degradada, ou responde em menos de 0,2 s ou não responde.
+# Medido ao vivo: duas tentativas penduradas de 8 s custaram 21 s a uma pergunta
+# per capita. 2 s é ~7x a resposta saudável; o tecto de 8 s fica para o bulk e
+# para as listas longas de países (uma região inteira).
+SERIES_TIMEOUT_SECONDS = 2.0
+_POUCOS_PAISES = 5
 
 
 class RawWorldBankData(TypedDict):
@@ -166,7 +173,7 @@ async def fetch_indicator(
     *,
     date_range: str | None = None,
     mrnev: int | None = None,
-    timeout: float = REQUEST_TIMEOUT_SECONDS,
+    timeout: float = SERIES_TIMEOUT_SECONDS,
 ) -> RawWorldBankData:
     """mrnev=N asks the API itself for the N most recent NON-NULL values
     (skipping years with no data) instead of the full history — much
@@ -214,7 +221,7 @@ async def fetch_indicator_multi(
     *,
     date_range: str | None = None,
     mrnev: int | None = None,
-    timeout: float = REQUEST_TIMEOUT_SECONDS,
+    timeout: float | None = None,
 ) -> dict[str, RawWorldBankData]:
     """Same as fetch_indicator, but for several countries in ONE API call
     (';'-joined country selector, same trick fetch_indicator_bulk already
@@ -237,6 +244,12 @@ async def fetch_indicator_multi(
 
     country_selector = ";".join(sorted(country_codes))
     url = f"{BASE_URL}/country/{country_selector}/indicator/{indicator_code}"
+    if timeout is None:
+        timeout = (
+            SERIES_TIMEOUT_SECONDS
+            if len(country_codes) <= _POUCOS_PAISES
+            else REQUEST_TIMEOUT_SECONDS
+        )
     entries = await _request_entries(
         url,
         params,

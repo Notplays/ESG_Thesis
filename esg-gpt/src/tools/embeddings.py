@@ -17,14 +17,22 @@ mesmo provider e o mesmo tipo de chamada de rede.
 """
 
 import asyncio
+import logging
 import os
 
 import openai
+
+logger = logging.getLogger(__name__)
 
 EMBEDDING_DIM = 1536
 # Um lote de 64 excertos não é uma chamada pequena; 10s era o tecto de uma
 # chamada de item único (ADR 130).
 REQUEST_TIMEOUT_SECONDS = 60.0
+# Uma frase da pergunta, não um lote (ADR 424): responde em 0,1–1 s, e medido ao
+# vivo um pedido pendurado custou 27 s a um lookup em silêncio. 10 s fica para
+# lotes pequenos; os 60 s só para os lotes da ingestão.
+QUERY_TIMEOUT_SECONDS = 10.0
+_LOTE_PEQUENO = 8
 # A quota é POR MINUTO (medida: 425 000 tokens/min neste deployment, ~17
 # lotes de 64). Duas tentativas com 1s de pausa esgotam-se dentro da mesma
 # janela e matam uma ingestão inteira — foi o que aconteceu ao lote 17.
@@ -62,13 +70,12 @@ async def embed(texts: list[str]) -> list[list[float]]:
     client = get_client()
     model = os.environ["AZURE_FOUNDRY_EMBEDDING_DEPLOYMENT"]
 
+    timeout = QUERY_TIMEOUT_SECONDS if len(texts) <= _LOTE_PEQUENO else REQUEST_TIMEOUT_SECONDS
     last_exc: Exception | None = None
     response = None
     for attempt in range(1, RETRY_ATTEMPTS + 1):
         try:
-            response = await client.embeddings.create(
-                model=model, input=texts, timeout=REQUEST_TIMEOUT_SECONDS
-            )
+            response = await client.embeddings.create(model=model, input=texts, timeout=timeout)
             break
         except (
             openai.APITimeoutError,
@@ -77,6 +84,12 @@ async def embed(texts: list[str]) -> list[list[float]]:
             openai.InternalServerError,
         ) as exc:
             last_exc = exc
+            # Cada tentativa falhada fica no log: antes passavam em silêncio, e
+            # 27 s de um lookup não tinham explicação nenhuma (ADR 424).
+            logger.warning(
+                "embeddings_retry",
+                extra={"attempt": attempt, "error": type(exc).__name__, "texts": len(texts)},
+            )
             # O servidor diz QUANTO esperar num 429; adivinhar é bater na
             # mesma parede com passos extra (ADR 130).
             if attempt < RETRY_ATTEMPTS:
