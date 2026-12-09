@@ -19955,3 +19955,17 @@ Mongólia" em âmbito, A-09 e M-02 inventam um critério. Dois mudam para melhor
 
 **Decisão.** Fica `low`, como o ADR 300 tinha decidido. Metade da latência do Contextualizador não paga 8 pedidos em
 44 mal lidos, porque é deles que o servidor tira a conta, a janela e o critério.
+
+## ADR 427 — Limpeza do que o modelo lê e escreve em prosa (2026-12-09)
+
+**Achado na leitura dos traces.** Duas coisas que não serviam a ninguém e enchiam o contexto e o LangSmith:
+`cited_collections` no esquema da prosa (existe para um marcador resolver para uma lista de nomes; em prosa o modelo
+escreve os nomes, e numa resposta RAG gastou 32 tokens nele); e, num "por habitante" simples, a `normalisation_note`
+do ADR 369 a mandar o modelo chamar `fetch_denominator` e `run_analysis`, quando o servidor já fazia as duas (ADR
+425) — uma instrução por cumprir no resultado e no trace.
+
+**Decisão.** O campo sai do esquema em prosa (o modo da tese mantém-no); a nota não é escrita quando o servidor faz a
+divisão. Fora do caso simples a nota continua.
+
+**Verificado.** N2O da Nova Zelândia por habitante `verified`, 9 s; a pergunta RAG das medidas do Brasil respondida
+com fontes, 21 s.

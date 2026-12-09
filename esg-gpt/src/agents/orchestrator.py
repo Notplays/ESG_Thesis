@@ -3180,6 +3180,11 @@ def _com_a_nota_da_normalizacao(state: ESGQueryState, pending: dict, content: ob
     )
     if achado is None:
         return content
+    if _preresolucao_ligada() and sandbox.is_enabled() and _normalizacao_simples(state):
+        # O servidor faz ele próprio as duas chamadas (ADR 425): a nota mandava o
+        # modelo fazer o que já vinha a caminho, e ficava no trace e no contexto
+        # como instrução por cumprir (ADR 427).
+        return content
     unidade = operations.unidade_do_nome(content.get("indicator_name")) or ""
     if " per " in f" {unidade.lower()} " or unidade.startswith("%"):
         # Já normalizado na origem (per capita, % do PIB): não há nada a dividir.

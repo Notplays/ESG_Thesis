@@ -4188,8 +4188,14 @@ def submit_em_prosa(entrada: dict) -> dict:
 
     nova = copy.deepcopy(entrada)
     nova["function"]["description"] = _SUBMIT_EM_PROSA
-    propriedades = nova["function"]["parameters"]["properties"]
+    parametros = nova["function"]["parameters"]
+    propriedades = parametros["properties"]
     propriedades["answer_text"]["description"] = _TEXTO_EM_PROSA
+    # As coleções existem para um marcador resolver para uma lista de nomes; em
+    # prosa o modelo escreve os nomes ele próprio, e o campo só gastava tokens e
+    # enchia o trace (ADR 427).
+    propriedades.pop("cited_collections", None)
+    parametros["required"] = [r for r in parametros.get("required") or [] if r in propriedades]
     item = propriedades["cited_values"]["items"]
     item["properties"] = {
         k: v for k, v in item["properties"].items() if k in _CAMPOS_DA_CITACAO_EM_PROSA

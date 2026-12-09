@@ -167,9 +167,11 @@ def test_the_schema_is_otherwise_the_same():
 
     original = next(e for e in TOOL_SCHEMAS if e["function"]["name"] == "submit_final_answer")
     nova = submit_em_prosa(original)
+    # Só as coleções saem (ADR 427): em prosa o modelo escreve os nomes.
     assert set(nova["function"]["parameters"]["properties"]) == set(
         original["function"]["parameters"]["properties"]
-    )
+    ) - {"cited_collections"}
+    assert "cited_collections" not in nova["function"]["parameters"]["required"]
     assert nova["function"]["strict"] is True
     # A original não foi tocada.
     assert "placeholders ({v1}" in original["function"]["description"]

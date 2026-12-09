@@ -1232,3 +1232,24 @@ def test_uma_etiqueta_fora_das_quatro_e_ignorada_e_nao_rebenta():
 
 def test_um_nivel_medido_certo_nao_e_recusado():
     assert orchestrator._veredicto_do_servidor(_state_nivel("EGY", 2.735))["vencedor"] == "EGY"
+
+
+def test_quando_o_servidor_faz_a_divisao_a_nota_nao_vai_ao_modelo():
+    """ADR 427: mandava fazer duas chamadas que o servidor já vinha a fazer."""
+    from src.models.contracts import QuestionIntent
+
+    estado = _estado_por("How much nitrous oxide does New Zealand emit per inhabitant?")
+    estado["rewritten"] = estado["rewritten"].model_copy(
+        update={
+            "intents": [
+                QuestionIntent(
+                    text="Quanto óxido nitroso emite a Nova Zelândia por habitante?",
+                    in_scope=True,
+                    countries=["New Zealand"],
+                )
+            ]
+        }
+    )
+    assert "normalisation_note" not in orchestrator._com_a_nota_da_normalizacao(
+        estado, {"name": "fetch_indicator_data"}, _FETCH_N2O
+    )
