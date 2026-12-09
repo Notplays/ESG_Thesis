@@ -86,24 +86,6 @@ def test_without_the_sandbox_the_mental_arithmetic_prompt_still_wins(sem_verific
         assert orchestrator._nome_do_prompt() == orchestrator.ORCHESTRATOR_PROMPT_SEM_SANDBOX
 
 
-def test_a_citation_in_prose_has_three_fields():
-    """ADR 422: em `strict` o modelo escreve todas as propriedades; as outras seis
-    eram ~80 % dos tokens de saída do passo final."""
-    from src.agents.tools_registry import TOOL_SCHEMAS, submit_em_prosa
-
-    original = next(e for e in TOOL_SCHEMAS if e["function"]["name"] == "submit_final_answer")
-    item = submit_em_prosa(original)["function"]["parameters"]["properties"]["cited_values"]
-    campos = {"placeholder", "value", "source_tool_call_id"}
-    assert set(item["items"]["properties"]) == campos
-    assert set(item["items"]["required"]) == campos
-    assert item["items"]["additionalProperties"] is False
-    # A original continua com a morada inteira, para o modo da tese.
-    assert (
-        "country_code"
-        in original["function"]["parameters"]["properties"]["cited_values"]["items"]["properties"]
-    )
-
-
 _RESULTADOS = {
     "f1": {
         "indicator_code": "EG.ELC.ACCS.ZS",
@@ -116,65 +98,63 @@ _RESULTADOS = {
 }
 
 
-def test_a_prose_citation_takes_its_address_from_the_result():
-    completa = orchestrator._completa_da_fonte(
-        {"placeholder": "v1", "value": 48.5, "source_tool_call_id": "f1"}, _RESULTADOS
+def test_the_server_finds_each_prose_number_in_the_results():
+    """ADR 428: o modelo já não cita; a linhagem sai dos números escritos."""
+    citacoes = orchestrator._citacoes_da_prosa(
+        "Angola reached 48.5% in 2022 and Mozambique 33.2%; access fell 36.74%.", _RESULTADOS
     )
-    assert completa["country_code"] == "AGO"
-    assert completa["indicator_code"] == "EG.ELC.ACCS.ZS"
-    assert completa["year"] == "2022"
-    assert completa["kind"] == "measured"
-    assert completa["verified"] is True
+    assert [(c["source_tool_call_id"], c.get("country_code")) for c in citacoes] == [
+        ("f1", "AGO"),
+        ("f1", "MOZ"),
+        ("c1", None),
+    ]
+    angola = citacoes[0]
+    assert angola["indicator_code"] == "EG.ELC.ACCS.ZS"
+    assert angola["year"] == "2022"
+    assert angola["kind"] == "measured"
+    assert angola["verified"] is True
+    # O valor exato da fonte, com o sinal que a frase leva no verbo.
+    assert citacoes[2]["value"] == -36.73703
+    assert citacoes[2]["kind"] == "computed"
 
 
-def test_a_computed_prose_citation_keeps_the_exact_value_without_the_sign():
-    completa = orchestrator._completa_da_fonte(
-        {"placeholder": "v1", "value": 36.74, "source_tool_call_id": "c1"}, _RESULTADOS
-    )
-    assert completa["value"] == -36.73703
-    assert completa["kind"] == "computed"
-
-
-def test_a_prose_citation_with_no_match_leaves_the_lineage():
-    assert orchestrator._completa_da_fonte(
-        {"placeholder": "v1", "value": 15.3, "source_tool_call_id": "f1"}, _RESULTADOS
-    )["unresolved"]
-
-
-def test_an_ambiguous_prose_citation_stays_as_declared():
+def test_a_prose_number_with_no_match_or_several_has_no_lineage():
     resultados = {
         "f1": {"bundles": [{"country_code": "AGO", "values": {"2021": 48.5, "2022": 48.5}}]}
     }
-    declarada = {"placeholder": "v1", "value": 48.5, "source_tool_call_id": "f1"}
-    assert orchestrator._completa_da_fonte(declarada, resultados) == declarada
+    assert orchestrator._citacoes_da_prosa("It was 48.5%.", resultados) == []
+    assert orchestrator._citacoes_da_prosa("It was 15.3%.", _RESULTADOS) == []
 
 
-def test_the_prose_citations_come_back_after_the_marker_filter():
-    """Sem marcadores no texto o filtro tirava todas: a linhagem saía vazia."""
-    declaradas = [
-        {"placeholder": "v1", "value": 48.5, "source_tool_call_id": "f1"},
-        {"placeholder": "v2", "value": 33.2, "source_tool_call_id": "f1"},
-    ]
-    eleita = {**declaradas[0], "country_code": "AGO"}
-    juntas = orchestrator._com_as_citacoes_da_prosa(declaradas, [eleita], _RESULTADOS)
-    assert [c["placeholder"] for c in juntas] == ["v1", "v2"]
-    assert juntas[0] is eleita
-    assert juntas[1]["country_code"] == "MOZ"
+def test_a_written_number_keeps_its_decimals():
+    """O número escrito conta com as casas que tem: 47.2 não é 47.14 arredondado."""
+    assert orchestrator._escrito_como(47.1, 47.1)
+    assert not orchestrator._escrito_como(47.14, 47.2)
+    assert not orchestrator._escrito_como(48.5, 48.6)
 
 
-def test_the_schema_is_otherwise_the_same():
-    from src.agents.tools_registry import TOOL_SCHEMAS, submit_em_prosa
+def test_a_scaled_number_needs_decimals():
+    """ "6.78 toneladas" de 6776378 g casa; um inteiro curto numa escala de mil não."""
+    resultados = {"f1": {"bundles": [{"country_code": "NZL", "values": {"2020": 6776378.3}}]}}
+    assert orchestrator._citacoes_da_prosa("6.78 tonnes per person", resultados)
+    assert not orchestrator._citacoes_da_prosa("about 7 tonnes", resultados)
+
+
+def test_the_prose_schema_drops_what_the_server_does():
+    from src.agents.tools_registry import _FORA_DA_PROSA, TOOL_SCHEMAS, submit_em_prosa
 
     original = next(e for e in TOOL_SCHEMAS if e["function"]["name"] == "submit_final_answer")
     nova = submit_em_prosa(original)
-    # Só as coleções saem (ADR 427): em prosa o modelo escreve os nomes.
-    assert set(nova["function"]["parameters"]["properties"]) == set(
-        original["function"]["parameters"]["properties"]
-    ) - {"cited_collections"}
-    assert "cited_collections" not in nova["function"]["parameters"]["required"]
+    propriedades = nova["function"]["parameters"]["properties"]
+    assert set(propriedades) == set(original["function"]["parameters"]["properties"]) - set(
+        _FORA_DA_PROSA
+    )
+    assert set(nova["function"]["parameters"]["required"]) == set(propriedades)
+    assert "answer_selects" not in propriedades["selection_criterion"]["description"]
     assert nova["function"]["strict"] is True
-    # A original não foi tocada.
+    # A original não foi tocada: o modo da tese continua com as citações.
     assert "placeholders ({v1}" in original["function"]["description"]
+    assert "cited_values" in original["function"]["parameters"]["properties"]
 
 
 @pytest.mark.parametrize(

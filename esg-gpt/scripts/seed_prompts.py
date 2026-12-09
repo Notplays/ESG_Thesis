@@ -399,6 +399,13 @@ PROMPT_REGISTRY = [
         "1.2.0",
         "orchestrator_system_prose_numbers_v1.2.0.md",
     ),
+    # 1.3.0: sem citações nem eleição por rótulo; o servidor encontra cada
+    # número escrito nos resultados e faz a linhagem (ADR 428).
+    (
+        "orchestrator_system_prose_numbers",
+        "1.3.0",
+        "orchestrator_system_prose_numbers_v1.3.0.md",
+    ),
     ("baseline_closed_book", "1.0.0", "baseline_closed_book_v1.0.0.md"),
     # 1.1.0: o modelo passa a DECLARAR os números que afirma, num campo, em vez
     # de os deixar para o medidor ler da prosa.

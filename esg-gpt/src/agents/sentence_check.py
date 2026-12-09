@@ -36,6 +36,8 @@ import os
 import re
 from collections import Counter
 
+from langsmith import traceable
+
 from src.agents import grounding, grounding_judge
 
 logger = logging.getLogger(__name__)
@@ -96,6 +98,18 @@ def reescrita_aceitavel(antes: str, depois: str) -> bool:
     return bool(depois.strip()) and len(depois) <= 1.5 * len(antes)
 
 
+# Um passo com nome no trace (ADR 428): sem ele, o que o juiz tirou ou reescreveu
+# só se via a comparar o `final_answer` do estado inteiro antes e depois do nó
+# `verify`. Os excertos não entram, que já estão no passo da pesquisa.
+@traceable(
+    name="sentence_check",
+    run_type="chain",
+    process_inputs=lambda entrada: {"answer": entrada.get("answer")},
+    process_outputs=lambda saida: {
+        "final_answer": saida[0],
+        **{k: saida[1].get(k) for k in ("removed", "rewritten", "labels") if saida[1].get(k)},
+    },
+)
 async def verificar(
     answer: str,
     excertos: list[str],

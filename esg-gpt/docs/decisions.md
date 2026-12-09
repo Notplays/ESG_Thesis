@@ -19969,3 +19969,51 @@ divisão. Fora do caso simples a nota continua.
 
 **Verificado.** N2O da Nova Zelândia por habitante `verified`, 9 s; a pergunta RAG das medidas do Brasil respondida
 com fontes, 21 s.
+
+## ADR 428 — Em prosa, a linhagem é do servidor; o campo escondido medido e recusado (2026-12-09)
+
+**Contexto.** O ADR 422 pedia em prosa citações com três campos (`placeholder`, `value`, `source_tool_call_id`) e
+completava o resto. O modelo continuava a escrever uma lista que o servidor sabe fazer: o número está no texto, e o
+ponto de onde veio está nos resultados do turno. `answer_selects` só existe para eleger um marcador.
+
+**Decisão.** Em prosa, `cited_values`, `answer_selects` e `cited_collections` saem do esquema
+(`_FORA_DA_PROSA`); o `selection_criterion` fica, sem referir `answer_selects`. O servidor lê cada número do texto
+(`numeros._tokens_afirmados`) e procura-o nos resultados (`_citacoes_da_prosa`): um número que arredonda a um só
+ponto, com as casas que tem escritas, leva a morada e o valor exato desse ponto; com vários ou nenhum, não entra na
+linhagem (a régua da prosa já aponta o que não tem fonte). A escala de mil só se tenta sem casamento na escala da
+fonte e para um número escrito com casas. Prompt `orchestrator_system_prose_numbers` 1.3.0. O modo da tese não muda.
+O `sentence_check` passa a ter um passo próprio no LangSmith, com a resposta antes, a final e o que saiu ou foi
+reescrito: antes só se via comparando o estado inteiro do nó `verify`.
+
+**Medido: o campo escondido.** Um `notes_for_system` no submit, nunca mostrado, para o modelo pôr ofertas e notas
+sobre as fontes fora do texto. 6 perguntas interpretativas (4 RAG, 2 knowledge) × 2, com e sem o campo: usado em 2
+de 12, só para repetir o que já tinha feito; as frases de atribuição e as ofertas ficaram nas mesmas respostas;
+passo final +38 tokens e +0,4 s na mediana. Recusado e retirado. Porque não resulta: ver ADR 429.
+
+**Verificado.** Linhagem nos quatro numéricos, nas três corridas: lookup (1 entrada), variação (os 2 pontos e a
+conta), por habitante (a razão do servidor), distância entre dois países (os 2 pontos e a conta), valores exatos e
+snapshot nos medidos. Estados iguais aos de antes.
+
+## ADR 429 — Em prosa, os excertos sem ids (2026-12-09)
+
+**Achado.** As frases sobre as fontes que o ADR 428 tentou tirar do texto não são notas que o modelo queira
+esconder: são a forma de cumprir a `citation_note` do `search_esg_documents` ("termina cada frase com o id do
+excerto", ADR 372). O modelo pendura os ids numa frase própria ("Cada um destes pontos está documentado no relatório
+[e1, e2, e3].") e o report tira-os, porque o leitor não vê ids (ADR 376). No I-02 ficou "…cited inline with the report
+excerpt ids, and." Em prosa os ids não servem a mais nada: a lista de fontes sai da fundamentação (`best_chunk_id`), o
+juiz tira-os antes de julgar, e o `_resposta_rag` depende dos excertos entregues, não dos ids escritos.
+
+**Decisão.** `ids_no_texto()`: os ids e a `citation_note` só com o verificador ligado (o modo da tese).
+
+**Medido** (as mesmas 12 corridas, contra o braço sem ids do ADR 428):
+
+| | com ids | sem ids |
+|---|---|---|
+| frases partidas pelo corte dos ids | 1 | 0 |
+| respostas RAG com frase de atribuição | 3/8 | 4/8 |
+| frases julgadas / reescritas / removidas | 38 / 8 / 2 | 54 / 7 / 2 |
+| passo final, mediana | 378 tokens, 3,3 s | 329 tokens, 3,2 s |
+
+As frases ficam mais curtas e o juiz reescreve menos (13 % contra 21 % das frases). As atribuições continuam, agora
+sem ids e legíveis ("These points are summarized from the Ethiopia Country Climate and Development Report (2024).").
+O modelo quer dizer de onde vem a resposta; tirá-las pediria uma regra de texto, e não se faz.

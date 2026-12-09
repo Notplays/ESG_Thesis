@@ -63,7 +63,7 @@ from src.agents.tools_registry import (
 from src.models import sanitize
 from src.models.contracts import TranslatedIndicatorOptions
 from src.models.state import ESGQueryState
-from src.tools import audit, llm, llm_agent, operations, prompts, resolution, sandbox
+from src.tools import audit, llm, llm_agent, numeros, operations, prompts, resolution, sandbox
 from src.tools.llm_agent import ToolCallRequest
 
 logger = logging.getLogger(__name__)
@@ -2603,7 +2603,6 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         # do resultado (ADR 149, 179), pelo que a superfície nova não precisa de
         # caminho novo a jusante — só de um tipo honesto a montante (ADR 180).
         citados = [] if tudo_fora else list(tool_call.arguments.get("cited_values", []))
-        declaradas_em_prosa = list(citados) if _numeros_em_prosa() else []
         # Um ano citado pelo MODELO como entrada própria (ADR 395): o esquema já não
         # o oferece, e o `will_resolve` recusa-o. Marcado aqui, antes das conversões
         # que o próprio servidor faz para `field: "year"`.
@@ -2683,12 +2682,13 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         state_out["selection_verdict"] = _veredicto_do_servidor(state_out)
         # Por ÚLTIMO: as cópias de parte refazem-se do pai JÁ corrigido (ADR 322).
         state_out["cited_values"] = _com_as_partes_refeitas(state_out)
-        if declaradas_em_prosa and not tudo_fora:
-            state_out["cited_values"] = _com_as_citacoes_da_prosa(
-                declaradas_em_prosa,
-                state_out["cited_values"],
-                state_out.get("tool_call_results") or {},
-            )
+        if _numeros_em_prosa() and not tudo_fora:
+            state_out["cited_values"] = [
+                *state_out["cited_values"],
+                *_citacoes_da_prosa(
+                    state_out["final_answer"] or "", state_out.get("tool_call_results") or {}
+                ),
+            ]
         state_out["unsupported_parts"] = tool_call.arguments.get("unsupported_parts", [])
         state_out["unservable_requests"] = tool_call.arguments.get("unservable_requests", [])
         state_out["suggested_follow_ups"] = tool_call.arguments.get("suggested_follow_ups", [])
@@ -2696,73 +2696,84 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
     return state_out
 
 
-def _com_as_citacoes_da_prosa(
-    declaradas: list[dict], atuais: list[dict], resultados: dict
-) -> list[dict]:
-    """As citações que o modelo declarou em prosa, completadas da fonte (ADR 422).
+def _citacoes_da_prosa(texto: str, resultados: dict) -> list[dict]:
+    """A linhagem de uma resposta em prosa, feita pelo servidor (ADR 428).
 
-    Em prosa o texto não tem marcadores, e o `_sem_as_citacoes_que_o_texto_nao_usa`
-    tirava TODAS (menos a da escolha): a linhagem saía vazia em todas as respostas,
-    medido em 7 de 7. Voltam aqui, no fim, depois das transformações dos
-    marcadores, que não são para elas. O modelo só declara o valor e a chamada; o
-    país, o indicador, o ano e o valor exato lêem-se do resultado."""
-    ja = {c.get("placeholder") for c in atuais if isinstance(c, dict) and c.get("placeholder")}
-    return [
-        *atuais,
-        *(
-            _completa_da_fonte(c, resultados)
-            for c in declaradas
-            if isinstance(c, dict) and c.get("placeholder") not in ja
-        ),
-    ]
-
-
-def _escrito_como(fonte: float, escrito: float) -> bool:
-    """`escrito` é `fonte` arredondado (0 a 6 casas), sem olhar ao sinal ("caiu
-    36.74%" escreve sem o menos a variação de -36.737) e numa escala de mil, como a
-    régua da prosa aceita ("6.78 toneladas" de 6776378 g)."""
-    return any(
-        math.isclose(abs(round(fonte / 10**e, k)), abs(escrito), abs_tol=1e-9)
-        for e in (0, 3, 6, 9, -3, -6)
-        for k in range(7)
-    )
+    O esquema em prosa já não pede citações ao modelo (ADR 422 pedia três campos
+    e completava o resto): cada número escrito procura-se nos resultados, e um
+    que arredonda a UM só ponto leva a morada e o valor exato desse ponto. Com
+    vários pontos possíveis ("5" de 4.6 e de 5.2) não há linhagem para ele, e
+    sem nenhum também não; a régua da prosa já aponta este último."""
+    citacoes: list[dict] = []
+    vistos: set[tuple] = set()
+    for leituras in numeros._tokens_afirmados(texto):
+        pontos = _pontos_escritos_como(leituras, resultados)
+        if len(pontos) != 1:
+            continue
+        ponto = pontos[0]
+        chave = (ponto["source_tool_call_id"], ponto.get("country_code"), ponto.get("year"))
+        if chave in vistos:
+            continue
+        vistos.add(chave)
+        citacoes.append({**ponto, "field": "value", "verified": True})
+    return citacoes
 
 
-def _completa_da_fonte(cited: dict, resultados: dict) -> dict:
-    """Um ponto do resultado que o valor escrito arredonda: com um só, a citação
-    leva a morada e o valor exato; com vários, fica como declarada; com nenhum,
-    fica por resolver e sai da linhagem (a régua da prosa já o aponta)."""
-    valor = cited.get("value")
-    resultado = resultados.get(str(cited.get("source_tool_call_id")))
-    if isinstance(valor, bool) or not isinstance(valor, (int, float)):
-        return {**cited, "unresolved": True}
-    if not isinstance(resultado, dict):
-        return {**cited, "unresolved": True}
+def _pontos_escritos_como(leituras: list[float], resultados: dict) -> list[dict]:
+    """Os pontos dos resultados que uma das leituras escreve. Primeiro na escala
+    da fonte; só sem nenhum aí se tenta uma escala de mil ("6.78 toneladas" de
+    6776378 g), e só para um número escrito com casas decimais, que um inteiro
+    curto numa escala de mil casa com quase tudo."""
+    for escalas in ((0,), (3, 6, 9, -3, -6)):
+        if escalas != (0,) and all(float(x).is_integer() for x in leituras):
+            break
+        pontos: list[dict] = []
+        for chamada, resultado in resultados.items():
+            if not isinstance(resultado, dict):
+                continue
+            for ponto in _pontos_do_resultado(str(chamada), resultado):
+                if any(_escrito_como(ponto["value"], x, escalas) for x in leituras):
+                    pontos.append(ponto)
+        if pontos:
+            return pontos
+    return []
+
+
+def _pontos_do_resultado(chamada: str, resultado: dict) -> list[dict]:
+    """Cada valor numérico de um resultado, com a sua morada."""
     pontos: list[dict] = []
     for bundle in resultado.get("bundles") or []:
         if not isinstance(bundle, dict):
             continue
         for ano, fonte in (bundle.get("values") or {}).items():
-            if isinstance(fonte, (int, float)) and _escrito_como(fonte, valor):
+            if isinstance(fonte, (int, float)) and not isinstance(fonte, bool):
                 pontos.append(
                     {
+                        "value": fonte,
+                        "source_tool_call_id": chamada,
                         "country_code": bundle.get("country_code"),
                         "indicator_code": bundle.get("indicator_code")
                         or resultado.get("indicator_code"),
                         "year": str(ano),
-                        "value": fonte,
                         "kind": "measured",
                     }
                 )
     saida = resultado.get("output")
-    numerica = isinstance(saida, (int, float)) and not isinstance(saida, bool)
-    if numerica and _escrito_como(saida, valor):
-        pontos.append({"value": saida, "kind": "computed"})
-    if not pontos:
-        return {**cited, "unresolved": True}
-    if len(pontos) > 1:
-        return cited
-    return {**cited, **pontos[0], "field": "value", "verified": True}
+    if isinstance(saida, (int, float)) and not isinstance(saida, bool):
+        pontos.append({"value": saida, "source_tool_call_id": chamada, "kind": "computed"})
+    return pontos
+
+
+def _escrito_como(fonte: float, escrito: float, escalas: tuple[int, ...] = (0,)) -> bool:
+    """`escrito` é `fonte` arredondado, com pelo menos as casas que tem, sem
+    olhar ao sinal ("caiu 36.74%" escreve sem o menos a variação de -36.737)."""
+    texto = repr(float(escrito))
+    casas = 6 if "e" in texto else len(texto.split(".")[1].rstrip("0"))
+    return any(
+        math.isclose(abs(round(fonte / 10**e, k)), abs(escrito), abs_tol=1e-9)
+        for e in escalas
+        for k in range(casas, 7)
+    )
 
 
 # cache_hit joins the snapshot ids here (ADR 88): it is a fact about our

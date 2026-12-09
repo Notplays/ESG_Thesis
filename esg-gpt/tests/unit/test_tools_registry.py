@@ -2938,6 +2938,24 @@ async def test_delivered_excerpts_tell_the_model_not_to_write_its_own_sources_li
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("verificador", "ids"), [(True, True), (False, False)])
+async def test_excerpt_ids_only_when_the_verifier_runs(verificador, ids):
+    """ADR 429: em prosa o leitor não vê os ids, e pedi-los fazia o modelo
+    escrever frases só para os pendurar ("…está no relatório [e1, e2, e3].")."""
+    from src.agents import verifier
+
+    with (
+        patch.object(verifier, "_verify_enabled", verificador),
+        patch("src.tools.qdrant.search_corpus", AsyncMock(return_value=[_excerpt()])),
+    ):
+        result = await tools_registry.search_esg_documents({"query": "q"}, _base_state())
+
+    assert ("citation_note" in result.content) is ids
+    assert result.content["excerpts"]
+    assert all(("id" in e) is ids for e in result.content["excerpts"])
+
+
+@pytest.mark.asyncio
 async def test_no_excerpts_no_sources_note():
     with patch("src.tools.qdrant.search_corpus", AsyncMock(return_value=[])):
         result = await tools_registry.search_esg_documents({"query": "q"}, _base_state())

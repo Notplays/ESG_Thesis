@@ -1598,6 +1598,19 @@ def text_citations_enabled() -> bool:
     return _text_citations_enabled
 
 
+def ids_no_texto() -> bool:
+    """Se o modelo cita os excertos por id no texto (ADR 372).
+
+    Só com o verificador (o modo da tese). Em prosa, a produção, o leitor nunca vê
+    os ids (ADR 376), a lista de fontes sai da fundamentação e o juiz tira-os antes
+    de julgar; pedi-los só fazia o modelo escrever frases para os pendurar ("Cada
+    um destes pontos está no relatório [e1, e2, e3].") que ficavam sem eles, às
+    vezes partidas (ADR 429)."""
+    from src.agents import verifier
+
+    return text_citations_enabled() and verifier._is_verification_enabled()
+
+
 def ids_dos_excertos(acumulado: list[dict]) -> dict[str, str]:
     """chunk_id -> "eN", pela ordem em que os excertos ENTREGUES chegaram no turno.
 
@@ -1871,7 +1884,7 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
     # numa segunda pesquisa mantém o id —, porque o modelo cita o que leu antes.
     # Aqui, no fim: só depois de decidido o que chega ao modelo.
     acumulado = _accumulated_chunks(state, excertos, retidos=low_context)
-    if text_citations_enabled() and documentos:
+    if ids_no_texto() and documentos:
         ids = ids_dos_excertos(acumulado)
         documentos = [
             {"id": ids.get(e.chunk_id), **d} for e, d in zip(excertos, documentos, strict=True)
@@ -1885,7 +1898,7 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
             # (ADR 345). Medido no I-10 e no K-02: o modelo escrevia a sua por
             # cima, e a resposta saía com duas (ADR 353).
             **({"sources_list_note": _NOTA_LISTA_DE_FONTES} if documentos else {}),
-            **({"citation_note": _NOTA_CITACAO} if documentos and text_citations_enabled() else {}),
+            **({"citation_note": _NOTA_CITACAO} if documentos and ids_no_texto() else {}),
             **({"low_context": True} if low_context else {}),
             # Dois factos, e o modelo precisa de os distinguir (ADR 198). Até à ADR
             # 349 o segundo mandava reformular "uma vez": as palavras-chave subiam a
@@ -4163,27 +4176,23 @@ TOOL_SCHEMAS = [
 _SUBMIT_EM_PROSA = (
     "Submit the final answer; ends the loop. Write every number in answer_text "
     "yourself, as digits: the tool result's number rounded to two decimal places "
-    "(15.416666 → 15.42); there are no "
-    "placeholders and nothing is substituted into your text. List each number "
-    "you wrote in cited_values with three fields: a label (v1, v2, ...) in "
-    "`placeholder` that never appears in answer_text, the `value` as written, and "
-    "the `source_tool_call_id` of the call whose result holds it. A field that "
-    "does not apply is null."
+    "(15.416666 → 15.42); there are no placeholders and nothing is substituted into "
+    "your text. A field that does not apply is null."
 )
-
-# Os três campos de uma citação em prosa (ADR 422). O esquema é `strict`, logo o
-# modelo escreve TODAS as propriedades, nulas ou não: as outras seis custavam
-# ~80 % dos tokens de saída do passo final, e o servidor lê-as do resultado.
-_CAMPOS_DA_CITACAO_EM_PROSA = ("placeholder", "value", "source_tool_call_id")
 _TEXTO_EM_PROSA = (
     'The answer, with every number written out as digits: "Life expectancy in '
     'Portugal was 81.5 years in 2023." Never write {v1} or any name in braces.'
 )
+# O que sai do esquema em prosa (ADR 427, 428). As citações e a eleição por rótulo
+# existem para os marcadores {vN}; em prosa o servidor encontra cada número escrito
+# nos resultados e faz ele próprio a linhagem e o veredicto, e as coleções servem
+# um marcador que resolve para uma lista de nomes. Em `strict` o modelo escreve
+# todas as propriedades, por isso cada uma era tokens de saída e ruído no trace.
+_FORA_DA_PROSA = ("cited_values", "answer_selects", "cited_collections")
 
 
 def submit_em_prosa(entrada: dict) -> dict:
-    """A `submit_final_answer` da condição (2): a mesma, com as duas descrições
-    que falavam de marcadores trocadas."""
+    """A `submit_final_answer` da produção: só o texto e o que o servidor não sabe."""
     import copy
 
     nova = copy.deepcopy(entrada)
@@ -4191,24 +4200,15 @@ def submit_em_prosa(entrada: dict) -> dict:
     parametros = nova["function"]["parameters"]
     propriedades = parametros["properties"]
     propriedades["answer_text"]["description"] = _TEXTO_EM_PROSA
-    # As coleções existem para um marcador resolver para uma lista de nomes; em
-    # prosa o modelo escreve os nomes ele próprio, e o campo só gastava tokens e
-    # enchia o trace (ADR 427).
-    propriedades.pop("cited_collections", None)
-    parametros["required"] = [r for r in parametros.get("required") or [] if r in propriedades]
-    item = propriedades["cited_values"]["items"]
-    item["properties"] = {
-        k: v for k, v in item["properties"].items() if k in _CAMPOS_DA_CITACAO_EM_PROSA
-    }
-    item["required"] = sorted(item["properties"])
-    item["properties"]["placeholder"] = {
-        **item["properties"]["placeholder"],
-        "description": "A label for this entry (v1, v2, ...); never written in answer_text.",
-    }
-    item["properties"]["value"] = {
-        **item["properties"]["value"],
-        "description": "The number as you wrote it in answer_text.",
-    }
+    for campo in _FORA_DA_PROSA:
+        propriedades.pop(campo, None)
+    if "selection_criterion" in propriedades:
+        criterio = dict(propriedades["selection_criterion"])
+        criterio["description"] = criterio["description"].replace(
+            "Required with answer_selects: what", "When the answer picks one entity: what"
+        )
+        propriedades["selection_criterion"] = criterio
+    parametros["required"] = sorted(propriedades)
     return nova
 
 
