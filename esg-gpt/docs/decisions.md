@@ -20204,3 +20204,26 @@ só certificado para os dois nomes (`deploy/tls.sh` com `-d app.$DOMAIN --expand
 2027-03-09. Verificado com curl: site, `/health/ready` 200, `/v1/access/me` 401, `app.` 200 com
 o certificado certo. O widget foi visto no Playwright com a API simulada (pedido e chat, desktop e
 telemóvel); o ensaio com a API real é a fase 6.
+
+## ADR 438 — Latência pós-deploy: sem nova tentativa sem país, juiz em grupos paralelos (2026-12-09)
+
+Pós-tese, não conta para métricas (resultados em 1a5247d).
+
+- **Sem país, a consulta do modelo não repete a pesquisa** (`context_rag.retrieve`).
+  A primeira já correu o corpus inteiro e a síntese de vários países; a nova
+  tentativa da ADR 351 foi medida em perguntas com país. Ao vivo, numa pergunta
+  geral, a pesquisa passou de ~9,8 s para ~8 s (uma medição).
+- **O juiz de fundamentação julga as frases em grupos de 5, em paralelo**
+  (`GROUNDING_JUDGE_SENTENCES_PER_CALL`, 0 = uma chamada). O tempo é o que ele
+  escreve (~100 tokens/s), não o que lê. Em 12 respostas reais (102 frases):
+  mediana 6,5 → 4,5 s, máximo 10,4 → 7,2 s; rótulos iguais aos da chamada única
+  em 88 % das frases, contra 92 % entre duas chamadas únicas. Grupos de 3: mesma
+  latência, 81 % e mais parciais. Mesmo prompt, modelo e esforço.
+- **Medido e não adoptado: reranker em ONNX.** Nos 496 pares reais das perguntas
+  do gold set, o int8 (AVX2, sem VNNI) só ganhou ~20 % e mudou o top-1 em 8 de 43
+  pesquisas e o regime numa; o fp32 dá as mesmas notas e ~0,9 s a menos, com
+  +600 MB de pico num contentor de 2 GB. O backend ONNX do sentence-transformers
+  exigiria recuar o `transformers` para 4.57.
+- **Achado, sem acção:** o juiz em produção (1.5.0, `minimal`) dá κ = 0,25 contra
+  os 40 rótulos humanos, nos dois modos; os 0,74 eram da 1.1.0 em `low`, e a
+  amostra não tem o rótulo `meta`. Não é a mesma medida.

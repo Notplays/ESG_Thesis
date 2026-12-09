@@ -130,3 +130,67 @@ async def test_a_amostra_real_so_leva_respostas_com_os_excertos_gravados():
         amostra = await juiz.amostra_de_respostas_reais(5)
     assert [a["id"] for a in amostra] == ["t1", "t3"]
     assert amostra[0]["recuperados"] == [[{"chunk_id": "c1"}, {"chunk_id": "c2"}]]
+
+
+def _juiz_que_sustenta_tudo():
+    """Um LLM falso que sustenta todas as frases que lhe chegam, e conta-as."""
+    import re
+
+    chamadas: list[int] = []
+
+    async def complete(prompt, **_):
+        n = len(re.findall(r"^\[\d+\] f", prompt, flags=re.M))
+        chamadas.append(n)
+        return MagicMock(
+            parsed=juiz.VeredictoResposta(
+                verdicts=[
+                    juiz.VeredictoFrase(sentence=i, label="supported", excerpt=1)
+                    for i in range(1, n + 1)
+                ]
+            )
+        )
+
+    carregado = MagicMock(
+        template="{excerpts}\n{sentences}", name="grounding_judge", version="1.0.0"
+    )
+    return chamadas, carregado, complete
+
+
+@pytest.mark.asyncio
+async def test_frases_a_mais_sao_julgadas_em_grupos_e_voltam_na_ordem():
+    """12 frases em grupos de 5: três chamadas (5, 5, 2), veredictos na ordem."""
+    chamadas, carregado, complete = _juiz_que_sustenta_tudo()
+    frases = [f"f{i}" for i in range(12)]
+    with (
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=carregado)),
+        patch("src.tools.llm.complete", side_effect=complete),
+    ):
+        veredictos = await juiz.julgar(frases, ["x"], por_chamada=5)
+    assert sorted(chamadas) == [2, 5, 5]
+    assert [v["sentence"] for v in veredictos] == frases
+    assert all(v["label"] == "supported" for v in veredictos)
+
+
+@pytest.mark.asyncio
+async def test_zero_por_chamada_e_uma_chamada_so():
+    chamadas, carregado, complete = _juiz_que_sustenta_tudo()
+    with (
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=carregado)),
+        patch("src.tools.llm.complete", side_effect=complete),
+    ):
+        await juiz.julgar([f"f{i}" for i in range(12)], ["x"], por_chamada=0)
+    assert chamadas == [12]
+
+
+@pytest.mark.asyncio
+async def test_um_grupo_que_falha_faz_falhar_o_juiz():
+    """Como a chamada única: o `sentence_check` apanha e devolve a resposta intacta."""
+    carregado = MagicMock(
+        template="{excerpts}\n{sentences}", name="grounding_judge", version="1.0.0"
+    )
+    with (
+        patch("src.tools.prompts.get_active_prompt", AsyncMock(return_value=carregado)),
+        patch("src.tools.llm.complete", AsyncMock(side_effect=TimeoutError)),
+        pytest.raises(TimeoutError),
+    ):
+        await juiz.julgar([f"f{i}" for i in range(7)], ["x"], por_chamada=5)
