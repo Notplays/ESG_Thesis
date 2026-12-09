@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESG-GPT · Architecture</title>
+<meta name="description" content="How Ártemis answers: an agent with tools, a verifier that checks every number, retrieval over climate reports, and how it was evaluated and deployed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="icon" href="/img/mark.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="ESG-GPT home">
+      <img src="/img/mark.svg" width="30" height="30" alt="">
+      <span><b>ESG-GPT</b><small>ESG data assistant</small></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/#what">Ártemis</a>
+      <a href="/#snapshot">Example</a>
+      <a href="/#how">How it works</a>
+      <a href="/#results">Results</a>
+      <a href="/#about">About</a>
+    </nav>
+    <button class="btn" data-ask>Ask Ártemis</button>
+  </div>
+</header>
+
+<main class="band">
+<article class="wrap doc">
+  <h1>Architecture</h1>
+  <p class="intro" style="margin-top:0">Ártemis is an agent that answers with tools, and a server that decides what it can and checks what the agent wrote. The rule that shapes everything: numbers get corrected, weak claims get flagged, missing sources get admitted. Nothing blocks, everything is audited.</p>
+
+  <h2>The path of a question</h2>
+  <div class="rule"></div>
+  <div class="flow" style="margin-bottom:8px">
+    <div class="st"><div class="dot">1</div><h3>Understand</h3><p>Contextualizer</p></div>
+    <div class="st"><div class="dot">2</div><h3>Plan</h3><p>Agent, server resolution</p></div>
+    <div class="st"><div class="dot">3</div><h3>Fetch</h3><p>API, documents, sandbox</p></div>
+    <div class="st"><div class="dot">4</div><h3>Verify</h3><p>Numbers and sentences</p></div>
+    <div class="st"><div class="dot">5</div><h3>Answer</h3><p>Text, sources, label</p></div>
+  </div>
+  <ol>
+    <li><b>Understand.</b> When the conversation has history, a Contextualizer rewrites the message as a question that stands alone (“and in Spain?” becomes the full question) and translates it to English for search. The history reaches this step only, and the rewrite is shown whenever it was used.</li>
+    <li><b>Plan.</b> An orchestrating agent built with LangGraph chooses its tools. The server resolves what it can on its own: countries, the indicator (fuzzy, then semantic search over the indicator catalogue), the years. When a name is ambiguous it stops and asks, and the conversation resumes from the same point when you answer.</li>
+    <li><b>Fetch.</b> Three tools:
+      <ul>
+        <li>the World Bank Indicators API, behind a Redis cache (24 h) and stored snapshots in PostgreSQL, with an explicit coverage ratio so missing years are reported, never filled in;</li>
+        <li>search over 2,687 passages from twelve country climate and development reports (see below);</li>
+        <li>a sandbox for calculations: the model writes Python, which runs in a throw-away container with no network, a read-only file system and 128 MB of memory, launched by a separate service so the API never holds the Docker socket.</li>
+      </ul>
+    </li>
+    <li><b>Verify.</b> Every number in the text must match a fetched or computed value exactly; a mismatch is replaced from the source. Every sentence of an answer built on reports is judged against the passages it used: unsupported claims are removed or rewritten, and a number without a source is judged too.</li>
+    <li><b>Answer.</b> The answer is delivered whole after verification, never streamed token by token, so nothing unchecked reaches the screen. Progress steps are streamed instead. Each answer carries a label (confirmed, with caveats, from model knowledge, or no values to check) and the lineage of every number: indicator, country, year and data snapshot.</li>
+  </ol>
+
+  <h2>Three regimes</h2>
+  <div class="rule"></div>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Regime</th><th>When</th><th>Documents</th><th>Checks</th></tr></thead>
+      <tbody>
+        <tr><td>Data</td><td>A number or a fact from the series</td><td>Not used</td><td>Every number against the source</td></tr>
+        <tr><td>Documents</td><td>A question about causes or policy that the reports cover</td><td>Searched and cited</td><td>Numbers, and every sentence against the passages</td></tr>
+        <tr><td>Model knowledge</td><td>The reports don't cover it</td><td>None pass the threshold</td><td>Numbers still checked; the answer is labelled as model knowledge</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Retrieval</h2>
+  <div class="rule"></div>
+  <p>The English question goes to a hybrid search in Qdrant: dense embeddings and sparse keyword vectors, fused with reciprocal rank fusion, filtered to the countries in the question. A cross-encoder reranks the candidates once against the question. If the best passage scores below a calibrated threshold, no passages are handed to the model at all: an empty result states the case more honestly than weak passages with a warning. Hypothetical-document expansion (HyDE) was measured and left off, because it did not improve recall.</p>
+
+  <h2>Evaluation</h2>
+  <div class="rule"></div>
+  <p>The system was developed on 79 test cases and then measured on held-out sets written separately and run once, three passes each. On the second held-out set it answered 220 of 240 runs correctly (91.7%). Of the 104 numbers its answers stated, 101 were correct, 3 were wrong, and none was invented. Retrieval was measured in an ablation of four configurations; the reranker raised the share of useful passages given to the model from 0.952 to 0.975. Answer relevancy, judged per sentence, was 0.993.</p>
+
+  <h2>Deployment</h2>
+  <div class="rule"></div>
+  <ul>
+    <li>One virtual server running Docker Compose: the API (FastAPI), PostgreSQL, Redis, Qdrant, the sandbox executor, Grafana and nginx.</li>
+    <li>nginx is the only public entry, with a Let's Encrypt certificate renewed automatically. Data services publish no ports.</li>
+    <li>Every turn is written to an audit log; Grafana reads it for dashboards and emails alerts on missing backups, failed restore tests, daily cost and degraded answers.</li>
+    <li>Backups run nightly and are restored into a throw-away stack every week to prove they work.</li>
+    <li>Access to Ártemis is by request: each approved email gets a budget, checked before every question.</li>
+  </ul>
+</article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <p><b>ESG-GPT</b>: an independent project. Not affiliated with or endorsed by the World Bank.</p>
+      <p>Data: World Bank Open Data, CC BY 4.0.</p>
+    </div>
+    <div>
+      <p><a href="/">Home</a></p>
+      <p><a href="/privacy.html">Privacy</a></p>
+      <p><a href="https://www.linkedin.com/in/david--miguel--duarte/">Contact</a></p>
+    </div>
+  </div>
+</footer>
+<script src="/js/site.js"></script>
+<script src="/js/artemis.js"></script>
+</body>
+</html>

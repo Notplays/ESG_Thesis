@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESG-GPT · Privacy</title>
+<meta name="description" content="What ESG-GPT stores when you use Ártemis, why, for how long, and how to have it deleted.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="icon" href="/img/mark.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="ESG-GPT home">
+      <img src="/img/mark.svg" width="30" height="30" alt="">
+      <span><b>ESG-GPT</b><small>ESG data assistant</small></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/#what">Ártemis</a>
+      <a href="/#how">How it works</a>
+      <a href="/architecture.html">Architecture</a>
+    </nav>
+  </div>
+</header>
+
+<main class="band">
+<article class="wrap doc">
+  <h1>Privacy</h1>
+  <p class="intro" style="margin-top:0">Last updated 9 December 2026. ESG-GPT is a personal project run by David Duarte, who is responsible for the data described here.</p>
+
+  <h2>What is stored</h2>
+  <div class="rule"></div>
+  <ul>
+    <li><b>Your access request</b>: your email address, the reason you gave, and a one-way hash of your IP address (to limit requests per address).</li>
+    <li><b>Your account</b>: your email, your credit and what you have spent. Your session is a random token kept in a cookie; only its hash is stored.</li>
+    <li><b>Your questions and the answers</b>, with the steps the system took and their cost, in an audit log. This is how answers are checked and the system is improved.</li>
+  </ul>
+
+  <h2>Who sees it</h2>
+  <div class="rule"></div>
+  <ul>
+    <li>David Duarte, who reviews access requests and reads the audit log.</li>
+    <li>Your questions are sent to the language model (GPT-5 mini on Microsoft Azure AI Foundry) to produce the answer. Data are fetched from the World Bank's public API; nothing about you is sent there.</li>
+    <li>Emails are sent through Google's mail service.</li>
+    <li>Fonts are loaded from Google Fonts, which receives your IP address when the page loads.</li>
+  </ul>
+  <p>Nothing is sold or shared for advertising. There are no analytics or tracking cookies; the only cookie is your session.</p>
+
+  <h2>How long</h2>
+  <div class="rule"></div>
+  <p>Your email, requests and account are kept for 12 months after you last used Ártemis, then deleted. The detailed trace of each question is kept for 90 days and the audit log for 180 days.</p>
+
+  <h2>Your rights</h2>
+  <div class="rule"></div>
+  <p>You can ask to see, correct or delete your data at any time by replying to any email from Ártemis, or through <a href="https://www.linkedin.com/in/david--miguel--duarte/">LinkedIn</a>. Deleting your data ends your access. You can also complain to the Portuguese data protection authority (CNPD).</p>
+</article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <p><b>ESG-GPT</b>: an independent project. Not affiliated with or endorsed by the World Bank.</p>
+    </div>
+    <div>
+      <p><a href="/">Home</a></p>
+      <p><a href="/architecture.html">Architecture</a></p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

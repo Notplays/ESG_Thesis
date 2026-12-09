@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESG-GPT · Ártemis</title>
+<meta name="description" content="Ártemis answers questions about the World Bank's environmental, social and governance data, and checks every number against the source before you see it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="icon" href="/img/mark.svg" type="image/svg+xml">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="ESG-GPT home">
+      <img src="/img/mark.svg" width="30" height="30" alt="">
+      <span><b>ESG-GPT</b><small>ESG data assistant</small></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#what">Ártemis</a>
+      <a href="#snapshot">Example</a>
+      <a href="#how">How it works</a>
+      <a href="#results">Results</a>
+      <a href="#about">About</a>
+    </nav>
+    <button class="btn" data-ask>Ask Ártemis</button>
+  </div>
+</header>
+
+<main>
+<section class="hero" aria-label="Wind and solar farms on a hillside at sunset">
+  <div class="stats">
+    <div class="stat"><b>80</b><span>ESG indicators</span></div>
+    <div class="stat"><b>217</b><span>economies</span></div>
+    <div class="stat"><b>47</b><span>languages</span></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="lead">
+      <p>Ártemis answers questions about the World Bank's environmental, social and governance data. Every number in an answer is fetched from the World Bank and checked against it before you see it.</p>
+      <button class="btn ghost" data-ask>Ask Ártemis a question</button>
+    </div>
+    <p class="credit">Photo: Tiago Geraldo, <a href="https://commons.wikimedia.org/wiki/File:Wind_Power_Mountains_(176164307).jpeg">Wind Power Mountains</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p>
+  </div>
+</section>
+
+<section class="band grey" id="what">
+  <div class="wrap">
+    <h2>What Ártemis does</h2>
+    <div class="rule"></div>
+    <p class="intro">Three kinds of answer, one rule: numbers come from the source, never from the model.</p>
+    <div class="cards">
+      <article class="card">
+        <div class="img"><svg data-chart="lookup" role="img" aria-label="Greenhouse gas emissions per capita in Portugal, 2010 to 2022"></svg></div>
+        <div class="body">
+          <span class="type e">Look up</span>
+          <h3>Fetch the data, with its year and source</h3>
+          <p>Ártemis finds the right indicator among the World Bank's series, fetches it, and says which years are missing instead of filling them in.</p>
+          <button class="more" data-ask="What were Portugal's greenhouse gas emissions per capita in 2022?">Try: Portugal's emissions per person →</button>
+        </div>
+      </article>
+      <article class="card">
+        <div class="img"><svg data-chart="compare" role="img" aria-label="Greenhouse gas emissions per capita, Portugal and Spain, 2010 to 2022"></svg></div>
+        <div class="body">
+          <span class="type">Analyse</span>
+          <h3>Compare and calculate, in code</h3>
+          <p>Differences, averages and growth rates are computed in an isolated sandbox from the fetched values. The model writes the code; it never does the sums.</p>
+          <button class="more" data-ask="Compare greenhouse gas emissions per capita in Portugal and Spain from 2010 to 2022.">Try: Portugal and Spain →</button>
+        </div>
+      </article>
+      <article class="card">
+        <div class="img"><img src="/img/azores.jpg" alt="Green fields and wind turbines on Faial, in the Azores" loading="lazy"></div>
+        <div class="body">
+          <span class="type s">Explain</span>
+          <h3>Context from climate and development reports</h3>
+          <p>For questions about causes and policies, Ártemis searches twelve country climate reports and cites the passages it used. Claims without support are removed.</p>
+          <p class="credit">Photo: JopkeB, <a href="https://commons.wikimedia.org/wiki/File:Landscape_of_Faial_(Azores)_with_wind_turbines_2011.jpg">Landscape of Faial</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+          <button class="more" data-ask="What does the Country Climate and Development Report recommend for Mozambique's adaptation?">Try: Mozambique's adaptation →</button>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="snapshot">
+  <div class="wrap">
+    <h2>Answer snapshot</h2>
+    <div class="rule"></div>
+    <div class="snap">
+      <div>
+        <p class="q">“How did renewable energy consumption as a share of total energy change in Portugal between 2000 and 2021?”</p>
+        <p class="ans">In Portugal, renewable energy consumption as a share of total final energy consumption rose from 20.10% in 2000 to 32.30% in 2021, an increase of 12.20 percentage points over the period.</p>
+        <span class="ok">✓ Confirmed: everything this answer states was checked against its sources.</span>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Value</th><th>Year</th><th>Where it comes from</th></tr></thead>
+            <tbody>
+              <tr><td class="n">20.10%</td><td>2000</td><td>World Bank, <code>EG.FEC.RNEW.ZS</code>, Portugal</td></tr>
+              <tr><td class="n">32.30%</td><td>2021</td><td>World Bank, <code>EG.FEC.RNEW.ZS</code>, Portugal</td></tr>
+              <tr><td class="n">12.20 pp</td><td>2000–2021</td><td>Computed from the two values above</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="fig-cap">A real answer from Ártemis, unedited. Each value carries the id of the data snapshot it was read from.</p>
+      </div>
+      <div>
+        <div class="fig"><svg data-chart="snapshot" role="img" aria-label="Renewable energy share of final energy consumption in Portugal, 2000 to 2021, rising from 20.1% to 32.3%"></svg></div>
+        <p class="fig-cap">Renewable energy consumption, % of total final energy consumption, Portugal. Source: World Bank, World Development Indicators.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band grey" id="examples">
+  <div class="wrap">
+    <h2>Try these questions</h2>
+    <div class="rule"></div>
+    <div class="cards">
+      <article class="card"><div class="body"><span class="type">Trend</span><h3>How did access to electricity change in Ethiopia between 2000 and 2022?</h3><button class="more" data-ask="How did access to electricity change in Ethiopia between 2000 and 2022?">Ask →</button></div></article>
+      <article class="card"><div class="body"><span class="type">Comparison</span><h3>Which had more forest area as a share of land in 2020, Brazil or Vietnam?</h3><button class="more" data-ask="Which had more forest area as a share of land in 2020, Brazil or Vietnam?">Ask →</button></div></article>
+      <article class="card"><div class="body"><span class="type">Calculation</span><h3>What was the average share of renewable electricity in Poland from 2010 to 2020?</h3><button class="more" data-ask="What was the average share of renewable electricity output in Poland from 2010 to 2020?">Ask →</button></div></article>
+      <article class="card"><div class="body"><span class="type s">Context</span><h3>What climate risks does the World Bank highlight for Vietnam?</h3><button class="more" data-ask="What climate risks does the World Bank highlight for Vietnam?">Ask →</button></div></article>
+      <article class="card"><div class="body"><span class="type e">In your language</span><h3>Qual é a esperança de vida em Angola?</h3><button class="more" data-ask="Qual é a esperança de vida em Angola?">Perguntar →</button></div></article>
+      <article class="card"><div class="body"><span class="type">Follow-up</span><h3>Start with one country, then ask “and in South Africa?”</h3><button class="more" data-ask="What share of South Africa's electricity came from coal in 2015?">Ask →</button></div></article>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <div class="rule"></div>
+    <p class="intro">An agent with tools, and a server that checks its work. Nothing is streamed to you before it has been verified.</p>
+    <div class="flow">
+      <div class="st"><div class="dot">1</div><h3>Understand</h3><p>A follow-up such as “and in Spain?” is rewritten as a full question, shown to you when history was used.</p></div>
+      <div class="st"><div class="dot">2</div><h3>Plan</h3><p>The agent picks its tools. The server resolves countries and indicators and asks you when a name is ambiguous.</p></div>
+      <div class="st"><div class="dot">3</div><h3>Fetch</h3><ul><li>World Bank API, cached</li><li>Hybrid search over 2,687 report passages, reranked</li><li>Sandbox for calculations</li></ul></div>
+      <div class="st"><div class="dot">4</div><h3>Verify</h3><p>Every number is matched against the fetched values; every sentence about a report is judged against the passages.</p></div>
+      <div class="st"><div class="dot">5</div><h3>Answer</h3><p>The text arrives whole, with its sources and a label saying what was confirmed.</p></div>
+    </div>
+    <p style="margin-top:28px"><a href="/architecture.html">Read the architecture →</a></p>
+  </div>
+</section>
+
+<section class="band grey" id="results">
+  <div class="wrap">
+    <h2>Results</h2>
+    <div class="rule"></div>
+    <p class="intro">From the evaluation of the system. The held-out test set was written separately and run once, after development ended.</p>
+    <div class="figs">
+      <div><b>91.7%</b><span>correct answers on a held-out test set (220 of 240)</span></div>
+      <div><b>0</b><span>invented numbers among the 104 numbers stated in the held-out test</span></div>
+      <div><b>0.993</b><span>answer relevancy, 124 questions</span></div>
+      <div><b>0.975</b><span>context precision of the passages, with the reranker</span></div>
+      <div><b>$0.006</b><span>average model cost per question</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="about">
+  <div class="wrap two">
+    <div>
+      <h2>Built with</h2>
+      <div class="rule"></div>
+      <div class="stack">
+        <span>LangGraph</span><span>FastAPI</span><span>Qdrant</span><span>PostgreSQL</span><span>Redis</span><span>Docker Compose</span><span>nginx</span><span>Grafana</span><span>GPT-5 mini</span><span>Cross-encoder reranker</span>
+      </div>
+    </div>
+    <div>
+      <h2>About</h2>
+      <div class="rule"></div>
+      <p style="margin:0 0 4px;font-size:18px"><b>David Duarte</b>, AI Engineer</p>
+      <p style="margin:0"><a href="https://www.linkedin.com/in/david--miguel--duarte/">LinkedIn</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="band strip" id="access">
+  <div class="wrap">
+    <p>Ártemis is free to try. Request access with your email: each approved request gives 0.50 USD of questions, about 80.</p>
+    <button class="btn" data-ask>Request access</button>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <p><b>ESG-GPT</b>: an independent project. Not affiliated with or endorsed by the World Bank.</p>
+      <p>Data: World Bank Open Data, CC BY 4.0. Answers are generated by a language model and checked against the data; read them as you would any analysis.</p>
+    </div>
+    <div>
+      <p><a href="/architecture.html">Architecture</a></p>
+      <p><a href="/privacy.html">Privacy</a></p>
+      <p><a href="https://www.linkedin.com/in/david--miguel--duarte/">Contact</a></p>
+    </div>
+  </div>
+</footer>
+
+<script src="/js/site.js"></script>
+<script src="/js/artemis.js"></script>
+</body>
+</html>
