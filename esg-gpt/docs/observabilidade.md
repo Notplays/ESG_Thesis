@@ -42,6 +42,11 @@ e o serviço não é nosso. Aqui ficam 90 dias (`question_trace`) e 180 dias (`a
 | Custo diário acima do teto | O custo de hoje (UTC) passa 2 USD |
 | Turnos degradados na última hora | 3 ou mais respostas degradadas na última hora |
 
+O envio é pelo SMTP do Gmail, com uma palavra-passe de aplicação (`GF_SMTP_*` e `ALERT_EMAIL` no `.env`).
+Testado em 2026-12-09: o teste do contacto `email` pela API do Grafana saiu `ok` e o email chegou. Para repetir:
+`POST /api/alertmanager/grafana/config/api/v1/receivers/test`. O erro `535 5.7.8` quer dizer que o
+`GF_SMTP_USER` não é a conta que gerou a palavra-passe.
+
 Os dois primeiros disparam pela **falta** de uma corrida boa, e não pela presença de uma má: um script que
 morre a meio e não escreve nada também é apanhado. O `backup.sh` e o `restore_test.sh` escrevem uma linha
 em `ops_runs` no fim, com sucesso ou falha.
@@ -102,5 +107,4 @@ verificar.
 
 | O quê | Quem | Onde |
 |---|---|---|
-| Conta SMTP para os alertas | David (por exemplo, uma palavra-passe de aplicação do Gmail) | `ALERT_EMAIL`, `GF_SMTP_ENABLED=true`, `GF_SMTP_HOST`, `GF_SMTP_USER`, `GF_SMTP_PASSWORD`, `GF_SMTP_FROM_ADDRESS` no `.env`, depois `docker compose up -d grafana` |
 | UptimeRobot | David, depois do domínio | Monitor HTTP para `https://<domínio>/health/ready` |
