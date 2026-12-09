@@ -3327,6 +3327,47 @@ def _com_o_que_nao_se_faz_aqui(state: ESGQueryState, content: object) -> object:
     }
 
 
+# As ferramentas cujo resultado traz NOMES do catálogo (em inglês) que o modelo
+# copia para a resposta. A pesquisa de documentos diz a língua por si (ADR 431).
+_FERRAMENTAS_COM_NOMES = frozenset(
+    {
+        "fetch_indicator_data",
+        "fetch_indicator_survey",
+        "fetch_denominator",
+        "compare_indicator_coverage",
+        "explain_indicator",
+        "run_analysis",
+        "compute",
+    }
+)
+
+
+def _com_a_lingua_da_resposta(state: ESGQueryState, pending: dict, content: object) -> object:
+    """A língua da resposta, ao lado dos dados, quando não é o inglês.
+
+    Uso real, 2026-12-09: a pergunta em português teve o texto em português, o
+    nome do indicador copiado do catálogo em inglês e a lista do
+    `unsupported_parts` em inglês. A língua só ia no resultado da pesquisa de
+    documentos (ADR 431), e esse turno não pesquisou; a descrição do campo já o
+    pedia e não chegou — é o canal que não muda hábitos (ADR 268)."""
+    if pending.get("name") not in _FERRAMENTAS_COM_NOMES:
+        return content
+    if not isinstance(content, dict) or content.get("error") or "answer_language" in content:
+        return content
+    lingua = tools_registry._nome_da_lingua(state)
+    if not lingua or lingua.split(" ")[0] == "English":
+        return content
+    return {
+        **content,
+        "answer_language": lingua,
+        "language_note": (
+            f"Write the whole answer in {lingua}: answer_text and every unsupported_parts "
+            f"entry. The indicator names here are the catalog's English — give them in "
+            f"{lingua} too."
+        ),
+    }
+
+
 def _com_a_nota_do_servidor(state: ESGQueryState, content: object) -> object:
     """O que o servidor JÁ SABE, dito ao modelo no resultado da ferramenta
     (ADR 298).
@@ -3921,22 +3962,26 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         *state["messages"],
         llm_agent.tool_result_message(
             pending["id"],
-            _com_a_nota_da_premissa(
+            _com_a_lingua_da_resposta(
                 state,
                 pending,
-                _com_a_nota_da_normalizacao(
+                _com_a_nota_da_premissa(
                     state,
                     pending,
-                    _com_o_extremo(
+                    _com_a_nota_da_normalizacao(
                         state,
-                        _com_a_nota_do_servidor(
+                        pending,
+                        _com_o_extremo(
                             state,
-                            _com_o_que_nao_se_faz_aqui(
+                            _com_a_nota_do_servidor(
                                 state,
-                                _com_a_leitura_do_calculo(
+                                _com_o_que_nao_se_faz_aqui(
                                     state,
-                                    pending,
-                                    _without_server_only_keys(para_o_modelo or content),
+                                    _com_a_leitura_do_calculo(
+                                        state,
+                                        pending,
+                                        _without_server_only_keys(para_o_modelo or content),
+                                    ),
                                 ),
                             ),
                         ),

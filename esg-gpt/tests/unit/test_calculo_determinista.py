@@ -2987,3 +2987,49 @@ def test_a_divisao_do_servidor_sai_em_toneladas_por_pessoa_no_ano_pedido():
     assert feita["code"] == ""
     # Um ano que uma das séries não tem: corre o sandbox.
     assert tools_registry._razao_do_servidor(dados, "2019") is None
+
+
+# --- a língua da resposta ao lado dos dados (uso real, 2026-12-09) ---
+
+
+def _estado_na_lingua(codigo):
+    from types import SimpleNamespace
+
+    return {"locale": codigo, "rewritten": SimpleNamespace(language=codigo)}
+
+
+def test_a_data_result_says_the_answer_language_when_it_is_not_english():
+    saida = orchestrator._com_a_lingua_da_resposta(
+        _estado_na_lingua("pt"), {"name": "fetch_indicator_data"}, {"bundles": []}
+    )
+
+    assert saida["answer_language"] == "Portuguese"
+    assert "unsupported_parts" in saida["language_note"]
+    assert "indicator names" in saida["language_note"]
+
+
+def test_an_english_answer_gets_no_language_note():
+    conteudo = {"bundles": []}
+    saida = orchestrator._com_a_lingua_da_resposta(
+        _estado_na_lingua("en"), {"name": "fetch_indicator_data"}, conteudo
+    )
+
+    assert saida == conteudo
+
+
+def test_the_language_note_is_only_for_tools_that_carry_catalog_names():
+    conteudo = {"mentions": []}
+    saida = orchestrator._com_a_lingua_da_resposta(
+        _estado_na_lingua("pt"), {"name": "resolve_countries_in_question"}, conteudo
+    )
+
+    assert saida == conteudo
+
+
+def test_an_error_result_gets_no_language_note():
+    erro = {"error": "api_timeout"}
+    saida = orchestrator._com_a_lingua_da_resposta(
+        _estado_na_lingua("pt"), {"name": "fetch_indicator_data"}, erro
+    )
+
+    assert saida == erro
