@@ -95,6 +95,8 @@ class Visitor(Base):
     spent_usd: Mapped[float] = mapped_column(Numeric(10, 6), default=0)
     login_token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
     login_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The session ends here on the server too, not only when the cookie does.
+    session_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

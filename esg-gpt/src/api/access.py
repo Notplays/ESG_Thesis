@@ -72,6 +72,21 @@ def _base_url() -> str:
     return f"https://{os.environ.get('DOMAIN', 'localhost')}"
 
 
+def _from_another_site(request: Request) -> bool:
+    """A browser POST whose Origin is not this site.
+
+    The review and login forms are served from this origin and post back to
+    it; a cross-site POST to /login/{token} could sign someone in to the
+    attacker's account (login CSRF), and one to /review/{token} has no
+    business existing. A request with no Origin (curl, old clients) passes:
+    the tokens are still what authorises it (security review, 2026-12-09)."""
+    origin = request.headers.get("origin")
+    return origin is not None and origin.rstrip("/") != _base_url()
+
+
+_FOREIGN_ORIGIN = "<p>This form can only be sent from the Ártemis site.</p>"
+
+
 def _admin_email() -> str | None:
     return os.environ.get("ACCESS_ADMIN_EMAIL") or os.environ.get("ALERT_EMAIL")
 
@@ -227,7 +242,9 @@ async def review_page(token: str) -> HTMLResponse:
 
 
 @router.post("/review/{token}", response_class=HTMLResponse)
-async def review_decide(token: str, decision: str = Form(...)) -> HTMLResponse:
+async def review_decide(request: Request, token: str, decision: str = Form(...)) -> HTMLResponse:
+    if _from_another_site(request):
+        return _page("Not allowed", _FOREIGN_ORIGIN, 403)
     if decision not in ("approve", "reject"):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "decision")
     login_token: str | None = None
@@ -331,13 +348,16 @@ async def login_page(token: str) -> HTMLResponse:
 
 
 @router.post("/login/{token}")
-async def login(token: str):
+async def login(request: Request, token: str):
+    if _from_another_site(request):
+        return _page("Not allowed", _FOREIGN_ORIGIN, 403)
     async with get_session_factory()() as session, session.begin():
         visitor = await _visitor_by_login_token(session, token)
         if visitor is None:
             return _page("Link not valid", _LINK_NOT_VALID, 404)
         visitor.login_token_hash = None  # one use
         visitor.login_expires_at = None
+        visitor.session_expires_at = _now() + SESSION_TTL
         session_token = await _rotate_session(session, visitor.user_id)
     await refresh_user_cache()
     response = RedirectResponse(

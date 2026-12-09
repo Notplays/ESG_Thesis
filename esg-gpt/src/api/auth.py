@@ -26,13 +26,14 @@ import hashlib
 import hmac
 import logging
 import os
+from datetime import UTC, datetime
 
 from fastapi import Cookie, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 
 from src.api.db import get_session_factory
-from src.models.db import User
+from src.models.db import User, Visitor
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +48,8 @@ MIN_KEY_LENGTH = 32
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 _cached_users: list[User] = []
+# user_id -> when the visitor's session ends; absent = not an active visitor.
+_visitor_sessions: dict[str, datetime] = {}
 
 
 def _hash_key(raw_key: str) -> str:
@@ -92,8 +95,27 @@ async def refresh_user_cache() -> None:
     session_factory = get_session_factory()
     async with session_factory() as session:
         users = (await session.scalars(select(User))).all()
+        visitors = (
+            await session.execute(
+                select(Visitor.user_id, Visitor.session_expires_at).where(
+                    Visitor.status == "active", Visitor.session_expires_at.is_not(None)
+                )
+            )
+        ).all()
     _cached_users.clear()
     _cached_users.extend(users)
+    _visitor_sessions.clear()
+    _visitor_sessions.update({user_id: expires for user_id, expires in visitors})
+
+
+def _visitor_session_valid(user: User) -> bool:
+    """A visitor's token is good only while the visitor is active and inside
+    the session window (security review, 2026-12-09: it used to expire only in
+    the browser). Role keys are not sessions and are not affected."""
+    if user.role != "visitor":
+        return True
+    expires = _visitor_sessions.get(user.user_id)
+    return expires is not None and datetime.now(UTC) < expires
 
 
 def resolve_user_sync(raw_key: str) -> User | None:
@@ -113,7 +135,9 @@ def resolve_visitor_sync(session_token: str | None) -> User | None:
     if not isinstance(session_token, str) or not session_token:
         return None
     user = resolve_user_sync(session_token)
-    return user if user is not None and user.role == "visitor" else None
+    if user is None or user.role != "visitor" or not _visitor_session_valid(user):
+        return None
+    return user
 
 
 async def get_current_user(
@@ -128,7 +152,7 @@ async def get_current_user(
             return visitor
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Missing API key")
     user = resolve_user_sync(credentials.credentials)
-    if user is None:
+    if user is None or not _visitor_session_valid(user):
         logger.warning("api_key_invalid")
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid API key")
     return user

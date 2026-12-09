@@ -212,7 +212,17 @@ _TURN_LOCK_TTL_S = 330
 
 
 def _turn_lock_key(config: dict) -> str:
-    return f"chat:turn:{config['configurable']['thread_id']}"
+    """Per thread; for a site visitor, per VISITOR, across all their threads.
+
+    The balance is checked before the turn and charged after it, so parallel
+    turns on different threads each passed the check and together overshot the
+    credit (security review, 2026-12-09). One turn at a time bounds the
+    overshoot to one turn. Visitor ids are `v-<hex>` (ADR 437)."""
+    chave = config["configurable"]["thread_id"]
+    user_id = chave.split(":", 1)[0]
+    if user_id.startswith("v-"):
+        return f"chat:turn:{user_id}"
+    return f"chat:turn:{chave}"
 
 
 async def _take_thread(config: dict, trace_id: str) -> bool:
@@ -435,10 +445,11 @@ async def chat(
         # O gasto conta-se dentro da tarefa destacada: um cliente que desliga
         # não leva a resposta, mas a pergunta foi paga na mesma.
         try:
-            resultado = await graph.ainvoke(payload, config=config)
-            await record_spend(user, trace_id)
-            return resultado
+            return await graph.ainvoke(payload, config=config)
         finally:
+            # Também quando o grafo falha, como o `run()` do stream: as idas
+            # ao modelo antes da falha foram pagas (security review, 2026-12-09).
+            await record_spend(user, trace_id)
             await _free_thread(config, trace_id)
 
     result: ESGQueryState = await _detached(turno())

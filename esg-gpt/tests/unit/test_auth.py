@@ -5,6 +5,7 @@ session (no real Postgres — that's a Fase 3 testcontainers concern).
 resolve_user_sync/get_current_user operate on the in-memory cache directly.
 """
 
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -157,9 +158,14 @@ async def test_refresh_user_cache_loads_from_db():
     scalars_result.all = MagicMock(return_value=users)
     session = MagicMock()
     session.scalars = AsyncMock(return_value=scalars_result)
+    expires = datetime.now(UTC) + timedelta(days=30)
+    visitors_result = MagicMock()
+    visitors_result.all = MagicMock(return_value=[("v-1", expires)])
+    session.execute = AsyncMock(return_value=visitors_result)
 
     with patch.object(auth, "get_session_factory", return_value=lambda: _FakeSessionCM(session)):
         await auth.refresh_user_cache()
 
     assert len(auth._cached_users) == 2
     assert {u.user_id for u in auth._cached_users} == {"user", "jury"}
+    assert auth._visitor_sessions == {"v-1": expires}

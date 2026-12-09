@@ -1,6 +1,7 @@
 """Unit tests for the access-by-request pieces that need no database (ADR 437)."""
 
 import re
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
@@ -17,8 +18,10 @@ ALERTING = Path(__file__).resolve().parents[2] / "deploy/grafana/provisioning/al
 @pytest.fixture(autouse=True)
 def _clear_cache():
     auth._cached_users.clear()
+    auth._visitor_sessions.clear()
     yield
     auth._cached_users.clear()
+    auth._visitor_sessions.clear()
 
 
 @pytest.mark.parametrize(
@@ -61,6 +64,7 @@ def _user(user_id: str, role: str, raw_key: str) -> User:
 @pytest.mark.asyncio
 async def test_session_cookie_authenticates_a_visitor():
     auth._cached_users.append(_user("v-1", "visitor", "visitor-session-token"))
+    auth._visitor_sessions["v-1"] = datetime.now(UTC) + timedelta(days=1)
     user = await auth.get_current_user(credentials=None, session_token="visitor-session-token")
     assert user.user_id == "v-1"
 
@@ -98,3 +102,61 @@ async def test_budget_check_ignores_role_keys():
     with patch.object(access, "remaining_usd", remaining):
         await access.ensure_budget(_user("jury", "jury", "k"))
     remaining.assert_not_called()
+
+
+# --- security review, 2026-12-09 ---
+
+
+@pytest.mark.asyncio
+async def test_an_expired_visitor_session_is_refused_by_cookie_and_by_bearer():
+    """The session used to end only in the browser; the token stayed valid."""
+    auth._cached_users.append(_user("v-1", "visitor", "old-session"))
+    auth._visitor_sessions["v-1"] = datetime.now(UTC) - timedelta(seconds=1)
+
+    with pytest.raises(HTTPException) as by_cookie:
+        await auth.get_current_user(credentials=None, session_token="old-session")
+    credentials = auth.HTTPAuthorizationCredentials(scheme="Bearer", credentials="old-session")
+    with pytest.raises(HTTPException) as by_bearer:
+        await auth.get_current_user(credentials=credentials, session_token=None)
+
+    assert by_cookie.value.status_code == by_bearer.value.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_a_revoked_visitor_has_no_session_at_all():
+    """Revoked visitors are left out of the session map, so their token fails."""
+    auth._cached_users.append(_user("v-1", "visitor", "session"))
+    with pytest.raises(HTTPException):
+        await auth.get_current_user(credentials=None, session_token="session")
+
+
+@pytest.mark.asyncio
+async def test_role_keys_are_not_sessions_and_never_expire():
+    auth._cached_users.append(_user("jury", "jury", "jury-key"))
+    credentials = auth.HTTPAuthorizationCredentials(scheme="Bearer", credentials="jury-key")
+    user = await auth.get_current_user(credentials=credentials, session_token=None)
+    assert user.user_id == "jury"
+
+
+@pytest.mark.parametrize(
+    ("origin", "foreign"),
+    [
+        (None, False),
+        ("https://esg-gpt.me", False),
+        ("https://esg-gpt.me/", False),
+        ("https://evil.example", True),
+        ("null", True),
+        ("https://app.esg-gpt.me", True),
+    ],
+)
+def test_a_post_from_another_site_is_recognised(monkeypatch, origin, foreign):
+    """Login CSRF: a cross-site POST to /login/{token} signed the victim in to
+    the attacker's account."""
+    from starlette.requests import Request
+
+    monkeypatch.setenv("DOMAIN", "esg-gpt.me")
+    monkeypatch.delenv("PUBLIC_BASE_URL", raising=False)
+    headers = [(b"origin", origin.encode())] if origin else []
+    request = Request({"type": "http", "headers": headers})
+
+    assert access._from_another_site(request) is foreign

@@ -432,3 +432,30 @@ def test_a_redis_outage_does_not_block_the_chat():
         response = client.post("/v1/chat", json={"thread_id": "t1", "message": "poluição?"})
 
     assert response.status_code == 200
+
+
+def test_a_visitor_has_one_turn_at_a_time_across_threads():
+    """Parallel turns on different threads each passed the balance check and
+    together overshot the credit (security review, 2026-12-09)."""
+    visitor_a = {"configurable": {"thread_id": "v-abc:w-1"}}
+    visitor_b = {"configurable": {"thread_id": "v-abc:w-2"}}
+    role = {"configurable": {"thread_id": "jury:t1"}}
+
+    assert chat._turn_lock_key(visitor_a) == chat._turn_lock_key(visitor_b) == "chat:turn:v-abc"
+    assert chat._turn_lock_key(role) == "chat:turn:jury:t1"
+
+
+def test_a_failed_turn_on_chat_is_still_charged():
+    """The stream endpoint charged a failed turn; /v1/chat did not."""
+    client, graph, cp_patch, graph_patch = _client({})
+    graph.ainvoke = AsyncMock(side_effect=RuntimeError("boom"))
+    spend = AsyncMock()
+    with (
+        cp_patch,
+        graph_patch,
+        patch.object(chat, "record_spend", spend),
+        pytest.raises(RuntimeError),
+    ):
+        client.post("/v1/chat", json={"thread_id": "t1", "message": "poluição?"})
+
+    spend.assert_awaited_once()
