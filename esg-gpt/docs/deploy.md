@@ -67,7 +67,8 @@ deploy/setup.sh --prod --restore ~/restore/<stamp>
 ```
 
 **Domínio e TLS** (ADR 436), uma vez:
-1. registo A do domínio para o IP da VPS (só A, sem AAAA);
+1. registos A `@` e `app` para o IP da VPS (só A, sem AAAA): o site e a API ficam no domínio, o
+   OpenWebUI em `app.` (ADR 437);
 2. `sudo ufw route allow proto tcp from any to any port 80` e o mesmo para `443` (o Docker passa à
    frente do UFW; por porta e não pelo IP do contentor, que muda quando é recriado);
 3. no `.env`: `DOMAIN`, `LETSENCRYPT_EMAIL`, `COMPOSE_PROFILES=edge`;

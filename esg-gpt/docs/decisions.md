@@ -20198,3 +20198,9 @@ telemóvel; o mesmo link no PC deu 404 (uso único). Daí uma correção: o link
 ser como o de revisão, o GET mostra um botão e só o POST cria a sessão, porque os filtros de email
 das empresas (Outlook Safe Links) abrem os links antes da pessoa e gastavam-no. Repetido no PC com
 um link novo (`/login-link`): passou.
+**O site no ar (2026-12-09).** O `edge` serve o `./site` em `esg-gpt.me` (estático, sem build) e
+mantém `/v1/` e `/health/` na API; o OpenWebUI passou para `app.esg-gpt.me` (registo A `app`). Um
+só certificado para os dois nomes (`deploy/tls.sh` com `-d app.$DOMAIN --expand`), válido até
+2027-03-09. Verificado com curl: site, `/health/ready` 200, `/v1/access/me` 401, `app.` 200 com
+o certificado certo. O widget foi visto no Playwright com a API simulada (pedido e chat, desktop e
+telemóvel); o ensaio com a API real é a fase 6.

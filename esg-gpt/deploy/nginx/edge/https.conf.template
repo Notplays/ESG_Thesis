@@ -1,5 +1,6 @@
 # Porta 443 (ADR 436). Gerado pelo 40-https-se-houver-certificado.sh só quando o
-# certificado de ${DOMAIN} existe: sem ele o nginx não arrancava.
+# certificado de ${DOMAIN} existe: sem ele o nginx não arrancava. Um só
+# certificado cobre ${DOMAIN} (site e API) e app.${DOMAIN} (OpenWebUI).
 server {
     listen 443 ssl;
     http2 on;
@@ -39,6 +40,34 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto https;
     }
+
+    # O site (ADR 437): estático, montado do ./site.
+    location / {
+        root /usr/share/nginx/site;
+        index index.html;
+        try_files $uri $uri/ =404;
+        location ~* \.(css|js|jpg|svg)$ { expires 1h; }
+    }
+}
+
+# O OpenWebUI (ADR 437): saiu da raiz para dar lugar ao site.
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name app.${DOMAIN};
+
+    ssl_certificate     /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:5m;
+    ssl_session_timeout 1d;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+
+    client_max_body_size 64m;
 
     location / {
         proxy_pass http://webui-cache:8080;

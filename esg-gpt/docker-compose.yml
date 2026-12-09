@@ -204,6 +204,7 @@ services:
       - ./deploy/nginx/edge/40-https-se-houver-certificado.sh:/docker-entrypoint.d/40-https-se-houver-certificado.sh:ro
       - letsencrypt:/etc/letsencrypt:ro
       - certbotwww:/var/www/certbot:ro
+      - ./site:/usr/share/nginx/site:ro
     depends_on: [webui-cache, api]
     mem_limit: 64m
     healthcheck:
