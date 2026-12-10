@@ -309,6 +309,22 @@ antes delas: escolher a série, escolher a janela, e acabar a resposta. São as 
 (resolução do indicador no servidor, janela e operação decididas pelo servidor, ADR 383). Nenhum dos braços tem
 falhas de vintage visíveis: os valores que o Data360 devolveu batem com os da API v2 nas séries certas.
 
+**Latência e tokens**, nos mesmos 40 casos:
+
+| | p50 | p95 | tokens por pergunta (mediana) |
+|---|---|---|---|
+| ESG-GPT completo | 7,9 s | 14,2 s | ~16 500 |
+| sem_sandbox | 9,6 s | 13,8 s | — |
+| Data360 MCP | 12,4 s | 36,4 s | ~50 300 |
+
+Nos 22 casos que o Data360 acerta, 12,3 s contra 8,2 s do completo. O Data360 é mais lento porque é o modelo que
+procura e escolhe o indicador: cada passo (procurar, metadados, desagregação, dados) é uma ida ao modelo, com uma
+mediana de 4 chamadas por caso e até 15. As saídas das ferramentas do MCP (listas de candidatos, séries inteiras)
+triplicam os tokens. Ressalvas: as corridas não foram simultâneas (o completo a 2026-12-06/07, mediana de 3 corridas,
+com a cache Redis provavelmente quente; o Data360 a 2026-12-10, uma corrida, contra a API do Data360 a partir da
+VPS), e nos 9 casos com "Continue." somam-se as duas tentativas. Serve para a ordem de grandeza, não como
+comparação controlada.
+
 Texto para o capítulo 5 (H1b, discussão), em inglês:
 
 > The no-sandbox condition of H1b is close to the design of Data360 Chat, the World Bank's open-source assistant over
@@ -320,11 +336,14 @@ Texto para o capítulo 5 (H1b, discussão), em inglês:
 > no-sandbox condition and read by hand, it answered 22 of 36 correctly, against 18 for the no-sandbox condition and
 > 36 for the full system. Its calculation tools fixed what they cover: all percentage changes and cross-country
 > ratios were correct.
-> The failures came from decisions the model still makes. Six answers stopped before giving a number, four used a
+> It was also slower and more expensive: a median of 12.4 s per question against 7.9 s (95th percentile 36.4 s
+> against 14.2 s), with about three times as many tokens, because the model itself searches for the indicator and
+> chooses among the candidates, one model call per step. The failures came from decisions the model still makes. Six answers stopped before giving a number, four used a
 > different series from the one asked about, two computed a compound growth rate wrongly, and two read the wrong
 > window or year. ESG-GPT moves these decisions to the server: it resolves the indicator from the mentions the
 > Contextualizer already writes, chooses the window and the operation, and computes the result in a sandbox. This was
-> one run per question, after the thesis results were frozen, and it measures the Data360 MCP server with our model,
+> one run per question, after the thesis results were frozen, and not run at the same time as the full system, so
+> the latency figures show the order of magnitude only. It measures the Data360 MCP server with our model,
 > not Data360 Chat as deployed, whose model is gpt-4o-mini by default and for which no evaluation has been published.
 
 Limites a declarar: uma corrida por caso; medição feita depois do congelamento, por isso fora das hipóteses
