@@ -26,7 +26,18 @@
   "status_verified": "✅ **مؤكد** — كل ما يذكره هذا الجواب تم التحقق منه مقابل مصادره.",
   "status_delivered_with_caveats": "⚠️ **مع تحفظات** — جزء من هذا الجواب لم يتم تأكيده أو تُرك دون إجابة; الملاحظة أدناه توضح أي جزء.",
   "note_out_of_scope_all": "\n\nعذرًا، لا أستطيع المساعدة في ذلك. أنا Ártemis، وأجيب فقط عن الأسئلة المتعلقة ببيانات World Bank حول ESG indicators — مثل الانبعاثات والطاقة والصحة أو التعليم في دولة. هل هناك شيء من هذا القبيل أستطيع البحث عنه لك؟",
-  "note_out_of_scope": "\n\nلم أستطع المساعدة في هذا الجزء من رسالتك، لأنني أجيب فقط عن الأسئلة المتعلقة ببيانات World Bank حول ESG indicators:"
+  "note_out_of_scope": "\n\nلم أستطع المساعدة في هذا الجزء من رسالتك، لأنني أجيب فقط عن الأسئلة المتعلقة ببيانات World Bank حول ESG indicators:",
+  "clarification_prompt_theme": "أي موضوع تود عرض المؤشرات له؟",
+  "theme_emissions": "الانبعاثات والمناخ",
+  "theme_energy": "الطاقة",
+  "theme_nature": "الأرض والمياه والطبيعة",
+  "theme_health": "الصحة",
+  "theme_education": "التعليم",
+  "theme_poverty": "الفقر وعدم المساواة",
+  "theme_work": "العمل",
+  "theme_population": "السكان",
+  "theme_governance": "الحوكمة والحقوق",
+  "theme_innovation": "الابتكار والاتصال"
  },
  "be": {
   "status_answered_from_model_knowledge": "ℹ️ **Веданне мадэлі** — у карпусе няма дакумента, які гэта ахоплівае, таму тлумачэнне — уласнае мадэлі. Лічбы ўсё ж правераныя праз World Bank.",
@@ -55,7 +66,18 @@
   "status_verified": "✅ **Пацверджана** — усё, што ўтрымлівае гэты адказ, было праверана па яго крыніцах.",
   "status_delivered_with_caveats": "⚠️ **З агаворкамі** — частка гэтага адказу не атрымала пацверджання або засталася без адказу; ніжэй пазначана, што менавіта.",
   "note_out_of_scope_all": "\n\nПрабачце, я не магу з гэтым дапамагчы. Я — Ártemis, і адказваю толькі на пытанні пра дадзеныя World Bank, звязаныя з навакольным асяроддзем, сацыяльнымі пытаннямі і кіраваннем — напрыклад, выкіды, энергетыка, ахова здароўя або адукацыя ў краіне. Ці ёсць нешта падобнае, што я магу для вас знайсці?",
-  "note_out_of_scope": "\n\nМне не ўдалося дапамагчы з гэтай часткай вашага паведамлення, бо я адказваю толькі на пытанні пра дадзеныя World Bank, звязаныя з навакольным асяроддзем, сацыяльнымі пытаннямі і кіраваннем:"
+  "note_out_of_scope": "\n\nМне не ўдалося дапамагчы з гэтай часткай вашага паведамлення, бо я адказваю толькі на пытанні пра дадзеныя World Bank, звязаныя з навакольным асяроддзем, сацыяльнымі пытаннямі і кіраваннем:",
+  "clarification_prompt_theme": "Па якой тэме вы хацелі б бачыць паказчыкі?",
+  "theme_emissions": "Выкіды і клімат",
+  "theme_energy": "Энергетыка",
+  "theme_nature": "Зямля, вада і прырода",
+  "theme_health": "Здароўе",
+  "theme_education": "Адукацыя",
+  "theme_poverty": "Беднасць і няроўнасць",
+  "theme_work": "Праца",
+  "theme_population": "Насельніцтва",
+  "theme_governance": "Кіраванне і правы",
+  "theme_innovation": "Інавацыі і сувязь"
  },
  "bg": {
   "status_answered_from_model_knowledge": "ℹ️ **Model knowledge** — няма документ в корпуса, който да покрива това, така че обяснението е собствено на модела. Числата все пак бяха проверени спрямо World Bank.",
@@ -84,7 +106,18 @@
   "status_verified": "✅ **Потвърдено** — всичко, което този отговор твърди, беше проверено спрямо източниците му.",
   "status_delivered_with_caveats": "⚠️ **С резерви** — част от този отговор не можа да бъде потвърдена или остана без отговор; бележката по-долу посочва коя.",
   "note_out_of_scope_all": "\n\nСъжалявам, не мога да помогна с това. Аз съм Ártemis и отговарям само на въпроси за данните на World Bank, свързани с околната среда, социалните въпроси и управлението — като емисии, енергия, здраве или образование в дадена страна. Има ли нещо от този род, което да потърся за вас?",
-  "note_out_of_scope": "\n\nНе можах да помогна с тази част от вашето съобщение, защото отговарям само на въпроси за данните на World Bank, свързани с околната среда, социалните въпроси и управлението:"
+  "note_out_of_scope": "\n\nНе можах да помогна с тази част от вашето съобщение, защото отговарям само на въпроси за данните на World Bank, свързани с околната среда, социалните въпроси и управлението:",
+  "clarification_prompt_theme": "За коя тема искате да видите индикаторите?",
+  "theme_emissions": "Емисии и климат",
+  "theme_energy": "Енергия",
+  "theme_nature": "Земя, вода и природа",
+  "theme_health": "Здраве",
+  "theme_education": "Образование",
+  "theme_poverty": "Бедност и неравенство",
+  "theme_work": "Труд",
+  "theme_population": "Население",
+  "theme_governance": "Управление и права",
+  "theme_innovation": "Иновации и свързаност"
  },
  "bn": {
   "status_answered_from_model_knowledge": "ℹ️ **মডেল জ্ঞান** — কর্পাসে কোনো নথি এটি কভার করেনি, সুতরাং ব্যাখ্যাটি মডেলের নিজস্ব। সংখ্যাগুলো এখনও World Bank-এর বিরুদ্ধে যাচাই করা হয়েছে।",
@@ -113,7 +146,18 @@
   "status_verified": "✅ **নিশ্চিত** — এই উত্তরে যা কিছু বলা হয়েছে সবটাই তার সূত্রগুলোর সঙ্গে যাচাই করা হয়েছে।",
   "status_delivered_with_caveats": "⚠️ **শর্তসাপেক্ষ** — এই উত্তরের কিছু অংশ নিশ্চিত করা যায়নি বা অনুত্তরিত রাখা হয়েছে; নিচের নোটে কোন অংশ তা বলা আছে।",
   "note_out_of_scope_all": "\n\nদুঃখিত, আমি এতে সাহায্য করতে পারি না। আমি Ártemis, এবং আমি কেবল World Bank-এর পরিবেশগত, সামাজিক ও শাসন সম্পর্কিত ডেটা সম্পর্কে প্রশ্নের উত্তর দিই — যেমন কোনো দেশের নির্গমন, শক্তি, স্বাস্থ্য বা শিক্ষা। আমি কি এই ধরনের কোনো কিছু আপনার জন্য খুঁজে দেখব?",
-  "note_out_of_scope": "\n\nআমি আপনার বার্তার এই অংশে সাহায্য করতে পারিনি, কারণ আমি কেবল World Bank-এর পরিবেশগত, সামাজিক ও শাসন সম্পর্কিত ডেটা সম্পর্কে প্রশ্নের উত্তর দিই:"
+  "note_out_of_scope": "\n\nআমি আপনার বার্তার এই অংশে সাহায্য করতে পারিনি, কারণ আমি কেবল World Bank-এর পরিবেশগত, সামাজিক ও শাসন সম্পর্কিত ডেটা সম্পর্কে প্রশ্নের উত্তর দিই:",
+  "clarification_prompt_theme": "আপনি কোন থিমের জন্য সূচকগুলি দেখতে চান?",
+  "theme_emissions": "উৎসর্জন ও জলবায়ু",
+  "theme_energy": "শক্তি",
+  "theme_nature": "ভূমি, জল ও প্রকৃতি",
+  "theme_health": "স্বাস্থ্য",
+  "theme_education": "শিক্ষা",
+  "theme_poverty": "দারিদ্র্য ও অসমতা",
+  "theme_work": "কর্ম",
+  "theme_population": "জনসংখ্যা",
+  "theme_governance": "শাসন ও অধিকার",
+  "theme_innovation": "উদ্ভাবন ও সংযোগ"
  },
  "bs": {
   "status_answered_from_model_knowledge": "ℹ️ **Znanje modela** — nijedan dokument u korpusu nije pokrivao ovo, pa je objašnjenje modelovo. Bilo koji brojevi su i dalje provjereni prema podacima World Bank.",
@@ -142,7 +186,18 @@
   "status_verified": "✅ **Potvrđeno** — sve što ovaj odgovor navodi provjereno je u izvorima.",
   "status_delivered_with_caveats": "⚠️ **Uz rezervu** — dio ovog odgovora nije se mogao potvrditi ili je ostao neodgovoren; bilješka ispod navodi koji dio.",
   "note_out_of_scope_all": "\n\nŽao mi je, s tim ne mogu pomoći. Ja sam Ártemis i odgovaram samo na pitanja o podacima World Banka o okolišu, društvenim pitanjima i upravljanju — na primjer emisije, energija, zdravlje ili obrazovanje u nekoj zemlji. Mogu li za vas potražiti nešto iz te oblasti?",
-  "note_out_of_scope": "\n\nNe mogu pomoći s ovim dijelom vaše poruke, jer odgovaram samo na pitanja o podacima World Banka o okolišu, društvenim pitanjima i upravljanju:"
+  "note_out_of_scope": "\n\nNe mogu pomoći s ovim dijelom vaše poruke, jer odgovaram samo na pitanja o podacima World Banka o okolišu, društvenim pitanjima i upravljanju:",
+  "clarification_prompt_theme": "Za koju temu želite vidjeti indikatore?",
+  "theme_emissions": "Emisije i klima",
+  "theme_energy": "Energija",
+  "theme_nature": "Zemlja, voda i priroda",
+  "theme_health": "Zdravlje",
+  "theme_education": "Obrazovanje",
+  "theme_poverty": "Siromaštvo i nejednakost",
+  "theme_work": "Rad",
+  "theme_population": "Stanovništvo",
+  "theme_governance": "Upravljanje i prava",
+  "theme_innovation": "Inovacije i povezanost"
  },
  "cs": {
   "status_answered_from_model_knowledge": "ℹ️ **Znalosti modelu** — žádný dokument v korpusu to nepokrýval, takže vysvětlení je dílem modelu. Jakákoli čísla byla přesto ověřena vůči World Bank.",
@@ -171,7 +226,18 @@
   "status_verified": "✅ **Potvrzeno** — vše v této odpovědi bylo ověřeno vůči zdrojům.",
   "status_delivered_with_caveats": "⚠️ **S výhradami** — část této odpovědi nemohla být potvrzena nebo zůstala nezodpovězena; níže je uvedeno, která.",
   "note_out_of_scope_all": "\n\nOmlouvám se, s tímto nemohu pomoci. Jsem Ártemis a odpovídám pouze na dotazy týkající se dat World Bank o životním prostředí, sociálních aspektech a řízení — například emise, energie, zdraví nebo vzdělávání v zemi. Mohu pro vás něco takového vyhledat?",
-  "note_out_of_scope": "\n\nS touto částí vaší zprávy nemohu pomoci, protože odpovídám pouze na dotazy týkající se dat World Bank o životním prostředí, sociálních aspektech a řízení:"
+  "note_out_of_scope": "\n\nS touto částí vaší zprávy nemohu pomoci, protože odpovídám pouze na dotazy týkající se dat World Bank o životním prostředí, sociálních aspektech a řízení:",
+  "clarification_prompt_theme": "Pro které téma chcete zobrazit indikátory?",
+  "theme_emissions": "Emise a klima",
+  "theme_energy": "Energie",
+  "theme_nature": "Půda, voda a příroda",
+  "theme_health": "Zdraví",
+  "theme_education": "Vzdělávání",
+  "theme_poverty": "Chudoba a nerovnost",
+  "theme_work": "Práce",
+  "theme_population": "Populace",
+  "theme_governance": "Správa a práva",
+  "theme_innovation": "Inovace a konektivita"
  },
  "da": {
   "status_answered_from_model_knowledge": "ℹ️ **Modellens viden** — intet dokument i korpuset dækkede dette, så forklaringen er modellens egen. Eventuelle tal blev stadig kontrolleret mod World Bank.",
@@ -200,7 +266,18 @@
   "status_verified": "✅ **Bekræftet** — alt, hvad dette svar angiver, blev kontrolleret mod dets kilder.",
   "status_delivered_with_caveats": "⚠️ **Med forbehold** — en del af dette svar kunne ikke bekræftes eller blev efterladt ubesvaret; noten nedenfor angiver hvilke.",
   "note_out_of_scope_all": "\n\nBeklager, jeg kan ikke hjælpe med det. Jeg er Ártemis, og jeg svarer kun på spørgsmål om World Bank’s data om miljø, sociale forhold og governance — ting som emissioner, energi, sundhed eller uddannelse i et land. Er der noget i den retning, jeg kan slå op for dig?",
-  "note_out_of_scope": "\n\nJeg kunne ikke hjælpe med denne del af din besked, fordi jeg kun svarer på spørgsmål om World Bank’s data om miljø, sociale forhold og governance:"
+  "note_out_of_scope": "\n\nJeg kunne ikke hjælpe med denne del af din besked, fordi jeg kun svarer på spørgsmål om World Bank’s data om miljø, sociale forhold og governance:",
+  "clarification_prompt_theme": "Hvilket tema vil du gerne se indikatorerne for?",
+  "theme_emissions": "Emissioner og klima",
+  "theme_energy": "Energi",
+  "theme_nature": "Land, vand og natur",
+  "theme_health": "Sundhed",
+  "theme_education": "Uddannelse",
+  "theme_poverty": "Fattigdom og ulighed",
+  "theme_work": "Arbejde",
+  "theme_population": "Befolkning",
+  "theme_governance": "Styring og rettigheder",
+  "theme_innovation": "Innovation og forbindelser"
  },
  "el": {
   "status_answered_from_model_knowledge": "ℹ️ **Γνώση μοντέλου** — κανένα έγγραφο στο corpus δεν κάλυπτε αυτό, οπότε η εξήγηση προέρχεται από το μοντέλο. Οι αριθμοί ελέγχθηκαν πάντως έναντι του World Bank.",
@@ -229,7 +306,18 @@
   "status_verified": "✅ **Επιβεβαιώθηκε** — όλα όσα δηλώνει αυτή η απάντηση ελέγχθηκαν με τις πηγές της.",
   "status_delivered_with_caveats": "⚠️ **Με επιφυλάξεις** — μέρος αυτής της απάντησης δεν μπόρεσε να επιβεβαιωθεί ή έμεινε αναπάντητο; η σημείωση παρακάτω λέει ποιο.",
   "note_out_of_scope_all": "\n\nΣυγγνώμη, δεν μπορώ να βοηθήσω με αυτό. Είμαι η Ártemis, και απαντώ μόνο σε ερωτήματα σχετικά με τα δεδομένα του World Bank για το περιβάλλον, την κοινωνία και τη διακυβέρνηση — όπως οι εκπομπές, η ενέργεια, η υγεία ή η εκπαίδευση σε μια χώρα. Υπάρχει κάτι τέτοιο που να μπορώ να αναζητήσω για εσάς;",
-  "note_out_of_scope": "\n\nΔεν μπόρεσα να βοηθήσω με αυτό το μέρος του μηνύματός σας, επειδή απαντώ μόνο σε ερωτήματα σχετικά με τα δεδομένα του World Bank για το περιβάλλον, την κοινωνία και τη διακυβέρνηση:"
+  "note_out_of_scope": "\n\nΔεν μπόρεσα να βοηθήσω με αυτό το μέρος του μηνύματός σας, επειδή απαντώ μόνο σε ερωτήματα σχετικά με τα δεδομένα του World Bank για το περιβάλλον, την κοινωνία και τη διακυβέρνηση:",
+  "clarification_prompt_theme": "Για ποιο θέμα θέλετε να δείτε τους δείκτες;",
+  "theme_emissions": "Εκπομπές και κλίμα",
+  "theme_energy": "Ενέργεια",
+  "theme_nature": "Γη, νερό και φύση",
+  "theme_health": "Υγεία",
+  "theme_education": "Εκπαίδευση",
+  "theme_poverty": "Φτώχεια και ανισότητα",
+  "theme_work": "Εργασία",
+  "theme_population": "Πληθυσμός",
+  "theme_governance": "Διακυβέρνηση και δικαιώματα",
+  "theme_innovation": "Καινοτομία και συνδεσιμότητα"
  },
  "et": {
   "status_answered_from_model_knowledge": "ℹ️ **Mudeli teadmised** — ükski dokument korpuses ei hõlmanud seda, seega on selgitus mudeli oma. Kõiki numbreid kontrolliti siiski World Bank andmetega.",
@@ -258,7 +346,18 @@
   "status_verified": "✅ **Kinnitatud** — kõike, mida see vastus väidab, kontrolliti selle allikate vastu.",
   "status_delivered_with_caveats": "⚠️ **Piirangutega** — osa sellest vastusest ei olnud võimalik kinnitada või jäi vastuseta; allpool olev märge ütleb, millise osa kohta see kehtib.",
   "note_out_of_scope_all": "\n\nVabandust, ma ei saa sellega aidata. Ma olen Ártemis ja vastan ainult World Banki keskkonna-, sotsiaal- ja juhtimisandmete kohta — näiteks riigi heitkogused, energia, tervis või haridus. Kas soovite, et ma otsiksin teile midagi sellist?",
-  "note_out_of_scope": "\n\nMa ei saanud teid selle sõnumi osaga aidata, sest vastan ainult World Banki keskkonna-, sotsiaal- ja juhtimisandmetega seotud küsimustele:"
+  "note_out_of_scope": "\n\nMa ei saanud teid selle sõnumi osaga aidata, sest vastan ainult World Banki keskkonna-, sotsiaal- ja juhtimisandmetega seotud küsimustele:",
+  "clarification_prompt_theme": "Millise teema indikaatoreid soovite näha?",
+  "theme_emissions": "Emissioonid ja kliima",
+  "theme_energy": "Energia",
+  "theme_nature": "Maa, vesi ja loodus",
+  "theme_health": "Tervis",
+  "theme_education": "Haridus",
+  "theme_poverty": "Vaesus ja ebavõrdsus",
+  "theme_work": "Töö",
+  "theme_population": "Rahvastik",
+  "theme_governance": "Valitsemine ja õigused",
+  "theme_innovation": "Innovatsioon ja ühenduvus"
  },
  "fi": {
   "status_answered_from_model_knowledge": "ℹ️ **Mallin tieto** — korpuksessa ei ollut dokumenttia tästä, joten selitys on mallin oma. Numerot tarkistettiin silti World Bankista.",
@@ -287,7 +386,18 @@
   "status_verified": "✅ **Vahvistettu** — kaikki tässä vastauksessa esitetyt tiedot tarkistettiin lähteistä.",
   "status_delivered_with_caveats": "⚠️ **Varauksin** — osa tästä vastauksesta ei voitu vahvistaa tai jäi vastaamatta; alla oleva huomautus kertoo, mikä.",
   "note_out_of_scope_all": "\n\nValitettavasti en voi auttaa tuossa. Olen Ártemis, ja vastaan vain World Bankin ympäristö-, sosiaali- ja hallintotietoihin — esimerkiksi päästöt, energia, terveys tai koulutus maassa. Haluatko, että etsin jotain tällaista?",
-  "note_out_of_scope": "\n\nEn voinut auttaa viestisi tämän osan kanssa, koska vastaan vain World Bankin ympäristö-, sosiaali- ja hallintotietoihin liittyviin kysymyksiin:"
+  "note_out_of_scope": "\n\nEn voinut auttaa viestisi tämän osan kanssa, koska vastaan vain World Bankin ympäristö-, sosiaali- ja hallintotietoihin liittyviin kysymyksiin:",
+  "clarification_prompt_theme": "Minkä teeman indikaattoreita haluaisit nähdä?",
+  "theme_emissions": "Päästöt ja ilmasto",
+  "theme_energy": "Energia",
+  "theme_nature": "Maa, vesi ja luonto",
+  "theme_health": "Terveys",
+  "theme_education": "Koulutus",
+  "theme_poverty": "Köyhyys ja eriarvoisuus",
+  "theme_work": "Työ",
+  "theme_population": "Väestö",
+  "theme_governance": "Hallinto ja oikeudet",
+  "theme_innovation": "Innovaatio ja yhteydet"
  },
  "ga": {
   "status_answered_from_model_knowledge": "ℹ️ **Eolas an mhúnla** — níor chlúdaigh aon doiciméad sa chorpas é seo, mar sin is ón múnla féin an míniú. Rinneadh seiceáil fós ar na huimhreacha in aghaidh an World Bank.",
@@ -316,7 +426,18 @@
   "status_verified": "✅ **Deimhnithe** — seiceáiladh gach rud a deir an freagra seo i gcoinne a fhoinsí.",
   "status_delivered_with_caveats": "⚠️ **Le coinníollacha** — níorbh fhéidir cuid den fhreagra seo a dhearbhú nó fágadh gan fhreagairt; tugann an nóta thíos le fios cé acu.",
   "note_out_of_scope_all": "\n\nTá brón orm, ní féidir liom cabhrú leis sin. Is mise Ártemis, agus freagraím ach ceisteanna faoi shonraí comhshaoil, sóisialta agus rialachais an World Bank — mar shampla astaíochtaí, fuinneamh, sláinte nó oideachas i dtír. An bhfuil rud éigin den chineál sin ar mhaith leat go lorgfainn duit?",
-  "note_out_of_scope": "\n\nNí raibh mé in ann cabhrú leis an gcuid seo de do theachtaireacht, mar freagraím ach ceisteanna faoi shonraí comhshaoil, sóisialta agus rialachais an World Bank:"
+  "note_out_of_scope": "\n\nNí raibh mé in ann cabhrú leis an gcuid seo de do theachtaireacht, mar freagraím ach ceisteanna faoi shonraí comhshaoil, sóisialta agus rialachais an World Bank:",
+  "clarification_prompt_theme": "Cén téama ar mhaith leat na táscairí a fheiceáil dó?",
+  "theme_emissions": "Astuithe agus aeráid",
+  "theme_energy": "Fuinnimh",
+  "theme_nature": "Talamh, uisce agus nádúr",
+  "theme_health": "Sláinte",
+  "theme_education": "Oideachas",
+  "theme_poverty": "Bochtaineacht agus éagothroime",
+  "theme_work": "Obair",
+  "theme_population": "Daonra",
+  "theme_governance": "Rialachas agus cearta",
+  "theme_innovation": "Nuálaíocht agus nascacht"
  },
  "hi": {
   "status_answered_from_model_knowledge": "ℹ️ **मॉडल ज्ञान** — संग्रह में कोई दस्तावेज़ इस विषय को कवर नहीं करता, इसलिए यह व्याख्या मॉडल की अपनी है। किसी भी संख्याओं की जाँच अभी भी World Bank से की गई।",
@@ -345,7 +466,18 @@
   "status_verified": "✅ **पुष्ट** — इस उत्तर की हर बात स्रोतों से जाँची गई।",
   "status_delivered_with_caveats": "⚠️ **कुछ शर्तों के साथ** — इस उत्तर का कुछ हिस्सा पुष्ट नहीं किया जा सका या अनुत्तरित रहा; नीचे का नोट बताता है कौन-सा।",
   "note_out_of_scope_all": "\n\nक्षमा करें, मैं इसमें मदद नहीं कर सकती/सकता। मैं Ártemis हूँ, और मैं केवल World Bank के पर्यावरणीय, सामाजिक और शासन डेटा के बारे में ही सवालों के जवाब देती/देता हूँ — जैसे किसी देश में उत्सर्जन, ऊर्जा, स्वास्थ्य या शिक्षा। क्या मैं आपके लिए ऐसी कोई जानकारी देखूं?",
-  "note_out_of_scope": "\n\nमैं इस संदेश के इस हिस्से में मदद नहीं कर सका/सकी, क्योंकि मैं केवल World Bank के पर्यावरणीय, सामाजिक और शासन डेटा के बारे में ही सवालों के जवाब देती/देता हूँ:"
+  "note_out_of_scope": "\n\nमैं इस संदेश के इस हिस्से में मदद नहीं कर सका/सकी, क्योंकि मैं केवल World Bank के पर्यावरणीय, सामाजिक और शासन डेटा के बारे में ही सवालों के जवाब देती/देता हूँ:",
+  "clarification_prompt_theme": "आप किस थीम के संकेतक देखना चाहेंगे?",
+  "theme_emissions": "उत्सर्जन और जलवायु",
+  "theme_energy": "ऊर्जा",
+  "theme_nature": "भूमि, पानी और प्रकृति",
+  "theme_health": "स्वास्थ्य",
+  "theme_education": "शिक्षा",
+  "theme_poverty": "गरीबी और असमानता",
+  "theme_work": "काम",
+  "theme_population": "जनसंख्या",
+  "theme_governance": "शासन और अधिकार",
+  "theme_innovation": "नवाचार और कनेक्टिविटी"
  },
  "hr": {
   "status_answered_from_model_knowledge": "ℹ️ **Znanje modela** — nijedan dokument u korpusu to nije pokrivao, pa je objašnjenje modela. Brojevi su ipak provjereni prema World Bank.",
@@ -374,7 +506,18 @@
   "status_verified": "✅ **Potvrđeno** — sve što ovaj odgovor navodi provjereno je u izvorima.",
   "status_delivered_with_caveats": "⚠️ **S ograničenjima** — dio ovog odgovora nije se mogao potvrditi ili je ostao bez odgovora; napomena u nastavku navodi koji su to.",
   "note_out_of_scope_all": "\n\nŽao mi je, s tim ne mogu pomoći. Ja sam Ártemis i odgovaram samo na pitanja o World Bank’s environmental, social and governance data — stvari poput emisija, energije, zdravlja ili obrazovanja u nekoj zemlji. Ima li nešto u tom smislu što mogu potražiti za vas?",
-  "note_out_of_scope": "\n\nNe mogu pomoći s ovim dijelom vaše poruke, jer odgovaram samo na pitanja o World Bank’s environmental, social and governance data:"
+  "note_out_of_scope": "\n\nNe mogu pomoći s ovim dijelom vaše poruke, jer odgovaram samo na pitanja o World Bank’s environmental, social and governance data:",
+  "clarification_prompt_theme": "Za koju temu želite vidjeti indikatore?",
+  "theme_emissions": "Emisije i klima",
+  "theme_energy": "Energija",
+  "theme_nature": "Zemlja, voda i priroda",
+  "theme_health": "Zdravlje",
+  "theme_education": "Obrazovanje",
+  "theme_poverty": "Siromaštvo i nejednakost",
+  "theme_work": "Rad",
+  "theme_population": "Stanovništvo",
+  "theme_governance": "Upravljanje i prava",
+  "theme_innovation": "Inovacije i povezanost"
  },
  "hu": {
   "status_answered_from_model_knowledge": "ℹ️ **A modell tudása** — a korpuszban nem volt olyan dokumentum, amely ezt lefedte, így a magyarázat a modell sajátja. A számokat továbbra is ellenőriztük a World Bank adataival.",
@@ -403,7 +546,18 @@
   "status_verified": "✅ **Megerősítve** — mindent, amit ez a válasz állít, ellenőriztünk a forrásokkal.",
   "status_delivered_with_caveats": "⚠️ **Fenntartásokkal** — a válasz egy része nem volt megerősíthető vagy válaszolatlanul maradt; az alábbi megjegyzés megmondja, melyik.",
   "note_out_of_scope_all": "\n\nSajnálom, ebben nem tudok segíteni. Ártemis vagyok, és csak a World Bank környezeti, társadalmi és irányítási adataival válaszolok — például egy ország kibocsátásaira, energiájára, egészségügyére vagy oktatására vonatkozó információkra. Van valami ilyesmit, amire ránézzek?",
-  "note_out_of_scope": "\n\nEzzel az üzenetrészlettel nem tudtam segíteni, mert csak a World Bank környezeti, társadalmi és irányítási adataival kapcsolatos kérdésekre válaszolok:"
+  "note_out_of_scope": "\n\nEzzel az üzenetrészlettel nem tudtam segíteni, mert csak a World Bank környezeti, társadalmi és irányítási adataival kapcsolatos kérdésekre válaszolok:",
+  "clarification_prompt_theme": "Melyik témához szeretné látni az indikátorokat?",
+  "theme_emissions": "Kibocsátások és klíma",
+  "theme_energy": "Energia",
+  "theme_nature": "Föld, víz és természet",
+  "theme_health": "Egészség",
+  "theme_education": "Oktatás",
+  "theme_poverty": "Szegénység és egyenlőtlenség",
+  "theme_work": "Munka",
+  "theme_population": "Népesség",
+  "theme_governance": "Kormányzás és jogok",
+  "theme_innovation": "Innováció és kapcsolódás"
  },
  "id": {
   "status_answered_from_model_knowledge": "ℹ️ **Pengetahuan model** — tidak ada dokumen dalam korpus yang membahas ini, jadi penjelasan berasal dari model. Angka-angkanya tetap diperiksa terhadap World Bank.",
@@ -432,7 +586,18 @@
   "status_verified": "✅ **Dikonfirmasi** — semua pernyataan dalam jawaban ini telah diperiksa terhadap sumbernya.",
   "status_delivered_with_caveats": "⚠️ **Dengan catatan** — sebagian dari jawaban ini tidak dapat dikonfirmasi atau dibiarkan tanpa jawaban; catatan di bawah menyebutkan yang mana.",
   "note_out_of_scope_all": "\n\nMaaf, saya tidak bisa membantu dengan itu. Saya Ártemis, dan saya hanya menjawab pertanyaan tentang data lingkungan, sosial, dan tata kelola World Bank — misalnya emisi, energi, kesehatan, atau pendidikan di suatu negara. Apakah ada hal semacam itu yang bisa saya cari untuk Anda?",
-  "note_out_of_scope": "\n\nSaya tidak bisa membantu bagian pesan ini, karena saya hanya menjawab pertanyaan tentang data lingkungan, sosial, dan tata kelola World Bank:"
+  "note_out_of_scope": "\n\nSaya tidak bisa membantu bagian pesan ini, karena saya hanya menjawab pertanyaan tentang data lingkungan, sosial, dan tata kelola World Bank:",
+  "clarification_prompt_theme": "Untuk tema mana Anda ingin melihat indikator?",
+  "theme_emissions": "Emisi dan iklim",
+  "theme_energy": "Energi",
+  "theme_nature": "Tanah, air, dan alam",
+  "theme_health": "Kesehatan",
+  "theme_education": "Pendidikan",
+  "theme_poverty": "Kemiskinan dan ketimpangan",
+  "theme_work": "Pekerjaan",
+  "theme_population": "Populasi",
+  "theme_governance": "Tata kelola dan hak",
+  "theme_innovation": "Inovasi dan konektivitas"
  },
  "is": {
   "status_answered_from_model_knowledge": "ℹ️ **Þekking líkansins** — ekkert skjal í gagnasafninu fjallaði um þetta, svo útskýringin er frá sjálfu líkaninu. Öll tölur voru samt staðfestar hjá World Bank.",
@@ -461,7 +626,18 @@
   "status_verified": "✅ **Staðfest** — allt sem þetta svar segir var staðfest út frá heimildum þess.",
   "status_delivered_with_caveats": "⚠️ **Með fyrirvara** — hluti þessa svars gat ekki verið staðfest eða var ósvarað; athugasemdin hér að neðan segir hvaða atriði.",
   "note_out_of_scope_all": "\n\nÞví miður get ég ekki hjálpað við það. Ég er Ártemis, og ég svara aðeins spurningum um World Bank’s gögn um umhverfi, samfélag og stjórnun — eins og losun, orku, heilsa eða menntun í landi. Er eitthvað slíkt sem ég get leitað uppi fyrir þig?",
-  "note_out_of_scope": "\n\nÉg gat ekki hjálpað með þennan hluta skilaboðanna, því ég svara aðeins spurningum um World Bank’s gögn um umhverfi, samfélag og stjórnun:"
+  "note_out_of_scope": "\n\nÉg gat ekki hjálpað með þennan hluta skilaboðanna, því ég svara aðeins spurningum um World Bank’s gögn um umhverfi, samfélag og stjórnun:",
+  "clarification_prompt_theme": "Fyrir hvaða þema viltu sjá vísitölurnar?",
+  "theme_emissions": "Útblástur og loftslag",
+  "theme_energy": "Orka",
+  "theme_nature": "Land, vatn og náttúra",
+  "theme_health": "Heilsa",
+  "theme_education": "Menntun",
+  "theme_poverty": "Fátækt og ójöfnuður",
+  "theme_work": "Vinna",
+  "theme_population": "Íbúafjöldi",
+  "theme_governance": "Stjórnsýsla og réttindi",
+  "theme_innovation": "Nýsköpun og tenging"
  },
  "ja": {
   "status_answered_from_model_knowledge": "ℹ️ **モデル知識** — コーパス内にこの件を扱う文書はありませんでした。したがって説明はモデル自身のものです。数値は引き続き World Bank で確認しました。",
@@ -490,7 +666,18 @@
   "status_verified": "✅ **確認済み** — この回答の記述はすべて出典と照合されました。",
   "status_delivered_with_caveats": "⚠️ **注意点あり** — この回答の一部は確認できなかったか未回答でした; 下の注記にどの部分かが示されています。",
   "note_out_of_scope_all": "\n\n申し訳ありませんが、それには対応できません。私はÁrtemisで、World Bankの環境・社会・ガバナンスに関するデータ — たとえば各国の排出量、エネルギー、保健、教育など — についてのみ回答します。そういった内容でお調べできることはありますか？",
-  "note_out_of_scope": "\n\nこのメッセージのこの部分には対応できませんでした。私はWorld Bankの環境・社会・ガバナンスに関するデータについてのみ回答しています:"
+  "note_out_of_scope": "\n\nこのメッセージのこの部分には対応できませんでした。私はWorld Bankの環境・社会・ガバナンスに関するデータについてのみ回答しています:",
+  "clarification_prompt_theme": "どのテーマの指標を表示しますか？",
+  "theme_emissions": "排出量と気候",
+  "theme_energy": "エネルギー",
+  "theme_nature": "陸地・水・自然",
+  "theme_health": "保健",
+  "theme_education": "教育",
+  "theme_poverty": "貧困と不平等",
+  "theme_work": "労働",
+  "theme_population": "人口",
+  "theme_governance": "統治と権利",
+  "theme_innovation": "イノベーションと接続性"
  },
  "ko": {
   "status_answered_from_model_knowledge": "ℹ️ **모델 지식** — 코퍼스의 어떤 문서도 이를 다루지 않았으므로 설명은 모델 자체의 것입니다. 수치는 여전히 World Bank를 기준으로 확인되었습니다.",
@@ -519,7 +706,18 @@
   "status_verified": "✅ **확인됨** — 이 답변에 적힌 모든 내용은 출처와 대조하여 확인되었습니다.",
   "status_delivered_with_caveats": "⚠️ **제한사항 있음** — 이 답변의 일부는 확인할 수 없었거나 미답변으로 남아 있습니다; 아래 메모에 어떤 부분인지 적혀 있습니다.",
   "note_out_of_scope_all": "\n\n죄송하지만, 그 부분은 도와드릴 수 없습니다. 저는 Ártemis이며 World Bank의 환경, 사회 및 지배구조 데이터 — 예를 들어 한 국가의 배출량, 에너지, 보건 또는 교육과 같은 항목에 관한 질문에만 답합니다. 그와 관련해 찾아드릴 것이 있을까요?",
-  "note_out_of_scope": "\n\n메시지의 이 부분은 도와드릴 수 없습니다. 저는 World Bank의 환경, 사회 및 지배구조 데이터에 관한 질문에만 답하기 때문입니다:"
+  "note_out_of_scope": "\n\n메시지의 이 부분은 도와드릴 수 없습니다. 저는 World Bank의 환경, 사회 및 지배구조 데이터에 관한 질문에만 답하기 때문입니다:",
+  "clarification_prompt_theme": "어떤 주제의 지표를 보시겠습니까?",
+  "theme_emissions": "배출 및 기후",
+  "theme_energy": "에너지",
+  "theme_nature": "토지, 물 및 자연",
+  "theme_health": "건강",
+  "theme_education": "교육",
+  "theme_poverty": "빈곤 및 불평등",
+  "theme_work": "노동",
+  "theme_population": "인구",
+  "theme_governance": "거버넌스 및 권리",
+  "theme_innovation": "혁신 및 연결성"
  },
  "lt": {
   "status_answered_from_model_knowledge": "ℹ️ **Modelio žinios** — korpuse nebuvo dokumento, kuris tai apimtų, todėl paaiškinimas yra modelio. Skaičiai vis tiek buvo patikrinti pagal World Bank.",
@@ -548,7 +746,18 @@
   "status_verified": "✅ **Patvirtinta** — viskas, ką teigia šis atsakymas, buvo patikrinta pagal šaltinius.",
   "status_delivered_with_caveats": "⚠️ **Su išlygomis** — dalis šio atsakymo negalėjo būti patvirtinta arba liko neatsakyta; žemiau esanti pastaba nurodo, kurią.",
   "note_out_of_scope_all": "\n\nAtsiprašau, negaliu padėti su tuo. Aš esu Ártemis ir atsakau tik į klausimus apie World Bank aplinkos, socialinius ir valdymo duomenis — tokius dalykus kaip išmetimai, energija, sveikata ar švietimas šalyje. Ar yra kažkas panašaus, ką galėčiau jums paieškoti?",
-  "note_out_of_scope": "\n\nNegaliu padėti su šia jūsų žinutės dalimi, nes atsakau tik į klausimus apie World Bank aplinkos, socialinius ir valdymo duomenis:"
+  "note_out_of_scope": "\n\nNegaliu padėti su šia jūsų žinutės dalimi, nes atsakau tik į klausimus apie World Bank aplinkos, socialinius ir valdymo duomenis:",
+  "clarification_prompt_theme": "Dėl kurios temos norėtumėte matyti indikatorius?",
+  "theme_emissions": "Išmetimai ir klimatas",
+  "theme_energy": "Energija",
+  "theme_nature": "Žemė, vanduo ir gamta",
+  "theme_health": "Sveikata",
+  "theme_education": "Švietimas",
+  "theme_poverty": "Skurdas ir nelygybė",
+  "theme_work": "Darbas",
+  "theme_population": "Gyventojai",
+  "theme_governance": "Valdymas ir teisės",
+  "theme_innovation": "Inovacijos ir ryšiai"
  },
  "lv": {
   "status_answered_from_model_knowledge": "ℹ️ **Modeļa zināšanas** — korpusā nebija neviena dokumenta, kas to aptvertu, tāpēc skaidrojums ir modeļa paša. Jebkuri skaitļi tomēr tika pārbaudīti pret World Bank.",
@@ -577,7 +786,18 @@
   "status_verified": "✅ **Apstiprināts** — viss, ko šī atbilde apgalvo, tika pārbaudīts pret tās avotiem.",
   "status_delivered_with_caveats": "⚠️ **Ar atrunām** — daļa no šīs atbildes nebija iespējams apstiprināt vai palika neatbildēta; zemāk esošā piezīme norāda, kura.",
   "note_out_of_scope_all": "\n\nAtvainojiet, es ar to nevaru palīdzēt. Es esmu Ártemis, un es atbildu tikai uz jautājumiem par World Bank vides, sociālajiem un pārvaldības datiem — tādām lietām kā emisijas, enerģija, veselība vai izglītība valstī. Vai ir kas tamlīdzīgs, ko es varu jums atrast?",
-  "note_out_of_scope": "\n\nEs nevarēju palīdzēt ar šo jūsu ziņas daļu, jo es atbildu tikai uz jautājumiem par World Bank vides, sociālajiem un pārvaldības datiem:"
+  "note_out_of_scope": "\n\nEs nevarēju palīdzēt ar šo jūsu ziņas daļu, jo es atbildu tikai uz jautājumiem par World Bank vides, sociālajiem un pārvaldības datiem:",
+  "clarification_prompt_theme": "Kuras tēmas indikatorus vēlaties redzēt?",
+  "theme_emissions": "Emisijas un klimats",
+  "theme_energy": "Enerģija",
+  "theme_nature": "Zeme, ūdens un daba",
+  "theme_health": "Veselība",
+  "theme_education": "Izglītība",
+  "theme_poverty": "Nabadzība un nevienlīdzība",
+  "theme_work": "Darbs",
+  "theme_population": "Iedzīvotāji",
+  "theme_governance": "Pārvaldība un tiesības",
+  "theme_innovation": "Inovācijas un savienojamība"
  },
  "mk": {
   "status_answered_from_model_knowledge": "ℹ️ **Знаење на моделот** — ниту еден документ во корпусот не го опфати ова, така што објаснувањето е од моделот. Сепак, бројките беа проверени според World Bank.",
@@ -606,7 +826,18 @@
   "status_verified": "✅ **Потврдено** — сè што овој одговор тврди беше проверено според неговите извори.",
   "status_delivered_with_caveats": "⚠️ **Со резерви** — дел од овој одговор не беше потврден или остана без одговор; забелешката подолу кажува што.",
   "note_out_of_scope_all": "\n\nЖалам, не можам да помогнам со тоа. Јас сум Ártemis, и одговарам само на прашања во врска со податоците на World Bank за животната средина, социјалните прашања и управувањето — работи како емисии, енергија, здравје или образование во една земја. Дали има нешто од тој вид што можам да го побарам за вас?",
-  "note_out_of_scope": "\n\nНе можев да помогнам со овој дел од вашата порака, бидејќи јас одговарам само на прашања за податоците на World Bank за животната средина, социјалните прашања и управувањето:"
+  "note_out_of_scope": "\n\nНе можев да помогнам со овој дел од вашата порака, бидејќи јас одговарам само на прашања за податоците на World Bank за животната средина, социјалните прашања и управувањето:",
+  "clarification_prompt_theme": "За која тема сакате да ги видите индикаторите?",
+  "theme_emissions": "Емисии и клима",
+  "theme_energy": "Енергија",
+  "theme_nature": "Земјиште, вода и природа",
+  "theme_health": "Здравје",
+  "theme_education": "Образование",
+  "theme_poverty": "Сиромаштија и нееднаквост",
+  "theme_work": "Работа",
+  "theme_population": "Популација",
+  "theme_governance": "Управување и права",
+  "theme_innovation": "Иновации и поврзаност"
  },
  "mr": {
   "status_answered_from_model_knowledge": "ℹ️ **मॉडेल ज्ञान** — या संग्रहातील कोणतेही दस्तऐवज यावर कव्हर करत नव्हते, त्यामुळे स्पष्टीकरण मॉडेलचे स्वतःचे आहे. सर्व संख्या अद्याप World Bank कडून तपासल्या गेल्या.",
@@ -635,7 +866,18 @@
   "status_verified": "✅ **पुष्टी** — या उत्तरात म्हटलेल्या सर्व गोष्टींची त्यांच्या स्रोतांशी तपासणी केली गेली.",
   "status_delivered_with_caveats": "⚠️ **अटींसह** — या उत्तराचा काही भाग पुष्टी करता आला नाही किंवा त्याला उत्तर देण्यात आले नाही; खालील नोंद कोणता भाग आहे ते सांगते.",
   "note_out_of_scope_all": "\n\nक्षमस्व, मी त्यात मदत करू शकत नाही. मी Ártemis आहे, आणि मी फक्त World Bank’s पर्यावरणीय, सामाजिक आणि शासन डेटा याबाबत प्रश्नांची उत्तरे देतो — देशातील उत्सर्जन, ऊर्जा, आरोग्य किंवा शिक्षण यांसारख्या गोष्टी. अशा प्रकारच्या गोष्टींबद्दल मी काही शोधून देऊ का?",
-  "note_out_of_scope": "\n\nमी तुमच्या संदेशाच्या या भागाशी मदत करू शकलो नाही, कारण मी फक्त World Bank’s पर्यावरणीय, सामाजिक आणि शासन डेटा बाबत प्रश्नांची उत्तरे देतो:"
+  "note_out_of_scope": "\n\nमी तुमच्या संदेशाच्या या भागाशी मदत करू शकलो नाही, कारण मी फक्त World Bank’s पर्यावरणीय, सामाजिक आणि शासन डेटा बाबत प्रश्नांची उत्तरे देतो:",
+  "clarification_prompt_theme": "आपण कोणत्या विषयासाठी निर्देशक पाहू इच्छिता?",
+  "theme_emissions": "उत्सर्जन आणि हवामान",
+  "theme_energy": "ऊर्जा",
+  "theme_nature": "भूमी, पाणी आणि निसर्ग",
+  "theme_health": "आरोग्य",
+  "theme_education": "शिक्षण",
+  "theme_poverty": "दारिद्र्य आणि असमानता",
+  "theme_work": "रोजगार",
+  "theme_population": "लोकसंख्या",
+  "theme_governance": "शासन आणि अधिकार",
+  "theme_innovation": "नवोन्मेष आणि कनेक्टिव्हिटी"
  },
  "mt": {
   "status_answered_from_model_knowledge": "ℹ️ **Għarfien tal-mudell** — l-ebda dokument fil-korpus ma kkopri dan, għalhekk l-ispjegazzjoni hija tal-mudell innifsu. In-numri ġew ivverifikati kontra l-World Bank.",
@@ -664,7 +906,18 @@
   "status_verified": "✅ **Konfermat** — kollox li din ir-risposta tgħid ġie ivverifikat kontra s-sorsi tagħha.",
   "status_delivered_with_caveats": "⚠️ **B'riservi** — parti minn din ir-risposta ma setgħetx tiġi kkonfermata jew ma ngħatatx risposta; in-nota hawn taħt tgħid liema.",
   "note_out_of_scope_all": "\n\nSfortunatament ma nistax ngħinek b’dan. Jien Ártemis, u nwieġeb biss mistoqsijiet dwar id-data ambjentali, soċjali u tal-governanza tal-World Bank — affarijiet bħal emissjonijiet, enerġija, saħħa jew edukazzjoni f'pajjiż. Hemm xi ħaġa f’dawk il-linji li nistgħu nfittexlek?",
-  "note_out_of_scope": "\n\nMa stajtx ngħinek ma’ din il-parti tal-messaġġ tiegħek, għax nwieġeb biss mistoqsijiet dwar id-data ambjentali, soċjali u tal-governanza tal-World Bank:"
+  "note_out_of_scope": "\n\nMa stajtx ngħinek ma’ din il-parti tal-messaġġ tiegħek, għax nwieġeb biss mistoqsijiet dwar id-data ambjentali, soċjali u tal-governanza tal-World Bank:",
+  "clarification_prompt_theme": "Liema tema tixtieq tara l-indikaturi għaliha?",
+  "theme_emissions": "Emissjonijiet u klima",
+  "theme_energy": "Enerġija",
+  "theme_nature": "Art, ilma u natura",
+  "theme_health": "Saħħa",
+  "theme_education": "Edukazzjoni",
+  "theme_poverty": "Faqar u disugwaljanza",
+  "theme_work": "Xogħol",
+  "theme_population": "Popolazzjoni",
+  "theme_governance": "Gvernanza u drittijiet",
+  "theme_innovation": "Innovazzjoni u konnettività"
  },
  "nl": {
   "status_answered_from_model_knowledge": "ℹ️ **Modelkennis** — geen document in het corpus behandelde dit, dus de uitleg is van het model zelf. Eventuele cijfers werden nog gecontroleerd aan de hand van de World Bank.",
@@ -693,7 +946,18 @@
   "status_verified": "✅ **Bevestigd** — alles in dit antwoord werd gecontroleerd aan de hand van de bronnen.",
   "status_delivered_with_caveats": "⚠️ **Met kanttekeningen** — een deel van dit antwoord kon niet worden bevestigd of bleef onbeantwoord; de onderstaande notitie geeft aan welke.",
   "note_out_of_scope_all": "\n\nSorry, ik kan daar niet mee helpen. Ik ben Ártemis, en ik beantwoord alleen vragen over de World Bank’s gegevens op het gebied van milieu, sociale en governance — zaken zoals emissies, energie, gezondheid of onderwijs in een land. Is er iets in die trant dat ik voor u kan opzoeken?",
-  "note_out_of_scope": "\n\nIk kon niet helpen met dit deel van uw bericht, omdat ik alleen vragen beantwoord over de World Bank’s gegevens op het gebied van milieu, sociale en governance:"
+  "note_out_of_scope": "\n\nIk kon niet helpen met dit deel van uw bericht, omdat ik alleen vragen beantwoord over de World Bank’s gegevens op het gebied van milieu, sociale en governance:",
+  "clarification_prompt_theme": "Voor welk thema wilt u de indicatoren zien?",
+  "theme_emissions": "Emissies en klimaat",
+  "theme_energy": "Energie",
+  "theme_nature": "Land, water en natuur",
+  "theme_health": "Gezondheid",
+  "theme_education": "Onderwijs",
+  "theme_poverty": "Armoede en ongelijkheid",
+  "theme_work": "Werk",
+  "theme_population": "Bevolking",
+  "theme_governance": "Bestuur en rechten",
+  "theme_innovation": "Innovatie en connectiviteit"
  },
  "no": {
   "status_answered_from_model_knowledge": "ℹ️ **Modellkunnskap** — intet dokument i korpuset dekket dette, så forklaringen er modellens egen. Tallene ble likevel kontrollert mot World Bank.",
@@ -722,7 +986,18 @@
   "status_verified": "✅ **Bekreftet** — alt dette svaret sier ble kontrollert mot kildene.",
   "status_delivered_with_caveats": "⚠️ **Med forbehold** — deler av dette svaret kunne ikke bekreftes eller ble stående ubesvart; notatet nedenfor sier hvilke.",
   "note_out_of_scope_all": "\n\nBeklager, jeg kan ikke hjelpe med det. Jeg er Ártemis, og jeg svarer bare på spørsmål om World Bank’s miljø-, sosiale- og styringsdata — ting som utslipp, energi, helse eller utdanning i et land. Er det noe slikt jeg kan finne for deg?",
-  "note_out_of_scope": "\n\nJeg kunne ikke hjelpe med denne delen av meldingen din, fordi jeg bare svarer på spørsmål om World Bank’s miljø-, sosiale- og styringsdata:"
+  "note_out_of_scope": "\n\nJeg kunne ikke hjelpe med denne delen av meldingen din, fordi jeg bare svarer på spørsmål om World Bank’s miljø-, sosiale- og styringsdata:",
+  "clarification_prompt_theme": "Hvilket tema vil du se indikatorene for?",
+  "theme_emissions": "Utslipp og klima",
+  "theme_energy": "Energi",
+  "theme_nature": "Land, vann og natur",
+  "theme_health": "Helse",
+  "theme_education": "Utdanning",
+  "theme_poverty": "Fattigdom og ulikhet",
+  "theme_work": "Arbeid",
+  "theme_population": "Befolkning",
+  "theme_governance": "Styring og rettigheter",
+  "theme_innovation": "Innovasjon og tilkobling"
  },
  "pl": {
   "status_answered_from_model_knowledge": "ℹ️ **Wiedza modelu** — żaden dokument w korpusie nie obejmował tego, więc wyjaśnienie pochodzi od modelu. Wszelkie liczby mimo to zostały sprawdzone w World Bank.",
@@ -751,7 +1026,18 @@
   "status_verified": "✅ **Potwierdzone** — wszystko, co ta odpowiedź stwierdza, zostało sprawdzone względem jej źródeł.",
   "status_delivered_with_caveats": "⚠️ **Z zastrzeżeniami** — część tej odpowiedzi nie została potwierdzona lub pozostała bez odpowiedzi; poniższa uwaga wskazuje, która część.",
   "note_out_of_scope_all": "\n\nPrzepraszam, nie mogę w tym pomóc. Jestem Ártemis i odpowiadam tylko na pytania dotyczące danych World Bank związanych ze środowiskiem, kwestiami społecznymi i zarządzaniem — takich jak emisje, energia, zdrowie lub edukacja w danym kraju. Czy mogę coś takiego dla ciebie wyszukać?",
-  "note_out_of_scope": "\n\nNie mogłem pomóc w tej części twojej wiadomości, ponieważ odpowiadam tylko na pytania dotyczące danych World Bank związanych ze środowiskiem, kwestiami społecznymi i zarządzaniem:"
+  "note_out_of_scope": "\n\nNie mogłem pomóc w tej części twojej wiadomości, ponieważ odpowiadam tylko na pytania dotyczące danych World Bank związanych ze środowiskiem, kwestiami społecznymi i zarządzaniem:",
+  "clarification_prompt_theme": "Dla którego tematu chcesz zobaczyć wskaźniki?",
+  "theme_emissions": "Emisje i klimat",
+  "theme_energy": "Energia",
+  "theme_nature": "Ląd, woda i przyroda",
+  "theme_health": "Zdrowie",
+  "theme_education": "Edukacja",
+  "theme_poverty": "Ubóstwo i nierówności",
+  "theme_work": "Praca",
+  "theme_population": "Populacja",
+  "theme_governance": "Zarządzanie i prawa",
+  "theme_innovation": "Innowacje i łączność"
  },
  "ro": {
   "status_answered_from_model_knowledge": "ℹ️ **Cunoștințele modelului** — niciun document din corpus nu a acoperit acest lucru, așa că explicația este proprie modelului. Orice cifre au fost totuși verificate în World Bank.",
@@ -780,7 +1066,18 @@
   "status_verified": "✅ **Confirmat** — tot ce afirmă acest răspuns a fost verificat în raport cu sursele sale.",
   "status_delivered_with_caveats": "⚠️ **Cu rezerve** — o parte din acest răspuns nu a putut fi confirmată sau a rămas fără răspuns; nota de mai jos spune care.",
   "note_out_of_scope_all": "\n\nÎmi pare rău, nu te pot ajuta cu asta. Sunt Ártemis și răspund doar la întrebări despre datele World Bank despre mediu, social și guvernanță — lucruri precum emisiile, energia, sănătatea sau educația într-o țară. Pot să caut ceva în acest sens pentru tine?",
-  "note_out_of_scope": "\n\nNu am putut ajuta cu această parte a mesajului tău, deoarece răspund doar la întrebări despre datele World Bank despre mediu, social și guvernanță:"
+  "note_out_of_scope": "\n\nNu am putut ajuta cu această parte a mesajului tău, deoarece răspund doar la întrebări despre datele World Bank despre mediu, social și guvernanță:",
+  "clarification_prompt_theme": "Pentru ce temă doriți să vedeți indicatorii?",
+  "theme_emissions": "Emisii și climă",
+  "theme_energy": "Energie",
+  "theme_nature": "Teren, apă și natură",
+  "theme_health": "Sănătate",
+  "theme_education": "Educație",
+  "theme_poverty": "Sărăcie și inegalități",
+  "theme_work": "Muncă",
+  "theme_population": "Populație",
+  "theme_governance": "Guvernanță și drepturi",
+  "theme_innovation": "Inovație și conectivitate"
  },
  "ru": {
   "status_answered_from_model_knowledge": "ℹ️ **Знания модели** — в корпусе не найден документ, который это покрывал, поэтому объяснение является собственным выводом модели. Любые числовые данные всё же проверялись по World Bank.",
@@ -809,7 +1106,18 @@
   "status_verified": "✅ **Подтверждено** — всё, что говорится в этом ответе, проверено по источникам.",
   "status_delivered_with_caveats": "⚠️ **С оговорками** — часть этого ответа не удалось подтвердить или оставлена без ответа; ниже указано, какая.",
   "note_out_of_scope_all": "\n\nИзвините, я не могу помочь с этим. Я — Ártemis, и отвечаю только на вопросы о данных World Bank по экологическим, социальным и управленческим аспектам — например о выбросах, энергии, здравоохранении или образовании в стране. Могу ли я найти что-то в этом роде для вас?",
-  "note_out_of_scope": "\n\nЯ не смог помочь с этой частью вашего сообщения, потому что отвечаю только на вопросы о данных World Bank по экологическим, социальным и управленческим аспектам:"
+  "note_out_of_scope": "\n\nЯ не смог помочь с этой частью вашего сообщения, потому что отвечаю только на вопросы о данных World Bank по экологическим, социальным и управленческим аспектам:",
+  "clarification_prompt_theme": "Для какой темы вы хотели бы увидеть показатели?",
+  "theme_emissions": "Выбросы и климат",
+  "theme_energy": "Энергетика",
+  "theme_nature": "Земля, вода и природа",
+  "theme_health": "Здоровье",
+  "theme_education": "Образование",
+  "theme_poverty": "Бедность и неравенство",
+  "theme_work": "Труд",
+  "theme_population": "Население",
+  "theme_governance": "Управление и права",
+  "theme_innovation": "Инновации и связь"
  },
  "sk": {
   "status_answered_from_model_knowledge": "ℹ️ **Znalosti modelu** — v korpuse nebol žiadny dokument, ktorý by toto pokrýval, takže vysvetlenie je dielom modelu. Akékoľvek čísla boli stále overené prostredníctvom World Bank.",
@@ -838,7 +1146,18 @@
   "status_verified": "✅ **Potvrdené** — všetko, čo táto odpoveď uvádza, bolo skontrolované v jej zdrojoch.",
   "status_delivered_with_caveats": "⚠️ **S výhradami** — časť tejto odpovede sa nedala potvrdiť alebo zostala nezodpovedaná; nižšie uvedená poznámka uvádza, ktorá časť to je.",
   "note_out_of_scope_all": "\n\nPrepáčte, s týmto vám nemôžem pomôcť. Som Ártemis a odpovedám len na otázky týkajúce sa World Bank’s údajov o životnom prostredí, sociálnych a správcovských záležitostiach — napríklad emisií, energie, zdravotníctva alebo vzdelávania v krajine. Môžem vám niečo také vyhľadať?",
-  "note_out_of_scope": "\n\nS touto časťou vašej správy vám nemôžem pomôcť, pretože odpovedám len na otázky týkajúce sa World Bank’s údajov o životnom prostredí, sociálnych a správcovských záležitostiach:"
+  "note_out_of_scope": "\n\nS touto časťou vašej správy vám nemôžem pomôcť, pretože odpovedám len na otázky týkajúce sa World Bank’s údajov o životnom prostredí, sociálnych a správcovských záležitostiach:",
+  "clarification_prompt_theme": "Pre ktorú tému by ste chceli vidieť indikátory?",
+  "theme_emissions": "Emisie a klíma",
+  "theme_energy": "Energia",
+  "theme_nature": "Pôda, voda a príroda",
+  "theme_health": "Zdravie",
+  "theme_education": "Vzdelanie",
+  "theme_poverty": "Chudoba a nerovnosť",
+  "theme_work": "Práca",
+  "theme_population": "Obyvateľstvo",
+  "theme_governance": "Správa a práva",
+  "theme_innovation": "Inovácie a konektivita"
  },
  "sl": {
   "status_answered_from_model_knowledge": "ℹ️ **Model knowledge** — noben dokument v korpusu tega ni pokrival, zato je razlaga modelova. Vsa števila so bila še vedno preverjena pri World Bank.",
@@ -867,7 +1186,18 @@
   "status_verified": "✅ **Potrjeno** — vse, kar ta odgovor navaja, je bilo preverjeno glede na njegove vire.",
   "status_delivered_with_caveats": "⚠️ **S pomisleki** — del tega odgovora ni bilo mogoče potrditi ali je ostal brez odgovora; spodnja opomba pove, kateri.",
   "note_out_of_scope_all": "\n\nŽal pri tem ne morem pomagati. Sem Ártemis, in odgovarjam le na vprašanja o podatkih World Bank o okolju, družbi in upravljanju — na primer emisije, energija, zdravje ali izobraževanje v državi. Ali naj za vas poiščem kaj v tej smeri?",
-  "note_out_of_scope": "\n\nS tem delom vašega sporočila vam ne morem pomagati, ker odgovarjam le na vprašanja o podatkih World Bank o okolju, družbi in upravljanju:"
+  "note_out_of_scope": "\n\nS tem delom vašega sporočila vam ne morem pomagati, ker odgovarjam le na vprašanja o podatkih World Bank o okolju, družbi in upravljanju:",
+  "clarification_prompt_theme": "Za katero temo želite videti kazalnike?",
+  "theme_emissions": "Emisije in podnebje",
+  "theme_energy": "Energija",
+  "theme_nature": "Zemlja, voda in narava",
+  "theme_health": "Zdravje",
+  "theme_education": "Izobraževanje",
+  "theme_poverty": "Revščina in neenakost",
+  "theme_work": "Delo",
+  "theme_population": "Prebivalstvo",
+  "theme_governance": "Upravljanje in pravice",
+  "theme_innovation": "Inovacije in povezanost"
  },
  "sq": {
   "status_answered_from_model_knowledge": "ℹ️ **Njohuritë e modelit** — asnjë dokument në korpus nuk mbuloi këtë, kështu që shpjegimi është i modelit. Çdo numër u kontrollua ende kundrejt World Bank.",
@@ -896,7 +1226,18 @@
   "status_verified": "✅ **Konfirmuar** — gjithçka që thotë kjo përgjigje u kontrollua kundrejt burimeve.",
   "status_delivered_with_caveats": "⚠️ **Me rezervë** — një pjesë e kësaj përgjigje nuk mund të konfirmohej ose mbeti pa përgjigje; shënimi më poshtë tregon se cila.",
   "note_out_of_scope_all": "\n\nMë vjen keq, nuk mund të ndihmoj me këtë. Jam Ártemis, dhe përgjigjem vetëm për pyetje rreth të dhënave të World Bank për çështjet mjedisore, shoqërore dhe të qeverisjes — gjëra si emetimet, energia, shëndetësia ose arsimi në një vend. A dëshironi që të kërkoj diçka të tillë për ju?",
-  "note_out_of_scope": "\n\nNuk mund të ndihmoja me këtë pjesë të mesazhit tuaj, sepse përgjigjem vetëm për pyetje rreth të dhënave të World Bank për çështjet mjedisore, shoqërore dhe të qeverisjes:"
+  "note_out_of_scope": "\n\nNuk mund të ndihmoja me këtë pjesë të mesazhit tuaj, sepse përgjigjem vetëm për pyetje rreth të dhënave të World Bank për çështjet mjedisore, shoqërore dhe të qeverisjes:",
+  "clarification_prompt_theme": "Për cilën temë dëshironi të shihni treguesit?",
+  "theme_emissions": "Emetimet dhe klima",
+  "theme_energy": "Energjia",
+  "theme_nature": "Toka, uji dhe natyra",
+  "theme_health": "Shëndetësia",
+  "theme_education": "Arsimi",
+  "theme_poverty": "Varfëria dhe pabarazia",
+  "theme_work": "Puna",
+  "theme_population": "Popullsia",
+  "theme_governance": "Qeverisja dhe të drejtat",
+  "theme_innovation": "Inovacioni dhe lidhshmëria"
  },
  "sr": {
   "status_answered_from_model_knowledge": "ℹ️ **Znanje modela** — nijedan dokument u korpusu nije obuhvatao ovo, pa je objašnjenje delo modela. Brojke su ipak proverene u World Bank.",
@@ -925,7 +1266,18 @@
   "status_verified": "✅ **Potvrđeno** — sve što ovaj odgovor navodi je provereno u izvorima.",
   "status_delivered_with_caveats": "⚠️ **Sa zamerkama** — deo ovog odgovora nije mogao biti potvrđen ili je ostao bez odgovora; napomena ispod navodi koji.",
   "note_out_of_scope_all": "\n\nЖао ми је, не могу да помогнем са тим. Ја сам Ártemis, и одговарам само на питања о подацима World Bank-а о животној средини, друштвеним аспектима и управљању — као што су емисије, енергија, здравље или образовање у некој земљи. Да ли желите да нешто од тога потражим за вас?",
-  "note_out_of_scope": "\n\nНе могу да помогнем са овим делом ваше поруке, јер одговарам само на питања о подацима World Bank-а о животној средини, друштвеним аспектима и управљању:"
+  "note_out_of_scope": "\n\nНе могу да помогнем са овим делом ваше поруке, јер одговарам само на питања о подацима World Bank-а о животној средини, друштвеним аспектима и управљању:",
+  "clarification_prompt_theme": "Za koju temu želite da vidite indikatore?",
+  "theme_emissions": "Emisije i klimatske promene",
+  "theme_energy": "Energija",
+  "theme_nature": "Zemlja, voda i priroda",
+  "theme_health": "Zdravlje",
+  "theme_education": "Obrazovanje",
+  "theme_poverty": "Siromaštvo i nejednakost",
+  "theme_work": "Rad",
+  "theme_population": "Stanovništvo",
+  "theme_governance": "Upravljanje i prava",
+  "theme_innovation": "Inovacije i povezanost"
  },
  "sv": {
   "status_answered_from_model_knowledge": "ℹ️ **Modellkunskap** — inget dokument i korpusen täckte detta, så förklaringen är modellens egen. Alla siffror kontrollerades fortfarande mot World Bank.",
@@ -954,7 +1306,18 @@
   "status_verified": "✅ **Bekräftat** — allt i detta svar kontrollerades mot dess källor.",
   "status_delivered_with_caveats": "⚠️ **Med förbehåll** — delar av detta svar kunde inte bekräftas eller lämnades obesvarade; anmärkningen nedan anger vilka.",
   "note_out_of_scope_all": "\n\nTyvärr, det kan jag inte hjälpa till med. Jag är Ártemis, och jag svarar bara på frågor om World Bank:s data om miljö, sociala frågor och styrning — saker som utsläpp, energi, hälsa eller utbildning i ett land. Finns det något i den här inriktningen jag kan leta upp åt dig?",
-  "note_out_of_scope": "\n\nJag kunde inte hjälpa till med den här delen av ditt meddelande, eftersom jag bara svarar på frågor om World Bank:s data om miljö, sociala frågor och styrning:"
+  "note_out_of_scope": "\n\nJag kunde inte hjälpa till med den här delen av ditt meddelande, eftersom jag bara svarar på frågor om World Bank:s data om miljö, sociala frågor och styrning:",
+  "clarification_prompt_theme": "Vilket tema vill du se indikatorerna för?",
+  "theme_emissions": "Utsläpp och klimat",
+  "theme_energy": "Energi",
+  "theme_nature": "Mark, vatten och natur",
+  "theme_health": "Hälsa",
+  "theme_education": "Utbildning",
+  "theme_poverty": "Fattigdom och ojämlikhet",
+  "theme_work": "Arbete",
+  "theme_population": "Befolkning",
+  "theme_governance": "Styrning och rättigheter",
+  "theme_innovation": "Innovation och uppkoppling"
  },
  "sw": {
   "status_answered_from_model_knowledge": "ℹ️ **Ujuzi wa modeli** — hakuna hati katika korpasi iliyofunika hili, hivyo maelezo ni ya modeli mwenyewe. Nambari zozote zilihakikiwa dhidi ya World Bank.",
@@ -983,7 +1346,18 @@
   "status_verified": "✅ **Imethibitishwa** — kila kinachosemwa katika jibu hili kiliangaliwa dhidi ya vyanzo vyake.",
   "status_delivered_with_caveats": "⚠️ **Kwa masharti** — sehemu ya jibu hili haikuweza kuthibitishwa au ilibaki bila jibu; maelezo hapo chini yanaeleza ni zipi.",
   "note_out_of_scope_all": "\n\nSamahani, siwezi kusaidia na hilo. Mimi ni Ártemis, na najibu tu maswali kuhusu data za mazingira, kijamii na utawala za World Bank — vitu kama utoaji wa gesi, nishati, afya au elimu katika nchi. Je, kuna kitu kama hicho ninachoweza kutafuta kwako?",
-  "note_out_of_scope": "\n\nSikuweza kusaidia sehemu hii ya ujumbe wako, kwa sababu najibu tu maswali kuhusu data za mazingira, kijamii na utawala za World Bank:"
+  "note_out_of_scope": "\n\nSikuweza kusaidia sehemu hii ya ujumbe wako, kwa sababu najibu tu maswali kuhusu data za mazingira, kijamii na utawala za World Bank:",
+  "clarification_prompt_theme": "Ungependa kuona viashiria vya mada gani?",
+  "theme_emissions": "Utoaji wa gesi na hali ya hewa",
+  "theme_energy": "Nishati",
+  "theme_nature": "Ardhi, maji na asili",
+  "theme_health": "Afya",
+  "theme_education": "Elimu",
+  "theme_poverty": "Umaskini na ukosefu wa usawa",
+  "theme_work": "Kazi",
+  "theme_population": "Idadi ya watu",
+  "theme_governance": "Utawala na haki",
+  "theme_innovation": "Uvumbuzi na uunganisho"
  },
  "ta": {
   "status_answered_from_model_knowledge": "ℹ️ **மாதிரி அறிவு** — காப்பகத்தில் எந்த ஆவணமும் இதை உள்ளடக்கவில்லை, ஆகவே விளக்கம் மாதிரியின் சொந்தமாகும். எண்கள் இன்னும் World Bank மூலம் சரிபார்க்கப்பட்டன.",
@@ -1012,7 +1386,18 @@
   "status_verified": "✅ **உறுதிசெய்யப்பட்டது** — இந்த பதில் கூறிய அனைத்தும் அதன் ஆதாரங்களுடன் ஒப்பிட்டு சரிபார்க்கப்பட்டது.",
   "status_delivered_with_caveats": "⚠️ **குறிப்புகள் உள்ளன** — இந்த பதிலின் ஒரு பகுதியை சரிபார்க்க முடியவில்லையோ அல்லது அது பதிலளிக்கப்படவில்லை; கீழே உள்ள குறிப்பு எந்த பகுதியை என்பதை குறிப்பிடுகிறது.",
   "note_out_of_scope_all": "\n\nமன்னிக்கவும், இதற்கு நான் உதவி செய்யமுடியாது. நான் Ártemis, மற்றும் நான் World Bank’s சுற்றுச்சூழல், சமூக மற்றும் நிர்வாக தரவுகள் பற்றிய கேள்விகளுக்குதான் பதிலளிக்கிறேன் — ஒரு நாட்டின் மாசு வெளியீடுகள், ஆற்றல், ஆரோக்கியம் அல்லது கல்வி போன்ற விஷயங்கள். இவ்வகையான ஏதாவது ஒன்றை நான் உங்களுக்காக தேடிப் பார்க்கலாமா?",
-  "note_out_of_scope": "\n\nஇந்த செய்தியின் இந்த பகுதியுடன் நான் உதவமுடியவில்லை, ஏனெனில் நான் World Bank’s சுற்றுச்சூழல், சமூக மற்றும் நிர்வாக தரவுகளுக்குதான் பதிலளிக்கிறேன்:"
+  "note_out_of_scope": "\n\nஇந்த செய்தியின் இந்த பகுதியுடன் நான் உதவமுடியவில்லை, ஏனெனில் நான் World Bank’s சுற்றுச்சூழல், சமூக மற்றும் நிர்வாக தரவுகளுக்குதான் பதிலளிக்கிறேன்:",
+  "clarification_prompt_theme": "நீங்கள் எந்த தலைப்பிற்கான குறியீடுகளை பார்க்க விரும்புகிறீர்கள்?",
+  "theme_emissions": "வெளியீடுகள் மற்றும் காலநிலை",
+  "theme_energy": "ஆற்றல்",
+  "theme_nature": "நிலம், நீர் மற்றும் இயற்கை",
+  "theme_health": "ஆரோக்கியம்",
+  "theme_education": "கல்வி",
+  "theme_poverty": "வறுமை மற்றும் அசமத்தன்மை",
+  "theme_work": "வேலை",
+  "theme_population": "மக்கள் தொகை",
+  "theme_governance": "ஆட்சி மற்றும் உரிமைகள்",
+  "theme_innovation": "புதுமை மற்றும் இணைப்பு"
  },
  "te": {
   "status_answered_from_model_knowledge": "ℹ️ **మోడల్ జ్ఞానం** — కార్పస్‌లో ఏ డాక్యుమెంట్ ఇది కవర్ చేయలేదు, కాబట్టి వివరణ మోడల్ స్వంతం. ఏ సంఖ్యలు ఉన్నా కూడా World Bank తో తనిఖీ చేయబడ్డాయి.",
@@ -1041,7 +1426,18 @@
   "status_verified": "✅ **నిర్ధారించబడింది** — ఈ సమాధానంలో చెప్పబడిన ప్రతీ విషయం దాని మూలాలతో తనిఖీ చేయబడింది.",
   "status_delivered_with_caveats": "⚠️ **పరిమితులతో** — ఈ సమాధానంలోని కొన్ని భాగాలను నిర్ధారించలేకపోయాం లేదా అవి సమాధానరహితంగా వదిలివేయబడ్డాయి; క్రింద ఉన్న గమనిక ఏవో తెలిపిస్తుంది.",
   "note_out_of_scope_all": "\n\nక్షమించండి, దానిలో నేను సహాయం చేయలేను. నేను Ártemis, మరియు నేను World Bank యొక్క పర్యావరణ, సామాజిక మరియు పాలన డేటాపై మాత్రమే ప్రశ్నలకు జవాబు ఇస్తాను — ఉదాహరణకు దేశంలోని ఉద్గారాలు, ఎనర్జీ, ఆరోగ్యం లేదా విద్య వంటి విషయాలు. అలాంటి వాటిలో నేను మీ కోసం ఏదైనా చూడగలనా?",
-  "note_out_of_scope": "\n\nఈ భాగంలో మీ సందేశానికి నేను సహాయం చేయలేకపోయాను, ఎందుకంటే నేను World Bank యొక్క పర్యావరణ, సామాజిక మరియు పాలన డేటాపైనే ప్రశ్నలకు మాత్రమే సమాధానం ఇస్తాను:"
+  "note_out_of_scope": "\n\nఈ భాగంలో మీ సందేశానికి నేను సహాయం చేయలేకపోయాను, ఎందుకంటే నేను World Bank యొక్క పర్యావరణ, సామాజిక మరియు పాలన డేటాపైనే ప్రశ్నలకు మాత్రమే సమాధానం ఇస్తాను:",
+  "clarification_prompt_theme": "మీరు సూచికలను ఏ థీమ్ కోసం చూడాలనుకుంటున్నారు?",
+  "theme_emissions": "ఉద్గారాలు మరియు వాతావరణం",
+  "theme_energy": "శక్తి",
+  "theme_nature": "భూమి, నీరు మరియు ప్రకృతి",
+  "theme_health": "ఆరోగ్యం",
+  "theme_education": "విద్య",
+  "theme_poverty": "పేదరికం మరియు అసమానতা",
+  "theme_work": "పని",
+  "theme_population": "జనాభా",
+  "theme_governance": "పాలన మరియు హక్కులు",
+  "theme_innovation": "ఆవిష్కరణ మరియు కనెక్టివిటీ"
  },
  "tr": {
   "status_answered_from_model_knowledge": "ℹ️ **Model bilgisi** — korpusta bu konuyu kapsayan hiçbir belge yoktu, bu yüzden açıklama modelin kendisine ait. Sayılar yine de World Bank verilerine göre kontrol edildi.",
@@ -1070,7 +1466,18 @@
   "status_verified": "✅ **Doğrulandı** — bu yanıtın belirttiği her şey kaynaklarıyla kontrol edildi.",
   "status_delivered_with_caveats": "⚠️ **Uyarılarla** — bu yanıtın bir bölümü doğrulanamadı veya yanıtsız bırakıldı; aşağıdaki not hangi kısmın olduğunu belirtir.",
   "note_out_of_scope_all": "\n\nÜzgünüm, bununla ilgili yardımcı olamam. Ben Ártemis’im ve yalnızca World Bank’in çevresel, sosyal ve yönetişim verileri hakkında soruları yanıtlıyorum — örneğin bir ülkedeki emisyonlar, enerji, sağlık veya eğitim gibi konular. Bu doğrultuda bakmamı istediğiniz bir şey var mı?",
-  "note_out_of_scope": "\n\nMesajınızın bu kısmında yardımcı olamadım, çünkü yalnızca World Bank’in çevresel, sosyal ve yönetişim verileri hakkında soruları yanıtlıyorum:"
+  "note_out_of_scope": "\n\nMesajınızın bu kısmında yardımcı olamadım, çünkü yalnızca World Bank’in çevresel, sosyal ve yönetişim verileri hakkında soruları yanıtlıyorum:",
+  "clarification_prompt_theme": "Hangi tema için göstergeleri görmek istersiniz?",
+  "theme_emissions": "Emisyonlar ve iklim",
+  "theme_energy": "Enerji",
+  "theme_nature": "Arazi, su ve doğa",
+  "theme_health": "Sağlık",
+  "theme_education": "Eğitim",
+  "theme_poverty": "Yoksulluk ve eşitsizlik",
+  "theme_work": "İş",
+  "theme_population": "Nüfus",
+  "theme_governance": "Yönetişim ve haklar",
+  "theme_innovation": "İnovasyon ve bağlantı"
  },
  "uk": {
   "status_answered_from_model_knowledge": "ℹ️ **Знання моделі** — жоден документ у корпусі не охоплював це, тож пояснення — власне моделі. Будь-які числа все одно були перевірені через World Bank.",
@@ -1099,7 +1506,18 @@
   "status_verified": "✅ **Підтверджено** — все, що стверджує ця відповідь, було перевірено за її джерелами.",
   "status_delivered_with_caveats": "⚠️ **Із застереженнями** — частину цієї відповіді не вдалося підтвердити або вона залишилася без відповіді; у примітці нижче вказано, що саме.",
   "note_out_of_scope_all": "\n\nВибачте, я не можу допомогти з цим. Я — Ártemis, і я відповідаю лише на запитання щодо даних World Bank про довкілля, соціальну сферу та управління — наприклад про викиди, енергетику, охорону здоров'я або освіту в країні. Чи є щось із цього, що я можу для вас знайти?",
-  "note_out_of_scope": "\n\nЯ не зміг допомогти з цією частиною вашого повідомлення, тому що я відповідаю лише на запитання щодо даних World Bank про довкілля, соціальну сферу та управління:"
+  "note_out_of_scope": "\n\nЯ не зміг допомогти з цією частиною вашого повідомлення, тому що я відповідаю лише на запитання щодо даних World Bank про довкілля, соціальну сферу та управління:",
+  "clarification_prompt_theme": "Для якої теми ви хочете побачити індикатори?",
+  "theme_emissions": "Викиди та клімат",
+  "theme_energy": "Енергетика",
+  "theme_nature": "Земля, вода та природа",
+  "theme_health": "Здоров'я",
+  "theme_education": "Освіта",
+  "theme_poverty": "Бідність та нерівність",
+  "theme_work": "Робота",
+  "theme_population": "Населення",
+  "theme_governance": "Управління та права",
+  "theme_innovation": "Інновації та зв'язність"
  },
  "ur": {
   "status_answered_from_model_knowledge": "ℹ️ **ماڈل کا علم** — کارپس میں کوئی دستاویز اس کا احاطہ نہیں کرتی، اس لیے یہ وضاحت ماڈل کی اپنی ہے۔ اعداد و شمار پھر بھی World Bank کے خلاف چیک کیے گئے۔",
@@ -1128,7 +1546,18 @@
   "status_verified": "✅ **تصدیق شدہ** — اس جواب میں جو کچھ بھی کہا گیا ہے اسے اس کے ذرائع کے مطابق جانچا گیا۔",
   "status_delivered_with_caveats": "⚠️ **احتیاط کے ساتھ** — اس جواب کا ایک حصہ تصدیق نہیں کیا جا سکا یا اسے بے جواب چھوڑ دیا گیا؛ نیچے والا نوٹ بتاتا ہے کون سا۔",
   "note_out_of_scope_all": "\n\nمعذرت، میں اس معاملے میں مدد نہیں کر سکتی۔ میں Ártemis ہوں، اور میں صرف World Bank کے ماحولیاتی، سماجی اور گورننس سے متعلق ڈیٹا کے بارے میں سوالات کے جواب دیتی ہوں — جیسے کسی ملک میں اخراج، توانائی، صحت یا تعلیم۔ کیا میں آپ کے لیے انہی نوعیت کی کوئی معلومات تلاش کر دوں؟",
-  "note_out_of_scope": "\n\nمعذرت، میں اس پیغام کے اس حصے میں مدد نہیں کر سکی، کیونکہ میں صرف World Bank کے ماحولیاتی، سماجی اور گورننس سے متعلق ڈیٹا کے بارے میں سوالات کے جواب دیتی ہوں:"
+  "note_out_of_scope": "\n\nمعذرت، میں اس پیغام کے اس حصے میں مدد نہیں کر سکی، کیونکہ میں صرف World Bank کے ماحولیاتی، سماجی اور گورننس سے متعلق ڈیٹا کے بارے میں سوالات کے جواب دیتی ہوں:",
+  "clarification_prompt_theme": "آپ کس موضوع کے لیے اشارے دیکھنا چاہیں گے؟",
+  "theme_emissions": "اخراج اور آب و ہوا",
+  "theme_energy": "توانائی",
+  "theme_nature": "زمین، پانی اور فطرت",
+  "theme_health": "صحت",
+  "theme_education": "تعلیم",
+  "theme_poverty": "غربت اور عدم مساوات",
+  "theme_work": "روزگار",
+  "theme_population": "آبادی",
+  "theme_governance": "حکمرانی اور حقوق",
+  "theme_innovation": "جدت اور ارتباط"
  },
  "vi": {
   "status_answered_from_model_knowledge": "ℹ️ **Kiến thức của mô hình** — không có tài liệu nào trong kho tài liệu đề cập đến điều này, nên phần giải thích là của chính mô hình. Mọi con số vẫn được kiểm tra với World Bank.",
@@ -1157,7 +1586,18 @@
   "status_verified": "✅ **Đã xác nhận** — mọi điều câu trả lời này nêu đều đã được đối chiếu với các nguồn.",
   "status_delivered_with_caveats": "⚠️ **Có lưu ý** — một phần của câu trả lời này không thể được xác nhận hoặc bị bỏ ngỏ; ghi chú bên dưới cho biết phần nào.",
   "note_out_of_scope_all": "\n\nXin lỗi, tôi không thể giúp việc đó. Tôi là Ártemis, và tôi chỉ trả lời các câu hỏi về dữ liệu môi trường, xã hội và quản trị của World Bank — những thứ như phát thải, năng lượng, y tế hoặc giáo dục ở một quốc gia. Có điều gì theo những lĩnh vực đó mà tôi có thể tra cứu cho bạn không?",
-  "note_out_of_scope": "\n\nTôi không thể giúp phần này của tin nhắn, vì tôi chỉ trả lời các câu hỏi về dữ liệu môi trường, xã hội và quản trị của World Bank:"
+  "note_out_of_scope": "\n\nTôi không thể giúp phần này của tin nhắn, vì tôi chỉ trả lời các câu hỏi về dữ liệu môi trường, xã hội và quản trị của World Bank:",
+  "clarification_prompt_theme": "Bạn muốn xem các chỉ số cho chủ đề nào?",
+  "theme_emissions": "Phát thải và khí hậu",
+  "theme_energy": "Năng lượng",
+  "theme_nature": "Đất, nước và thiên nhiên",
+  "theme_health": "Sức khỏe",
+  "theme_education": "Giáo dục",
+  "theme_poverty": "Nghèo đói và bất bình đẳng",
+  "theme_work": "Việc làm",
+  "theme_population": "Dân số",
+  "theme_governance": "Quản trị và quyền",
+  "theme_innovation": "Đổi mới và kết nối"
  },
  "zh": {
   "status_answered_from_model_knowledge": "ℹ️ **模型知识** — 语料库中没有文档涵盖此内容，因此解释为模型自身的说明。任何数值仍已通过 World Bank 核实。",
@@ -1186,6 +1626,17 @@
   "status_verified": "✅ **已确认** — 本答案所述内容均已根据其来源核实。",
   "status_delivered_with_caveats": "⚠️ **有保留** — 本答案的部分内容无法确认或未给出答案；下方的说明会指出具体项。",
   "note_out_of_scope_all": "\n\n抱歉，我无法帮助处理该请求。我是 Ártemis，我只回答关于 World Bank 的环境、社会和治理数据的问题 — 例如一个国家的排放、能源、健康或教育。要我帮你查这些方面的内容吗？",
-  "note_out_of_scope": "\n\n我无法处理你消息中的这一部分，因为我只回答关于 World Bank 的环境、社会和治理数据的问题："
+  "note_out_of_scope": "\n\n我无法处理你消息中的这一部分，因为我只回答关于 World Bank 的环境、社会和治理数据的问题：",
+  "clarification_prompt_theme": "您想查看哪个主题的指标？",
+  "theme_emissions": "排放与气候",
+  "theme_energy": "能源",
+  "theme_nature": "土地、水与自然",
+  "theme_health": "健康",
+  "theme_education": "教育",
+  "theme_poverty": "贫困与不平等",
+  "theme_work": "就业",
+  "theme_population": "人口",
+  "theme_governance": "治理与权利",
+  "theme_innovation": "创新与连通性"
  }
 }

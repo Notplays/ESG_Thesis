@@ -138,7 +138,7 @@ function viewRequest(intro) {
   balance.textContent = '';
   body.innerHTML = `
     <div class="a-card">
-      <p>${intro || 'Ártemis is available by request. Leave your email and a line about why you would like to try it. You will get an email when the request is approved, with 0.50 USD of questions (about 80).'}</p>
+      <p>${intro || 'Ártemis is available by request. Leave your email and a line about why you would like to try it. You will get an email when the request is approved, with 0.50 USD of questions (about 80). If it does not arrive, check your spam folder.'}</p>
       <form class="a-form" data-form="request">
         <label for="a-email">Email</label>
         <input id="a-email" name="email" type="email" required maxlength="254" autocomplete="email">
@@ -394,8 +394,8 @@ panel.addEventListener('submit', async e => {
   btn.disabled = false;
   if (r.status === 202) {
     viewSent(f.dataset.form === 'link'
-      ? 'If that email has access, a login link is on its way. It works once and expires in 7 days.'
-      : 'Your request has been sent. You will get an email when it is reviewed.');
+      ? 'If that email has access, a login link is on its way. It works once and expires in 7 days. If you do not see it, check your spam folder.'
+      : 'Your request has been sent. You will get an email when it is reviewed. It may land in your spam folder, so check there too.');
   } else {
     err.textContent = r.status === 429 ? 'Too many requests from this connection. Please try again later.'
       : r.status === 422 ? 'Please check the email, and write at least 10 characters about why.'

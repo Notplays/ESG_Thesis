@@ -264,6 +264,7 @@ class ClarificationRequest(BaseModel):
         "low_coverage",
         "incompatible",
         "context_confirmation",  # Contextualizer, confidence <0.75
+        "catalog_theme",  # which theme of the catalogue to list (ADR 440)
     ]
     options: list[ClarificationOption]
     trace_id: str

@@ -20261,3 +20261,26 @@ para editar, e um exemplo com seis indicadores de uma vez (Quénia; `verified` e
 na API). A secção é gerada do mesmo módulo (`scripts/build_site_indicators.py`), e um teste mantém o módulo igual
 ao catálogo.
 
+## ADR 440 — O catálogo por tema é uma ferramenta, e sem tema é uma clarificação (2026-12-10)
+
+**O que falhou.** Duas mensagens reais ("tell me about what indicadors can u give me", "list the indicators
+available in the catalog") e "what data do you have on health?" foram para o `resolve_indicators_in_question`. O
+modelo não tinha outra ferramenta para "o que há?", e uma frase como "health" casava com indicadores parecidos.
+Depois as respostas pediam para reformular ou sugeriam o que não está no catálogo.
+
+**A correção rejeitada.** Intercetar a resolução e o levantamento quando nenhuma intenção nomeia indicador nem
+país, e responder com o catálogo. O David rejeitou-a: há perguntas sem indicador nem país que não pedem o
+catálogo, e quem decide que a pergunta é sobre o catálogo é o agente, como decide chamar o
+`fetch_indicator_survey` para "todos os indicadores de um país". Saiu do código e dos testes. O `system_answer`
+1.1.0, que listava os 80 indicadores, ficou registado mas inativo; volta a 1.0.0.
+
+**A decisão.** Uma ferramenta, `list_catalog_indicators(theme?)`, com o tema num `enum` dos 10 temas, e o
+modelo escolhe-a como escolhe as outras. Com tema ("health" → Health) o servidor devolve os indicadores desse
+tema com códigos e nomes. Sem tema, e também quando pedem "todos" (pedido do David: nunca os 80 de uma vez), o
+servidor não escolhe pela pessoa: força uma clarificação `catalog_theme` com os 10 temas, nas 47 línguas, e a
+escolha volta ao modelo já com a lista desse tema. Um tema fora do `enum` conta como sem tema. O orquestrador
+ganha uma linha na lista de ferramentas (`orchestrator_system` 1.48.0, `orchestrator_system_prose_numbers` 1.4.0),
+que o teste do prompt exige para qualquer ferramenta despachável; o golden ganha o M-15. É depois da tese e não
+entra em métricas.
+
+

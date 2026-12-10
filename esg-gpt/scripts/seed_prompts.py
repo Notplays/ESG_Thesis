@@ -356,6 +356,8 @@ PROMPT_REGISTRY = [
     ("orchestrator_system", "1.46.0", "orchestrator_system_v1.46.0.md"),
     # 1.47.0: sem a frase "é uma série de apoio" — saía declarada como sem fonte (ADR 369)
     ("orchestrator_system", "1.47.0", "orchestrator_system_v1.47.0.md"),
+    # 1.48.0: list_catalog_indicators na lista de ferramentas (ADR 440).
+    ("orchestrator_system", "1.48.0", "orchestrator_system_v1.48.0.md"),
     ("ingestion_context", "1.0.0", "ingestion_context_v1.0.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),
     ("translate_indicator_options", "1.0.0", "translate_indicator_options_v1.0.0.md"),
@@ -411,6 +413,12 @@ PROMPT_REGISTRY = [
         "orchestrator_system_prose_numbers",
         "1.3.0",
         "orchestrator_system_prose_numbers_v1.3.0.md",
+    ),
+    # 1.4.0: list_catalog_indicators na lista de ferramentas (ADR 440).
+    (
+        "orchestrator_system_prose_numbers",
+        "1.4.0",
+        "orchestrator_system_prose_numbers_v1.4.0.md",
     ),
     ("baseline_closed_book", "1.0.0", "baseline_closed_book_v1.0.0.md"),
     # 1.1.0: o modelo passa a DECLARAR os números que afirma, num campo, em vez
@@ -480,6 +488,7 @@ NOT_ACTIVATED = {
     # mas já dizia "qualquer cálculo real". É uma aposta na redação, logo mede-se.
     ("orchestrator_system", "1.27.0"),
     ("orchestrator_system", "1.28.0"),
+    ("system_answer", "1.1.0"),  # retirada, ADR 440
 }
 
 

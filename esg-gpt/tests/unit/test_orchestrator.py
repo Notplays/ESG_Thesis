@@ -3217,3 +3217,96 @@ async def test_a_tool_named_for_langsmith_returns_its_result_unchanged(monkeypat
     assert resultado is esperado
     assert chamadas == [{"indicator_code": "X"}]
     orchestrator._marca_no_trace("servidor decide: x", {"a": 1}, {"b": 2})  # never raises
+
+
+# --- o catálogo por tema (ADR 440) --------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_listing_the_catalogue_without_a_theme_asks_the_user_to_choose_one():
+    from src.tools import indicator_themes
+
+    state = _seeded_state(
+        pending_tool_call={"id": "call_1", "name": "list_catalog_indicators", "arguments": {}},
+        locale="pt",
+    )
+    result = await orchestrator.execute_tool(state)
+
+    pending = result["pending_tool_call"]
+    assert pending["name"] == "ask_user_to_clarify"
+    assert pending["arguments"]["clarification_type"] == "catalog_theme"
+    opcoes = pending["arguments"]["options"]
+    assert [o["value"] for o in opcoes] == list(indicator_themes.THEME_IDS.values())
+    # As etiquetas na língua de quem pergunta.
+    assert {"value": "health", "label": "Saúde"} in opcoes
+    assert result["messages"][-1]["tool_calls"][0]["id"] == pending["id"]
+
+
+@pytest.mark.asyncio
+async def test_listing_the_catalogue_on_a_theme_returns_its_indicators():
+    state = _seeded_state(
+        pending_tool_call={
+            "id": "call_1",
+            "name": "list_catalog_indicators",
+            "arguments": {"theme": "Health"},
+        }
+    )
+    result = await orchestrator.execute_tool(state)
+
+    assert result["pending_tool_call"] is None
+    content = json.loads(result["messages"][-1]["content"])
+    assert content["theme"] == "Health"
+    assert len(content["indicators"]) == 10
+
+
+@pytest.mark.asyncio
+async def test_choosing_a_theme_returns_that_themes_indicators():
+    state = _seeded_state(
+        pending_tool_call={
+            "id": "call_1-forced-theme",
+            "name": "ask_user_to_clarify",
+            "arguments": {
+                "clarification_type": "catalog_theme",
+                "options": [
+                    {"value": "health", "label": "Health"},
+                    {"value": "energy", "label": "Energy"},
+                ],
+            },
+        }
+    )
+    session = MagicMock()
+    with (
+        _patched_session_factory(clarification, session),
+        patch("src.agents.orchestrator.interrupt", return_value="energy"),
+    ):
+        result = await orchestrator.ask_user_to_clarify(state)
+
+    content = json.loads(result["messages"][-1]["content"])
+    assert content["chosen_value"] == "energy"
+    assert content["theme"] == "Energy"
+    assert any(i["code"] == "EG.ELC.ACCS.ZS" for i in content["indicators"])
+
+
+@pytest.mark.asyncio
+async def test_a_chosen_theme_in_portuguese_asks_for_the_names_in_portuguese():
+    """Uso real: "que indicadores tens?", tema escolhido, nomes em inglês."""
+    state = _seeded_state(
+        locale="pt",
+        pending_tool_call={
+            "id": "call_1-forced-theme",
+            "name": "ask_user_to_clarify",
+            "arguments": {
+                "clarification_type": "catalog_theme",
+                "options": [{"value": "governance", "label": "Governação e direitos"}],
+            },
+        },
+    )
+    with (
+        _patched_session_factory(clarification, MagicMock()),
+        patch("src.agents.orchestrator.interrupt", return_value="governance"),
+    ):
+        result = await orchestrator.ask_user_to_clarify(state)
+
+    content = json.loads(result["messages"][-1]["content"])
+    assert content["answer_language"].startswith("Portuguese")
+    assert "give them in Portuguese" in content["language_note"]

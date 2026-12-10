@@ -114,3 +114,38 @@ THEMES: dict[str, dict[str, str]] = {
 def as_text() -> str:
     """The catalogue by theme, one line per theme, for a tool result."""
     return "\n".join(f"{tema}: {', '.join(nomes.values())}." for tema, nomes in THEMES.items())
+
+
+# Stable ids for the themes: the clarification's option values and the i18n
+# keys of their labels (`theme_<id>`). The display names above can be reworded
+# without breaking a parked clarification.
+THEME_IDS: dict[str, str] = {
+    "Emissions and climate": "emissions",
+    "Energy": "energy",
+    "Land, water and nature": "nature",
+    "Health": "health",
+    "Education": "education",
+    "Poverty and inequality": "poverty",
+    "Work": "work",
+    "Population": "population",
+    "Governance and rights": "governance",
+    "Innovation and connectivity": "innovation",
+}
+
+
+def theme_by_id(theme_id: str) -> str | None:
+    return next((tema for tema, ident in THEME_IDS.items() if ident == theme_id), None)
+
+
+def theme_listing(theme: str) -> dict:
+    """What `list_catalog_indicators` returns for one theme."""
+    nomes = THEMES[theme]
+    return {
+        "theme": theme,
+        "indicators": [{"code": code, "name": name} for code, name in nomes.items()],
+        "message": (
+            f"These are the {len(nomes)} indicators this system has on {theme}. List them "
+            "for the user by name, in their language, and invite them to ask for one of "
+            "them with a country. Do not fetch any data for this question."
+        ),
+    }

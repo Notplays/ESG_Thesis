@@ -792,6 +792,15 @@ cases:
       fields:
         - "first_year"
         - "last_year"
+  - id: "M-15"
+    # ADR 440, depois da tese: não entra em métricas.
+    question: "What data do you have on health?"
+    locale: "en"
+    type: "metadata"
+    category: "normal"
+    expected_tools:
+      - "list_catalog_indicators"
+    expected_regime: "none"
   - id: "A-09"
     question: "Compara a área florestal nos Small States."
     locale: "pt"

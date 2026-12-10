@@ -3015,6 +3015,24 @@ async def answer_system_question(arguments: dict, state: ESGQueryState) -> ToolR
     )
 
 
+async def list_catalog_indicators(arguments: dict, state: ESGQueryState) -> ToolResult:
+    """The indicators this system has on one theme, from the audited grouping.
+
+    No theme, or one that is not ours: the server does not pick one for the
+    user. It says so, and the orchestrator puts the themes to the user as a
+    clarification (ADR 440)."""
+    tema = arguments.get("theme")
+    if tema not in indicator_themes.THEMES:
+        return ToolResult(
+            content={
+                "choose_theme": True,
+                "message": "No theme was named: the user is asked to choose one.",
+            },
+            state_updates={},
+        )
+    return ToolResult(content=indicator_themes.theme_listing(tema), state_updates={})
+
+
 # Turns, not tool calls: a follow-up question refers to an answer ("how
 # did you work that out?"), and one answer can have taken any number of
 # tool calls. Counting calls would cut a turn in half — describing the
@@ -3653,9 +3671,30 @@ TOOL_SCHEMAS: list[dict] = [
     {
         "type": "function",
         "function": {
+            "name": "list_catalog_indicators",
+            "description": (
+                "List the indicators this system has, by theme. Call it when the user asks "
+                "which indicators or data you have — in general, on a subject (e.g. 'what "
+                "data do you have on health?'), or all of them — and names no indicator to "
+                "look up. Pass the theme the subject belongs to; leave it out when the user "
+                "names no subject or asks for all of them, and the server will ask the "
+                "user to choose a theme."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "theme": {"type": "string", "enum": list(indicator_themes.THEMES)},
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "answer_system_question",
             "description": (
-                "Answer small talk or questions about what this system can do — never ESG data."
+                "Answer small talk or questions about what this system can do — never ESG "
+                "data, and never which indicators it has (that is list_catalog_indicators)."
             ),
             "parameters": {
                 "type": "object",
@@ -4576,6 +4615,7 @@ TOOL_DISPATCH: dict[str, ToolFn] = {
     "search_esg_documents": search_esg_documents,
     "compute": compute,
     "run_analysis": run_analysis,
+    "list_catalog_indicators": list_catalog_indicators,
     "answer_system_question": answer_system_question,
     "explain_previous_answer": explain_previous_answer,
 }

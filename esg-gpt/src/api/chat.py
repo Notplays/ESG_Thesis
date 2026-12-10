@@ -310,6 +310,8 @@ def _pergunta_da_clarificacao(clarificacao: dict, locale: str | None) -> str:
     `topic_broad`, `low_coverage`, `incompatible`, `context_confirmation` — e
     para uma clarificação que o próprio modelo peça sem nomear a menção.
     """
+    if clarificacao.get("type") == "catalog_theme":
+        return catalog.get("clarification_prompt_theme", locale)
     chave = _PERGUNTA_POR_TIPO.get(clarificacao.get("type"))
     mencao = (clarificacao.get("mention") or "").strip()
     if chave and mencao:

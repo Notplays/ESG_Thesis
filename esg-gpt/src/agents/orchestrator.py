@@ -60,10 +60,21 @@ from src.agents.tools_registry import (
     build_clarification_request,
     submit_em_prosa,
 )
+from src.i18n import catalog
 from src.models import sanitize
 from src.models.contracts import TranslatedIndicatorOptions
 from src.models.state import ESGQueryState
-from src.tools import audit, llm, llm_agent, numeros, operations, prompts, resolution, sandbox
+from src.tools import (
+    audit,
+    indicator_themes,
+    llm,
+    llm_agent,
+    numeros,
+    operations,
+    prompts,
+    resolution,
+    sandbox,
+)
 from src.tools.llm_agent import ToolCallRequest
 
 logger = logging.getLogger(__name__)
@@ -3336,6 +3347,7 @@ _FERRAMENTAS_COM_NOMES = frozenset(
         "fetch_denominator",
         "compare_indicator_coverage",
         "explain_indicator",
+        "list_catalog_indicators",
         "run_analysis",
         "compute",
     }
@@ -4019,6 +4031,27 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
             "name": forced_call.name,
             "arguments": forced_call.arguments,
         }
+    elif pending["name"] == "list_catalog_indicators" and content.get("choose_theme"):
+        # O modelo pediu o catálogo sem tema: o servidor não escolhe um pela
+        # pessoa, nem lhe despeja os oitenta. Pergunta-lhe qual, com os temas
+        # como opções, e a escolha volta com a lista desse tema (ADR 440).
+        forced_call = ToolCallRequest(
+            id=_id_de_chamada(pending["id"], "forced-theme"),
+            name="ask_user_to_clarify",
+            arguments={
+                "clarification_type": "catalog_theme",
+                "options": [
+                    {"value": ident, "label": catalog.get(f"theme_{ident}", state.get("locale"))}
+                    for ident in indicator_themes.THEME_IDS.values()
+                ],
+            },
+        )
+        messages = [*messages, llm_agent.assistant_tool_call_message(forced_call)]
+        pending_tool_call = {
+            "id": forced_call.id,
+            "name": forced_call.name,
+            "arguments": forced_call.arguments,
+        }
     elif pending["name"] in _CLARIFICATION_TYPE_BY_TOOL:
         mention = _first_unconfident_mention(content, state=state)
         if mention is not None and not (mention.get("candidates") or []):
@@ -4245,6 +4278,16 @@ async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
         else:
             chosen_value = escolhido
             content = {"chosen_value": escolhido}
+            tema = indicator_themes.theme_by_id(escolhido)
+            if clarification.type == "catalog_theme" and tema:
+                # A lista chega por aqui e não pelo `execute_tool`: leva a mesma
+                # nota de língua que levaria lá (uso real: pergunta em português,
+                # nomes em inglês).
+                content = _com_a_lingua_da_resposta(
+                    state,
+                    {"name": "list_catalog_indicators"},
+                    {"chosen_value": escolhido, **indicator_themes.theme_listing(tema)},
+                )
 
     messages = [
         *state["messages"],
