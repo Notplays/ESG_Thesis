@@ -73,16 +73,11 @@ Ordem de preferência quando há escolha:
 4. pedir pelo prompt — última opção, e medida a falhar quatro vezes
 
 ## Repository layout
-- `src/api/` — FastAPI, API key validation, rate limiting, middleware
-- `src/agents/` — LangGraph graph + one module per agent (see src/agents/CLAUDE.md)
-- `src/ingestion/` — LlamaIndex pipeline (see src/ingestion/CLAUDE.md)
-- `src/tools/` — worldbank.py, llm.py, embeddings.py, qdrant.py, sandbox.py
-- `src/models/` — shared Pydantic contracts (the spine — agents never import agents)
-- `evals/` — golden dataset YAML + ci/ subset + run_full.py
-- `tests/` — unit/ (mocked LLM) + integration/ (testcontainers)
-- `migrations/` — Alembic · `deploy/` — compose overrides, nginx, loadtest
-- `docs/thesis/proposta_v10_1.md` — frozen proposal (cite § numbers)
-- `docs/decisions.md` — ADRs; implementation reality vs. proposal intent
+`src/{api,agents,ingestion,tools,models}`, `evals/`, `tests/{unit,integration}`,
+`migrations/`, `deploy/`. Not visible from the tree: `src/models/` is the shared
+contract spine (agents never import agents); `src/agents/` and `src/ingestion/`
+have their own CLAUDE.md; `docs/thesis/proposta_v10_1.md` is the frozen proposal
+(cite § numbers); `docs/decisions.md` holds the ADRs.
 
 ## Commands
 - `docker compose up -d` — local/dev stack (postgres, redis, qdrant, openwebui)

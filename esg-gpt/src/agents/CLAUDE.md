@@ -11,12 +11,7 @@ assembled in `graph.py` (recursion_limit set; Postgres checkpointer).
 Shared state in `src/models/state.py` (ESGQueryState).
 
 ## Three regimes (proposal §5.2 — read before touching verifier/report)
-Lookup: no RAG, deterministic numeric verify only. RAG mode: grounding runs;
-<0.75 → deliver WITH low-confidence warning + audit + analysis_queue (never
-blocks, never sync human review). Knowledge mode (reranker top-1 < 0.547 ->
-the excerpts are DROPPED, so retrieval reaches the agent empty): grounding
-skipped (`no_corpus_coverage`), MANDATORY user flag, numeric verifier STILL
-runs. Grounding = support-by-sources, not truth.
+The regime table is in the root CLAUDE.md. What it does not say:
 
 The threshold is 0.547 (ADR 347; 0.775 on v2 without the country filter, ADR 342; 0.55 when the reranker read only the excerpt), not the 0.4 the proposal planned (§6.9 declares all
 thresholds provisional and changes as ADRs; calibrated against the gold set
@@ -65,34 +60,10 @@ async def run(state: ESGQueryState) -> ESGQueryState:
 *All thresholds are PROVISIONAL — calibrate in Phase 2, record changes as ADRs.
 
 ## As condições de avaliação que vivem no grafo
-Uma condição é uma combinação de interruptores, nunca um fork de código. Além
-das quatro da H3 (`RETRIEVAL_MODE`/`RERANK_ENABLED`/`HYDE_ENABLED`):
-`VERIFY_NUMBERS_ENABLED=false` é a condição (2) da escada da H1 — o mesmo grafo
-sem o verificador inteiro: nem as conferências que devolvem a resposta ao modelo
-(`orchestrator.recusa_da_submissao`, chamadas pelo `verifier.run`, ADR 396) nem o
-serviço dos valores pelas moradas; e o modelo escreve os números na frase, arredondados
-a duas casas (`orchestrator_system_prose_numbers`, ADR 397). `FORCE_RETRIEVAL=true` é a condição forçada da
-H2a: o `agent_step` monta ele próprio a primeira chamada ao
-`search_esg_documents`, com os países resolvidos no servidor, e salta o LLM
-nessa iteração. Passa pelo `execute_tool` como qualquer outra chamada — nenhum
-nó novo, nenhum campo novo no estado — porque a única diferença entre as duas
-condições tem de ser quem decidiu a chamada. `PRERESOLVE_ENABLED` NÃO é uma condição de avaliação e está LIGADO por
-omissão (ADR 269): o `agent_step` monta ele próprio as duas chamadas de
-resolução — que abrem 9 de 9 casos derivados com as frases que o
-Contextualizador já pôs no `intents` — e salta o LLM nessas iterações, 6 idas
-para 4. O indicador só é antecipado em perguntas em inglês, porque o
-Contextualizador traduz os países por contrato e deixa a frase do indicador na
-língua original (ADR 257). O interruptor existe para a medição correr os dois
-lados. `SANDBOX_ENABLED=false` é a
-condição da H1b: o `run_analysis` sai da lista e uma citação `kind: "computed"`
-guarda o valor DECLARADO pelo modelo em vez de ser resolvida — antes da
-resolução, de propósito, porque a morada que o modelo escreve é a do fetch dos
-inputs e resolve para um deles (medido no D-06: declara a diferença 29.6,
-endereça a África do Sul, e o servidor escrevia 85.0). Fica
-`declared_unverified`, que o `report` lê para o turno nunca sair `verified`. Um
-valor MEDIDO nunca passa por aí — tem morada, e o invariante #1 continua
-inteiro. A condição (1) da escada NÃO vive aqui: corre fora do grafo, em
-`evals/arms/closed_book.py`.
+Uma condição é uma combinação de interruptores, nunca um fork de código
+(`VERIFY_NUMBERS_ENABLED`, `FORCE_RETRIEVAL`, `PRERESOLVE_ENABLED`,
+`SANDBOX_ENABLED`, os três da H3). O que cada uma faz e porquê:
+`docs/condicoes_avaliacao.md` — ler antes de mexer em qualquer um.
 
 ## Resumable clarification (proposal §6.10)
 - Planning node calls `interrupt()`; Postgres checkpointer persists state
