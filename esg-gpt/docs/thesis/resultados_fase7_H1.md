@@ -248,3 +248,87 @@ citação.
 
 Limites: houve uma corrida por caso no sem_sandbox, e a classificação por operação foi feita depois de ler as respostas,
 por isso é exploratória. A métrica principal foi pré-registada e é ela que sustenta a conclusão.
+
+### Comparação de arquitetura: o Data360 Chat e o sem_sandbox
+
+O Data360 Chat (World Bank, n.d.-b; `github.com/worldbank/data-ai-chatbot`, lido a 2026-12-10) é o assistente
+do Banco Mundial sobre os seus indicadores. Um LLM (por omissão o gpt-4o-mini) chama o servidor MCP do Data360, e o
+PCN põe um selo em cada número: "Verified" se é igual a um resultado de ferramenta, "Unverified" se não é. O MCP
+(ramo dev, `355e8a7`) tem 16 ferramentas: procurar indicadores, metadados, séries e desagregações, e também três de
+cálculo (`summarize_data`: mínimo, máximo, média, mediana, variação total e percentual, tendência; `rank_countries`;
+`compare_countries`) e uma de clarificação (`interactive_choices`). Não calcula crescimento composto nem rácios
+entre indicadores (per capita, por trabalhador). Não tem recuperação de documentos e não publica avaliação.
+
+O desenho é o da condição sem_sandbox da H1b: dados reais por ferramentas, contas que nenhuma ferramenta faz ficam
+com o modelo, e o número calculado sai marcado como não verificado. A diferença está em quem decide: no Data360 é o
+modelo que escolhe se usa as ferramentas de cálculo, que indicador procura e se pergunta ao utilizador; no ESG-GPT o
+servidor resolve o indicador e o país e faz as contas no sandbox.
+
+**Medição (exploratória, 2026-12-10, depois do congelamento dos resultados em `1a5247d`).** Corri o MCP do Data360
+nos 40 casos da `derivadas_H1b`, em memória (`fastmcp.Client`), com o modelo da avaliação (gpt-5-mini, esforço
+minimal) e o `SYSTEM_PROMPT` do próprio MCP. As clarificações (`interactive_choices`) foram respondidas como no
+arnês do ESG-GPT: a opção do indicador declarado no caso, ou "None of these". Em 9 casos o modelo acabou sem
+chamar nenhuma ferramenta ("Vou buscar o indicador…"); esses foram corridos de novo com um único "Continue." do
+utilizador, como faria quem está no chat. Uma corrida por caso. Pontuação com a régua da prosa (ADR 397), a mesma
+para os dois braços, porque o Data360 só escreve prosa, e depois lida à mão. A régua aceita um valor a uma potência
+de dez exata do esperado (ADR 185, feita para citações nas unidades dos dados); em prosa isso deixa passar
+"0,0019 toneladas por habitante" quando são 1,9. A coluna "à mão" conta esses casos como errados. n = 36, sem as 4
+médias da última década.
+
+| Operação | n | Data360 MCP | sem_sandbox (régua) | sem_sandbox (à mão) | completo |
+|---|---|---|---|---|---|
+| seleção do extremo, valor direto | 9 | 5 | 9 | 9 | 9 |
+| diferença em pontos percentuais | 6 | 3 | 6 | 6 | 6 |
+| variação percentual | 6 | 6 | 1 | 1 | 6 |
+| rácio entre países | 4 | 4 | 1 | 1 | 4 |
+| crescimento anual composto | 4 | 0 | 0 | 0 | 4 |
+| por habitante, trabalhador ou PIB | 7 | 4 | 7 | 1 | 7 |
+| **total** | **36** | **22** | **24** | **18** | **36** |
+
+No Data360 a régua e a leitura à mão dão o mesmo: os 4 per capita certos têm a unidade certa ("about 582 t CO2
+per $1M", "4.279 t CO2e per worker"). O completo é o da régua estrita (36/36, pela citação a 10⁻⁶). O sem_sandbox na
+régua estrita dá 15; a diferença para os 18 são 3 casos (uma variação percentual, um rácio, um per capita) que
+falham na 3.ª ou 4.ª casa e acertam nas casas escritas. As 14 falhas do Data360, lidas à mão:
+
+- **6 param sem número.** Prometem a conta ou perguntam outra vez ("Quer que eu calcule…? Diga 1, 2 ou 3") depois de
+  já terem os dados, ou desistem a meio da pesquisa (HD-08, HD-13, HD-18, HD-19, HD2-08, HD2-17). Num chat o
+  utilizador responderia; a pergunta fica sem resposta nesta volta.
+- **4 escolhem outra série.** Internet só de homens (HD-11); a estimativa nacional em vez da série modelada da OIT
+  (HD2-12, HD2-14: o desemprego mais baixo da Argentina sai 1979 e não 1991); metano só da agricultura (HD2-15), que
+  além disso fica mil vezes abaixo ("0,0023 t por habitante").
+- **2 erram a conta do crescimento composto** (8,4 % contra 8,53 %; 18,8 % contra 19,11 %). Nenhuma ferramenta do MCP
+  o calcula.
+- **1 lê só a janela por omissão de 5 anos.** O ano de maior eletricidade renovável no Chile sai 2020, dentro de
+  2017–2021; é 1992 (HD-20).
+- **1 usa 2023 em vez do ano mais recente, 2024** (HD2-10).
+
+Leitura: as ferramentas de cálculo do MCP resolvem o que cobrem. A variação percentual e o rácio saem todos certos,
+melhor do que o sem_sandbox, que fazia essas contas de cabeça. O modelo também acerta mais as unidades quando escreve
+a conversão por extenso (Mt → t) do que o sem_sandbox, que escrevia só o resultado. O que falha está fora delas (crescimento composto) ou
+antes delas: escolher a série, escolher a janela, e acabar a resposta. São as decisões que o ESG-GPT tira ao modelo
+(resolução do indicador no servidor, janela e operação decididas pelo servidor, ADR 383). Nenhum dos braços tem
+falhas de vintage visíveis: os valores que o Data360 devolveu batem com os da API v2 nas séries certas.
+
+Texto para o capítulo 5 (H1b, discussão), em inglês:
+
+> The no-sandbox condition of H1b is close to the design of Data360 Chat, the World Bank's open-source assistant over
+> its development indicators (World Bank, n.d.-b): the model fetches the data through an MCP server, any calculation
+> the server's tools do not cover is left to the model, and a Proof-Carrying Numbers badge marks numbers that do not
+> match a tool result as unverified (Solatorio, 2025). To compare the designs directly, we ran the Data360 MCP server
+> on the 40 derived questions of H1b with the evaluation model (gpt-5-mini) and the server's own system prompt,
+> answering its clarification requests as the ESG-GPT harness does. Scored with the same prose rule as the
+> no-sandbox condition and read by hand, it answered 22 of 36 correctly, against 18 for the no-sandbox condition and
+> 36 for the full system. Its calculation tools fixed what they cover: all percentage changes and cross-country
+> ratios were correct.
+> The failures came from decisions the model still makes. Six answers stopped before giving a number, four used a
+> different series from the one asked about, two computed a compound growth rate wrongly, and two read the wrong
+> window or year. ESG-GPT moves these decisions to the server: it resolves the indicator from the mentions the
+> Contextualizer already writes, chooses the window and the operation, and computes the result in a sandbox. This was
+> one run per question, after the thesis results were frozen, and it measures the Data360 MCP server with our model,
+> not Data360 Chat as deployed, whose model is gpt-4o-mini by default and for which no evaluation has been published.
+
+Limites a declarar: uma corrida por caso; medição feita depois do congelamento, por isso fora das hipóteses
+pré-registadas. Mede o servidor MCP do Data360 com o nosso modelo e com respostas de clarificação automáticas, não o
+Data360 Chat em produção (outro modelo, outro prompt de interface). O "Continue." em 9 casos é uma intervenção nossa,
+declarada; sem ela o Data360 acerta 19 de 36. O selo do PCN confere por igualdade com um resultado de ferramenta, não
+pela morada.
