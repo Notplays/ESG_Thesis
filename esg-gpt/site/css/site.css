@@ -61,8 +61,8 @@ h2{font-size:clamp(24px,2.4vw,30px);font-weight:700;line-height:1.2;margin:0 0 6
 .type.e{color:var(--e)}.type.s{color:#b5591a}
 .card h3{font-size:18px;line-height:1.35;margin:0}
 .card p{margin:0;color:var(--muted);font-size:15px}
-.card .more{margin-top:auto;padding-top:8px;font-weight:600;font-size:15px;text-decoration:none;background:none;border:0;color:var(--blue);cursor:pointer;text-align:left;font-family:inherit;padding-left:0}
-.card .more:hover{text-decoration:underline}
+.card .more,.several .more{margin-top:auto;padding-top:8px;font-weight:600;font-size:15px;text-decoration:none;background:none;border:0;color:var(--blue);cursor:pointer;text-align:left;font-family:inherit;padding-left:0}
+.card .more:hover,.several .more:hover{text-decoration:underline}
 
 /* snapshot */
 .snap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:36px;align-items:start}
@@ -125,6 +125,7 @@ footer p{margin:0 0 8px}
 }
 @media(max-width:700px){
 .nav{order:3;width:100%;margin-left:0;gap:18px;overflow-x:auto;flex-wrap:nowrap;white-space:nowrap;padding-bottom:8px}
+.nav a{flex-shrink:0}
 .figs{grid-template-columns:repeat(2,minmax(0,1fr))}
 .top .btn{margin-left:auto}
 .stats{position:static;width:auto;height:auto;flex-direction:row;justify-content:space-around;background:var(--band);gap:8px}
@@ -180,3 +181,16 @@ footer .wrap{grid-template-columns:minmax(0,1fr)}
 @media(prefers-reduced-motion:reduce){.a-dot{animation:none}}
 .a-sugg button:disabled{color:var(--muted);cursor:default;background:#fff;border-color:var(--line)}
 .a-sugg button.a-chosen{color:var(--ink);border-color:var(--blue);font-weight:600}
+/* What you can ask about: the catalogue by theme, each indicator a ready question */
+.themes{columns:3 300px;column-gap:24px}
+.theme{border:1px solid var(--line);background:#fff;break-inside:avoid;margin:0 0 12px}
+.theme summary{cursor:pointer;padding:12px 16px;font-weight:600;display:flex;justify-content:space-between;align-items:center;list-style:none}
+.theme summary::-webkit-details-marker{display:none}
+.theme summary::after{content:"+";color:var(--blue);font-weight:400;font-size:20px;line-height:1}
+.theme[open] summary::after{content:"–"}
+.theme .count{color:var(--muted);font-weight:400;font-size:14px;margin-left:auto;margin-right:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 16px}
+.chip{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--band);color:var(--ink);padding:6px 10px;border-radius:16px;cursor:pointer;text-align:left}
+.chip:hover,.chip:focus-visible{border-color:var(--blue);color:var(--blue-d);background:#fff}
+.several{margin-top:24px;border-left:3px solid var(--blue);padding:4px 0 4px 16px;max-width:760px}
+.several p{margin:6px 0 10px;font-size:17px}

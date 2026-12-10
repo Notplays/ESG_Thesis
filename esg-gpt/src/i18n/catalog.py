@@ -565,60 +565,131 @@ _REPORT_MESSAGES: dict[str, dict[str, str]] = {
         "vi": "[giá trị không có sẵn]",
         "zh": "[值不可用]",
     },
+    # A mensagem inteira fora de âmbito (2026-12-10, pedido do David: mais suave).
+    # Sem a lista: devolver à pessoa o que ela própria escreveu soava a recusa
+    # de formulário.
+    "note_out_of_scope_all": {
+        "en": "\n\nSorry, I can\u2019t help with that. I\u2019m Ártemis, and I only answer questions "
+        "about the World Bank\u2019s environmental, social and governance data \u2014 things like "
+        "emissions, energy, health or education in a country. Is there something along "
+        "those lines I can look up for you?",
+        "pt": "\n\nDesculpe, não posso ajudar com isso. Sou a Ártemis e só respondo a perguntas "
+        "sobre os dados ambientais, sociais e de governação do Banco Mundial \u2014 como "
+        "emissões, energia, saúde ou educação de um país. Há alguma coisa deste género "
+        "que queira saber?",
+        "es": "\n\nLo siento, no puedo ayudarle con eso. Soy Ártemis y solo respondo preguntas "
+        "sobre los datos ambientales, sociales y de gobernanza del Banco Mundial, como "
+        "emisiones, energía, salud o educación de un país. ¿Hay algo de este tipo que "
+        "quiera consultar?",
+        "fr": "\n\nDésolée, je ne peux pas vous aider sur ce point. Je suis Ártemis et je réponds "
+        "uniquement aux questions sur les données environnementales, sociales et de "
+        "gouvernance de la Banque mondiale \u2014 émissions, énergie, santé ou éducation d\u2019un "
+        "pays, par exemple. Y a-t-il quelque chose de ce genre que je peux chercher pour vous ?",
+        "it": "\n\nMi dispiace, non posso aiutarla con questo. Sono Ártemis e rispondo solo a "
+        "domande sui dati ambientali, sociali e di governance della Banca Mondiale, come "
+        "emissioni, energia, salute o istruzione di un paese. C\u2019è qualcosa del genere che "
+        "posso cercare per lei?",
+        "de": "\n\nDabei kann ich leider nicht helfen. Ich bin Ártemis und beantworte nur Fragen "
+        "zu den Umwelt-, Sozial- und Governance-Daten der Weltbank, etwa zu Emissionen, "
+        "Energie, Gesundheit oder Bildung eines Landes. Gibt es etwas in dieser Richtung, "
+        "das ich für Sie nachschlagen kann?",
+        "ar": "\n\nعذرًا، لا أستطيع المساعدة في ذلك. أنا Ártemis، وأجيب فقط عن الأسئلة المتعلقة ببيانات World Bank حول ESG indicators — مثل الانبعاثات والطاقة والصحة أو التعليم في دولة. هل هناك شيء من هذا القبيل أستطيع البحث عنه لك؟",
+        "be": "\n\nПрабачце, я не магу з гэтым дапамагчы. Я — Ártemis, і адказваю толькі на пытанні пра дадзеныя World Bank, звязаныя з навакольным асяроддзем, сацыяльнымі пытаннямі і кіраваннем — напрыклад, выкіды, энергетыка, ахова здароўя або адукацыя ў краіне. Ці ёсць нешта падобнае, што я магу для вас знайсці?",
+        "bg": "\n\nСъжалявам, не мога да помогна с това. Аз съм Ártemis и отговарям само на въпроси за данните на World Bank, свързани с околната среда, социалните въпроси и управлението — като емисии, енергия, здраве или образование в дадена страна. Има ли нещо от този род, което да потърся за вас?",
+        "bn": "\n\nদুঃখিত, আমি এতে সাহায্য করতে পারি না। আমি Ártemis, এবং আমি কেবল World Bank-এর পরিবেশগত, সামাজিক ও শাসন সম্পর্কিত ডেটা সম্পর্কে প্রশ্নের উত্তর দিই — যেমন কোনো দেশের নির্গমন, শক্তি, স্বাস্থ্য বা শিক্ষা। আমি কি এই ধরনের কোনো কিছু আপনার জন্য খুঁজে দেখব?",
+        "bs": "\n\nŽao mi je, s tim ne mogu pomoći. Ja sam Ártemis i odgovaram samo na pitanja o podacima World Banka o okolišu, društvenim pitanjima i upravljanju — na primjer emisije, energija, zdravlje ili obrazovanje u nekoj zemlji. Mogu li za vas potražiti nešto iz te oblasti?",
+        "cs": "\n\nOmlouvám se, s tímto nemohu pomoci. Jsem Ártemis a odpovídám pouze na dotazy týkající se dat World Bank o životním prostředí, sociálních aspektech a řízení — například emise, energie, zdraví nebo vzdělávání v zemi. Mohu pro vás něco takového vyhledat?",
+        "da": "\n\nBeklager, jeg kan ikke hjælpe med det. Jeg er Ártemis, og jeg svarer kun på spørgsmål om World Bank’s data om miljø, sociale forhold og governance — ting som emissioner, energi, sundhed eller uddannelse i et land. Er der noget i den retning, jeg kan slå op for dig?",
+        "el": "\n\nΣυγγνώμη, δεν μπορώ να βοηθήσω με αυτό. Είμαι η Ártemis, και απαντώ μόνο σε ερωτήματα σχετικά με τα δεδομένα του World Bank για το περιβάλλον, την κοινωνία και τη διακυβέρνηση — όπως οι εκπομπές, η ενέργεια, η υγεία ή η εκπαίδευση σε μια χώρα. Υπάρχει κάτι τέτοιο που να μπορώ να αναζητήσω για εσάς;",
+        "et": "\n\nVabandust, ma ei saa sellega aidata. Ma olen Ártemis ja vastan ainult World Banki keskkonna-, sotsiaal- ja juhtimisandmete kohta — näiteks riigi heitkogused, energia, tervis või haridus. Kas soovite, et ma otsiksin teile midagi sellist?",
+        "fi": "\n\nValitettavasti en voi auttaa tuossa. Olen Ártemis, ja vastaan vain World Bankin ympäristö-, sosiaali- ja hallintotietoihin — esimerkiksi päästöt, energia, terveys tai koulutus maassa. Haluatko, että etsin jotain tällaista?",
+        "ga": "\n\nTá brón orm, ní féidir liom cabhrú leis sin. Is mise Ártemis, agus freagraím ach ceisteanna faoi shonraí comhshaoil, sóisialta agus rialachais an World Bank — mar shampla astaíochtaí, fuinneamh, sláinte nó oideachas i dtír. An bhfuil rud éigin den chineál sin ar mhaith leat go lorgfainn duit?",
+        "hi": "\n\nक्षमा करें, मैं इसमें मदद नहीं कर सकती/सकता। मैं Ártemis हूँ, और मैं केवल World Bank के पर्यावरणीय, सामाजिक और शासन डेटा के बारे में ही सवालों के जवाब देती/देता हूँ — जैसे किसी देश में उत्सर्जन, ऊर्जा, स्वास्थ्य या शिक्षा। क्या मैं आपके लिए ऐसी कोई जानकारी देखूं?",
+        "hr": "\n\nŽao mi je, s tim ne mogu pomoći. Ja sam Ártemis i odgovaram samo na pitanja o World Bank’s environmental, social and governance data — stvari poput emisija, energije, zdravlja ili obrazovanja u nekoj zemlji. Ima li nešto u tom smislu što mogu potražiti za vas?",
+        "hu": "\n\nSajnálom, ebben nem tudok segíteni. Ártemis vagyok, és csak a World Bank környezeti, társadalmi és irányítási adataival válaszolok — például egy ország kibocsátásaira, energiájára, egészségügyére vagy oktatására vonatkozó információkra. Van valami ilyesmit, amire ránézzek?",
+        "id": "\n\nMaaf, saya tidak bisa membantu dengan itu. Saya Ártemis, dan saya hanya menjawab pertanyaan tentang data lingkungan, sosial, dan tata kelola World Bank — misalnya emisi, energi, kesehatan, atau pendidikan di suatu negara. Apakah ada hal semacam itu yang bisa saya cari untuk Anda?",
+        "is": "\n\nÞví miður get ég ekki hjálpað við það. Ég er Ártemis, og ég svara aðeins spurningum um World Bank’s gögn um umhverfi, samfélag og stjórnun — eins og losun, orku, heilsa eða menntun í landi. Er eitthvað slíkt sem ég get leitað uppi fyrir þig?",
+        "ja": "\n\n申し訳ありませんが、それには対応できません。私はÁrtemisで、World Bankの環境・社会・ガバナンスに関するデータ — たとえば各国の排出量、エネルギー、保健、教育など — についてのみ回答します。そういった内容でお調べできることはありますか？",
+        "ko": "\n\n죄송하지만, 그 부분은 도와드릴 수 없습니다. 저는 Ártemis이며 World Bank의 환경, 사회 및 지배구조 데이터 — 예를 들어 한 국가의 배출량, 에너지, 보건 또는 교육과 같은 항목에 관한 질문에만 답합니다. 그와 관련해 찾아드릴 것이 있을까요?",
+        "lt": "\n\nAtsiprašau, negaliu padėti su tuo. Aš esu Ártemis ir atsakau tik į klausimus apie World Bank aplinkos, socialinius ir valdymo duomenis — tokius dalykus kaip išmetimai, energija, sveikata ar švietimas šalyje. Ar yra kažkas panašaus, ką galėčiau jums paieškoti?",
+        "lv": "\n\nAtvainojiet, es ar to nevaru palīdzēt. Es esmu Ártemis, un es atbildu tikai uz jautājumiem par World Bank vides, sociālajiem un pārvaldības datiem — tādām lietām kā emisijas, enerģija, veselība vai izglītība valstī. Vai ir kas tamlīdzīgs, ko es varu jums atrast?",
+        "mk": "\n\nЖалам, не можам да помогнам со тоа. Јас сум Ártemis, и одговарам само на прашања во врска со податоците на World Bank за животната средина, социјалните прашања и управувањето — работи како емисии, енергија, здравје или образование во една земја. Дали има нешто од тој вид што можам да го побарам за вас?",
+        "mr": "\n\nक्षमस्व, मी त्यात मदत करू शकत नाही. मी Ártemis आहे, आणि मी फक्त World Bank’s पर्यावरणीय, सामाजिक आणि शासन डेटा याबाबत प्रश्नांची उत्तरे देतो — देशातील उत्सर्जन, ऊर्जा, आरोग्य किंवा शिक्षण यांसारख्या गोष्टी. अशा प्रकारच्या गोष्टींबद्दल मी काही शोधून देऊ का?",
+        "mt": "\n\nSfortunatament ma nistax ngħinek b’dan. Jien Ártemis, u nwieġeb biss mistoqsijiet dwar id-data ambjentali, soċjali u tal-governanza tal-World Bank — affarijiet bħal emissjonijiet, enerġija, saħħa jew edukazzjoni f'pajjiż. Hemm xi ħaġa f’dawk il-linji li nistgħu nfittexlek?",
+        "nl": "\n\nSorry, ik kan daar niet mee helpen. Ik ben Ártemis, en ik beantwoord alleen vragen over de World Bank’s gegevens op het gebied van milieu, sociale en governance — zaken zoals emissies, energie, gezondheid of onderwijs in een land. Is er iets in die trant dat ik voor u kan opzoeken?",
+        "no": "\n\nBeklager, jeg kan ikke hjelpe med det. Jeg er Ártemis, og jeg svarer bare på spørsmål om World Bank’s miljø-, sosiale- og styringsdata — ting som utslipp, energi, helse eller utdanning i et land. Er det noe slikt jeg kan finne for deg?",
+        "pl": "\n\nPrzepraszam, nie mogę w tym pomóc. Jestem Ártemis i odpowiadam tylko na pytania dotyczące danych World Bank związanych ze środowiskiem, kwestiami społecznymi i zarządzaniem — takich jak emisje, energia, zdrowie lub edukacja w danym kraju. Czy mogę coś takiego dla ciebie wyszukać?",
+        "ro": "\n\nÎmi pare rău, nu te pot ajuta cu asta. Sunt Ártemis și răspund doar la întrebări despre datele World Bank despre mediu, social și guvernanță — lucruri precum emisiile, energia, sănătatea sau educația într-o țară. Pot să caut ceva în acest sens pentru tine?",
+        "ru": "\n\nИзвините, я не могу помочь с этим. Я — Ártemis, и отвечаю только на вопросы о данных World Bank по экологическим, социальным и управленческим аспектам — например о выбросах, энергии, здравоохранении или образовании в стране. Могу ли я найти что-то в этом роде для вас?",
+        "sk": "\n\nPrepáčte, s týmto vám nemôžem pomôcť. Som Ártemis a odpovedám len na otázky týkajúce sa World Bank’s údajov o životnom prostredí, sociálnych a správcovských záležitostiach — napríklad emisií, energie, zdravotníctva alebo vzdelávania v krajine. Môžem vám niečo také vyhľadať?",
+        "sl": "\n\nŽal pri tem ne morem pomagati. Sem Ártemis, in odgovarjam le na vprašanja o podatkih World Bank o okolju, družbi in upravljanju — na primer emisije, energija, zdravje ali izobraževanje v državi. Ali naj za vas poiščem kaj v tej smeri?",
+        "sq": "\n\nMë vjen keq, nuk mund të ndihmoj me këtë. Jam Ártemis, dhe përgjigjem vetëm për pyetje rreth të dhënave të World Bank për çështjet mjedisore, shoqërore dhe të qeverisjes — gjëra si emetimet, energia, shëndetësia ose arsimi në një vend. A dëshironi që të kërkoj diçka të tillë për ju?",
+        "sr": "\n\nЖао ми је, не могу да помогнем са тим. Ја сам Ártemis, и одговарам само на питања о подацима World Bank-а о животној средини, друштвеним аспектима и управљању — као што су емисије, енергија, здравље или образовање у некој земљи. Да ли желите да нешто од тога потражим за вас?",
+        "sv": "\n\nTyvärr, det kan jag inte hjälpa till med. Jag är Ártemis, och jag svarar bara på frågor om World Bank:s data om miljö, sociala frågor och styrning — saker som utsläpp, energi, hälsa eller utbildning i ett land. Finns det något i den här inriktningen jag kan leta upp åt dig?",
+        "sw": "\n\nSamahani, siwezi kusaidia na hilo. Mimi ni Ártemis, na najibu tu maswali kuhusu data za mazingira, kijamii na utawala za World Bank — vitu kama utoaji wa gesi, nishati, afya au elimu katika nchi. Je, kuna kitu kama hicho ninachoweza kutafuta kwako?",
+        "ta": "\n\nமன்னிக்கவும், இதற்கு நான் உதவி செய்யமுடியாது. நான் Ártemis, மற்றும் நான் World Bank’s சுற்றுச்சூழல், சமூக மற்றும் நிர்வாக தரவுகள் பற்றிய கேள்விகளுக்குதான் பதிலளிக்கிறேன் — ஒரு நாட்டின் மாசு வெளியீடுகள், ஆற்றல், ஆரோக்கியம் அல்லது கல்வி போன்ற விஷயங்கள். இவ்வகையான ஏதாவது ஒன்றை நான் உங்களுக்காக தேடிப் பார்க்கலாமா?",
+        "te": "\n\nక్షమించండి, దానిలో నేను సహాయం చేయలేను. నేను Ártemis, మరియు నేను World Bank యొక్క పర్యావరణ, సామాజిక మరియు పాలన డేటాపై మాత్రమే ప్రశ్నలకు జవాబు ఇస్తాను — ఉదాహరణకు దేశంలోని ఉద్గారాలు, ఎనర్జీ, ఆరోగ్యం లేదా విద్య వంటి విషయాలు. అలాంటి వాటిలో నేను మీ కోసం ఏదైనా చూడగలనా?",
+        "tr": "\n\nÜzgünüm, bununla ilgili yardımcı olamam. Ben Ártemis’im ve yalnızca World Bank’in çevresel, sosyal ve yönetişim verileri hakkında soruları yanıtlıyorum — örneğin bir ülkedeki emisyonlar, enerji, sağlık veya eğitim gibi konular. Bu doğrultuda bakmamı istediğiniz bir şey var mı?",
+        "uk": "\n\nВибачте, я не можу допомогти з цим. Я — Ártemis, і я відповідаю лише на запитання щодо даних World Bank про довкілля, соціальну сферу та управління — наприклад про викиди, енергетику, охорону здоров'я або освіту в країні. Чи є щось із цього, що я можу для вас знайти?",
+        "ur": "\n\nمعذرت، میں اس معاملے میں مدد نہیں کر سکتی۔ میں Ártemis ہوں، اور میں صرف World Bank کے ماحولیاتی، سماجی اور گورننس سے متعلق ڈیٹا کے بارے میں سوالات کے جواب دیتی ہوں — جیسے کسی ملک میں اخراج، توانائی، صحت یا تعلیم۔ کیا میں آپ کے لیے انہی نوعیت کی کوئی معلومات تلاش کر دوں؟",
+        "vi": "\n\nXin lỗi, tôi không thể giúp việc đó. Tôi là Ártemis, và tôi chỉ trả lời các câu hỏi về dữ liệu môi trường, xã hội và quản trị của World Bank — những thứ như phát thải, năng lượng, y tế hoặc giáo dục ở một quốc gia. Có điều gì theo những lĩnh vực đó mà tôi có thể tra cứu cho bạn không?",
+        "zh": "\n\n抱歉，我无法帮助处理该请求。我是 Ártemis，我只回答关于 World Bank 的环境、社会和治理数据的问题 — 例如一个国家的排放、能源、健康或教育。要我帮你查这些方面的内容吗？",
+    },
     "note_out_of_scope": {
-        "en": "\n\nThis system only answers questions about World Bank ESG indicators. "
-        "The following part(s) of your request were not answered:",
-        "pt": "\n\nEste sistema responde apenas a perguntas sobre indicadores ESG do Banco "
-        "Mundial. Estas partes do seu pedido não foram respondidas:",
-        "es": "\n\nEste sistema solo responde preguntas sobre indicadores ESG del Banco "
-        "Mundial. Estas partes de su solicitud no fueron respondidas:",
-        "fr": "\n\nCe système ne répond qu'aux questions sur les indicateurs ESG de la Banque "
-        "mondiale. Les parties suivantes de votre demande n'ont pas été traitées :",
-        "it": "\n\nQuesto sistema risponde solo a domande sugli indicatori ESG della Banca "
-        "Mondiale. Le seguenti parti della sua richiesta non hanno avuto risposta:",
-        "de": "\n\nDieses System beantwortet nur Fragen zu ESG-Indikatoren der Weltbank. "
-        "Die folgenden Teile Ihrer Anfrage wurden nicht beantwortet:",
-        "ar": "\n\nهذا النظام يجيب فقط عن أسئلة حول World Bank ESG indicators. الجزء/الأجزاء التالية من طلبك لم تتم الإجابة عنها:",
-        "be": "\n\nГэтая сістэма адказвае толькі на пытанні аб World Bank ESG indicators. Наступная(ыя) частка(і) вашага запыту не былі адказаныя:",
-        "bg": "\n\nТази система отговаря само на въпроси за World Bank ESG indicators. Следните част(и) от вашата заявка не бяха отговорени:",
-        "bn": "\n\nএই সিস্টেম কেবল World Bank ESG indicators সম্পর্কে প্রশ্নের উত্তর দেয়। আপনার অনুরোধের নিম্নলিখিত অংশ(গুলি) উত্তর দেওয়া হয়নি:",
-        "bs": "\n\nOvaj sistem odgovara samo na pitanja o World Bank ESG indicators. Sljedeći dio(i) vašeg zahtjeva nisu odgovoreni:",
-        "cs": "\n\nTento systém odpovídá pouze na dotazy týkající se World Bank ESG indicators. Následující část(i) vaší žádosti nebyla(y) zodpovězena:",
-        "da": "\n\nDette system besvarer kun spørgsmål om World Bank ESG indicators. Følgende del(e) af din anmodning blev ikke besvaret:",
-        "el": "\n\nΤο σύστημα αυτό απαντά μόνο σε ερωτήσεις σχετικά με World Bank ESG indicators. Τα ακόλουθα μέρη του αιτήματός σας δεν απαντήθηκαν:",
-        "et": "\n\nSee süsteem vastab ainult World Bank ESG indicators kohta esitatud küsimustele. Järgmised teie päringu osa(d) jäid vastamata:",
-        "fi": "\n\nTämä järjestelmä vastaa vain World Bank ESG indicators -aiheisiin kysymyksiin. Seuraava osa(t) pyynnöstäsi jätettiin vastaamatta:",
-        "ga": "\n\nFreagraíonn an córas seo ceisteanna faoi World Bank ESG indicators amháin. Níor fhreagair an chuid(í) seo de do iarratas:",
-        "hi": "\n\nयह सिस्टम केवल World Bank ESG indicators के बारे में प्रश्नों के उत्तर देता है। आपकी अनुरोध के निम्न भाग(ों) का उत्तर नहीं दिया गया:",
-        "hr": "\n\nOvaj sustav odgovara samo na pitanja o World Bank ESG indicators. Sljedeći dio(i) vašeg zahtjeva nisu odgovoreni:",
-        "hu": "\n\nEz a rendszer csak a World Bank ESG indicators kérdéseire válaszol. A kérésének a következő része(i) nem kerültek megválaszolásra:",
-        "id": "\n\nSistem ini hanya menjawab pertanyaan tentang World Bank ESG indicators. Bagian berikut dari permintaan Anda tidak dijawab:",
-        "is": "\n\nÞetta kerfi svarar aðeins spurningum um World Bank ESG indicators. Eftirfarandi hluti beiðninnar voru ekki svaraðir:",
-        "ja": "\n\nこのシステムは World Bank ESG indicators に関する質問にのみ回答します。次のリクエスト部分は回答されませんでした:",
-        "ko": "\n\n이 시스템은 World Bank의 ESG indicators에 관한 질문에만 답합니다. 다음 부분은 응답되지 않았습니다:",
-        "lt": "\n\nŠi sistema atsako tik į klausimus apie World Bank ESG indicators. Į šias jūsų užklausos dalis nebuvo atsakyta:",
-        "lv": "\n\nŠī sistēma atbild tikai uz jautājumiem par World Bank ESG indicators. Tālāk norādītā(s) jūsu pieprasījuma daļa(s) netika atbildēta:",
-        "mk": "\n\nОвој систем одговара само на прашања за World Bank ESG indicators. Следниот(ите) дел(ови) од вашето барање не беа одговорени:",
-        "mr": "\n\nहे सिस्टम फक्त World Bank ESG indicators बद्दलच्या प्रश्नांनाच उत्तर देते. तुमच्या विनंतीचा पुढील भाग(अंश) उत्तर देण्यात आले नाहीत:",
-        "mt": "\n\nDin is-sistema twieġeb biss mistoqsijiet dwar World Bank ESG indicators. Il-parti(i) li ġejja tat-talba tiegħek ma twieġbitx:",
-        "nl": "\n\nDit systeem beantwoordt alleen vragen over World Bank ESG indicators. Het volgende deel(en) van uw verzoek zijn niet beantwoord:",
-        "no": "\n\nDette systemet svarer bare på spørsmål om World Bank ESG indicators. Følgende del(er) av din forespørsel ble ikke besvart:",
-        "pl": "\n\nTen system odpowiada tylko na pytania dotyczące World Bank ESG indicators. Następująca część(y) Twojego żądania nie została obsłużona:",
-        "ro": "\n\nAcest sistem răspunde doar la întrebări despre World Bank ESG indicators. Următoarea parte/parțile din cererea dvs. nu au fost răspunse:",
-        "ru": "\n\nЭта система отвечает только на вопросы о World Bank ESG indicators. Следующая(ие) часть(и) вашего запроса не были отвечены:",
-        "sk": "\n\nTento systém odpovedá iba na otázky o World Bank ESG indicators. Nasledujúca časť(í) vašej požiadavky nebola zodpovedaná:",
-        "sl": "\n\nTa sistem odgovarja le na vprašanja o World Bank ESG indicators. Naslednji del(i) vašega zahtevka niso bili odgovorjeni:",
-        "sq": "\n\nKy sistem përgjigjet vetëm për pyetje rreth World Bank ESG indicators. Pjesa(e) vijuese e kërkesës suaj nuk u përgjigj:",
-        "sr": "\n\nOvaj sistem odgovara samo na pitanja o World Bank ESG indicators. Sledeći deo(ovi) vašeg zahteva nisu odgovoreni:",
-        "sv": "\n\nDetta system svarar endast på frågor om World Bank ESG indicators. Följande del(ar) av din förfrågan besvarades inte:",
-        "sw": "\n\nMfumo huu unajibu tu maswali kuhusu World Bank ESG indicators. Sehemu zifuatazo za ombi lako hazikujibiwa:",
-        "ta": "\n\nஇந்த அமைப்பு World Bank ESG indicators பற்றிய கேள்விகளுக்கு மட்டும் பதிலளிக்கிறது. உங்கள் கோரிக்கையின் பின்வரும் பகுதி(கள்)க்கு பதில் வழங்கப்படவில்லை:",
-        "te": "\n\nఈ వ్యవస్థ కేవలం World Bank ESG indicators గురించి మాత్రమే ప్రశ్నలకు సమాధానం ఇస్తుంది. మీ అభ్యర్థనలోని క్రింది భాగ(ాలు)కు సమాధానం ఇవ్వబడలేదు:",
-        "tr": "\n\nBu sistem yalnızca World Bank ESG indicators hakkında soruları yanıtlar. İsteğinizin aşağıdaki kısm(ları) yanıtlanmadı:",
-        "uk": "\n\nЦя система відповідає лише на запитання про World Bank ESG indicators. Наступні частини вашого запиту залишилися без відповіді:",
-        "ur": "\n\nیہ نظام صرف World Bank ESG indicators کے بارے میں سوالات کے جواب دیتا ہے۔ آپ کی درخواست کا مندرجہ ذیل حصہ(حصے) جواب نہیں دیے گئے:",
-        "vi": "\n\nHệ thống này chỉ trả lời các câu hỏi về World Bank ESG indicators. Phần(s) sau của yêu cầu của bạn đã không được trả lời:",
-        "zh": "\n\n本系统仅回答有关世界银行 ESG 指标的问题。以下部分未被回答：",
+        "en": "\n\nI couldn\u2019t help with this part of your message, because I only answer "
+        "questions about the World Bank\u2019s environmental, social and governance data:",
+        "pt": "\n\nNão consegui ajudar com esta parte da sua mensagem, porque só respondo a "
+        "perguntas sobre os dados ambientais, sociais e de governação do Banco Mundial:",
+        "es": "\n\nNo he podido ayudarle con esta parte de su mensaje, porque solo respondo "
+        "preguntas sobre los datos ambientales, sociales y de gobernanza del Banco Mundial:",
+        "fr": "\n\nJe n\u2019ai pas pu vous aider sur cette partie de votre message, car je réponds "
+        "uniquement aux questions sur les données environnementales, sociales et de "
+        "gouvernance de la Banque mondiale :",
+        "it": "\n\nNon ho potuto aiutarla con questa parte del suo messaggio, perché rispondo "
+        "solo a domande sui dati ambientali, sociali e di governance della Banca Mondiale:",
+        "de": "\n\nBei diesem Teil Ihrer Nachricht konnte ich nicht helfen, da ich nur Fragen "
+        "zu den Umwelt-, Sozial- und Governance-Daten der Weltbank beantworte:",
+        "ar": "\n\nلم أستطع المساعدة في هذا الجزء من رسالتك، لأنني أجيب فقط عن الأسئلة المتعلقة ببيانات World Bank حول ESG indicators:",
+        "be": "\n\nМне не ўдалося дапамагчы з гэтай часткай вашага паведамлення, бо я адказваю толькі на пытанні пра дадзеныя World Bank, звязаныя з навакольным асяроддзем, сацыяльнымі пытаннямі і кіраваннем:",
+        "bg": "\n\nНе можах да помогна с тази част от вашето съобщение, защото отговарям само на въпроси за данните на World Bank, свързани с околната среда, социалните въпроси и управлението:",
+        "bn": "\n\nআমি আপনার বার্তার এই অংশে সাহায্য করতে পারিনি, কারণ আমি কেবল World Bank-এর পরিবেশগত, সামাজিক ও শাসন সম্পর্কিত ডেটা সম্পর্কে প্রশ্নের উত্তর দিই:",
+        "bs": "\n\nNe mogu pomoći s ovim dijelom vaše poruke, jer odgovaram samo na pitanja o podacima World Banka o okolišu, društvenim pitanjima i upravljanju:",
+        "cs": "\n\nS touto částí vaší zprávy nemohu pomoci, protože odpovídám pouze na dotazy týkající se dat World Bank o životním prostředí, sociálních aspektech a řízení:",
+        "da": "\n\nJeg kunne ikke hjælpe med denne del af din besked, fordi jeg kun svarer på spørgsmål om World Bank’s data om miljø, sociale forhold og governance:",
+        "el": "\n\nΔεν μπόρεσα να βοηθήσω με αυτό το μέρος του μηνύματός σας, επειδή απαντώ μόνο σε ερωτήματα σχετικά με τα δεδομένα του World Bank για το περιβάλλον, την κοινωνία και τη διακυβέρνηση:",
+        "et": "\n\nMa ei saanud teid selle sõnumi osaga aidata, sest vastan ainult World Banki keskkonna-, sotsiaal- ja juhtimisandmetega seotud küsimustele:",
+        "fi": "\n\nEn voinut auttaa viestisi tämän osan kanssa, koska vastaan vain World Bankin ympäristö-, sosiaali- ja hallintotietoihin liittyviin kysymyksiin:",
+        "ga": "\n\nNí raibh mé in ann cabhrú leis an gcuid seo de do theachtaireacht, mar freagraím ach ceisteanna faoi shonraí comhshaoil, sóisialta agus rialachais an World Bank:",
+        "hi": "\n\nमैं इस संदेश के इस हिस्से में मदद नहीं कर सका/सकी, क्योंकि मैं केवल World Bank के पर्यावरणीय, सामाजिक और शासन डेटा के बारे में ही सवालों के जवाब देती/देता हूँ:",
+        "hr": "\n\nNe mogu pomoći s ovim dijelom vaše poruke, jer odgovaram samo na pitanja o World Bank’s environmental, social and governance data:",
+        "hu": "\n\nEzzel az üzenetrészlettel nem tudtam segíteni, mert csak a World Bank környezeti, társadalmi és irányítási adataival kapcsolatos kérdésekre válaszolok:",
+        "id": "\n\nSaya tidak bisa membantu bagian pesan ini, karena saya hanya menjawab pertanyaan tentang data lingkungan, sosial, dan tata kelola World Bank:",
+        "is": "\n\nÉg gat ekki hjálpað með þennan hluta skilaboðanna, því ég svara aðeins spurningum um World Bank’s gögn um umhverfi, samfélag og stjórnun:",
+        "ja": "\n\nこのメッセージのこの部分には対応できませんでした。私はWorld Bankの環境・社会・ガバナンスに関するデータについてのみ回答しています:",
+        "ko": "\n\n메시지의 이 부분은 도와드릴 수 없습니다. 저는 World Bank의 환경, 사회 및 지배구조 데이터에 관한 질문에만 답하기 때문입니다:",
+        "lt": "\n\nNegaliu padėti su šia jūsų žinutės dalimi, nes atsakau tik į klausimus apie World Bank aplinkos, socialinius ir valdymo duomenis:",
+        "lv": "\n\nEs nevarēju palīdzēt ar šo jūsu ziņas daļu, jo es atbildu tikai uz jautājumiem par World Bank vides, sociālajiem un pārvaldības datiem:",
+        "mk": "\n\nНе можев да помогнам со овој дел од вашата порака, бидејќи јас одговарам само на прашања за податоците на World Bank за животната средина, социјалните прашања и управувањето:",
+        "mr": "\n\nमी तुमच्या संदेशाच्या या भागाशी मदत करू शकलो नाही, कारण मी फक्त World Bank’s पर्यावरणीय, सामाजिक आणि शासन डेटा बाबत प्रश्नांची उत्तरे देतो:",
+        "mt": "\n\nMa stajtx ngħinek ma’ din il-parti tal-messaġġ tiegħek, għax nwieġeb biss mistoqsijiet dwar id-data ambjentali, soċjali u tal-governanza tal-World Bank:",
+        "nl": "\n\nIk kon niet helpen met dit deel van uw bericht, omdat ik alleen vragen beantwoord over de World Bank’s gegevens op het gebied van milieu, sociale en governance:",
+        "no": "\n\nJeg kunne ikke hjelpe med denne delen av meldingen din, fordi jeg bare svarer på spørsmål om World Bank’s miljø-, sosiale- og styringsdata:",
+        "pl": "\n\nNie mogłem pomóc w tej części twojej wiadomości, ponieważ odpowiadam tylko na pytania dotyczące danych World Bank związanych ze środowiskiem, kwestiami społecznymi i zarządzaniem:",
+        "ro": "\n\nNu am putut ajuta cu această parte a mesajului tău, deoarece răspund doar la întrebări despre datele World Bank despre mediu, social și guvernanță:",
+        "ru": "\n\nЯ не смог помочь с этой частью вашего сообщения, потому что отвечаю только на вопросы о данных World Bank по экологическим, социальным и управленческим аспектам:",
+        "sk": "\n\nS touto časťou vašej správy vám nemôžem pomôcť, pretože odpovedám len na otázky týkajúce sa World Bank’s údajov o životnom prostredí, sociálnych a správcovských záležitostiach:",
+        "sl": "\n\nS tem delom vašega sporočila vam ne morem pomagati, ker odgovarjam le na vprašanja o podatkih World Bank o okolju, družbi in upravljanju:",
+        "sq": "\n\nNuk mund të ndihmoja me këtë pjesë të mesazhit tuaj, sepse përgjigjem vetëm për pyetje rreth të dhënave të World Bank për çështjet mjedisore, shoqërore dhe të qeverisjes:",
+        "sr": "\n\nНе могу да помогнем са овим делом ваше поруке, јер одговарам само на питања о подацима World Bank-а о животној средини, друштвеним аспектима и управљању:",
+        "sv": "\n\nJag kunde inte hjälpa till med den här delen av ditt meddelande, eftersom jag bara svarar på frågor om World Bank:s data om miljö, sociala frågor och styrning:",
+        "sw": "\n\nSikuweza kusaidia sehemu hii ya ujumbe wako, kwa sababu najibu tu maswali kuhusu data za mazingira, kijamii na utawala za World Bank:",
+        "ta": "\n\nஇந்த செய்தியின் இந்த பகுதியுடன் நான் உதவமுடியவில்லை, ஏனெனில் நான் World Bank’s சுற்றுச்சூழல், சமூக மற்றும் நிர்வாக தரவுகளுக்குதான் பதிலளிக்கிறேன்:",
+        "te": "\n\nఈ భాగంలో మీ సందేశానికి నేను సహాయం చేయలేకపోయాను, ఎందుకంటే నేను World Bank యొక్క పర్యావరణ, సామాజిక మరియు పాలన డేటాపైనే ప్రశ్నలకు మాత్రమే సమాధానం ఇస్తాను:",
+        "tr": "\n\nMesajınızın bu kısmında yardımcı olamadım, çünkü yalnızca World Bank’in çevresel, sosyal ve yönetişim verileri hakkında soruları yanıtlıyorum:",
+        "uk": "\n\nЯ не зміг допомогти з цією частиною вашого повідомлення, тому що я відповідаю лише на запитання щодо даних World Bank про довкілля, соціальну сферу та управління:",
+        "ur": "\n\nمعذرت، میں اس پیغام کے اس حصے میں مدد نہیں کر سکی، کیونکہ میں صرف World Bank کے ماحولیاتی، سماجی اور گورننس سے متعلق ڈیٹا کے بارے میں سوالات کے جواب دیتی ہوں:",
+        "vi": "\n\nTôi không thể giúp phần này của tin nhắn, vì tôi chỉ trả lời các câu hỏi về dữ liệu môi trường, xã hội và quản trị của World Bank:",
+        "zh": "\n\n我无法处理你消息中的这一部分，因为我只回答关于 World Bank 的环境、社会和治理数据的问题：",
     },
     "note_uncovered": {
         "en": "\n\nThis part of your request was not answered — the system was able to handle "

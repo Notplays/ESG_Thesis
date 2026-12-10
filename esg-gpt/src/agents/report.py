@@ -55,6 +55,29 @@ from src.tools import audit, regions, resolution, token_meter
 logger = logging.getLogger(__name__)
 
 
+# O gpt-5-mini escreve às vezes `\u0019` em vez de `\u2019` nos argumentos JSON
+# de uma ferramenta: o apóstrofo tipográfico chega como o carácter de controlo
+# com o mesmo byte baixo, e o leitor via "Ill" e "I9m" (2026-12-10, em produção).
+# Os seis sinais que o modelo usa voltam ao que eram; qualquer outro carácter de
+# controlo sai, porque numa resposta nunca é texto.
+_SINAIS_TRUNCADOS = {
+    0x18: "\u2018",
+    0x19: "\u2019",
+    0x1C: "\u201c",
+    0x1D: "\u201d",
+    0x13: "\u2013",
+    0x14: "\u2014",
+}
+_SEM_CONTROLOS = str.maketrans(
+    {c: _SINAIS_TRUNCADOS.get(c) for c in range(0x20) if c not in (0x09, 0x0A, 0x0D)}
+)
+
+
+def sem_controlos(texto: str) -> str:
+    """O texto sem caracteres de controlo, com os sinais tipográficos truncados repostos."""
+    return texto.translate(_SEM_CONTROLOS)
+
+
 # Keyed by terminal_reason (orchestrator.py); anything uncataloged (or
 # None) falls back to the generic degraded message.
 
@@ -977,6 +1000,10 @@ def _out_of_scope_note(state: ESGQueryState) -> str | None:
     parts = state.get("out_of_scope") or []
     if not parts:
         return None
+    if not (state.get("final_answer") or "").strip():
+        # Nada mais foi respondido: a mensagem inteira estava fora. A pessoa sabe
+        # o que escreveu, e devolver-lho em lista soava a recusa de formulário.
+        return catalog.get("note_out_of_scope_all", _locale(state))
     return (
         catalog.get("note_out_of_scope", _locale(state))
         + "\n"
@@ -2243,6 +2270,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             **_folded_history(state),
         }
 
+    state = {**state, "final_answer": sem_controlos(state["final_answer"])}
     lineage = _build_lineage(state)
     _, unresolved = _fill_placeholders(
         state["final_answer"], state["cited_values"] or [], state.get("tool_call_results")

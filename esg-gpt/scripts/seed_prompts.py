@@ -108,6 +108,8 @@ PROMPT_REGISTRY = [
     ("contextualizer_rewrite", "2.19.0", "contextualizer_rewrite_v2.19.0.md"),
     # 2.20.0: "como reduzir X" pede políticas, não valores: sem indicador (ADR 375)
     ("contextualizer_rewrite", "2.20.0", "contextualizer_rewrite_v2.20.0.md"),
+    # 2.21.0: conversa pessoal, conselhos, receitas e trivialidades fora de âmbito (ADR 439)
+    ("contextualizer_rewrite", "2.21.0", "contextualizer_rewrite_v2.21.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),
@@ -117,6 +119,10 @@ PROMPT_REGISTRY = [
     # (ADR 404). Substitui a nota que o servidor juntava ao `data_shape`.
     ("analysis_generate_code", "1.4.0", "analysis_generate_code_v1.4.0.md"),
     ("system_answer", "1.0.0", "system_answer_v1.0.0.md"),
+    # 1.1.0: o catálogo por tema, para "que indicadores tens?" (ADR 439). Serviu
+    # umas horas e foi retirada: a pergunta sem tema passa a ser uma
+    # clarificação com os temas, pela ferramenta list_catalog_indicators (ADR 440).
+    ("system_answer", "1.1.0", "system_answer_v1.1.0.md"),
     ("explain_previous_answer", "1.0.0", "explain_previous_answer_v1.0.0.md"),
     ("explain_previous_answer", "1.1.0", "explain_previous_answer_v1.1.0.md"),
     ("explain_previous_answer", "1.2.0", "explain_previous_answer_v1.2.0.md"),

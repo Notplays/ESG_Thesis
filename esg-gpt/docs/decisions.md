@@ -20227,3 +20227,37 @@ Pós-tese, não conta para métricas (resultados em 1a5247d).
 - **Achado, sem acção:** o juiz em produção (1.5.0, `minimal`) dá κ = 0,25 contra
   os 40 rótulos humanos, nos dois modos; os 0,74 eram da 1.1.0 em `low`, e a
   amostra não tem o rótulo `meta`. Não é a mesma medida.
+
+## ADR 439 — Fora de âmbito: conversa pessoal, recusa mais suave, catálogo por tema (2026-12-10)
+
+**O que se viu em produção.** Um visitante escreveu "can i tell you about my day" e depois "i have a lot of
+projects to do…". O Contextualizador marcou as duas como em âmbito (a regra da cortesia e o "na dúvida, em
+âmbito"), e o bot ofereceu-se para ouvir e deu um plano de produtividade de 8 pontos. Na bateria de 22 mensagens
+fora de âmbito (PT/EN/ES/FR), a 2.20.0 bloqueou receitas, piadas, desporto, código, tempo e cartas, e deixou passar
+4 de 4 conversas pessoais ("I broke up…, can we talk?", "estoy triste, ¿podemos hablar?").
+
+**Contextualizador 2.21.0.** A cortesia passa a ser só agradecer, cumprimentar, confirmar ou despedir-se; a
+conversa pessoal (contar o dia, desabafos, pedir para ouvir) e os conselhos sobre a própria vida, estudos, saúde,
+produtividade, culinária ou compras ficam fora de âmbito. É uma regra de classificação, que é o trabalho do
+Contextualizador; o servidor não tem como a decidir sem listas de palavras por língua.
+
+**Recusa mais suave (pedido do David).** Quando a mensagem inteira está fora, a nota já não devolve à pessoa o
+que ela escreveu em lista: diz que a Ártemis não ajuda com isso, o que faz, e pergunta se há algo desse género.
+Numa mensagem mista mantém-se a lista do que ficou por responder, com o texto suavizado. 47 línguas: seis à mão,
+as restantes pelo `translate_report_notes`.
+
+**Apóstrofos.** O gpt-5-mini escreve às vezes `\u0019` em vez de `’` nos argumentos de uma ferramenta, e o
+leitor via "Ill" e "I9m". O `report` repõe os seis sinais tipográficos truncados e retira os outros caracteres de
+controlo, num só sítio, por onde passam todas as respostas.
+
+**"What indicators do you have?"** O modelo fez o levantamento dos EUA, que ninguém pediu, bateu no tecto, abriu
+uma clarificação com uma única opção e acabou a falar da União Europeia (224 mil tokens). O agrupamento por tema
+fica em `src/tools/indicator_themes.py` (80 indicadores em 10 temas, nomes curtos). Como a pergunta chega a ele é
+a ADR 440: a primeira tentativa, uma regra "sem indicador nem país → catálogo", foi retirada antes de ficar.
+
+**Site.** Os visitantes não sabem que indicadores existem e recebem sugestões que não ajudam. A página ganha
+"What you can ask about": os 10 temas em blocos que abrem, cada indicador um botão que deixa a pergunta escrita
+para editar, e um exemplo com seis indicadores de uma vez (Quénia; `verified` em 21 s, os seis valores conferidos
+na API). A secção é gerada do mesmo módulo (`scripts/build_site_indicators.py`), e um teste mantém o módulo igual
+ao catálogo.
+

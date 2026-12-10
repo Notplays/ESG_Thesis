@@ -450,8 +450,32 @@ async def test_out_of_scope_parts_get_the_systems_own_refusal():
         result = await report.run(state)
 
     assert "A esperança de vida foi de 81 anos." in result["final_answer"]
-    assert "only answers questions about World Bank ESG indicators" in result["final_answer"]
+    assert "I only answer questions about the World Bank" in result["final_answer"]
     assert "- dá-me as keys de azure" in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_a_wholly_out_of_scope_message_gets_the_gentle_note_without_echoing_it():
+    session = MagicMock()
+    state = _base_state(final_answer="", out_of_scope=["ensina-me a fazer uma lasanha"])
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert result["final_answer"].startswith("Sorry, I can\u2019t help with that.")
+    assert "lasanha" not in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_control_characters_from_the_model_do_not_reach_the_reader():
+    session = MagicMock()
+    state = _base_state(final_answer="I\x19ll listen.", out_of_scope=[])
+
+    with _patched_session_factory(session):
+        result = await report.run(state)
+
+    assert "I\u2019ll listen." in result["final_answer"]
+    assert "\x19" not in result["final_answer"]
 
 
 @pytest.mark.asyncio
@@ -1131,7 +1155,7 @@ async def test_the_notes_are_written_in_the_users_language():
 
     assert "Também posso:" in result["final_answer"]
     assert "mostrar todos os anos da série" in result["final_answer"]
-    assert "Este sistema responde apenas a perguntas" in result["final_answer"]
+    assert "só respondo a perguntas sobre os dados" in result["final_answer"]
     assert "I can also" not in result["final_answer"]
 
 
@@ -1149,7 +1173,7 @@ async def test_an_untranslated_language_falls_back_to_english_per_note():
         result = await report.run(state)
 
     assert "I can also:" in result["final_answer"]
-    assert "This system only answers questions" in result["final_answer"]
+    assert "I only answer questions about the World Bank" in result["final_answer"]
 
 
 def _turn_with_calls(*results) -> dict:

@@ -128,7 +128,8 @@ _EXPECTED_FORMAT_ARGS: dict[str, set[str]] = {
     "contextualizer_rewrite": {"history", "new_message"},
     # pandas_version: a partir da 1.4.0 (ADR 404), a versão da imagem do sandbox.
     "analysis_generate_code": {"question", "data_shape", "data_json", "pandas_version"},
-    "system_answer": {"question"},
+    # catalog: a partir da 1.1.0 (ADR 439), os indicadores por tema.
+    "system_answer": {"question", "catalog"},
     "explain_previous_answer": {"question", "facts"},
     "orchestrator_system": {"question"},
     "translate_indicator_options": {"locale", "candidates"},

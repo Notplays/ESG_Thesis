@@ -57,6 +57,7 @@ from src.models.state import ESGQueryState
 from src.tools import (
     audit,
     embeddings,
+    indicator_themes,
     injection,
     llm,
     operations,
@@ -2981,7 +2982,8 @@ _NOTHING_TO_EXPLAIN = (
 async def answer_system_question(arguments: dict, state: ESGQueryState) -> ToolResult:
     question = arguments["question"]
     loaded = await prompts.get_active_prompt(SYSTEM_PROMPT_NAME)
-    prompt = loaded.template.format(question=question)
+    # A 1.0.0 não tem `{catalog}`; format ignora argumentos que o modelo não usa.
+    prompt = loaded.template.format(question=question, catalog=indicator_themes.as_text())
     prompt_version = f"{loaded.name}:{loaded.version}"
 
     try:
