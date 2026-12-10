@@ -259,11 +259,24 @@ MAX_SURVEY_CALLS_PER_CONVERSATION = 3
 _SURVEY_TOOL_NAME = "fetch_indicator_survey"
 
 
-def _survey_call_count(signatures: dict[str, str]) -> int:
-    """Distinct survey calls already made this conversation. Counted from
-    signatures, not results, so a repeated identical call (already served
-    free from the duplicate-reuse path above) never counts twice."""
-    return sum(1 for sig in signatures if sig.startswith(f"{_SURVEY_TOOL_NAME}:"))
+def _survey_call_count(state: ESGQueryState) -> int:
+    """Levantamentos que já pediram dados à API NESTE turno (ADR 442).
+
+    Contava as assinaturas da conversa inteira, e um levantamento era o catálogo
+    todo (~80 pedidos). Desde que vão por tema (~10 pedidos), o tecto existe para
+    um grupo de países num só turno, e contar a conversa recusava a França depois
+    de Portugal e Espanha em perguntas diferentes. Uma chamada que só abriu a
+    pergunta do tema, ou que foi recusada, não pediu nada e não conta."""
+    resultados = state.get("tool_call_results") or {}
+    return sum(
+        1
+        for message in state.get("messages") or []
+        if message.get("role") == "assistant"
+        for tool_call in message.get("tool_calls") or []
+        if (tool_call.get("function") or {}).get("name") == _SURVEY_TOOL_NAME
+        and isinstance(resultado := resultados.get(tool_call["id"]), dict)
+        and "data_snapshot_ids" in resultado
+    )
 
 
 # A agent re-searching the corpus after it came back empty is the one loop the
@@ -332,7 +345,10 @@ def _many_countries_already_in_play(tool_call_results: dict[str, dict]) -> bool:
     A genuine "compare the coverage of these 2-3 countries" question
     never trips this: neither signal exceeds the cap there."""
     for result in tool_call_results.values():
-        if result.get("count", 0) > MAX_SURVEY_CALLS_PER_CONVERSATION:
+        # Só o resultado de uma REGIÃO: o levantamento também tem `count` (os
+        # indicadores com dados), e lido aqui recusava o segundo país de
+        # qualquer pergunta com dois (uso real, "Espanha e França", ADR 442).
+        if "members" in result and result.get("count", 0) > MAX_SURVEY_CALLS_PER_CONVERSATION:
             return True  # fetch_region_membership: a whole group
         mentions = result.get("mentions")
         if mentions is not None and isinstance(mentions, list):
@@ -361,7 +377,7 @@ def _survey_clarification_codes(tool_call_results: dict[str, dict]) -> list[str]
     was about to iterate — the region's members, or the ones resolved by
     name. Never truncated: hiding valid choices to keep the list short
     would silently drop countries the user might have wanted."""
-    surveyed = _surveyed_country_codes(tool_call_results)
+    surveyed = list(dict.fromkeys(_surveyed_country_codes(tool_call_results)))
     if surveyed:
         return surveyed
 
@@ -1004,6 +1020,28 @@ def _recuperacao_forcada(state: ESGQueryState) -> dict | None:
             "query": _servable_question(state["rewritten"]),
             **({"countries": paises} if paises else {}),
         },
+    }
+
+
+def _levantamento_do_tema_escolhido(state: ESGQueryState) -> dict | None:
+    """O levantamento de um país no tema que a pessoa acabou de escolher (ADR 442).
+
+    O modelo pediu o levantamento sem tema, o servidor perguntou qual, e a
+    escolha é o último resultado. Saber o país e o tema é tudo o que a chamada
+    precisa: o servidor fá-la, e o modelo só volta para escrever a resposta."""
+    mensagens = state.get("messages") or []
+    if not mensagens or mensagens[-1].get("role") != "tool":
+        return None
+    try:
+        ultimo = json.loads(mensagens[-1].get("content") or "")
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(ultimo, dict) or not (ultimo.get("survey_country") and ultimo.get("theme")):
+        return None
+    return {
+        "id": _id_de_chamada(state["trace_id"], "pre-s"),
+        "name": _SURVEY_TOOL_NAME,
+        "arguments": {"country_code": ultimo["survey_country"], "theme": ultimo["theme"]},
     }
 
 
@@ -2454,6 +2492,7 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         or _calculo_determinista(state)
         or _normalizacao_do_servidor(state)
         or _explicacoes_encadeadas(state)
+        or _levantamento_do_tema_escolhido(state)
     ):
         _marca_no_trace(
             f"servidor decide: {forcada['name']}", forcada["arguments"], {"sem_ida_ao_modelo": True}
@@ -3734,6 +3773,16 @@ def _com_o_ano_comum_mais_recente(state: ESGQueryState, content: dict) -> dict:
     }
 
 
+def _chamada_deste_turno(state: ESGQueryState, call_id: str) -> bool:
+    """A chamada está nas mensagens deste turno, as únicas que o modelo vê."""
+    return any(
+        tool_call.get("id") == call_id
+        for message in state.get("messages") or []
+        if message.get("role") == "assistant"
+        for tool_call in message.get("tool_calls") or []
+    )
+
+
 async def execute_tool(state: ESGQueryState) -> ESGQueryState:
     pending = state["pending_tool_call"]
     if pending is None:
@@ -3756,6 +3805,14 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
     signatures = state["tool_call_signatures"]
     first_call_id = signatures.get(signature)
 
+    if first_call_id and not _chamada_deste_turno(state, first_call_id):
+        # Uma chamada de um turno ANTERIOR não é uma repetição: as mensagens
+        # recomeçam em cada turno e o modelo não a vê, por desenho (o histórico
+        # só chega ao Contextualizador e ao `explain_previous_answer`, ADR 69).
+        # Devolver-lhe a morada dela fê-lo repetir até ao bloqueio e acabar a
+        # recitar o id ao leitor (uso real, 2026-12-10, ADR 442). Corre outra
+        # vez: o `worldbank` serve-a da cache, sem ir à API.
+        first_call_id = None
     earlier_result = _stored_result(state, first_call_id) if first_call_id else None
     if isinstance(earlier_result, dict) and earlier_result.get("error"):
         # Um ERRO não é um resultado a reaproveitar (ADR 385). Medido no HM2-07:
@@ -3891,7 +3948,7 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         signatures = {**signatures, signature: pending["id"]}
         survey_cap_reached = False
     elif pending["name"] == _SURVEY_TOOL_NAME and (
-        _survey_call_count(signatures) >= MAX_SURVEY_CALLS_PER_CONVERSATION
+        _survey_call_count(state) >= MAX_SURVEY_CALLS_PER_CONVERSATION
         or _many_countries_already_in_play(state["tool_call_results"])
     ):
         # Intercepted BEFORE dispatch, unlike the resolve_* clarification
@@ -3906,18 +3963,26 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
             "survey_cap_reached",
             {"cap": MAX_SURVEY_CALLS_PER_CONVERSATION, "requested": pending["arguments"]},
         )
+        opcoes = _survey_clarification_codes(state["tool_call_results"])
+        updates = {}
+        signatures = {**signatures, signature: pending["id"]}
+        # Uma pergunta com UMA opção não é uma escolha (uso real: "Espanha" sozinha,
+        # e depois cinco vezes). Aí o modelo responde com o que já tem.
+        survey_cap_reached = len(opcoes) >= 2
         content = {
             "error": "too_many_surveys",
             "message": (
-                "A full indicator survey covers every catalog indicator for ONE country. "
-                "Surveying a whole group of countries this way is not supported — the user "
-                "is being asked to narrow the question to a single country instead. Do not "
-                "retry this tool for another country; wait for the user's choice."
+                f"At most {MAX_SURVEY_CALLS_PER_CONVERSATION} countries can be surveyed in "
+                "one answer. "
+                + (
+                    "The user is being asked to choose the country instead. Do not retry "
+                    "this tool for another country; wait for the user's choice."
+                    if survey_cap_reached
+                    else "Answer with the countries already surveyed, and say this one was "
+                    "not. Do not retry this tool for another country."
+                )
             ),
         }
-        updates = {}
-        signatures = {**signatures, signature: pending["id"]}
-        survey_cap_reached = True
     else:
         survey_cap_reached = False
         # Cronometrada POR FERRAMENTA (ADR 263). A §7.2 promete "decomposição de
@@ -4031,7 +4096,11 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
             "name": forced_call.name,
             "arguments": forced_call.arguments,
         }
-    elif pending["name"] == "list_catalog_indicators" and content.get("choose_theme"):
+    elif (
+        pending["name"] in ("list_catalog_indicators", _SURVEY_TOOL_NAME)
+        and isinstance(content, dict)
+        and content.get("choose_theme")
+    ):
         # O modelo pediu o catálogo sem tema: o servidor não escolhe um pela
         # pessoa, nem lhe despeja os oitenta. Pergunta-lhe qual, com os temas
         # como opções, e a escolha volta com a lista desse tema (ADR 440).
@@ -4040,6 +4109,13 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
             name="ask_user_to_clarify",
             arguments={
                 "clarification_type": "catalog_theme",
+                # O levantamento de um país espera pelo tema: o servidor fá-lo
+                # depois da escolha, sem ida ao modelo (ADR 442).
+                **(
+                    {"survey_country": content["country_code"]}
+                    if pending["name"] == _SURVEY_TOOL_NAME and content.get("country_code")
+                    else {}
+                ),
                 "options": [
                     {"value": ident, "label": catalog.get(f"theme_{ident}", state.get("locale"))}
                     for ident in indicator_themes.THEME_IDS.values()
@@ -4279,7 +4355,15 @@ async def ask_user_to_clarify(state: ESGQueryState) -> ESGQueryState:
             chosen_value = escolhido
             content = {"chosen_value": escolhido}
             tema = indicator_themes.theme_by_id(escolhido)
-            if clarification.type == "catalog_theme" and tema:
+            pais_do_levantamento = pending["arguments"].get("survey_country")
+            if clarification.type == "catalog_theme" and tema and pais_do_levantamento:
+                content = {
+                    "chosen_value": escolhido,
+                    "theme": tema,
+                    "survey_country": pais_do_levantamento,
+                    "message": f"The server now fetches the {tema} indicators for this country.",
+                }
+            elif clarification.type == "catalog_theme" and tema:
                 # A lista chega por aqui e não pelo `execute_tool`: leva a mesma
                 # nota de língua que levaria lá (uso real: pergunta em português,
                 # nomes em inglês).

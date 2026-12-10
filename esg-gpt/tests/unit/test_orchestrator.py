@@ -362,6 +362,23 @@ async def test_execute_tool_reuses_cached_result_for_exact_duplicate_call():
         tool_call_signatures={
             orchestrator._tool_call_signature("fetch_region_membership", arguments): "call_1"
         },
+        # Deste turno: só aí é uma repetição (ADR 442).
+        messages=[
+            {"role": "system", "content": "seeded"},
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {
+                            "name": "fetch_region_membership",
+                            "arguments": json.dumps(arguments),
+                        },
+                    }
+                ],
+            },
+        ],
     )
 
     async def _should_never_be_called(arguments, tool_state):
@@ -925,7 +942,23 @@ def _buscas(*ids: str) -> list[dict]:
 
 
 def _state_with_surveys(codes: list[str], **overrides) -> dict:
+    # Os levantamentos DESTE turno (ADR 442): o tecto conta-os nas mensagens.
+    chamadas = {
+        "role": "assistant",
+        "tool_calls": [
+            {
+                "id": f"call_{c}",
+                "type": "function",
+                "function": {
+                    "name": "fetch_indicator_survey",
+                    "arguments": json.dumps({"country_code": c}),
+                },
+            }
+            for c in codes
+        ],
+    }
     return _seeded_state(
+        messages=[{"role": "system", "content": "seeded"}, chamadas],
         tool_call_results={f"call_{c}": _survey_result(c) for c in codes},
         tool_call_signatures={
             f'fetch_indicator_survey:{{"country_code": "{c}"}}': f"call_{c}" for c in codes
@@ -1695,11 +1728,17 @@ async def test_repeating_a_question_in_the_same_thread_does_not_crash():
     (report.py folds it into history). The guard used to look up an id
     that no longer existed — a KeyError raised outside the handler that
     wraps tool dispatch, so it propagated out of graph.ainvoke."""
-    result = await orchestrator.execute_tool(_duplicate_state())
+    from src.agents.tools_registry import ToolResult
 
-    content = result["tool_call_results"]["call_2"]
-    assert content["note"] == "duplicate_call_reused"
-    assert content["bundles"] == [{"country_code": "BRA"}]
+    # Desde a ADR 442 a chamada de um turno anterior corre outra vez (da cache).
+    corrida = AsyncMock(
+        return_value=ToolResult(content={"bundles": [{"country_code": "BRA"}]}, state_updates={})
+    )
+    with patch.dict("src.agents.tools_registry.TOOL_DISPATCH", {"fetch_indicator_data": corrida}):
+        result = await orchestrator.execute_tool(_duplicate_state())
+
+    corrida.assert_awaited_once()
+    assert result["tool_call_results"]["call_2"]["bundles"] == [{"country_code": "BRA"}]
 
 
 @pytest.mark.asyncio
@@ -2680,6 +2719,23 @@ async def test_a_repeated_call_gives_the_model_an_address_not_the_data_again():
                 "fetch_region_membership", {"region_code": "EUU"}
             ): "call_1"
         },
+        # A primeira chamada é deste turno: o modelo vê-a.
+        messages=[
+            {"role": "system", "content": "seeded"},
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {
+                            "name": "fetch_region_membership",
+                            "arguments": '{"region_code": "EUU"}',
+                        },
+                    }
+                ],
+            },
+        ],
     )
 
     async def _nunca(arguments, tool_state):  # pragma: no cover - não deve correr
@@ -3310,3 +3366,108 @@ async def test_a_chosen_theme_in_portuguese_asks_for_the_names_in_portuguese():
     content = json.loads(result["messages"][-1]["content"])
     assert content["answer_language"].startswith("Portuguese")
     assert "give them in Portuguese" in content["language_note"]
+
+
+@pytest.mark.asyncio
+async def test_a_survey_without_a_theme_opens_the_theme_question_for_that_country():
+    """ADR 442: "todos os indicadores de Portugal"."""
+    state = _seeded_state(
+        pending_tool_call={
+            "id": "call_1",
+            "name": "fetch_indicator_survey",
+            "arguments": {"country_code": "PRT"},
+        }
+    )
+    result = await orchestrator.execute_tool(state)
+
+    pending = result["pending_tool_call"]
+    assert pending["name"] == "ask_user_to_clarify"
+    assert pending["arguments"]["clarification_type"] == "catalog_theme"
+    assert pending["arguments"]["survey_country"] == "PRT"
+
+
+@pytest.mark.asyncio
+async def test_after_the_theme_is_chosen_the_server_runs_the_survey_itself():
+    state = _seeded_state(
+        pending_tool_call={
+            "id": "call_1-forced-theme",
+            "name": "ask_user_to_clarify",
+            "arguments": {
+                "clarification_type": "catalog_theme",
+                "survey_country": "PRT",
+                "options": [{"value": "health", "label": "Health"}],
+            },
+        }
+    )
+    with (
+        _patched_session_factory(clarification, MagicMock()),
+        patch("src.agents.orchestrator.interrupt", return_value="health"),
+    ):
+        depois = await orchestrator.ask_user_to_clarify(state)
+
+    chamada = orchestrator._levantamento_do_tema_escolhido(depois)
+    assert chamada["name"] == "fetch_indicator_survey"
+    assert chamada["arguments"] == {"country_code": "PRT", "theme": "Health"}
+    assert "indicators" not in json.loads(depois["messages"][-1]["content"])
+
+
+@pytest.mark.asyncio
+async def test_a_repeat_of_a_previous_turns_call_runs_again():
+    """ADR 442: a morada era de um turno que o modelo não vê; repetiu até ao
+    bloqueio e acabou a recitar o id ao leitor. A chamada corre (da cache)."""
+    from src.agents.tools_registry import ToolResult
+
+    state = _seeded_state(
+        pending_tool_call={
+            "id": "call_2",
+            "name": "fetch_region_membership",
+            "arguments": {"region_code": "EUU"},
+        },
+        tool_call_results={"call_1": {"members": {"PRT": "Portugal"}}},
+        tool_call_signatures={
+            orchestrator._tool_call_signature(
+                "fetch_region_membership", {"region_code": "EUU"}
+            ): "call_1"
+        },
+    )
+    corrida = AsyncMock(
+        return_value=ToolResult(content={"members": {"ESP": "Spain"}}, state_updates={})
+    )
+    with patch.dict(
+        "src.agents.tools_registry.TOOL_DISPATCH", {"fetch_region_membership": corrida}
+    ):
+        result = await orchestrator.execute_tool(state)
+
+    corrida.assert_awaited_once()
+    assert json.loads(result["messages"][-1]["content"])["members"] == {"ESP": "Spain"}
+
+
+@pytest.mark.asyncio
+async def test_the_survey_cap_with_a_single_country_to_offer_asks_nothing():
+    state = _state_with_surveys(
+        ["ESP", "ESP", "ESP"],
+        pending_tool_call={
+            "id": "call_4",
+            "name": "fetch_indicator_survey",
+            "arguments": {"country_code": "FRA", "theme": "Health"},
+        },
+    )
+    state["messages"][-1]["tool_calls"] = [
+        {**c, "id": f"call_ESP{i}"} for i, c in enumerate(state["messages"][-1]["tool_calls"])
+    ]
+    state["tool_call_results"] = {f"call_ESP{i}": _survey_result("ESP") for i in range(3)}
+    with _patched_session_factory(orchestrator, MagicMock()):
+        result = await orchestrator.execute_tool(state)
+
+    assert result["pending_tool_call"] is None
+    assert json.loads(result["messages"][-1]["content"])["error"] == "too_many_surveys"
+
+
+def test_a_surveys_indicator_count_is_not_a_crowd_of_countries():
+    """ADR 442: o `count` do levantamento (10 indicadores com dados) era lido
+    como os membros de uma região, e a França era recusada depois da Espanha."""
+    resultados = {"call_ESP": {**_survey_result("ESP"), "count": 10}}
+    assert not orchestrator._many_countries_already_in_play(resultados)
+    assert orchestrator._many_countries_already_in_play(
+        {"call_r": {"members": {c: c for c in "ABCD"}, "count": 4}}
+    )

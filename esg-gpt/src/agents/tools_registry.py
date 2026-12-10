@@ -1258,9 +1258,64 @@ def _latest_value(values: dict[str, float | None]) -> dict[str, str | float] | N
     return None
 
 
+def _tema_escolhido_neste_turno(state: ESGQueryState) -> str | None:
+    """O tema que a pessoa escolheu na clarificação deste turno, se escolheu."""
+    for mensagem in reversed(state.get("messages") or []):
+        if mensagem.get("role") != "tool":
+            continue
+        try:
+            conteudo = json.loads(mensagem.get("content") or "")
+        except (TypeError, ValueError):
+            continue
+        if isinstance(conteudo, dict) and conteudo.get("chosen_value"):
+            tema = conteudo.get("theme")
+            if tema in indicator_themes.THEMES:
+                return tema
+    return None
+
+
+def _nota_do_levantamento(com_dados: int, pedidos: int, tema: str) -> str:
+    """Como nomear os indicadores com dados, no modo em que a resposta é escrita.
+
+    Com os marcadores, o servidor escreve a lista pela coleção (ADR 385). Em
+    prosa, que é a produção, não há coleções: a nota antiga mandava citar uma, o
+    modelo escrevia `{l1}` e a lista saía vazia (uso real, 2026-12-10)."""
+    from src.agents import verifier
+
+    if verifier._is_verification_enabled():
+        return (
+            f"{com_dados} of the {pedidos} indicators on {tema} have data for this country. "
+            "To list them, cite the collection indicator_names as {lN} in cited_collections: "
+            "the server writes the names (only those with data). Never write the list "
+            "yourself, and cite field count for how many."
+        )
+    return (
+        f"{com_dados} of the {pedidos} indicators on {tema} have data for this country. "
+        "List those in indicators_with_data by name, each with its latest value and year "
+        "from values. Never write {l1} or any name in braces."
+    )
+
+
 async def fetch_indicator_survey(arguments: dict, state: ESGQueryState) -> ToolResult:
     country_code = arguments["country_code"]
-    codes = await worldbank.list_catalog_codes()
+    tema = arguments.get("theme")
+    if tema not in indicator_themes.THEMES:
+        # O tema que a pessoa já escolheu neste turno serve os países seguintes
+        # ("Espanha e França": pergunta-se uma vez, não por país).
+        tema = _tema_escolhido_neste_turno(state)
+    if tema is None:
+        # "Todos os indicadores de Portugal" sem tema: o servidor não despeja
+        # oitenta valores nem escolhe um tema pela pessoa. Pergunta-lhe qual, e
+        # faz o levantamento desse (ADR 442). Nada foi pedido à API.
+        return ToolResult(
+            content={
+                "choose_theme": True,
+                "country_code": country_code,
+                "message": "No theme was named: the user is asked to choose one.",
+            },
+            state_updates={},
+        )
+    codes = list(indicator_themes.THEMES[tema])
     semaphore = asyncio.Semaphore(SURVEY_FETCH_CONCURRENCY)
 
     async def _bounded_fetch(code: str):
@@ -1314,12 +1369,7 @@ async def fetch_indicator_survey(arguments: dict, state: ESGQueryState) -> ToolR
         # com um `count` de 96 inventado, o marcador não resolvia e a resposta
         # saía vazia; noutra corrida, "Tenho os seguintes:" sem lista nenhuma.
         "count": non_null,
-        "server_note": (
-            f"{non_null} of the {len(values)} indicators have data for this country. To "
-            "list them, cite the collection indicator_names as {lN} in cited_collections: "
-            "the server writes the names (only those with data). Never write the list "
-            "yourself, and cite field count for how many."
-        ),
+        "server_note": _nota_do_levantamento(non_null, len(values), tema),
         "values": values,
         "coverage_ratio": coverage_ratio,
         "cache_hit": all_cache_hit,
@@ -3346,12 +3396,19 @@ TOOL_SCHEMAS: list[dict] = [
         "function": {
             "name": "fetch_indicator_survey",
             "description": (
-                "Fetch every catalog indicator's most recent value for ONE country "
-                "(e.g. 'how many indicators are available for Brazil')."
+                "Fetch the most recent value of the catalog indicators for ONE country, on "
+                "one theme. Use it when the user asks which indicators or data there are "
+                "for a country (e.g. 'all the indicators for Portugal', 'what health data "
+                "is there for Kenya'); for several countries, one call per country. Pass "
+                "the theme the question is about; leave it out when it names none or asks "
+                "for all of them, and the server will ask the user to choose a theme."
             ),
             "parameters": {
                 "type": "object",
-                "properties": {"country_code": {"type": "string"}},
+                "properties": {
+                    "country_code": {"type": "string"},
+                    "theme": {"type": "string", "enum": list(indicator_themes.THEMES)},
+                },
                 "required": ["country_code"],
             },
         },

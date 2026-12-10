@@ -20299,3 +20299,39 @@ Quando o juiz julgou tudo, o que não tinha fonte no catálogo já saiu. A nota 
 e o estado deixa de ter a reserva por isso. O juiz ganha à presunção, como ganha à declaração (ADR 386).
 
 Custa uma chamada ao juiz por pergunta de metadados. É depois da tese e não entra em métricas.
+
+## ADR 442 — O levantamento de um país também vai por tema (2026-12-10)
+
+**O que se viu em produção.** "da me todos os indicadores de portugal" chamou o `fetch_indicator_survey`, o
+mecanismo documentado para todos os indicadores de um país (ADR 65, HM-05). Foram cerca de 80 pedidos à API, a
+primeira tentativa esgotou o tempo e o turno levou 64 s. Depois a resposta dizia "Segue a lista:" e não tinha
+lista. A `server_note` do levantamento vinha do modo com marcadores (ADR 385) e mandava citar a coleção como
+`{lN}` em `cited_collections`. Em prosa, que é a produção, esse campo não existe, e o `{l1}` ficou por preencher.
+
+**Decisão.** A mesma regra da ADR 440 (pedido do David: "todos" vai por tema). O levantamento leva sempre um
+tema.
+- Com tema, pede só os indicadores desse tema (cerca de 10).
+- Sem tema, não pede nada à API. O servidor abre a clarificação `catalog_theme`, que leva o país, e depois da
+  escolha monta ele próprio o levantamento do tema, sem ida ao modelo. O tema escolhido serve os outros países do
+  mesmo turno ("Espanha e França": pergunta-se uma vez).
+- A nota segue o modo da resposta: com marcadores, a coleção como antes; em prosa, escrever os nomes com o último
+  valor e o ano, e nunca `{l1}`.
+
+Uma primeira versão tinha `whole_catalog`, para perguntas que precisam do catálogo inteiro ("quantos indicadores
+têm dados para o Brasil?"). Saiu no mesmo dia: o modelo usava-o para "todos os indicadores" e respondia "80
+indicadores têm dados" sem lista.
+
+**Três defeitos que estes testes mostraram.**
+- O tecto de levantamentos recusava o segundo país de qualquer pergunta com dois. A verificação de "uma região com
+  muitos países" lia o campo `count` de qualquer resultado, e o levantamento também o tem (os indicadores com
+  dados). Passa a ler só resultados de regiões (`members`). O tecto conta agora os levantamentos que pediram
+  dados neste turno, não as assinaturas da conversa, e uma clarificação com uma só opção não abre.
+- Uma chamada repetida de um turno anterior recebia a morada dessa chamada, que o modelo não vê: as mensagens
+  recomeçam em cada turno e o histórico só chega ao Contextualizador e ao `explain_previous_answer` (ADR 69). O
+  modelo repetiu até ao bloqueio e acabou a escrever ao leitor o id da chamada. Agora só é repetição dentro do
+  mesmo turno; de um turno anterior, a chamada corre outra vez e vem da cache.
+
+Ao vivo: Portugal com Saúde, Alemanha com Saúde, Portugal com Educação, Espanha e França com Energia (os dois
+países, 10 indicadores cada), todos `verified`. Fica por resolver uma frase de tema dita como indicador ("os
+indicadores de governação de Itália"), que vai para a clarificação de indicador; o David decidiu deixá-la assim.
+É depois da tese e não entra em métricas.

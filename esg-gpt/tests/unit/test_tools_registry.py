@@ -501,11 +501,13 @@ async def test_fetch_indicator_survey_reports_year_per_indicator_and_coverage():
         return cached_results[code]
 
     with (
-        patch.object(tools_registry.worldbank, "list_catalog_codes", AsyncMock(return_value=codes)),
+        patch.dict(tools_registry.indicator_themes.THEMES, {"Health": dict.fromkeys(codes, "x")}),
         patch.object(tools_registry.worldbank, "get_cached_or_fetch", fake_get_cached_or_fetch),
         patch.object(tools_registry.asyncio, "sleep", AsyncMock()),  # skip jitter, keep tests fast
     ):
-        result = await tools_registry.fetch_indicator_survey({"country_code": "PRT"}, _base_state())
+        result = await tools_registry.fetch_indicator_survey(
+            {"country_code": "PRT", "theme": "Health"}, _base_state()
+        )
 
     assert result.content["values"]["SP.POP.TOTL"] == {"year": "2021", "value": 10467366.0}
     assert result.content["values"]["EN.ATM.CO2E.PC"] is None
@@ -532,11 +534,13 @@ async def test_fetch_indicator_survey_forces_explicit_message_on_zero_coverage()
         return cached_results[code]
 
     with (
-        patch.object(tools_registry.worldbank, "list_catalog_codes", AsyncMock(return_value=codes)),
+        patch.dict(tools_registry.indicator_themes.THEMES, {"Health": dict.fromkeys(codes, "x")}),
         patch.object(tools_registry.worldbank, "get_cached_or_fetch", fake_get_cached_or_fetch),
         patch.object(tools_registry.asyncio, "sleep", AsyncMock()),
     ):
-        result = await tools_registry.fetch_indicator_survey({"country_code": "XXX"}, _base_state())
+        result = await tools_registry.fetch_indicator_survey(
+            {"country_code": "XXX", "theme": "Health"}, _base_state()
+        )
 
     assert result.content["coverage_ratio"] == 0.0
     assert "No indicator in the catalog" in result.content["warning"]
@@ -3707,3 +3711,50 @@ async def test_small_talk_asks_the_model_for_minimal_reasoning():
 
     assert result.content == {"answer": "Olá!"}
     assert completo.await_args.kwargs["reasoning_effort"] == "minimal"
+
+
+@pytest.mark.asyncio
+async def test_a_survey_without_a_theme_asks_for_one_and_fetches_nothing():
+    """ADR 442: "todos os indicadores de Portugal" — nem oitenta valores, nem um
+    tema escolhido pelo servidor."""
+    buscar = AsyncMock()
+    with patch.object(tools_registry.worldbank, "get_cached_or_fetch", buscar):
+        result = await tools_registry.fetch_indicator_survey({"country_code": "PRT"}, _base_state())
+
+    assert result.content == {
+        "choose_theme": True,
+        "country_code": "PRT",
+        "message": "No theme was named: the user is asked to choose one.",
+    }
+    buscar.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_a_survey_on_a_theme_fetches_only_that_themes_indicators(monkeypatch):
+    from src.agents import verifier
+    from src.tools import indicator_themes
+
+    monkeypatch.setattr(verifier, "_verify_enabled", False)
+    pedidos = []
+
+    async def fake(code, country_code, *, mrnev=None):
+        pedidos.append(code)
+        return {
+            "indicator_code": code,
+            "values": {"2022": 1.0},
+            "cache_hit": True,
+            "data_snapshot_id": f"s-{code}",
+        }
+
+    with (
+        patch.object(tools_registry.worldbank, "get_cached_or_fetch", fake),
+        patch.object(tools_registry.asyncio, "sleep", AsyncMock()),
+    ):
+        result = await tools_registry.fetch_indicator_survey(
+            {"country_code": "PRT", "theme": "Health"}, _base_state()
+        )
+
+    assert sorted(pedidos) == sorted(indicator_themes.THEMES["Health"])
+    # Em prosa não há coleções: a nota manda escrever a lista, não citá-la.
+    assert "{l1}" in result.content["server_note"]
+    assert "List those in indicators_with_data by name" in result.content["server_note"]
