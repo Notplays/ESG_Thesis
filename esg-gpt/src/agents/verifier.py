@@ -718,6 +718,17 @@ def _procurou_documentos(state: ESGQueryState) -> bool:
     )
 
 
+def _explicou_um_indicador(state: ESGQueryState) -> bool:
+    """O turno leu metadados do catálogo: há um resultado do `explain_indicator`.
+
+    É o caso em que a prosa É a resposta, e não há régua de números que a
+    confira. O juiz julga-a toda contra o catálogo (ADR 441, decisão do David)."""
+    return any(
+        isinstance(resultado, dict) and "undocumented_fields" in resultado
+        for resultado in (state.get("tool_call_results") or {}).values()
+    )
+
+
 def _resultados_como_fontes(state: ESGQueryState) -> list[str]:
     """Os resultados das ferramentas deste turno e dos anteriores, como texto para
     o juiz: um seguimento pode repetir o que um turno anterior serviu."""
@@ -768,7 +779,7 @@ async def _check_sentences(state: ESGQueryState) -> ESGQueryState:
         # saiu com o selo de números confirmados, sem o modelo a declarar.
         if _procurou_documentos(state):
             return state
-        todas = _juiz_sobre_ferramentas()
+        todas = _juiz_sobre_ferramentas() or _explicou_um_indicador(state)
         if not todas and not state.get("unsupported_parts"):
             return state
         excertos = _resultados_como_fontes(state)

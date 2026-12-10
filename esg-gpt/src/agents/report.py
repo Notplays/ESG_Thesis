@@ -686,6 +686,12 @@ def _o_que_o_catalogo_nao_documenta(state: ESGQueryState) -> dict[str, list[str]
     return em_falta
 
 
+def _juiz_julgou_tudo(state: ESGQueryState) -> bool:
+    """O juiz julgou todas as frases do texto, e o que ficou tem fonte (ADR 441)."""
+    relatorio = state.get("sentence_check") or {}
+    return bool(relatorio.get("ran") and relatorio.get("all_sentences"))
+
+
 def _nome_curto(nome: str) -> str:
     """O nome do indicador sem o sufixo do catálogo, para uma nota legível.
 
@@ -713,8 +719,10 @@ def _undocumented_note(state: ESGQueryState) -> str | None:
     ]
     # E o que o modelo escreveu sobre isso não tem fonte (ADR 341): com a nota
     # ao lado dos dados, e até com o campo preenchido a dizê-lo, escreveu-o de
-    # memória em 14 de 14 respostas. Verdadeira nos dois casos.
-    linhas.append(catalog.get("note_undocumented_model_knowledge", _locale(state)))
+    # memória em 14 de 14 respostas. Deixa de ser verdade quando o juiz julgou
+    # todas as frases contra o catálogo: o que não tinha fonte já saiu (ADR 441).
+    if not _juiz_julgou_tudo(state):
+        linhas.append(catalog.get("note_undocumented_model_knowledge", _locale(state)))
     return "\n\n" + "\n".join(linhas)
 
 
@@ -2096,7 +2104,9 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         return "delivered_with_caveats"
     if verification is None or not (verification.enabled or verification.prose_checked):
         return "completed"
-    if _unsupported_claims(state) or _o_que_o_catalogo_nao_documenta(state):
+    if _unsupported_claims(state) or (
+        _o_que_o_catalogo_nao_documenta(state) and not _juiz_julgou_tudo(state)
+    ):
         # O segundo caso (ADR 341): a pergunta pediu um atributo que o
         # catálogo não tem, e o que a resposta diz dele vem da memória do
         # modelo — declarado ou não, medido em 14 de 14.

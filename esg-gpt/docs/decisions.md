@@ -20284,3 +20284,18 @@ que o teste do prompt exige para qualquer ferramenta despachável; o golden ganh
 entra em métricas.
 
 
+## ADR 441 — As respostas de metadados passam pelo juiz (2026-12-10)
+
+**O que se viu em produção.** "i want to knwo about good water", com o indicador escolhido numa clarificação,
+pediu a definição e a relevância. O catálogo não documenta a relevância. A resposta repetiu o catálogo e disse que
+a relevância não estava documentada, mas o `report` acrescentou "Anything this answer says about it comes from the
+model's general knowledge and was not verified" e marcou a resposta com ressalvas. A regra da ADR 341 presume que
+o modelo escreve de memória o atributo em falta (14 em 14 na altura), sem ler o que ele escreveu.
+
+**Decisão (do David).** Um turno com um resultado do `explain_indicator` tem todas as frases julgadas contra os
+resultados das ferramentas, como na ADR 408, sem depender do interruptor `TOOL_RESULTS_JUDGE_ENABLED` (que
+continua desligado para o resto). Nestas respostas a prosa é a resposta, e não há régua de números que a confira.
+Quando o juiz julgou tudo, o que não tinha fonte no catálogo já saiu. A nota diz só o que o catálogo não documenta
+e o estado deixa de ter a reserva por isso. O juiz ganha à presunção, como ganha à declaração (ADR 386).
+
+Custa uma chamada ao juiz por pergunta de metadados. É depois da tese e não entra em métricas.

@@ -3241,6 +3241,18 @@ def test_an_undocumented_attribute_that_was_asked_makes_the_answer_unverified():
     assert report._status_for(estado_ok, [], []) != "delivered_with_caveats"
 
 
+def test_once_the_judge_read_every_sentence_the_answer_is_not_said_to_be_from_memory():
+    """ADR 441: o juiz tirou o que não tinha fonte no catálogo. Fica a verdade
+    sobre o catálogo; a frase do conhecimento geral e a reserva caem."""
+    estado = _estado_d10(["definition", "limitations"], ["limitations_and_exceptions"])
+    estado["sentence_check"] = {"ran": True, "all_sentences": True}
+    assert report._undocumented_note(estado) == (
+        "\n\n- O catálogo do Banco Mundial não documenta as limitações de: Rule of Law: Estimate."
+    )
+    estado["verification"] = _empty_verification(checked_count=1, verified_count=1)
+    assert report._status_for(estado, [], []) != "delivered_with_caveats"
+
+
 def test_nothing_is_said_when_it_was_not_asked_or_is_documented():
     assert report._undocumented_note(_estado_d10([], ["limitations_and_exceptions"])) is None
     assert report._undocumented_note(_estado_d10(["limitations"], ["unit"])) is None

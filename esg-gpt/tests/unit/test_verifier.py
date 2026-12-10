@@ -1750,3 +1750,35 @@ async def test_with_the_switch_every_sentence_outside_rag_is_judged(monkeypatch)
     assert len(julgar.await_args.args[0]) == 2
     assert any("turno anterior" in f for f in julgar.await_args.args[1])
     assert "falsa" not in resultado["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_a_metadata_answer_is_judged_in_full_without_the_switch(monkeypatch):
+    """ADR 441: com um `explain_indicator` no turno, a prosa É a resposta e o
+    juiz julga-a toda contra o catálogo, com o interruptor da ADR 408 desligado."""
+    monkeypatch.delenv("TOOL_RESULTS_JUDGE_ENABLED", raising=False)
+    from src.agents import sentence_check
+
+    julgar = AsyncMock(
+        return_value=[
+            {"sentence": "", "label": "supported", "excerpt": None, "reason": ""},
+            {"sentence": "", "label": "not_supported", "excerpt": None, "reason": ""},
+        ]
+    )
+    sentence_check._sentence_check_enabled = True
+    state = _estado_declarado(
+        final_answer="It measures water quality. It matters a lot for public health.",
+        unsupported_parts=[],
+        tool_call_results={
+            "call_e": {"indicator_code": "EN.H2O.BDYS.ZS", "undocumented_fields": ["relevance"]}
+        },
+    )
+    with (
+        patch.object(sentence_check.grounding_judge, "julgar", julgar),
+        patch("src.tools.audit.record_event", AsyncMock()),
+    ):
+        resultado = await verifier._check_sentences(state)
+
+    assert len(julgar.await_args.args[0]) == 2
+    assert "public health" not in resultado["final_answer"]
+    assert resultado["sentence_check"]["all_sentences"] is True
