@@ -71,10 +71,12 @@ sistema tem verificações próprias para isso, descritas mais abaixo.
 ## O caminho de um pedido
 
 ```
-OpenWebUI (interface, login local)
-   │  envia: mensagem + thread_id + janela de histórico + a API key do utilizador
+Widget do site (login por email, sessão em cookie; ou uma API key, para scripts)
+   │  envia: mensagem + thread_id + janela de histórico (guardada no browser)
    ▼
-FastAPI ─── valida a key · limita a 60 pedidos/min por utilizador · gera trace_id
+nginx ─── TLS · 10 pedidos/s e 20 ligações por IP · 429 acima disso
+   ▼
+FastAPI ─── valida a sessão ou a key · 5 perguntas/min e um orçamento por utilizador · gera trace_id
    │
    ▼
 LangGraph  ← Postgres guarda o estado completo, por conversa

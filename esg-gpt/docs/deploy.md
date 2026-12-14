@@ -8,10 +8,10 @@ internet ──► porta 22 (SSH), 80/443 (edge: nginx + TLS, perfil `edge`, ADR
  docker compose
    rede default (172.28.0.0/16)                         rede sandbox (internal)
    ┌────────────────────────────────────────┐          ┌──────────────────────┐
-   │ openwebui ──► api ──► postgres          │          │                      │
-   │               │  ├──► redis             │          │                      │
-   │               │  └──► qdrant            │          │                      │
-   │               └──────────── POST /run + token ───► executor ──┐          │
+   │ edge ──► api ──► postgres               │          │                      │
+   │          │  ├──► redis                  │          │                      │
+   │          │  └──► qdrant                 │          │                      │
+   │          └───────────────── POST /run + token ───► executor ──┐          │
    └────────────────────────────────────────┘          └───────────┼──────────┘
                                                 docker.sock ◄──────┘
                                                      │
@@ -25,7 +25,7 @@ internet ──► porta 22 (SSH), 80/443 (edge: nginx + TLS, perfil `edge`, ADR
 | **executor** | recebe `{code, data, timeout}` e lança o sandbox | é o único com o socket; ~150 linhas, sem dependências |
 | **sandbox** | executa o código que o modelo escreveu | um contentor por análise, sem rede, apagado no fim |
 | postgres, redis, qdrant | dados | sem portas abertas em produção |
-| openwebui | interface de chat | |
+| edge | nginx: TLS, o site com o widget de chat, e a porta da API | a única porta pública; limita os pedidos por IP (429) antes de chegarem à API |
 | backups | cron do host, 03:30 | teste de restore todos os domingos |
 
 ## Os conceitos, um a um
@@ -41,7 +41,7 @@ internet ──► porta 22 (SSH), 80/443 (edge: nginx + TLS, perfil `edge`, ADR
   aceita um tipo de pedido. Um atacante que entre na API consegue pedir que corra código, e esse
   código já corria num sandbox de qualquer forma. Não consegue dar ordens ao Docker.
 - **Redes Docker**: os contentores falam pelo nome (`http://executor:8100`). Uma rede `internal` não
-  tem saída para fora. Só a API e o executor estão na rede `sandbox`, e o OpenWebUI não chega lá.
+  tem saída para fora. Só a API e o executor estão na rede `sandbox`; o edge não chega lá.
 - **Endereço onde se escuta**: `0.0.0.0` são todas as interfaces, incluindo a internet. `127.0.0.1`
   é só a própria máquina. `172.28.0.1` é a ponte Docker: o host e os contentores chegam lá, a
   internet não.
@@ -50,8 +50,9 @@ internet ──► porta 22 (SSH), 80/443 (edge: nginx + TLS, perfil `edge`, ADR
   nenhuma porta de dados publicada em produção, e `ufw-docker` instalado.
 - **TLS**: o cadeado do HTTPS. A Let's Encrypt só dá um certificado a um **domínio** que aponte para
   a VPS. Sem domínio não há HTTPS público, e é esse o passo que está à espera.
-- **Reverse proxy (nginx)**: a única porta de entrada pública (80/443). Termina o TLS e reencaminha
-  `/` para o OpenWebUI e `/api` para a API.
+- **Reverse proxy (nginx)**: a única porta de entrada pública (80/443). Termina o TLS, serve o site
+  estático e reencaminha `/v1/` e `/health/` para a API, com limites por IP: 10 pedidos/s na API,
+  1/s nos formulários de acesso, 20 ligações simultâneas, 1 MB por pedido.
 - **Um backup só conta depois de testado**: o `restore_test.sh` repõe o último backup num stack
   descartável e compara as contagens de linhas e de pontos com as que ficaram registadas no momento
   do backup.
@@ -67,8 +68,8 @@ deploy/setup.sh --prod --restore ~/restore/<stamp>
 ```
 
 **Domínio e TLS** (ADR 436), uma vez:
-1. registos A `@` e `app` para o IP da VPS (só A, sem AAAA): o site e a API ficam no domínio, o
-   OpenWebUI em `app.` (ADR 437);
+1. registos A `@` e `app` para o IP da VPS (só A, sem AAAA): o site e a API ficam no domínio; o
+   `app.` foi do OpenWebUI (ADR 437), retirado a 2026-12-15, e hoje só redireciona para o site;
 2. `sudo ufw route allow proto tcp from any to any port 80` e o mesmo para `443` (o Docker passa à
    frente do UFW; por porta e não pelo IP do contentor, que muda quando é recriado);
 3. no `.env`: `DOMAIN`, `LETSENCRYPT_EMAIL`, `COMPOSE_PROFILES=edge`;

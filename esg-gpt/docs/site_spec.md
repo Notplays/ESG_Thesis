@@ -161,6 +161,8 @@ IP só com hash. Sem cookies além da sessão.
 
 ## 7. O OpenWebUI
 
+> **Retirado a 2026-12-15.** O widget do site, com login por email e o histórico no browser, substituiu-o; o `app.esg-gpt.me` só redireciona para o site. A decisão abaixo fica como registo da altura.
+
 O OpenWebUI não funciona num subcaminho (`/chat`), por isso não pode ficar em `esg-gpt.me` ao lado
 do site. Opções: passa para `app.esg-gpt.me` (mais um registo A e o certificado com dois nomes), ou
 deixa de estar público e passa a ser acedido só por túnel SSH. Recomendo `app.esg-gpt.me`: mostra
