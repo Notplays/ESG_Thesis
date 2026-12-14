@@ -1,4 +1,4 @@
-"""X-Request-ID middleware. Fase 1.5 (IMPLEMENTATION_PLAN.md).
+"""X-Request-ID middleware. Fase 1.5.
 
 Generates a request ID (or forwards one the client already sent, if it is a
 UUID) and binds

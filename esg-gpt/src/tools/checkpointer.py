@@ -1,5 +1,5 @@
 """Postgres checkpointer para LangGraph — base da clarificação retomável.
-Fase 2.6 (IMPLEMENTATION_PLAN.md), proposta §5.16.
+Fase 2.6, proposta §5.16.
 
 Um pool por processo, mesmo padrão de src/api/db.py. `AsyncPostgresSaver.
 from_conn_string()` é um async context manager preso a UMA ligação — fecha

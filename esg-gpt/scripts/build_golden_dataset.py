@@ -38,7 +38,7 @@ async def serie(cliente: httpx.AsyncClient, indicador: str, pais: str) -> dict[i
     """A série inteira de um par (indicador, país), só com anos que têm valor.
 
     Com repetição: a API do World Bank devolve timeouts e 502 esporádicos (já
-    documentado neste projeto, ver `docs/prioridades` ponto 2). Um valor
+    documentado neste projeto). Um valor
     esperado em falta por instabilidade do fornecedor entraria no dataset como
     `null` e ficaria a parecer ausência de dados, que é uma coisa diferente."""
     for tentativa in range(TENTATIVAS):

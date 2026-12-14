@@ -1,4 +1,4 @@
-"""Unit tests for src/agents/clarification.py (Fase 2.6, IMPLEMENTATION_PLAN.md).
+"""Unit tests for src/agents/clarification.py (Fase 2.6).
 
 Mocks get_session_factory (same pattern as tests/unit/test_prompts.py) —
 no real Postgres needed for this suite. The real interrupt()+resume round

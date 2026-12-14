@@ -1,0 +1,130 @@
+# ESG-GPT — verified answers on World Bank ESG data
+
+An agentic system that answers natural-language questions about the World Bank's
+environmental, social and governance indicators, where **every number in an answer is
+checked against the source before it is shown**. Built as an MSc thesis and running in
+production at **[esg-gpt.me](https://esg-gpt.me)** (the assistant is called Ártemis).
+
+> *"How did Brazil's forest area change between 2018 and 2023, and why?"*
+> → Brazil's forest area fell from 60.73% to 58.94% of land area (−1.80 points). The
+> World Bank's Brazil CCDR (2023) attributes this to weakened enforcement of the Forest
+> Code, illegal logging, agricultural expansion… — with the source listed and every
+> number traced to the API call it came from.
+
+## Why it is built this way
+
+Language models answer questions about public statistics fluently and get the numbers
+wrong in ways a reader cannot see. ESG-GPT is built around one rule: **the model writes
+the sentences, the server owns the facts.**
+
+- **Numbers come from the World Bank API, never from the model.** Every value in the
+  answer is matched against a tool result; a calculation the model did in its head is
+  re-derived from the source values; anything that cannot be traced is removed or flagged.
+- **The server decides what it can determine.** Resolving the indicator and the country,
+  choosing the time window and the operation, fetching the data and running simple
+  calculations are done deterministically, without asking the model — fewer model calls,
+  less latency, fewer places to go wrong. The model is left with what needs language:
+  choosing tools for open questions and writing the answer.
+- **Three explicit regimes.** A factual question is answered from data (*lookup*). A
+  "why" question is answered from a curated corpus of World Bank Country Climate and
+  Development Reports (*RAG*), with every sentence checked against the excerpts. When the
+  corpus has nothing relevant, the answer comes from the model's own knowledge and **says
+  so** (*knowledge mode*). Nothing is blocked; everything is audited.
+- **Ambiguity is asked, not guessed.** An ambiguous indicator or country opens a
+  clarification with the candidates, which the conversation resumes from.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[User · 47 languages] --> API[FastAPI<br/>API key · rate limit · trace id]
+    API --> C[Contextualizer<br/>standalone question in English<br/>requests · indicator · countries · window · operation]
+    C --> A{ReAct agent<br/>LangGraph}
+    A -->|server-built calls| T[Tools]
+    T --> R[Resolution<br/>fuzzy → semantic over the catalogue]
+    T --> W[World Bank API<br/>Redis 24h · Postgres snapshots]
+    T --> K[Calculations<br/>deterministic library · sandboxed pandas]
+    T --> D[Document search<br/>hybrid dense + BM25 · RRF · country filter<br/>cross-encoder reranker]
+    A --> V[Verifier<br/>numbers vs source · per-sentence judge]
+    V --> REP[Report<br/>lineage per number · sources · notes]
+```
+
+- **Contextualizer** — one LLM call that rewrites the message into a standalone question,
+  splits it into requests and reads, for each, the indicator, countries, time window,
+  operation and the attributes asked about. Everything downstream reads these fields
+  instead of re-interpreting text, which is what lets the server act without word lists
+  in 47 languages.
+- **Agent** — a LangGraph ReAct loop with ~15 tools. A chain of server rules builds the
+  calls it can (resolutions, fetches, calculations, the document search of a mixed
+  question) and skips the model for them; a mixed question like *"correlation between
+  forest area and agricultural land in five countries, and what is Brazil doing about
+  deforestation?"* runs with **one** model call.
+- **RAG** — the corpus is ingested by a separate LlamaIndex pipeline. Retrieval uses the
+  Contextualizer's literal English translation of the question; a multilingual
+  cross-encoder re-scores the candidates against it and drops everything below a
+  calibrated threshold (0.547), which is what switches to knowledge mode. HyDE was
+  measured and is off.
+- **Verification** — numbers are checked deterministically; prose is checked by an LLM
+  judge sentence by sentence against the excerpts and tool results, and unsupported
+  sentences are removed or rewritten down to what the sources say.
+- **Report** — the answer carries a lineage entry for every number (indicator, country,
+  year, snapshot id) and a status: verified, with caveats, or from model knowledge.
+
+## Results (thesis evaluation, gpt-5-mini)
+
+| What was measured | Result |
+|---|---|
+| Numeric accuracy on lookup questions | 204 of 204 runs correct |
+| Derived questions (calculations), full system vs. the World Bank's own Data360 MCP server | 36 / 36 vs. 22 / 36 correct |
+| Latency on those questions (p50 / p95) | 7.9 s / 14.2 s vs. 12.4 s / 36.4 s, with ~⅓ of the tokens |
+| Retrieval, interpretive questions | gold passage in the top 3 for 86% (Hit@3) |
+| Faithfulness of RAG answers (judge, per claim) | 0.86–0.92 across pipeline variants |
+
+The evaluation is pre-registered by hypothesis (verification, tool use, retrieval
+pipeline), uses held-out sets, and reports intervals and the cases that failed; see
+`esg-gpt/docs/thesis/` and `esg-gpt/docs/hipoteses/`. Results are frozen at commit
+`1a5247d`.
+
+## Stack
+
+Python 3.12 · uv · FastAPI · LangGraph · LlamaIndex (ingestion) · Pydantic contracts
+between every step · Azure AI Foundry (gpt-5-mini, text-embedding-3-small) · Qdrant ·
+PostgreSQL · Redis · Docker Compose on a single VPS with nginx/TLS · sandboxed code
+execution · LangSmith traces · Prometheus/Grafana · GitHub Actions (ruff, ~1,900 unit
+tests, pip-audit, TruffleHog, Dependabot).
+
+## Repository
+
+```
+esg-gpt/
+  src/api/         FastAPI app, auth, rate limiting, streaming progress
+  src/agents/      Contextualizer, agent loop, tools, verifier, report, prompts
+  src/tools/       World Bank client, resolution, calculations, sandbox, retrieval
+  src/ingestion/   LlamaIndex pipeline for the document corpus
+  src/models/      the Pydantic contracts shared by every step
+  evals/           golden and held-out datasets, evaluation runner and arms
+  tests/           unit (mocked LLM) and integration (testcontainers)
+  deploy/          production compose, nginx, backups, Grafana
+  site/            the public site and chat widget
+  docs/decisions.md  ~440 architecture decision records, with the measurement behind each
+```
+
+## Running it
+
+```bash
+cd esg-gpt
+cp .env.example .env          # fill in the Azure / LangSmith keys
+docker compose up -d          # Postgres, Redis, Qdrant, the API and the sandbox
+make migrate                  # database schema
+make ingest                   # build the document corpus (one-shot)
+make test                     # unit tests, no keys needed
+```
+
+## What I would do differently
+
+About 2% of real messages ask for more than one thing. A single agent shares state
+across those requests, and most production bugs found after the thesis came from that
+(`esg-gpt/docs/thesis/trabalho_futuro.md`). The next step would be plan-and-execute for
+multi-request messages — one subgraph per request, each with its own regime and
+verification, joined deterministically — while keeping the current design for the 96%
+of single-request messages.

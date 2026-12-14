@@ -1,5 +1,4 @@
-"""Integration test for src/tools/checkpointer.py (Fase 2.6,
-IMPLEMENTATION_PLAN.md), proposta §5.16.
+"""Integration test for src/tools/checkpointer.py (Fase 2.6), proposta §5.16.
 
 Needs the real dev Postgres (make test-integration runs with --env-file
 .env against the VPS dev stack, not testcontainers — matches the existing

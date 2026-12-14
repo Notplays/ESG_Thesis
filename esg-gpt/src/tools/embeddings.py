@@ -1,4 +1,4 @@
-"""Embeddings client. Precisa começar na Fase 2.5 (IMPLEMENTATION_PLAN.md
+"""Embeddings client. Precisa começar na Fase 2.5 (
 item 5, camada semântica da cascata híbrida), não só na Fase 4 — a coleção
 Qdrant `indicator_metadata` já usa este cliente. Proposta §5.17.
 

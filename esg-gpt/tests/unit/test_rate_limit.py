@@ -1,4 +1,4 @@
-"""Unit tests for src/api/rate_limit.py (Fase 1.5, IMPLEMENTATION_PLAN.md).
+"""Unit tests for src/api/rate_limit.py (Fase 1.5).
 
 rate_limit_key must stay synchronous (slowapi's installed version calls
 key_func(request) without await — see module docstring) — tested directly,

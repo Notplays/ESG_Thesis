@@ -168,9 +168,7 @@ def test_os_prompts_do_juiz_e_da_reescrita_formatam_sem_erro():
 
     pasta = pathlib.Path("src/agents/prompts")
     for nome in (
-        "grounding_judge_v1.1.0.md",
-        "grounding_judge_v1.2.0.md",
-        "grounding_judge_v1.5.0.md",
+        "grounding_judge_v1.6.0.md",
         "supported_rewrite_v1.0.1.md",
     ):
         texto = (pasta / nome).read_text().format(excerpts="[1] x", sentences="[1] y")

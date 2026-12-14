@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Nightly backup of the ESG-GPT data services. Fase 6.6 (IMPLEMENTATION_PLAN.md).
+# Nightly backup of the ESG-GPT data services. Fase 6.6.
 # Run from the host crontab; restore is exercised by restore_test.sh.
 #
 # What is backed up, and what is not:

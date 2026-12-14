@@ -1,4 +1,4 @@
-"""Unit tests for src/tools/llm.py (Fase 2.2, IMPLEMENTATION_PLAN.md).
+"""Unit tests for src/tools/llm.py (Fase 2.2).
 
 Mocks the openai.AsyncOpenAI client entirely — no real Groq/Foundry calls.
 Per CLAUDE.md testing discipline: "Unit tests mock LLM calls."

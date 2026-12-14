@@ -1,4 +1,4 @@
-"""Rate limiting (slowapi + Redis). Fase 1.5 (IMPLEMENTATION_PLAN.md), proposta §5.3.
+"""Rate limiting (slowapi + Redis). Fase 1.5, proposta §5.3.
 
 Rate-limit key = the validated API key's logical user_id ("rate-limit key =
 user_id lógico da key", proposta §5.3) — not the raw IP, so a shared

@@ -1,4 +1,4 @@
-"""Code execution sandbox. Fase 3 (IMPLEMENTATION_PLAN.md), proposta §5.13.
+"""Code execution sandbox. Fase 3, proposta §5.13.
 
 Interface única: run_in_sandbox(code, data, timeout). O contentor efémero
 (`docker run --network none --read-only --cap-drop ALL`, 128 MB, 64 PIDs) é

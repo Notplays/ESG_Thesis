@@ -248,4 +248,4 @@ networks:
   sandbox:
     name: esg-gpt_sandbox
 # Produção: compose.prod.yml adiciona nginx+ACME, mem limits, remove publishes
-# dos serviços de dados (rede interna apenas) — ver IMPLEMENTATION_PLAN Fase 6.
+# dos serviços de dados (rede interna apenas) — Fase 6 do plano.

@@ -1,4 +1,4 @@
-"""Structured JSON logging with trace_id propagation. Fase 1.3 (IMPLEMENTATION_PLAN.md).
+"""Structured JSON logging with trace_id propagation. Fase 1.3.
 
 stdlib logging + a ContextVar for trace_id — no structlog dependency. Only
 the entrypoint (src/api/main.py) calls configure_logging(); every other

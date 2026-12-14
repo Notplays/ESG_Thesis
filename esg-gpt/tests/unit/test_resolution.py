@@ -1,4 +1,4 @@
-"""Unit tests for src/tools/resolution.py (Fase 2.5, IMPLEMENTATION_PLAN.md).
+"""Unit tests for src/tools/resolution.py (Fase 2.5).
 
 Mocks get_session_factory for indicators (same pattern as
 tests/unit/test_worldbank.py) and patches the countries cache directly for

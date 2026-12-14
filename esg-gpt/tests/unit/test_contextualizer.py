@@ -1,4 +1,4 @@
-"""Unit tests for src/agents/contextualizer.py (Fase 2.4, IMPLEMENTATION_PLAN.md).
+"""Unit tests for src/agents/contextualizer.py (Fase 2.4).
 
 Only `run()` and the pure history-capping helpers are covered here —
 `confirm_low_confidence()` calls interrupt(), which needs a real compiled

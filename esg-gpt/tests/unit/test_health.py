@@ -1,7 +1,7 @@
-"""Unit tests for src/api/health.py (Fase 1.1, IMPLEMENTATION_PLAN.md).
+"""Unit tests for src/api/health.py (Fase 1.1).
 
 Mocks the three service checks — real Postgres/Redis/Qdrant connections are
-a Fase 3 testcontainers concern (IMPLEMENTATION_PLAN.md), not unit scope.
+a Fase 3 testcontainers concern, not unit scope.
 """
 
 from unittest.mock import AsyncMock, patch

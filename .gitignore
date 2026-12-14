@@ -250,3 +250,12 @@ global-claude/
 
 # Cópias de segurança da cache de contextos (ADR 346)
 esg-gpt/data/corpus/.context_cache.backup_*.json
+
+# Ficheiros de trabalho que não são do repositório público: a tese em Word e o
+# template da universidade, o export de dados do Banco Mundial, e as instruções
+# do assistente de código.
+*.docx
+*.xlsx
+*.pdf
+CLAUDE.md
+.claude/

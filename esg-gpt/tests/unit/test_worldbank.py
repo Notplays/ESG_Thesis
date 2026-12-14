@@ -1,4 +1,4 @@
-"""Unit tests for src/tools/worldbank.py (Fase 1.6, IMPLEMENTATION_PLAN.md).
+"""Unit tests for src/tools/worldbank.py (Fase 1.6).
 
 Mocks httpx/Postgres/Redis — verified live against the real World Bank API
 once already (see chat/commit history); this suite locks in that behavior

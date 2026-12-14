@@ -1,4 +1,4 @@
-"""Integration test for src/tools/sandbox.py (Fase 3.1, IMPLEMENTATION_PLAN.md),
+"""Integration test for src/tools/sandbox.py (Fase 3.1),
 proposta §5.13.
 
 Needs a real Docker daemon and the esg-gpt-sandbox image built beforehand

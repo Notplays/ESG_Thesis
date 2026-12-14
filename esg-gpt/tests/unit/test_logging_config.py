@@ -1,4 +1,4 @@
-"""Unit tests for src/api/logging_config.py (Fase 1.3, IMPLEMENTATION_PLAN.md)."""
+"""Unit tests for src/api/logging_config.py (Fase 1.3)."""
 
 import json
 import logging

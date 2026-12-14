@@ -1,5 +1,5 @@
-"""Garbage-collect clarificações resumíveis abandonadas. Fase 2.6
-(IMPLEMENTATION_PLAN.md), proposta §5.16 ("TTL 30 min, limpeza por job").
+"""Garbage-collect clarificações resumíveis abandonadas. Fase 2.6, proposta §5.16
+("TTL 30 min, limpeza por job").
 
 Corre periodicamente (cron, mesmo padrão de scripts/
 sync_indicator_catalog_from_origin.py): para cada thread cujo evento de

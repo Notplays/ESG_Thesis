@@ -1,4 +1,4 @@
-"""Unit tests for src/api/auth.py (Fase 1.4, IMPLEMENTATION_PLAN.md).
+"""Unit tests for src/api/auth.py (Fase 1.4).
 
 sync_users_from_env/refresh_user_cache touch the DB through a mocked async
 session (no real Postgres — that's a Fase 3 testcontainers concern).

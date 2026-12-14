@@ -1,5 +1,5 @@
 """Integration test for scripts/cleanup_expired_clarifications.py (Fase
-2.6, IMPLEMENTATION_PLAN.md). Needs the real dev Postgres (see
+2.6). Needs the real dev Postgres (see
 tests/integration/test_checkpointer.py for why this isn't mocked).
 """
 

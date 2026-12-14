@@ -1,4 +1,4 @@
-"""Unit tests for src/tools/prompts.py (Fase 2.3, IMPLEMENTATION_PLAN.md).
+"""Unit tests for src/tools/prompts.py (Fase 2.3).
 
 Mocks get_session_factory (same pattern as tests/unit/test_worldbank.py) —
 no real Postgres needed for this suite.

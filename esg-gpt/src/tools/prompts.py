@@ -1,4 +1,4 @@
-"""Prompt versioning: tabela + loader. Fase 2.3 (IMPLEMENTATION_PLAN.md),
+"""Prompt versioning: tabela + loader. Fase 2.3,
 proposta §5.6.
 
 `prompt_versions` já existe desde a migração inicial (Fase 1.2,

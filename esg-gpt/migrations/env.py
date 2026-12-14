@@ -1,4 +1,4 @@
-"""Alembic environment. Fase 1.2 (IMPLEMENTATION_PLAN.md).
+"""Alembic environment. Fase 1.2.
 
 Reads DATABASE_URL from the environment (see .env.example) rather than
 alembic.ini, so dev/CI/prod never need a checked-in connection string.

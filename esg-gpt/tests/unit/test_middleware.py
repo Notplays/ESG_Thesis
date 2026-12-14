@@ -1,4 +1,4 @@
-"""Unit tests for src/api/middleware.py (Fase 1.5, IMPLEMENTATION_PLAN.md)."""
+"""Unit tests for src/api/middleware.py (Fase 1.5)."""
 
 import uuid
 

@@ -1,4 +1,4 @@
-# Sandbox execution image. Fase 3 (IMPLEMENTATION_PLAN.md), proposta §5.13.
+# Sandbox execution image. Fase 3, proposta §5.13.
 # Build: `make sandbox-image` (docker build -t esg-gpt-sandbox deploy/sandbox).
 #
 # pandas is baked in on purpose: the container runs with --network none

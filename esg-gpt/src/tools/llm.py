@@ -1,4 +1,4 @@
-"""LLM client abstraction. Fase 2.2 (IMPLEMENTATION_PLAN.md), proposta §5.12.
+"""LLM client abstraction. Fase 2.2, proposta §5.12.
 
 Cliente OpenAI único — Groq (dev) e Azure Foundry (avaliação) são ambos
 API-compatíveis OpenAI atrás desta camada (confirmado ao vivo: o endpoint

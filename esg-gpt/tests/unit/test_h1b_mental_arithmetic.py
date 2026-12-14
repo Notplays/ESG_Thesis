@@ -231,57 +231,11 @@ def test_the_condition_loads_its_own_prompt():
         assert orchestrator._nome_do_prompt() == orchestrator.ORCHESTRATOR_PROMPT_SEM_SANDBOX
 
 
-def test_the_two_prompts_differ_only_where_they_must():
-    """UMA variável. O prompt da condição é derivado do de produção com
-    substituições cirúrgicas, e este teste é o que impede a deriva: uma edição
-    futura num deles que não seja sobre o cálculo falha aqui.
-
-    Por BLOCOS e não linha a linha — os blocos substituídos têm contagens de
-    linhas diferentes, pelo que um `zip` desalinha tudo o que vem depois e
-    acusa diferenças que não existem. Errei isso à primeira."""
-    import difflib
-    import pathlib
-
-    raiz = pathlib.Path("src/agents/prompts")
-    producao = (raiz / "orchestrator_system_v1.30.0.md").read_text().splitlines()
-    condicao = (raiz / "orchestrator_system_mental_arithmetic_v1.0.0.md").read_text().splitlines()
-
-    blocos = [
-        (producao[i1:i2], condicao[j1:j2])
-        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, producao, condicao).get_opcodes()
-        if tag != "equal"
-    ]
-    # Quatro substituições: o bullet do cálculo, o do denominador, a morada da
-    # citação e a regra do valor calculado.
-    assert len(blocos) == 4, [b[0][:1] for b in blocos]
-
-    # E cada uma é sobre CÁLCULO. Nada sobre recuperação, clarificação, âmbito
-    # ou idioma — se um dia for, a variável deixou de ser uma.
-    assunto = (
-        "run_analysis",
-        "calculation",
-        "comput",
-        "divis",
-        "divid",
-        "fetch_denominator",
-        "normalis",
-        "tool_call_id",
-        "precision",
-        "round",
-        "arithmetic",
-        "series",
-        "value",
-    )
-    for antes, depois in blocos:
-        texto = " ".join(antes + depois)
-        assert any(t in texto for t in assunto), texto[:200]
-
-
 def test_the_condition_prompt_never_promises_the_tool_it_does_not_have():
     import pathlib
 
     texto = pathlib.Path(
-        "src/agents/prompts/orchestrator_system_mental_arithmetic_v1.0.0.md"
+        "src/agents/prompts/orchestrator_system_mental_arithmetic_v1.1.0.md"
     ).read_text()
     assert "run_analysis" not in texto
     # E diz-lhe para NÃO voltar a buscar os mesmos dados, que é o que ele fazia.

@@ -1,4 +1,4 @@
-# Fase 1.7 (IMPLEMENTATION_PLAN.md): ruff -> unit -> security for now.
+# Fase 1.7: ruff -> unit -> security for now.
 # Later phases extend this pipeline (proposal §5.10): -> integration
 # (testcontainers) -> evals (DeepEval CI subset) -> build -> push to ghcr.io.
 # Extend this file in place as each phase lands; don't pre-add stages whose

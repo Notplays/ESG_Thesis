@@ -1,4 +1,4 @@
-"""Health check routes. Fase 1.1 (IMPLEMENTATION_PLAN.md).
+"""Health check routes. Fase 1.1.
 
 /health/live: liveness — the process can handle a request at all, no
 external dependency touched. A restart-worthy failure looks like this
