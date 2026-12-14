@@ -3124,3 +3124,21 @@ def test_the_same_country_with_two_operations_is_left_to_the_model():
         {"code": "KEN"}
     ]
     assert orchestrator._operacao_por_pais(estado) is None
+
+
+def test_two_requests_naming_the_same_indicator_are_fetched_together():
+    """ADR 444: a frase repetida resolve-se ligada ao pedido 1, e o Gana (pedido
+    2) ficava para uma ida ao modelo a meio das contas."""
+    estado = _estado_dois_pedidos()
+    estado = _com_resolucoes(
+        estado,
+        [{**_confiante("EG.ELC.ACCS.ZS"), "request": 1}],
+        [
+            {**_confiante("KEN"), "request": 1},
+            {**_confiante("GHA"), "request": 2},
+        ],
+    )
+    estado["rewritten"].intents[0].indicator_en = "access to electricity"
+    estado["rewritten"].intents[1].indicator_en = "access to electricity"
+    chamada = orchestrator._fetch_antecipado(estado)
+    assert chamada["arguments"]["country_codes"] == ["KEN", "GHA"]

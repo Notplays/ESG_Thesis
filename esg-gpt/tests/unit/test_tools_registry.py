@@ -3758,3 +3758,46 @@ async def test_a_survey_on_a_theme_fetches_only_that_themes_indicators(monkeypat
     # Em prosa não há coleções: a nota manda escrever a lista, não citá-la.
     assert "{l1}" in result.content["server_note"]
     assert "List those in indicators_with_data by name" in result.content["server_note"]
+
+
+# --- o reranker pontua só o pedido que a pesquisa serve (ADR 444) ------------
+
+
+def _rw(*intents):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(intents=list(intents), standalone_question_en="whole message")
+
+
+def _pedido(text_en, indicator=None):
+    from src.models.contracts import QuestionIntent
+
+    return QuestionIntent(text=text_en, text_en=text_en, in_scope=True, indicator=indicator)
+
+
+def test_a_mixed_message_scores_only_the_interpretive_request():
+    rw = _rw(
+        _pedido(
+            "What is the correlation between forest area and agricultural land?", "forest area"
+        ),
+        _pedido("What is Brazil doing to stop deforestation?"),
+    )
+    assert (
+        tools_registry._pergunta_do_pedido_interpretativo(rw)
+        == "What is Brazil doing to stop deforestation?"
+    )
+
+
+def test_a_single_request_keeps_the_whole_question():
+    rw = _rw(_pedido("What is Brazil doing to stop deforestation?"))
+    assert tools_registry._pergunta_do_pedido_interpretativo(rw) is None
+
+
+def test_without_the_translation_the_whole_question_is_scored():
+    from src.models.contracts import QuestionIntent
+
+    rw = _rw(
+        _pedido("forest area correlation", "forest area"),
+        QuestionIntent(text="O que faz o Brasil?", in_scope=True),
+    )
+    assert tools_registry._pergunta_do_pedido_interpretativo(rw) is None

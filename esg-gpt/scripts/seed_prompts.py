@@ -110,6 +110,9 @@ PROMPT_REGISTRY = [
     ("contextualizer_rewrite", "2.20.0", "contextualizer_rewrite_v2.20.0.md"),
     # 2.21.0: conversa pessoal, conselhos, receitas e trivialidades fora de âmbito (ADR 439)
     ("contextualizer_rewrite", "2.21.0", "contextualizer_rewrite_v2.21.0.md"),
+    # 2.22.0: `text_en` por pedido, para o reranker pontuar só o pedido que a
+    # pesquisa serve numa mensagem com vários (ADR 444)
+    ("contextualizer_rewrite", "2.22.0", "contextualizer_rewrite_v2.22.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),

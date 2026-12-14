@@ -76,6 +76,13 @@ class QuestionIntent(BaseModel):
     if the system supported it."""
 
     text: str
+    # O texto deste pedido em inglês, traduzido LITERALMENTE (ADR 444). É o que
+    # o reranker pontua quando a mensagem tem vários pedidos: "correlação entre
+    # X e Y em cinco países, E o que faz o Brasil contra a desflorestação" com a
+    # mensagem inteira pontuava abaixo do limiar contra o CCDR do Brasil, e a
+    # parte do Brasil caía em Knowledge Mode. Default None: sem a versão do
+    # prompt que o preenche, pontua-se a mensagem inteira, como antes.
+    text_en: str | None = None
     # False for anything this system has no tool for. The refusal text for
     # these is written by report.py, never by the model.
     in_scope: bool

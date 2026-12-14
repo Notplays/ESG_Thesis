@@ -20397,3 +20397,24 @@ high": o 15,44 %, "os relatórios não explicam isto" e as hipóteses marcadas c
 
 **Fica de fora.** "how much they earn" repetiu a percentagem de assalariados; o David decidiu não mexer. É depois da
 tese e não entra em métricas.
+
+## ADR 444 — O reranker pontua o pedido que a pesquisa serve; a busca antecipada junta pedidos com o mesmo indicador (2026-12-14)
+
+**Reranker em mensagens com vários pedidos.** "What is the correlation between forest area and agricultural land
+across Brazil, Argentina, Colombia, Peru and Bolivia in 2020, and what is Brazil doing to stop deforestation?" fazia a
+correlação no sandbox e a parte do Brasil caía em Knowledge Mode, quando a mesma pergunta sozinha sai `grounded`
+com o CCDR do Brasil. O reranker pontua a pergunta do utilizador (ADR 351), e pontuava a mensagem INTEIRA: metade
+dela fala de correlações e cinco países, e a relevância caía abaixo dos 0.547. A regra da ADR 351 fica — pontua-se a
+pergunta do utilizador, nunca a consulta do modelo —, mas numa mensagem com vários pedidos pontua-se só o texto dos
+pedidos SEM indicador, que são os que vão aos documentos. Para isso o Contextualizador 2.22.0 escreve `text_en` por
+pedido, tradução literal como a `standalone_question_en`, na chamada que já se paga. Sem `text_en`, ou com um pedido
+só, tudo como antes. Ao vivo: a pergunta mista em inglês e em português sai `grounded` com o CCDR do Brasil; o
+controlo (a pergunta do Brasil sozinha) igual.
+
+**Busca antecipada com pedidos que partilham o indicador.** "…percentage change in Kenya's access to electricity…,
+and the difference in Ghana's…" chamava o modelo a meio das contas só para buscar o Gana. A frase de indicador
+repetida resolve-se uma vez, ligada ao pedido 1, e o `_fetch_antecipado` usava os países desse pedido. Passa a usar
+os países de todos os pedidos com a mesma frase de indicador (em inglês). Ao vivo: resolução, fetch dos dois países e
+as duas contas montados pelo servidor, e uma única ida ao modelo, para escrever; 10,7 s.
+
+É depois da tese e não entra em métricas.

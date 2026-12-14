@@ -1779,6 +1779,24 @@ def _paises_resolvidos(state: ESGQueryState) -> set[str]:
     return codigos
 
 
+def _pergunta_do_pedido_interpretativo(rewritten) -> str | None:
+    """Numa mensagem com vários pedidos, só os que a pesquisa serve (ADR 444).
+
+    A ADR 351 manda o reranker pontuar a pergunta do UTILIZADOR, não a consulta
+    do modelo — e continua. O que muda é quanto dela: os pedidos sem indicador
+    são os que vão aos documentos, e a parte numérica da mensagem só baixa a
+    relevância. Uso real: correlação em cinco países + "what is Brazil doing to
+    stop deforestation?" caía abaixo dos 0.547 contra o CCDR do Brasil, que a
+    mesma pergunta sozinha passa. None com um pedido só, ou sem `text_en`."""
+    intents = [i for i in (getattr(rewritten, "intents", None) or []) if i.in_scope]
+    if len(intents) < 2:
+        return None
+    interpretativos = [i for i in intents if not i.indicator]
+    if not interpretativos or not all(i.text_en for i in interpretativos):
+        return None
+    return " ".join(i.text_en.strip() for i in interpretativos)
+
+
 async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolResult:
     """Excertos do corpus para uma pergunta interpretativa.
 
@@ -1825,7 +1843,11 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
     # (condição da ablação), a pergunta vai na língua original.
     rewritten = state.get("rewritten")
     pergunta = (
-        (context_rag.translate_for_scoring() and getattr(rewritten, "standalone_question_en", None))
+        (context_rag.translate_for_scoring() and _pergunta_do_pedido_interpretativo(rewritten))
+        or (
+            context_rag.translate_for_scoring()
+            and getattr(rewritten, "standalone_question_en", None)
+        )
         or getattr(rewritten, "standalone_question", None)
         or state.get("raw_message")
         or query

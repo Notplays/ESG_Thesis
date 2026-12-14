@@ -1204,6 +1204,27 @@ _FERRAMENTAS_DE_FETCH = (
 )
 
 
+def _pedidos_com_o_mesmo_indicador(state: ESGQueryState, pedido: object) -> set:
+    """O pedido e os outros cuja frase de indicador é a mesma (em inglês)."""
+    if pedido is None:
+        return set()
+    intents = list(getattr(state.get("rewritten"), "intents", None) or [])
+
+    def frase(intent) -> str:
+        return " ".join(((intent.indicator_en or intent.indicator) or "").lower().split())
+
+    if not isinstance(pedido, int) or not 1 <= pedido <= len(intents):
+        return {pedido}
+    alvo = frase(intents[pedido - 1])
+    if not alvo:
+        return {pedido}
+    return {
+        indice
+        for indice, intent in enumerate(intents, start=1)
+        if intent.in_scope and frase(intent) == alvo
+    } | {pedido}
+
+
 def _fetch_antecipado(state: ESGQueryState) -> dict | None:
     """O primeiro `fetch_indicator_data`, montado pelo servidor quando já sabe
     tudo o que ele leva (ADR 325).
@@ -1284,8 +1305,12 @@ def _fetch_antecipado(state: ESGQueryState) -> dict | None:
     if not pendentes:
         return None
     codigo, pedido = pendentes[0]
-    # Os países do MESMO pedido, quando a resolução os marca; senão, todos.
-    do_pedido = [m for m in paises if pedido is not None and m.get("request") == pedido]
+    # Os países do MESMO pedido, quando a resolução os marca; senão, todos. E dos
+    # pedidos que nomeiam o MESMO indicador (ADR 444): a frase repetida resolve-se
+    # uma vez, ligada ao primeiro pedido, e "Kenya's… and Ghana's…" buscava só o
+    # Quénia — o Gana ficava para uma ida ao modelo a meio das contas.
+    mesmos = _pedidos_com_o_mesmo_indicador(state, pedido)
+    do_pedido = [m for m in paises if pedido is not None and m.get("request") in mesmos]
     argumentos: dict = {
         "indicator_code": codigo,
         "country_codes": list(
