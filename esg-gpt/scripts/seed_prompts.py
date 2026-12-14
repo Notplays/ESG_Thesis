@@ -119,6 +119,8 @@ PROMPT_REGISTRY = [
     # 2.24.0: `correlation` como operação — a conta é do sandbox, mas o servidor
     # passa a saber que foi pedida e chama-a ele próprio (ADR 445)
     ("contextualizer_rewrite", "2.24.0", "contextualizer_rewrite_v2.24.0.md"),
+    # 2.25.0: o `text_en` de cada pedido lê-se sozinho, sem pronomes (ADR 446)
+    ("contextualizer_rewrite", "2.25.0", "contextualizer_rewrite_v2.25.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),

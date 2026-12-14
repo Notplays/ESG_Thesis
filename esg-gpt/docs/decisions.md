@@ -20456,3 +20456,24 @@ seja o `output` de uma análise deste turno pelo valor arredondado.
 **Medido ao vivo, três corridas (inglês ×2, português):** 1 ida ao orquestrador em cada (era 5); resolução, os dois
 fetches, o sandbox e a pesquisa montados pelo servidor; −0,17 e o CCDR do Brasil, `grounded`; ~22 s (32 s antes; a
 primeira corrida depois do deploy deu 53 s, não investigado). É depois da tese e não entra em métricas.
+
+## ADR 446 — O pedido recortado lê-se sozinho, e a pesquisa volta à mensagem inteira se não encontrar nada (2026-12-14)
+
+**Regressão da ADR 444.** "How much did Vietnam's greenhouse gas emissions grow over the last 5 years, and why did
+they grow?" caiu em Knowledge Mode com o CCDR do Vietname no corpus. O reranker passou a pontuar só o pedido que vai
+aos documentos, e o `text_en` desse pedido era "why did they grow?" — sem sujeito, abaixo do limiar contra o
+relatório certo. O mesmo em Angola ("what explains that change?"), que passou por pouco.
+
+**Duas correções.** O Contextualizador 2.25.0 escreve cada `text_en` para se ler sozinho, com os pronomes substituídos
+pelo que nomeiam ("Why did Vietnam's greenhouse gas emissions grow?"). E o servidor, se a pergunta recortada não
+trouxer excertos, repete a recuperação com a mensagem inteira — o comportamento de antes da ADR 444 —, como rede de
+segurança para quando o Contextualizador falhar. A recuperação por país passa a uma função (`_recuperar`) para as duas
+tentativas usarem o mesmo caminho.
+
+**Ao vivo:** o Vietname sai `verified` com o CCDR do Vietname; Angola igual, com o pedido escrito por extenso.
+
+**Visto e não tratado.** Apóstrofos e travessões desaparecem nalgumas respostas ("Angolas", "20212024") sem passar
+pela reposição da ADR 439 — algures antes do `report` o carácter é retirado em vez de reposto. E "os últimos 5 anos"
+calculados pelo servidor são os anos civis completos (ADR 288: 2021–2025 em 2026), enquanto o modelo, quando é ele a
+escolher, usa os cinco últimos com dados; a resposta do Vietname diz "20,03 % over those 3 years", honesta mas
+confusa para quem pediu cinco.

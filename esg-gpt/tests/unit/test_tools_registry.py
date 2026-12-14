@@ -3859,3 +3859,41 @@ async def test_a_name_with_and_that_is_one_indicator_is_not_split():
         )
         is None
     )
+
+
+@pytest.mark.asyncio
+async def test_a_scoped_question_that_finds_nothing_falls_back_to_the_whole_message():
+    """ADR 446: "why did they grow?" não passou o limiar contra o CCDR do Vietname."""
+    from types import SimpleNamespace
+
+    from src.models.contracts import QuestionIntent, RankedChunk
+
+    perguntas = []
+
+    async def _recuperar(query, *, countries=None, **kwargs):
+        perguntas.append(query)
+        if query == "why did they grow?":
+            return [], True
+        return [
+            RankedChunk(chunk_id="c1", text="t", metadata={}, score=0.9, rerank_score=0.9)
+        ], False
+
+    state = _base_state(resolved_indicator_codes=[])
+    state["rewritten"] = SimpleNamespace(
+        standalone_question="q",
+        standalone_question_en="How much did Vietnam's emissions grow, and why did they grow?",
+        intents=[
+            QuestionIntent(
+                text="a", text_en="How much did they grow?", in_scope=True, indicator="emissions"
+            ),
+            QuestionIntent(text="b", text_en="why did they grow?", in_scope=True),
+        ],
+    )
+    with patch.object(tools_registry.context_rag, "retrieve", new=_recuperar):
+        result = await tools_registry.search_esg_documents(
+            {"query": "Vietnam emissions growth drivers", "countries": ["VNM"]}, state
+        )
+
+    assert perguntas[0] == "why did they grow?"
+    assert perguntas[1].startswith("How much did Vietnam")
+    assert result.content["excerpt_count"] == 1

@@ -1849,6 +1849,33 @@ def _paises_resolvidos(state: ESGQueryState) -> set[str]:
     return codigos
 
 
+async def _recuperar(pergunta: str, paises: list[str], alternativa: str | None):
+    """Uma recuperação, por país quando há vários (ADR 161)."""
+    if len(paises) > 1:
+        # UMA recuperação POR PAÍS, e não uma com os dois no filtro. Medido (ADR
+        # 161): uma consulta única que nomeia dois países cai na vizinhança de um
+        # deles e o outro não passa de 0.004 de relevância; separadas, cada uma dá
+        # 0.94-0.97. O que o servidor pode garantir não se pede ao modelo (ADR 66).
+        resultados = await asyncio.gather(
+            *(
+                context_rag.retrieve(pergunta, countries=[pais], alternative_query=alternativa)
+                for pais in paises
+            )
+        )
+        excertos, vistos = [], set()
+        for lote, _ in resultados:
+            for excerto in lote:
+                if excerto.chunk_id not in vistos:
+                    vistos.add(excerto.chunk_id)
+                    excertos.append(excerto)
+        # Contexto baixo só quando NENHUM país deu nada: entregar metade é melhor
+        # do que nada, e a resposta diz de que país é cada excerto.
+        return excertos, all(baixo for _, baixo in resultados)
+    return await context_rag.retrieve(
+        pergunta, countries=paises or None, alternative_query=alternativa
+    )
+
+
 def _pergunta_do_pedido_interpretativo(rewritten) -> str | None:
     """Numa mensagem com vários pedidos, só os que a pesquisa serve (ADR 444).
 
@@ -1912,47 +1939,28 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
     # segunda tentativa quando a primeira não passa o limiar. Sem tradução
     # (condição da ablação), a pergunta vai na língua original.
     rewritten = state.get("rewritten")
-    pergunta = (
-        (context_rag.translate_for_scoring() and _pergunta_do_pedido_interpretativo(rewritten))
-        or (
-            context_rag.translate_for_scoring()
-            and getattr(rewritten, "standalone_question_en", None)
-        )
+    inteira = (
+        (context_rag.translate_for_scoring() and getattr(rewritten, "standalone_question_en", None))
         or getattr(rewritten, "standalone_question", None)
         or state.get("raw_message")
         or query
     )
+    do_pedido = context_rag.translate_for_scoring() and _pergunta_do_pedido_interpretativo(
+        rewritten
+    )
+    pergunta = do_pedido or inteira
     alternativa = query if query.strip() != pergunta.strip() else None
 
     try:
-        if len(paises) > 1:
-            # UMA recuperação POR PAÍS, e não uma com os dois no filtro. Medido
-            # (ADR 161): uma consulta única que nomeia dois países cai na
-            # vizinhança de um deles e o outro não passa de 0.004 de relevância;
-            # separadas, cada uma dá 0.94-0.97. O prompt 1.21.0/1.23.0 pedia duas
-            # chamadas ao modelo e ele fazia uma (ADR 182) — aqui a decomposição
-            # deixa de depender de ele obedecer. É a mesma escolha da ADR 66: o
-            # que o servidor pode garantir não se pede ao modelo.
-            resultados = await asyncio.gather(
-                *(
-                    context_rag.retrieve(pergunta, countries=[pais], alternative_query=alternativa)
-                    for pais in paises
-                )
-            )
-            excertos, vistos = [], set()
-            for lote, _ in resultados:
-                for excerto in lote:
-                    if excerto.chunk_id not in vistos:
-                        vistos.add(excerto.chunk_id)
-                        excertos.append(excerto)
-            # Contexto baixo só quando NENHUM país deu nada: se um dos
-            # relatórios responde, entregar metade é melhor do que entregar
-            # nada, e a resposta diz de que país é cada excerto.
-            low_context = all(baixo for _, baixo in resultados)
-        else:
-            excertos, low_context = await context_rag.retrieve(
-                pergunta, countries=paises or None, alternative_query=alternativa
-            )
+        excertos, low_context = await _recuperar(pergunta, paises, alternativa)
+        if do_pedido and not excertos:
+            # Rede de segurança (ADR 446): o pedido recortado pode vir com um
+            # pronome ("why did they grow?") e não passar o limiar contra o
+            # relatório certo. Medido no Vietname: zero excertos e Knowledge
+            # Mode, com o CCDR do Vietname no corpus. Volta à mensagem inteira.
+            pergunta = inteira
+            alternativa = query if query.strip() != pergunta.strip() else None
+            excertos, low_context = await _recuperar(pergunta, paises, alternativa)
         if paises and not excertos:
             # O corpus é curado e por isso esparso: um país sem documento
             # indexado é o caso normal, não um erro. Repetir sem filtro
