@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v3
+      - uses: astral-sh/setup-uv@v7
       - run: uv sync --frozen
       # pyproject.toml [tool.ruff.lint] select includes "S" (flake8-bandit) — security lint runs here too.
       # O projeto INTEIRO e nao `src tests`: `scripts/` e `evals/` ficavam de
@@ -48,7 +48,7 @@ jobs:
     needs: lint
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v3
+      - uses: astral-sh/setup-uv@v7
       - run: uv sync --frozen
       # Os corpora do divisor de frases do LlamaIndex. NAO vem com o pacote: a
       # nltk 3.10.3 tolerava a ausencia e a 3.10.4 — a versao que fecha a
@@ -63,7 +63,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0   # full history so secret scanning covers past commits
-      - uses: astral-sh/setup-uv@v3
+      - uses: astral-sh/setup-uv@v7
       - run: uv sync --frozen
       # Known-CVE scan of the resolved dependency set (uv.lock).
       #
