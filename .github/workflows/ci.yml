@@ -12,6 +12,12 @@ on:
     paths: ["esg-gpt/**", ".github/workflows/ci.yml"]
   pull_request:
     paths: ["esg-gpt/**", ".github/workflows/ci.yml"]
+  # Weekly, so a CVE published against an unchanged uv.lock is caught without
+  # waiting for the next push (the orjson ones on 2026-12-14 only surfaced
+  # because there happened to be commits). Only the `security` job runs.
+  schedule:
+    - cron: "0 7 * * 1" # Mondays 07:00 UTC
+  workflow_dispatch: {}
 
 permissions:
   contents: read
@@ -22,6 +28,7 @@ defaults:
 
 jobs:
   lint:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,6 +43,7 @@ jobs:
       - run: uv run ruff format --check .
 
   unit:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     needs: lint
     steps:
@@ -77,6 +85,15 @@ jobs:
       #   release): SSRF in the multi_modal_faithfulness metric — this
       #   project's RAGAS usage is text-only citation matching (proposta
       #   §5.2); that code path is never invoked.
+      # - PYSEC-2026-4403 / -4405 / -4406 (orjson, checked 2026-12-14): hash
+      #   collisions and memory-safety bugs in orjson.loads()/dumps(), affecting
+      #   every release up to 3.13.0, the latest — no fixed version exists.
+      #   Transitive only (langgraph, langgraph-checkpoint-postgres, langsmith);
+      #   nothing here calls orjson directly. What goes through it is state and
+      #   traces the server builds: the user's message is one string inside, and
+      #   an attacker controls neither the object keys nor the nested-array
+      #   shapes these bugs need. Drop the ignores as soon as a fixed release
+      #   lands (`uv lock --upgrade-package orjson`).
       #
       # LARGADO 2026-11-05 — PYSEC-2026-3740 (nltk): a correcao saiu na 3.10.4 e
       # foi tomada, como este bloco mandava. Custou uma coisa: a 3.10.3 tolerava
@@ -100,6 +117,9 @@ jobs:
           --ignore-vuln PYSEC-2026-2132
           --ignore-vuln PYSEC-2026-2447
           --ignore-vuln PYSEC-2026-3046
+          --ignore-vuln PYSEC-2026-4403
+          --ignore-vuln PYSEC-2026-4405
+          --ignore-vuln PYSEC-2026-4406
       # Catches committed secrets — relevant since .env.example documents the
       # Entra/Groq/Azure Foundry key names an accidental .env commit would leak.
       # Runs from repo root (not esg-gpt/) so it covers the whole monorepo.

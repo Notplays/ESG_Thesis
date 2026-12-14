@@ -1,0 +1,31 @@
+# Weekly dependency PRs. Each one runs the full CI (lint, unit, pip-audit,
+# TruffleHog) and is merged by hand: a bump can pass CI and still break a path
+# the unit tests do not reach — nltk 3.10.4 broke the ingestion chunker (see the
+# pip-audit block in ci.yml). Security updates are grouped so a CVE fix is one PR.
+version: 2
+updates:
+  - package-ecosystem: "uv"
+    directory: "/esg-gpt"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      minor-and-patch:
+        applies-to: version-updates
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "deps"
+
+  # The workflow actions too (checkout@v4 and setup-uv@v3 already warn about the
+  # Node 20 deprecation).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "ci"
