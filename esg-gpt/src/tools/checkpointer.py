@@ -69,6 +69,15 @@ async def get_checkpointer() -> AsyncPostgresSaver:
             conninfo=_conninfo(),
             kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
             open=False,
+            # Uma ligação parada morre do lado do servidor ou da rede, e o pool
+            # entregava-a na mesma: o pedido rebentava com "server closed the
+            # connection unexpectedly" e o widget dizia "could not answer right
+            # now" depois de uma noite sem perguntas (2026-12-14). `check` testa
+            # cada ligação antes de a entregar e troca-a se estiver morta — o
+            # `pool_pre_ping` que o motor SQLAlchemy já tem (src/api/db.py).
+            # `max_idle` fecha as que ficam paradas antes de chegarem a morrer.
+            check=AsyncConnectionPool.check_connection,
+            max_idle=300,
         )
         await _pool.open()
         serde = JsonPlusSerializer(allowed_msgpack_modules=_state_contract_classes())
