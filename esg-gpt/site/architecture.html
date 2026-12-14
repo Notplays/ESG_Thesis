@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>How ESG-GPT Works</title>
-<meta name="description" content="How Ártemis answers: an agent with tools, a verifier that checks every number, retrieval over climate reports, and how it was evaluated and deployed.">
+<meta name="description" content="How ESG-GPT answers questions on World Bank ESG data: what the server does instead of the model, how numbers and claims are checked, retrieval, evaluation results and deployment.">
 <link rel="canonical" href="https://esg-gpt.me/architecture.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ESG-GPT">
 <meta property="og:title" content="How ESG-GPT Works">
-<meta property="og:description" content="How Ártemis answers: an agent with tools, a verifier that checks every number, retrieval over climate reports, and how it was evaluated and deployed.">
+<meta property="og:description" content="How ESG-GPT answers questions on World Bank ESG data: what the server does instead of the model, how numbers and claims are checked, retrieval, evaluation results and deployment.">
 <meta property="og:url" content="https://esg-gpt.me/architecture.html">
 <meta property="og:image" content="https://esg-gpt.me/img/hero.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -40,29 +40,41 @@
 <main class="band">
 <article class="wrap doc">
   <h1>Architecture</h1>
-  <p class="intro" style="margin-top:0">Ártemis is an agent that answers with tools, and a server that decides what it can and checks what the agent wrote. The rule that shapes everything: numbers get corrected, weak claims get flagged, missing sources get admitted. Nothing blocks, everything is audited.</p>
+  <p class="intro" style="margin-top:0">I built ESG-GPT for my MSc thesis. It answers questions about the World Bank's ESG indicators in 47 languages, and I designed it around one problem: language models write statistics fluently and get them wrong in ways a reader can't see. So the model in Ártemis writes the sentences, and the server owns the facts. It resolves the indicator, fetches the data, does the arithmetic, and checks every number and every claim before the answer is shown.</p>
 
-  <h2>The path of a question</h2>
+  <h2>One question, traced</h2>
+  <div class="rule"></div>
+  <p>"What was the percentage change in Kenya's access to electricity between 2010 and 2020, and the difference in Ghana's between the same years?" This is what ran in production, in 10.7 seconds:</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Step</th><th>Done by</th><th>What happened</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>LLM (Contextualizer)</td><td>Split the message into two requests and read, for each, the indicator, the country, the years and the operation: <code>percent_change</code> for Kenya, <code>difference</code> for Ghana</td></tr>
+        <tr><td>2</td><td>Server</td><td>Resolved "access to electricity" against the catalogue and both countries</td></tr>
+        <tr><td>3</td><td>Server</td><td>Fetched both series from the World Bank API in one call</td></tr>
+        <tr><td>4</td><td>Server</td><td>Computed 272.40% for Kenya and 21.20 percentage points for Ghana</td></tr>
+        <tr><td>5</td><td>LLM (agent)</td><td>Wrote the answer from those results</td></tr>
+        <tr><td>6</td><td>Server</td><td>Matched every number in the text to the fetched and computed values, and attached the lineage</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The agent was called once. Every other step was built by the server from fields the Contextualizer had already written, which is the main idea of the design: anything the server can determine, it does without asking the model.</p>
+
+  <h2>The parts</h2>
   <div class="rule"></div>
   <div class="flow" style="margin-bottom:8px">
-    <div class="st"><div class="dot">1</div><h3>Understand</h3><p>Contextualizer</p></div>
-    <div class="st"><div class="dot">2</div><h3>Plan</h3><p>Agent, server resolution</p></div>
-    <div class="st"><div class="dot">3</div><h3>Fetch</h3><p>API, documents, sandbox</p></div>
-    <div class="st"><div class="dot">4</div><h3>Verify</h3><p>Numbers and sentences</p></div>
-    <div class="st"><div class="dot">5</div><h3>Answer</h3><p>Text, sources, label</p></div>
+    <div class="st"><div class="dot">1</div><h3>Contextualizer</h3><p>One LLM call</p></div>
+    <div class="st"><div class="dot">2</div><h3>Agent</h3><p>LangGraph, about 15 tools</p></div>
+    <div class="st"><div class="dot">3</div><h3>Data and documents</h3><p>API, corpus, sandbox</p></div>
+    <div class="st"><div class="dot">4</div><h3>Verifier</h3><p>Numbers and sentences</p></div>
+    <div class="st"><div class="dot">5</div><h3>Report</h3><p>Lineage and status</p></div>
   </div>
   <ol>
-    <li><b>Understand.</b> When the conversation has history, a Contextualizer rewrites the message as a question that stands alone (“and in Spain?” becomes the full question) and translates it to English for search. The history reaches this step only, and the rewrite is shown whenever it was used.</li>
-    <li><b>Plan.</b> An orchestrating agent built with LangGraph chooses its tools. The server resolves what it can on its own: countries, the indicator (fuzzy, then semantic search over the indicator catalogue), the years. When a name is ambiguous it stops and asks, and the conversation resumes from the same point when you answer.</li>
-    <li><b>Fetch.</b> Three tools:
-      <ul>
-        <li>the World Bank Indicators API, behind a Redis cache (24 h) and stored snapshots in PostgreSQL, with an explicit coverage ratio so missing years are reported, never filled in;</li>
-        <li>search over 2,687 passages from twelve country climate and development reports (see below);</li>
-        <li>a sandbox for calculations: the model writes Python, which runs in a throw-away container with no network, a read-only file system and 128 MB of memory, launched by a separate service so the API never holds the Docker socket.</li>
-      </ul>
-    </li>
-    <li><b>Verify.</b> Every number in the text must match a fetched or computed value exactly; a mismatch is replaced from the source. Every sentence of an answer built on reports is judged against the passages it used: unsupported claims are removed or rewritten, and a number without a source is judged too.</li>
-    <li><b>Answer.</b> The answer is delivered whole after verification, never streamed token by token, so nothing unchecked reaches the screen. Progress steps are streamed instead. Each answer carries a label (confirmed, with caveats, from model knowledge, or no values to check) and the lineage of every number: indicator, country, year and data snapshot.</li>
+    <li>The Contextualizer rewrites the message as a question that stands on its own ("and in Spain?" becomes the full question), translates it to English, and splits it into requests with their indicator, countries, time window and operation. It is the only step that sees the conversation history. Because everything downstream reads these fields instead of the raw text, the server can act on a question in any of the 47 languages without keyword lists.</li>
+    <li>The agent is a LangGraph ReAct loop. Before each turn, a chain of server rules checks whether the next call can be built without the model: resolving names (fuzzy matching, then semantic search over the indicator catalogue), fetching a series, running a calculation, searching the reports for the part of a question that asks "why". When a name is ambiguous, the agent stops and asks, and the conversation resumes from that point when the user picks an option.</li>
+    <li>Data comes from the World Bank Indicators API, cached in Redis for 24 hours and snapshotted in PostgreSQL, with a coverage ratio so a missing year is reported and never filled in. Documents come from 2,687 passages of twelve World Bank Country Climate and Development Reports. Differences, percentage changes, growth rates and ratios are computed by the server; anything else (a correlation, the largest year-on-year increase) runs as pandas code in a container with no network, a read-only file system and 128 MB of memory, started by a separate service so the API never holds the Docker socket.</li>
+    <li>The verifier matches every number in the text against the tool results. A number the model worked out itself is accepted only if it can be re-derived from the source values in the same answer; otherwise an LLM judge checks the sentence against the sources and the sentence is removed if it isn't supported. In answers built on reports, the judge checks every sentence against the passages and rewrites a partly supported one down to what the passages say.</li>
+    <li>The report sends the answer whole, after verification. Only progress steps are streamed, so nothing unchecked reaches the screen. Each answer has a status (verified, with caveats, from model knowledge) and, for every number, the indicator, country, year and data snapshot it came from.</li>
   </ol>
 
   <h2>Three regimes</h2>
@@ -71,29 +83,55 @@
     <table>
       <thead><tr><th>Regime</th><th>When</th><th>Documents</th><th>Checks</th></tr></thead>
       <tbody>
-        <tr><td>Data</td><td>A number or a fact from the series</td><td>Not used</td><td>Every number against the source</td></tr>
+        <tr><td>Data</td><td>A value or a calculation from the series</td><td>Not used</td><td>Every number against the source</td></tr>
         <tr><td>Documents</td><td>A question about causes or policy that the reports cover</td><td>Searched and cited</td><td>Numbers, and every sentence against the passages</td></tr>
-        <tr><td>Model knowledge</td><td>The reports don't cover it</td><td>None pass the threshold</td><td>Numbers still checked; the answer is labelled as model knowledge</td></tr>
+        <tr><td>Model knowledge</td><td>The reports don't cover the question</td><td>None pass the threshold</td><td>Numbers still checked; the answer is labelled as model knowledge</td></tr>
       </tbody>
     </table>
   </div>
 
   <h2>Retrieval</h2>
   <div class="rule"></div>
-  <p>The English question goes to a hybrid search in Qdrant: dense embeddings and sparse keyword vectors, fused with reciprocal rank fusion, filtered to the countries in the question. A cross-encoder reranks the candidates once against the question. If the best passage scores below a calibrated threshold, no passages are handed to the model at all: an empty result states the case more honestly than weak passages with a warning. Hypothetical-document expansion (HyDE) was measured and left off, because it did not improve recall.</p>
+  <p>Retrieval combines semantic and keyword search over the reports for the countries in the question, then a reranker orders the candidates. I measured each stage on interpretive questions with annotated answers. With the reranker, a passage containing the answer was in the top three for 86% of them (77% without), and the share of useful passages reaching the model rose from 0.95 to 0.98. HyDE lowered recall and added almost five seconds, so it is off. When even the best passage is a poor match, the model gets none, and the answer is labelled as model knowledge instead of being built on text that does not answer the question.</p>
+
+  <h2>Decisions that came from measurements</h2>
+  <div class="rule"></div>
+  <ul>
+    <li>Instructions go in tool results, not in the prompt. Four versions of the agent's system prompt failed to change one habit; the same instruction placed next to the data in a tool result changed it. Most corrections in the system work this way.</li>
+    <li>The server does the calculations it can. Generating pandas code was 57% of the latency of calculation questions; a deterministic library of operations covers most of them, and the sandbox stays for the rest.</li>
+    <li>The model writes the numbers in prose, and the server checks them. I first had the model cite each value by address and let the server fill it in. With clean data, the model copied all 204 values correctly without the addresses, so production uses the simpler form.</li>
+  </ul>
 
   <h2>Evaluation</h2>
   <div class="rule"></div>
-  <p>The system was developed on 79 test cases and then measured on held-out sets written separately and run once, three passes each. On the second held-out set it answered 220 of 240 runs correctly (91.7%). Of the 104 numbers its answers stated, 101 were correct, 3 were wrong, and none was invented. Retrieval was measured in an ablation of four configurations; the reranker raised the share of useful passages given to the model from 0.952 to 0.975. Answer relevancy, judged per sentence, was 0.993.</p>
+  <p>I built the system against 79 test questions, then tested it on new questions it had never seen, three times each, using gpt-5-mini. On those new questions, no answer stated a number that did not come from the World Bank.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Test</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Unseen questions, all types</td><td>220 of 240 runs passed (91.7%)</td></tr>
+        <tr><td>Numbers stated in those answers</td><td>101 correct, 3 wrong, 3 declined to answer; none invented</td></tr>
+        <tr><td>Lookup questions</td><td>204 of 204 values correct</td></tr>
+        <tr><td>Calculation questions, against the World Bank's own Data360 assistant</td><td>36 of 36 correct vs. 22 of 36, faster (7.9 s vs. 12.4 s median) and with a third of the tokens</td></tr>
+        <tr><td>Answer relevancy, judged per sentence</td><td>0.993</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The few failures each pointed to a specific gap, and I fixed most of them the next day.</p>
+
+  <h2>What I would change</h2>
+  <div class="rule"></div>
+  <p>Most questions ask one thing. About 2% ask two or more at once, for example a number for one country and an explanation for another. Today a single agent handles them together, and that is where most of the bugs I found after the thesis came from. I fixed each one as it appeared, but the better design is to split such a message into separate requests, answer each on its own, and combine the verified answers at the end.</p>
 
   <h2>Deployment</h2>
   <div class="rule"></div>
   <ul>
     <li>One virtual server running Docker Compose: the API (FastAPI), PostgreSQL, Redis, Qdrant, the sandbox executor, Grafana and nginx.</li>
-    <li>nginx is the only public entry, with a Let's Encrypt certificate renewed automatically. Data services publish no ports.</li>
-    <li>Every turn is written to an audit log; Grafana reads it for dashboards and emails alerts on missing backups, failed restore tests, daily cost and degraded answers.</li>
-    <li>Backups run nightly and are restored into a throw-away stack every week to prove they work.</li>
-    <li>Access to Ártemis is by request: each approved email gets a budget, checked before every question.</li>
+    <li>nginx is the only public entry, with a Let's Encrypt certificate renewed automatically; the data services publish no ports.</li>
+    <li>Every turn is written to an audit log. Grafana reads it for dashboards and sends email alerts for missing backups, failed restore tests, daily cost and degraded answers. LangSmith keeps a trace of every call.</li>
+    <li>Backups run every night and are restored into a separate stack every week to check they work.</li>
+    <li>GitHub Actions runs ruff, about 1,900 unit tests, pip-audit and TruffleHog on every push, and Dependabot opens weekly update pull requests.</li>
+    <li>Access is by request. Each approved email gets a budget, checked before every question.</li>
   </ul>
 </article>
 </main>
