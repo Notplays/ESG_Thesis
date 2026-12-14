@@ -3801,3 +3801,61 @@ def test_without_the_translation_the_whole_question_is_scored():
         QuestionIntent(text="O que faz o Brasil?", in_scope=True),
     )
     assert tools_registry._pergunta_do_pedido_interpretativo(rw) is None
+
+
+# --- o resultado da análise na língua e no arredondamento da resposta (ADR 445)
+
+
+def test_the_method_note_names_the_answer_language():
+    from types import SimpleNamespace
+
+    estado = {"rewritten": SimpleNamespace(language="pt"), "locale": "pt"}
+    nota = tools_registry._nota_do_metodo(estado, "compute the Pearson correlation")
+    assert "written in Portuguese" in nota and "never copied" in nota
+    estado_en = {"rewritten": SimpleNamespace(language="en"), "locale": "en"}
+    assert "translated" not in tools_registry._nota_do_metodo(estado_en, "x")
+
+
+def test_the_analysis_value_comes_rounded_for_the_answer():
+    assert tools_registry._como_escrever(-0.1674764478434066) == "-0.17"
+    assert tools_registry._como_escrever(0.004321) == "0.00432"
+    assert tools_registry._como_escrever(272.4) == "272.40"
+    assert tools_registry._como_escrever({"a": 1}) is None
+    assert tools_registry._como_escrever(True) is None
+
+
+# --- "X and Y" com dois indicadores (ADR 445) --------------------------------
+
+
+@pytest.mark.asyncio
+async def test_two_indicators_joined_by_and_are_split():
+    from src.tools import resolution
+
+    def m(code):
+        return [resolution.ScoredMatch(code=code, name=code, score=0.95, method="exact")]
+
+    async def resolver(texto):
+        return {"Forest area": m("AG.LND.FRST.ZS"), "agricultural land": m("AG.LND.AGRI.ZS")}.get(
+            texto, []
+        )
+
+    partes = await tools_registry._dois_indicadores_com_and(
+        "Forest area and agricultural land", resolver
+    )
+    assert [p for p, _ in partes] == ["Forest area", "agricultural land"]
+
+
+@pytest.mark.asyncio
+async def test_a_name_with_and_that_is_one_indicator_is_not_split():
+    async def resolver(texto):
+        return []
+
+    assert (
+        await tools_registry._dois_indicadores_com_and("Voice and Accountability", resolver) is None
+    )
+    assert (
+        await tools_registry._dois_indicadores_com_and(
+            "percentage of the population aged 65 and above", resolver
+        )
+        is None
+    )

@@ -26,3 +26,14 @@ def test_other_control_characters_are_removed_but_whitespace_stays() -> None:
 def test_plain_text_is_unchanged() -> None:
     texto = "Portugal emitted 4.2 t per person in 2022 — down from 2010’s “peak”."
     assert sem_controlos(texto) == texto
+
+
+def test_an_analysis_result_written_in_full_is_rounded_by_the_server():
+    """ADR 445: "-0.16747644784340657" numa de três corridas, com `write_as` dito."""
+    from src.agents.report import com_as_analises_arredondadas
+
+    estado = {"tool_call_results": {"a": {"output": -0.16747644784340657, "write_as": "-0.17"}}}
+    texto = "The correlation is -0.16747644784340657 across 0.123456789 things."
+    assert com_as_analises_arredondadas(texto, estado) == (
+        "The correlation is -0.17 across 0.123456789 things."
+    )

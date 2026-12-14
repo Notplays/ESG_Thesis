@@ -3472,3 +3472,201 @@ def test_a_why_answer_with_numbers_is_still_sent_to_the_documents():
         cited_values=[{"value": 15.44}],
     )
     assert orchestrator.rota_da_submissao(state) == "search_retry"
+
+
+def test_the_server_searches_for_the_interpretive_request_of_a_mixed_message():
+    """ADR 445: o modelo gastava duas idas — resolver o Brasil outra vez e pesquisar."""
+    from src.models.contracts import QuestionIntent
+
+    state = _seeded_state(
+        rewritten=SimpleNamespace(
+            intents=[
+                QuestionIntent(
+                    text="corr",
+                    text_en="correlation",
+                    in_scope=True,
+                    indicator="forest area",
+                    countries=["Brazil", "Peru"],
+                ),
+                QuestionIntent(
+                    text="Brasil",
+                    text_en="What is Brazil doing to stop deforestation?",
+                    in_scope=True,
+                    countries=["Brazil"],
+                ),
+            ]
+        ),
+        messages=[
+            {"role": "system", "content": "seeded"},
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "id": "c-pre-c",
+                        "function": {"name": "resolve_countries_in_question", "arguments": "{}"},
+                    }
+                ],
+            },
+            # O modelo já agiu (fez a conta): só depois o servidor pesquisa.
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {"id": "call_modelo", "function": {"name": "run_analysis", "arguments": "{}"}}
+                ],
+            },
+        ],
+        tool_call_results={
+            "c-pre-c": {
+                "mentions": [
+                    {
+                        "phrase": "Brazil",
+                        "request": 1,
+                        "confident": True,
+                        "candidates": [{"code": "BRA"}],
+                    },
+                    {
+                        "phrase": "Peru",
+                        "request": 1,
+                        "confident": True,
+                        "candidates": [{"code": "PER"}],
+                    },
+                ]
+            }
+        },
+    )
+    chamada = orchestrator._pesquisa_do_pedido_interpretativo(state)
+    assert chamada["name"] == "search_esg_documents"
+    assert chamada["arguments"] == {
+        "query": "What is Brazil doing to stop deforestation?",
+        "countries": ["BRA"],
+    }
+
+
+def test_a_single_interpretive_request_is_left_to_the_model():
+    from src.models.contracts import QuestionIntent
+
+    state = _seeded_state(
+        rewritten=SimpleNamespace(
+            intents=[QuestionIntent(text="x", text_en="x", in_scope=True, countries=["Brazil"])]
+        )
+    )
+    assert orchestrator._pesquisa_do_pedido_interpretativo(state) is None
+
+
+def test_the_server_search_waits_for_the_model_to_act_first():
+    """ADR 445: com tudo montado antes de o modelo agir, a resposta saltou a conta."""
+    from src.models.contracts import QuestionIntent
+
+    state = _seeded_state(
+        rewritten=SimpleNamespace(
+            intents=[
+                QuestionIntent(
+                    text="c",
+                    text_en="c",
+                    in_scope=True,
+                    indicator="forest area",
+                    countries=["Brazil"],
+                ),
+                QuestionIntent(text="b", text_en="b?", in_scope=True, countries=["Brazil"]),
+            ]
+        ),
+        messages=[{"role": "system", "content": "seeded"}],
+    )
+    assert orchestrator._pesquisa_do_pedido_interpretativo(state) is None
+
+
+def _estado_correlacao(**extra):
+    from src.models.contracts import QuestionIntent
+
+    return _seeded_state(
+        rewritten=SimpleNamespace(
+            intents=[
+                QuestionIntent(
+                    text="corr",
+                    text_en="What is the correlation between forest area and "
+                    "agricultural land across five countries in 2020?",
+                    in_scope=True,
+                    indicator="forest area and agricultural land",
+                    operation="correlation",
+                    countries=["Brazil", "Peru"],
+                ),
+                QuestionIntent(
+                    text="b", text_en="What is Brazil doing?", in_scope=True, countries=["Brazil"]
+                ),
+            ]
+        ),
+        messages=[
+            {"role": "system", "content": "seeded"},
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "id": "x-pre-i",
+                        "function": {"name": "resolve_indicators_in_question", "arguments": "{}"},
+                    },
+                    {
+                        "id": "x-pre-f",
+                        "function": {
+                            "name": "fetch_indicator_data",
+                            "arguments": '{"indicator_code": "AG.LND.FRST.ZS"}',
+                        },
+                    },
+                    {
+                        "id": "x-pre-f1",
+                        "function": {
+                            "name": "fetch_indicator_data",
+                            "arguments": '{"indicator_code": "AG.LND.AGRI.ZS"}',
+                        },
+                    },
+                ],
+            },
+        ],
+        tool_call_results={
+            "x-pre-i": {
+                "mentions": [
+                    {
+                        "phrase": "forest area",
+                        "request": 1,
+                        "confident": True,
+                        "candidates": [{"code": "AG.LND.FRST.ZS"}],
+                    },
+                    {
+                        "phrase": "agricultural land",
+                        "request": 1,
+                        "confident": True,
+                        "candidates": [{"code": "AG.LND.AGRI.ZS"}],
+                    },
+                ]
+            },
+            "x-pre-f": {"bundles": []},
+            "x-pre-f1": {"bundles": []},
+        },
+        **extra,
+    )
+
+
+def test_the_server_calls_the_sandbox_for_a_declared_correlation():
+    """ADR 445: o modelo pesquisou primeiro e escreveu sem a correlação."""
+    chamada = orchestrator._analise_pedida(_estado_correlacao())
+    assert chamada["name"] == "run_analysis"
+    assert chamada["arguments"]["question"].startswith("What is the correlation")
+    assert chamada["arguments"]["source_tool_call_id"] == "x-pre-f1"
+
+
+def test_the_sandbox_waits_until_both_indicators_are_fetched():
+    estado = _estado_correlacao()
+    estado["messages"][1]["tool_calls"] = estado["messages"][1]["tool_calls"][:2]
+    assert orchestrator._analise_pedida(estado) is None
+
+
+def test_after_the_server_analysis_the_server_also_searches():
+    estado = _estado_correlacao()
+    estado["messages"].append(
+        {
+            "role": "assistant",
+            "tool_calls": [
+                {"id": "x-pre-analise", "function": {"name": "run_analysis", "arguments": "{}"}}
+            ],
+        }
+    )
+    assert orchestrator._analise_pedida(estado) is None

@@ -73,6 +73,36 @@ _SEM_CONTROLOS = str.maketrans(
 )
 
 
+_MUITAS_CASAS = re.compile(r"-?\d+\.\d{5,}")
+
+
+def com_as_analises_arredondadas(texto: str | None, state: ESGQueryState) -> str | None:
+    """O resultado de uma análise escrito como o servidor o arredondou (ADR 445).
+
+    O `run_analysis` passa a levar `write_as` e, numa em três corridas, a resposta
+    escreveu na mesma "-0.16747644784340657". Só se troca um número com cinco ou
+    mais casas que É o `output` de uma análise deste turno: nada mais muda."""
+    if not texto:
+        return texto
+    analises = {}
+    for resultado in (state.get("tool_call_results") or {}).values():
+        if isinstance(resultado, dict) and resultado.get("write_as"):
+            saida = resultado.get("output")
+            if isinstance(saida, (int, float)) and not isinstance(saida, bool):
+                analises[float(saida)] = resultado["write_as"]
+    if not analises:
+        return texto
+
+    def troca(m: re.Match) -> str:
+        valor = float(m.group(0))
+        for saida, escrito in analises.items():
+            if abs(valor - saida) <= 1e-9 * max(1.0, abs(saida)):
+                return escrito
+        return m.group(0)
+
+    return _MUITAS_CASAS.sub(troca, texto)
+
+
 def sem_controlos(texto: str) -> str:
     """O texto sem caracteres de controlo, com os sinais tipográficos truncados repostos."""
     return texto.translate(_SEM_CONTROLOS)
@@ -2277,7 +2307,10 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             **_folded_history(state),
         }
 
-    state = {**state, "final_answer": sem_controlos(state["final_answer"])}
+    state = {
+        **state,
+        "final_answer": com_as_analises_arredondadas(sem_controlos(state["final_answer"]), state),
+    }
     lineage = _build_lineage(state)
     _, unresolved = _fill_placeholders(
         state["final_answer"], state["cited_values"] or [], state.get("tool_call_results")

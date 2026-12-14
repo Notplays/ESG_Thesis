@@ -20418,3 +20418,41 @@ os países de todos os pedidos com a mesma frase de indicador (em inglês). Ao v
 as duas contas montados pelo servidor, e uma única ida ao modelo, para escrever; 10,7 s.
 
 É depois da tese e não entra em métricas.
+
+## ADR 445 — Menos idas ao modelo numa pergunta mista (2026-12-14)
+
+**O caso.** "What is the correlation between forest area and agricultural land across Brazil, Argentina, Colombia,
+Peru and Bolivia in 2020, and what is Brazil doing to stop deforestation?" levava 5 idas ao orquestrador, mais a
+geração de código e o juiz, em 32 s. Três eram evitáveis.
+
+**"X and Y" com dois indicadores.** O Contextualizador escreveu "Forest area and agricultural land", que resolvia "com
+confiança" para a terra agrícola só: o servidor buscava um indicador e o modelo ia buscar o outro. A regra que parte
+listas (ADR 339) exigia vírgula e falta de confiança. Passa a partir também em " and ", sobre o `indicator_en` (inglês
+por contrato), quando as duas metades têm duas palavras ou mais e resolvem com confiança para códigos diferentes.
+Medido nas frases reais: a versão larga (qualquer palavra curta, "of", "as") partia dezenas de nomes que resolvem bem
+("share of individuals using the Internet" → "share"); a estreita parte 3 de 33 frases com " and ", as 3 certas.
+
+**O Contextualizador nomeia os dois.** Em inglês deixava o pedido da correlação sem indicador, porque o prompt diz
+"um indicador por pedido". O 2.23.0 abre a exceção: um pedido que precisa de dois indicadores juntos (correlação,
+rácio) nomeia-os numa frase com "and". O 2.24.0 acrescenta `correlation` às operações.
+
+**A correlação vai ao sandbox, chamada pelo servidor.** `correlation` não entra na biblioteca de operações: a conta
+continua a ser gerada e corrida no sandbox (decisão do David). O que muda é quem a chama. Com os dois indicadores do
+pedido buscados, o servidor monta o `run_analysis` com o `text_en` do pedido (`_analise_pedida`). Medido antes: em
+português o modelo pesquisou primeiro e escreveu a resposta sem a correlação, `verified`.
+
+**A pesquisa do pedido interpretativo.** Numa mensagem com vários pedidos, o servidor monta o `search_esg_documents`
+do pedido sem indicador (o critério da ADR 444), com o seu país já resolvido — o modelo gastava uma ida a resolver o
+Brasil outra vez e outra a pesquisar. Só depois de a conta estar feita (pelo modelo ou pelo servidor): montada antes,
+a primeira ida do modelo recebia dados e excertos e saltava a conta.
+
+**O resultado da análise na língua e no arredondamento da resposta.** O método vinha em inglês do gerador de código, e
+"in the user's language" não chegava: a resposta em português trazia "Método: compute the Pearson…". A nota passa a
+nomear a língua ("written in Portuguese… must be translated, never copied"), como nos nomes dos indicadores. O
+resultado leva `write_as` (duas casas, ou três algarismos significativos abaixo de 0.01); e, como numa de três
+corridas a resposta escreveu "-0.16747644784340657" na mesma, o `report` troca um número de cinco ou mais casas que
+seja o `output` de uma análise deste turno pelo valor arredondado.
+
+**Medido ao vivo, três corridas (inglês ×2, português):** 1 ida ao orquestrador em cada (era 5); resolução, os dois
+fetches, o sandbox e a pesquisa montados pelo servidor; −0,17 e o CCDR do Brasil, `grounded`; ~22 s (32 s antes; a
+primeira corrida depois do deploy deu 53 s, não investigado). É depois da tese e não entra em métricas.

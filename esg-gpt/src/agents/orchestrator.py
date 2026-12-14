@@ -1023,6 +1023,110 @@ def _recuperacao_forcada(state: ESGQueryState) -> dict | None:
     }
 
 
+# Operações que o Contextualizador marca e que a biblioteca do servidor NÃO faz:
+# a conta é do sandbox, mas quem decide chamá-lo é o servidor (ADR 445).
+_OPERACOES_DO_SANDBOX = frozenset({"correlation"})
+
+
+def _analise_pedida(state: ESGQueryState) -> dict | None:
+    """O `run_analysis` de um pedido que declara uma conta do sandbox (ADR 445).
+
+    Medido: "correlação entre a área florestal e a terra agrícola… e o que faz o
+    Brasil contra a desflorestação" — com os dados já buscados pelo servidor, o
+    modelo pesquisou primeiro e escreveu a resposta sem a correlação. A conta
+    continua a ser gerada e corrida no sandbox; o que muda é quem a chama, como
+    no `_calculo_determinista`. Só quando TODOS os indicadores do pedido já foram
+    buscados, e uma vez por turno."""
+    if report._tool_calls_named(state, "run_analysis"):
+        return None
+    intents = list(getattr(state.get("rewritten"), "intents", None) or [])
+    pedidos = [
+        (indice, intent)
+        for indice, intent in enumerate(intents, start=1)
+        if intent.in_scope and intent.operation in _OPERACOES_DO_SANDBOX and intent.text_en
+    ]
+    if len(pedidos) != 1:
+        return None
+    indice, intent = pedidos[0]
+    codigos = {
+        (m.get("candidates") or [{}])[0].get("code")
+        for m in _mencoes_do_turno(state, "resolve_indicators_in_question") or []
+        if m.get("request") == indice and m.get("confident") and m.get("candidates")
+    }
+    if len(codigos) < 2:
+        return None
+    buscados: dict[str, str] = {}
+    for chamada in report._tool_calls_named(state, "fetch_indicator_data"):
+        try:
+            codigo = json.loads(chamada["function"].get("arguments") or "{}").get("indicator_code")
+        except (TypeError, ValueError):
+            continue
+        resultado = (state.get("tool_call_results") or {}).get(chamada["id"])
+        if codigo and isinstance(resultado, dict) and not resultado.get("error"):
+            buscados.setdefault(codigo, chamada["id"])
+    if not codigos <= set(buscados):
+        return None
+    return {
+        "id": _id_de_chamada(state["trace_id"], "pre-analise"),
+        "name": "run_analysis",
+        "arguments": {
+            "question": intent.text_en,
+            "source_tool_call_id": buscados[sorted(codigos)[0]],
+        },
+    }
+
+
+def _o_modelo_ja_agiu(state: ESGQueryState) -> bool:
+    """Há neste turno uma chamada que o modelo escolheu (não montada pelo servidor)."""
+    return any(
+        "-pre-" not in str(tool_call.get("id")) and "forced" not in str(tool_call.get("id"))
+        for message in state.get("messages") or []
+        if message.get("role") == "assistant"
+        for tool_call in message.get("tool_calls") or []
+    )
+
+
+def _pesquisa_do_pedido_interpretativo(state: ESGQueryState) -> dict | None:
+    """A pesquisa do pedido que vai aos documentos, numa mensagem mista (ADR 445).
+
+    "correlação em cinco países, e o que faz o Brasil contra a desflorestação":
+    o modelo gastava duas idas — resolver o Brasil outra vez e chamar a pesquisa
+    — para uma chamada que o servidor sabe montar: o pedido sem indicador é o
+    interpretativo (o mesmo critério do reranker, ADR 444), o país já foi
+    resolvido, e a pergunta é o `text_en` dele. Uma vez por turno, e só com
+    vários pedidos: num pedido único o modelo decide, como sempre."""
+    if report._tool_calls_named(state, "search_esg_documents"):
+        return None
+    if not (_o_modelo_ja_agiu(state) or report._tool_calls_named(state, "run_analysis")):
+        # Depois de o modelo agir, não antes: com tudo montado de uma vez, a
+        # primeira ida dele recebeu os dados E os excertos e escreveu a resposta
+        # sem calcular a correlação pedida ("não calculei uma correlação").
+        return None
+    intents = [i for i in (getattr(state.get("rewritten"), "intents", None) or []) if i.in_scope]
+    if len(intents) < 2 or not any(i.indicator for i in intents):
+        return None
+    alvo = [i for i in intents if not i.indicator and not i.asks_about and i.text_en]
+    if len(alvo) != 1 or not alvo[0].countries:
+        return None
+    mencoes = _mencoes_do_turno(state, "resolve_countries_in_question") or []
+    por_frase = {
+        " ".join(str(m.get("phrase") or "").lower().split()): m["candidates"][0]["code"]
+        for m in mencoes
+        if m.get("confident") and m.get("candidates")
+    }
+    paises = []
+    for frase in alvo[0].countries:
+        codigo = por_frase.get(" ".join(frase.lower().split()))
+        if codigo is None:
+            return None
+        paises.append(codigo)
+    return {
+        "id": _id_de_chamada(state["trace_id"], "pre-s-rag"),
+        "name": "search_esg_documents",
+        "arguments": {"query": alvo[0].text_en, "countries": list(dict.fromkeys(paises))},
+    }
+
+
 def _levantamento_do_tema_escolhido(state: ESGQueryState) -> dict | None:
     """O levantamento de um país no tema que a pessoa acabou de escolher (ADR 442).
 
@@ -2585,9 +2689,11 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
         or _resolucao_antecipada(state)
         or (antecipado if PREFETCH_MODE == "on" else None)
         or _calculo_determinista(state)
+        or _analise_pedida(state)
         or _normalizacao_do_servidor(state)
         or _explicacoes_encadeadas(state)
         or _levantamento_do_tema_escolhido(state)
+        or _pesquisa_do_pedido_interpretativo(state)
     ):
         _marca_no_trace(
             f"servidor decide: {forcada['name']}", forcada["arguments"], {"sem_ida_ao_modelo": True}

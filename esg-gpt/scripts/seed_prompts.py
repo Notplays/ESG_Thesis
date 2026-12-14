@@ -113,6 +113,12 @@ PROMPT_REGISTRY = [
     # 2.22.0: `text_en` por pedido, para o reranker pontuar só o pedido que a
     # pesquisa serve numa mensagem com vários (ADR 444)
     ("contextualizer_rewrite", "2.22.0", "contextualizer_rewrite_v2.22.0.md"),
+    # 2.23.0: dois indicadores usados juntos (correlação, rácio) nomeados numa frase
+    # com "and", em vez de indicador vazio (ADR 445)
+    ("contextualizer_rewrite", "2.23.0", "contextualizer_rewrite_v2.23.0.md"),
+    # 2.24.0: `correlation` como operação — a conta é do sandbox, mas o servidor
+    # passa a saber que foi pedida e chama-a ele próprio (ADR 445)
+    ("contextualizer_rewrite", "2.24.0", "contextualizer_rewrite_v2.24.0.md"),
     ("analysis_generate_code", "1.0.0", "analysis_generate_code_v1.0.0.md"),
     ("analysis_generate_code", "1.1.0", "analysis_generate_code_v1.1.0.md"),
     ("analysis_generate_code", "1.2.0", "analysis_generate_code_v1.2.0.md"),

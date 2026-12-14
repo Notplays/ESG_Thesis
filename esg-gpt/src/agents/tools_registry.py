@@ -559,6 +559,30 @@ def _intent_index_for(state: ESGQueryState, phrase: str, *, as_country: bool) ->
 _VIRGULA = re.compile(r"\s*[,;，、؛]\s*")
 
 
+async def _dois_indicadores_com_and(frase: str, resolver) -> list | None:
+    """Duas metades ligadas por " and ", cada uma um indicador diferente (ADR 445).
+
+    Só o "and" inglês: a frase que chega aqui é o `indicator_en`, inglês por
+    contrato, e é a única língua em que uma regra de texto é permitida. Medido
+    nas frases reais do Contextualizador: as palavras curtas de ligação ("of",
+    "as") partiam dezenas de nomes que resolvem bem ("share of individuals using
+    the Internet" → "share"); com " and ", duas palavras por metade e as duas
+    metades confiantes em códigos diferentes, partem 3 de 33, as 3 certas."""
+    baixa = frase.lower()
+    if baixa.count(" and ") != 1:
+        return None
+    i = baixa.index(" and ")
+    metades = [frase[:i].strip(), frase[i + 5 :].strip()]
+    if any(len(m.split()) < 2 for m in metades):
+        return None
+    resolvidas = await asyncio.gather(*(resolver(m) for m in metades))
+    if not all(_indicator_is_confident(r) for r in resolvidas):
+        return None
+    if resolvidas[0][0].code == resolvidas[1][0].code:
+        return None
+    return list(zip(metades, resolvidas, strict=True))
+
+
 async def _com_as_listas_partidas(
     phrases: list[str], matches_per_phrase: list, state: ESGQueryState
 ) -> tuple[list[str], list, dict[str, object], dict[str, str]]:
@@ -604,6 +628,25 @@ async def _com_as_listas_partidas(
     novos: list = []
     for frase, matches in zip(phrases, matches_per_phrase, strict=True):
         pedacos = [p.strip() for p in _VIRGULA.split(frase) if p and p.strip()]
+        if len(pedacos) < 2 and (dois := await _dois_indicadores_com_and(frase, resolver)):
+            # "Forest area and agricultural land" (ADR 445): sem vírgula, e
+            # resolvia "com confiança" para a terra agrícola só — o servidor
+            # buscava um indicador e o modelo ia buscar o outro.
+            pedido = _intent_index_for(state, frase, as_country=False)
+            logger.info(
+                "indicator_list_split",
+                extra={
+                    "trace_id": state["trace_id"],
+                    "phrase": frase,
+                    "parts": [p for p, _ in dois],
+                },
+            )
+            for parte, m in dois:
+                novas_frases.append(parte)
+                novos.append(m)
+                pedido_de[parte] = pedido
+                origem_de[parte] = frase
+            continue
         if _indicator_is_confident(matches) or len(pedacos) < 2:
             novas_frases.append(frase)
             novos.append(matches)
@@ -1657,6 +1700,33 @@ def text_citations_enabled() -> bool:
             "TEXT_CITATIONS_ENABLED", "true"
         ).strip().lower() in {"1", "true", "yes"}
     return _text_citations_enabled
+
+
+def _nota_do_metodo(state: ESGQueryState, metodo: str) -> str:
+    """O método a dizer na resposta, na língua dela pelo NOME (ADR 445).
+
+    "in the user's language" não chegava: o método vem em inglês do gerador de
+    código, e numa resposta em português o modelo colou "Método: compute the
+    Pearson correlation coefficient…". Com a língua nomeada traduz, como nos
+    nomes dos indicadores."""
+    lingua = _nome_da_lingua(state)
+    if not lingua or lingua.split(" ")[0] == "English":
+        return f"In the answer, state in one short clause the method used: {metodo}"
+    return (
+        f"In the answer, state in one short clause, written in {lingua}, the method used. "
+        f"This description is in English and must be translated, never copied: {metodo}"
+    )
+
+
+def _como_escrever(valor: object) -> str | None:
+    """O valor de uma análise arredondado como a resposta o escreve: duas casas,
+    ou três algarismos significativos abaixo de 0.01 (um coeficiente de 0.004
+    não pode virar 0.00)."""
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+        return None
+    if valor == 0 or abs(valor) >= 0.01:
+        return f"{valor:.2f}"
+    return f"{valor:.3g}"
 
 
 def _nome_da_lingua(state: ESGQueryState) -> str | None:
@@ -2890,13 +2960,15 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
             # variação saiu 0.536 sem dizer que era o desvio-padrão populacional
             # — o amostral dava 0.600, e o leitor não sabia qual tinha.
             **(
-                {
-                    "method_note": (
-                        "In the answer, state in one short clause, in the user's language, "
-                        f"the method used: {result.method_description}"
-                    )
-                }
+                {"method_note": _nota_do_metodo(state, result.method_description)}
                 if result.error is None and result.method_description
+                else {}
+            ),
+            # O número como se escreve (ADR 445): o sandbox devolve-o em bruto e o
+            # modelo copiou "-0.1674764478434066" para a resposta.
+            **(
+                {"write_as": _como_escrever(result.output)}
+                if result.error is None and _como_escrever(result.output)
                 else {}
             ),
             # A ESCALA do servidor, e a unidade dita (ADR 369): {v1:unit}
