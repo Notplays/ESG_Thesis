@@ -169,3 +169,33 @@ async def test_refresh_user_cache_loads_from_db():
     assert len(auth._cached_users) == 2
     assert {u.user_id for u in auth._cached_users} == {"user", "jury"}
     assert auth._visitor_sessions == {"v-1": expires}
+
+
+def test_the_history_window_has_a_ceiling():
+    """Como a `message`: sem teto, quem chama a API diretamente podia mandar
+    milhares de turnos, que ficavam no estado da conversa."""
+    from datetime import UTC, datetime
+
+    import pytest as _pytest
+    from pydantic import ValidationError
+
+    from src.api.chat import ChatRequest
+
+    turno = {"role": "user", "content": "x", "timestamp": datetime.now(UTC).isoformat()}
+    ChatRequest(thread_id="t", message="q", history_window=[turno] * 20)
+    with _pytest.raises(ValidationError):
+        ChatRequest(thread_id="t", message="q", history_window=[turno] * 21)
+    with _pytest.raises(ValidationError):
+        ChatRequest(thread_id="t", message="q", history_window=[{**turno, "content": "x" * 16001}])
+
+
+def test_a_message_over_1000_characters_is_refused():
+    """99 % das mensagens reais têm até 165 caracteres e a maior tem 734."""
+    import pytest as _pytest
+    from pydantic import ValidationError
+
+    from src.api.chat import ChatRequest
+
+    ChatRequest(thread_id="t", message="x" * 1000)
+    with _pytest.raises(ValidationError):
+        ChatRequest(thread_id="t", message="x" * 1001)

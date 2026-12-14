@@ -24,7 +24,9 @@ class Turn(BaseModel):
     """One prior message in a thread."""
 
     role: Literal["user", "assistant"]
-    content: str
+    # Um teto: o widget e o Pipe mandam no máximo 6 000 caracteres de histórico no
+    # total, e uma resposta longa (uma lista de indicadores) cabe com folga.
+    content: str = Field(max_length=16000)
     timestamp: datetime
 
 

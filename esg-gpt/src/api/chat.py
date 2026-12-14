@@ -77,7 +77,10 @@ router = APIRouter(prefix="/v1", tags=["chat"])
 
 class ChatRequest(BaseModel):
     thread_id: str = Field(max_length=64)
-    message: str | None = Field(default=None, max_length=4000)
+    # 1000 caracteres: em 9 736 mensagens reais, 99 % têm até 165 e a maior tem 734.
+    # Mais do que isto só servia para gastar tokens do Contextualizador ou colar
+    # um bloco de instruções numa mensagem (2026-12-15).
+    message: str | None = Field(default=None, max_length=1000)
     # The answer to a clarification this thread is waiting on. Mutually
     # exclusive with `message`: a thread cannot start a new question and
     # answer a pending one in the same request.
@@ -86,7 +89,10 @@ class ChatRequest(BaseModel):
     # Contextualizador faz `turn.content` — com dicionários crus rebentava
     # com AttributeError dentro do grafo. Validar aqui devolve 422 na
     # fronteira, que é o que um contrato de fronteira serve para fazer.
-    history_window: list[Turn] | None = None
+    # Teto no número de turnos, como no tamanho da `message`: o Contextualizador
+    # corta para ~2000 tokens antes do modelo, mas o pedido inteiro fica no estado
+    # da conversa, e sem teto quem chama a API diretamente podia mandar milhares.
+    history_window: list[Turn] | None = Field(default=None, max_length=20)
     locale: str | None = Field(default=None, max_length=16)
 
 

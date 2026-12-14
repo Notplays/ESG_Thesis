@@ -178,8 +178,11 @@ def test_cap_history_keeps_most_recent_turns_within_budget():
 
 
 def test_cap_history_always_keeps_at_least_the_last_turn():
-    oversized = _turn(
-        "x" * (contextualizer.HISTORY_TOKEN_BUDGET * contextualizer._CHARS_PER_TOKEN_ESTIMATE * 5)
+    # O maior turno que o contrato aceita (16 000 caracteres), ainda acima do
+    # orçamento inteiro (~8 000): o corte nunca deixa a janela vazia.
+    oversized = _turn("x" * 16000)
+    assert len(oversized.content) > (
+        contextualizer.HISTORY_TOKEN_BUDGET * contextualizer._CHARS_PER_TOKEN_ESTIMATE
     )
 
     capped = _cap_history([oversized])

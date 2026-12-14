@@ -45,7 +45,7 @@ from datetime import UTC, datetime
 import httpx
 from pydantic import BaseModel, Field
 
-# O /v1/chat aceita 4000 caracteres por mensagem e valida a janela na
+# O /v1/chat aceita 1000 caracteres por mensagem e valida a janela na
 # fronteira; cortar aqui evita um 422 por algo que o utilizador não
 # controla (o tamanho do seu próprio histórico).
 # O OpenWebUI usa o modelo escolhido para tarefas SUAS — gerar o título do
@@ -67,7 +67,7 @@ _TAREFAS_LOCAIS = {
     "follow_up_generation": '{"follow_ups": []}',
 }
 
-MAX_MESSAGE_CHARS = 4000
+MAX_MESSAGE_CHARS = 1000
 MAX_HISTORY_TURNS = 6
 MAX_HISTORY_CHARS = 6000
 

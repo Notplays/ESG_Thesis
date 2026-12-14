@@ -114,7 +114,7 @@ panel.innerHTML = `
   <div class="a-body" aria-live="polite"></div>
   <form class="a-input" hidden>
     <label class="a-sr" for="a-q">Your question</label>
-    <textarea id="a-q" rows="2" maxlength="4000" placeholder="Ask about any country's ESG data…"></textarea>
+    <textarea id="a-q" rows="2" maxlength="1000" placeholder="Ask about any country's ESG data…"></textarea>
     <button type="submit" class="btn">Send</button>
   </form>
   <footer class="a-foot"></footer>`;
