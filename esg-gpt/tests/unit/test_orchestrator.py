@@ -2395,14 +2395,6 @@ def test_a_request_declared_unservable_is_not_sent_to_the_corpus():
     assert orchestrator.rota_da_submissao(state) == "verify"
 
 
-def test_an_answer_with_cited_numbers_is_not_sent_to_the_corpus():
-    """Uma resposta com valores citados não é de conhecimento próprio: as suas
-    `unsupported_parts` são a prosa à volta de dados reais."""
-    state = _submetida_sem_busca(cited_values=[{"placeholder": "v1", "value": 1.0}])
-
-    assert orchestrator.rota_da_submissao(state) == "verify"
-
-
 def test_a_fully_out_of_scope_answer_is_not_sent_to_the_corpus():
     state = _submetida_sem_busca(out_of_scope=["taxa de câmbio"])
 
@@ -3471,3 +3463,12 @@ def test_a_surveys_indicator_count_is_not_a_crowd_of_countries():
     assert orchestrator._many_countries_already_in_play(
         {"call_r": {"members": {c: c for c in "ABCD"}, "count": 4}}
     )
+
+
+def test_a_why_answer_with_numbers_is_still_sent_to_the_documents():
+    """ADR 443: "why was it so high" trouxe o valor e declarou o porquê."""
+    state = _submetida_sem_busca(
+        final_answer="Portugal's share was 15.44% in 2021.",
+        cited_values=[{"value": 15.44}],
+    )
+    assert orchestrator.rota_da_submissao(state) == "search_retry"

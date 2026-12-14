@@ -403,9 +403,10 @@ async def test_um_numero_sem_fonte_vai_ao_juiz_e_sai(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_o_que_o_juiz_sustenta_fica_mas_a_regua_nao_afrouxa(monkeypatch):
-    """A tolerância da régua não muda: um número que o juiz aceita e a régua não
-    encontra continua com a nota."""
+async def test_o_que_o_juiz_sustenta_fica_e_perde_a_nota(monkeypatch):
+    """ADR 443 (decisão do David): o número que nem a régua nem as contas
+    explicam vai ao juiz; o que ele sustenta fica, sem a nota "não confere com
+    fonte nenhuma". A tolerância da régua não muda."""
     from src.agents import verifier
 
     monkeypatch.setattr(sentence_check, "_sentence_check_enabled", True)
@@ -417,7 +418,8 @@ async def test_o_que_o_juiz_sustenta_fica_mas_a_regua_nao_afrouxa(monkeypatch):
     ):
         novo = await verifier._julgar_numeros_sem_fonte(estado)
     assert novo["final_answer"] == estado["final_answer"]
-    assert novo["verification"].prose_unsourced == estado["verification"].prose_unsourced
+    assert estado["verification"].prose_unsourced
+    assert novo["verification"].prose_unsourced == []
 
 
 @pytest.mark.asyncio

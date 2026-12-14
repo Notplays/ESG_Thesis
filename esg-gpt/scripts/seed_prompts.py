@@ -466,6 +466,9 @@ PROMPT_REGISTRY = [
     # 1.5.0: "meta" separado de "no_claim" — ofertas, frases sobre a resposta e
     # frases que só dizem a fonte saem do texto; títulos e transições ficam (ADR 430).
     ("grounding_judge", "1.5.0", "grounding_judge_v1.5.0.md"),
+    # 1.6.0: cada excerto traz a fonte; uma atribuição a outra fonte é parcial e a
+    # reescrita corrige-a ou tira-a (ADR 443).
+    ("grounding_judge", "1.6.0", "grounding_judge_v1.6.0.md"),
     # Reescreve uma frase parcial sem o elemento sem suporte (ADR 373).
     ("supported_rewrite", "1.0.0", "supported_rewrite_v1.0.0.md"),
     # 1.0.1: chavetas do exemplo {v1} escapadas — o format rebentava (ADR 373).

@@ -1782,3 +1782,66 @@ async def test_a_metadata_answer_is_judged_in_full_without_the_switch(monkeypatc
     assert len(julgar.await_args.args[0]) == 2
     assert "public health" not in resultado["final_answer"]
     assert resultado["sentence_check"]["all_sentences"] is True
+
+
+@pytest.mark.asyncio
+async def test_in_rag_the_judge_also_reads_the_tool_results():
+    """ADR 443: o valor da API era julgado só contra os relatórios e saía."""
+    from src.agents import sentence_check
+
+    julgar = AsyncMock(
+        return_value=[{"sentence": "", "label": "supported", "excerpt": 2, "reason": ""}]
+    )
+    sentence_check._sentence_check_enabled = True
+    state = _base_state(
+        final_answer="Portugal's share was 15.44% in 2021.",
+        unsupported_parts=[],
+        retrieved_chunks=[{"chunk_id": "c1", "text": "OECD review of Portugal."}],
+        tool_call_results={"call_f": {"values": {"2021": 15.4412}}},
+        messages=[],
+    )
+    with (
+        patch.object(sentence_check.grounding_judge, "julgar", julgar),
+        patch("src.tools.audit.record_event", AsyncMock()),
+    ):
+        resultado = await verifier._check_sentences(state)
+
+    fontes = julgar.await_args.args[1]
+    assert fontes[0] == "OECD review of Portugal."
+    assert any("15.4412" in f for f in fontes[1:])
+    assert "15.44%" in resultado["final_answer"]
+
+
+def test_the_numbers_are_checked_again_on_the_text_the_judge_left():
+    """ADR 443: "20209" saiu com a reescrita do juiz e continuava na nota."""
+    from src.models.contracts import VerificationReport
+
+    state = _base_state(
+        final_answer="It rose in 2020 and 2021.",
+        tool_call_results={},
+        verification=VerificationReport(
+            enabled=False,
+            checked_count=0,
+            verified_count=0,
+            prose_checked=True,
+            prose_unsourced=[20209.0],
+        ),
+        sentence_check={"ran": True, "all_sentences": True},
+    )
+    assert verifier._reconferir_depois_do_juiz(state)["verification"].prose_unsourced == []
+
+
+def test_each_excerpt_reaches_the_judge_with_its_source():
+    """ADR 443: sem a fonte, o juiz não podia ver uma atribuição errada."""
+    chunk = {
+        "text": "Mortality rose during the pandemic.",
+        "metadata": {
+            "title": "OECD Environmental Performance Reviews: Portugal 2023",
+            "publication_date": "2023-05-02",
+        },
+    }
+    assert verifier._com_a_fonte(chunk) == (
+        "[OECD Environmental Performance Reviews: Portugal 2023 (2023)] "
+        "Mortality rose during the pandemic."
+    )
+    assert verifier._com_a_fonte({"text": "x"}) == "x"

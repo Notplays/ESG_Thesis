@@ -260,12 +260,30 @@ def _tokens_afirmados(resposta: str) -> list[list[float]]:
     enumerações, anos e potências de dez."""
     texto = _ENUMERACAO.sub(" ", resposta or "")
     saida = []
-    for token in _TOKEN.findall(texto):
+    for m in _TOKEN.finditer(texto):
+        token = m.group(0)
         leituras = _leituras(token)
-        if not leituras or any(parece_um_ano(x) or _potencia_de_dez(x) for x in leituras):
+        if not leituras or any(parece_um_ano(x) for x in leituras):
+            continue
+        if any(_potencia_de_dez(x) for x in leituras) and not _potencia_como_valor(
+            token, texto[m.end() : m.end() + 2]
+        ):
             continue
         saida.append(leituras)
     return saida
+
+
+_DECIMAIS_A_ZERO = re.compile(r"\d+[.,]0{1,2}")
+
+
+def _potencia_como_valor(token: str, depois: str) -> bool:
+    """Uma potência de dez escrita como VALOR, não como constante de unidade (ADR 443).
+
+    Uso real: "access to electricity was 100.00%" contava zero números e a
+    resposta saía "sem valores". Uma percentagem ("100%") e um número com casas a
+    zero ("100.00") são medidas; "× 100" e "por 1.000 habitantes" (três casas: um
+    separador de milhares) continuam de fora."""
+    return depois.lstrip().startswith("%") or bool(_DECIMAIS_A_ZERO.fullmatch(token))
 
 
 def quantos_numeros_afirmados(resposta: str) -> int:
@@ -287,3 +305,44 @@ def valores_sem_fonte(resposta: str, fontes: list[float]) -> list[float]:
         for leituras in _tokens_afirmados(resposta)
         if not any(round(x, 6) in indice or round(abs(x), 6) in indice for x in leituras)
     ]
+
+
+# --------------------------------------------------------------------------
+# Contas entre números da própria resposta (ADR 443)
+# --------------------------------------------------------------------------
+
+_MAX_OPERANDOS = 24
+
+
+def contas_entre_os_escritos(resposta: str, fontes: list[float]) -> list[float]:
+    """Os resultados das contas simples entre os números da resposta que TÊM fonte.
+
+    Uso real: "21.88 in 2000 and 18.75 in 2021, a decrease of 3.13" — a diferença
+    feita de cabeça estava certa (21.8764 − 18.7507 = 3.1257) e saía como "número
+    sem fonte". Os operandos são os números escritos com fonte e os valores da
+    fonte que eles arredondam; as contas são a diferença, a soma, os dois rácios e
+    as duas variações percentuais. Determinística: o número passa a ter fonte
+    porque se calcula a partir dela, não porque alguém o aceita."""
+    indice = indice_da_fonte(fontes)
+    escritos = [
+        (x, casas)
+        for x, casas, _ in numeros_com_casas(resposta)
+        if not parece_um_ano(x) and (round(x, 6) in indice or round(abs(x), 6) in indice)
+    ]
+    operandos = {x for x, _ in escritos}
+    for f in set(fontes):
+        # Só o valor da fonte que, arredondado às casas escritas, É o número escrito.
+        if any(round(f, casas) == round(x, casas) for x, casas in escritos):
+            operandos.add(f)
+    if len(operandos) > _MAX_OPERANDOS or len(operandos) < 2:
+        return []
+    contas: list[float] = []
+    lista = sorted(operandos)
+    for i, a in enumerate(lista):
+        for b in lista[i + 1 :]:
+            contas += [a - b, b - a, a + b]
+            if b:
+                contas += [a / b, (a - b) / b * 100]
+            if a:
+                contas += [b / a, (b - a) / a * 100]
+    return [c for c in contas if math.isfinite(c)]

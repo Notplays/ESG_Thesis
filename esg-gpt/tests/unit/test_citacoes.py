@@ -270,15 +270,10 @@ def test_cinco_por_cento_por_extenso_confirma_se():
     assert restantes == []
 
 
-def test_a_nota_do_que_foi_retirado_existe_em_todas_as_linguas():
-    """ADR 377: a chave foi apagada por engano e o relatório rebentava com
-    KeyError em toda a resposta com cortes (apanhado num teste rápido ao vivo)."""
-    from src.i18n import catalog
-
-    estado = {"locale": "pt", "sentence_check": {"ran": True, "removed": [{"sentence": "x"}]}}
-    assert "Foram retiradas 1" in report._removed_note(estado)
-    for lingua in catalog.SUPPORTED_LOCALES:
-        assert "{count}" not in catalog.get("note_removed_unsupported", lingua, count="2")
+def test_o_que_o_juiz_retira_nao_e_anunciado_ao_leitor():
+    """ADR 443 (pedido do David): "Removed N statement(s)…" não serve quem lê; o
+    número fica na auditoria do `sentence_check`."""
+    assert not hasattr(report, "_removed_note")
 
 
 def test_todas_as_chaves_do_catalogo_usadas_no_codigo_existem():

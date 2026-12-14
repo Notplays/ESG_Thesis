@@ -1188,10 +1188,16 @@ def uncovered_intent_entries(state: ESGQueryState) -> list[tuple[int, QuestionIn
         # resolvida era "under-5 mortality rate" — o pedido 2 parecia não
         # servido, a resposta era recusada, e o modelo acabava a declará-lo
         # como impossível ao lado do veredicto certo.
+        # A UNIÃO, não a primeira que existir (ADR 443): os códigos por pedido
+        # também vêm das menções de PAÍS, e "Ghana" era o pedido 2 — os candidatos
+        # dele eram {GHA}, a frase do indicador nunca era lida, e a diferença do
+        # Gana, calculada e escrita, saía como "esta parte não foi respondida".
         candidates = (
-            codes_by_request.get(index)
-            or codes_by_phrase.get(_frase_normalizada(intent.indicator) or "")
-            or codes_by_phrase.get(_frase_normalizada(getattr(intent, "indicator_en", None)) or "")
+            codes_by_request.get(index, set())
+            | codes_by_phrase.get(_frase_normalizada(intent.indicator) or "", set())
+            | codes_by_phrase.get(
+                _frase_normalizada(getattr(intent, "indicator_en", None)) or "", set()
+            )
         )
         # No candidates at all means resolution never ran for this request
         # — also uncovered, and the more serious case.
@@ -1868,15 +1874,6 @@ def _material_mismatches(state: ESGQueryState) -> int:
     return verification.material_mismatch_count
 
 
-def _removed_note(state: ESGQueryState) -> str | None:
-    """Quantas frases a verificação por frase retirou (ADR 373)."""
-    relatorio = state.get("sentence_check") or {}
-    retiradas = len(relatorio.get("removed") or [])
-    if not relatorio.get("ran") or not retiradas:
-        return None
-    return catalog.get("note_removed_unsupported", _locale(state), count=str(retiradas))
-
-
 def _low_grounding_shown(state: ESGQueryState) -> GroundingReport | None:
     """O relatório de fundamentação baixa, quando ele conta para o LEITOR (ADR 374).
 
@@ -2340,7 +2337,6 @@ async def run(state: ESGQueryState) -> ESGQueryState:
                 else (_unsupported_note(state) or "")
             )
         )
-        + (_removed_note(state) or "")
         + (_out_of_scope_note(state) or "")
         + (_undocumented_note(state) or "")
         + (_sources_note(state, citados) or "")

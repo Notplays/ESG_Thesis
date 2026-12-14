@@ -3466,3 +3466,49 @@ def test_verifier_off_without_the_prose_check_stays_completed():
     state = _base_state(verification=_empty_verification(enabled=False))
 
     assert report._status_for(state, [], []) == "completed"
+
+
+def test_a_country_mention_does_not_hide_the_shared_indicator_phrase():
+    """ADR 443: "…Kenya's… and the difference in Ghana's…" — o Gana era o pedido
+    2, os candidatos dele eram só {GHA}, e a diferença calculada saía por responder."""
+    state = _base_state(
+        rewritten=SimpleNamespace(
+            intents=[
+                QuestionIntent(text="Kenya", in_scope=True, indicator="access to electricity"),
+                QuestionIntent(text="Ghana", in_scope=True, indicator="access to electricity"),
+            ]
+        ),
+        tool_call_results={
+            "call_i": {
+                "mentions": [
+                    {
+                        "phrase": "access to electricity",
+                        "request": 1,
+                        "candidates": [{"code": "EG.ELC.ACCS.ZS"}],
+                    }
+                ]
+            },
+            "call_c": {
+                "mentions": [
+                    {"phrase": "Kenya", "request": 1, "candidates": [{"code": "KEN"}]},
+                    {"phrase": "Ghana", "request": 2, "candidates": [{"code": "GHA"}]},
+                ]
+            },
+        },
+        messages=[
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "id": "call_f",
+                        "function": {
+                            "name": "fetch_indicator_data",
+                            "arguments": '{"indicator_code": "EG.ELC.ACCS.ZS"}',
+                        },
+                    }
+                ],
+            }
+        ],
+    )
+
+    assert report.uncovered_intent_entries(state) == []

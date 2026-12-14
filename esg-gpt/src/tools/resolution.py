@@ -415,20 +415,12 @@ def _without_the_subject_capped(
     português ("desemprego") não tem nenhuma no catálogo inglês e fica igual."""
     if not ranked or ranked[0].method == "exact":
         return ranked
-    frequencia: dict[str, int] = {}
-    for name in names.values():
-        for palavra in _significant_words(_sem_acentos(name).lower()):
-            frequencia[palavra] = frequencia.get(palavra, 0) + 1
-    assunto = {
-        w
-        for w in _significant_words(_sem_acentos(query).lower())
-        if 0 < frequencia.get(w, 0) <= _SUBJECT_WORD_MAX_NAMES
-    }
+    assunto = _palavras_de_assunto(query, names)
     if not assunto:
         return ranked
 
     def tem(m: ScoredMatch) -> bool:
-        return bool(assunto & set(_significant_words(_sem_acentos(m.name).lower())))
+        return _tem_palavra(m, assunto)
 
     if not any(tem(m) for m in ranked):
         return ranked
@@ -437,6 +429,60 @@ def _without_the_subject_capped(
         for m in ranked
     ]
     return sorted(cortados, key=lambda m: m.score, reverse=True)
+
+
+def _palavras_de_assunto(query: str, names: dict[str, str]) -> set[str]:
+    """As palavras da menção que nomeiam o ASSUNTO de um indicador: raras no
+    catálogo (ADR 384)."""
+    frequencia: dict[str, int] = {}
+    for name in names.values():
+        for palavra in _significant_words(_sem_acentos(name).lower()):
+            frequencia[palavra] = frequencia.get(palavra, 0) + 1
+    return {
+        w
+        for w in _significant_words(_sem_acentos(query).lower())
+        if 0 < frequencia.get(w, 0) <= _SUBJECT_WORD_MAX_NAMES
+    }
+
+
+def _tem_palavra(m: ScoredMatch, palavras: set[str]) -> bool:
+    return bool(palavras & set(_significant_words(_sem_acentos(m.name).lower())))
+
+
+async def com_palavra_de_assunto(query: str, matches: list[ScoredMatch]) -> list[ScoredMatch]:
+    """Os candidatos lexicais cujo NOME tem uma palavra de assunto da menção.
+
+    Para quando o patamar semântico não clareia o piso (ADR 443). Uma palavra
+    sozinha dá um embedding fraco: "temperature" pontua 0.385 contra a Land
+    Surface Temperature, abaixo dos 0.40, enquanto "surface temperature" dá
+    0.724. E o lexical empatava-a a 0.6 com "expenditure", que partilha as
+    letras. A palavra rara no catálogo, escrita por extenso no nome, é a prova
+    que os dois números não dão. O `"(none)"` da ADR 241 não tem nenhuma."""
+    if not matches:
+        return []
+    session_factory = get_session_factory()
+    async with session_factory() as session:
+        rows = (
+            await session.scalars(select(IndicatorCatalog).where(IndicatorCatalog.role == "esg"))
+        ).all()
+    return filtrar_por_assunto(query, matches, {row.indicator_code: row.name for row in rows})
+
+
+def filtrar_por_assunto(
+    query: str, matches: list[ScoredMatch], names: dict[str, str]
+) -> list[ScoredMatch]:
+    """A parte pura de `com_palavra_de_assunto`: os candidatos com TODAS as
+    palavras de assunto da menção. "average age to have children" tem duas, e
+    cada candidato lexical só tinha uma ("Prosperity gap (average shortfall…)",
+    "Children in employment") — dois indicadores que não são o pedido."""
+    assunto = _palavras_de_assunto(query, names)
+    if not assunto:
+        return []
+    return [
+        m
+        for m in matches
+        if m.method != "exact" and assunto <= set(_significant_words(_sem_acentos(m.name).lower()))
+    ]
 
 
 def resolve_country(query: str, *, top_k: int = 3) -> list[ScoredMatch]:

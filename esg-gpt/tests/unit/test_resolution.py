@@ -648,3 +648,41 @@ def test_countries_keep_plain_partial_ratio():
     )
 
     assert plain == 1.0
+
+
+# --- palavra de assunto quando o semântico não clareia o piso (ADR 443) ------
+
+_NOMES_443 = {
+    "EN.LND.LTMP.DC": "Land Surface Temperature",
+    "GB.XPD.RSDV.GD.ZS": "Research and development expenditure (% of GDP)",
+    "SE.XPD.TOTL.GB.ZS": "Government expenditure on education, total (% of government expenditure)",
+    "SI.SPR.PGAP": "Prosperity gap (average shortfall from a prosperity standard of $28/day)",
+    "SL.TLF.0714.ZS": "Children in employment, total (% of children ages 7-14)",
+    "EG.ELC.ACCS.ZS": "Access to electricity (% of population)",
+}
+
+
+def _m443(code: str, score: float = 0.6) -> resolution.ScoredMatch:
+    return resolution.ScoredMatch(code=code, name=_NOMES_443[code], score=score, method="fuzzy")
+
+
+def test_a_rare_catalogue_word_keeps_the_lexical_candidate_that_names_it():
+    """Uso real: "temperature" empatava a 0.6 com "expenditure" e o semântico
+    dava 0.385; a resposta dizia que não havia dados de temperatura."""
+    empatados = [_m443("GB.XPD.RSDV.GD.ZS"), _m443("SE.XPD.TOTL.GB.ZS"), _m443("EN.LND.LTMP.DC")]
+    ficam = resolution.filtrar_por_assunto("temperature", empatados, _NOMES_443)
+    assert [m.code for m in ficam] == ["EN.LND.LTMP.DC"]
+
+
+def test_every_subject_word_must_be_in_the_name():
+    candidatos = [_m443("SI.SPR.PGAP"), _m443("SL.TLF.0714.ZS")]
+    assert (
+        resolution.filtrar_por_assunto("average age to have children", candidatos, _NOMES_443) == []
+    )
+
+
+def test_a_phrase_with_no_catalogue_word_keeps_nothing():
+    """O `(none)` da ADR 241 continua sem candidatos."""
+    assert (
+        resolution.filtrar_por_assunto("(none)", [_m443("EG.ELC.ACCS.ZS", 0.667)], _NOMES_443) == []
+    )

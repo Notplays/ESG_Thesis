@@ -2297,6 +2297,8 @@ def _calculo_determinista(state: ESGQueryState) -> dict | None:
         or _operacao_da_escolha(state)
         or _distancia_entre_dois_paises(state)
     )
+    if nome is None and (por_pais := _operacao_por_pais(state)):
+        return _calculo_por_pedido(state, por_pais)
     if nome is None or nome in operations.INTERNAS:
         # Sem operação declarada o servidor não adivinha a unidade: "quanto
         # variou" em hectares e em percentagem são respostas diferentes.
@@ -2320,6 +2322,74 @@ def _calculo_determinista(state: ESGQueryState) -> dict | None:
             "arguments": {"operation": conta, "inputs": entradas},
         }
     return _variacao_que_acompanha(state, nome, operacao)
+
+
+def _operacao_por_pais(state: ESGQueryState) -> dict[str, str] | None:
+    """A operação de cada país, quando cada pedido declara a SUA (ADR 443).
+
+    "% change in Kenya's… and the difference in Ghana's…" declara duas operações,
+    e o `_operacao_da_pergunta` devolve None porque não sabe qual governa. Aqui não
+    há o que governar: cada operação é de um pedido, e cada pedido tem o seu país.
+    Medido ao vivo: sem isto o modelo fez as duas no sandbox e deu a variação
+    percentual do Gana em vez da diferença, `verified`.
+
+    None quando não se pode atribuir sem adivinhar: um pedido com operação sem
+    país resolvido, ou um país em dois pedidos com operações diferentes."""
+    intents = [
+        (indice, intent)
+        for indice, intent in enumerate(
+            getattr(state.get("rewritten"), "intents", None) or [], start=1
+        )
+        if intent.in_scope
+    ]
+    com_operacao = {
+        indice: intent.operation
+        for indice, intent in intents
+        if intent.operation in operations.OPERACOES and intent.operation not in operations.INTERNAS
+    }
+    if len(set(com_operacao.values())) < 2:
+        return None
+    mencoes = _mencoes_do_turno(state, "resolve_countries_in_question") or []
+    por_pais: dict[str, str] = {}
+    for indice, operacao in com_operacao.items():
+        paises = {
+            (m.get("candidates") or [{}])[0].get("code")
+            for m in mencoes
+            if m.get("request") == indice and m.get("confident") and m.get("candidates")
+        }
+        if not paises:
+            return None
+        for pais in paises:
+            if por_pais.get(pais, operacao) != operacao:
+                return None
+            por_pais[pais] = operacao
+    return por_pais
+
+
+def _calculo_por_pedido(state: ESGQueryState, por_pais: dict[str, str]) -> dict | None:
+    """A próxima conta que falta, com a operação do pedido do seu país (ADR 443)."""
+    feitos = _computes_ja_pedidos(state)
+    for nome in dict.fromkeys(por_pais.values()):
+        operacao = operations.OPERACOES[nome]
+        for calculo in _calculos_da_pergunta(state, operacao):
+            if calculo["chave"] in feitos:
+                continue
+            entradas = calculo["inputs"]
+            if {e.get("country_code") for e in entradas} - {
+                p for p, op in por_pais.items() if op == nome
+            }:
+                continue
+            if len(entradas) < operacao.minimo or (
+                operacao.maximo is not None and len(entradas) > operacao.maximo
+            ):
+                continue
+            conta, entradas = _operacao_no_eixo(nome, entradas)
+            return {
+                "id": _id_de_chamada(state["trace_id"], f"pre-calc-{len(feitos)}"),
+                "name": "compute",
+                "arguments": {"operation": conta, "inputs": entradas},
+            }
+    return None
 
 
 def _distancia_entre_dois_paises(state: ESGQueryState) -> str | None:
@@ -4845,11 +4915,12 @@ def _answered_without_searching(state: ESGQueryState) -> bool:
     # turno saía `degraded`, que é PIOR do que a resposta que ele já tinha.
     if state.get("unservable_requests") or state.get("out_of_scope"):
         return False
-    # Nem a quem já trouxe números: uma resposta com valores citados não é uma
-    # resposta de conhecimento próprio, e as `unsupported_parts` dela são a prosa
-    # à volta de dados reais.
-    if state.get("cited_values"):
-        return False
+    # Com números também (ADR 443, decisão do David). A exceção dizia que uma
+    # resposta com valores não é de conhecimento próprio; uso real: "why was it so
+    # high" trouxe o 15,44 %, declarou a explicação como conhecimento próprio,
+    # escreveu "I searched World Bank country reports" sem ter pesquisado, e o
+    # porquê que a pessoa pediu ficou por dar. Medido em 14 dias: dispara em 14
+    # de 4 436 turnos a mais (0,3 %).
     # Três pedidos que os relatórios não servem, e só esses (ADRs 360, 362).
     # Medido na corrida completa de 2026-11-23: a recusa disparava em 4,7% dos
     # turnos (0,6% antes) sobre o M-06 (o sistema), o M-09 (metadados) e o

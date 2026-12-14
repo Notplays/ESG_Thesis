@@ -20335,3 +20335,65 @@ Ao vivo: Portugal com Saúde, Alemanha com Saúde, Portugal com Educação, Espa
 países, 10 indicadores cada), todos `verified`. Fica por resolver uma frase de tema dita como indicador ("os
 indicadores de governação de Itália"), que vai para a clarificação de indicador; o David decidiu deixá-la assim.
 É depois da tese e não entra em métricas.
+
+## ADR 443 — Contas de cabeça, pesquisar antes do porquê, palavra rara na resolução (2026-12-13)
+
+**De onde vem.** Uma conversa real de 38 perguntas (13/12) com três falhas, analisadas uma a uma.
+
+**Contas de cabeça.** "a decrease of 3.13" e "4.06 °C higher" estavam certos (21.8764 − 18.7507; 22.8126 −
+18.7507), mas o modelo fê-los sem ferramenta e a nota dizia "These numbers… do not match any retrieved source". O
+`compute` não é oferecido (ADR 268) e o Contextualizador não marcou a operação. Agora a régua da prosa tenta, antes
+de declarar um número sem fonte, as contas simples entre os números da resposta que têm fonte (diferença, soma,
+rácios, variações percentuais), com os operandos escritos e os valores da fonte que eles arredondam
+(`numeros.contas_entre_os_escritos`). O que nenhuma conta explica vai ao juiz, como na ADR 435; e, decisão do
+David, o que o juiz sustenta fica sem a nota. É a exceção declarada ao invariante #1: esse número foi conferido
+por um modelo, não por correspondência exata. A conferência passa também a ser refeita depois do juiz: um
+"20209" que a reescrita tirou continuava na nota.
+
+**Pesquisar antes do porquê.** "why was it so high" trouxe o 15,44 %, declarou a explicação como conhecimento
+próprio e escreveu "I searched World Bank country reports" sem ter pesquisado. A recusa `search_retry` existia, mas
+dispensava as respostas com números (`cited_values`). A exceção sai (decisão do David). Medido em 14 dias: dispara
+em 14 de 4 436 turnos a mais; dois são este caso, doze declaram limites do método e pagam uma ida.
+
+**O juiz em RAG lê também os resultados das ferramentas.** No teste da correção anterior, o 15,44 % vinha da API e
+não dos relatórios da OCDE; o juiz julgava só contra os excertos e apagou um número confirmado. Os resultados
+entram depois dos excertos, para os números dos excertos continuarem a apontar os documentos.
+
+**Palavra rara na resolução.** "you dont have like degrees data" teve "não há indicador de temperatura". A palavra
+sozinha pontua 0.385 contra a Land Surface Temperature (piso 0.40), e o lexical empatava-a a 0.6 com
+"expenditure". Quando o semântico não clareia o piso, ficam os candidatos lexicais que têm no nome TODAS as palavras
+raras da menção (ADR 384). Medido em 575 frases reais do Contextualizador: mudam "temperature" e "heat", as duas
+para o indicador certo, e nenhuma passa a ter candidatos errados (a primeira versão, com uma palavra só, dava a
+"average age to have children" dois indicadores errados). O lixo da ADR 241 (`(none)`, `n/a`) continua sem nada.
+
+**Atribuição na reescrita do juiz.** O juiz reescreveu uma frase parcial e manteve "The CCDR and OECD reviews
+note…", com um só excerto, da OCDE, e a própria razão a dizê-lo. Não tinha como corrigir: os excertos chegavam-lhe
+sem o documento. Cada excerto passa a levar a fonte à frente (`[título (ano)]`), e o `grounding_judge` 1.6.0 trata
+uma atribuição a outra fonte como a parte sem suporte e corrige-a ou tira-a. Medido diretamente: 3 de 3 corridas
+reescrevem para "The OECD review notes…", e a frase com a fonte certa continua `supported`.
+
+**A nota "Removed N statement(s)…" sai da resposta** (pedido do David): não serve quem lê. O número continua na
+auditoria do `sentence_check`.
+
+**Em RAG, o conhecimento próprio continua a sair** quando os documentos respondem (ADR 373, confirmado pelo David).
+Quando não respondem, a pergunta vai para o Knowledge Mode, que foi o que aconteceu no teste final do "why was it so
+high": o 15,44 %, "os relatórios não explicam isto" e as hipóteses marcadas como tal.
+
+**Dois defeitos achados ao correr um caso de cada tipo.**
+- "Portugal's access to electricity was 100.00%" saía "sem valores": a régua da prosa descarta potências de dez
+  como constantes de unidade ("× 100", "por 1.000 habitantes"). Uma potência de dez seguida de "%" ou escrita com
+  casas a zero ("100.00") passa a contar como valor.
+- "…percentage change in Kenya's… and the difference in Ghana's…" dava a conta do Gana seguida de "esta parte não
+  foi respondida". Os códigos por pedido também vêm das menções de PAÍS: os candidatos do pedido 2 eram só {GHA}, e
+  a frase do indicador, partilhada com o pedido 1, nunca era lida. Passa a ser a união das duas vias.
+
+- Na repetição desse caso o modelo calculou a variação percentual do Gana em vez da diferença que o
+  Contextualizador marcou, e saiu `verified`. O servidor não fazia a conta: `_operacao_da_pergunta` só aceita uma
+  operação por mensagem, para não adivinhar qual governa uma comparação (ADR 276). Aqui cada operação é de um
+  pedido com o seu país, e não há nada a adivinhar: `_operacao_por_pais` dá a cada país a operação do seu pedido, e
+  o servidor faz as duas contas. Continua a não adivinhar quando um pedido não tem país resolvido ou o mesmo país
+  aparece com duas operações. Ao vivo, em inglês e em português: 272,40 % e 21,20 pontos, com dois `compute` e sem
+  sandbox, em 9–13 s (eram 20 s).
+
+**Fica de fora.** "how much they earn" repetiu a percentagem de assalariados; o David decidiu não mexer. É depois da
+tese e não entra em métricas.

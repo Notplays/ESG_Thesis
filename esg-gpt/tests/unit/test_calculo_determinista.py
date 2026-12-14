@@ -3033,3 +3033,94 @@ def test_an_error_result_gets_no_language_note():
     )
 
     assert saida == erro
+
+
+# --- uma operação por pedido (ADR 443) --------------------------------------
+
+
+def _estado_dois_pedidos() -> dict:
+    """ "% change in Kenya's… and the difference in Ghana's…": cada pedido com a
+    sua operação e o seu país."""
+    pergunta = "Percentage change in Kenya's and difference in Ghana's access to electricity"
+    estado = _estado(pergunta=pergunta, paises=("Kenya", "Ghana"))
+    estado["rewritten"] = RewrittenQuestion(
+        standalone_question=pergunta,
+        used_history=False,
+        confidence=1.0,
+        language="en",
+        intents=[
+            QuestionIntent(
+                text="Kenya",
+                in_scope=True,
+                indicator="access to electricity",
+                countries=["Kenya"],
+                operation="percent_change",
+                year_from="2010",
+                year_to="2020",
+            ),
+            QuestionIntent(
+                text="Ghana",
+                in_scope=True,
+                indicator="access to electricity",
+                countries=["Ghana"],
+                operation="difference",
+                year_from="2010",
+                year_to="2020",
+            ),
+        ],
+    )
+    estado["tool_call_results"] = {
+        "c-resolve_countries_in_question": {
+            "mentions": [
+                {
+                    "phrase": "Kenya",
+                    "request": 1,
+                    "confident": True,
+                    "candidates": [{"code": "KEN"}],
+                },
+                {
+                    "phrase": "Ghana",
+                    "request": 2,
+                    "confident": True,
+                    "candidates": [{"code": "GHA"}],
+                },
+            ]
+        },
+        "call_fetch": {
+            "tool_call_id": "call_fetch",
+            "bundles": [
+                {
+                    "country_code": "KEN",
+                    "indicator_code": "EG.ELC.ACCS.ZS",
+                    "values": {"2010": 19.2, "2020": 71.5},
+                },
+                {
+                    "country_code": "GHA",
+                    "indicator_code": "EG.ELC.ACCS.ZS",
+                    "values": {"2010": 64.2, "2020": 85.4},
+                },
+            ],
+        },
+    }
+    return estado
+
+
+def test_each_request_gets_its_own_operation():
+    estado = _estado_dois_pedidos()
+    with patch.dict("os.environ", _env()):
+        assert orchestrator._operacao_por_pais(estado) == {
+            "KEN": "percent_change",
+            "GHA": "difference",
+        }
+        primeira = orchestrator._calculo_determinista(estado)
+    assert primeira["name"] == "compute"
+    assert primeira["arguments"]["operation"] == "percent_change"
+    assert {i["country_code"] for i in primeira["arguments"]["inputs"]} == {"KEN"}
+
+
+def test_the_same_country_with_two_operations_is_left_to_the_model():
+    estado = _estado_dois_pedidos()
+    estado["tool_call_results"]["c-resolve_countries_in_question"]["mentions"][1]["candidates"] = [
+        {"code": "KEN"}
+    ]
+    assert orchestrator._operacao_por_pais(estado) is None

@@ -378,11 +378,21 @@ async def _semantic_fallback(
         # Uma FALHA da busca semântica é outra coisa e continua a degradar para
         # o lexical: isso está no `except` acima, e lá não saber é melhor do que
         # não ter nada (ADR 241).
+        # Excepto o candidato lexical que tem, no nome, uma palavra RARA da
+        # menção (ADR 443): "temperature" não clareava o piso semântico e a Land
+        # Surface Temperature desaparecia; a resposta dizia que não havia dados
+        # de temperatura. Sai como candidato, não como certeza: a clarificação
+        # pergunta.
+        com_assunto = await resolution.com_palavra_de_assunto(question, fuzzy_matches)
         logger.info(
             "resolve_indicators_no_candidate_cleared_the_floor",
-            extra={"trace_id": trace_id, "phrase": question[:60]},
+            extra={
+                "trace_id": trace_id,
+                "phrase": question[:60],
+                "kept_by_subject_word": [m.code for m in com_assunto],
+            },
         )
-        return []
+        return com_assunto
     return [
         resolution.ScoredMatch(code=code, name=name, score=score, method="semantic")
         for code, name, score in semantic_results

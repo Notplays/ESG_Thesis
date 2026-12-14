@@ -690,6 +690,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     # Só o que os excertos sustentam sai (ADR 373), antes da fundamentação,
     # que pontua a prosa final.
     verificado = await _check_sentences(verificado)
+    verificado = _reconferir_depois_do_juiz(verificado)
     verificado = await _julgar_numeros_sem_fonte(verificado)
     return {
         **verificado,
@@ -701,6 +702,35 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         else await _score_grounding(verificado),
         "recusa_pendente": None,
     }
+
+
+def _com_a_fonte(chunk: dict) -> str:
+    """O texto do excerto com o documento à frente, para o juiz ver a quem uma
+    frase atribui o que diz (ADR 443): "The CCDR and OECD reviews note…" saía
+    sustentado com um só excerto, da OCDE."""
+    md = chunk.get("metadata") or {}
+    titulo = md.get("title")
+    if not titulo:
+        return chunk["text"]
+    ano = str(md.get("publication_date") or "")[:4]
+    return f"[{titulo}" + (f" ({ano})" if ano else "") + f"] {chunk['text']}"
+
+
+def _reconferir_depois_do_juiz(state: ESGQueryState) -> ESGQueryState:
+    """A conferência dos números refeita sobre o texto que o juiz deixou (ADR 443).
+
+    Corria antes do juiz e não era refeita: uso real, o modelo escreveu "20209"
+    por "2020 and 2021", o juiz reescreveu a frase e o número desapareceu, e a
+    nota ao leitor continuava a mostrá-lo. Quando o juiz julgou TODAS as frases, o
+    que ficou ele sustentou — a mesma regra do `_julgar_numeros_sem_fonte`."""
+    verificacao = state.get("verification")
+    relatorio = state.get("sentence_check") or {}
+    if verificacao is None or not verificacao.prose_checked or not relatorio.get("ran"):
+        return state
+    nova = _conferir_a_prosa(state, checked_count=verificacao.checked_count)
+    if relatorio.get("all_sentences") and nova.prose_unsourced:
+        nova = nova.model_copy(update={"prose_unsourced": []})
+    return {**state, "verification": nova}
 
 
 _CORPUS_TOOL = "search_esg_documents"
@@ -765,9 +795,15 @@ async def _check_sentences(state: ESGQueryState) -> ESGQueryState:
         for c in state.get("retrieved_chunks") or []
         if isinstance(c, dict) and not c.get("withheld") and c.get("text")
     ]
-    excertos = [c["text"] for c in recebidos]
+    excertos = [_com_a_fonte(c) for c in recebidos]
     so_as_declaradas = False
     das_ferramentas = not excertos
+    if excertos:
+        # Os resultados das ferramentas também são fontes, DEPOIS dos excertos (os
+        # números do juiz continuam a apontar para os documentos). Uso real (ADR
+        # 443): "…Portugal in 2021 was 15.44%" vinha da API e não dos relatórios
+        # da OCDE, o juiz deu-a como sem suporte e o número confirmado saiu.
+        excertos = [*excertos, *_resultados_como_fontes(state)]
     if not excertos:
         # Fora do RAG (ADR 407): quando o modelo declara partes como conhecimento
         # próprio, o juiz decide-as contra os resultados das ferramentas, em vez
@@ -1013,6 +1049,15 @@ async def _julgar_numeros_sem_fonte(state: ESGQueryState) -> ESGQueryState:
         return state
     novo = {**state, "final_answer": texto}
     nova_verificacao = _conferir_a_prosa(novo, checked_count=verificacao.checked_count)
+    # O juiz julgou TODAS as frases com números sem fonte: o que ele não sustentou
+    # saiu ou foi reescrito, e o que ficou ele sustentou contra as fontes. A nota
+    # "não confere com fonte nenhuma" deixa de ser verdade para esses (ADR 443,
+    # decisão do David: o juiz ganha). É a exceção declarada ao invariante #1: o
+    # número foi conferido por um modelo, não por uma correspondência exata — e só
+    # chega aqui o que as contas da régua não explicaram.
+    aceites_pelo_juiz = list(nova_verificacao.prose_unsourced)
+    if aceites_pelo_juiz:
+        nova_verificacao = nova_verificacao.model_copy(update={"prose_unsourced": []})
     logger.info(
         "sentence_check_unsourced_numbers",
         extra={
@@ -1020,6 +1065,7 @@ async def _julgar_numeros_sem_fonte(state: ESGQueryState) -> ESGQueryState:
             "seconds": round(time.perf_counter() - inicio, 2),
             "values_before": verificacao.prose_unsourced,
             "values_after": nova_verificacao.prose_unsourced,
+            "accepted_by_judge": aceites_pelo_juiz,
             "removed": len(relatorio["removed"]),
             "rewritten": len(relatorio["rewritten"]),
         },
@@ -1030,6 +1076,7 @@ async def _julgar_numeros_sem_fonte(state: ESGQueryState) -> ESGQueryState:
         {
             "values_before": verificacao.prose_unsourced,
             "values_after": nova_verificacao.prose_unsourced,
+            "accepted_by_judge": aceites_pelo_juiz,
             **{k: relatorio.get(k) for k in ("removed", "rewritten", "labels")},
         },
     )
@@ -1056,6 +1103,12 @@ def _conferir_a_prosa(state: ESGQueryState, *, checked_count: int) -> Verificati
     fontes = _numeros_da_fonte(state)
     resposta = state["final_answer"] or ""
     sem_fonte = numeros.valores_sem_fonte(resposta, fontes)
+    if sem_fonte:
+        # Uma conta entre números da resposta que têm fonte também tem fonte
+        # (ADR 443): a diferença de cabeça estava certa e saía como sem fonte.
+        derivados = numeros.contas_entre_os_escritos(resposta, fontes)
+        if derivados:
+            sem_fonte = numeros.valores_sem_fonte(resposta, [*fontes, *derivados])
     if sem_fonte:
         logger.info(
             "verifier_prose_numbers_without_source",
