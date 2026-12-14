@@ -49,58 +49,15 @@ services:
       retries: 10
     restart: unless-stopped
 
-  openwebui:
-    logging: *logs
-    image: ghcr.io/open-webui/open-webui:0.6.30   # PINNED (>=0.6.30, proposal §5.3)
-    ports: ["127.0.0.1:3000:8080"]
-    environment:
-      # Local login (§5.3, ADR 3 — Entra ID blocked on institutional tenant).
-      # Own database ("openwebui"), never "esggpt" — OpenWebUI runs its own
-      # Alembic-tracked schema (chat, message, user, ...) that collides with
-      # ours (alembic_version is a single table per database, and its "user"
-      # table isn't ours) if they share one.
-      DATABASE_URL: "postgresql://esggpt:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/openwebui"
-    # Pipe Function (deploy/openwebui/pipe_esg_gpt.py) chama o FastAPI, que
-    # corre no host (uv run uvicorn --host 0.0.0.0, não é container). O
-    # valor mágico "host-gateway" resolveu para o gateway da bridge DEFAULT
-    # do Docker (172.17.0.1, sem containers ligados, sem rota válida a
-    # partir desta rede custom) em vez do gateway real desta rede
-    # (verificado ao vivo) — por isso o IP vai fixo abaixo, ligado à
-    # subnet pinada em `networks:` no fim do ficheiro.
-    extra_hosts:
-      - "host.docker.internal:172.28.0.1"
-    depends_on:
-      postgres: {condition: service_healthy}
-    volumes: [openwebui:/app/backend/data]
-    mem_limit: 1g
-    restart: unless-stopped
-
-  # Um nginx à frente do OpenWebUI, só para pôr os cabeçalhos de cache que ele
-  # não põe (deploy/nginx/openwebui-cache.conf). Medido: sem `cache-control`, o
-  # browser revalida os 420 ficheiros do frontend em cada carga — por um túnel
-  # SSH, minutos a abrir uma página já descarregada.
-  #
-  # Porta SEPARADA da 3000, que fica como estava: se isto correr mal, o caminho
-  # antigo continua lá.
-  webui-cache:
-    logging: *logs
-    image: nginx:1.27-alpine
-    ports: ["127.0.0.1:3001:8080"]
-    volumes:
-      - ./deploy/nginx/openwebui-cache.conf:/etc/nginx/conf.d/default.conf:ro
-    depends_on: [openwebui]
-    mem_limit: 64m
-    # O próprio nginx, não o OpenWebUI atrás dele: esse tem o seu healthcheck.
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/nginx-health"]
-      interval: 30s
-      timeout: 3s
-      retries: 3
-    restart: unless-stopped
+  # O OpenWebUI e o nginx de cache à frente dele saíram a 2026-12-15: o site tem
+  # o widget, com login por email e o histórico no browser (ADR 437). A base de
+  # dados "openwebui" e o volume esg-gpt_openwebui ficam, com backup, até se
+  # decidir apagá-los.
 
   # A API (ADR 401). SEM o socket do Docker: o código gerado vai ao `executor`.
-  # Publicada no gateway da rede (172.28.0.1), não em 0.0.0.0: o OpenWebUI e os
-  # scripts do host chegam-lhe, a internet não, seja qual for a firewall.
+  # Publicada no gateway da rede (172.28.0.1), não em 0.0.0.0: os scripts do
+  # host chegam-lhe, a internet não (o público entra pelo `edge`), seja qual for a
+  # firewall.
   api:
     logging: *logs
     build: .
@@ -187,8 +144,8 @@ services:
       start_period: 30s
     restart: unless-stopped
 
-  # A única porta pública (ADR 436): termina o TLS e reencaminha `/` para o
-  # webui-cache e `/health/` para a API. Perfil `edge`: só sobe com
+  # A única porta pública (ADR 436): termina o TLS, serve o site e reencaminha
+  # `/v1/` e `/health/` para a API. Perfil `edge`: só sobe com
   # COMPOSE_PROFILES=edge no .env, porque precisa de um domínio (DOMAIN).
   # O 443 só liga depois de o deploy/tls.sh obter o certificado.
   edge:
@@ -205,7 +162,7 @@ services:
       - letsencrypt:/etc/letsencrypt:ro
       - certbotwww:/var/www/certbot:ro
       - ./site:/usr/share/nginx/site:ro
-    depends_on: [webui-cache, api]
+    depends_on: [api]
     mem_limit: 64m
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/nginx-health"]
@@ -235,7 +192,6 @@ volumes:
   hfcache:
   pgdata:
   qdrantdata:
-  openwebui:
 
 networks:
   default:

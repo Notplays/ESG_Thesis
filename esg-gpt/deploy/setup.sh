@@ -144,7 +144,7 @@ mkdir -p logs
 echo "ok"
 
 echo
-echo "Done. API: $API_URL (internal)   OpenWebUI: 127.0.0.1:3001"
+echo "Done. API: $API_URL (internal); the public site and API go through the edge profile"
 echo "Firewall: only 22 (and 80/443 once nginx is in) should be open; Docker needs ufw-docker."
 [[ "$(psql_q esggpt 'select count(*) from indicator_catalog' 2>/dev/null || echo 0)" != "0" ]] \
     || echo "Empty database: restore a backup (--restore) or seed + ingest (scripts/seed_*.py, make ingest)."

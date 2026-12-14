@@ -1,3 +1,12 @@
+# Limites por IP, à porta (2026-12-15). Os da API (5 perguntas/min por utilizador,
+# 3/hora nos formulários) só contam depois de o pedido chegar ao FastAPI: uma
+# rajada sem chave válida ocupava a API na mesma. Aqui é recusada com 429 antes.
+limit_req_zone  $binary_remote_addr zone=api_ip:10m    rate=10r/s;
+limit_req_zone  $binary_remote_addr zone=access_ip:10m rate=1r/s;
+limit_conn_zone $binary_remote_addr zone=conn_ip:10m;
+limit_req_status  429;
+limit_conn_status 429;
+
 # Porta 443 (ADR 436). Gerado pelo 40-https-se-houver-certificado.sh só quando o
 # certificado de ${DOMAIN} existe: sem ele o nginx não arrancava. Um só
 # certificado cobre ${DOMAIN} (site e API) e app.${DOMAIN} (OpenWebUI).
@@ -19,10 +28,27 @@ server {
 
     client_max_body_size 64m;
 
+    # Os formulários públicos (pedir acesso, pedir link de login): mais apertados.
+    location /v1/access/ {
+        limit_req  zone=access_ip burst=5 nodelay;
+        limit_conn conn_ip 20;
+        client_max_body_size 1m;
+        proxy_pass http://api:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Request-ID $request_id;
+    }
+
     # A API (ADR 437): o acesso por pedido e o chat do widget. Sem key nem
     # sessão, o /v1 responde 401; o X-Real-IP é sempre o deste nginx, nunca o
     # que o cliente mande, e é nele que a API conta os pedidos anónimos.
     location /v1/ {
+        # Um pedido legítimo tem poucos KB (mensagem até 1000 caracteres).
+        limit_req  zone=api_ip burst=20 nodelay;
+        limit_conn conn_ip 20;
+        client_max_body_size 1m;
         proxy_pass http://api:8000;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -38,19 +64,20 @@ server {
 
     # A saúde da API (UptimeRobot).
     location /health/ {
+        limit_req zone=api_ip burst=20 nodelay;
         proxy_pass http://api:8000;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto https;
     }
 
-    # O OpenWebUI esteve aqui até 2026-12-09: os endereços dele (favoritos,
-    # separadores abertos) seguem para o app., em vez de darem 404 no site.
+    # O OpenWebUI esteve aqui até 2026-12-09 e foi retirado a 2026-12-15: os
+    # endereços dele (favoritos, separadores abertos) seguem para o site.
     location ~ ^/(api|ws|_app|static|auth|error|c|admin|workspace|channels|notes|manifest\.json)(/|$) {
         # O index do OpenWebUI vinha sem Cache-Control e o browser guardava-o:
         # isto apaga a cache de quem ainda o tem (as chamadas dele chegam aqui).
         add_header Clear-Site-Data '"cache"' always;
-        return 301 https://app.${DOMAIN}$request_uri;
+        return 301 https://${DOMAIN}/;
     }
 
     # O site (ADR 437): estático, montado do ./site.
@@ -68,7 +95,8 @@ server {
     }
 }
 
-# O OpenWebUI (ADR 437): saiu da raiz para dar lugar ao site.
+# O app. foi do OpenWebUI (ADR 437), retirado a 2026-12-15: o site tem o widget.
+# O certificado continua a cobrir o nome, e quem lá chegar segue para o site.
 server {
     listen 443 ssl;
     http2 on;
@@ -82,22 +110,5 @@ server {
     ssl_session_timeout 1d;
 
     add_header Strict-Transport-Security "max-age=31536000" always;
-    add_header X-Content-Type-Options nosniff always;
-    add_header Referrer-Policy strict-origin-when-cross-origin always;
-
-    client_max_body_size 64m;
-
-    location / {
-        proxy_pass http://webui-cache:8080;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto https;
-        # websockets do OpenWebUI (socket.io)
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_read_timeout 300s;
-        proxy_buffering off;
-    }
+    return 301 https://${DOMAIN}/;
 }

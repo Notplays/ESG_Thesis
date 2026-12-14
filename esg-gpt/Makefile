@@ -3,10 +3,9 @@
 dev:
 	# A API do compose (ADR 401) ocupa a porta 8000 no gateway: `docker compose
 	# stop api` antes, e `docker compose start api` depois.
-	# --host 0.0.0.0: o container do OpenWebUI precisa de alcançar isto via
-	# host.docker.internal (extra_hosts no docker-compose.yml) — 127.0.0.1
-	# do host não é visível de dentro de um container. Porta 8000 continua
-	# bloqueada externamente pelo UFW (só 22/80/443 permitidos).
+	# --host 0.0.0.0: para os contentores da rede (o edge) chegarem a isto;
+	# 127.0.0.1 do host não é visível de dentro de um container. A porta 8000
+	# continua bloqueada externamente pelo UFW (só 22/80/443 permitidos).
 	uv run --env-file .env uvicorn src.api.main:app --reload --host 0.0.0.0 --port 8000
 
 check-env:

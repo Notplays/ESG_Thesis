@@ -861,7 +861,7 @@ _REPORT_MESSAGES: dict[str, dict[str, str]] = {
     # lista o quê — e é o porquê que muda o que o utilizador faz com a
     # resposta (ADR 155).
     # A moldura da clarificação, que o cliente mostra à volta das opções.
-    # Estava FIXA em português no Pipe (deploy/openwebui/pipe_esg_gpt.py) desde
+    # Estava FIXA em português no Pipe do OpenWebUI (retirado a 2026-12-15) desde
     # sempre: as opções chegavam traduzidas e a moldura não, o que dava uma
     # pergunta em italiano com a instrução em português. Observado em uso real
     # a 2026-10-12 (ADR 226).
