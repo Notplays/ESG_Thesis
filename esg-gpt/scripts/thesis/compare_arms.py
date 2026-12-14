@@ -24,7 +24,7 @@ repetições, não um bit. Dois testes, reportados juntos:
 E um bootstrap IC95% da diferença média de taxas, que é o tamanho do efeito.
 Reportar um p sem ele responde "é diferente?" e cala "quanto?".
 
-Corre: uv run python -m scripts.compare_arms A.json B.json [--nome-a X --nome-b Y]
+Corre: uv run python -m scripts.thesis.compare_arms A.json B.json [--nome-a X --nome-b Y]
 """
 
 import argparse

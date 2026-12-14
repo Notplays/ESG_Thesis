@@ -29,7 +29,7 @@ A ablação da H3 junta um componente de cada vez (detalhe em `resultados_fase7_
 ## 1. Recuperação
 
 22 perguntas interpretativas, com o top-10 de cada condição comparado com os chunks-ouro
-anotados à mão. Fonte: `evals/runs/fase7/condicoes/recuperacao/C0..C3.json` (`scripts/measure_h3.py`).
+anotados à mão. Fonte: `evals/runs/fase7/condicoes/recuperacao/C0..C3.json` (`scripts/thesis/measure_h3.py`).
 
 | Métrica | C0 | C1 | C2 | C3 |
 |---|---|---|---|---|

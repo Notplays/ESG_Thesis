@@ -22,7 +22,7 @@ O que este script faz, por isso, são duas coisas separadas e nunca misturadas:
              imprime-o. O veredito é escrito à mão, com a prova ao lado, e fica
              num ficheiro revisível em vez de na cabeça de quem julgou.
 
-Corre: uv run --env-file .env python -m scripts.judge_pending [--run FICHEIRO]
+Corre: uv run --env-file .env python -m scripts.thesis.judge_pending [--run FICHEIRO]
 """
 
 import argparse
@@ -39,7 +39,7 @@ from src.api.logging_config import configure_logging
 from src.models.db import IndicatorCatalog
 from src.tools import worldbank
 
-RAIZ = pathlib.Path(__file__).resolve().parent.parent
+RAIZ = pathlib.Path(__file__).resolve().parents[2]
 DATASET = RAIZ / "evals" / "golden_dataset.yaml"
 SAIDA = RAIZ / "evals" / "judged_verdicts.json"
 

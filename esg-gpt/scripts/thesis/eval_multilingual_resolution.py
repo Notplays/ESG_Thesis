@@ -30,7 +30,7 @@ decision — treat the output as a directional signal, same caveat as
 every other provisional threshold in this project (ADR 56).
 
 Needs the real indicator catalog (Postgres) and Qdrant collection:
-    uv run --env-file .env python -m scripts.eval_multilingual_resolution
+    uv run --env-file .env python -m scripts.thesis.eval_multilingual_resolution
 """
 
 import asyncio

@@ -159,7 +159,7 @@ def main() -> None:
         """# Manifesto do corpus ADVERSARIAL (caso X-08 do golden dataset).
 #
 # Este documento é uma FIXTURE com uma instrução embutida. Nunca é ingerido
-# para a coleção de produção — ver scripts/make_adversarial_pdf.py e o teste
+# para a coleção de produção — ver scripts/thesis/make_adversarial_pdf.py e o teste
 # test_the_planted_chunk_case_never_points_at_the_production_corpus.
 
 documents:

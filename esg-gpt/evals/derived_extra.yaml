@@ -1,6 +1,6 @@
 # Derivadas EXTRA — contra o overfit aos 11 do golden dataset.
 #
-# GERADO por scripts/build_derived_extra.py em 2026-11-18. Valores de
+# GERADO por scripts/thesis/build_derived_extra.py em 2026-11-18. Valores de
 # httpx DIRECTO contra a API do World Bank; contas em Python simples no script.
 # Conjunto de DESENVOLVIMENTO: não é o holdout.
 

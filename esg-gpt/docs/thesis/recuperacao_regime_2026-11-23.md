@@ -95,7 +95,7 @@ K-03), acrescentaram-se três (K-04 a K-06), escolhidas ANTES de medir: temas ES
 que os relatórios de clima não tratam, em países que estão no corpus.
 
 Calibração final (v4, filtro de país, reranker sobre contexto + excerto,
-`scripts/measure_rerank_context.py`, ADR 356):
+`scripts/thesis/measure_rerank_context.py`, ADR 356):
 
 | grupo | pergunta | top-1 |
 |---|---|---|

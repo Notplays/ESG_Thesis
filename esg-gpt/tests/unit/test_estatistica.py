@@ -218,7 +218,7 @@ def test_every_h3_retrieval_metric_reads_the_measurement():
 
 
 def test_h3_measurement_interleaves_countries_and_cuts_at_ten():
-    from scripts import measure_h3
+    from scripts.thesis import measure_h3
 
     assert measure_h3.intercalar([["a", "b", "c"], ["x", "a", "y"]]) == ["a", "x", "b", "c", "y"]
     assert measure_h3.posicoes([f"c{i}" for i in range(15)], {"c0", "c12"}) == [1]

@@ -11,7 +11,7 @@ uma a mudar uma variável em relação à anterior:
 | C2 (completo, 2.ª base) | híbrido (RRF) | sim | não |
 | C3 | híbrido | sim | sim |
 
-As métricas de recuperação vêm do `scripts/measure_h3.py`, que regista as posições do ouro no top-10
+As métricas de recuperação vêm do `scripts/thesis/measure_h3.py`, que regista as posições do ouro no top-10
 de cada condição (ADR 383). As métricas de resposta vêm de uma corrida do `run_full` por caso e por
 condição. Dos 28 casos, 22 têm ouro. Os outros 6 estão fora por desenho: 4 são perguntas sem cobertura
 no corpus (HK), que deram knowledge mode nas quatro condições, como devem; 2 são mistas
@@ -150,7 +150,7 @@ parte dos excertos), o que deixa pouca margem para distinguir condições.
 ## Análise exploratória: a ablação do filtro de país
 
 Decidida DEPOIS de ver o resultado nulo, para o explicar. Não é confirmatória. As mesmas 22
-perguntas e as mesmas 4 condições foram medidas com o mesmo `scripts/measure_h3.py` e o mesmo commit, mas
+perguntas e as mesmas 4 condições foram medidas com o mesmo `scripts/thesis/measure_h3.py` e o mesmo commit, mas
 com `countries=None`: a pesquisa corre nos 12 relatórios
 (`evals/runs/fase7/condicoes/h3_sem_filtro.sh`).
 

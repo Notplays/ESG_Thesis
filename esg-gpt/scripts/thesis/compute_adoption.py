@@ -12,7 +12,7 @@ D-07 é usar a ferramenta errada. A classificação vem da biblioteca
 (`operations.OPERACOES`) e da pergunta, não da corrida — é a disciplina do ADR
 254 aplicada a uma métrica em vez de a uma estimativa.
 
-Corre: uv run python scripts/compute_adoption.py evals/run_compute_adocao.json
+Corre: uv run python scripts/thesis/compute_adoption.py evals/run_compute_adocao.json
 """
 
 import argparse

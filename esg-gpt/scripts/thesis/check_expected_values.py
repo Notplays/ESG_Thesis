@@ -17,7 +17,7 @@ usar a MESMA leitura que escreveu o valor, senão compara-se duas convenções e
 não dois estados do mundo. Vai à API directamente, pelo que NÃO lê o cache do
 sistema — com cache mediria o nosso Redis e não a fonte (§7.2).
 
-Corre: uv run --env-file .env python -m scripts.check_expected_values
+Corre: uv run --env-file .env python -m scripts.thesis.check_expected_values
        [--dataset evals/retido1_dataset.yaml]
 """
 
@@ -33,10 +33,10 @@ from typing import Any
 import httpx
 import yaml
 
-from scripts.build_golden_dataset import serie
+from scripts.thesis.build_golden_dataset import serie
 from src.api.logging_config import configure_logging
 
-RAIZ = pathlib.Path(__file__).resolve().parent.parent
+RAIZ = pathlib.Path(__file__).resolve().parents[2]
 DATASETS = (RAIZ / "evals" / "golden_dataset.yaml", RAIZ / "evals" / "retido1_dataset.yaml")
 
 logger = logging.getLogger(__name__)

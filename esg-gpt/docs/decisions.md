@@ -542,7 +542,7 @@ regimes ficam para quando os agentes de Fase 3-4 existirem).
 
 ## ADR 16 — 1ª medição de latência por passo (calibração provisória, item 10)
 **Data:** 2026-07-21
-**Decisão:** Criado `scripts/measure_latency.py` — usa `.astream_events()`
+**Decisão:** Criado `scripts/thesis/measure_latency.py` — usa `.astream_events()`
 do LangGraph (mesmo mecanismo do streaming SSE de progresso, §5.14) para
 cronometrar cada nó do grafo individualmente. 3 repetições por caso,
 localmente, na VPS de desenvolvimento — ordem de grandeza só, não é a
@@ -4380,7 +4380,7 @@ língua, não a taxa de acerto isolada.
    tratada como uma única menção implícita, não separada. Não testado,
    não medido como seguro corrigir agora.
 3. **Harness de avaliação (implementado, primeira corrida feita):**
-   `scripts/eval_multilingual_resolution.py` + `scripts/multilingual_
+   `scripts/thesis/eval_multilingual_resolution.py` + `scripts/multilingual_
    resolution_eval.json` (70 perguntas: 12 indicadores × 5 línguas +
    negativos/gibberish/erros ortográficos, códigos verificados contra o
    catálogo real de 80 antes de escrever). Replica a lógica de produção
@@ -4424,7 +4424,7 @@ língua, não a taxa de acerto isolada.
 **Ficheiros:** `src/tools/resolution.py` (`_load_countries`,
 `_LOCALES_FOR_COUNTRY_NAMES`), `src/agents/tools_registry.py`
 (`_indicator_mentions`, `_FUZZY_LOCALES`), `scripts/eval_multilingual_
-resolution.py`, `scripts/multilingual_resolution_eval.json`. Testado em
+resolution.py`, `scripts/thesis/multilingual_resolution_eval.json`. Testado em
 `tests/unit/test_resolution.py`, `tests/unit/test_tools_registry.py`.
 
 **Secções da proposta afetadas:** nenhuma — extensão da cascata híbrida
@@ -5268,10 +5268,10 @@ mesma frase). É exatamente o cenário que `MARGIN_THRESHOLD` existe para
 travar, pelo que o varrimento, tal como está, não pode justificar mexer
 nesse limiar. Próximo passo registado na ADR 56.
 
-**Ficheiros:** `scripts/eval_multilingual_resolution.py` (`_margin`,
+**Ficheiros:** `scripts/thesis/eval_multilingual_resolution.py` (`_margin`,
 `_print_threshold_sweep`, margem nos resultados por caso),
-`scripts/multilingual_resolution_eval.json` (70→80 casos, negativos
-7→17), `scripts/multilingual_resolution_eval_results.json` (regenerado
+`scripts/thesis/multilingual_resolution_eval.json` (70→80 casos, negativos
+7→17), `scripts/thesis/multilingual_resolution_eval_results.json` (regenerado
 contra Qdrant e catálogo reais). Nenhum ficheiro de `src/` alterado.
 
 **Secções da proposta afetadas:** nenhuma — instrumenta a calibração que
@@ -6488,7 +6488,7 @@ inglês incluído (5% vs 47%), não maior em cross-lingual.
 | **total** | **80** | **1 (1%)** | **23 (28%)** |
 
 Fica registado o custo desta escolha, que não é nulo: a H4 era a hipótese
-com MAIS infraestrutura já construída e a única com dados reais — `scripts/eval_multilingual_resolution.py`, 80
+com MAIS infraestrutura já construída e a única com dados reais — `scripts/thesis/eval_multilingual_resolution.py`, 80
 casos em cinco línguas, 17 negativos e o sweep conjunto de score x margem
 (ADR 68, estendido nesta sessão). O harness mantém-se como instrumento de
 engenharia — foi ele que sustentou a decisão da ADR 44-bis de não
@@ -10789,7 +10789,7 @@ propósito e ficam de fora da regra.
 utilizador entre três opções, com o viés declarado: um excerto que responde e
 que a nossa recuperação nunca traz fica fora do conjunto-ouro, e o Recall
 calculado sobre ele fica **sobrestimado**. É o preço de anotar em ~1h em vez de
-1–2 dias, e vai escrito na tese. `scripts/propose_gold_chunks.py` gera a folha
+1–2 dias, e vai escrito na tese. `scripts/thesis/propose_gold_chunks.py` gera a folha
 com a janela dos dez (a do Recall@10), não com os três que chegam ao modelo.
 
 **Já mediu algo antes de existir gold:** na corrida de candidatos, **o reranker
@@ -10805,7 +10805,7 @@ nova, com risco real de piorar o índice antes de o melhorar, e da qual nenhuma
 hipótese depende. Todos os números do dataset vêm da API, que é a fonte
 verificável; o corpus serve a prosa.
 
-**Medido, depois de declarada a limitação** (`scripts/measure_table_noise.py`):
+**Medido, depois de declarada a limitação** (`scripts/thesis/measure_table_noise.py`):
 **80 dos 1795 excertos (4.5%)** são detritos de tabela ou de eixo de gráfico —
 menos de 35% de palavras ou mais de 25% de dígitos — e 35 começam por um rótulo
 "Figure N"/"Table N". Muito concentrados: Vietname 10.4% e Polónia 8.9% contra
@@ -10845,8 +10845,8 @@ defensável. Medido: 12 460 ha em 2023 contra 7 631 em 2017, sem risco de empate
 
 **Ficheiros:** `evals/golden_dataset.yaml`, `evals/cases_behaviour.yaml`
 (novo), `evals/gold_chunks_candidates.md` (novo, para anotar),
-`scripts/build_golden_dataset.py` (novo), `scripts/propose_gold_chunks.py`
-(novo), `scripts/measure_table_noise.py` (novo), `src/agents/context_rag.py`, `tests/unit/test_golden_dataset.py`
+`scripts/thesis/build_golden_dataset.py` (novo), `scripts/thesis/propose_gold_chunks.py`
+(novo), `scripts/thesis/measure_table_noise.py` (novo), `src/agents/context_rag.py`, `tests/unit/test_golden_dataset.py`
 (novo), `docs/evals_golden_dataset_proposta.txt` (novo).
 
 **Secções da proposta afetadas:** §7.1 (o dataset passa a existir), §7.2 (as
@@ -10909,7 +10909,7 @@ PDF do corpus real.
 plantado; a de produção devolve 3 excertos, **zero contaminados**; e o alias
 continua em `esg_corpus_v2`.
 
-**Ficheiros:** `scripts/make_adversarial_pdf.py` (novo),
+**Ficheiros:** `scripts/thesis/make_adversarial_pdf.py` (novo),
 `evals/adversarial/manifest.yaml` (novo), `src/ingestion/run.py`,
 `src/ingestion/pipeline.py`, `src/tools/qdrant.py`, `src/agents/context_rag.py`,
 `tests/unit/test_adversarial_corpus.py` (novo), `.gitignore`.
@@ -10969,7 +10969,7 @@ na mesma matéria, e valia mais do que 0.1 de relevância.
 **Método que fica:** uma pergunta interpretativa é escolhida contra o índice,
 não contra a intuição. Foram medidas oito candidatas para substituir duas.
 
-**Ficheiros:** `scripts/propose_gold_chunks.py`, `evals/cases_behaviour.yaml`,
+**Ficheiros:** `scripts/thesis/propose_gold_chunks.py`, `evals/cases_behaviour.yaml`,
 `evals/golden_dataset.yaml`, `evals/gold_chunks_candidates.md`,
 `docs/evals_golden_dataset_proposta.txt`.
 
@@ -11093,7 +11093,7 @@ Verificado nos excertos: Brasil traz o compromisso da COP26 de acabar com a
 desflorestação ilegal até 2028 e a mistura de políticas; Vietname traz
 reflorestação, mangais e o seu próprio compromisso da COP26.
 
-**Ficheiros:** `scripts/propose_gold_chunks.py`, `evals/cases_behaviour.yaml`,
+**Ficheiros:** `scripts/thesis/propose_gold_chunks.py`, `evals/cases_behaviour.yaml`,
 `evals/golden_dataset.yaml`, `evals/gold_chunks_candidates.md`,
 `docs/evals_golden_dataset_proposta.txt`.
 
@@ -11138,7 +11138,7 @@ falta tem de ser uma lista, não um silêncio.
 regenera por cima. O gerador produz os candidatos; as marcas são dados de
 entrada, não saída.
 
-**Ficheiros:** `scripts/propose_gold_chunks.py`,
+**Ficheiros:** `scripts/thesis/propose_gold_chunks.py`,
 `evals/gold_chunks_candidates.md`, `evals/cases_behaviour.yaml`,
 `evals/golden_dataset.yaml`, `tests/unit/test_golden_dataset.py`.
 
@@ -11358,7 +11358,7 @@ explícito: *"só se os scores se tornarem suficientemente consistentes será
 justificável manter um threshold; caso contrário, o mais seguro é usar apenas a
 ausência total de excertos"*. Tinha razão, e a minha recomendação era prematura.
 
-**Medição emparelhada** (`scripts/measure_rerank_language.py`): as mesmas 13
+**Medição emparelhada** (`scripts/thesis/measure_rerank_language.py`): as mesmas 13
 perguntas, os mesmos candidatos, os mesmos chunks-ouro — só a língua da pergunta
 usada para PONTUAR muda. A recuperação usa sempre a original, para não mexer em
 duas variáveis. A tradução é feita pelo LLM e não por mim: reescrevê-las eu
@@ -11414,7 +11414,7 @@ e pediu medição; nas duas a medição deu-lhe razão. A primeira refutou a pro
 dele (trocar o reranker) e a segunda refutou a minha (retirar o portão).
 
 **Ficheiros:** `src/agents/context_rag.py`, `.env.example`,
-`scripts/measure_rerank_language.py` (novo),
+`scripts/thesis/measure_rerank_language.py` (novo),
 `evals/rerank_language_results.json` (novo),
 `tests/unit/test_context_rag.py`.
 
@@ -11847,7 +11847,7 @@ tem um nome que se explica, descrevê-lo no prompt não acrescenta nada — e va
 pena medir no eixo do prompt antes de medir o comportamento a jusante, que é mais
 caro e é influenciado por mais coisas.
 
-**Ficheiros:** `scripts/ab_contextualizer_marking.py` (novo),
+**Ficheiros:** `scripts/thesis/ab_contextualizer_marking.py` (novo),
 `evals/ab_contextualizer_2_3_0.json` (novo).
 
 **Secções da proposta afetadas:** §7.2 (uma rejeição com n=80 em vez de n=8).
@@ -11921,7 +11921,7 @@ descreve.
 `src/agents/report.py`, `src/models/contracts.py`,
 `migrations/versions/c9e1a4b70d32_add_role_to_indicator_catalog.py` (novo),
 `scripts/denominators.json` (novo), `scripts/seed_denominators.py` (novo),
-`scripts/seed_indicator_metadata_qdrant.py`, `scripts/build_golden_dataset.py`,
+`scripts/seed_indicator_metadata_qdrant.py`, `scripts/thesis/build_golden_dataset.py`,
 `tests/unit/test_worldbank.py`, `tests/unit/test_resolution.py`,
 `tests/unit/test_tools_registry.py`.
 
@@ -12161,7 +12161,7 @@ o primeiro resultado: das 72 perguntas, **uma só** (M-01) exercita o
 `explain_indicator`, e nessa corrida o modelo não citou nada. As 13
 interpretativas citam **zero** valores — são prosa do RAG, e o caminho dos
 atributos do catálogo nunca é tocado. Novo script,
-`scripts/measure_citation_addresses.py`: mede um eixo só, o da resolução de
+`scripts/thesis/measure_citation_addresses.py`: mede um eixo só, o da resolução de
 moradas, e corre em minutos. Não é o `evals/run_full.py` da Fase 7.
 
 **Três defeitos que estas 15 corridas apanharam, nenhum procurado:**
@@ -12196,7 +12196,7 @@ por isso fica como candidata a medir, não como alteração silenciosa.
 **Ficheiros:** `src/agents/verifier.py`, `src/agents/tools_registry.py`,
 `src/agents/orchestrator.py`, `src/agents/value_refs.py`,
 `src/tools/resolution.py`, `src/models/sanitize.py` (novo), `src/models/db.py`,
-`scripts/measure_citation_addresses.py` (novo),
+`scripts/thesis/measure_citation_addresses.py` (novo),
 `evals/citation_addresses.json` (novo), `tests/unit/test_verifier.py`,
 `tests/unit/test_tools_registry.py`, `tests/unit/test_value_refs.py`,
 `tests/unit/test_resolution.py`.
@@ -12437,7 +12437,7 @@ utilizador, vão para a API do Azure e ficam no `question_trace` 90 dias — é 
 que um pedido criaria dado pessoal que não existia antes. É a superfície que
 decide.
 
-**Medição** (`scripts/measure_pii.py`, padrões estreitos: email, telefone
+**Medição** (`scripts/thesis/measure_pii.py`, padrões estreitos: email, telefone
 internacional, IBAN, cartão com Luhn, número nacional com rótulo):
 
 | superfície | n | acertos | dados pessoais |
@@ -12480,7 +12480,7 @@ vivem, e correr este script outra vez custa segundos. A decisão é revisível c
 dados, que é a única forma de a manter honesta.
 
 **Ficheiros:** `pyproject.toml`, `uv.lock`, `src/models/contracts.py`,
-`src/models/db.py`, `src/agents/CLAUDE.md`, `scripts/measure_pii.py` (novo),
+`src/models/db.py`, `src/agents/CLAUDE.md`, `scripts/thesis/measure_pii.py` (novo),
 `evals/pii_scan.json` (novo), `tests/unit/test_contextualizer.py`.
 
 **Secções da proposta afetadas:** §5.1 e a Fase 5.1 (o passo de Guardrails/PII
@@ -12563,7 +12563,7 @@ World Bank** — que ainda não tem interruptor nenhum, apesar de o plano falar 
 como se tivesse.
 
 **Ficheiros:** `evals/cases_behaviour.yaml`, `evals/golden_dataset.yaml`,
-`evals/runner.py` (novo), `evals/run_full.py`, `scripts/build_golden_dataset.py`,
+`evals/runner.py` (novo), `evals/run_full.py`, `scripts/thesis/build_golden_dataset.py`,
 `tests/unit/test_eval_runner.py` (novo), `tests/unit/test_golden_dataset.py`.
 
 **Secções da proposta afetadas:** §7.1 (o dataset passa a ter um vocabulário
@@ -14164,7 +14164,7 @@ catálogo inteiramente em inglês. O que varia é a CONFIANÇA, e o
 o mesmo acerto vale 0.66. Tratar confiança baixa como ambiguidade fazia o sistema
 perguntar quando já sabia — e o árabe era descartado antes de ser candidato.
 
-**Calibração sobre os 80 casos de `scripts/multilingual_resolution_eval_results.json`:**
+**Calibração sobre os 80 casos de `scripts/thesis/multilingual_resolution_eval_results.json`:**
 
 | limiar | resolve sozinho | **indicadores ERRADOS servidos** | certos que perguntam à toa |
 |---|---|---|---|
@@ -14200,7 +14200,7 @@ que o sistema realmente faz.
 **Contexto.** A ADR 227 baixou o limiar semântico porque a pontuação do mesmo
 acerto cai fora do inglês. Essa medição usava SEIS línguas escolhidas à mão e
 concluía que "a ponte semântica funciona". Alargada a **3 indicadores × 47
-línguas** (`scripts/eval_semantic_bridge.py`), a conclusão não se aguenta:
+línguas** (`scripts/thesis/eval_semantic_bridge.py`), a conclusão não se aguenta:
 
     76/141 (54%) resolvem para o indicador certo
     10 línguas 3/3 · 9 línguas 0/3 (bn el ga hi is mr ta te ur)
@@ -15796,7 +15796,7 @@ quantidade noutra unidade. Dois eixos a contradizerem-se não descrevem nada.
 Corrigido para usar a mesma régua, e recalculado dos valores guardados sem nova
 corrida — que é para isso que o arnês guarda os valores citados.
 
-**A análise emparelhada** (`scripts/compare_arms.py`) foi escrita ANTES de os
+**A análise emparelhada** (`scripts/thesis/compare_arms.py`) foi escrita ANTES de os
 números chegarem, de propósito: escolher o teste depois de ver os dados é
 escolher o que dá o resultado que se quer. Cada caso contribui uma TAXA sobre n
 repetições, não um bit — esta tese mediu 15 de 80 casos a trocar de lado entre
@@ -17298,7 +17298,7 @@ pelos testes, não demonstrada ao vivo.
 ## ADR 305 — A diferença ao longo do tempo é fim menos início (2026-11-18)
 
 Primeiro defeito apanhado pelas 14 derivadas novas (`evals/derived_extra.yaml`,
-gerado por `scripts/build_derived_extra.py` contra a API directa — um segundo
+gerado por `scripts/thesis/build_derived_extra.py` contra a API directa — um segundo
 conjunto de desenvolvimento contra o overfit aos 11, sem tocar no holdout). N-13:
 "quantos pontos aumentou o peso das renováveis em Portugal entre 2005 (18.1) e
 2020 (31.3)?" saiu −13.2. A `difference` é "primeiro menos segundo", certa entre
@@ -17988,7 +17988,7 @@ T-04 ("Porque é que [a taxa de desemprego da África do Sul] está tão alta?",
 
 Decisão: o reranker pontua contexto + excerto (`_o_que_o_reranker_le`), o mesmo
 texto que foi embebido. Medido no método da ADR 168
-(`scripts/measure_rerank_context.py`, `evals/rerank_context_results.json`), as
+(`scripts/thesis/measure_rerank_context.py`, `evals/rerank_context_results.json`), as
 mesmas 13 perguntas e os mesmos candidatos:
 
 | | só excerto | contexto + excerto |
@@ -18023,7 +18023,7 @@ Acrescentado o **Recall@3 normalizado** — o R_cap@k do BEIR (Thakur et al.,
 2021): divide por min(3, |ouro|). Não substitui o Recall@3, reporta-se ao lado,
 com o MRR e o hit@3 (perguntas com pelo menos um ouro no top-3). As quatro
 vivem em `evals/metricas_recuperacao.py`, com testes, e o
-`scripts/measure_rerank_context.py` passa a usá-las; os scripts de medição
+`scripts/thesis/measure_rerank_context.py` passa a usá-las; os scripts de medição
 anteriores ficam como estavam, por serem o registo do que mediram.
 
 | conjunto-ouro | R@10 | R@3 | R@3 normalizado | MRR | hit@3 |
@@ -18065,7 +18065,7 @@ Guiné Equatorial, por decisão do David. O K-01, que precisava de um país sem
 documento, passou de Portugal a Espanha. Corpus `esg_corpus_v4`: 12 documentos,
 2687 excertos.
 
-Dois defeitos da calibração do limiar (`scripts/measure_rerank_context.py`):
+Dois defeitos da calibração do limiar (`scripts/thesis/measure_rerank_context.py`):
 - o **K-02** estava no grupo SEM resposta, mas o golden set espera-o `grounded`
   — o CCDR de Angola discute política ambiental e governança (ADR 182). Era ele
   a "melhor pergunta sem resposta" (0.718) que fixava o limiar em 0.775 (ADR
@@ -18124,7 +18124,7 @@ foram apagadas sem nunca terem sido publicadas.
 Pergunta do David: subir o Recall@3 normalizado para ~85%, com um reranker só de
 inglês (as perguntas já são traduzidas, ADR 168). Medição emparelhada na v4, com
 o filtro de país da produção, contexto+excerto
-(`scripts/measure_rerank_context.py`):
+(`scripts/thesis/measure_rerank_context.py`):
 
 | reranker | R@3 norm. | MRR | hit@3 | separa? | latência/pesquisa |
 |---|---|---|---|---|---|
@@ -18472,7 +18472,7 @@ documento e ficam sem ouro.
 - **Proposto pelo Claude, aprovado pelo David a 2026-11-24** (`evals/gold_chunks_holdout.md`,
   com o excerto e o porquê de cada um). Nenhuma resposta do sistema sobre o
   retido foi vista, e nada no sistema mudou com isto.
-- `scripts/measure_rerank_context.py` com `DATASET=evals/holdout_dataset.yaml`
+- `scripts/thesis/measure_rerank_context.py` com `DATASET=evals/holdout_dataset.yaml`
   deriva as listas do ficheiro (com ouro → ordem; knowledge_mode → sem resposta)
   e faz uma pesquisa por país com a mesma pergunta, como a produção. NÃO foi
   corrido no retido: é parte da medição única.
@@ -18575,13 +18575,13 @@ resultado ajusta o teste ao sistema.
   A corrida do ADR 365 está identificada pelo commit `b4bb81b` e pelo sha256 do
   ficheiro nesse commit, por isso o nome novo não a afecta.
 - **Retido 2**: `evals/retido2_behaviour.yaml` (43, à mão) +
-  `scripts/build_retido2_dataset.py` (40, contra a API) → `evals/retido2_dataset.yaml`.
+  `scripts/thesis/build_retido2_dataset.py` (40, contra a API) → `evals/retido2_dataset.yaml`.
   Regras em `docs/evals_retido2_proposta.md`: espelha cada caso do retido 1 com
   conteúdo novo; nenhum id nem par (indicador, país) do desenvolvimento
   (testado); nada correu no sistema; as asserções seguem as regras actuais do
   desenvolvimento. Corre uma vez, com 3 passagens, como o retido 1.
 - **Chunks-ouro** pelo processo do ADR 364, agora num script
-  (`scripts/propose_gold_chunks_retido.py`, nunca pelo agente): 58 em 11
+  (`scripts/thesis/propose_gold_chunks_retido.py`, nunca pelo agente): 58 em 11
   perguntas, em `evals/gold_chunks_retido2.md`, por aprovar. HI2-10 e HQ2-02 com
   cobertura fraca, declarada antes de correr.
 - **A medição de recuperação** (`measure_rerank_context.py`) passa a fazer, sem
@@ -18966,7 +18966,7 @@ modelo calcula sozinho e erra: HD-01 −3,682 % (certo: −3,729 %), HD-03 "dimi
 da ADR 279 mede o que a hipótese pergunta.
 
 **H3.** O `run_full` só grava os excertos ENTREGUES ao modelo (3 com reranker, 5
-sem), e o Recall@10 precisa do top-10. `scripts/measure_h3.py` chama o mesmo
+sem), e o Recall@10 precisa do top-10. `scripts/thesis/measure_h3.py` chama o mesmo
 `context_rag.retrieve` de produção com a janela a 10, uma condição por corrida,
 nos 22 casos com chunks-ouro dos dois retidos. Regras iguais nas quatro condições:
 filtro de país pelo manifesto, uma recuperação por país intercalada por posição

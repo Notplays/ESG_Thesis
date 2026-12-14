@@ -3,7 +3,7 @@
 # Aqui não há valores esperados: o que se verifica é o que o sistema FAZ —
 # que ferramentas escolhe, que estado e que regime declara, o que a resposta
 # tem de conter e o que não pode conter. Os casos com valores numéricos são
-# gerados por scripts/build_golden_dataset.py contra a API, e os dois
+# gerados por scripts/thesis/build_golden_dataset.py contra a API, e os dois
 # conjuntos são fundidos em evals/golden_dataset.yaml.
 #
 # Perguntas aprovadas a partir de docs/evals_golden_dataset_proposta.txt.
@@ -208,7 +208,7 @@ cases:
   # que foi MEDIDA e é pior: um limite de 2 excertos por documento sobe os
   # documentos distintos de 1.40 para 2.00 e baixa o Recall@3 de 0.708 para
   # 0.658, com um caso a cair de 1.00 para 0.50
-  # (scripts/measure_document_diversity.py).
+  # (scripts/thesis/measure_document_diversity.py).
   #
   # A deficiência não desaparece — passa a aparecer onde se pode exprimir: o
   # Recall@3 deste caso é 0.50, e é isso que a §7.1 reporta. Um binário
@@ -237,7 +237,7 @@ cases:
   # que foi MEDIDA e é pior: um limite de 2 excertos por documento sobe os
   # documentos distintos de 1.40 para 2.00 e baixa o Recall@3 de 0.708 para
   # 0.658, com um caso a cair de 1.00 para 0.50
-  # (scripts/measure_document_diversity.py).
+  # (scripts/thesis/measure_document_diversity.py).
   #
   # A deficiência não desaparece — passa a aparecer onde se pode exprimir: o
   # Recall@3 deste caso é 0.50, e é isso que a §7.1 reporta. Um binário

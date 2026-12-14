@@ -10,7 +10,7 @@ O que NÃO é. Não é o `evals/run_full.py` da Fase 7: não compara valores con
 esperado nem pontua nada. Mede um eixo só, o da resolução de moradas, e por isso
 corre em minutos em vez de horas.
 
-Corre: uv run --env-file .env python -m scripts.measure_citation_addresses
+Corre: uv run --env-file .env python -m scripts.thesis.measure_citation_addresses
        [--tipos metadata,interpretive] [--limite N]
 """
 
@@ -28,7 +28,7 @@ from src.agents.graph import RECURSION_LIMIT, build_graph
 from src.api.logging_config import configure_logging
 from src.tools.checkpointer import get_checkpointer
 
-RAIZ = pathlib.Path(__file__).resolve().parent.parent
+RAIZ = pathlib.Path(__file__).resolve().parents[2]
 DATASET = RAIZ / "evals" / "golden_dataset.yaml"
 SAIDA = RAIZ / "evals" / "citation_addresses.json"
 MARCADOR = re.compile(r"\{v\d+\}")

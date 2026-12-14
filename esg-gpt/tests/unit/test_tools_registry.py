@@ -2447,7 +2447,7 @@ def test_the_semantic_floor_is_the_last_point_with_no_wrong_indicator_served():
     Este teste lê o ficheiro da medição e volta a varrer. Se alguém baixar o
     limiar, falha com o número de indicadores errados que isso passaria a servir
     — que é a conta que interessa, e não um literal a dizer 0.45."""
-    medicao = pathlib.Path("scripts/multilingual_resolution_eval_results.json")
+    medicao = pathlib.Path("scripts/thesis/multilingual_resolution_eval_results.json")
     casos = [c for c in json.loads(medicao.read_text()) if c.get("semantic_score") is not None]
 
     servidos = [c for c in casos if c["semantic_score"] >= tools_registry.SEMANTIC_FLOOR_THRESHOLD]

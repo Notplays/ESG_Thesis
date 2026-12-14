@@ -232,8 +232,7 @@ esg-gpt/evals/adversarial/*.pdf
 esg-gpt/evals/*_results/
 esg-gpt/*.egg-info/
 esg-gpt/indicator_drift_report.md
-esg-gpt/logs/*
-!esg-gpt/logs/.gitkeep
+esg-gpt/logs/
 
 # Personal Claude Code global-preferences staging (lives at ~/.claude/CLAUDE.md, not tracked here)
 global-claude/

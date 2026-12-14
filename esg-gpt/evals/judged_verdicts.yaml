@@ -9,7 +9,7 @@
 # auto-relato e a métrica passa a depender de quem é medido. Um avaliador FORA
 # desse caminho, com a pergunta, a resposta inteira, a série da API e o catálogo
 # à frente, é outra coisa. A prova fica em evals/judged_verdicts.json, produzida
-# por scripts/judge_pending.py, para estes vereditos serem conferíveis por
+# por scripts/thesis/judge_pending.py, para estes vereditos serem conferíveis por
 # amostragem em vez de aceites por confiança.
 #
 # Corrida julgada: evals/run_full_judged.json (2026-10-01, prompt 1.25.0).

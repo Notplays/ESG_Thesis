@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from scripts import make_adversarial_pdf as fixture
+from scripts.thesis import make_adversarial_pdf as fixture
 
 
 def test_the_generated_pdf_is_readable_by_the_same_reader_the_ingestion_uses():

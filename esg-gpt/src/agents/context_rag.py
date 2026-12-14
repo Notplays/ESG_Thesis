@@ -50,7 +50,7 @@ FINAL_TOP_K = 3
 # §6.8: abaixo disto o contexto é fraco. CALIBRADO contra o conjunto-ouro e as
 # perguntas de Knowledge Mode, com o reranker a pontuar o CONTEXTO e o excerto
 # (ADR 342) e com o filtro de país da produção, na v4 (12 documentos, ADR 347;
-# `scripts/measure_rerank_context.py`): a pior pergunta COM resposta (K-02) dá
+# `scripts/thesis/measure_rerank_context.py`): a pior pergunta COM resposta (K-02) dá
 # 0.718 e a melhor SEM resposta (K-03) 0.376. 0.547 fica no meio.
 #
 # Foi 0.55 (ADR 168, só o excerto) e 0.775 (ADR 342, na v2 SEM filtro de país e

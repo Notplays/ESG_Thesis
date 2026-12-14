@@ -23,7 +23,7 @@ de nomes de pessoa (Presidio, NER) teria recall maior e uma taxa de falsos
 positivos que ninguém aqui consegue auditar: "Angola" e "Mekong" são entidades,
 "Forest Area" parece um nome próprio, e o corpus é sobre países.
 
-Corre: uv run --env-file .env python -m scripts.measure_pii
+Corre: uv run --env-file .env python -m scripts.thesis.measure_pii
 """
 
 import asyncio
@@ -40,7 +40,7 @@ from src.api.logging_config import configure_logging
 from src.models.db import QuestionTrace
 from src.tools import qdrant
 
-RAIZ = pathlib.Path(__file__).resolve().parent.parent
+RAIZ = pathlib.Path(__file__).resolve().parents[2]
 SAIDA = RAIZ / "evals" / "pii_scan.json"
 COLECAO = "esg_corpus"
 

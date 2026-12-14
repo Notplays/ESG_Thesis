@@ -184,7 +184,7 @@ async def casos_lookup(cliente: httpx.AsyncClient) -> list[dict]:
 # não se consegue, mais tarde, confrontar o esperado com a fonte: "este número
 # não está na série" significa uma REVISÃO num caso e um número calculado
 # noutro, e a estrutura não distinguia os dois. Medido nas duas direcções pelo
-# `scripts/check_expected_values.py` (D-02 contra HD-07), que etiquetou mal os
+# `scripts/thesis/check_expected_values.py` (D-02 contra HD-07), que etiquetou mal os
 # dois à primeira.
 #
 # Daí as duas regras: o ANO está sempre presente, e o que se guarda é sempre o
@@ -674,7 +674,7 @@ async def main() -> None:
 
     cabecalho = f"""# Golden dataset — Fase 7.1 (proposta §7.1).
 #
-# GERADO por scripts/build_golden_dataset.py. Não editar à mão: os casos com
+# GERADO por scripts/thesis/build_golden_dataset.py. Não editar à mão: os casos com
 # valores são obtidos da API a cada corrida, e os de comportamento vêm de
 # evals/cases_behaviour.yaml, que É editável. As perguntas foram aprovadas a
 # partir de docs/evals_golden_dataset_proposta.txt.

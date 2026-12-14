@@ -65,7 +65,7 @@ alemão, um limiar único calibrado em inglês rejeita respostas certas noutras
 línguas.
 
 MÉTODO: varrimento do `SEMANTIC_FLOOR_THRESHOLD` sobre os 80 casos de
-`scripts/multilingual_resolution_eval_results.json` (en/es/fr/it/pt — ja e ar
+`scripts/thesis/multilingual_resolution_eval_results.json` (en/es/fr/it/pt — ja e ar
 não estão neste conjunto). Para cada limiar conta-se o que o sistema resolve
 sozinho, quantos desses estão ERRADOS, e quantos acertos vão a clarificação sem
 necessidade.
@@ -154,7 +154,7 @@ MÉTODO: três indicadores com nomes muito diferentes entre si — `forest area`
 `access to electricity`, `greenhouse gas emissions per capita` — com a frase
 traduzida para cada uma das 47 línguas por uma passagem de LLM, e o top-1 do
 patamar semântico comparado com o código esperado. 141 medições.
-Script: `scripts/eval_semantic_bridge.py`. Data: 2026-10-12.
+Script: `scripts/thesis/eval_semantic_bridge.py`. Data: 2026-10-12.
 
 RESSALVA: as frases são traduzidas por `gpt-5-mini`, não por falantes nativos.
 Não é circular — quem traduz e quem resolve (`text-embedding-3-small`) são

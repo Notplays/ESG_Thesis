@@ -21,7 +21,7 @@ import pathlib
 
 import httpx
 
-from scripts.build_golden_dataset import _entradas, _yaml, serie
+from scripts.thesis.build_golden_dataset import _entradas, _yaml, serie
 from src.api.logging_config import configure_logging
 
 OUT = pathlib.Path("evals/derived_extra.yaml")
@@ -282,7 +282,7 @@ async def main() -> None:
         derivadas = await casos(cliente)
     cabecalho = f"""# Derivadas EXTRA — contra o overfit aos 11 do golden dataset.
 #
-# GERADO por scripts/build_derived_extra.py em {datetime.date.today()}. Valores de
+# GERADO por scripts/thesis/build_derived_extra.py em {datetime.date.today()}. Valores de
 # httpx DIRECTO contra a API do World Bank; contas em Python simples no script.
 # Conjunto de DESENVOLVIMENTO: não é o holdout.
 

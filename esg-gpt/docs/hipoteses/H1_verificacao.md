@@ -283,7 +283,7 @@ O TESTE, por isso, não é um McNemar de corrida única. Esta tese mediu 15 de 8
 casos a trocar de lado entre corridas de código idêntico (ADR 182/254), e uma
 corrida por braço converte essa oscilação em discordância nos dois sentidos —
 que é exactamente o que gasta o poder. Cada caso contribui uma TAXA sobre n=8
-repetições, e `scripts/compare_arms.py` reporta, emparelhado por caso:
+repetições, e `scripts/thesis/compare_arms.py` reporta, emparelhado por caso:
 Wilcoxon exacto sobre as taxas, McNemar exacto sobre a maioria com os pares
 discordantes à vista, e bootstrap IC95% da diferença.
 
@@ -353,7 +353,7 @@ colapsam de 8/8 para 0/8, dois nao mexem, dois perdem uma corrida.
 E O TESTE IMPORTA. O Wilcoxon sobre as TAXAS atinge significancia e o McNemar
 sobre a maioria nao — com 4 pares discordantes nao pode chegar a 5%, qualquer
 que seja a assimetria. Foi a decisao de medir taxas sobre n=8 repeticoes, em vez
-de um bit por caso, que tornou oito casos mensuraveis. O `scripts/compare_arms.py`
+de um bit por caso, que tornou oito casos mensuraveis. O `scripts/thesis/compare_arms.py`
 avisa sozinho quando os pares discordantes sao menos de seis.
 
 12.2 POR QUANTO FALHA — e e aqui que esta o achado

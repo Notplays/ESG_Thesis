@@ -113,7 +113,7 @@ INDICATOR_MARGIN_THRESHOLD = 0.05
 # confiança, e tratar confiança baixa como ambiguidade fazia o sistema perguntar
 # quando já sabia.
 #
-# Varrimento sobre os 80 casos de `scripts/multilingual_resolution_eval_results
+# Varrimento sobre os 80 casos de `scripts/thesis/multilingual_resolution_eval_results
 # .json`, com o erro que cada limiar produz:
 #
 #     limiar  serve  ERRADOS servidos  certos que perguntam à toa
@@ -319,7 +319,7 @@ async def _semantic_fallback(
     MESMO acerto não vive na mesma escala quando a pergunta vem noutra língua: o
     `forest area` → AG.LND.FRST.ZS dá 0.660 em inglês e 0.336 em árabe, com o
     indicador certo nos dois. Medido sobre 3 indicadores × 47 línguas
-    (`scripts/eval_semantic_bridge.py`, ADR 228):
+    (`scripts/thesis/eval_semantic_bridge.py`, ADR 228):
 
                                sem tradução   com tradução
         acertos                 76/141 (54%)  136/141 (96%)

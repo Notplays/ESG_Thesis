@@ -356,7 +356,7 @@ O QUE CADA UMA RESPONDE:
 
     H2b  a seletividade compensa?
          groundedness nas interpretativas (McNemar emparelhado) e latência +
-         tokens nas factuais (bootstrap IC95%), pelo `scripts/compare_arms.py`.
+         tokens nas factuais (bootstrap IC95%), pelo `scripts/thesis/compare_arms.py`.
          O custo é a pergunta central: o braço forçado paga recuperação em
          perguntas que não a precisam, e é esse o preço da alternativa.
 

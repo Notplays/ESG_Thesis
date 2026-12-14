@@ -17,7 +17,7 @@ A fronteira entre "gerado" e "escrito à mão" não é escrita aqui: vem da mesm
 lista que o teste do vocabulário do dataset usa (`tests/unit/test_golden_dataset
 ._GERADOS`). Duas listas divergiriam, e seria esta a ficar para trás.
 
-Corre: uv run --env-file .env python -m scripts.refresh_generated_values [--aplicar]
+Corre: uv run --env-file .env python -m scripts.thesis.refresh_generated_values [--aplicar]
        (sem `--aplicar` só diz o que mudaria)
 """
 
@@ -33,14 +33,14 @@ import httpx
 
 from src.api.logging_config import configure_logging
 
-RAIZ = pathlib.Path(__file__).resolve().parent.parent
+RAIZ = pathlib.Path(__file__).resolve().parents[2]
 logger = logging.getLogger(__name__)
 
 
 def _modulo(nome: str):
     """Os geradores por caminho: `scripts/` não é um pacote, e é assim que o
     gerador do holdout já importa o do dev."""
-    spec = importlib.util.spec_from_file_location(nome, RAIZ / "scripts" / f"{nome}.py")
+    spec = importlib.util.spec_from_file_location(nome, RAIZ / "scripts" / "thesis" / f"{nome}.py")
     modulo = importlib.util.module_from_spec(spec)
     sys.modules[nome] = modulo
     spec.loader.exec_module(modulo)

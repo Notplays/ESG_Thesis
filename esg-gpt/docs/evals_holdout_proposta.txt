@@ -35,7 +35,7 @@ escrita à mão.
 
     GERADOS (~40, custo de autoria ~zero)
       Os casos numéricos e derivados já são gerados por
-      scripts/build_golden_dataset.py contra a API, com o valor esperado vindo
+      scripts/thesis/build_golden_dataset.py contra a API, com o valor esperado vindo
       de httpx direto. Variar o TERNO (país, indicador, ano) dá superfície nova
       com valores reais: 10 lookups + 9 derivados passam a 20 + 20 sem uma única
       pergunta escrita à mão. É a mesma máquina, outros dados.

@@ -10,7 +10,7 @@ Viés declarado: um excerto que nenhuma das duas pesquisas trouxe não pode ser
 ouro.
 
     DATASET=evals/retido2_dataset.yaml SAIDA=<ficheiro.md> \\
-        uv run --env-file .env python -m scripts.propose_gold_chunks_retido
+        uv run --env-file .env python -m scripts.thesis.propose_gold_chunks_retido
 """
 
 import asyncio

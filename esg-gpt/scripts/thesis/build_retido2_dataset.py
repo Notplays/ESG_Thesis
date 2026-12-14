@@ -610,7 +610,7 @@ async def main() -> None:
 
     cabecalho = """# Conjunto RETIDO 2 (ADR 367).
 #
-# GERADO por scripts/build_retido2_dataset.py: a metade numérica é obtida da API;
+# GERADO por scripts/thesis/build_retido2_dataset.py: a metade numérica é obtida da API;
 # a de comportamento vem de evals/retido2_behaviour.yaml.
 #
 # REGRA DE USO, e é a única coisa que torna este conjunto retido:

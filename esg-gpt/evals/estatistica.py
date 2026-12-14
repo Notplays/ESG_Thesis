@@ -195,7 +195,7 @@ def _fidelidade(r: dict, _caso: dict) -> float | None:
 
 def _pergunta_de_recuperacao(r: dict, _caso: dict) -> tuple[list[int], int] | None:
     """(posições 1-based do ouro no top-10, total de ouro), do registo do
-    `scripts/measure_h3.py` (ADR 383). O `run_full` não serve para isto: só vê
+    `scripts/thesis/measure_h3.py` (ADR 383). O `run_full` não serve para isto: só vê
     os 3 a 5 excertos que chegam ao modelo, e o Recall@10 precisa do top-10."""
     if "posicoes_ouro" not in r or not r.get("total_ouro"):
         return None
@@ -495,7 +495,7 @@ def main() -> None:
         "--recuperacao",
         action="append",
         default=[],
-        help="C0=caminho.json, do scripts/measure_h3.py (métricas de recuperação da H3)",
+        help="C0=caminho.json, do scripts/thesis/measure_h3.py (métricas de recuperação da H3)",
     )
     ap.add_argument("--datasets", default="evals/retido1_dataset.yaml,evals/retido2_dataset.yaml")
     ap.add_argument("--tocados", default="evals/casos_tocados.yaml")

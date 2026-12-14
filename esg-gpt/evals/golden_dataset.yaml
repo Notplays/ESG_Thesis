@@ -1,6 +1,6 @@
 # Golden dataset — Fase 7.1 (proposta §7.1).
 #
-# GERADO por scripts/build_golden_dataset.py. Não editar à mão: os casos com
+# GERADO por scripts/thesis/build_golden_dataset.py. Não editar à mão: os casos com
 # valores são obtidos da API a cada corrida, e os de comportamento vêm de
 # evals/cases_behaviour.yaml, que É editável. As perguntas foram aprovadas a
 # partir de docs/evals_golden_dataset_proposta.txt.

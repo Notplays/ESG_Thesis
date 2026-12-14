@@ -8,7 +8,7 @@ time each node individually, not just total question time.
 loop iteration) — their times below are SUMMED when a name repeats, not
 overwritten, so a question needing several tool calls isn't undercounted.
 
-Run: uv run --env-file .env python -m scripts.measure_latency
+Run: uv run --env-file .env python -m scripts.thesis.measure_latency
 """
 
 import asyncio

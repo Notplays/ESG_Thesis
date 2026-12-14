@@ -97,16 +97,25 @@ tests, pip-audit, TruffleHog, Dependabot).
 
 ```
 esg-gpt/
-  src/api/         FastAPI app, auth, rate limiting, streaming progress
-  src/agents/      Contextualizer, agent loop, tools, verifier, report, prompts
-  src/tools/       World Bank client, resolution, calculations, sandbox, retrieval
-  src/ingestion/   LlamaIndex pipeline for the document corpus
-  src/models/      the Pydantic contracts shared by every step
-  evals/           golden and held-out datasets, evaluation runner and arms
+  src/
+    api/           FastAPI app, auth, rate limiting, streaming progress
+    agents/        Contextualizer, agent loop, tools, verifier, report, prompts
+    tools/         World Bank client, resolution, calculations, sandbox, retrieval
+    ingestion/     LlamaIndex pipeline for the document corpus
+    models/        the Pydantic contracts shared by every step
+    i18n/          the fixed notes and labels, in 47 languages
   tests/           unit (mocked LLM) and integration (testcontainers)
-  deploy/          production compose, nginx, backups, Grafana
+  evals/           golden and held-out datasets, the evaluation runner and its arms
+  scripts/         operations: seeding the catalogue and prompts, cleanup jobs, drift checks
+    thesis/        one-off measurements and dataset builders behind the thesis results
+  migrations/      database schema (Alembic)
+  deploy/          production compose, nginx/TLS, backups, Grafana, sandbox image
   site/            the public site and chat widget
-  docs/decisions.md  ~440 architecture decision records, with the measurement behind each
+  data/            the document corpus manifest
+  docs/
+    decisions.md   ~440 architecture decision records, with the measurement behind each
+    hipoteses/     the pre-registered hypotheses
+    thesis/        results and analyses per hypothesis
 ```
 
 ## Running it

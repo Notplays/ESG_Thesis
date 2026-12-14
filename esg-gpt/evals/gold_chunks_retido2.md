@@ -1,5 +1,5 @@
 # Chunks-ouro do conjunto RETIDO 2 — proposta para revisão (2026-11-24)
-**Aprovado pelo David a 2026-11-24, sem alterações.** Processo do ADR 364: candidatos de DUAS fontes por pergunta (denso top-12 e híbrido top-12, filtro do país do documento esperado; uma pesquisa por país nas de dois países; `multi` para a síntese), lidos pela ordem da pesquisa, NÃO da nota do reranker, e sem passar pelo agente (`scripts/propose_gold_chunks_retido.py`). Proposto pelo Claude; a decisão é do David — desmarca o que discordares.
+**Aprovado pelo David a 2026-11-24, sem alterações.** Processo do ADR 364: candidatos de DUAS fontes por pergunta (denso top-12 e híbrido top-12, filtro do país do documento esperado; uma pesquisa por país nas de dois países; `multi` para a síntese), lidos pela ordem da pesquisa, NÃO da nota do reranker, e sem passar pelo agente (`scripts/thesis/propose_gold_chunks_retido.py`). Proposto pelo Claude; a decisão é do David — desmarca o que discordares.
 Viés declarado: um excerto que nenhuma das duas pesquisas trouxe não pode ser ouro. HK2-01 (Islândia) e HK2-02 (Japão): sem documento no corpus, sem ouro.
 
 ## HI2-01 — Como é que as cheias e os ciclones afetam a economia de Moçambique?

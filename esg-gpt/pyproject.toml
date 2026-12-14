@@ -40,7 +40,7 @@ dependencies = [
     # A ÚNICA dependência que parseia conteúdo externo não confiável: os
     # CCDR em `src/ingestion/pipeline.py`. A 6.19.0 tinha 18 CVEs abertas,
     # fechadas entre a 6.20.0 e a 6.21.4 — e este projeto testa PDFs
-    # adversariais de propósito (`scripts/make_adversarial_pdf.py`), pelo
+    # adversariais de propósito (`scripts/thesis/make_adversarial_pdf.py`), pelo
     # que é exactamente aqui que uma versão velha custa.
     "pypdf>=6.21.4",
     # DIRETA só para fixar um chão de segurança, como o torch o é para fixar o

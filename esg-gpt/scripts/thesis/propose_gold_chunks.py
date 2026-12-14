@@ -92,7 +92,7 @@ async def main() -> None:
     linhas = [
         "# Chunks-ouro — candidatos para anotação",
         "",
-        "Gerado por `scripts/propose_gold_chunks.py`. **Não é o conjunto-ouro:**",
+        "Gerado por `scripts/thesis/propose_gold_chunks.py`. **Não é o conjunto-ouro:**",
         "é a lista de candidatos que a recuperação real trouxe, para revisão.",
         "",
         f"Condição da recuperação: `{condicao}`",

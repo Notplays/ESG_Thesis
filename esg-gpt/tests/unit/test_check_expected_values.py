@@ -1,6 +1,6 @@
 """O extractor de âncoras do confronto com a fonte.
 
-A parte pura do `scripts/check_expected_values.py`. O `inputs` das derivadas
+A parte pura do `scripts/thesis/check_expected_values.py`. O `inputs` das derivadas
 tinha forma variável e sem o ano ao lado do valor: "este número não está na
 série" significava uma REVISÃO da fonte num caso (HD-07, valores crus) e um
 número CALCULADO noutro (D-02, uma diferença), e a estrutura não distinguia os
@@ -9,7 +9,7 @@ forma só, com o ano, e é isso que estes testes fixam."""
 
 import pathlib
 
-from scripts.check_expected_values import _ancoras, _casos
+from scripts.thesis.check_expected_values import _ancoras, _casos
 
 
 def test_the_single_shape_is_indicator_country_year_value():

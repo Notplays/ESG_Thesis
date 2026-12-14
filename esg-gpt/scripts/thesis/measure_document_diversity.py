@@ -17,7 +17,7 @@ se aplica quando a consulta NÃO tem filtro de país: com um país só, os excer
 vêm todos do seu relatório por construção e um limite por documento não faz
 sentido.
 
-Corre: uv run --env-file .env python -m scripts.measure_document_diversity
+Corre: uv run --env-file .env python -m scripts.thesis.measure_document_diversity
 """
 
 import asyncio
@@ -29,7 +29,7 @@ import yaml
 from src.agents import context_rag
 from src.api.logging_config import configure_logging
 
-RAIZ = pathlib.Path(__file__).resolve().parent.parent
+RAIZ = pathlib.Path(__file__).resolve().parents[2]
 DATASET = RAIZ / "evals" / "golden_dataset.yaml"
 SAIDA = RAIZ / "evals" / "document_diversity.json"
 CAP = 2

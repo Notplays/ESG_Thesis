@@ -8,7 +8,7 @@ do ambiente, com a janela aberta a 10.
 Uma condição por corrida, como no `run_full`:
 
     RETRIEVAL_MODE=dense RERANK_ENABLED=false uv run --env-file .env \\
-        python -m scripts.measure_h3 --out evals/runs/h3_C0.json        # C0
+        python -m scripts.thesis.measure_h3 --out evals/runs/h3_C0.json        # C0
     RETRIEVAL_MODE=dense                ... --out evals/runs/h3_C1.json  # C1
     (por omissão)                       ... --out evals/runs/h3_C2.json  # C2
     HYDE_ENABLED=true                   ... --out evals/runs/h3_C3.json  # C3

@@ -14,7 +14,7 @@ from contextlib import redirect_stdout
 
 import yaml
 
-from scripts.compute_adoption import COBERTURA, ESPERADO, analisar
+from scripts.thesis.compute_adoption import COBERTURA, ESPERADO, analisar
 
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
 

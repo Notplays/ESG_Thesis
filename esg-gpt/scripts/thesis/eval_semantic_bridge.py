@@ -22,8 +22,8 @@ traduz (gpt-5-mini) e quem resolve (text-embedding-3-small) são modelos
 diferentes — mas uma tradução má conta como falha de resolução, e isso
 sobrestima o erro em vez de o esconder.
 
-    uv run --env-file .env python -m scripts.eval_semantic_bridge            # mede
-    uv run --env-file .env python -m scripts.eval_semantic_bridge --traduzir # retraduz
+    uv run --env-file .env python -m scripts.thesis.eval_semantic_bridge            # mede
+    uv run --env-file .env python -m scripts.thesis.eval_semantic_bridge --traduzir # retraduz
 """
 
 import asyncio
@@ -44,8 +44,8 @@ ALVOS: dict[str, str] = {
     "EN.GHG.ALL.PC.CE.AR5": "greenhouse gas emissions per capita",
 }
 
-FRASES = pathlib.Path("scripts/semantic_bridge_phrases.json")
-RESULTADOS = pathlib.Path("scripts/semantic_bridge_results.json")
+FRASES = pathlib.Path("scripts/thesis/semantic_bridge_phrases.json")
+RESULTADOS = pathlib.Path("scripts/thesis/semantic_bridge_results.json")
 PAUSA_SEGUNDOS = 8.0
 
 

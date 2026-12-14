@@ -75,7 +75,7 @@ documentos distintos, para uma pergunta não ficar refém de um relatório.
     Recall@3   0.708  ->  0.658
 
 Rejeitada: a diversificação troca um excerto bom por um pior de outro
-documento. O `scripts/measure_document_diversity.py` fica no repositório — a
+documento. O `scripts/thesis/measure_document_diversity.py` fica no repositório — a
 medição vale como resultado negativo da H3.
 
 
