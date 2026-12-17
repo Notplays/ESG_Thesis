@@ -20506,7 +20506,8 @@ retido 2, as regras do ano na frase e do país foram revistas por robustez (deci
 país depois do número), não para apanhar mais defeitos; os números do teste abaixo são das regras finais. Retido 2,
 defeitos injetados sobre 34 respostas `verified`: estruturais 84/94 → 94/94; referenciais 8/43 → 34/43 (D4 ano
 errado 8/23 → 19/23, os 4 que faltam são perguntas de seleção; D5 país trocado 0/5 → 0/5, a limitação; D7 ano na
-frase 0/15 → 15/15; D6 número à mão 0/10 → 10/10); falsos positivos 0/34 nos dois. O v1 no código atual reproduz o
+frase 0/15 → 15/15; D6 número à mão 0/10 → 10/10); falsos positivos 0/34 nos dois. McNemar exato sobre as 164 variantes
+defeituosas: 41 só pelo v2, 0 só pelo v1, p < 10⁻¹². Dados em `evals/runs/fase7/condicoes/h2_estados/v2/`. O v1 no código atual reproduz o
 `1a5247d` exatamente. Em corridas reais (retido 2, 120 corridas) o v2 não recusou nenhuma resposta e acerta os mesmos
 38 de 38 casos que o completo entregue (`resultados_fase7_H2.md`).
 

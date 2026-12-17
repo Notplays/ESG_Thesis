@@ -169,44 +169,12 @@ capacidade de correção do modelo.
 
 ### Verificador v2 (pós-diagnóstico, ADR 447)
 
-Desenvolvido **depois** do diagnóstico acima, só com as bases do retido 1, e testado no retido 2. Não é pré-registado
-e não substitui o v1: o sistema medido na tese continua a ser o `1a5247d`. Quatro verificações determinísticas, numa
-recusa nova (`reference_retry`): o ano citado é o que a pergunta pede, o ano escrito na frase vem de uma citação ou
-da pergunta, o país de cada número está nomeado na sua frase (numa resposta sobre vários países) e um número escrito
-à mão bate com os dados. Mesmas bases, mesmos defeitos, v1 e v2 no mesmo código (`VERIFIER_V2_ENABLED`):
+**Para a tese, uma frase só:** depois deste diagnóstico, uma versão do verificador com quatro verificações de
+referência (o ano pedido, o ano escrito, o país nomeado e o número escrito à mão) foi desenvolvida no retido 1, usado
+como retido de desenvolvimento, e testada no retido 2. Detetou 34 de 43 defeitos referenciais, sem falsos positivos,
+e não recusou nenhuma resposta em 120 corridas reais. Não substitui o sistema medido (`1a5247d`).
 
-| Retido 2 (teste) | v1 | v2 |
-|---|---|---|
-| Estruturais (D1, D2, D6, D8) | 84/94 | **94/94** |
-| Valor (D3) | 27/27 | 27/27 |
-| Referenciais | 8/43 | **34/43** |
-| — D4 ano errado | 8/23 | 19/23 |
-| — D5 país trocado | 0/5 | 0/5 |
-| — D7 ano errado na frase | 0/15 | 15/15 |
-| D6 número à mão | 0/10 | 10/10 |
-| Falsos positivos (OK0) | 0/34 | 0/34 |
-
-McNemar exato sobre as 164 variantes defeituosas emparelhadas: 41 detetadas só pelo v2, 0 só pelo v1, p < 10⁻¹².
-Desenvolvimento (retido 1): referenciais 7/26 → 24/26, estruturais 69/75 → 75/75, 0/29 falsos positivos.
-
-**O que fica de fora, e porquê.** Os 4 D4 que faltam são perguntas de seleção ("o ano com maior…", "qual tem a taxa
-mais alta"), isentas por desenho, porque aí qualquer ano pode ser a resposta. A troca de países numa frase que nomeia os dois
-(D5) não é detetada: a regra só exige que o país de cada número esteja nomeado na frase, não junto de que número. Uma
-versão que lia o país mais próximo recusava frases normais ("{v1}% in Egypt and {v2}% in Morocco") e foi abandonada.
-
-**Nota de procedimento.** As regras do ano na frase e do país foram revistas depois de o retido 2 ter sido visto, por
-robustez (números decimais, anos em unidades como "constant 2015 US$", país escrito depois do número), não para apanhar
-mais defeitos. Os números acima são das regras finais.
-
-**Regressão em corridas reais.** O sistema normal (verificador e sandbox ligados) com o v2 correu nos 40 casos do
-retido 2 (`numericos_H1` ∪ `derivadas_H1b`), com 3 corridas, a 2026-12-17 (`completo_v2/retido2.json`, código da
-branch principal). **O v2 não recusou nenhuma resposta nas 120 corridas**, por isso não houve falsos positivos ao
-vivo. Por maioria de 3, acerta os mesmos 38 de 38 casos medidos que o completo entregue (`completo_final`), sem
-nenhuma diferença caso a caso. Os "erros" do HD2-07 e do HD2-16 são a deriva dos dados descrita na H1 (o sistema dá
-1,524 e 337,801, os valores de hoje). Houve três falhas isoladas, uma corrida cada, nenhuma passada pelo v2: o
-HL2-09 citou o ano no lugar do valor, o mesmo defeito do HL-18 no `1a5247d`; o HD2-06 saiu `delivered_with_caveats`
-sem valor; e o HD2-05 caiu em knowledge mode. Idas ao modelo: 1,11 por pergunta (1,28 no entregue). Latência
-mediana: 8,2 s (6,9 s). A comparação com o entregue é descritiva: a branch principal tem mudanças pós-tese além do
-v2, e os dados são de outro dia.
+O detalhe (comparação defeito a defeito, McNemar, limitações, nota de procedimento, regressão) está na ADR 447 e em
+`h2_estados/v2/` e `completo_v2/`. Não vai para o texto, para não duplicar números.
 
 

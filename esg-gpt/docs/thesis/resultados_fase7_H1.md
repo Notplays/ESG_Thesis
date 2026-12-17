@@ -373,7 +373,7 @@ pela morada.
 - **Verificador.** Numa corrida normal não acrescenta acerto, porque o C2 já não erra nenhum número. O seu valor é de
   **garantia**: apanha defeitos estruturais e de valor quando aparecem (secção da revisão em `resultados_fase7_H2.md`:
   estruturais 153/169, valor 49/49, 0 falsos positivos em 63), mas quase nenhum referencial (15/69, todos repostos pelo
-  servidor). O verificador v2 (ADR 447, pós-diagnóstico) sobe os referenciais para 34/43 no retido 2.
+  servidor).
 
 ### Desenho
 
