@@ -1,0 +1,137 @@
+# Pesquisa de literatura focada (revisão da orientadora, 2026-12)
+
+Resposta ao comentário da orientadora no Capítulo 2: "Confirme a lacuna científica com uma pesquisa focada em
+DataGemma, Data360, statistical question answering, table fact verification e numeric grounding [...] Especifique
+também datas/limites da pesquisa bibliográfica e confirme a interpretação das novas fontes." Inclui também o pedido
+"reforce a ligação da investigação a Risk Management".
+
+Forma: revisão **integrativa**. A revisão narrativa do Capítulo 2 mantém-se. Este ficheiro junta-lhe uma pesquisa
+documentada sobre os cinco temas pedidos e sobre Model Risk Management.
+
+## 1. Protocolo de pesquisa
+
+| Item | Valor |
+|---|---|
+| Data da pesquisa | 2026-12-17 |
+| Período coberto | 2019 – 2026-12-17 (o TabFact, de 2019/2020, entra como trabalho fundador) |
+| Fontes | motor de pesquisa web geral (modos normal e alargado), com cada registo confirmado na página de origem: arXiv, ACL Anthology, páginas da ICLR e NeurIPS, Federal Reserve. Sem acesso a Scopus ou Web of Science. |
+| Língua | inglês |
+| Revisores | um (o autor, com apoio de IA na pesquisa e na leitura); sem dupla triagem independente |
+
+**Expressões de pesquisa usadas:**
+
+1. `DataGemma retrieval interleaved generation Data Commons statistical hallucination`
+2. `"Knowing When to Ask" Bridging Large Language Models and Data Commons`
+3. `statistical question answering official statistics LLM benchmark`
+4. `StatQA "Are Large Language Models Good Statisticians"`
+5. `TabFact table-based fact verification`
+6. `Chain-of-Table evolving tables reasoning chain table understanding`
+7. `numeric hallucination LLM numerical claims fact-checking QuanTemp benchmark`
+8. `verifying numerical claims in LLM generated text against tables or data sources hallucination detection numbers 2024 2025`
+9. `"Knowledge-Centric Hallucination Detection" RefChecker`
+10. `LLM agents World Bank indicators data question answering tool calling verification`
+11. `LLM chatbot sustainable development goals indicators official statistics hallucination UN data assistant evaluation`
+12. `model risk management large language models SR 11-7 generative AI validation`
+
+O Data360 não precisou de pesquisa: o repositório `github.com/worldbank/data-ai-chatbot` já tinha sido lido e medido
+a 2026-12-10 (`resultados_fase7_H1.md`, secção "Comparação de arquitetura").
+
+**Critérios de inclusão:**
+
+- artigo revisto por pares, preprint arXiv ou documento oficial de um regulador;
+- trata pelo menos um destes temas: LLMs ancorados em dados estatísticos públicos, QA sobre estatísticas, verificação
+  de afirmações contra tabelas, verificação de afirmações numéricas, ou gestão de risco de modelo aplicada a IA
+  generativa;
+- texto, ou pelo menos o resumo, lido na fonte primária.
+
+**Critérios de exclusão:**
+
+- blogs de fornecedores e de consultoras (por exemplo, páginas comerciais sobre "SR 11-7 para LLMs");
+- registos vistos só através de agregadores, sem leitura da fonte;
+- benchmarks de estatística geral sem dados oficiais (StatEval, StatABench, SleuthBench);
+- trabalhos já citados no Capítulo 2: Self-RAG, FinQA, PAL, ALCE, CRITIC, Toolformer, ReAct, ChatClimate,
+  ChatNetZero, RAGAS, Adaptive-RAG, revisão sobre autocorreção, Tool receipts, Aggregate confusion.
+
+**Limites declarados:**
+
+- Não é uma revisão sistemática: não há protocolo registado nem dupla triagem, e não se contou o total de registos
+  vistos, por isso não há fluxograma PRISMA.
+- Seis das doze fontes são preprints arXiv sem revisão por pares. Estão assinaladas na tabela da secção 2.
+- Um motor de pesquisa geral não garante cobertura completa. A ausência de um trabalho nesta pesquisa não prova que
+  ele não existe; o argumento da lacuna está formulado com isso em conta (secção 4).
+
+## 2. Fontes incluídas e interpretação confirmada
+
+Na coluna "Leitura", **texto** quer dizer que se leu o corpo do artigo nas secções relevantes; **resumo** quer dizer
+que se leu só o resumo.
+
+| # | Referência (APA 7) | Tipo | Leitura | O que diz, confirmado na fonte | Onde entra |
+|---|---|---|---|---|---|
+| 1 | Radhakrishnan, P., Chen, J., Xu, B., Ramaswami, P., Pho, H., Olmos, A., Manyika, J., & Guha, R. V. (2024). *Knowing when to ask: Bridging large language models and data* (arXiv:2409.13741). | preprint (Google) | texto | DataGemma. O RIG treina o Gemma para emitir consultas ao Data Commons no meio do texto; o RAG busca as tabelas antes de gerar. A avaliação é humana, em 101 perguntas. No RIG, os números certos passam de 5–17 % para cerca de 58 %. No RAG, os números citados estão certos em 99 % dos casos, mas as inferências feitas a partir deles estão erradas em 6–20 %. | H1 (C0→C1 e o erro nas contas); posicionamento |
+| 2 | World Bank. (n.d.-b). *Data360 Chat* [Software]. GitHub. https://github.com/worldbank/data-ai-chatbot | software oficial | código (2026-12-10) | Um LLM chama o MCP do Data360, e cada número recebe o selo "Verified" se coincide com um resultado de ferramenta ou "Unverified" se não coincide. Há três ferramentas de cálculo, mas é o modelo que escolhe se as usa. Não há recuperação de documentos nem avaliação publicada. | H1b (a mesma arquitetura que o C1/sem_sandbox), H2 |
+| 3 | Ferguson, N., Bundy, A., & Nuamah, K. (2026). *Exploring the meta-level reasoning of large language models via a tool-based multi-hop tabular question answering task* (arXiv:2601.07696). | preprint | texto | 20 modelos de pergunta sobre indicadores do Banco Mundial, guardados em CSV locais, com 7 ferramentas de recuperação e 13 aritméticas. A exatidão fica entre 0,6 e 0,8. Sem as ferramentas aritméticas o desempenho cai ("the limited numeracy of LLMs"). Não verifica os números da resposta nem a sua proveniência. | H1b: o resultado mais próximo, e concordante |
+| 4 | Lageweg, L., Goes, K., van den Broek, T., Pijpers, F., Groth, P., & Kalo, J.-C. (2026). *A text-to-SQL benchmark for official statistics* (arXiv:2611.32646). | preprint (Univ. Amsterdam + Statistics Netherlands) | texto parcial | LOCuST: cerca de 2 500 perguntas sobre mais de 2 000 tabelas do CBS, em inglês e neerlandês. Os LLMs têm dificuldade em escrever SQL que responda bem; a exatidão de execução estrita fica em 0,05–0,10 de ponta a ponta. Mede a geração de SQL, não a verificação dos números. | H1 (motivação: QA sobre estatística oficial é difícil) |
+| 5 | Zhu, Y., Du, S., Li, B., Luo, Y., & Tang, N. (2024). Are large language models good statisticians? *Advances in Neural Information Processing Systems 37* (Datasets and Benchmarks Track). | conferência | resumo | StatQA: 11 623 exemplos sobre escolher o teste de hipóteses certo. O melhor modelo, o GPT-4o, acerta 64,83 %. | fronteira: "statistical QA" neste sentido é outra tarefa (método estatístico, não valores oficiais) |
+| 6 | Chen, W., Wang, H., Chen, J., Zhang, Y., Wang, H., Li, S., Zhou, X., & Wang, W. Y. (2020). TabFact: A large-scale dataset for table-based fact verification. *ICLR 2020*. | conferência | resumo | 118 mil afirmações sobre 16 mil tabelas da Wikipédia, classificadas como sustentadas ou refutadas. O desafio combina raciocínio linguístico e simbólico. | H2 (a verificação contra tabelas como tarefa de classificação) |
+| 7 | Wang, Z., Zhang, H., Li, C.-L., Eisenschlos, J. M., Perot, V., Wang, Z., Miculicich, L., Fujii, Y., Shang, J., Lee, C.-Y., & Pfister, T. (2024). Chain-of-Table: Evolving tables in the reasoning chain for table understanding. *ICLR 2024*. | conferência | resumo | O LLM escolhe operações sobre a tabela e é o programa que as executa. Atinge o estado da arte no TabFact e no WikiTQ. | H1b (execução programática em vez de conta de cabeça) |
+| 8 | Venktesh, V., Anand, A., Anand, A., & Setty, V. (2024). QuanTemp: A real-world open-domain benchmark for fact-checking numerical claims. *SIGIR 2024*, 650–660. https://doi.org/10.1145/3626772.3657874 | conferência | resumo | Afirmações numéricas reais, comparativas, estatísticas, de intervalo e temporais, recolhidas de verificadores profissionais. O melhor baseline tem macro-F1 de 58,32. | H2 (verificar números é difícil, mesmo com evidência) |
+| 9 | Hu, X., Ru, D., Qiu, L., Guo, Q., Zhang, T., Xu, Y., Luo, Y., Liu, P., Zhang, Z., & Zhang, Y. (2024). Knowledge-centric hallucination detection. *EMNLP 2024*, 6953–6975. | conferência | resumo | RefChecker: extrai triplos de afirmações e verifica cada um contra uma referência; 11 mil triplos anotados. | H2 (unidade de verificação ao nível da afirmação; aqui a unidade é a citação indicador–país–ano) |
+| 10 | Guo, D., Wu, J., & Yiu, S. M. (2026). FinGround: Detecting and grounding financial hallucinations via atomic claim verification. *ACL 2026 Industry Track*. (arXiv:2604.23588) | conferência | texto parcial | Extrai de cada afirmação numérica o valor, a unidade, o período e a entidade, e compara-os com as células da tabela; volta a calcular os valores derivados com tolerância de ±0,5 %. Reescreve as afirmações contraditas com citação. O F1 nas numéricas é 88,1 %, o mais baixo dos seis tipos. A deteção é feita por um LLM. | **H2: o trabalho mais próximo**; a diferença está na secção 4 |
+| 11 | Board of Governors of the Federal Reserve System, Office of the Comptroller of the Currency, & Federal Deposit Insurance Corporation. (2026). *Revised guidance on model risk management* (SR 26-2). | regulador | texto | Substitui a SR 11-7 (2011). Elementos: validação, outcomes analysis, monitorização contínua e "effective challenge". Nota 3: "Generative AI and agentic AI models are novel and rapidly evolving. As such, they are not within the scope of this guidance." | Model Risk Management (secção 3) |
+| 12 | Bhattacharyya, A., Yu, Y., Yang, H., Singh, R., Joshi, T., Chen, J., & Yalavarthy, K. (2025). *Model risk management for generative AI in financial institutions* (arXiv:2503.15668). | preprint | resumo | A IA generativa traz riscos de modelo novos, "primarily hallucinations and toxicity", e exige práticas adicionais de validação. | Model Risk Management (secção 3) |
+
+## 3. Ligação a Risk Management
+
+A SR 26-2, que desde abril de 2026 substitui a SR 11-7, deixa a IA generativa e agêntica **explicitamente fora do
+âmbito** (nota 3). Pede apenas que as práticas gerais de governação guiem os controlos. Ou seja: hoje não há
+orientação de supervisão específica sobre como validar um sistema como o ESG-GPT. Bhattacharyya et al. (2025) dizem o
+mesmo do lado da indústria: a alucinação é o risco novo, e exige validação adicional.
+
+A tese pode ligar-se a isto em três pontos, cada um um elemento da SR 26-2 aplicado a um sistema agêntico:
+
+- **Outcomes analysis.** A escada C0→C3 (H1) e os defeitos injetados (H2) comparam as saídas do sistema com uma
+  verdade conhecida.
+- **Controlos automáticos de saída.** O verificador e as recusas do servidor conferem cada número contra a fonte
+  antes de a resposta sair. São um controlo de saída, não um substituto da validação humana.
+- **Ongoing monitoring.** A deriva dos dados medida em dezembro de 2026, em que o Banco Mundial reviu quatro casos
+  entre corridas, mostra porque a validação tem de ser repetida e porque cada resposta leva o `data_snapshot_id`.
+
+Esta é a ligação a usar nas keywords "Model Risk Management" e "Hallucination Mitigation".
+
+## 4. A lacuna, depois da pesquisa
+
+**O que a pesquisa encontrou e que estreita a lacuna:**
+
+- **Ancorar LLMs em estatística pública não é novo.** Já foi feito pelo DataGemma (Data Commons), pelo Data360 Chat
+  (Banco Mundial) e por Ferguson et al. (indicadores do Banco Mundial).
+- **Os LLMs erram contas mesmo com os dados certos.** Ferguson et al. (2026) mostram-no com uma ablação das
+  ferramentas aritméticas, e o DataGemma com 6–20 % de inferências erradas. **A H1b confirma este resultado num
+  segundo sistema; não é a primeira a mostrá-lo.**
+- **Detetar e corrigir números contra tabelas também já existe.** O FinGround (2026) fá-lo em finanças, com
+  comparação exata e tolerância de ±0,5 % nos valores derivados.
+
+**O que nenhuma das fontes encontradas faz em conjunto, e por isso continua a ser a contribuição:**
+
+1. **Verificação determinística no servidor, sem LLM no circuito de deteção.** No FinGround e no RefChecker quem
+   deteta é um LLM. No DataGemma a avaliação é humana. No Data360 há um selo, mas nenhuma correção.
+2. **Correção referencial.** Verificar não só o valor, mas se a citação aponta para o ponto de dados certo
+   (indicador, país e ano pedidos). Medida com defeitos injetados e com a taxa de falsos positivos em respostas
+   corretas (H2a/H2b).
+3. **Uma escada que isola cada peça.** Dados, depois cálculo determinístico, depois verificador, no mesmo modelo, nas
+   mesmas perguntas e com a mesma política de recuperação (H1). Ferguson et al. isolam só as ferramentas aritméticas,
+   e sem verificação.
+4. **O domínio ESG soberano**, com dados e documentos qualitativos (CCDRs) no mesmo sistema (H3). Nenhuma fonte
+   encontrada combina os dois.
+
+**Formulação recomendada para o Capítulo 2.** Não escrever "nenhum trabalho estudou a verificação de números".
+Escrever: "Dentro dos limites desta pesquisa (secção 1), não se identificou trabalho que combine verificação
+determinística por número com verificação referencial da citação, nem que isole o contributo dos dados, do cálculo e
+do verificador numa escada controlada."
+
+## 5. O que fica por fazer
+
+- Antes de citar os números do FinGround e do LOCuST na tese, confirmá-los no PDF. A leitura do texto foi parcial;
+  as secções de resultados finais foram lidas através de resumo.
+- Do Bhattacharyya et al. (2025) só se leu o resumo. Para o citar além da frase de enquadramento, é preciso ler o
+  corpo.
+- Adicionar as 12 referências ao Zotero (`cap2_referencias_zotero.json`).
