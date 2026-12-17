@@ -20477,3 +20477,38 @@ pela reposição da ADR 439 — algures antes do `report` o carácter é retirad
 calculados pelo servidor são os anos civis completos (ADR 288: 2021–2025 em 2026), enquanto o modelo, quando é ele a
 escolher, usa os cinco últimos com dados; a resposta do Vietname diz "20,03 % over those 3 years", honesta mas
 confusa para quem pediu cinco.
+
+## ADR 447 — Verificador v2: a morada citada tem de ser a que a frase e a pergunta querem (2026-12-17)
+
+**Porquê.** A injeção de defeitos pedida na revisão da orientadora (`resultados_fase7_H2.md`) mediu o limite do v1: o
+verificador confere que o número é o da morada citada, mas não que a morada seja a certa. Uma morada válida e errada,
+com o valor dessa morada, passou 0 em 69 vezes (o servidor só repunha o ano nos lookups "mais recentes", ADR 383). Um
+número escrito à mão numa resposta numérica também passava.
+
+**O quê.** Uma recusa nova, `reference_retry` (uma por turno, como as outras), com quatro verificações
+determinísticas em `src/agents/referencias.py`. Cada uma diz ao modelo o que o servidor sabe:
+- **ano pedido**: o ano de uma citação medida está nos anos ou na janela que a pergunta pede (Contextualizador:
+  `year_from`, `year_to`, `last_n_years`). Sem ano na pergunta, é o último ano com dados da série, ou o último comum
+  numa comparação. As perguntas de seleção ("o ano com maior…") ficam isentas.
+- **ano na frase**: um ano escrito numa frase com marcadores é um dos anos das suas citações (e das entradas de uma
+  conta), da pergunta, da janela pedida ou do nome do indicador ("constant 2015 US$"). Números decimais não são anos.
+- **país na frase**: numa resposta sobre vários países, o país de cada número citado está nomeado na sua frase, com
+  qualquer nome que o resolvedor conheça. Qual nome está junto de qual número não se confere: uma tentativa com o
+  país "mais próximo" recusava frases normais ("{v1}% in Egypt and {v2}% in Morocco"), e foi substituída por esta,
+  mais simples (decisão do David). Uma troca entre dois países nomeados na mesma frase passa: limitação declarada.
+- **número à mão**: numa resposta numérica (com dados obtidos e sem pesquisa de documentos), um número fora dos
+  marcadores tem de bater com um valor obtido. É a régua da prosa da ADR 406.
+
+`VERIFIER_V2_ENABLED=false` é o v1, para comparar no mesmo código.
+
+**Como se mediu.** As regras foram desenvolvidas só nas bases do retido 1 e testadas no retido 2. Depois de ver o
+retido 2, as regras do ano na frase e do país foram revistas por robustez (decimais, anos em unidades, frases com o
+país depois do número), não para apanhar mais defeitos; os números do teste abaixo são das regras finais. Retido 2,
+defeitos injetados sobre 34 respostas `verified`: estruturais 84/94 → 94/94; referenciais 8/43 → 34/43 (D4 ano
+errado 8/23 → 19/23, os 4 que faltam são perguntas de seleção; D5 país trocado 0/5 → 0/5, a limitação; D7 ano na
+frase 0/15 → 15/15; D6 número à mão 0/10 → 10/10); falsos positivos 0/34 nos dois. O v1 no código atual reproduz o
+`1a5247d` exatamente. Em corridas reais (retido 2, 120 corridas) o v2 não recusou nenhuma resposta e acerta os mesmos
+38 de 38 casos que o completo entregue (`resultados_fase7_H2.md`).
+
+**Produção não muda.** Produção corre com `VERIFY_NUMBERS_ENABLED=false` (ADR 406), e as recusas só correm com o
+verificador ligado. Isto é trabalho pós-diagnóstico: fica ao lado dos resultados do v1, nunca os substitui.

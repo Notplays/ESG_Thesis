@@ -194,6 +194,8 @@ class ESGQueryState(TypedDict):
     # Uma recusa só por turno, como a de cobertura (ADR 202).
     search_retry_done: bool
     placeholder_retry_done: bool
+    # Verifier v2: a citation that resolves to the wrong data point (referencias.py).
+    reference_retry_done: bool
     # O que a verificação por frase retirou ou reescreveu (ADR 373).
     sentence_check: dict | None
     # As recusas DESTE turno, com a resposta que cada uma rejeitou (ADR 215).

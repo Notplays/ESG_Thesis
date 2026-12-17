@@ -45,7 +45,7 @@ from babel import Locale
 from langgraph.types import interrupt
 from langsmith import traceable
 
-from src.agents import context_rag, report, tools_registry, value_refs
+from src.agents import context_rag, referencias, report, tools_registry, value_refs
 from src.agents.clarification import (
     NONE_OF_THESE_VALUE,
     record_clarification_chosen,
@@ -159,6 +159,7 @@ _RECUSAS = (
     "coverage_retry_done",
     "search_retry_done",
     "placeholder_retry_done",
+    "reference_retry_done",
 )
 
 
@@ -5020,6 +5021,64 @@ def placeholder_retry(state: ESGQueryState) -> ESGQueryState:
     }
 
 
+def _should_demand_the_right_references(state: ESGQueryState) -> bool:
+    """Verifier v2: a valid address that is not the one the answer means."""
+    if state.get("reference_retry_done") or state.get("terminal_reason") is not None:
+        return False
+    if not state.get("final_answer") or state["iteration_count"] >= _orcamento(state):
+        return False
+    return bool(referencias.problemas(state))
+
+
+def reference_retry(state: ESGQueryState) -> ESGQueryState:
+    """Sends back an answer whose citations resolve but point at the wrong data.
+
+    One per turn, like the other refusals. The message names each problem with
+    what the server knows (the years the question asks, the latest year of the
+    series, the country the sentence names), so the model fixes the address
+    instead of guessing."""
+    achados = referencias.problemas(state)
+    submit_call_id = next(
+        (
+            tc["id"]
+            for m in reversed(state["messages"])
+            if m.get("role") == "assistant"
+            for tc in m.get("tool_calls") or []
+            if tc["function"]["name"] == "submit_final_answer"
+        ),
+        None,
+    )
+    logger.warning(
+        "reference_retry_triggered",
+        extra={"trace_id": state["trace_id"], "problems": achados},
+    )
+    content = {
+        "error": "citation_points_at_the_wrong_data",
+        "message": (
+            "Your answer was NOT delivered. Its citations resolve, but not to the data "
+            "the answer is about:\n- "
+            + "\n- ".join(achados)
+            + "\nCite the data point the sentence and the question mean (fix the "
+            "country_code or year of the citation, or the year written in the text), "
+            "then call submit_final_answer again."
+        ),
+    }
+    return {
+        **state,
+        "messages": [
+            *state["messages"],
+            {
+                "role": "tool",
+                "tool_call_id": submit_call_id,
+                "content": json.dumps(content, ensure_ascii=False),
+            },
+        ],
+        "pending_tool_call": None,
+        "reference_retry_done": True,
+        "refusals": _com_recusa(state, "citation_points_at_the_wrong_data"),
+    }
+
+
 def _answered_without_searching(state: ESGQueryState) -> bool:
     """A resposta apoia-se em conhecimento próprio e o corpus nunca foi lido.
 
@@ -6521,6 +6580,8 @@ def recusa_da_submissao(state: ESGQueryState) -> str | None:
         return "search_retry"
     if _should_demand_the_missing_citations(state):
         return "placeholder_retry"
+    if _should_demand_the_right_references(state):
+        return "reference_retry"
     return None
 
 
@@ -6543,6 +6604,7 @@ NOS_DE_RECUSA = (
     "coverage_retry",
     "search_retry",
     "placeholder_retry",
+    "reference_retry",
 )
 
 
