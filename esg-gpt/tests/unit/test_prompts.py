@@ -200,7 +200,13 @@ async def test_the_active_orchestrator_prompt_lists_every_dispatchable_tool():
     # `run_analysis` sob SANDBOX_ENABLED=false. A excepção é lida da declaração
     # em código, não escrita outra vez aqui — assim uma ferramenta tirada da
     # lista sem a declarar continua a fazer este teste falhar.
-    faltam = set(tools_registry.TOOL_DISPATCH) - listadas - implicitas - orchestrator._FORA_DA_LISTA
+    faltam = (
+        set(tools_registry.TOOL_DISPATCH)
+        - listadas
+        - implicitas
+        - orchestrator._FORA_DA_LISTA
+        - orchestrator.SO_EM_BRACOS_DE_AVALIACAO
+    )
     assert not faltam, (ativo.name, sorted(faltam))
 
     # E o INVERSO, que é o confundimento que o ADR 260 documentou e que esteve

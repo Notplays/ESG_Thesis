@@ -96,6 +96,11 @@ ORCHESTRATOR_PROMPT_NAME = "orchestrator_system"
 # segunda variável — é o que mantém a primeira honesta, porque em todas as
 # outras configurações o prompt descreve as ferramentas que existem.
 ORCHESTRATOR_PROMPT_SEM_SANDBOX = "orchestrator_system_mental_arithmetic"
+# H1 exploratory arm C1b: as C1, but the arithmetic goes to the `calculate` tool
+# (a separate short-prompt LLM call). Only the calculation paragraph differs.
+ORCHESTRATOR_PROMPT_CALCULADORA_LLM = "orchestrator_system_llm_calculator"
+# Tools that exist only in an evaluation arm, never in the served configuration.
+SO_EM_BRACOS_DE_AVALIACAO = frozenset({"calculate"})
 
 
 # A condição (2) da escada da H1 (ADR 397): sem verificador, o modelo escreve
@@ -112,6 +117,8 @@ def _numeros_em_prosa() -> bool:
 
 def _nome_do_prompt() -> str:
     if not sandbox.is_enabled():
+        if tools_registry.calculadora_llm_ligada():
+            return ORCHESTRATOR_PROMPT_CALCULADORA_LLM
         return ORCHESTRATOR_PROMPT_SEM_SANDBOX
     if _numeros_em_prosa():
         return ORCHESTRATOR_PROMPT_EM_PROSA
@@ -901,6 +908,8 @@ def _ferramentas_para(state: ESGQueryState) -> list[dict]:
         # não resolve, recusar resolve, e foi isso que a ADR 196 mediu 0/9 no
         # sentido oposto.
         disponiveis = [e for e in disponiveis if e["function"]["name"] != "run_analysis"]
+        if tools_registry.calculadora_llm_ligada():
+            disponiveis = [*disponiveis, tools_registry.CALCULATE_SCHEMA]
     if _numeros_em_prosa():
         disponiveis = [
             submit_em_prosa(e) if e["function"]["name"] == "submit_final_answer" else e

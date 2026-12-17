@@ -98,7 +98,14 @@ def test_every_dispatchable_tool_is_exercised_by_at_least_one_case(casos):
     # As de resolução são chamadas EM CONSEQUÊNCIA de qualquer lookup, não
     # declaradas caso a caso; o survey e o membership têm caso próprio.
     implicitas = {"resolve_countries_in_question"}
-    faltam = set(tools_registry.TOOL_DISPATCH) - exercitadas - implicitas
+    from src.agents import orchestrator
+
+    faltam = (
+        set(tools_registry.TOOL_DISPATCH)
+        - exercitadas
+        - implicitas
+        - orchestrator.SO_EM_BRACOS_DE_AVALIACAO
+    )
     assert not faltam, sorted(faltam)
 
 

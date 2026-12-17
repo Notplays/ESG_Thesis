@@ -4771,6 +4771,112 @@ async def _compute_selecao(
     )
 
 
+# --------------------------------------------------------------------------
+# calculate — the H1 exploratory arm C1b (revision 2026-12): with the sandbox
+# OFF, the arithmetic goes to a SEPARATE LLM call that sees only the task and
+# the numbers, instead of being done in the orchestrator's own context (C1).
+# Same model and reasoning effort as the orchestrator, so the one variable is
+# the context the calculation happens in. Never offered with the sandbox on.
+# --------------------------------------------------------------------------
+
+CALCULATOR_PROMPT_NAME = "calculator_llm"
+
+
+def calculadora_llm_ligada() -> bool:
+    return os.environ.get("CALC_LLM_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
+
+
+CALCULATE_SCHEMA = {
+    "type": "function",
+    "function": {
+        "name": "calculate",
+        "description": (
+            "Does ONE calculation for you — a growth rate, a difference, a ratio, an "
+            "average, a per-capita figure — from numbers you give it. Use it instead of "
+            "doing any arithmetic yourself."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "task": {
+                    "type": "string",
+                    "description": (
+                        "Exactly what to compute, in words, naming the values by their "
+                        'labels: "percent change from Mexico 2013 to Mexico 2023".'
+                    ),
+                },
+                "values": {
+                    "type": "array",
+                    "description": "Every number the task needs, copied from a fetch result.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "label": {"type": "string"},
+                            "value": {"type": "number"},
+                        },
+                        "required": ["label", "value"],
+                    },
+                },
+            },
+            "required": ["task", "values"],
+        },
+    },
+}
+
+
+async def calculate(arguments: dict, state: ESGQueryState) -> ToolResult:
+    from src.models.contracts import CalculatorResult
+    from src.tools import llm_agent
+
+    loaded = await prompts.get_active_prompt(CALCULATOR_PROMPT_NAME)
+    valores = "\n".join(
+        f"- {v.get('label')}: {v.get('value')}"
+        for v in arguments.get("values") or []
+        if isinstance(v, dict)
+    )
+    prompt_version = f"{loaded.name}:{loaded.version}"
+    try:
+        completion = await llm.complete(
+            loaded.template.format(task=arguments.get("task") or "", values=valores),
+            response_model=CalculatorResult,
+            prompt_version=prompt_version,
+            timeout=ANALYSIS_TIMEOUT_SECONDS,
+            reasoning_effort=llm_agent.REASONING_EFFORT,
+        )
+    except (TimeoutError, llm.SchemaRefused) as exc:
+        return ToolResult(
+            content={"error": "llm_timeout", "message": str(exc)},
+            state_updates={
+                "prompt_versions": {**state["prompt_versions"], "calculate": prompt_version}
+            },
+        )
+    logger.info(
+        "calculate_result",
+        extra={
+            "trace_id": state.get("trace_id"),
+            "task": arguments.get("task"),
+            "values": arguments.get("values"),
+            "result": completion.parsed.result,
+            "working": completion.parsed.working,
+        },
+    )
+    return ToolResult(
+        content={
+            "result": completion.parsed.result,
+            "working": completion.parsed.working,
+            "task": arguments.get("task"),
+        },
+        state_updates={
+            "prompt_versions": {**state["prompt_versions"], "calculate": prompt_version},
+            "token_usage": {
+                **state["token_usage"],
+                "calculate": state["token_usage"].get("calculate", 0)
+                + completion.token_usage["total_tokens"],
+            },
+        },
+    )
+
+
 TOOL_DISPATCH: dict[str, ToolFn] = {
     "resolve_indicators_in_question": resolve_indicators_in_question,
     "resolve_countries_in_question": resolve_countries_in_question,
@@ -4784,6 +4890,7 @@ TOOL_DISPATCH: dict[str, ToolFn] = {
     "search_esg_documents": search_esg_documents,
     "compute": compute,
     "run_analysis": run_analysis,
+    "calculate": calculate,
     "list_catalog_indicators": list_catalog_indicators,
     "answer_system_question": answer_system_question,
     "explain_previous_answer": explain_previous_answer,

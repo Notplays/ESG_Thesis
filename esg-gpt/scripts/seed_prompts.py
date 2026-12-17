@@ -30,6 +30,7 @@ PROMPTS_DIR = Path(__file__).resolve().parent.parent / "src" / "agents" / "promp
 PROMPT_REGISTRY = [
     ("analysis_generate_code", "1.4.0", "analysis_generate_code_v1.4.0.md"),
     ("baseline_closed_book", "1.2.0", "baseline_closed_book_v1.2.0.md"),
+    ("calculator_llm", "1.0.0", "calculator_llm_v1.0.0.md"),
     ("contextualizer_rewrite", "2.25.0", "contextualizer_rewrite_v2.25.0.md"),
     ("explain_previous_answer", "1.2.0", "explain_previous_answer_v1.2.0.md"),
     ("grounding_judge", "1.6.0", "grounding_judge_v1.6.0.md"),
@@ -39,6 +40,11 @@ PROMPT_REGISTRY = [
         "orchestrator_system_mental_arithmetic",
         "1.1.0",
         "orchestrator_system_mental_arithmetic_v1.1.0.md",
+    ),
+    (
+        "orchestrator_system_llm_calculator",
+        "1.0.0",
+        "orchestrator_system_llm_calculator_v1.0.0.md",
     ),
     ("orchestrator_system_prose_numbers", "1.4.0", "orchestrator_system_prose_numbers_v1.4.0.md"),
     ("rephrase_claim", "1.0.0", "rephrase_claim_v1.0.0.md"),

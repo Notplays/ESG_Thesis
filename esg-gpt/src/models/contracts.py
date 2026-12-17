@@ -412,6 +412,15 @@ class AnalysisResult(BaseModel):
     formula_with_values: str = ""
 
 
+class CalculatorResult(BaseModel):
+    """LLM output of the `calculate` tool (H1 exploratory arm C1b): the
+    arithmetic done by a separate, short-prompt LLM call instead of the
+    server. Never offered with the sandbox on."""
+
+    result: float
+    working: str = Field(default="", description="One line: the formula with the numbers.")
+
+
 class GeneratedAnalysisCode(BaseModel):
     """LLM output for run_analysis — the pandas code itself, nothing else.
     Executed by src/tools/sandbox.py, never trusted directly; the
