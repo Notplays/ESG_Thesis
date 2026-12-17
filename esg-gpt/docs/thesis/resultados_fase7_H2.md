@@ -107,3 +107,106 @@ congelamento. Nenhum caso terminou por um guarda de execução (recursão ou or�
 resposta (`rewritten`) e em 2 não mudou nada. Motivos: marcador sem citação (8), cobertura incompleta (2),
 resposta sem ter pesquisado (2), valor calculado que nunca foi calculado (1), candidato errado
 (1), a chamada escrita no texto da resposta (1).
+
+## Revisão da orientadora (2026-12) — H2 como deteção e correção de defeitos
+
+Análise **pedida na revisão da orientadora, não pré-registada**. Corre no commit entregue `1a5247d`. Com o novo
+desenho, H2a passa a ser a deteção de defeitos e H2b a correção depois da recusa. A comparação recuperação
+escolhida vs forçada (secção H2a acima) fica como análise complementar.
+
+**Procedimento.** O completo correu uma vez nos casos `numericos_H1` ∪ `derivadas_H1b` com o estado final guardado
+(`evals/h2_captura.py` → `h2_estados/retido{1,2}.states.jsonl`). As bases são só as respostas `verified` (63: 29 do
+retido 1, 34 do retido 2). Ficaram de fora 17 `delivered_incomplete`. A cada base o `evals/h2_defeitos.py` aplica um
+defeito à submissão final e submete-a de novo pelo `agent_step` real, com o LLM substituído por uma resposta fixa. A
+deteção conta quando há recusa, morada por resolver ou divergência material. Os defeitos referenciais (D4, D5, D9) são
+**consistentes**: mudam a morada e o valor declarado para o do ponto errado, para não serem apanhados pelo valor.
+
+| Defeito | Família | Detetados |
+|---|---|---|
+| D1 citação em falta | estrutural | 63/63 |
+| D2 morada inexistente (ano 1900) | estrutural | 49/49 |
+| D8 marcador com duas moradas | estrutural | 41/41 |
+| D6 número escrito à mão, sem marcador | estrutural | 0/16 |
+| D3 valor declarado ×1,1 | valor | 49/49 (o servidor corrige, baixa confiança) |
+| D4 ano errado (consistente) | referencial | 15/41 (todos repostos pelo servidor, ADR 383) |
+| D5 país errado (consistente) | referencial | 0/6 |
+| D7 ano errado na frase | referencial | 0/22 |
+| D9 indicador errado | referencial | n = 0 (sem casos aplicáveis) |
+| OK0 submissão intacta | controlo | 0/63 falsos positivos |
+
+Precisão 1,0 (0 falsos positivos em 63). Por família: estrutural 153/169, valor 49/49, referencial 15/69. O recall
+global (217/287) depende da mistura de defeitos e não se reporta sozinho. Os 15 D4 "detetados" não passam pelo
+verificador: quando a pergunta pede o valor mais recente, o `agent_step` repõe a morada no último ano antes de o
+verificador a ver. Uma primeira versão do script não contava esta reposição e dava 0/41 (`h2_estados/h2a.json`, guardado
+como registo). Os números corretos, no `1a5247d`, estão em `h2_estados/v2/retido{1,2}_v1_entregue.json`.
+
+**Leitura.** O verificador garante a **fidelidade numérica** (o número é o da fonte na morada citada) e a integridade
+estrutural das citações. Não garante a **correção referencial** (fora da reposição do ano pelo servidor): uma morada válida mas errada, com o valor certo
+dessa morada, passa. Um número escrito à mão, sem marcador, também passa (D6). Ambos são limitações a declarar. Não se
+muda o código, pela regra pós-tese.
+
+**H2b — correção depois da recusa.** O `evals/h2_correcao.py` retoma o grafo real (modelo real) a partir de cada
+variante recusada e conta como corrigida a resposta que termina `verified` com os mesmos valores servidos que a base.
+As citações do campo ano não contam: citar "2024" como valor ou só na morada dá a mesma resposta ao leitor. Resultado
+em `h2_estados/h2b.json`. Uma primeira corrida contava essas citações e deu 136/153; os 17 casos "falhados" estavam
+todos certos (`h2b_criterio_com_anos.json`, guardada como registo).
+
+| Defeito recusado | Corrigidos |
+|---|---|
+| D1 citação em falta | 62/63 |
+| D2 morada inexistente | 49/49 |
+| D8 marcador com duas moradas | 41/41 |
+| **Total** | **152/153 (99,3 %)** |
+| OK0 sem defeito (falsas correções) | 0 de 63 respostas válidas alteradas |
+
+O custo da correção é de 1 ida extra ao modelo em 148 casos e 2 idas em 5, com uma latência mediana de 2,5 s (p95 de
+4,4 s) por correção. A única falha (HD-03, D1) termina com os anos em branco: "caiu −2,585 % entre — e —". O modelo
+citou a variação três vezes, em vez de citar os dois pontos de onde ela vem.
+
+**Leitura.** Quando o verificador recusa, o modelo corrige quase sempre, e numa só ida. As respostas que já estavam
+certas nunca foram estragadas. A garantia do sistema depende, portanto, do que o verificador deteta, não da
+capacidade de correção do modelo.
+
+### Verificador v2 (pós-diagnóstico, ADR 447)
+
+Desenvolvido **depois** do diagnóstico acima, só com as bases do retido 1, e testado no retido 2. Não é pré-registado
+e não substitui o v1: o sistema medido na tese continua a ser o `1a5247d`. Quatro verificações determinísticas, numa
+recusa nova (`reference_retry`): o ano citado é o que a pergunta pede, o ano escrito na frase vem de uma citação ou
+da pergunta, o país de cada número está nomeado na sua frase (numa resposta sobre vários países) e um número escrito
+à mão bate com os dados. Mesmas bases, mesmos defeitos, v1 e v2 no mesmo código (`VERIFIER_V2_ENABLED`):
+
+| Retido 2 (teste) | v1 | v2 |
+|---|---|---|
+| Estruturais (D1, D2, D6, D8) | 84/94 | **94/94** |
+| Valor (D3) | 27/27 | 27/27 |
+| Referenciais | 8/43 | **34/43** |
+| — D4 ano errado | 8/23 | 19/23 |
+| — D5 país trocado | 0/5 | 0/5 |
+| — D7 ano errado na frase | 0/15 | 15/15 |
+| D6 número à mão | 0/10 | 10/10 |
+| Falsos positivos (OK0) | 0/34 | 0/34 |
+
+McNemar exato sobre as 164 variantes defeituosas emparelhadas: 41 detetadas só pelo v2, 0 só pelo v1, p < 10⁻¹².
+Desenvolvimento (retido 1): referenciais 7/26 → 24/26, estruturais 69/75 → 75/75, 0/29 falsos positivos.
+
+**O que fica de fora, e porquê.** Os 4 D4 que faltam são perguntas de seleção ("o ano com maior…", "qual tem a taxa
+mais alta"), isentas por desenho, porque aí qualquer ano pode ser a resposta. A troca de países numa frase que nomeia os dois
+(D5) não é detetada: a regra só exige que o país de cada número esteja nomeado na frase, não junto de que número. Uma
+versão que lia o país mais próximo recusava frases normais ("{v1}% in Egypt and {v2}% in Morocco") e foi abandonada.
+
+**Nota de procedimento.** As regras do ano na frase e do país foram revistas depois de o retido 2 ter sido visto, por
+robustez (números decimais, anos em unidades como "constant 2015 US$", país escrito depois do número), não para apanhar
+mais defeitos. Os números acima são das regras finais.
+
+**Regressão em corridas reais.** O sistema normal (verificador e sandbox ligados) com o v2 correu nos 40 casos do
+retido 2 (`numericos_H1` ∪ `derivadas_H1b`), com 3 corridas, a 2026-12-17 (`completo_v2/retido2.json`, código da
+branch principal). **O v2 não recusou nenhuma resposta nas 120 corridas**, por isso não houve falsos positivos ao
+vivo. Por maioria de 3, acerta os mesmos 38 de 38 casos medidos que o completo entregue (`completo_final`), sem
+nenhuma diferença caso a caso. Os "erros" do HD2-07 e do HD2-16 são a deriva dos dados descrita na H1 (o sistema dá
+1,524 e 337,801, os valores de hoje). Houve três falhas isoladas, uma corrida cada, nenhuma passada pelo v2: o
+HL2-09 citou o ano no lugar do valor, o mesmo defeito do HL-18 no `1a5247d`; o HD2-06 saiu `delivered_with_caveats`
+sem valor; e o HD2-05 caiu em knowledge mode. Idas ao modelo: 1,11 por pergunta (1,28 no entregue). Latência
+mediana: 8,2 s (6,9 s). A comparação com o entregue é descritiva: a branch principal tem mudanças pós-tese além do
+v2, e os dados são de outro dia.
+
+

@@ -191,3 +191,55 @@ com `countries=None`: a pesquisa corre nos 12 relatórios
   destas métricas exigem várias corridas por caso.
 - A HyDE é a única variável com um custo medido (latência) e sem nenhum benefício, e por isso fica fora da
   configuração de produção.
+
+## Revisão da orientadora (2026-12) — bases BM25 e sem recuperação
+
+Análises **pedidas na revisão da orientadora, não pré-registadas**. Correm no commit entregue `1a5247d`. C0–C3 são do
+`eb707c9`, mas o código de recuperação não mudou entre os dois.
+
+### Base lexical: BM25 puro
+
+O `evals/h3_bm25.py` faz a pesquisa só com o vetor esparso do Qdrant (`Qdrant/bm25`, BM25 genuíno), sem reranker, e
+corre o `scripts/thesis/measure_h3.py` (n = 22, `recuperacao/BM25.json`).
+
+| Métrica | BM25 | C0 denso | C1 | C2 | C3 |
+|---|---|---|---|---|---|
+| Recall@3 normalizado | 0,295 | 0,500 | 0,515 | 0,530 | 0,515 |
+| Recall@10 | 0,428 | 0,702 | 0,736 | 0,665 | 0,615 |
+| MRR | 0,475 | 0,714 | 0,748 | 0,785 | 0,689 |
+
+Denso − BM25 (IC95% bootstrap): Recall@3 +0,205 [0,053; 0,356], Recall@10 +0,275 [0,140; 0,403], MRR +0,239
+[0,068; 0,398]. O denso ganha ao BM25 em todas as métricas, ao contrário do que o BEIR encontra em média. Uma
+explicação provável é que as perguntas são paráfrases em linguagem natural e os relatórios CCDR usam outro
+vocabulário. O resultado vale para este corpus.
+
+### Base sem recuperação de documentos
+
+O braço closed-book (`closed_book.responder`, o mesmo modelo sem ferramentas) responde às perguntas com ouro. Um juiz
+LLM (`h3_gold_coverage_judge:1.0.0`) extrai até 10 pontos-chave dos excertos de ouro e marca cada um como coberto, não
+coberto ou contradito, na resposta closed-book e nas respostas do completo final (3 corridas). Script
+`evals/h3_sem_recuperacao.py`, 3 corridas, saída `h3_sem_recuperacao.json`.
+
+**Resultado (n = 22, 3 corridas por condição, média por caso):**
+
+| | Sem recuperação (closed-book) | Sistema (completo) | Δ [IC95%] |
+|---|---|---|---|
+| Cobertura dos pontos-chave do ouro | 0,267 | 0,343 | +0,076 [+0,023; +0,134] |
+| Contradições por resposta | 0,061 | 0,000 | |
+
+Por caso, o sistema cobre mais em 11, menos em 5 e o mesmo em 6. Os maiores ganhos estão onde o relatório tem
+conteúdo específico do país que o modelo não sabe de memória: HI-08 0,03 → 0,43, HI-07 0,07 → 0,41, HQ2-02
+0,13 → 0,40, HI2-08 0,21 → 0,42. Onde o closed-book ganha (HI-04, HI-10, HI2-01, HI2-03, HI2-10), o tema é conhecido
+em geral, e o sistema, preso aos excertos recuperados, responde a uma parte mais estreita da pergunta. O closed-book é
+o único que contradiz o ouro (0,06 contradições por resposta, contra 0).
+
+**Leitura.** A recuperação acrescenta cobertura, mas pouca em valor absoluto: o sistema cobre cerca de um terço dos
+pontos-chave do ouro. Isto é coerente com o Recall@3 normalizado de ~0,5. Metade dos excertos certos não chega ao
+modelo, e o que chega cobre só parte dos pontos. O ganho mais claro é qualitativo: sem documentos, o modelo responde
+com generalidades e, às vezes, contradiz o relatório. Com documentos, não contradiz.
+
+**Variabilidade e enviesamentos a declarar.** O teste inicial do HI-01 deu 0,67 contra 0,07, e a corrida completa
+deu 0,19 contra 0,19. Uma corrida isolada não serve para ler um caso. Os pontos-chave são extraídos por um LLM a partir
+dos excertos de ouro, e o mesmo juiz marca a cobertura nas duas condições (o mesmo prompt, versão
+`h3_gold_coverage_judge:1.0.0`). O prompt do closed-book pede "algumas frases", o que pode pesar contra ele. Para
+países muito conhecidos, o modelo sabe muito de memória (efeito de popularidade, Mallen et al.).
