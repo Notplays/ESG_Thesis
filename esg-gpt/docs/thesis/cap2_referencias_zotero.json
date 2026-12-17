@@ -1002,5 +1002,479 @@
    ]
   },
   "id": "basu2026"
+ },
+ {
+  "type": "article",
+  "id": "radhakrishnan2024",
+  "title": "Knowing when to ask: Bridging large language models and data",
+  "author": [
+   {
+    "family": "Radhakrishnan",
+    "given": "Prashanth"
+   },
+   {
+    "family": "Chen",
+    "given": "Jennifer"
+   },
+   {
+    "family": "Xu",
+    "given": "Bo"
+   },
+   {
+    "family": "Ramaswami",
+    "given": "Prem"
+   },
+   {
+    "family": "Pho",
+    "given": "Hannah"
+   },
+   {
+    "family": "Olmos",
+    "given": "Adriana"
+   },
+   {
+    "family": "Manyika",
+    "given": "James"
+   },
+   {
+    "family": "Guha",
+    "given": "R. V."
+   }
+  ],
+  "publisher": "arXiv",
+  "number": "arXiv:2409.13741",
+  "DOI": "10.48550/arXiv.2409.13741",
+  "issued": {
+   "date-parts": [
+    [
+     "2024"
+    ]
+   ]
+  }
+ },
+ {
+  "type": "software",
+  "id": "worldbank_data360chat",
+  "title": "Data360 Chat",
+  "author": [
+   {
+    "literal": "World Bank"
+   }
+  ],
+  "publisher": "GitHub",
+  "URL": "https://github.com/worldbank/data-ai-chatbot",
+  "accessed": {
+   "date-parts": [
+    [
+     "2026",
+     "12",
+     "10"
+    ]
+   ]
+  }
+ },
+ {
+  "type": "article",
+  "id": "ferguson2026",
+  "title": "Exploring the meta-level reasoning of large language models via a tool-based multi-hop tabular question answering task",
+  "author": [
+   {
+    "family": "Ferguson",
+    "given": "Nick"
+   },
+   {
+    "family": "Bundy",
+    "given": "Alan"
+   },
+   {
+    "family": "Nuamah",
+    "given": "Kwabena"
+   }
+  ],
+  "publisher": "arXiv",
+  "number": "arXiv:2601.07696",
+  "DOI": "10.48550/arXiv.2601.07696",
+  "issued": {
+   "date-parts": [
+    [
+     "2026"
+    ]
+   ]
+  }
+ },
+ {
+  "type": "article",
+  "id": "lageweg2026",
+  "title": "A text-to-SQL benchmark for official statistics",
+  "author": [
+   {
+    "family": "Lageweg",
+    "given": "Lucas"
+   },
+   {
+    "family": "Goes",
+    "given": "Karen"
+   },
+   {
+    "family": "van den Broek",
+    "given": "Tom"
+   },
+   {
+    "family": "Pijpers",
+    "given": "Frank"
+   },
+   {
+    "family": "Groth",
+    "given": "Paul"
+   },
+   {
+    "family": "Kalo",
+    "given": "Jan-Christoph"
+   }
+  ],
+  "publisher": "arXiv",
+  "number": "arXiv:2611.32646",
+  "DOI": "10.48550/arXiv.2611.32646",
+  "issued": {
+   "date-parts": [
+    [
+     "2026"
+    ]
+   ]
+  }
+ },
+ {
+  "type": "paper-conference",
+  "id": "zhu2024",
+  "title": "Are large language models good statisticians?",
+  "author": [
+   {
+    "family": "Zhu",
+    "given": "Yizhang"
+   },
+   {
+    "family": "Du",
+    "given": "Shiyin"
+   },
+   {
+    "family": "Li",
+    "given": "Boyan"
+   },
+   {
+    "family": "Luo",
+    "given": "Yuyu"
+   },
+   {
+    "family": "Tang",
+    "given": "Nan"
+   }
+  ],
+  "container-title": "Advances in Neural Information Processing Systems 37 (Datasets and Benchmarks Track)",
+  "DOI": "10.48550/arXiv.2406.07815",
+  "issued": {
+   "date-parts": [
+    [
+     "2024"
+    ]
+   ]
+  }
+ },
+ {
+  "type": "paper-conference",
+  "id": "chen2020tabfact",
+  "title": "TabFact: A large-scale dataset for table-based fact verification",
+  "author": [
+   {
+    "family": "Chen",
+    "given": "Wenhu"
+   },
+   {
+    "family": "Wang",
+    "given": "Hongmin"
+   },
+   {
+    "family": "Chen",
+    "given": "Jianshu"
+   },
+   {
+    "family": "Zhang",
+    "given": "Yunkai"
+   },
+   {
+    "family": "Wang",
+    "given": "Hong"
+   },
+   {
+    "family": "Li",
+    "given": "Shiyang"
+   },
+   {
+    "family": "Zhou",
+    "given": "Xiyou"
+   },
+   {
+    "family": "Wang",
+    "given": "William Yang"
+   }
+  ],
+  "container-title": "The Eighth International Conference on Learning Representations",
+  "DOI": "10.48550/arXiv.1909.02164",
+  "issued": {
+   "date-parts": [
+    [
+     "2020"
+    ]
+   ]
+  }
+ },
+ {
+  "type": "paper-conference",
+  "id": "wang2024chainoftable",
+  "title": "Chain-of-Table: Evolving tables in the reasoning chain for table understanding",
+  "author": [
+   {
+    "family": "Wang",
+    "given": "Zilong"
+   },
+   {
+    "family": "Zhang",
+    "given": "Hao"
+   },
+   {
+    "family": "Li",
+    "given": "Chun-Liang"
+   },
+   {
+    "family": "Eisenschlos",
+    "given": "Julian Martin"
+   },
+   {
+    "family": "Perot",
+    "given": "Vincent"
+   },
+   {
+    "family": "Wang",
+    "given": "Zifeng"
+   },
+   {
+    "family": "Miculicich",
+    "given": "Lesly"
+   },
+   {
+    "family": "Fujii",
+    "given": "Yasuhisa"
+   },
+   {
+    "family": "Shang",
+    "given": "Jingbo"
+   },
+   {
+    "family": "Lee",
+    "given": "Chen-Yu"
+   },
+   {
+    "family": "Pfister",
+    "given": "Tomas"
+   }
+  ],
+  "container-title": "The Twelfth International Conference on Learning Representations",
+  "DOI": "10.48550/arXiv.2401.04398",
+  "issued": {
+   "date-parts": [
+    [
+     "2024"
+    ]
+   ]
+  }
+ },
+ {
+  "type": "paper-conference",
+  "id": "venktesh2024",
+  "title": "QuanTemp: A real-world open-domain benchmark for fact-checking numerical claims",
+  "author": [
+   {
+    "family": "V",
+    "given": "Venktesh"
+   },
+   {
+    "family": "Anand",
+    "given": "Abhijit"
+   },
+   {
+    "family": "Anand",
+    "given": "Avishek"
+   },
+   {
+    "family": "Setty",
+    "given": "Vinay"
+   }
+  ],
+  "container-title": "Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval",
+  "page": "650-660",
+  "DOI": "10.1145/3626772.3657874",
+  "issued": {
+   "date-parts": [
+    [
+     "2024"
+    ]
+   ]
+  }
+ },
+ {
+  "type": "paper-conference",
+  "id": "hu2024",
+  "title": "Knowledge-centric hallucination detection",
+  "author": [
+   {
+    "family": "Hu",
+    "given": "Xiangkun"
+   },
+   {
+    "family": "Ru",
+    "given": "Dongyu"
+   },
+   {
+    "family": "Qiu",
+    "given": "Lin"
+   },
+   {
+    "family": "Guo",
+    "given": "Qipeng"
+   },
+   {
+    "family": "Zhang",
+    "given": "Tianhang"
+   },
+   {
+    "family": "Xu",
+    "given": "Yang"
+   },
+   {
+    "family": "Luo",
+    "given": "Yun"
+   },
+   {
+    "family": "Liu",
+    "given": "Pengfei"
+   },
+   {
+    "family": "Zhang",
+    "given": "Zheng"
+   },
+   {
+    "family": "Zhang",
+    "given": "Yue"
+   }
+  ],
+  "container-title": "Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing",
+  "page": "6953-6975",
+  "URL": "https://aclanthology.org/2024.emnlp-main.395",
+  "issued": {
+   "date-parts": [
+    [
+     "2024"
+    ]
+   ]
+  }
+ },
+ {
+  "type": "paper-conference",
+  "id": "guo2026",
+  "title": "FinGround: Detecting and grounding financial hallucinations via atomic claim verification",
+  "author": [
+   {
+    "family": "Guo",
+    "given": "Dongxin"
+   },
+   {
+    "family": "Wu",
+    "given": "Jikun"
+   },
+   {
+    "family": "Yiu",
+    "given": "Siu Ming"
+   }
+  ],
+  "container-title": "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Industry Track)",
+  "DOI": "10.48550/arXiv.2604.23588",
+  "issued": {
+   "date-parts": [
+    [
+     "2026"
+    ]
+   ]
+  }
+ },
+ {
+  "type": "report",
+  "id": "frb2026sr262",
+  "title": "Revised guidance on model risk management",
+  "author": [
+   {
+    "literal": "Board of Governors of the Federal Reserve System"
+   },
+   {
+    "literal": "Office of the Comptroller of the Currency"
+   },
+   {
+    "literal": "Federal Deposit Insurance Corporation"
+   }
+  ],
+  "number": "SR 26-2",
+  "URL": "https://www.federalreserve.gov/supervisionreg/srletters/SR2602.htm",
+  "issued": {
+   "date-parts": [
+    [
+     "2026",
+     "4",
+     "17"
+    ]
+   ]
+  }
+ },
+ {
+  "type": "article",
+  "id": "bhattacharyya2025",
+  "title": "Model risk management for generative AI in financial institutions",
+  "author": [
+   {
+    "family": "Bhattacharyya",
+    "given": "Anwesha"
+   },
+   {
+    "family": "Yu",
+    "given": "Ye"
+   },
+   {
+    "family": "Yang",
+    "given": "Hanyu"
+   },
+   {
+    "family": "Singh",
+    "given": "Rahul"
+   },
+   {
+    "family": "Joshi",
+    "given": "Tarun"
+   },
+   {
+    "family": "Chen",
+    "given": "Jie"
+   },
+   {
+    "family": "Yalavarthy",
+    "given": "Kiran"
+   }
+  ],
+  "publisher": "arXiv",
+  "number": "arXiv:2503.15668",
+  "DOI": "10.48550/arXiv.2503.15668",
+  "issued": {
+   "date-parts": [
+    [
+     "2025"
+    ]
+   ]
+  }
  }
 ]
