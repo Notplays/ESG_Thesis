@@ -22,6 +22,7 @@ _D = "evals/runs/fase7/condicoes"
 CONDICOES = {
     "C0": ["isolado_397"],
     "C1": ["C1_revisao"],
+    "C1b": ["C1b_revisao"],
     "C2": ["sem_verificador_final", "sem_verificador_complemento"],
     "C3": ["completo_final"],
 }
@@ -30,23 +31,35 @@ CONDICOES = {
 # C1 ran on 2026-12-17; C0/C2/C3 on 2026-12-06/07. The source revised three cases in
 # between (evals/runs/fase7/condicoes/deriva_dos_dados_2026-12-17.json), so C1 is
 # scored against the data it read, run by run, by the same rule (read by hand):
-# HL-16 Senegal published 2025 (61.67); HD2-07 Portugal 2024 energy use revised
+# HL-16 Senegal published 2025 (61.67); HD-11 Morocco 2024 internet use revised
+# 91.2 -> 91.18 (gap now 16.5329); HD2-07 Portugal 2024 energy use revised
 # (ratio now 1.5235); HD2-16 Türkiye 2024 GDP revised (now 337.80 t per US$ million).
 DERIVA_C1 = {
     "HL-16": ["correto", "correto", "correto"],
+    "HD-11": ["correto", "correto", "correto"],  # 16.53 x3
     "HD2-07": ["errado", "correto", "correto"],  # 1.53, 1.52, 1.52
     "HD2-16": ["correto", "correto", "errado"],  # 337.8, 0.34 (power of ten), 337.90
 }
 
 
-def _com_a_deriva(registos: list[dict]) -> list[dict]:
+# C1b (2026-12-17, same data as C1), read by hand against today's data: HD2-07
+# 1.524002 (wrong: 1.5235), 1.52, 1.52; HD2-16 keeps the ruler's reading (337.67,
+# 0.34 by the power-of-ten rule, 0.3376 per million: wrong, right, wrong).
+DERIVA_C1B = {
+    "HD2-07": ["errado", "correto", "correto"],
+    "HD-11": ["correto", "correto", "correto"],  # 16.53291029, 16.53, 16.53
+}
+
+
+def _com_a_deriva(registos: list[dict], deriva: dict | None = None) -> list[dict]:
+    deriva = DERIVA_C1 if deriva is None else deriva
     vistos: dict[str, int] = {}
     saida = []
     for r in registos:
-        if r["id"] in DERIVA_C1:
+        if r["id"] in deriva:
             k = vistos.get(r["id"], 0)
             vistos[r["id"]] = k + 1
-            r = {**r, "desfecho": DERIVA_C1[r["id"]][k]}
+            r = {**r, "desfecho": deriva[r["id"]][k]}
         saida.append(r)
     return saida
 
@@ -80,6 +93,22 @@ def comparacoes(numericos: set[str], derivadas: set[str]) -> tuple[e.Comparacao,
             _no_subconjunto(derivadas),
         ),
         e.Comparacao(
+            "C1b exploratória: C1→C1b",
+            "C1b",
+            "C1",
+            "C1b",
+            (*par("acerto_numerico"), *e._custo()),
+            _no_subconjunto(derivadas),
+        ),
+        e.Comparacao(
+            "C1b exploratória: C1b→C2",
+            "C1b",
+            "C1b",
+            "C2",
+            (*par("acerto_numerico"), *e._custo()),
+            _no_subconjunto(derivadas),
+        ),
+        e.Comparacao(
             "H1c C2→C3", "H1", "C2", "C3", par("erro_numerico"), _no_subconjunto(numericos)
         ),
     )
@@ -106,6 +135,7 @@ def main() -> None:
     }
     if not args.sem_deriva:
         condicoes["C1"] = _com_a_deriva(condicoes["C1"])
+        condicoes["C1b"] = _com_a_deriva(condicoes["C1b"], DERIVA_C1B)
     casos = e._casos(["evals/retido1_dataset.yaml", "evals/retido2_dataset.yaml"])
     extra = {x for x in args.excluir.split(",") if x}
     tocados = e._tocados("evals/casos_tocados.yaml")
