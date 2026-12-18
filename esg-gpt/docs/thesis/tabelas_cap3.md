@@ -27,8 +27,8 @@ Países (casos): ARG (4), COL (4), EGY (3), KEN (3), MAR (3), PER (3), CHL (2), 
 | Condição | Corrida | Agente: prompt:versão (respostas) |
 |---|---|---|
 | C0 | `isolado_397/` | nenhum prompt do sistema (o LLM sozinho) |
-| C1 | `C1_revisao/` | contextualizer: `contextualizer_rewrite:2.25.0` (240); orchestrator_system: `orchestrator_system_mental_arithmetic:1.1.0` (240) |
-| C1b | `C1b_revisao/` | calculate: `calculator_llm:1.0.0` (88); contextualizer: `contextualizer_rewrite:2.25.0` (120); orchestrator_system: `orchestrator_system_llm_calculator:1.0.0` (120) |
+| C1 | `C1_ctx220/` | contextualizer: `contextualizer_rewrite:2.20.0` (240); orchestrator_system: `orchestrator_system_mental_arithmetic:1.1.0` (240) |
+| C1b | `C1b_ctx220/` | calculate: `calculator_llm:1.0.0` (92); contextualizer: `contextualizer_rewrite:2.20.0` (120); orchestrator_system: `orchestrator_system_llm_calculator:1.0.0` (120) |
 | C2 | `sem_verificador_final/` | contextualizer: `contextualizer_rewrite:2.20.0` (204); orchestrator_system: `orchestrator_system_prose_numbers:1.1.0` (204); run_analysis: `analysis_generate_code:1.3.0` (26) |
 | C3 | `completo_final/` | answer_system_question: `system_answer:1.0.0` (3); contextualizer: `contextualizer_rewrite:2.20.0` (372); explain_previous_answer: `explain_previous_answer:1.2.0` (3); orchestrator_system: `orchestrator_system:1.47.0` (372); run_analysis: `analysis_generate_code:1.3.0` (29) |
 

@@ -28,7 +28,7 @@ O capítulo "Methodology" do `ESG-GPT_Thesis.docx` está hoje vazio.
 | A11 | Fronteira entre números apoiados em ferramentas e afirmações sem fonte | ✅ | ADR 90 (uma recusa de âmbito não é uma afirmação sem fonte); ADR 137 (a linhagem cobre o que o leitor vê); ADR 174 e 406 (régua de prosa, `numeros.valores_sem_fonte`); juiz de fundamentação por afirmação (ADR 377, 380); a tabela dos três regimes no `CLAUDE.md`. | Um parágrafo e uma figura. Um número só conta como apoiado quando é citado por um endereço que resolve para um resultado de ferramenta (indicador, país, ano). Tudo o resto conta como "sem fonte" e é medido. |
 | A12 | Testar à parte a inserção determinística do verificador | ✅ | H1c (C2→C3, nulo numa corrida normal) e H2a/H2b (defeitos injetados: estruturais 153/169, de valor 49/49, 0 falsos positivos em 63; correção 152/153). | Nada de novo. Escrever no Capítulo 3 que o teste existe (H2) e no Capítulo 5 o resultado. |
 | A13 | C0–C3 comparáveis: mesmo modelo, mesmas perguntas, mesma política de recuperação | ✅ | `resultados_fase7_H1.md`, secção "Desenho". O antigo `sem_sandbox` não serve como C1, e o C1 foi corrido de raiz. | Passar para o texto, com a frase "política de recuperação mantida fixa". |
-| A14 | (encontrado ao gerar a tabela 3) A mesma versão de prompt em todas as condições | 🔴 | Tabela 3 de `tabelas_cap3.md`. | **O C1 e o C1b correram com o contextualizador `2.25.0`; o C2 e o C3 com o `2.20.0`.** O worktree estava em `1a5247d`, mas o prompt ativo é lido da BD, que é partilhada com o `main`, e a 2.25.0 foi semeada depois (2026-12-14). Muda três coisas: a operação de correlação, o `text_en` por pedido (usado na pesquisa de documentos) e a recusa de conversa pessoal. Nenhuma toca diretamente os lookups e as derivadas da H1b, mas é uma diferença entre condições. **Decisão tua:** declarar como ameaça à validade, ou voltar a correr o C1 com a 2.20.0. Ativá-la na BD mexe em produção, por isso teria de ser com uma cópia da BD ou um override só no worktree. |
+| A14 | (encontrado ao gerar a tabela 3) A mesma versão de prompt em todas as condições | ✅ | Tabela 3 de `tabelas_cap3.md`. | **Resolvido (2026-12-18):** o C1 e o C1b voltaram a correr (`C1_ctx220/`, `C1b_ctx220/`) contra uma cópia da BD com as versões de `1a5247d` ativas (contextualizador 2.20.0), sem tocar em produção. A tabela 3 confirma as versões. A H1b fica igual (0,611 → 1,000); a H1a passa a 0,809 → 0,206; o C1b a 0,694 (p = 0,45). As corridas antigas ficam em disco como substituídas. |
 
 ## B. Pedidos do comentário ao Capítulo 2
 
@@ -51,7 +51,5 @@ O capítulo "Methodology" do `ESG-GPT_Thesis.docx` está hoje vazio.
 
 ## Resumo (atualizado 2026-12-18)
 
-- **Pronto a escrever (✅):** 22 de 24.
-- **Falta uma decisão (🔴):**
-  - A14: a diferença de versão do contextualizador entre o C1 e o C2;
-  - C1: a ética.
+- **Pronto a escrever (✅):** 23 de 24.
+- **Falta uma decisão (🔴):** C1, a ética (perguntar à orientadora).

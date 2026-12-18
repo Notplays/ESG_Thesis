@@ -17,49 +17,45 @@ from collections.abc import Callable
 import yaml
 
 from evals import estatistica as e
+from evals.runner import Observacao, numero_certo
 
 _D = "evals/runs/fase7/condicoes"
+# C1 and C1b were rerun on 2026-12-18 (`*_ctx220/`) with the prompt versions of 1a5247d.
+# The first runs (`C1_revisao/`, `C1b_revisao/`) read the active prompt from the shared DB
+# and got contextualizer 2.25.0 instead of the 2.20.0 that C2/C3 used (checklist_cap3 A14).
 CONDICOES = {
     "C0": ["isolado_397"],
-    "C1": ["C1_revisao"],
-    "C1b": ["C1b_revisao"],
+    "C1": ["C1_ctx220"],
+    "C1b": ["C1b_ctx220"],
     "C2": ["sem_verificador_final", "sem_verificador_complemento"],
     "C3": ["completo_final"],
 }
 
 
-# C1 ran on 2026-12-17; C0/C2/C3 on 2026-12-06/07. The source revised three cases in
-# between (evals/runs/fase7/condicoes/deriva_dos_dados_2026-12-17.json), so C1 is
-# scored against the data it read, run by run, by the same rule (read by hand):
-# HL-16 Senegal published 2025 (61.67); HD-11 Morocco 2024 internet use revised
-# 91.2 -> 91.18 (gap now 16.5329); HD2-07 Portugal 2024 energy use revised
-# (ratio now 1.5235); HD2-16 Türkiye 2024 GDP revised (now 337.80 t per US$ million).
-DERIVA_C1 = {
-    "HL-16": ["correto", "correto", "correto"],
-    "HD-11": ["correto", "correto", "correto"],  # 16.53 x3
-    "HD2-07": ["errado", "correto", "correto"],  # 1.53, 1.52, 1.52
-    "HD2-16": ["correto", "correto", "errado"],  # 337.8, 0.34 (power of ten), 337.90
+# C0/C2/C3 ran on 2026-12-06/07, C1/C1b on 2026-12-18. The World Bank revised four cases
+# in between (evals/runs/fase7/condicoes/deriva_dos_dados_2026-12-17.json). C1 and C1b are
+# scored against the data they read: the same ruler (`numero_certo`), with today's value.
+DERIVA_HOJE: dict[str, dict] = {
+    # Senegal published 2025.
+    "HL-16": {"expected_values": [{"year": 2025, "value": 61.6715698242188}]},
+    # Morocco 2024 internet use revised 91.2 -> 91.18130964.
+    "HD-11": {"expected_value": 91.18130964 - 74.64839935},
+    # Portugal 2024 energy use per capita revised 1817.694939 -> 1720.96649560099.
+    "HD2-07": {"expected_value": 1.442446 * 1817.694939 / 1720.96649560099},
+    # Türkiye 2024 GDP revised 1359123768774.12 -> 1361829001467.15.
+    "HD2-16": {"expected_value": 338.473589 * 1359123768774.12 / 1361829001467.15},
 }
 
 
-# C1b (2026-12-17, same data as C1), read by hand against today's data: HD2-07
-# 1.524002 (wrong: 1.5235), 1.52, 1.52; HD2-16 keeps the ruler's reading (337.67,
-# 0.34 by the power-of-ten rule, 0.3376 per million: wrong, right, wrong).
-DERIVA_C1B = {
-    "HD2-07": ["errado", "correto", "correto"],
-    "HD-11": ["correto", "correto", "correto"],  # 16.53291029, 16.53, 16.53
-}
-
-
-def _com_a_deriva(registos: list[dict], deriva: dict | None = None) -> list[dict]:
-    deriva = DERIVA_C1 if deriva is None else deriva
-    vistos: dict[str, int] = {}
+def _com_a_deriva(registos: list[dict], casos: dict[str, dict]) -> list[dict]:
     saida = []
     for r in registos:
-        if r["id"] in deriva:
-            k = vistos.get(r["id"], 0)
-            vistos[r["id"]] = k + 1
-            r = {**r, "desfecho": deriva[r["id"]][k]}
+        if r["id"] in DERIVA_HOJE and r.get("desfecho") in ("correto", "errado"):
+            caso = {**casos[r["id"]], **DERIVA_HOJE[r["id"]]}
+            obs = Observacao(
+                id=r["id"], resposta=r.get("resposta") or "", prosa_e_a_unica_fonte=True
+            )
+            r = {**r, "desfecho": "correto" if numero_certo(caso, obs) else "errado"}
         saida.append(r)
     return saida
 
@@ -133,10 +129,15 @@ def main() -> None:
         ]
         for nome, pastas in CONDICOES.items()
     }
-    if not args.sem_deriva:
-        condicoes["C1"] = _com_a_deriva(condicoes["C1"])
-        condicoes["C1b"] = _com_a_deriva(condicoes["C1b"], DERIVA_C1B)
     casos = e._casos(["evals/retido1_dataset.yaml", "evals/retido2_dataset.yaml"])
+    if not args.sem_deriva:
+        por_id = {
+            c["id"]: c
+            for ds in ("retido1", "retido2")
+            for c in yaml.safe_load(pathlib.Path(f"evals/{ds}_dataset.yaml").read_text())["cases"]
+        }
+        condicoes["C1"] = _com_a_deriva(condicoes["C1"], por_id)
+        condicoes["C1b"] = _com_a_deriva(condicoes["C1b"], por_id)
     extra = {x for x in args.excluir.split(",") if x}
     tocados = e._tocados("evals/casos_tocados.yaml")
 

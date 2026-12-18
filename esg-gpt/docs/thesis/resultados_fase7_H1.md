@@ -361,15 +361,15 @@ pela morada.
 
 | Degrau | Peça acrescentada | O que muda | Resultado |
 |---|---|---|---|
-| C0 → C1 | **dados** da API | o modelo deixa de inventar números | erro numérico 81 % → 18 % (p < 0,0001) |
+| C0 → C1 | **dados** da API | o modelo deixa de inventar números | erro numérico 81 % → 21 % (p < 0,0001) |
 | C1 → C2 | **sandbox** / `compute` | a conta passa a ser feita pelo servidor, não de cabeça | acerto nas derivadas 61 % → 100 % (p = 0,0001) |
 | C2 → C3 | **verificador** | confere cada número contra a fonte antes de entregar | 0 % → 0 % de erro (nulo) |
 
 - **Dados.** Sozinho, o LLM erra 81 % dos números ou não responde. Com os dados, acerta os 40 lookups. O erro que fica
   no C1 está todo nas perguntas derivadas.
-- **Sandbox.** Com os dados mas sem o sandbox, o modelo erra 33 % das contas: aritmética, sinal trocado, escala da
-  unidade, "X%" deixado na frase. Com o servidor a fazer a conta, acerta todas. Custa cerca de 4 300 tokens a mais
-  por pergunta, e a latência mediana fica igual (10 s).
+- **Sandbox.** Com os dados mas sem o sandbox, o modelo erra 39 % das contas: aritmética, sinal trocado, escala da
+  unidade, "X%" deixado na frase. Com o servidor a fazer a conta, acerta todas. Custa cerca de 4 600 tokens a mais
+  por pergunta, e a latência mediana mal muda (9,4 s → 10,0 s).
 - **Verificador.** Numa corrida normal não acrescenta acerto, porque o C2 já não erra nenhum número. O seu valor é de
   **garantia**: apanha defeitos estruturais e de valor quando aparecem (secção da revisão em `resultados_fase7_H2.md`:
   estruturais 153/169, valor 49/49, 0 falsos positivos em 63), mas quase nenhum referencial (15/69, todos repostos pelo
@@ -383,42 +383,50 @@ variável por degrau:
 | Condição | Dados | Sandbox | Verificador | Corrida |
 |---|---|---|---|---|
 | C0 | não (LLM sozinho) | — | — | `isolado_397/` |
-| C1 | sim | não (conta de cabeça) | não | `C1_revisao/` (nova, 2026-12-17) |
+| C1 | sim | não (conta de cabeça) | não | `C1_ctx220/` (nova, 2026-12-18) |
 | C2 | sim | sim | não | `sem_verificador_final/` + `sem_verificador_complemento/` |
 | C3 | sim | sim | sim | `completo_final/` |
 
 O antigo `sem_sandbox` tinha o verificador **ligado**, por isso não serve como C1. O C1 foi corrido de raiz
 (`VERIFY_NUMBERS_ENABLED=false SANDBOX_ENABLED=false`, prompt `orchestrator_system_mental_arithmetic`, 3 corridas,
-`numericos_H1` ∪ `derivadas_H1b`). O complemento corre o C2 nas 12 derivadas que não estavam no `numericos_H1`. A
+`numericos_H1` ∪ `derivadas_H1b`).
+
+**Os mesmos prompts em todas as condições.** A primeira corrida do C1 (`C1_revisao/`, 2026-12-17) leu o prompt ativo
+da BD, que é partilhada com o `main`, e apanhou o contextualizador `2.25.0`, semeado a 14 de dezembro. O C2 e o C3
+correram com o `2.20.0`. Essa corrida foi **substituída**: o C1 voltou a correr a 2026-12-18 (`C1_ctx220/`) contra uma
+cópia da BD (`esggpt_eval`) com as versões de `1a5247d` ativas. A tabela 3 de `tabelas_cap3.md` confirma as versões
+lidas dos registos. A corrida substituída dava os mesmos resultados no essencial (H1b 0,611 → 1,000, as mesmas
+conclusões); fica em disco só como registo. O complemento corre o C2 nas 12 derivadas que não estavam no `numericos_H1`. A
 recuperação estava disponível em todas as condições: o texto deve dizer "política de recuperação mantida fixa", não
 "sem recuperação". Comparações: H1a C0→C1 (os dados) e H1c C2→C3 (o verificador) no `numericos_H1` (68), e H1b
 C1→C2 (o sandbox) no `derivadas_H1b` (36 com medida).
 
 ### Deriva dos dados entre corridas
 
-O C1 correu a 17 de dezembro, e o C0, o C2 e o C3 a 6 e 7. Entretanto, o Banco Mundial reviu quatro casos
+O C1 correu a 18 de dezembro, e o C0, o C2 e o C3 a 6 e 7. Entretanto, o Banco Mundial reviu quatro casos
 (`condicoes/deriva_dos_dados_2026-12-17.json`): o Senegal publicou 2025 (HL-16), Marrocos reviu o uso de internet de 2024 de 91,2 para 91,18
 (HD-11, diferença 16,552 → 16,533), Portugal reviu a energia per capita
 de 2024 de 1 817,7 para 1 721,0 (HD2-07, razão 1,442 → 1,5235) e a Turquia reviu o PIB de 2024 (HD2-16,
 338,47 → 337,80 t por milhão de US$). Contra o dataset, o C1 aparecia errado nos quatro, mas respondia com os dados que
-leu. Cada condição é avaliada contra os dados que viu: as doze corridas do C1 nestes casos foram relidas à mão contra
-os valores de hoje, com a mesma régua (`DERIVA_C1` em `evals/estatistica_revisao.py`). O resultado é HL-16 3/3, HD-11 3/3,
-HD2-07 2/3 e HD2-16 2/3 certas. Sem esta correção (`--sem-deriva`), a H1a dá 0,809 → 0,235 e a H1b 0,528 → 1,000; as
-conclusões não mudam. A regressão do verificador v2 (`completo_v2/`, H2) confirma os valores de hoje: o sistema
+leu. Cada condição é avaliada contra os dados que viu: as doze corridas do C1 nestes casos são pontuadas com a própria
+régua do avaliador (`numero_certo`), com o valor de hoje no lugar do esperado (`DERIVA_HOJE` em
+`evals/estatistica_revisao.py`). O resultado é HL-16 3/3, HD-11 3/3, HD2-07 3/3 e HD2-16 0/3 certas (337,67, 337,79 e
+0,3376 para 337,80). Sem esta correção (`--sem-deriva`), a H1a dá 0,809 → 0,250 e a H1b 0,556 → 1,000; as conclusões
+não mudam. A regressão do verificador v2 (`completo_v2/`, H2) confirma os valores de hoje: o sistema
 completo dá 1,524 no HD2-07 e 337,801 no HD2-16.
 
 ### O C1 por subconjunto (maioria de 3; um empate conta como não certo)
 
 | Retido | `numericos_H1` (34) | `derivadas_H1b` (20) |
 |---|---|---|
-| 1 | 26 certas, 8 não certas | 10 certas, 8 não certas, 2 sem medida |
-| 2 | 28 certas, 6 não certas | 12 certas, 6 não certas, 2 sem medida |
+| 1 | 27 certas, 7 não certas | 11 certas, 7 não certas, 2 sem medida |
+| 2 | 27 certas, 7 não certas | 11 certas, 7 não certas, 2 sem medida |
 
 O `numericos_H1` tem 20 lookups (HL) e 14 derivadas (HD) por retido. **Nos lookups o C1 acerta 40 de 40.** As
 falhas são todas perguntas derivadas, ou seja, contas de cabeça. Os padrões são o erro aritmético (HD-09: um CAGR de
-9,08 % para 8,53 %; HD2-08: 2,88, 1,64 e 2,48 nas três corridas para 2,01), o sinal trocado (HD2-03: "disminuyeron"
-quando aumentaram 15,6 %), o "X%" deixado na frase (HD-01, HD2-01), e a escala da unidade (HD-15, HD-18,
-HD2-18 "0.00").
+7,30 %, 9,30 % e 9,77 % nas três corridas para 8,53 %; HD2-08: 1,28 e 1,36 para 2,01; HD-01: 3,75 %, 3,74 % e 3,78 %
+para 3,73 %), o sinal trocado (HD2-03: "disminuyeron" quando aumentaram 15,6 %), o "X%" deixado na frase (HD2-01), e a
+escala da unidade ou o arredondamento (HD-15: 6,77 para 6,78 t; HD-18; HD2-15).
 
 As 4 sem medida (HD-04, HD-05, HD2-04, HD2-05) pedem a média da "última década". O avaliador não mede estes casos em
 nenhuma condição (`runner.py`, `requires_window_declared`): qualquer janela de dez anos serve, desde que a resposta a
@@ -427,16 +435,16 @@ próprio C1 declarou:
 
 | Caso | Janela declarada | Média verdadeira | C1, 3 corridas |
 |---|---|---|---|
-| HD-04 | 2015–2024 | 41,91 | 42,68 · 42,34 · 42,78 (0/3) |
-| HD2-04 | 2016–2025 | 10,56 | 10,00 · 10,26 · 10,03 (0/3) |
-| HD2-05 | 2014–2023 | 43,55 | 43,30 · 43,61 · 43,55 (1/3) |
-| HD-05 | 2014–2023 | 21,25 sem 2023 (o snapshot não tem 2023) | 21,46 · 21,57 · 21,02 (três valores diferentes) |
+| HD-04 | 2015–2024 | 41,91 | 41,18 · 42,58 · 42,32 (0/3; a 3.ª lista os dez valores certos e erra a média) |
+| HD2-04 | 2016–2025 | 10,56 | 10,17 · 10,12 · 10,169 (0/3) |
+| HD2-05 | 2014–2023 | 43,55 | 43,35 · 43,35 · 43,61 (0/3) |
+| HD-05 | 2014–2023 | 21,25 sem 2023 (o snapshot não tem 2023) | 21,42 · 21,17 · 21,78 (três valores diferentes) |
 
 Pela regra pré-registada, estes casos continuam fora da estatística. Ficam aqui como leitura descritiva: com os
 mesmos dados, o C1 dá uma média diferente em cada corrida.
 
-Houve 8 corridas de 240 com `worldbank_unavailable` (HD-07, HD-08, HD-14, HD-15, HD-16, HD-17, HL2-01, HD2-13), no
-máximo uma por caso. Cada um destes casos fica com duas corridas medidas, e não se repetiram.
+Houve 1 corrida de 240 sem medida (HD-02: a API do Banco Mundial não respondeu, e a resposta di-lo). O caso fica com
+duas corridas medidas.
 
 ### Estatística da escada (`evals/estatistica_revisao.py`)
 
@@ -445,21 +453,21 @@ Estatística da ADR 382, com o Holm aplicado às três métricas principais. Res
 
 | Degrau | Variável | n | Métrica principal | Base → tratamento | Δ [IC95%] | p (Holm) |
 |---|---|---|---|---|---|---|
-| H1a C0→C1 | dados | 68 | erro numérico | 0,809 → 0,176 | −0,632 [−0,779; −0,485] | < 0,0001 |
+| H1a C0→C1 | dados | 68 | erro numérico | 0,809 → 0,206 | −0,603 [−0,735; −0,456] | < 0,0001 |
 | H1b C1→C2 | sandbox | 36 | acerto numérico (derivadas) | 0,611 → 1,000 | +0,389 [+0,222; +0,556] | 0,0002 |
 | H1c C2→C3 | verificador | 68 | erro numérico | 0,000 → 0,000 | 0 | 1,0 |
 
 - **H1a.** Os dados fazem o acerto passar de 0,015 para 0,794 e a lacuna de 0,176 para 0. Sem os casos tocados
   (n = 56), o erro passa de 0,804 para 0,179.
 - **H1b.** O sandbox leva o acerto nas derivadas de 0,611 para 1,000 (b = 14, c = 0). Os valores sem fonte descem de
-  0,775 para 0,025. Custa 4 304 tokens a mais [+2 496; +6 305] e 0,28 idas ao modelo a mais por pergunta; a latência
-  mediana não muda (10,0 s nas duas condições). Sem os casos tocados (n = 26), o acerto passa de 0,577 para 1,000
-  (p de Holm = 0,002).
+  0,775 para 0,025. Custa 4 639 tokens a mais [+2 918; +6 580] e 0,27 idas ao modelo a mais por pergunta; a latência
+  mediana passa de 9,4 s para 10,0 s [−0,0; +2,7]. Sem os casos tocados (n = 26), o acerto passa de 0,615 para 1,000
+  (p de Holm = 0,004).
 - **H1c.** Resultado nulo, como na análise pré-registada: com o sandbox, o C2 já não erra nenhum número. O efeito
   medível do verificador está na H2 (defeitos injetados), não aqui.
 
 **Leitura.** O ganho de fiabilidade divide-se pelos dois primeiros degraus. Os dados eliminam a invenção, porque o
-LLM sozinho erra 81 %. O sandbox elimina a aritmética de cabeça, porque, com os dados mas sem ele, o modelo erra 33 %
+LLM sozinho erra 81 %. O sandbox elimina a aritmética de cabeça, porque, com os dados mas sem ele, o modelo erra 39 %
 das derivadas. O verificador não acrescenta acerto numa corrida normal: o seu papel é de garantia, e mede-se na H2.
 
 ### A H1b e Ferguson et al. (2026)
@@ -493,16 +501,17 @@ contra a fonte."
 
 Não pedido na revisão. Pergunta: o C1 erra por fazer a conta no meio da resposta, ou por ser um LLM a fazê-la? O C1b
 é o C1 com uma ferramenta `calculate` que manda a tarefa e os valores a uma chamada LLM curta e isolada (prompt
-`calculator_llm`), em vez do sandbox. Corre no ramo `avaliacao/c1b` (`1a5247d` + a ferramenta), `C1b_revisao/`,
-2026-12-17, com os mesmos dados do C1 (deriva corrigida da mesma forma, `DERIVA_C1B`). Família de Holm própria.
+`calculator_llm`), em vez do sandbox. Corre no ramo `avaliacao/c1b` (`1a5247d` + a ferramenta), `C1b_ctx220/`,
+2026-12-18, com os mesmos prompts e os mesmos dados do C1 (deriva corrigida da mesma forma). Família de Holm própria.
+Substitui a primeira corrida (`C1b_revisao/`), que tinha o contextualizador 2.25.0.
 
 | Comparação | n | Acerto nas derivadas | Δ [IC95%] | p (Holm) |
 |---|---|---|---|---|
-| C1 → C1b | 36 | 0,611 → 0,583 | −0,028 [−0,139; +0,083] | 1,0 |
-| C1b → C2 | 36 | 0,583 → 1,000 | +0,417 [+0,250; +0,583] | 0,0001 |
+| C1 → C1b | 36 | 0,611 → 0,694 | +0,083 [−0,056; +0,222] | 0,45 |
+| C1b → C2 | 36 | 0,694 → 1,000 | +0,306 [+0,167; +0,472] | 0,002 |
 
-A calculadora LLM não melhora o C1, e custa mais: +7 282 tokens, +0,75 idas ao modelo e +1,9 s de latência mediana por
-pergunta. Os valores sem fonte caem (0,775 → 0,075), porque o resultado da ferramenta conta como fonte, mas o
-resultado continua a estar errado: a própria calculadora falha nas casas decimais (30,599 para 30,603; 337,672 para
-337,803). **O que leva o acerto a 100 % é a execução determinística, não isolar a conta numa chamada própria.**
+A calculadora LLM não melhora o C1 de forma mensurável (+0,083, IC a cruzar o zero), e custa mais: +7 265 tokens,
++0,75 idas ao modelo e +3,0 s de latência mediana por pergunta. Os valores sem fonte caem para 0 (0,775 → 0,000),
+porque o resultado da ferramenta conta como fonte, mas o resultado continua errado em 31 % das derivadas: a própria
+calculadora falha nas casas decimais (HD2-16: 0,337609 e 0,000337626 Mt por milhão para 0,337801). **O que leva o acerto a 100 % é a execução determinística, não isolar a conta numa chamada própria.**
 

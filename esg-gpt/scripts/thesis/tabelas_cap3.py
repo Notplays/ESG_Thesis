@@ -26,8 +26,8 @@ DATASETS = {
 RUNS = ROOT / "evals/runs/fase7/condicoes"
 CONDITIONS = {
     "C0": "isolado_397",
-    "C1": "C1_revisao",
-    "C1b": "C1b_revisao",
+    "C1": "C1_ctx220",
+    "C1b": "C1b_ctx220",
     "C2": "sem_verificador_final",
     "C3": "completo_final",
 }
@@ -115,7 +115,7 @@ def prompts() -> str:
     for cond, folder in CONDITIONS.items():
         agg: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
         for f in sorted((RUNS / folder).glob("retido*.json")):
-            if f.name.endswith(".meta.json"):
+            if f.name.endswith(".meta.json") or ".part" in f.name:
                 continue
             _walk_prompts(json.loads(f.read_text()), agg)
         cell = (
