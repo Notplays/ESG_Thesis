@@ -462,6 +462,33 @@ Estatística da ADR 382, com o Holm aplicado às três métricas principais. Res
 LLM sozinho erra 81 %. O sandbox elimina a aritmética de cabeça, porque, com os dados mas sem ele, o modelo erra 33 %
 das derivadas. O verificador não acrescenta acerto numa corrida normal: o seu papel é de garantia, e mede-se na H2.
 
+### A H1b e Ferguson et al. (2026)
+
+Ferguson, Bundy e Nuamah (2026, arXiv:2601.07696) fizeram a mesma pergunta sobre os mesmos dados. Com indicadores do
+Banco Mundial, compararam "só ferramentas de dados, contas feitas à mão" com "dados e ferramentas aritméticas", e a
+exatidão caiu sem as segundas (no Qwen 3 32B, 10 pontos; Fig. 2b). **A H1b não é a primeira a mostrar que um LLM com
+os dados certos erra as contas: confirma-o num segundo sistema.** O que muda é o resto:
+
+| | Ferguson et al. (2026) | H1b (C1 → C2) |
+|---|---|---|
+| Quem faz a conta | o **modelo** decide, passo a passo, chamar `add`, `divide`, `mean` (13 ferramentas) | o **servidor** resolve a operação, a janela e o ano, e calcula no sandbox (`compute`); o modelo não escolhe |
+| O que se mede | a resposta final contra o modelo da pergunta, e as chamadas de ferramenta contra as "essential actions" | **cada número** contra a fonte, mais os valores sem fonte, os tokens, a latência e as idas ao modelo |
+| Verificação dos números da resposta | nenhuma | o verificador existe e mede-se à parte (H1c e H2) |
+| Estatística | médias por modelo, sem teste | o caso como unidade, McNemar exato, bootstrap, Holm |
+| Dados | CSV locais, descarregados uma vez | a API ao vivo, com a deriva entre corridas medida e corrigida |
+| Perguntas | 20 modelos sintéticos, em inglês | perguntas escritas à mão, em várias línguas, nos retidos 1 e 2 |
+| Modelos | 8 modelos, sobretudo abertos e pequenos (o maior comercial é o GPT-4.1 Mini) | gpt-5-mini, o modelo de avaliação da tese |
+| A conta noutra chamada LLM | não testado | testado (C1b, abaixo): não ajuda |
+
+A diferença que importa é a primeira linha. Em Ferguson et al. o modelo continua a decidir se faz a conta com
+ferramenta ou de cabeça, e os autores registam que as falhas vêm de "models assuming performing basic arithmetic
+operations without the use of tools". No C2 essa escolha não existe: é o servidor que decide e calcula. É por isso
+que o C2 chega a 1,000 nas derivadas, e não a 0,6–0,8.
+
+**Frase para a tese:** "Ferguson et al. (2026) observam a mesma queda sem ferramentas aritméticas sobre dados do Banco
+Mundial; a H1b replica-o num sistema em que o cálculo é decidido e executado pelo servidor, e mede-o número a número
+contra a fonte."
+
 ### Braço exploratório C1b: a conta numa chamada LLM separada
 
 Não pedido na revisão. Pergunta: o C1 erra por fazer a conta no meio da resposta, ou por ser um LLM a fazê-la? O C1b
