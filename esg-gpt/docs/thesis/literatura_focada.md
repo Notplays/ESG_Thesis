@@ -18,7 +18,8 @@ documentada sobre os cinco temas pedidos e sobre Model Risk Management.
 | Língua | inglês |
 | Revisores | um (o autor, com apoio de IA na pesquisa e na leitura); sem dupla triagem independente |
 
-**Expressões de pesquisa usadas:**
+**Expressões de pesquisa usadas** (versão original de 2026-12-17; as 2, 4, 5, 6, 7 e 9 nomeavam trabalhos já
+conhecidos e foram substituídas por pesquisas por tema a 2026-12-20, secção 7):
 
 1. `DataGemma retrieval interleaved generation Data Commons statistical hallucination`
 2. `"Knowing When to Ask" Bridging Large Language Models and Data Commons`
@@ -164,3 +165,39 @@ O NumTrace e o Alfaqeeh et al. vieram do OpenAlex (pesquisa 7); o Scholar não o
 O TabVer veio do Scholar (pesquisa 5). **O EG-VAR não veio de nenhuma das 12 pesquisas**: apareceu ao confirmar o
 registo do TabVer no OpenAlex, e a tese declara-o assim (Apêndice B).
 Dois resultados do Scholar ficaram por ler (Cloudflare): Lageweg & Smit (UNECE, 2025) e Bamil et al. (TechRxiv, 2026).
+
+## 7. Pesquisas por tema no lugar das pesquisas por título (2026-12-20)
+
+Seis das doze pesquisas originais (2, 4, 5, 6, 7, 9) nomeavam um artigo ou benchmark que já conhecíamos. Por isso só
+podiam encontrar o que já se sabia que existia, e não serviam para confirmar a lacuna. Foram substituídas por
+pesquisas por conceito, corridas só no **OpenAlex** (API, 25 primeiros por relevância, 2019 a 2026-12-20). Os resultados
+brutos ficaram em `scratchpad/busca2/resultados.json`.
+
+| # | Pesquisa por tema |
+|---|---|
+| 2 | `large language models grounded in public statistical data` |
+| 4 | `question answering over official statistics large language models` |
+| 5 | `table fact verification claims against structured data` |
+| 6 | `table reasoning large language models` |
+| 7 | `numerical claim verification fact-checking language models` |
+| 9 | `hallucination detection numerical values reference data language models` |
+
+**Os trabalhos já conhecidos voltaram a aparecer sozinhos:** DataGemma (pesquisa 2, posição 9), TabFact (5, posição 3),
+QuanTemp (7, posição 1), RefChecker (9, posições 9 e 12), Kouwenhoven et al. (4, posição 1). O StatQA e o Chain-of-Table
+não apareceram nos 25 primeiros. No Apêndice B estes seis ficam numa lista à parte, como registos conhecidos
+confirmados na fonte. A pesquisa 2 é demasiado genérica e devolve sobretudo surveys de LLMs.
+
+**Novas fontes retidas (todas com revisão por pares, confirmadas na ACL Anthology e nos proceedings da LREC):**
+
+| Referência | Leitura | O que diz | Onde entra |
+|---|---|---|---|
+| Theologitis, M., Dammu, P. P. S., Shah, C., & Suciu, D. (2026). ClaimDB. *ACL 2026*, 34428–34451. | resumo | Verificação de afirmações contra composições de milhões de registos em 80 bases de dados reais; mais de metade dos 30 LLMs fica abaixo de 55 %; os modelos falham em abster-se. | Cap. 2, verificação contra tabelas; lacuna |
+| Strong, M., & Vlachos, A. (2025). TSVer. *EMNLP 2025*, 29906–29926. | resumo | 287 afirmações reais contra 400 séries temporais; o Gemini-2.5-Pro chega a 63,37 de exatidão. | idem |
+| Devasier, J., Putta, A. R., Wang, Q., Moses, A., & Li, C. (2026). Frame-guided synthetic claim generation… *LREC 2026*, 1721–1731. | resumo | 78 503 afirmações sintéticas sobre 434 tabelas da OECD (média de mais de 500 mil linhas); o gargalo é encontrar os dados certos. | idem; próximo do erro referencial da H2 |
+
+Ficaram de fora: Thucy (preprint dos mesmos autores do ClaimDB), Think Right, Not More (afirmações da web, sem dados
+oficiais), JT-DA (análise de dados geral).
+
+**Veredicto:** a lacuna mantém-se. As três fontes verificam afirmações externas depois de escritas. Nenhuma insere os
+números a partir de um endereço citado enquanto a resposta é produzida, nem mede a deteção de valores certos citados
+para o indicador, país ou ano errados. Agora são 21 fontes retidas, das quais 7 são preprints.
