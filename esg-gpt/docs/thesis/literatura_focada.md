@@ -56,7 +56,8 @@ a 2026-12-10 (`resultados_fase7_H1.md`, secção "Comparação de arquitetura").
 
 - Não é uma revisão sistemática: não há protocolo registado nem dupla triagem, e não se contou o total de registos
   vistos, por isso não há fluxograma PRISMA.
-- Seis das doze fontes são preprints arXiv sem revisão por pares. Estão assinaladas na tabela da secção 2.
+- Sete das dezoito fontes são preprints arXiv sem revisão por pares (quatro de 2026-12-17 e três da repetição de
+  2026-12-20). Estão assinaladas nas tabelas das secções 2 e 6.
 - Um motor de pesquisa geral não garante cobertura completa. A ausência de um trabalho nesta pesquisa não prova que
   ele não existe; o argumento da lacuna está formulado com isso em conta (secção 4).
 
@@ -124,10 +125,14 @@ Esta é a ligação a usar nas keywords "Model Risk Management" e "Hallucination
 4. **O domínio ESG soberano**, com dados e documentos qualitativos (CCDRs) no mesmo sistema (H3). Nenhuma fonte
    encontrada combina os dois.
 
-**Formulação recomendada para o Capítulo 2.** Não escrever "nenhum trabalho estudou a verificação de números".
-Escrever: "Dentro dos limites desta pesquisa (secção 1), não se identificou trabalho que combine verificação
-determinística por número com verificação referencial da citação, nem que isole o contributo dos dados, do cálculo e
-do verificador numa escada controlada."
+**Revisto depois da repetição de 2026-12-20 (secção 6).** Os pontos 1 e 2 deixaram de estar vazios: o NumTrace e o
+Alfaqeeh et al. medem o erro referencial ("número certo, ponto de dados errado"), o Alfaqeeh et al. com um verificador
+determinístico, e o EG-VAR garante por prova formal que uma afirmação verificada descende de uma chamada de ferramenta.
+Todos auditam DEPOIS de a resposta estar escrita, ou exigem provas em Lean. A formulação passou a ser: "não se
+identificou estudo em que o servidor insere cada número a partir de uma morada citada enquanto a resposta é produzida e
+o verifica de forma determinística, nem que meça, injetando defeitos, quanto essa verificação apanha quando um valor
+certo é citado para o indicador, país ou ano errados; nem estudo que isole dados, cálculo e verificação numa escada
+controlada sobre dados ESG soberanos." 
 
 ## 5. Estado
 
@@ -136,3 +141,23 @@ do verificador numa escada controlada."
 - As 12 referências estão em `cap2_referencias_zotero.json` (CSL-JSON, importável no Zotero).
 - O TabFact, o Chain-of-Table, o QuanTemp, o RefChecker e o StatQA foram lidos só no resumo. Chega para a frase de
   enquadramento com que entram na tese, mas não para os citar com mais pormenor.
+
+## 6. Repetição em bases académicas (2026-12-20)
+
+As mesmas 12 expressões foram corridas no **Google Scholar** (pelo autor, num browser; 2 primeiras páginas, filtro
+2019–2026, por relevância), no **OpenAlex** e no **Semantic Scholar** (API, 25 primeiros por relevância; o Semantic
+Scholar limitou parte dos pedidos). Resultados brutos em `scratchpad/busca/resultados.json` (não versionado).
+
+Fontes novas retidas (6):
+
+| # | Referência | Tipo | Leitura | O que faz | Onde entra |
+|---|---|---|---|---|---|
+| 13 | Zhu, T., White, M., Liu, X., & Liu, X.-Y. (2026). *NumTrace* (arXiv:2610.34887). | preprint | resumo | Veredictos separados de valor e de ligação (entidade, período, conta) para cada número de agentes financeiros; "right number, wrong account" é 67,5–81,8 % das afirmações falhadas. | H2: confirma o modo de falha referencial |
+| 14 | Alfaqeeh, M., et al. (2026). *Beyond fabrication: Misattributed numbers in papers written by AI research agents* (arXiv:2610.38691). | preprint | resumo | ~4 em 5 números sem suporte são valores reais da experiência/corrida errada; verificador determinístico do contexto, >90 % de precisão. | H2 e verificador v2 |
+| 15 | Ren, J. (2026). *Evidence-grounded verified agentic reasoning … tool-attested kernel proofs* (arXiv:2607.12650). | preprint | resumo | EG-VAR: o núcleo Lean só aceita como verificado o que descende de uma chamada de ferramenta atestada; 120/120 num subconjunto do TableBench. | ponto 1 da lacuna |
+| 16 | Aly, R., & Vlachos, A. (2024). TabVer. *TACL, 12*, 1648–1671. | revista | resumo | Verificação de afirmações contra tabelas com aritmética executada e prova em lógica natural. | H2 (verificação determinística contra tabelas) |
+| 17 | Kouwenhoven, J. P. M., Lageweg, L., & Kruit, B. (2024). *ECAI 2024*, 4586–4593. | conferência | resumo | QA sobre a estatística oficial do CBS: o LLM gera uma consulta simbólica e o valor vem da base de dados. | H1 (o número vem dos dados) |
+| 18 | Maheshwari, A. (2026). *The Journal of Risk Model Validation*. | revista | resumo | Validação de IA generativa segundo SR 11-7, SS1/23 e Basileia; caso de sanctions screening com LLM. | Model Risk Management |
+
+O Google Scholar não mostrou o NumTrace, o Alfaqeeh et al. nem o EG-VAR nas duas primeiras páginas; vieram do OpenAlex.
+Dois resultados do Scholar ficaram por ler (Cloudflare): Lageweg & Smit (UNECE, 2025) e Bamil et al. (TechRxiv, 2026).
