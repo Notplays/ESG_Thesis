@@ -145,8 +145,9 @@ controlada sobre dados ESG soberanos."
 ## 6. Repetição em bases académicas (2026-12-20)
 
 As mesmas 12 expressões foram corridas no **Google Scholar** (pelo autor, num browser; 2 primeiras páginas, filtro
-2019–2026, por relevância), no **OpenAlex** e no **Semantic Scholar** (API, 25 primeiros por relevância; o Semantic
-Scholar limitou parte dos pedidos). Resultados brutos em `scratchpad/busca/resultados.json` (não versionado).
+2019–2026, por relevância), e no **OpenAlex** (API, 25 primeiros por relevância). O **Semantic Scholar** também foi
+tentado, mas limitou metade dos pedidos e não trouxe nenhuma fonte que as outras duas não tivessem; por isso não é
+declarado na tese. Resultados brutos em `scratchpad/busca/resultados.json` (não versionado).
 
 Fontes novas retidas (6):
 
@@ -159,5 +160,7 @@ Fontes novas retidas (6):
 | 17 | Kouwenhoven, J. P. M., Lageweg, L., & Kruit, B. (2024). *ECAI 2024*, 4586–4593. | conferência | resumo | QA sobre a estatística oficial do CBS: o LLM gera uma consulta simbólica e o valor vem da base de dados. | H1 (o número vem dos dados) |
 | 18 | Maheshwari, A. (2026). *The Journal of Risk Model Validation*. | revista | resumo | Validação de IA generativa segundo SR 11-7, SS1/23 e Basileia; caso de sanctions screening com LLM. | Model Risk Management |
 
-O Google Scholar não mostrou o NumTrace, o Alfaqeeh et al. nem o EG-VAR nas duas primeiras páginas; vieram do OpenAlex.
+O NumTrace e o Alfaqeeh et al. vieram do OpenAlex (pesquisa 7); o Scholar não os mostrou nas duas primeiras páginas.
+O TabVer veio do Scholar (pesquisa 5). **O EG-VAR não veio de nenhuma das 12 pesquisas**: apareceu ao confirmar o
+registo do TabVer no OpenAlex, e a tese declara-o assim (Apêndice B).
 Dois resultados do Scholar ficaram por ler (Cloudflare): Lageweg & Smit (UNECE, 2025) e Bamil et al. (TechRxiv, 2026).
