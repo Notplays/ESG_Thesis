@@ -208,3 +208,12 @@ A tese declara só o OpenAlex (as 12 pesquisas) e a pesquisa web geral (pesquisa
 Scholar foi usado na repetição de 2026-12-20 mas não é declarado, porque os seus resultados não são reprodutíveis
 (Gusenbauer & Haddaway, 2020). Nas pesquisas que ficaram, não trouxe nenhuma fonte única. O TabVer, que veio do Scholar
 por uma pesquisa por título entretanto retirada, e o EG-VAR ficam declarados como "found outside these queries".
+
+## 9. Pesquisa web para as seis pesquisas por tema (2026-12-20)
+
+As pesquisas 2, 4, 5, 6, 7 e 9 foram também corridas na pesquisa web geral, para que as 12 tenham as mesmas duas
+fontes. Voltaram a aparecer DataGemma, Kouwenhoven et al., TabFact, TabVer, Devasier et al., QuanTemp e Think Right.
+Apareceram de novo FAITH (arXiv 2508.05201, alucinação tabular em relatórios financeiros), o StatGPT do FMI (documento
+institucional, 79 % de exatidão sobre estatística oficial) e NumTemp. Nenhuma insere números a partir de um endereço
+citado nem mede erros referenciais por injeção de defeitos; não foram retidas. A lacuna mantém-se.
+No Apêndice B as 12 pesquisas passaram para a Tabela B.1 (pesquisa, tema).
