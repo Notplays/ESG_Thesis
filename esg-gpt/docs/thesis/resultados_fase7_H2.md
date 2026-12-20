@@ -72,10 +72,23 @@ Sem os casos tocados, a fidelidade fica +0,046 [−0,005; +0,093]: o intervalo j
    ("47.667 em 2024"). O leitor não vê aviso nenhum; o erro fica no estado e na auditoria. Mesmo assim, o sistema
    afirma uma proveniência falsa.
 3. **O ano no lugar do valor desapareceu.** No `eb707c9` a forçada escrevia "foi 2025%" no HL-10 e "2024 habitantes por
-   km²" no HL2-09; no sistema final os números estão certos nas duas condições. Nenhuma corrida factual tem um número
-   errado.
+   km²" no HL2-09; no sistema final esses dois números estão certos nas duas condições. Há, porém, uma corrida com
+   números errados, na forçada (corrigido em 2026-12-20, leitura à mão): HU2-01, corrida 1 (área florestal do Brasil
+   ao longo do tempo) escreve "1990: 58.547%, 2000: 58.547%, 2010: 58.547%, 2020: 58.547%, 2024: 2024". O modelo
+   repete o endereço do valor de 2024 nos outros anos e põe o endereço do ano no lugar do valor; o de 1990 é ≈ 74 %
+   (resposta do completo). Os números vêm da API, por isso o verificador aceita e o arnês passa. É um erro
+   referencial, a classe que o H2 deteta pior (15/69). Uma corrida em 90; não há prova de que a pesquisa o cause.
 4. **Perguntas sobre o sistema e sobre os metadados ficam iguais.** Algumas mudam de regime para knowledge mode sem
    mudar o texto; 3 corridas passam a fundamentado.
+5. **O contexto forçado não acrescenta informação relevante à resposta** (2026-12-20, leitura à mão das 30 corridas
+   em knowledge mode e dos casos que mais mudam). Nas 30 corridas em knowledge mode, o texto diz o mesmo que a
+   corrida correspondente do completo, por outras palavras: o mesmo número da API, a mesma recusa ou a mesma
+   clarificação; o rótulo não leva o modelo a escrever com o que sabe. Quando há excertos acima do limiar, entram só
+   como rodapé de fontes, sem nenhuma frase tirada deles: HL2-14 (corrupção no Vietname) cita um capítulo do CCDR
+   sobre clima, HL2-05 (fertilidade em Moçambique) cita dois capítulos do CCDR, e o juiz salta ambos
+   (`no_qualitative_content`). No HF2-04 (floresta do Brasil em 2050) o juiz remove uma frase e perde-se a explicação
+   de que 2050 não tem dados. O corpus são relatórios, não documentação dos indicadores, por isso numa pergunta de
+   números não há o que acrescentar.
 
 ### O que a tese deve dizer
 
@@ -83,7 +96,7 @@ Sem os casos tocados, a fidelidade fica +0,046 [−0,005; +0,093]: o intervalo j
 - **Deixar o modelo decidir quando pesquisar não custa nada nas interpretativas:** ele pesquisa
   sempre que deve, e os excertos que recebe são os mesmos. **Nas factuais, protege a resposta:**
   forçar a pesquisa duplica a latência mediana (6,9 → 14,5 s), aumenta os tokens e regista mal a proveniência em 7 de
-  90 corridas, sem melhorar nenhum número.
+  90 corridas, sem melhorar nenhum número nem acrescentar informação relevante ao texto.
 - A forçada dá um pouco mais de fidelidade nas interpretativas (+0,044), com os mesmos excertos. É um efeito na
   escrita, pequeno, cujo mecanismo não foi isolado. Uma variante "o servidor pesquisa primeiro só nas interpretativas"
   poderia juntar o melhor das duas condições. Fica como trabalho futuro, não foi testada.
