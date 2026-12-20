@@ -217,3 +217,45 @@ Apareceram de novo FAITH (arXiv 2508.05201, alucinação tabular em relatórios 
 institucional, 79 % de exatidão sobre estatística oficial) e NumTemp. Nenhuma insere números a partir de um endereço
 citado nem mede erros referenciais por injeção de defeitos; não foram retidas. A lacuna mantém-se.
 No Apêndice B as 12 pesquisas passaram para a Tabela B.1 (pesquisa, tema).
+
+## 10. Pesquisas reescritas em linguagem natural (2026-12-20)
+
+As 12 pesquisas foram reescritas como alguém as escreveria numa caixa de pesquisa e corridas no OpenAlex e na web
+(resultados brutos em `scratchpad/busca3/resultados.json`). Esta é a versão final na Tabela B.1:
+
+1. `language models that answer with data from statistical databases`
+2. `grounding language models in public statistics`
+3. `answering questions about official statistics with language models`
+4. `language models querying official statistics databases`
+5. `checking claims against tables`
+6. `reasoning over tables with language models`
+7. `fact-checking numerical claims`
+8. `verifying numbers in language model answers against source data`
+9. `detecting hallucinated numbers in language model outputs`
+10. `language model agents using World Bank data`
+11. `chatbots for sustainable development indicators`
+12. `model risk management for generative AI`
+
+As pesquisas naturais trazem mais ruído no OpenAlex (1, 2, 8, 9 e 11 quase só devolvem trabalhos irrelevantes).
+Reapareceram Kouwenhoven, LOCuST, Devasier, ClaimDB, TSVer, QuanTemp, Bhattacharyya, DataGemma e o Data360.
+NumTrace, Alfaqeeh, Ferguson, FinGround, SR 26-2, Maheshwari e TabVer vieram das versões anteriores; o Apêndice B
+declara que "some retained records were found with earlier wordings or while confirming other records".
+
+**Nova fonte retida, e importante:** Solatorio, A. V. (2025). *Proof-Carrying Numbers (PCN)* (arXiv:2509.06902),
+do Development Data Group do Banco Mundial (pesquisa 8, web). Texto lido. Cada afirmação é
+⟨claim id, indicator, entity, time, valor, unidade, metadados⟩; o modelo escreve `<claim id="…">valor</claim>` e o
+renderizador marca o número como verificado só se coincide com a afirmação (exato, arredondado, tolerância). É o
+protocolo por trás do selo "Verified" do Data360 (anexo do artigo: servidor MCP do Data360). Diferenças em relação ao
+ESG-GPT: (1) no PCN o modelo escreve o número e o renderizador confere-o; no ESG-GPT o modelo só escreve o endereço e o
+servidor insere o valor; (2) o PCN verifica o número contra a afirmação citada, não se a afirmação é a que a pergunta
+pedia, por isso um valor certo citado para o país errado sai "verified" (é o erro referencial da H2); (3) não tem
+avaliação empírica ("further empirical work is needed"); (4) valores derivados ficam para trabalho futuro. Procurei
+uma avaliação posterior e não encontrei.
+
+Vistos e não retidos: StatCheck (Balalau et al., 2022, demo; verifica afirmações dos media contra o INSEE, depois de
+escritas), Scrutinizer (2020), GECKO (CBS, CEUR 2024), NaijaFacts (arXiv 2026), IMF StatGPT, artigos de MRM em revistas
+de qualidade duvidosa, SSRN sem resumo e uma página de fornecedor (Mickai).
+
+**Veredicto:** a lacuna mantém-se, mas a formulação depende agora da diferença em relação ao PCN: inserção pelo
+servidor em vez de verificação do número escrito, verificação referencial, e medição empírica por injeção de defeitos.
+Agora são 22 fontes retidas, das quais 8 são preprints.
