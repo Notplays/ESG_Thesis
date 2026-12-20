@@ -87,6 +87,28 @@ Knowledge Mode não recebem excertos e ficam fora desta métrica.
 quase metade dos excertos, e uma parte maior deles é útil. No ranking medido contra o ouro
 (NDCG@10, MRR) o efeito tem o mesmo sinal, mas o intervalo inclui 0.
 
+**O degrau muda duas coisas: a ordem e o número de excertos (5 → 3 por país).** Para as
+separar, usou-se a corrida exploratória C0 com 3 excertos (`condicoes/C0_k3`, a mesma da
+ablação da fidelidade em `resultados_fase7_H3.md`). Sem nova corrida do sistema: os rótulos
+são os de `metricas_juiz.json`; só 1 excerto (HI-01) não tinha rótulo e foi julgado agora,
+sozinho, com o mesmo prompt. n = 22.
+
+| | Excertos por país | Context Precision |
+|---|---|---|
+| C0 denso | 5 | 0,952 |
+| C0 denso | 3 | 0,963 |
+| C1 + reranker | 3 | 0,975 |
+
+| O que muda | Δ [IC95%] |
+|---|---|
+| Só o corte, 5 → 3 | +0,011 [−0,000; +0,029] |
+| Só o reranker, com os mesmos 3 | **+0,012 [+0,002; +0,025]** |
+| Total C0 → C1 | +0,023 [+0,005; +0,048] |
+
+Cerca de metade do ganho vem do corte; a outra metade vem da escolha do reranker, com o mesmo
+número de excertos. Efeito pequeno, perto do teto, descritivo e fora da Holm. Resultado em
+`evals/runs/fase7/context_precision_C0_k3.json` (gitignorado, como as outras corridas).
+
 **Definições e limites.**
 - Context Precision da RAGAS (Es et al., 2024): média de P@k nas posições que têm um excerto
   relevante; premeia os relevantes à frente.
