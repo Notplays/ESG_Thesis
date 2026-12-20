@@ -201,3 +201,10 @@ oficiais), JT-DA (análise de dados geral).
 **Veredicto:** a lacuna mantém-se. As três fontes verificam afirmações externas depois de escritas. Nenhuma insere os
 números a partir de um endereço citado enquanto a resposta é produzida, nem mede a deteção de valores certos citados
 para o indicador, país ou ano errados. Agora são 21 fontes retidas, das quais 7 são preprints.
+
+## 8. O que a tese declara (2026-12-20)
+
+A tese declara só o OpenAlex (as 12 pesquisas) e a pesquisa web geral (pesquisas 1, 3, 8, 10, 11 e 12). O Google
+Scholar foi usado na repetição de 2026-12-20 mas não é declarado, porque os seus resultados não são reprodutíveis
+(Gusenbauer & Haddaway, 2020). Nas pesquisas que ficaram, não trouxe nenhuma fonte única. O TabVer, que veio do Scholar
+por uma pesquisa por título entretanto retirada, e o EG-VAR ficam declarados como "found outside these queries".
