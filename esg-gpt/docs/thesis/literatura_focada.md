@@ -259,3 +259,10 @@ de qualidade duvidosa, SSRN sem resumo e uma página de fornecedor (Mickai).
 **Veredicto:** a lacuna mantém-se, mas a formulação depende agora da diferença em relação ao PCN: inserção pelo
 servidor em vez de verificação do número escrito, verificação referencial, e medição empírica por injeção de defeitos.
 Agora são 22 fontes retidas, das quais 8 são preprints.
+
+**Confirmação no código (2026-12-20):** o Data360 Chat (`worldbank/data-ai-chatbot`, commit 43edb07) usa o PCN. O
+README chama-lhe "reference implementation for MCP + PCN integration". O frontend usa `@pcn-js/core`, `@pcn-js/ui` e
+`@pcn-js/data360`. O servidor `worldbank/data360-mcp` (commit 355e8a7) preserva um `claim_id` por valor
+(`mcp_server/tools.py`), e o prompt manda o modelo escrever `<claim id="short-id">...</claim>` quando
+`include_claim_tags` está ativo (`mcp_server/prompts.py`). O selo "Verified"/"Unverified" da secção 2 (linha 2) é o PCN.
+A tese diz "PCN, which the Data360 MCP server implements (World Bank, n.d.-c)".
