@@ -268,3 +268,4 @@ README chama-lhe "reference implementation for MCP + PCN integration". O fronten
 A tese diz "PCN, which the Data360 MCP server implements (World Bank, n.d.-c)".
 
 **Nota (2026-12-21).** Kouwenhoven et al. (2024) saiu da tese: no Cap. 2 repetia o LOCuST (gerar uma consulta à base estatística), só que para um único valor. A referência saiu também da lista bibliográfica.
+Agora são 21 fontes retidas na tese, das quais 8 são preprints (o Cap. 2 diz "eight of the twenty-one sources it added").
