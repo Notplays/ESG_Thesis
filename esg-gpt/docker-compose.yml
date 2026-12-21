@@ -162,6 +162,8 @@ services:
       - letsencrypt:/etc/letsencrypt:ro
       - certbotwww:/var/www/certbot:ro
       - ./site:/usr/share/nginx/site:ro
+      # Os 404/405 para o fail2ban do host (ADR 448, deploy/fail2ban).
+      - /var/log/esg-gpt-edge:/var/log/edge
     depends_on: [api]
     mem_limit: 64m
     healthcheck:

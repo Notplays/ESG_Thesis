@@ -1,0 +1,10 @@
+# The edge nginx writes 404/405 lines here (ADR 448). copytruncate: nginx keeps
+# its file handle, and it runs in a container that logrotate cannot signal.
+/var/log/esg-gpt-edge/scan.log {
+    weekly
+    rotate 4
+    compress
+    missingok
+    notifempty
+    copytruncate
+}

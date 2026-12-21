@@ -20513,3 +20513,30 @@ defeituosas: 41 só pelo v2, 0 só pelo v1, p < 10⁻¹². Dados em `evals/runs/
 
 **Produção não muda.** Produção corre com `VERIFY_NUMBERS_ENABLED=false` (ADR 406), e as recusas só correm com o
 verificador ligado. Isto é trabalho pós-diagnóstico: fica ao lado dos resultados do v1, nunca os substitui.
+
+## ADR 448 — fail2ban bane quem varre endereços no edge (2026-12-21)
+
+**Contexto.** A 19/12 um IP fez 7 691 pedidos em 5 h (`/v1/.env`, `/v1/.git/index`, `/v1/openapi.json`…) e
+deixou um pedido de acesso "for security assessment". Os limites existentes (10 r/s por IP no nginx, 5
+perguntas/min e orçamento no chat) protegem o custo, mas deixam um IP fazer dezenas de milhares de 404 por hora.
+
+**Decisão.** O edge escreve os 404/405 num ficheiro à parte (`/var/log/esg-gpt-edge/scan.log`), e um jail do
+fail2ban no host bane por 1 h quem fizer 20 em 10 min. O ban vai para a cadeia `DOCKER-USER`: as portas do edge
+são publicadas pelo Docker, e o tráfego passa pelo FORWARD, onde a banaction por omissão (INPUT) não chega.
+Ficheiros em `deploy/fail2ban/`, instalados com `sudo sh deploy/fail2ban/install.sh`.
+
+**Calibração.** Nos logs de 2026-12-09 a 12-21, todos os IPs com 10 ou mais 404/405 num intervalo de 10 min eram
+scanners (.env, .git, wp-admin, Exchange); o máximo foi 974. O 401 não conta: o site chama `/v1/access/me`
+em cada página e um visitante sem sessão recebe 401.
+
+**Alternativa recusada.** Um limite por hora em todas as rotas (slowapi) trataria por igual um visitante ativo e
+um bot, e o site faz vários pedidos por página.
+
+**Revisão de segurança (2026-12-21).** Duas notas, nenhuma acima do limiar.
+- O ficheiro guarda só IP, hora, estado e método, sem o caminho. Um HEAD a um link de uso único ainda válido
+  (`/v1/access/review/{token}`, `/v1/access/login/{token}`) dá 405, e com o formato `combined` o token ficava num
+  ficheiro 0644 no host.
+- Aceite: uma página de terceiros com 20 imagens para endereços inexistentes do site faz o browser de quem a abre
+  somar 20 erros 404, e esse visitante fica 1 h sem acesso. Só afeta quem carrega essa página (não dá para banir um
+  IP qualquer: o `<HOST>` é o início da linha, o `$remote_addr`, que o cliente não controla). Se acontecer ao
+  operador, o IP dele entra no `ignoreip`.
