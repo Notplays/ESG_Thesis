@@ -269,3 +269,6 @@ A tese diz "PCN, which the Data360 MCP server implements (World Bank, n.d.-c)".
 
 **Nota (2026-12-21).** Kouwenhoven et al. (2024) saiu da tese: no Cap. 2 repetia o LOCuST (gerar uma consulta à base estatística), só que para um único valor. A referência saiu também da lista bibliográfica.
 Agora são 21 fontes retidas na tese, das quais 8 são preprints (o Cap. 2 diz "eight of the twenty-one sources it added").
+
+**Nota (2026-12-21, tarde).** TabVer (Aly & Vlachos, 2024) e EG-VAR (Ren, 2026) saíram da tese: o parágrafo do verificador no Cap. 2 passou a organizar-se pelo que cada verificador confere (fidelidade, referência), e nenhum dos dois era necessário para esse argumento. As referências saíram da lista bibliográfica, e o Apêndice B deixou de dizer que houve registos encontrados "while confirming other records" (era o caso do EG-VAR).
+Agora são 19 fontes retidas na tese, das quais 7 são preprints (o Cap. 2 diz "seven of the nineteen sources it added").
