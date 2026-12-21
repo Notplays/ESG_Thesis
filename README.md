@@ -118,16 +118,11 @@ esg-gpt/
     thesis/        results and analyses per hypothesis
 ```
 
-## Running it
+## Using it
 
-```bash
-cd esg-gpt
-cp .env.example .env          # fill in the Azure / LangSmith keys
-docker compose up -d          # Postgres, Redis, Qdrant, the API and the sandbox
-make migrate                  # database schema
-make ingest                   # build the document corpus (one-shot)
-make test                     # unit tests, no keys needed
-```
+ESG-GPT is deployed at **[esg-gpt.me](https://esg-gpt.me)**. To try it, request access on
+the site; once the request is approved, you sign in with a link sent by email and ask
+questions in the chat.
 
 ## What I would do differently
 
