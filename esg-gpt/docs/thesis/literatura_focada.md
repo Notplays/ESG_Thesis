@@ -266,3 +266,5 @@ README chama-lhe "reference implementation for MCP + PCN integration". O fronten
 (`mcp_server/tools.py`), e o prompt manda o modelo escrever `<claim id="short-id">...</claim>` quando
 `include_claim_tags` está ativo (`mcp_server/prompts.py`). O selo "Verified"/"Unverified" da secção 2 (linha 2) é o PCN.
 A tese diz "PCN, which the Data360 MCP server implements (World Bank, n.d.-c)".
+
+**Nota (2026-12-21).** Kouwenhoven et al. (2024) saiu da tese: no Cap. 2 repetia o LOCuST (gerar uma consulta à base estatística), só que para um único valor. A referência saiu também da lista bibliográfica.
