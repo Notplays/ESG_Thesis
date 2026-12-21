@@ -33,6 +33,28 @@ the sentences, the server owns the facts.**
 - **Ambiguity is asked, not guessed.** An ambiguous indicator or country opens a
   clarification with the candidates, which the conversation resumes from.
 
+## The central idea: the model does not write the numbers
+
+In the evaluated system the model never types a number into the answer. It writes a
+placeholder and the *address* of the value in a tool result, and the server fills it in:
+
+```
+model writes:   "Brazil's forest area was {v1}% of land area in {v1:year}."
+address:        {placeholder: "v1", source_tool_call_id: "call_abc",
+                 country_code: "BRA", year: "2023", field: "value"}
+reader sees:    "Brazil's forest area was 58.94% of land area in 2023."
+```
+
+A made-up number has nowhere to enter: if an address does not resolve, the placeholder
+stays visibly empty instead of becoming a plausible wrong value. What this does not
+guarantee is that the address is the right one for the question (a 2022 value cited for
+2020 still passes); the thesis measures how often that happens. In production the model
+writes the numbers itself and a deterministic check confirms that each one appears in the
+tool results (ADR 406), because that configuration made the fewest errors in evaluation.
+
+A longer walk-through of each component, the path of a request and the verifier, in
+Portuguese, is in [`esg-gpt/docs/arquitetura.md`](esg-gpt/docs/arquitetura.md).
+
 ## Architecture
 
 ```mermaid
