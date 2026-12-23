@@ -20540,3 +20540,19 @@ um bot, e o site faz vários pedidos por página.
   somar 20 erros 404, e esse visitante fica 1 h sem acesso. Só afeta quem carrega essa página (não dá para banir um
   IP qualquer: o `<HOST>` é o início da linha, o `$remote_addr`, que o cliente não controla). Se acontecer ao
   operador, o IP dele entra no `ignoreip`.
+
+## ADR 455 — RGPD: apagar contas aos 12 meses, fontes no próprio site, política completa (2026-12-23)
+
+Auditoria com o plugin `gdpr-compliance@grc-skills`, a pedido do David. Três correções:
+
+1. **Contas apagadas aos 12 meses.** A política de privacidade prometia-o e nenhum job o fazia (Art. 5(1)(e)).
+   `cleanup_stale_threads` apaga agora visitors sem uso há 365 dias, o user correspondente e os pedidos de
+   acesso sem conta. Antes de apagar, solta `user_id` do audit_log e do question_trace (são FK). O SQL foi
+   testado contra a base real numa transação revertida.
+2. **Open Sans servida pelo site** (`site/fonts/`, OFL). O Google Fonts recebia o IP de cada visitante sem
+   consentimento.
+3. **`privacy.html`**: base legal por tratamento (Art. 13(1)(c)), LangSmith como destinatário (estava ativo
+   e não era declarado), transferências para os EUA, logs do servidor e a lista completa de direitos.
+
+Ficam por resolver: email por uma conta Gmail pessoal, sem contrato de subcontratação (DPA); hash do IP sem salt
+(reversível em IPv4); falta um endereço de contacto dedicado.

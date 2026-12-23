@@ -33,6 +33,11 @@ utilizador. Mais importante: é aqui que vivem os resultados da avaliação
 apagaria a evidência da própria tese. Seis meses cobrem com folga o
 cronograma até à escrita.
 
+ACCOUNT_RETENTION_DAYS = 365 cumpre o que a página de privacidade promete:
+email, pedidos e conta apagados 12 meses depois do último uso. Até aqui nada
+o fazia (auditoria RGPD de 2026-12-23, Art. 5(1)(e)). Um pedido nunca aprovado
+conta a partir da data em que foi feito.
+
 Run: uv run --env-file .env python -m scripts.cleanup_stale_threads
 Cron sugerido (diário, fora de horas):
     17 4 * * * cd /home/david/ESG_Thesis/esg-gpt && \
@@ -61,6 +66,8 @@ AUDIT_RETENTION_DAYS = 180
 # sobrevivem: sem ele, uma linha diz que a resposta ficou incompleta e
 # nada diz ao quê.
 QUESTION_TRACE_RETENTION_DAYS = 90
+
+ACCOUNT_RETENTION_DAYS = 365
 
 _STALE_THREADS = text("""
     select thread_id
@@ -95,6 +102,39 @@ async def _prune_question_trace(days: int) -> int:
     async with session_factory() as session, session.begin():
         result = await session.execute(_PRUNE_QUESTION_TRACE, {"days": days})
     return result.rowcount or 0
+
+
+_STALE_VISITORS = text("""
+    select user_id from visitors
+    where coalesce(last_used_at, created_at) < now() - make_interval(days => :days)
+""")
+# audit_log e question_trace apontam para users.user_id. Aos 365 dias as linhas
+# deles já foram apagadas (180 e 90 dias); as que restarem ficam sem dono em
+# vez de travarem o delete.
+_DETACH_AUDIT = text("update audit_log set user_id = null where user_id = any(:ids)")
+_DETACH_TRACE = text("update question_trace set user_id = null where user_id = any(:ids)")
+_DELETE_VISITORS = text("delete from visitors where user_id = any(:ids)")
+_DELETE_VISITOR_USERS = text("delete from users where user_id = any(:ids) and role = 'visitor'")
+# Pedidos de quem já não tem conta (apagada acima ou nunca aprovada).
+_PRUNE_ACCESS_REQUESTS = text("""
+    delete from access_requests
+    where created_at < now() - make_interval(days => :days)
+      and email not in (select email from visitors)
+""")
+
+
+async def _prune_accounts(days: int) -> tuple[int, int]:
+    """Apaga contas sem uso há `days` dias e os pedidos órfãos. Devolve (contas, pedidos)."""
+    session_factory = get_session_factory()
+    async with session_factory() as session, session.begin():
+        ids = [row[0] for row in (await session.execute(_STALE_VISITORS, {"days": days})).all()]
+        if ids:
+            await session.execute(_DETACH_AUDIT, {"ids": ids})
+            await session.execute(_DETACH_TRACE, {"ids": ids})
+            await session.execute(_DELETE_VISITORS, {"ids": ids})
+            await session.execute(_DELETE_VISITOR_USERS, {"ids": ids})
+        result = await session.execute(_PRUNE_ACCESS_REQUESTS, {"days": days})
+    return len(ids), result.rowcount or 0
 
 
 async def main() -> None:
@@ -142,6 +182,17 @@ async def _run_audit_retention(logger: logging.Logger) -> None:
             "question_trace_prune_none",
             extra={"retention_days": QUESTION_TRACE_RETENTION_DAYS},
         )
+
+    accounts, requests = await _prune_accounts(ACCOUNT_RETENTION_DAYS)
+    logger.log(
+        logging.WARNING if accounts or requests else logging.INFO,
+        "accounts_pruned" if accounts or requests else "accounts_prune_none",
+        extra={
+            "accounts": accounts,
+            "access_requests": requests,
+            "retention_days": ACCOUNT_RETENTION_DAYS,
+        },
+    )
 
 
 if __name__ == "__main__":

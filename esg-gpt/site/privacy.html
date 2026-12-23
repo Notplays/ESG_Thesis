@@ -13,9 +13,7 @@
 <meta property="og:url" content="https://esg-gpt.me/privacy.html">
 <meta property="og:image" content="https://esg-gpt.me/img/hero.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fonts/open-sans.css">
 <link rel="stylesheet" href="/css/site.css">
 <link rel="icon" href="/img/mark.svg" type="image/svg+xml">
 </head>
@@ -37,33 +35,37 @@
 <main class="band">
 <article class="wrap doc">
   <h1>Privacy</h1>
-  <p class="intro" style="margin-top:0">Last updated 9 December 2026. ESG-GPT is a personal project run by David Duarte, who is responsible for the data described here.</p>
+  <p class="intro" style="margin-top:0">Last updated 23 December 2026. ESG-GPT is a personal project run by David Duarte, who is the controller of the data described here (GDPR Art. 4(7)).</p>
 
-  <h2>What is stored</h2>
+  <h2>What is stored, and why</h2>
   <div class="rule"></div>
   <ul>
-    <li><b>Your access request</b>: your email address, the reason you gave, and a one-way hash of your IP address (to limit requests per address).</li>
-    <li><b>Your account</b>: your email, your credit and what you have spent. Your session is a random token kept in a cookie; only its hash is stored.</li>
-    <li><b>Your questions and the answers</b>, with the steps the system took and their cost, in an audit log. This is how answers are checked and the system is improved.</li>
+    <li><b>Your access request</b>: your email address, the reason you gave, and a one-way hash of your IP address (to limit requests per address). Basis: taking the steps you asked for before giving you access (Art. 6(1)(b)), and preventing abuse (legitimate interest, Art. 6(1)(f)).</li>
+    <li><b>Your account</b>: your email, your credit and what you have spent. Your session is a random token kept in a cookie; only its hash is stored. Basis: providing the service you signed up for (Art. 6(1)(b)).</li>
+    <li><b>Your questions and the answers</b>, with the steps the system took and their cost, in an audit log. Basis: providing the answer (Art. 6(1)(b)), and checking answers and improving the system (legitimate interest, Art. 6(1)(f)).</li>
+    <li><b>Server logs</b>: the IP address, time and address requested for each visit, used only to keep the site secure (for example, to block automated scanners). Basis: legitimate interest in security (Art. 6(1)(f)).</li>
   </ul>
+  <p>Please do not put personal or sensitive information in your questions: the system only needs the country and the indicator.</p>
 
-  <h2>Who sees it</h2>
+  <h2>Who receives it</h2>
   <div class="rule"></div>
   <ul>
     <li>David Duarte, who reviews access requests and reads the audit log.</li>
-    <li>Your questions are sent to the language model (GPT-5 mini on Microsoft Azure AI Foundry) to produce the answer. Data are fetched from the World Bank's public API; nothing about you is sent there.</li>
-    <li>Emails are sent through Google's mail service.</li>
-    <li>Fonts are loaded from Google Fonts, which receives your IP address when the page loads.</li>
+    <li><b>Microsoft</b> (Azure AI Foundry): your questions are sent to the language model (GPT-5 mini) to produce the answer.</li>
+    <li><b>LangChain</b> (LangSmith, EU region): a technical trace of how each question was answered, including its text, is sent there for debugging.</li>
+    <li><b>Google</b>: emails to you are sent through Google's mail service.</li>
+    <li>The World Bank's public API provides the data; nothing about you is sent there.</li>
   </ul>
-  <p>Nothing is sold or shared for advertising. There are no analytics or tracking cookies; the only cookie is your session.</p>
+  <p>Fonts and every other part of the site are served from this server; your browser does not contact third parties to display the pages. Nothing is sold or shared for advertising. There are no analytics or tracking cookies; the only cookie is your session.</p>
+  <p>Microsoft, Google and LangChain are US companies, so your data may be accessed from the United States. These transfers rely on the EU&ndash;US Data Privacy Framework (Art. 45) and the providers' Standard Contractual Clauses (Art. 46).</p>
 
   <h2>How long</h2>
   <div class="rule"></div>
-  <p>Your email, requests and account are kept for 12 months after you last used Ártemis, then deleted. The detailed trace of each question is kept for 90 days and the audit log for 180 days.</p>
+  <p>Your email, requests and account are deleted automatically 12 months after you last used Ártemis (12 months after the request, if it was never approved). The detailed trace of each question is kept for 90 days and the audit log for 180 days. Conversation state is deleted after 7 days. Server logs rotate automatically: the log used to block scanners after 4 weeks, the general log once it reaches a fixed size. Traces in LangSmith are deleted under its own retention period.</p>
 
   <h2>Your rights</h2>
   <div class="rule"></div>
-  <p>You can ask to see, correct or delete your data at any time by replying to any email from Ártemis, or through <a href="https://www.linkedin.com/in/david--miguel--duarte/">LinkedIn</a>. Deleting your data ends your access. You can also complain to the Portuguese data protection authority (CNPD).</p>
+  <p>You can ask to see your data, get a copy of it, correct it, delete it, restrict its use, or object to its use based on legitimate interest (Art. 15&ndash;21). Write by replying to any email from Ártemis, or through <a href="https://www.linkedin.com/in/david--miguel--duarte/">LinkedIn</a>; you will get an answer within one month. Deleting your data ends your access. Giving your email is needed only to use Ártemis; the rest of the site works without it. No decision about you is made by automated means alone: access requests are reviewed by a person. You can also complain to the Portuguese data protection authority (<a href="https://www.cnpd.pt/">CNPD</a>).</p>
 </article>
 </main>
 
