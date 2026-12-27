@@ -105,6 +105,7 @@ def test_every_dispatchable_tool_is_exercised_by_at_least_one_case(casos):
         - exercitadas
         - implicitas
         - orchestrator.SO_EM_BRACOS_DE_AVALIACAO
+        - orchestrator.POSTERIORES_AOS_RESULTADOS
     )
     assert not faltam, sorted(faltam)
 
@@ -552,3 +553,23 @@ def test_os_casos_tocados_existem_nos_retidos_e_nao_se_repetem():
         lista = [t["id"] for t in tocados[retido]]
         assert len(lista) == len(set(lista))
         assert set(lista) <= ids
+
+
+# Test set (2026-12-27): unseen questions, run once on the frozen system.
+TESTE = pathlib.Path("evals/teste_dataset.yaml")
+
+
+def test_the_test_set_shares_no_id_and_no_indicator_country_pair_with_any_earlier_set():
+    anteriores = (*DESENVOLVIMENTO, RETIDO2, pathlib.Path("evals/retido3_dataset.yaml"))
+    assert not set(_por_id(TESTE)) & set().union(*(_por_id(f) for f in anteriores))
+    assert not _pares(TESTE) & set().union(*(_pares(f) for f in anteriores))
+
+
+def test_every_test_case_declares_what_a_right_answer_is():
+    for ident, caso in _por_id(TESTE).items():
+        if caso["type"] == "interpretive":
+            assert caso["expected_documents"], ident
+        elif caso["type"] == "lookup":
+            assert all(v["value"] is not None for v in caso["expected_values"]), ident
+        else:
+            assert caso.get("expected_value", caso.get("expected_answer")) is not None, ident

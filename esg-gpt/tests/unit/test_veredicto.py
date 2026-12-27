@@ -1253,3 +1253,17 @@ def test_quando_o_servidor_faz_a_divisao_a_nota_nao_vai_ao_modelo():
     assert "normalisation_note" not in orchestrator._com_a_nota_da_normalizacao(
         estado, {"name": "fetch_indicator_data"}, _FETCH_N2O
     )
+
+
+def test_a_premissa_so_se_compara_com_os_paises_dela():
+    """Simulado (2026-12-23): o valor do Mundo buscado ao lado não desmente a premissa."""
+    com_o_mundo = {
+        "indicator_code": "EG.ELC.ACCS.ZS",
+        "bundles": [
+            {"country_code": "MOZ", "values": {"2022": 99.5}},
+            {"country_code": "WLD", "values": {"2022": 91.0}},
+        ],
+    }
+    assert "premise_note" not in orchestrator._com_a_nota_da_premissa(
+        _estado_premissa(100), {"name": "fetch_indicator_data"}, com_o_mundo
+    )

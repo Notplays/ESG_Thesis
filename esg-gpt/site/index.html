@@ -76,7 +76,7 @@
         <div class="body">
           <span class="type">Analyse</span>
           <h3>Compare and calculate, in code</h3>
-          <p>Differences, averages and growth rates are computed in an isolated sandbox from the fetched values. The model writes the code; it never does the sums.</p>
+          <p>The server computes differences, averages and growth rates from the fetched values, with a fixed set of tested operations. For anything else, a model writes the code and an isolated sandbox runs it.</p>
           <button class="more" data-ask="Compare greenhouse gas emissions per capita in Portugal and Spain from 2010 to 2022.">Try: Portugal and Spain →</button>
         </div>
       </article>
@@ -133,6 +133,8 @@
       <article class="card"><div class="body"><span class="type">Calculation</span><h3>What was the average share of renewable electricity in Poland from 2010 to 2020?</h3><button class="more" data-ask="What was the average share of renewable electricity output in Poland from 2010 to 2020?">Ask →</button></div></article>
       <article class="card"><div class="body"><span class="type s">Context</span><h3>What climate risks does the World Bank highlight for Vietnam?</h3><button class="more" data-ask="What climate risks does the World Bank highlight for Vietnam?">Ask →</button></div></article>
       <article class="card"><div class="body"><span class="type e">In your language</span><h3>Qual é a esperança de vida em Angola?</h3><button class="more" data-ask="Qual é a esperança de vida em Angola?">Perguntar →</button></div></article>
+      <article class="card"><div class="body"><span class="type">Judgement</span><h3>Is Nigeria's access to electricity high?</h3><button class="more" data-ask="Is Nigeria's access to electricity high?">Ask →</button></div></article>
+      <article class="card"><div class="body"><span class="type">Neighbours</span><h3>How does Germany's renewable electricity share compare with its neighbours?</h3><button class="more" data-ask="How does Germany's renewable electricity share compare with its neighbours?">Ask →</button></div></article>
       <article class="card"><div class="body"><span class="type">Follow-up</span><h3>Start with one country, then ask “and in South Africa?”</h3><button class="more" data-ask="What share of South Africa's electricity came from coal in 2015?">Ask →</button></div></article>
     </div>
   </div>
@@ -158,7 +160,7 @@
     <div class="flow">
       <div class="st"><div class="dot">1</div><h3>Understand</h3><p>A follow-up such as “and in Spain?” is rewritten as a full question, shown to you when history was used.</p></div>
       <div class="st"><div class="dot">2</div><h3>Plan</h3><p>The agent picks its tools. The server resolves countries and indicators and asks you when a name is ambiguous.</p></div>
-      <div class="st"><div class="dot">3</div><h3>Fetch</h3><ul><li>World Bank API, cached</li><li>Hybrid search over 2,687 report passages, reranked</li><li>Sandbox for calculations</li></ul></div>
+      <div class="st"><div class="dot">3</div><h3>Fetch</h3><ul><li>World Bank API, cached</li><li>Hybrid search over 2,687 report passages, reranked</li><li>Calculations by the server</li></ul></div>
       <div class="st"><div class="dot">4</div><h3>Verify</h3><p>Every number is matched against the fetched values; every sentence about a report is judged against the passages.</p></div>
       <div class="st"><div class="dot">5</div><h3>Answer</h3><p>The text arrives whole, with its sources and a label saying what was confirmed.</p></div>
     </div>

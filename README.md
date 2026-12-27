@@ -25,11 +25,14 @@ the sentences, the server owns the facts.**
   calculations are done deterministically, without asking the model — fewer model calls,
   less latency, fewer places to go wrong. The model is left with what needs language:
   choosing tools for open questions and writing the answer.
-- **Three explicit regimes.** A factual question is answered from data (*lookup*). A
-  "why" question is answered from a curated corpus of World Bank Country Climate and
-  Development Reports (*RAG*), with every sentence checked against the excerpts. When the
-  corpus has nothing relevant, the answer comes from the model's own knowledge and **says
-  so** (*knowledge mode*). Nothing is blocked; everything is audited.
+- **Four explicit regimes, one per request.** A factual request is answered from data
+  (*lookup*). A "why" request is answered from a curated corpus of World Bank Country
+  Climate and Development Reports (*RAG*), with every sentence checked against the
+  excerpts. When the corpus has nothing relevant, the answer comes from the model's own
+  knowledge and **says so** (*knowledge mode*). A request about the system, an
+  indicator's definition or a clarification cites no values (*descriptive*). One message
+  can combine regimes, and any number, in whichever regime, must come from a tool result.
+  Nothing is blocked; everything is audited.
 - **Ambiguity is asked, not guessed.** An ambiguous indicator or country opens a
   clarification with the candidates, which the conversation resumes from.
 
@@ -76,11 +79,37 @@ flowchart LR
   operation and the attributes asked about. Everything downstream reads these fields
   instead of re-interpreting text, which is what lets the server act without word lists
   in 47 languages.
-- **Agent** — a LangGraph ReAct loop with ~15 tools. A chain of server rules builds the
+- **Agent** — a LangGraph ReAct loop with 17 tools (table below). A chain of server rules builds the
   calls it can (resolutions, fetches, calculations, the document search of a mixed
   question) and skips the model for them; a mixed question like *"correlation between
   forest area and agricultural land in five countries, and what is Brazil doing about
   deforestation?"* runs with **one** model call.
+  <details><summary>The 17 tools: scope and whether a model is involved</summary>
+
+  | Group | Tool | Scope | Model involved |
+  |---|---|---|---|
+  | Data | `resolve_indicators_in_question` | Matches the indicators mentioned in the question to catalogue codes and names | Fuzzy matching; if the match is weak, an embedding search of the English indicator name, written by the Contextualizer, against the catalogue |
+  | Data | `resolve_countries_in_question` | Matches country and region names to codes | None |
+  | Data | `list_regions` | Lists the regions and groups the system knows | None |
+  | Data | `fetch_indicator_data` | Fetches an indicator's values for countries and years from the World Bank API | None |
+  | Data | `fetch_indicator_survey` | Fetches the latest value of several indicators of one theme for one country | None |
+  | Data | `fetch_denominator` | Fetches population or GDP to normalise a value | None |
+  | Data | `fetch_region_membership` | Lists the member countries of a region | None |
+  | Indicator catalogue | `explain_indicator` | Reads an indicator's definition, source and notes from the catalogue | None |
+  | Indicator catalogue | `compare_indicator_coverage` | Compares the years and countries several indicators cover | None |
+  | Indicator catalogue | `list_catalog_indicators` | Lists the indicators the system has, by theme | None |
+  | Computation | `run_analysis` | Calculations outside the server's library | An LLM writes the code; a sandbox runs it |
+  | Document search | `search_esg_documents` | Searches the country reports with the English question | Embeddings and a reranker; no text generated |
+  | Conversation | `answer_system_question` | Small talk and questions about the system | LLM, from a fixed description |
+  | Conversation | `answer_general_question` | Concepts and requests no data tool covers; suggests answerable questions | LLM, with no figures |
+  | Conversation | `explain_previous_answer` | Explains how a previous answer was obtained | LLM, from that answer's recorded facts |
+  | Conversation | `ask_user_to_clarify` | Ends the turn with a choice for the user | None |
+  | Conversation | `submit_final_answer` | Carries the answer the agent wrote to the verifier and ends the loop | None |
+
+  Most involve no model. The thesis evaluated 15; `list_catalog_indicators` and
+  `answer_general_question` came later.
+  </details>
+
 - **RAG** — the corpus is ingested by a separate LlamaIndex pipeline. Retrieval uses the
   Contextualizer's literal English translation of the question; a multilingual
   cross-encoder re-scores the candidates against it and drops everything below a
@@ -102,7 +131,7 @@ flowchart LR
 | Retrieval, interpretive questions | gold passage in the top 3 for 86% (Hit@3) |
 | Faithfulness of RAG answers (judge, per claim) | 0.86–0.92 across pipeline variants |
 
-The evaluation is pre-registered by hypothesis (verification, tool use, retrieval
+The evaluation is organised by hypothesis (verification, tool use, retrieval
 pipeline), uses held-out sets, and reports intervals and the cases that failed; see
 `esg-gpt/docs/thesis/` and `esg-gpt/docs/hipoteses/`. Results are frozen at commit
 `1a5247d`.
@@ -136,7 +165,7 @@ esg-gpt/
   data/            the document corpus manifest
   docs/
     decisions.md   ~440 architecture decision records, with the measurement behind each
-    hipoteses/     the pre-registered hypotheses
+    hipoteses/     the hypotheses and their metrics
     thesis/        results and analyses per hypothesis
 ```
 
@@ -148,9 +177,39 @@ questions in the chat.
 
 ## What I would do differently
 
-About 2% of real messages ask for more than one thing. A single agent shares state
+Replace the ReAct agent with a planner. Today the Contextualizer is a parser without
+planning: it fills in flat fields per request and the server runs a fixed sequence from
+them. A parser that also plans would write the whole plan from those fields.
+
+```mermaid
+flowchart LR
+    C[1 · Contextualizer<br/>fields for recurring tools · common out-of-scope cases<br/>→ deterministic resolution, fewer model calls] --> P[2 · Planner<br/>whole plan of tool calls + arguments<br/>checker: every tool gets what it needs]
+    P --> T[3 · Tools<br/>deterministic data and calculations<br/>knowledge mode · with or without RAG<br/>exploration · guides to answerable questions]
+    T --> A[4 · Answer<br/>writes from tool results<br/>joins the requests of a multi-request message]
+    A --> J{5 · Judge<br/>answers the question?<br/>grounded in tool results?}
+    J -->|yes| U[User]
+    J -->|no · error message| P
+```
+
+Replace the orchestrator with plan-and-execute, for every turn, in the spirit of
+[ReWOO](https://arxiv.org/abs/2305.18323) and [LLMCompiler](https://arxiv.org/abs/2312.04511).
+Today a ReAct agent picks one tool at a time and reads each result before choosing the
+next, while the server builds the calls it can determine. With a planner, after the
+Contextualizer and the deterministic resolution, the model would write the whole plan
+once: a graph of tool calls with their arguments, where later calls point at the outputs
+of earlier ones. An executor runs it with no further model calls, in parallel where steps
+are independent. The server checks that every request got the value it needs and asks
+once for a revised plan if one is missing. A final call writes the answer from the tool
+results alone, and the existing verifier and judge check it. An answer that still fails
+after one correction is delivered with its warning; only a turn left with no sourced
+value goes to a guidance step that says what the system does not cover and suggests
+questions it can answer.
+
+Two things would improve. The first is latency: model calls take most of a turn's time,
+and a plan needs two in the usual case instead of one per tool. The second is messages
+that ask for more than one thing (about 2% of real use). A single agent shares state
 across those requests, and most production bugs found after the thesis came from that
-(`esg-gpt/docs/thesis/trabalho_futuro.md`). The next step would be plan-and-execute for
-multi-request messages — one subgraph per request, each with its own regime and
-verification, joined deterministically — while keeping the current design for the 96%
-of single-request messages.
+(`esg-gpt/docs/thesis/trabalho_futuro.md`); in a plan, independent requests become
+separate branches, each with its own regime and verification, joined deterministically.
+The cost is turning the rules the server applies inside today's loop into checks on the
+plan.

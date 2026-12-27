@@ -62,8 +62,8 @@
   <div class="rule"></div>
   <div class="flow" style="margin-bottom:8px">
     <div class="st"><div class="dot">1</div><h3>Contextualizer</h3><p>One LLM call</p></div>
-    <div class="st"><div class="dot">2</div><h3>Agent</h3><p>LangGraph, about 15 tools</p></div>
-    <div class="st"><div class="dot">3</div><h3>Data and documents</h3><p>API, corpus, sandbox</p></div>
+    <div class="st"><div class="dot">2</div><h3>Agent</h3><p>LangGraph, 17 tools</p></div>
+    <div class="st"><div class="dot">3</div><h3>Data and documents</h3><p>API, corpus, calculations</p></div>
     <div class="st"><div class="dot">4</div><h3>Verifier</h3><p>Numbers and sentences</p></div>
     <div class="st"><div class="dot">5</div><h3>Report</h3><p>Lineage and status</p></div>
   </div>
@@ -71,12 +71,37 @@
     <li>The Contextualizer rewrites the message as a question that stands on its own ("and in Spain?" becomes the full question), translates it to English, and splits it into requests with their indicator, countries, time window and operation. It is the only step that sees the conversation history. Because everything downstream reads these fields instead of the raw text, the server can act on a question in any of the 47 languages without keyword lists.</li>
     <li>The agent is a LangGraph ReAct loop. Before each turn, a chain of server rules checks whether the next call can be built without the model: resolving names (fuzzy matching, then semantic search over the indicator catalogue), fetching a series, running a calculation, searching the reports for the part of a question that asks "why". When a name is ambiguous, the agent stops and asks, and the conversation resumes from that point when the user picks an option.</li>
     <li>Data comes from the World Bank Indicators API, cached in Redis for 24 hours and snapshotted in PostgreSQL, with a coverage ratio so a missing year is reported and never filled in. Documents come from 2,687 passages of twelve World Bank Country Climate and Development Reports. Differences, percentage changes, growth rates and ratios are computed by the server; anything else (a correlation, the largest year-on-year increase) runs as pandas code in a container with no network, a read-only file system and 128 MB of memory, started by a separate service so the API never holds the Docker socket.</li>
-    <li>The verifier matches every number in the text against the tool results. A number the model worked out itself is accepted only if it can be re-derived from the source values in the same answer; otherwise an LLM judge checks the sentence against the sources and the sentence is removed if it isn't supported. In answers built on reports, the judge checks every sentence against the passages and rewrites a partly supported one down to what the passages say.</li>
+    <li>The verifier matches every number in the text against the tool results. A number that matches none, including a calculation the model did in its head, sends the draft back: the model must take it from a tool or remove it. If it still has no source, an LLM judge checks the sentence and removes it if the sources don't support it. In answers built on reports, the judge checks every sentence against the passages and rewrites a partly supported one down to what the passages say.</li>
     <li>The report sends the answer whole, after verification. Only progress steps are streamed, so nothing unchecked reaches the screen. Each answer has a status (verified, with caveats, from model knowledge) and, for every number, the indicator, country, year and data snapshot it came from.</li>
   </ol>
 
-  <h2>Three regimes</h2>
+  <p>The agent's 17 tools, and whether each one involves a model. Most do not.</p>
+  <table>
+    <thead><tr><th>Group</th><th>Tool</th><th>What it does</th><th>Model involved</th></tr></thead>
+    <tbody>
+      <tr><td>Data</td><td><code>resolve_indicators_in_question</code></td><td>Matches the indicators mentioned in the question to catalogue codes and names</td><td>Fuzzy matching; if the match is weak, an embedding search of the English indicator name, written by the contextualiser, against the catalogue</td></tr>
+      <tr><td>Data</td><td><code>resolve_countries_in_question</code></td><td>Matches country and region names to codes</td><td>None</td></tr>
+      <tr><td>Data</td><td><code>list_regions</code></td><td>Lists the regions and groups the system knows</td><td>None</td></tr>
+      <tr><td>Data</td><td><code>fetch_indicator_data</code></td><td>Fetches an indicator&#x27;s values for countries and years from the World Bank API</td><td>None</td></tr>
+      <tr><td>Data</td><td><code>fetch_indicator_survey</code></td><td>Fetches the latest value of several indicators of one theme for one country</td><td>None</td></tr>
+      <tr><td>Data</td><td><code>fetch_denominator</code></td><td>Fetches population or GDP to normalise a value</td><td>None</td></tr>
+      <tr><td>Data</td><td><code>fetch_region_membership</code></td><td>Lists the member countries of a region</td><td>None</td></tr>
+      <tr><td>Indicator catalogue</td><td><code>explain_indicator</code></td><td>Reads an indicator&#x27;s definition, source and notes from the catalogue</td><td>None</td></tr>
+      <tr><td>Indicator catalogue</td><td><code>compare_indicator_coverage</code></td><td>Compares the years and countries several indicators cover</td><td>None</td></tr>
+      <tr><td>Indicator catalogue</td><td><code>list_catalog_indicators</code></td><td>Lists the indicators the system has, by theme</td><td>None</td></tr>
+      <tr><td>Computation</td><td><code>run_analysis</code></td><td>Calculations outside the server&#x27;s library</td><td>An LLM writes the code; a sandbox runs it</td></tr>
+      <tr><td>Document search</td><td><code>search_esg_documents</code></td><td>Searches the country reports with the English question</td><td>Embeddings and a reranker; no text generated</td></tr>
+      <tr><td>Conversation</td><td><code>answer_system_question</code></td><td>Small talk and questions about the system</td><td>LLM, from a fixed description</td></tr>
+      <tr><td>Conversation</td><td><code>answer_general_question</code></td><td>Concepts and requests no data tool covers; suggests answerable questions</td><td>LLM, with no figures</td></tr>
+      <tr><td>Conversation</td><td><code>explain_previous_answer</code></td><td>Explains how a previous answer was obtained</td><td>LLM, from that answer&#x27;s recorded facts</td></tr>
+      <tr><td>Conversation</td><td><code>ask_user_to_clarify</code></td><td>Ends the turn with a choice for the user</td><td>None</td></tr>
+      <tr><td>Conversation</td><td><code>submit_final_answer</code></td><td>Carries the answer the agent wrote to the verifier and ends the loop</td><td>None</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Four regimes</h2>
   <div class="rule"></div>
+  <p>Each request in a message follows one regime, so one answer can combine them. Any number, in whichever regime, must come from a tool result.</p>
   <div class="scroll">
     <table>
       <thead><tr><th>Regime</th><th>When</th><th>Documents</th><th>Checks</th></tr></thead>
@@ -84,6 +109,7 @@
         <tr><td>Data</td><td>A value or a calculation from the series</td><td>Not used</td><td>Every number against the source</td></tr>
         <tr><td>Documents</td><td>A question about causes or policy that the reports cover</td><td>Searched and cited</td><td>Numbers, and every sentence against the passages</td></tr>
         <tr><td>Model knowledge</td><td>The reports don't cover the question</td><td>None pass the threshold</td><td>Numbers still checked; the answer is labelled as model knowledge</td></tr>
+        <tr><td>Descriptive</td><td>The system itself, an indicator's definition, a clarification</td><td>Not used</td><td>No values, so nothing for the verifier to check</td></tr>
       </tbody>
     </table>
   </div>
@@ -120,6 +146,7 @@
   <h2>What I would change</h2>
   <div class="rule"></div>
   <p>Most questions ask one thing. About 2% ask two or more at once, for example a number for one country and an explanation for another. Today a single agent handles them together, and that is where most of the bugs I found after the thesis came from. I fixed each one as it appeared, but the better design is to split such a message into separate requests, answer each on its own, and combine the verified answers at the end.</p>
+  <p>A bigger change I would like to test is planning the whole answer before running it. Today the first model call only fills in fields, such as the indicator, the countries and the years, and the server runs fixed steps from them; an agent handles the rest. That agent picks one tool, reads the result, then picks the next, and every pick is a call to the model. In the new design the model would write a plan once: which tools to call, with which arguments, and which step needs the result of another. The server would run that plan on its own, in parallel where it can, check that every part of the question got its data, and ask for a new plan only if something is missing. A last step would write the answer from the results, and the same verifier would check it. If an answer still fails after one correction it goes out with its warning; if nothing in it has a source, the assistant explains what it cannot cover and suggests questions it can answer. The main gain is speed, since most of the time a question takes is spent waiting for the model. This idea comes from published designs such as <a href="https://arxiv.org/abs/2305.18323">ReWOO</a> and <a href="https://arxiv.org/abs/2312.04511">LLMCompiler</a>.</p>
 
   <h2>Deployment</h2>
   <div class="rule"></div>

@@ -30,6 +30,7 @@ so leaving this to the prompt would let the model press on with a weak
 top candidate.
 """
 
+import functools
 import json
 import logging
 import math
@@ -38,6 +39,7 @@ import re
 import time
 import unicodedata
 from datetime import UTC, datetime
+from pathlib import Path
 from types import SimpleNamespace
 
 import openai
@@ -61,6 +63,7 @@ from src.agents.tools_registry import (
     submit_em_prosa,
 )
 from src.i18n import catalog
+from src.i18n import numeros as numeros_legiveis
 from src.models import sanitize
 from src.models.contracts import TranslatedIndicatorOptions
 from src.models.state import ESGQueryState
@@ -72,6 +75,7 @@ from src.tools import (
     numeros,
     operations,
     prompts,
+    regions,
     resolution,
     sandbox,
 )
@@ -101,6 +105,10 @@ ORCHESTRATOR_PROMPT_SEM_SANDBOX = "orchestrator_system_mental_arithmetic"
 ORCHESTRATOR_PROMPT_CALCULADORA_LLM = "orchestrator_system_llm_calculator"
 # Tools that exist only in an evaluation arm, never in the served configuration.
 SO_EM_BRACOS_DE_AVALIACAO = frozenset({"calculate"})
+# Ferramentas de produto criadas DEPOIS de os resultados da tese ficarem fixos
+# (1a5247d): o golden dataset é o da tese e não ganha casos novos, para as
+# corridas continuarem reprodutíveis (ADR 456).
+POSTERIORES_AOS_RESULTADOS = frozenset({"answer_general_question"})
 
 
 # A condição (2) da escada da H1 (ADR 397): sem verificador, o modelo escreve
@@ -167,6 +175,7 @@ _RECUSAS = (
     "search_retry_done",
     "placeholder_retry_done",
     "reference_retry_done",
+    "unsourced_number_retry_done",
 )
 
 
@@ -400,6 +409,49 @@ def _survey_clarification_codes(tool_call_results: dict[str, dict]) -> list[str]
         if mention.get("confident")
         for candidate in mention["candidates"][:1]
     ]
+
+
+def _indicadores_da_conversa(state: ESGQueryState) -> set[str]:
+    """Os indicadores cujos dados a conversa já foi buscar em turnos anteriores."""
+    return {
+        resultado["indicator_code"]
+        for turno in state.get("history_call_results") or []
+        for resultado in turno.values()
+        if isinstance(resultado, dict)
+        and resultado.get("indicator_code")
+        and resultado.get("bundles")
+        and resultado.get("role") != "denominator"
+    }
+
+
+def _resolvido_pela_conversa(state: ESGQueryState, content: dict) -> dict:
+    """Uma menção ambígua cujo único candidato já usado na conversa é esse.
+
+    Simulado (2026-12-23): "What were Portugal's greenhouse gas emissions per capita
+    in 2022?" → menu → escolha de EN.GHG.ALL.PC.CE.AR5; a seguir "is that a lot?"
+    voltava a abrir o MESMO menu, porque a reescrita repete "greenhouse gas emissions
+    per capita". O utilizador já escolheu e o servidor sabe-o: perguntar outra vez é
+    só uma ida e um clique a mais. Com dois candidatos já usados, a dúvida é real e
+    o menu fica."""
+    usados = _indicadores_da_conversa(state)
+    if not usados:
+        return content
+    mencoes = []
+    mudou = False
+    for mencao in content.get("mentions") or []:
+        candidatos = mencao.get("candidates") or []
+        ja = [c for c in candidatos if c.get("code") in usados]
+        if not mencao.get("confident", True) and len(ja) == 1:
+            mencao = {
+                **mencao,
+                "confident": True,
+                "low_confidence": False,
+                "candidates": [ja[0], *(c for c in candidatos if c is not ja[0])],
+                "resolved_from_conversation": True,
+            }
+            mudou = True
+        mencoes.append(mencao)
+    return {**content, "mentions": mencoes} if mudou else content
 
 
 def _first_unconfident_mention(content: dict, *, state: ESGQueryState | None = None) -> dict | None:
@@ -746,6 +798,26 @@ def _degraded(
         "status": "degraded",
         "terminal_reason": terminal_reason,
     }
+
+
+def _pergunta_pelo_pais(state: ESGQueryState) -> str | None:
+    """A pergunta "de que país?", escrita pelo servidor, quando o pedido é sobre o
+    país de quem pergunta e ninguém disse qual é (ADR 454).
+
+    Simulado em 2026-12-23: "How is my country doing on climate?" deu uma resposta
+    genérica sobre os relatórios CCDR. O sistema não sabe onde a pessoa está, e
+    responder por um país qualquer, ou pelo mundo, seria inferir o que não foi
+    dito (invariante 4). Uma clarificação com menu não serve — seriam 217 opções."""
+    intents = getattr(state.get("rewritten"), "intents", None) or []
+    if any(i.in_scope and i.user_country and not i.countries for i in intents):
+        return catalog.get("ask_which_country", state.get("locale"))
+    # Um país descrito sem nome (ADR 456): o servidor pergunta qual é, e não o
+    # modelo a escolher de memória ou por um critério que a pergunta não deu.
+    if any(
+        i.in_scope and getattr(i, "described_country", False) and not i.countries for i in intents
+    ):
+        return catalog.get("ask_named_country", state.get("locale"))
+    return None
 
 
 def _servable_question(rewritten) -> str:
@@ -1478,6 +1550,107 @@ def _marca_no_trace(nome: str, entrada: dict, saida: dict) -> None:
         logger.debug("trace_marker_failed", exc_info=True)
 
 
+# Os motivos de fora-de-âmbito que têm alguma coisa PERTO no catálogo: o
+# discovery guia para ela. Os outros (um poema, chaves da Azure) ficam com a
+# recusa fixa do report.
+_FORA_MAS_PERTO = frozenset({"city_or_region", "former_state", "fictional_place", "company"})
+
+
+def _discovery_fora_de_ambito(state: ESGQueryState) -> dict | None:
+    """A chamada ao discovery quando TUDO está fora de âmbito e perto (ADR 456)."""
+    intents = getattr(state.get("rewritten"), "intents", None) or []
+    if not intents or any(i.in_scope for i in intents):
+        return None
+    perto = [i for i in intents if getattr(i, "out_of_scope_reason", None) in _FORA_MAS_PERTO]
+    if not perto:
+        return None
+    intent = perto[0]
+    return {
+        "id": _id_de_chamada(state["trace_id"], "disc"),
+        "name": "answer_general_question",
+        "arguments": {
+            "question": getattr(intent, "text_en", None) or intent.text,
+            "topic": getattr(intent, "indicator_en", None)
+            or getattr(intent, "indicator", None)
+            or getattr(intent, "text_en", None)
+            or intent.text,
+            "not_covered": intent.out_of_scope_reason,
+            "nearest_country": getattr(intent, "nearest_country", None),
+        },
+    }
+
+
+def _so_conceitos(state: ESGQueryState) -> bool:
+    """Porta 2 (ADR 456): todos os pedidos em âmbito perguntam por um conceito.
+
+    O servidor não monta resolução nem busca: o orquestrador escolhe entre o
+    discovery e o explain_indicator, com o contexto e as ferramentas todas."""
+    em_ambito = [i for i in (getattr(state.get("rewritten"), "intents", None) or []) if i.in_scope]
+    return bool(em_ambito) and all(
+        getattr(i, "concept_question", False) and not _sobre_um_indicador(i) for i in em_ambito
+    )
+
+
+def _sobre_um_indicador(intent: object) -> bool:
+    """Um conceito que é um indicador do catálogo (ADR 460): nomeia o indicador e
+    pergunta pelos seus atributos. O servidor resolve-o e lê o catálogo; o
+    conceito sem indicador ("o que é o Scope 3?") continua com o modelo."""
+    return bool(getattr(intent, "indicator", None) and getattr(intent, "asks_about", None))
+
+
+# As ferramentas cujo texto É a resposta do turno: escrevem-no com o seu próprio
+# prompt, e o orquestrador só o recopiava (ADR 456).
+_RESPONDEM_SOZINHAS = frozenset({"answer_system_question", "answer_general_question"})
+
+
+def _conversa_respondida_pela_ferramenta(state: ESGQueryState) -> str | None:
+    """A resposta da `answer_system_question`, quando é a resposta inteira do turno.
+
+    A ferramenta escreve o texto com o seu próprio prompt (identidade, catálogo);
+    devolvê-lo ao orquestrador só servia para ele o copiar para o
+    `submit_final_answer` — uma ida ao modelo (~4 s), e a cópia partia o
+    apóstrofo de "I'm" (H01, ADR 456). Só quando a conversa foi a ÚNICA coisa
+    feita e nenhum pedido em âmbito nomeia um indicador: num turno misto o
+    modelo continua livre de ir aos dados."""
+    chamadas = [
+        tool_call
+        for message in state["messages"]
+        if message.get("role") == "assistant"
+        for tool_call in (message.get("tool_calls") or [])
+    ]
+    if not chamadas or any(c["function"]["name"] not in _RESPONDEM_SOZINHAS for c in chamadas):
+        return None
+    intents = getattr(state.get("rewritten"), "intents", None) or []
+    if any(
+        i.in_scope and getattr(i, "indicator", None) and not getattr(i, "concept_question", False)
+        for i in intents
+    ):
+        return None
+    so_conversa = all(c["function"]["name"] == "answer_system_question" for c in chamadas)
+    if so_conversa and intents and not any(i.in_scope for i in intents):
+        # Tudo fora de âmbito: o servidor escreve a recusa (ADR 133), não a conversa.
+        # O discovery é a excepção: foi o servidor que o chamou para estes pedidos.
+        return None
+    resultado = _ultima_resposta_sozinha(state)
+    if isinstance(resultado.get("answer"), str):
+        return resultado["answer"].strip() or None
+    return None
+
+
+def _ultima_resposta_sozinha(state: ESGQueryState) -> dict:
+    """O resultado da última chamada deste turno, se for um dict; senão vazio."""
+    chamadas = [
+        tool_call
+        for message in state["messages"]
+        if message.get("role") == "assistant"
+        for tool_call in (message.get("tool_calls") or [])
+    ]
+    if not chamadas:
+        return {}
+    resultado = (state.get("tool_call_results") or {}).get(chamadas[-1]["id"])
+    return resultado if isinstance(resultado, dict) else {}
+
+
 def _conversa_ja_respondida(
     state: ESGQueryState, tool_call: ToolCallRequest
 ) -> ToolCallRequest | None:
@@ -1550,6 +1723,64 @@ def _explicacoes_encadeadas(state: ESGQueryState) -> dict | None:
         return None
     return {
         "id": _id_de_chamada(state["trace_id"], f"pre-e{len(explicacoes)}"),
+        "name": "explain_indicator",
+        "arguments": {"indicator_code": pendentes[0]},
+    }
+
+
+def _explicacao_pedida(state: ESGQueryState) -> dict | None:
+    """O `explain_indicator` de um pedido sobre o próprio indicador (ADR 460).
+
+    O Contextualizador marcou o `asks_about` e o servidor resolveu o indicador: a
+    chamada não tem nada por decidir, e o modelo gastava uma ida só para a pedir.
+    Espera pela resolução (sem menções, ainda não) e serve um indicador por
+    iteração, sem LLM. Sem `asks_about`, nada muda: o modelo chama-a se precisar.
+    Depois de o modelo agir, o caminho é dele, como no fetch antecipado."""
+    if not _preresolucao_ligada() or PREFETCH_MODE != "on":
+        return None
+    if _o_modelo_ja_agiu(state):
+        return None
+    intents = list(getattr(state.get("rewritten"), "intents", None) or [])
+    pedidos = {
+        indice
+        for indice, intent in enumerate(intents, start=1)
+        if intent.in_scope and intent.indicator and getattr(intent, "asks_about", None)
+    }
+    if not pedidos:
+        return None
+    mencoes = _mencoes_do_turno(state, "resolve_indicators_in_question")
+    if not mencoes:
+        return None
+    escolhas = _escolhas_do_utilizador(state)
+    so_um_pedido = sum(1 for i in intents if i.in_scope) == 1
+    codigos: list[str] = []
+    for mencao in mencoes:
+        pedido = mencao.get("request")
+        if not (pedido in pedidos or (pedido is None and so_um_pedido)):
+            continue
+        candidatos = [c.get("code") for c in mencao.get("candidates") or []]
+        if mencao.get("confident") and candidatos:
+            codigos.append(candidatos[0])
+            continue
+        # Escolhido numa clarificação: está resolvido (ADR 327). Ambíguo e por
+        # escolher: a clarificação vem primeiro, e a explicação depois dela.
+        escolhidos = [c for c in candidatos if c in escolhas]
+        if len(escolhidos) == 1:
+            codigos.append(escolhidos[0])
+
+    def codigo_de(chamada: dict) -> str | None:
+        try:
+            return json.loads(chamada["function"].get("arguments") or "{}").get("indicator_code")
+        except (TypeError, ValueError, KeyError):
+            return None
+
+    explicacoes = report._tool_calls_named(state, "explain_indicator")
+    explicados = {codigo_de(c) for c in explicacoes}
+    pendentes = [c for c in dict.fromkeys(codigos) if c and c not in explicados]
+    if not pendentes:
+        return None
+    return {
+        "id": _id_de_chamada(state["trace_id"], f"pre-x{len(explicacoes)}"),
         "name": "explain_indicator",
         "arguments": {"indicator_code": pendentes[0]},
     }
@@ -2693,17 +2924,69 @@ async def agent_step(state: ESGQueryState) -> ESGQueryState:
             terminal_reason="cost_budget_exceeded",
         )
 
-    antecipado = _fetch_antecipado(state)
-    if forcada := (
-        _recuperacao_forcada(state)
-        or _resolucao_antecipada(state)
-        or (antecipado if PREFETCH_MODE == "on" else None)
-        or _calculo_determinista(state)
-        or _analise_pedida(state)
-        or _normalizacao_do_servidor(state)
-        or _explicacoes_encadeadas(state)
-        or _levantamento_do_tema_escolhido(state)
-        or _pesquisa_do_pedido_interpretativo(state)
+    if not state["messages"] and (pergunta := _pergunta_pelo_pais(state)):
+        logger.info("asked_which_country", extra={"trace_id": state["trace_id"]})
+        return {
+            **state,
+            "messages": messages,
+            "iteration_count": iteration_count,
+            "prompt_versions": prompt_versions,
+            "pending_tool_call": None,
+            "final_answer": pergunta,
+            "cited_values": [],
+        }
+    if not state["messages"] and (discovery := _discovery_fora_de_ambito(state)):
+        # Porta 1 (ADR 456): um pedido fora de âmbito mas PERTO (uma cidade, uma
+        # empresa, uma previsão) vai ao discovery em vez da recusa fixa. O
+        # orquestrador nunca vê pedidos fora de âmbito (ADR 133), por isso é o
+        # servidor a decidir.
+        _marca_no_trace("servidor decide: answer_general_question", discovery["arguments"], {})
+        return {
+            **state,
+            "messages": [
+                *messages,
+                llm_agent.assistant_tool_call_message(
+                    ToolCallRequest(
+                        id=discovery["id"], name=discovery["name"], arguments=discovery["arguments"]
+                    )
+                ),
+            ],
+            "iteration_count": iteration_count,
+            "prompt_versions": prompt_versions,
+            "pending_tool_call": discovery,
+        }
+    if texto := _conversa_respondida_pela_ferramenta(state):
+        ultima = _ultima_resposta_sozinha(state)
+        # O texto já escrito vai tal e qual (ADR 456): sem a segunda ida ao modelo,
+        # que o recopiava para o `submit_final_answer` e partia apóstrofos.
+        logger.info("system_answer_delivered_directly", extra={"trace_id": state["trace_id"]})
+        return {
+            **state,
+            "messages": messages,
+            "iteration_count": iteration_count,
+            "prompt_versions": prompt_versions,
+            "pending_tool_call": None,
+            "final_answer": texto,
+            "cited_values": [],
+            # As perguntas que o discovery propõe vão para o widget, prontas a
+            # clicar (ADR 456); a conversa não as tem.
+            "suggested_questions": list(ultima.get("suggested_questions") or []),
+        }
+    antecipado = None if _so_conceitos(state) else _fetch_antecipado(state)
+    if not _so_conceitos(state) and (
+        forcada := (
+            _recuperacao_forcada(state)
+            or _resolucao_antecipada(state)
+            or (antecipado if PREFETCH_MODE == "on" else None)
+            or _referencia_de_comparacao(state)
+            or _calculo_determinista(state)
+            or _analise_pedida(state)
+            or _normalizacao_do_servidor(state)
+            or _explicacao_pedida(state)
+            or _explicacoes_encadeadas(state)
+            or _levantamento_do_tema_escolhido(state)
+            or _pesquisa_do_pedido_interpretativo(state)
+        )
     ):
         _marca_no_trace(
             f"servidor decide: {forcada['name']}", forcada["arguments"], {"sem_ida_ao_modelo": True}
@@ -3334,9 +3617,15 @@ def _divisor_pedido(state: ESGQueryState) -> tuple[str, str] | None:
 
 
 def _e_um_total(resultado: dict) -> bool:
-    """Uma série que ainda não está por ___ nem em percentagem."""
+    """Uma série que ainda não está por ___ nem em percentagem.
+
+    "t CO2e/capita" já é uma razão: sem olhar para a barra, "is that a lot?" sobre
+    as emissões per capita de Portugal pré-calculou 5.32 / população = 4.9e-07
+    "t CO2e/capita per person" (produção, 2026-12-22)."""
     unidade = operations.unidade_do_nome(resultado.get("indicator_name")) or ""
-    return " per " not in f" {unidade.lower()} " and not unidade.startswith("%")
+    return (
+        " per " not in f" {unidade.lower()} " and "/" not in unidade and not unidade.startswith("%")
+    )
 
 
 def _normalizacao_simples(state: ESGQueryState) -> bool:
@@ -3433,6 +3722,204 @@ def _normalizacao_do_servidor(state: ESGQueryState) -> dict | None:
     }
 
 
+_VIZINHOS_PATH = Path(__file__).resolve().parents[2] / "scripts" / "neighbours.json"
+
+
+@functools.cache
+def _vizinhos() -> dict[str, list[str]]:
+    """Land neighbours by ISO3, from GeoNames (scripts/fetch_neighbours.py, ADR 454)."""
+    try:
+        return json.loads(_VIZINHOS_PATH.read_text())
+    except (OSError, ValueError):
+        logger.exception("neighbours_unreadable", extra={"path": str(_VIZINHOS_PATH)})
+        return {}
+
+
+# The World Bank aggregates the server compares with: World, the EU, the seven
+# regions and the four income groups, all fetchable as country codes.
+_NOMES_DOS_GRUPOS = {
+    "WLD": "World",
+    "EUU": "European Union",
+    "ECS": "Europe & Central Asia",
+    "EAS": "East Asia & Pacific",
+    "LCN": "Latin America & Caribbean",
+    "MEA": "Middle East, North Africa, Afghanistan & Pakistan",
+    "NAC": "North America",
+    "SAS": "South Asia",
+    "SSF": "Sub-Saharan Africa",
+    "HIC": "High income",
+    "UMC": "Upper middle income",
+    "LMC": "Lower middle income",
+    "LIC": "Low income",
+}
+_GRUPOS_DE_REFERENCIA = tuple(_NOMES_DOS_GRUPOS)
+
+
+def _referencias_de(pais: str) -> list[str]:
+    """World, the country's region (the EU instead, for a member) and its income group.
+
+    Only the World was not enough (2026-12-23): "is that high?" about Nigeria's access
+    to electricity compares fairly with Sub-Saharan Africa and the lower-middle-income
+    countries, not only with a world average pulled up by rich countries. The groups
+    are the World Bank's own classification of the country (ADR 454)."""
+    referencias = ["WLD"]
+    grupos = resolution.peer_groups(pais)
+    try:
+        membro_da_ue = pais in regions.get_region_members("EU")
+    except KeyError:
+        membro_da_ue = False
+    if membro_da_ue:
+        referencias.append("EUU")
+    elif grupos:
+        referencias.append(grupos[0])
+    if grupos:
+        referencias.append(grupos[1])
+    return referencias
+
+
+def _referencia_de_comparacao(state: ESGQueryState) -> dict | None:
+    """O valor do Mundo, e o da UE para um membro, quando a pergunta compara sem dizer
+    com quê.
+
+    Produção, 2026-12-22: "is that a lot?" e "is that more than average?" sobre as
+    emissões per capita de Portugal. O modelo só tinha Portugal: na primeira escreveu
+    limiares de memória ("often above 10.00 t"), que o servidor cortou, e a resposta
+    ficou o número repetido; na segunda disse que não havia média com que comparar.
+    O Banco Mundial publica o agregado WLD (e o EUU) para o mesmo indicador, e o
+    servidor sabe o indicador, o país e o ano: vai buscá-lo, sem ida ao modelo."""
+    if not _preresolucao_ligada():
+        return None
+    intents = [i for i in (getattr(state.get("rewritten"), "intents", None) or []) if i.in_scope]
+    # One request, or the same request twice: measured, "is that normal?" came out
+    # as a premise intent ("Takes as given that… 51.77%") plus the question, both
+    # about Poland's coal share.
+    if (
+        not intents
+        or len(
+            {
+                ((i.indicator_en or i.indicator or "").lower(), tuple(i.countries or []))
+                for i in intents
+            }
+        )
+        != 1
+    ):
+        return None
+    intent = intents[-1]
+    # The Contextualizer reads the intent, in any language (ADR 454): a regex over
+    # the English only saw the words it was written with.
+    modo = next((i.compare_with for i in intents if i.compare_with), None)
+    if (
+        modo is None
+        or len(intent.countries or []) > 1
+        or any(i.selection_criterion or i.operation for i in intents)
+    ):
+        return None
+    resultados = state.get("tool_call_results") or {}
+    # The GDP per capita is a support series (ADR 454): its subject comes from
+    # fetch_denominator, and the groups are fetched with the same tool.
+    chamadas = [
+        *report._tool_calls_named(state, "fetch_indicator_data"),
+        *report._tool_calls_named(state, "fetch_denominator"),
+    ]
+    buscados: set[str] = set()
+    for chamada in chamadas:
+        try:
+            argumentos = json.loads(chamada["function"].get("arguments") or "{}")
+        except (TypeError, ValueError):
+            continue
+        buscados.update(argumentos.get("country_codes") or [])
+    if modo == "unnamed" and set(_GRUPOS_DE_REFERENCIA) & buscados:
+        return None  # a reference is already there
+    sujeito = next(
+        (
+            (c, json.loads(c["function"].get("arguments") or "{}"))
+            for c in chamadas
+            if isinstance(resultados.get(c["id"]), dict)
+            and not resultados[c["id"]].get("error")
+            and resultados[c["id"]].get("bundles")
+        ),
+        None,
+    )
+    if sujeito is None:
+        return None
+    chamada_sujeito, argumentos = sujeito
+    paises = argumentos.get("country_codes") or []
+    if len(paises) != 1:
+        return None
+    if modo == "neighbours" and (vizinhos := _vizinhos().get(paises[0])):
+        referencias, sufixo = vizinhos, "pre-viz"
+    elif modo == "neighbours":
+        # An island has no land neighbours: compare with its groups and say so.
+        referencias, sufixo = _referencias_de(paises[0]), "pre-ilha"
+    else:
+        referencias, sufixo = _referencias_de(paises[0]), "pre-ref"
+    if (buscados - {paises[0]}) & set(referencias):
+        return None  # already fetched this turn
+    return {
+        "id": _id_de_chamada(state["trace_id"], sufixo),
+        "name": chamada_sujeito["function"]["name"],
+        "arguments": {
+            "indicator_code": argumentos.get("indicator_code"),
+            "country_codes": referencias,
+            **{
+                k: argumentos[k]
+                for k in ("year", "year_range_start", "year_range_end")
+                if argumentos.get(k) is not None
+            },
+        },
+    }
+
+
+def _com_a_nota_da_referencia(pending: dict, content: object) -> object:
+    """Para que servem os valores que o servidor foi buscar, e o nome de cada um.
+
+    Sem a nota, medido na simulação de 2026-12-23: o WLD chegava e o modelo
+    respondia "depends on the comparison: many high-income countries have higher
+    values" sem o usar. Com a nota mas só os códigos, o LMC (91.36 % de acesso à
+    electricidade) ficou de fora da resposta sobre a Nigéria duas vezes em três."""
+    ident = str(pending.get("id") or "")
+    sufixo = next((x for x in ("ref", "viz", "ilha") if ident.endswith(f"pre-{x}")), None)
+    if sufixo is None or not isinstance(content, dict):
+        return content
+    com_valor = [
+        b["country_code"]
+        for b in content.get("bundles") or []
+        if isinstance(b, dict)
+        and b.get("country_code")
+        and any(v is not None for v in (b.get("values") or {}).values())
+    ]
+    if not com_valor:
+        return content
+    if sufixo == "viz":
+        nomes = resolution.country_names(com_valor)
+        lista = "; ".join(f"{c} = {nomes.get(c, c)}" for c in com_valor)
+        nota = (
+            "The server fetched the country's land neighbours (GeoNames borders) because "
+            f"the question compares it with its neighbours: {lista}. Compare the country's "
+            "value with EACH of them, citing each value with the country's name, and end "
+            "with the conclusion. Add no other country."
+        )
+    else:
+        grupos = "; ".join(
+            f"{c} = {_NOMES_DOS_GRUPOS[c]}" for c in com_valor if c in _NOMES_DOS_GRUPOS
+        )
+        nota = (
+            "The server fetched these World Bank group values because the question asks "
+            "for a judgement (a lot, high, good, normal, above average) without naming what "
+            f"to compare with: {grupos}. Answer the judgement by comparing the country's "
+            "value with EACH of these groups, citing each value with the group's name, and "
+            "end with the conclusion. Do not add thresholds or benchmarks from memory."
+        )
+        if sufixo == "ilha":
+            nota = (
+                "The question compares the country with its neighbours, but it has no land "
+                "neighbours: say so in one short clause, then compare with these World Bank "
+                f"groups instead: {grupos}. Compare the country's value with EACH group, "
+                "citing each value with the group's name, and end with the conclusion."
+            )
+    return {**content, "server_note": nota}
+
+
 def _com_a_nota_da_normalizacao(state: ESGQueryState, pending: dict, content: object) -> object:
     """Que divisor falta, dito quando chega o total (ADR 369).
 
@@ -3500,6 +3987,36 @@ def _premissa_e_falsa(declarado: float, real: float) -> bool:
     return abs(real - declarado) > 0.05 * max(abs(declarado), abs(real))
 
 
+def _buscou_todos_os_paises(state: ESGQueryState) -> bool:
+    """Houve neste turno uma busca de um indicador para todos os países."""
+    for chamada in report._tool_calls_named(state, "fetch_indicator_data"):
+        try:
+            argumentos = json.loads(chamada["function"].get("arguments") or "{}")
+        except (TypeError, ValueError):
+            continue
+        if not argumentos.get("country_codes") and not argumentos.get("region_code"):
+            return True
+    return False
+
+
+def _pais_escolhido_de_memoria(state: ESGQueryState, pending: dict) -> list[str]:
+    """Os países concretos de uma busca quando a pergunta não nomeia nenhum (ADR 456).
+
+    Simulação, 2026-12-23: "the CO2 per capita of the richest country in the world"
+    saiu com o Qatar e depois com a China; "o país mais populoso" com a China (é a
+    Índia desde 2023). Escolhidos de memória, e o número certo do país errado passava
+    verificado. Uma nota ao lado dos dados foi lida e ignorada, por isso a busca é
+    recusada antes de correr: os dados de um país que ninguém nomeou nunca chegam.
+    Fica de fora a busca de todos os países (é como se encontra o país) e os
+    agregados (o Mundo, as regiões, os grupos de rendimento)."""
+    if pending.get("name") not in ("fetch_indicator_data", "fetch_denominator"):
+        return []
+    if not tools_registry._pais_descrito(state) or _buscou_todos_os_paises(state):
+        return []
+    codigos = (pending.get("arguments") or {}).get("country_codes") or []
+    return [c for c in codigos if c and c not in _GRUPOS_DE_REFERENCIA]
+
+
 def _com_a_nota_da_premissa(state: ESGQueryState, pending: dict, content: object) -> object:
     """A premissa falsa, dita quando chegam os dados que a desmentem (ADR 371).
 
@@ -3521,7 +4038,18 @@ def _com_a_nota_da_premissa(state: ESGQueryState, pending: dict, content: object
             continue
         if content.get("indicator_code") not in _codigos_do_pedido(state, indice):
             continue
+        # Only the countries the premise is about. Measured (simulation, 2026-12-23):
+        # "is that normal?" about Poland's 51.77% compared the premise with the World
+        # value fetched beside it (15.14) and opened with "The premise is incorrect";
+        # the same happened with a second country named in the follow-up.
+        do_pedido = set()
+        for frase in intent.countries or []:
+            correspondencias = resolution.resolve_country(frase)
+            if resolution.is_confident(correspondencias):
+                do_pedido.add(correspondencias[0].code)
         for bundle in content["bundles"]:
+            if do_pedido and bundle.get("country_code") not in do_pedido:
+                continue
             valores = {
                 a: v
                 for a, v in (bundle.get("values") or {}).items()
@@ -3604,6 +4132,29 @@ _FERRAMENTAS_COM_NOMES = frozenset(
 )
 
 
+def _com_numeros_legiveis(state: ESGQueryState, content: object) -> object:
+    """No modo prosa, os números grandes já escritos como o leitor os lê (ADR 456).
+
+    O modelo copia os algarismos do resultado, e "92833570213.06 US$" chegou
+    assim ao leitor (H09). O servidor escreve "92,83 mil milhões" na língua da
+    resposta e o modelo copia; o valor exato fica no estado, na linhagem e no
+    `compute`, que lê por endereço. Com o verificador ligado os números vão por
+    marcadores e o resultado fica como está."""
+    if not _numeros_em_prosa() or not isinstance(content, dict):
+        return content
+    novo, mudou = numeros_legiveis.com_numeros_legiveis(content, state.get("locale"))
+    if not mudou:
+        return content
+    return {
+        **novo,
+        "number_format_note": (
+            "Numbers of a million or more are already written as the reader reads them, "
+            "in the answer language, with the unit in brackets when the data has one. "
+            "Copy the number and its unit; do not rewrite them as digits."
+        ),
+    }
+
+
 def _com_a_lingua_da_resposta(state: ESGQueryState, pending: dict, content: object) -> object:
     """A língua da resposta, ao lado dos dados, quando não é o inglês.
 
@@ -3617,8 +4168,22 @@ def _com_a_lingua_da_resposta(state: ESGQueryState, pending: dict, content: obje
     if not isinstance(content, dict) or content.get("error") or "answer_language" in content:
         return content
     lingua = tools_registry._nome_da_lingua(state)
-    if not lingua or lingua.split(" ")[0] == "English":
+    if not lingua:
         return content
+    if lingua.split(" ")[0] == "English":
+        declarada = getattr(state.get("rewritten"), "language", None)
+        if not declarada or declarada.split("-")[0].lower() == "en":
+            return content
+        # A pergunta veio numa língua que o sistema não escreve: em inglês, e dito,
+        # ou o modelo espelha a pergunta e as notas do servidor saem noutra língua.
+        return {
+            **content,
+            "answer_language": "English",
+            "language_note": (
+                "The question is in a language this system does not write. Write the "
+                "whole answer in English."
+            ),
+        }
     return {
         **content,
         "answer_language": lingua,
@@ -3626,6 +4191,43 @@ def _com_a_lingua_da_resposta(state: ESGQueryState, pending: dict, content: obje
             f"Write the whole answer in {lingua}: answer_text and every unsupported_parts "
             f"entry. The indicator names here are the catalog's English — give them in "
             f"{lingua} too."
+        ),
+    }
+
+
+def _limites_da_janela_relativa(n: int) -> tuple[int, int]:
+    """The last `n` COMPLETE years, as `_janela_crua` counts them (ADR 288)."""
+    fim = _ano_corrente() - 1
+    return fim - n + 1, fim
+
+
+def _com_a_janela_relativa(content: dict, bundles: list, n: int) -> dict:
+    """The years "the last decade" stands for, said next to the data (ADR 462).
+
+    When the contextualizer leaves the operation empty the server does not do the
+    calculation, and the model picked its own window (2014-2023): the same question
+    gave 43.28 in one run and 43.55 in the next."""
+    inicio, fim = _limites_da_janela_relativa(n)
+    partes = []
+    for b in bundles:
+        valores = b.get("values") if isinstance(b, dict) else None
+        if not isinstance(valores, dict):
+            continue
+        dentro = sorted(
+            int(a)
+            for a, v in valores.items()
+            if v is not None and str(a).isdigit() and inicio <= int(a) <= fim
+        )
+        cobre = f"{dentro[0]}-{dentro[-1]}" if dentro else "no year"
+        partes.append(f"{b.get('country_code')}: {cobre}")
+    if not partes:
+        return content
+    return {
+        **content,
+        "server_note": (
+            f"The question's window is the last {n} years: {inicio}-{fim}. Data in it: "
+            f"{'; '.join(partes)}. Any calculation or statement about the window uses only "
+            f"these years, never an earlier start year, and names the period it covers."
         ),
     }
 
@@ -3656,7 +4258,9 @@ def _com_a_nota_do_servidor(state: ESGQueryState, content: object) -> object:
     janela = _janela_da_pergunta(state)
     if janela is None:
         return _com_o_ano_comum_mais_recente(state, content)
-    if janela["ate"] or janela["ultimos"]:
+    if janela["ultimos"]:
+        return _com_a_janela_relativa(content, bundles, int(janela["ultimos"]))
+    if janela["ate"]:
         return content
     anos = {
         str(ano)
@@ -3784,17 +4388,51 @@ def _vencedor_dos_calculos(state: ESGQueryState, pending: dict, content: dict) -
     )
 
 
+def _periodo_do_calculo(state: ESGQueryState, content: dict) -> str | None:
+    """The period a calculation covers, when the data do not fill the relative
+    window the question asks for (ADR 462).
+
+    "The last decade" is 2016-2025 (ADR 288); on a series that ends in 2023 the
+    server averages 2016-2023, and the model wrote "2014-2023": ten years counted
+    back from the last value. `years_used` already said it (ADR 384), but not that
+    it differs from what "decade" suggests. Said only when it does."""
+    janela = _janela_da_pergunta(state)
+    if janela is None or not janela["ultimos"]:
+        return None
+    anos = sorted(
+        {
+            int(e["year"])
+            for e in content.get("inputs_used") or []
+            if isinstance(e, dict) and str(e.get("year") or "").isdigit()
+        }
+    )
+    if not anos:
+        return None
+    inicio, fim = _limites_da_janela_relativa(int(janela["ultimos"]))
+    if anos[0] < inicio or (anos[0] == inicio and anos[-1] == fim):
+        # Outside the window is another calculation; filling it needs no note.
+        return None
+    usado = f"{anos[0]}-{anos[-1]}" if len(anos) > 1 else str(anos[0])
+    faltam = ", ".join(str(a) for a in range(inicio, fim + 1) if not anos[0] <= a <= anos[-1])
+    return (
+        f"PERIOD: the question's window is {inicio}-{fim}, but this result covers {usado}: "
+        f"there is no data for {faltam}. Write {usado} as the period, say in one short "
+        f"sentence that {faltam} has no data, and mention no other period."
+    )
+
+
 def _com_a_leitura_do_calculo(state: ESGQueryState, pending: dict, content: object) -> object:
-    """O sentido de um cálculo do servidor e, no último, o vencedor (ADR 302)."""
+    """O sentido de um cálculo do servidor e, no último, o vencedor (ADR 302).
+    O período (ADR 462) diz-se em qualquer cálculo, também nos do modelo."""
     if not isinstance(content, dict) or content.get("error"):
         return content
-    if _MARCA_DO_CALCULO not in str(pending.get("id")):
-        return content
+    do_servidor = _MARCA_DO_CALCULO in str(pending.get("id"))
     notas = [
         n
         for n in (
-            _sentido_de_um_calculo(content),
-            _vencedor_dos_calculos(state, pending, content),
+            _periodo_do_calculo(state, content),
+            _sentido_de_um_calculo(content) if do_servidor else None,
+            _vencedor_dos_calculos(state, pending, content) if do_servidor else None,
         )
         if n
     ]
@@ -4140,6 +4778,25 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         updates = {}
         signatures = {**signatures, signature: pending["id"]}
         survey_cap_reached = False
+    elif escolhidos := _pais_escolhido_de_memoria(state, pending):
+        # Antes do despacho, como os tectos: os dados de um país que a pergunta não
+        # nomeia nunca entram no estado, logo nunca podem ser citados (ADR 456).
+        logger.warning(
+            "execute_tool_country_not_named",
+            extra={"trace_id": state["trace_id"], "countries": escolhidos},
+        )
+        intents = getattr(state.get("rewritten"), "intents", None) or []
+        descrito = (intents[-1].text_en or intents[-1].text) if intents else "the question"
+        content = {
+            "error": "country_not_named",
+            "message": tools_registry.NOTA_PAIS_DESCRITO.format(
+                phrase=descrito,
+                chosen_part=f", and {', '.join(escolhidos)} would be a choice from memory",
+            ),
+        }
+        updates = {}
+        signatures = {**signatures, signature: pending["id"]}
+        survey_cap_reached = False
     elif nao_resolvidos := _codigos_nao_resolvidos(state, pending):
         # Interceptado antes do despacho, como os outros dois tectos: a chamada
         # nunca sai do processo. A mensagem é a que as três tools davam.
@@ -4246,29 +4903,37 @@ async def execute_tool(state: ESGQueryState) -> ESGQueryState:
         decorrido = time.perf_counter() - inicio_da_ferramenta
         tool_latency[pending["name"]] = round(tool_latency.get(pending["name"], 0.0) + decorrido, 3)
 
+    if pending["name"] == "resolve_indicators_in_question" and isinstance(content, dict):
+        content = _resolvido_pela_conversa(state, content)
     messages = [
         *state["messages"],
         llm_agent.tool_result_message(
             pending["id"],
-            _com_a_lingua_da_resposta(
+            _com_numeros_legiveis(
                 state,
-                pending,
-                _com_a_nota_da_premissa(
+                _com_a_lingua_da_resposta(
                     state,
                     pending,
-                    _com_a_nota_da_normalizacao(
+                    _com_a_nota_da_premissa(
                         state,
                         pending,
-                        _com_o_extremo(
+                        _com_a_nota_da_normalizacao(
                             state,
-                            _com_a_nota_do_servidor(
+                            pending,
+                            _com_o_extremo(
                                 state,
-                                _com_o_que_nao_se_faz_aqui(
+                                _com_a_nota_do_servidor(
                                     state,
-                                    _com_a_leitura_do_calculo(
+                                    _com_o_que_nao_se_faz_aqui(
                                         state,
-                                        pending,
-                                        _without_server_only_keys(para_o_modelo or content),
+                                        _com_a_leitura_do_calculo(
+                                            state,
+                                            pending,
+                                            _com_a_nota_da_referencia(
+                                                pending,
+                                                _without_server_only_keys(para_o_modelo or content),
+                                            ),
+                                        ),
                                     ),
                                 ),
                             ),
@@ -5088,6 +5753,73 @@ def reference_retry(state: ESGQueryState) -> ESGQueryState:
     }
 
 
+def _should_demand_sources_for_numbers(state: ESGQueryState) -> bool:
+    """Prose mode: a number in the answer that no tool result, passage or the
+    question explains (ADR 458). One per turn, like the other refusals."""
+    verificacao = state.get("verification")
+    if verificacao is None or not verificacao.prose_checked or not verificacao.prose_unsourced:
+        return False
+    if state.get("unsourced_number_retry_done") or state.get("terminal_reason") is not None:
+        return False
+    if not state.get("final_answer") or not _ha_uma_submissao(state):
+        return False
+    return (state.get("iteration_count") or 0) < _orcamento(state)
+
+
+def unsourced_number_retry(state: ESGQueryState) -> ESGQueryState:
+    """Sends back an answer whose numbers do not come from a tool (ADR 458).
+
+    The server no longer guesses whether such a number is a calculation done in
+    the model's head (ADR 443 removed): the model makes it come from a tool, or
+    removes it. The message names each number, so it fixes those and nothing else."""
+    sem_fonte = list(state["verification"].prose_unsourced)
+    submit_call_id = next(
+        (
+            tc["id"]
+            for m in reversed(state["messages"])
+            if m.get("role") == "assistant"
+            for tc in m.get("tool_calls") or []
+            if tc["function"]["name"] == "submit_final_answer"
+        ),
+        None,
+    )
+    logger.warning(
+        "unsourced_number_retry_triggered",
+        extra={"trace_id": state["trace_id"], "values": sem_fonte},
+    )
+    calculo = (
+        "If it is a calculation, run it with run_analysis and write the result it returns. "
+        if sandbox.is_enabled()
+        else ""
+    )
+    content = {
+        "error": "number_without_a_source",
+        "message": (
+            "Your answer was NOT delivered. These numbers match no value in this turn's "
+            "tool results, the retrieved passages or the question: "
+            + ", ".join(f"{v:g}" for v in sem_fonte)
+            + ". Every number in the answer must come from a tool. "
+            + calculo
+            + "If it is a value, write it as the tool returned it (rounding is fine). "
+            "Otherwise remove it. Then call submit_final_answer again."
+        ),
+    }
+    return {
+        **state,
+        "messages": [
+            *state["messages"],
+            {
+                "role": "tool",
+                "tool_call_id": submit_call_id,
+                "content": json.dumps(content, ensure_ascii=False),
+            },
+        ],
+        "pending_tool_call": None,
+        "unsourced_number_retry_done": True,
+        "refusals": _com_recusa(state, "number_without_a_source"),
+    }
+
+
 def _answered_without_searching(state: ESGQueryState) -> bool:
     """A resposta apoia-se em conhecimento próprio e o corpus nunca foi lido.
 
@@ -5127,7 +5859,9 @@ def _answered_without_searching(state: ESGQueryState) -> bool:
     # dispensava "todo o pedido com indicador", e o T-04 ("porque é que o
     # desemprego está tão alto?" — um PORQUÊ que nomeia um indicador) passou a
     # responder de cabeça sem pesquisar.
-    if report._tool_calls_named(state, "answer_system_question"):
+    if report._tool_calls_named(state, "answer_system_question") or report._tool_calls_named(
+        state, "answer_general_question"
+    ):
         return False
     intents = getattr(state.get("rewritten"), "intents", None) or []
     em_ambito = [i for i in intents if i.in_scope]
@@ -6614,6 +7348,7 @@ NOS_DE_RECUSA = (
     "search_retry",
     "placeholder_retry",
     "reference_retry",
+    "unsourced_number_retry",
 )
 
 

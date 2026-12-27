@@ -218,6 +218,44 @@ class QuestionIntent(BaseModel):
     #
     # Default None: sem a versão do prompt que o preenche, nada muda.
     premise_value: float | None = None
+    # COM QUE comparar, quando o pedido compara sem nomear o termo (ADR 454).
+    # "unnamed": um juízo sem referência — "is that a lot?", "isso é bom?",
+    # "is that normal?" —, e o servidor busca o Mundo, a região (ou a UE) e o
+    # grupo de rendimento do país. "neighbours": os vizinhos do país, que o
+    # servidor tira de uma tabela de fronteiras — um vizinho é uma relação, não um
+    # lugar, e o resolvedor de países devolvia Brunei, China e Curaçao.
+    #
+    # Lido aqui e não por regex sobre a pergunta (decisão do David, 2026-12-23):
+    # a regex só via as palavras que lhe foram escritas, em inglês; este agente
+    # lê a intenção em qualquer língua, na chamada que já se paga.
+    #
+    # Default None: sem a versão do prompt que o preenche, nada é buscado.
+    compare_with: Literal["unnamed", "neighbours"] | None = None
+    # True quando o pedido é sobre o país de quem pergunta e nem a mensagem nem
+    # o histórico dizem qual é ("how is my country doing?"). O sistema não sabe
+    # onde a pessoa está, e a língua não o diz — português é Portugal ou o
+    # Brasil. O servidor pergunta em vez de responder genericamente (ADR 454).
+    user_country: bool = False
+    # Porque é que um pedido fora de âmbito não tem dados, quando é um pedido de
+    # dados sobre um lugar que o Banco Mundial não cobre: uma cidade ou região,
+    # um Estado que já não existe, um lugar inventado. O servidor escreve a recusa
+    # com esse motivo e oferece o país mais próximo, em vez da recusa genérica
+    # ("Lisbon's CO2" ganhava "Sorry, I can't help with that", ADR 456).
+    out_of_scope_reason: (
+        Literal["city_or_region", "former_state", "fictional_place", "company"] | None
+    ) = None
+    # O pedido é sobre UM país que a pergunta descreve em vez de nomear ("the
+    # richest country in the world", "o país mais populoso"). O servidor pergunta
+    # qual é: deixado ao modelo, escolhia de memória (Qatar, China) ou pelo critério
+    # errado (o máximo da esperança de vida como "o mais populoso"), ADR 456.
+    # O pedido pergunta o que um CONCEITO é ou vale ("o que é Scope 3?", "o PIB
+    # mede o bem-estar?"), não um valor (ADR 456). O servidor não força a
+    # resolução: o orquestrador escolhe entre o discovery e o explain_indicator.
+    concept_question: bool = False
+    described_country: bool = False
+    # O país de hoje que cobre esse lugar ("Lisbon" -> "Portugal", "Soviet Union"
+    # -> "Russia"), em inglês. Vazio quando não há um só.
+    nearest_country: str | None = None
 
 
 class RewrittenQuestion(BaseModel):
@@ -295,6 +333,15 @@ class SystemAnswer(BaseModel):
     description injected in the prompt — no ESG data, nothing to verify."""
 
     answer: str
+
+
+class GeneralAnswer(BaseModel):
+    """LLM output for the answer_general_question tool (ADR 456): a question no
+    data tool answers, turned into ones this system can. A short explanation
+    with no figures, and the questions to ask instead."""
+
+    answer: str
+    suggested_questions: list[str] = Field(default_factory=list, max_length=3)
 
 
 class ExplainPreviousAnswer(BaseModel):

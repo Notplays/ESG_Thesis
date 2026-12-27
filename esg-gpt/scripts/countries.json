@@ -1,293 +1,409 @@
 {
   "ABW": {
+    "income": "HIC",
     "iso2": "AW",
     "name": "Aruba",
-    "name_pt": "Aruba"
+    "name_pt": "Aruba",
+    "region": "LCN"
   },
   "AFG": {
+    "income": "LIC",
     "iso2": "AF",
     "name": "Afghanistan",
-    "name_pt": "Afeganistão"
+    "name_pt": "Afeganistão",
+    "region": "MEA"
   },
   "AGO": {
+    "income": "LMC",
     "iso2": "AO",
     "name": "Angola",
-    "name_pt": "Angola"
+    "name_pt": "Angola",
+    "region": "SSF"
   },
   "ALB": {
+    "income": "UMC",
     "iso2": "AL",
     "name": "Albania",
-    "name_pt": "Albânia"
+    "name_pt": "Albânia",
+    "region": "ECS"
   },
   "AND": {
+    "income": "HIC",
     "iso2": "AD",
     "name": "Andorra",
-    "name_pt": "Andorra"
+    "name_pt": "Andorra",
+    "region": "ECS"
   },
   "ARE": {
+    "income": "HIC",
     "iso2": "AE",
     "name": "United Arab Emirates",
-    "name_pt": "Emirados Árabes Unidos"
+    "name_pt": "Emirados Árabes Unidos",
+    "region": "MEA"
   },
   "ARG": {
+    "income": "UMC",
     "iso2": "AR",
     "name": "Argentina",
-    "name_pt": "Argentina"
+    "name_pt": "Argentina",
+    "region": "LCN"
   },
   "ARM": {
+    "income": "UMC",
     "iso2": "AM",
     "name": "Armenia",
-    "name_pt": "Armênia"
+    "name_pt": "Armênia",
+    "region": "ECS"
   },
   "ASM": {
+    "income": "HIC",
     "iso2": "AS",
     "name": "American Samoa",
-    "name_pt": "Samoa Americana"
+    "name_pt": "Samoa Americana",
+    "region": "EAS"
   },
   "ATG": {
+    "income": "HIC",
     "iso2": "AG",
     "name": "Antigua and Barbuda",
-    "name_pt": "Antígua e Barbuda"
+    "name_pt": "Antígua e Barbuda",
+    "region": "LCN"
   },
   "AUS": {
+    "income": "HIC",
     "iso2": "AU",
     "name": "Australia",
-    "name_pt": "Austrália"
+    "name_pt": "Austrália",
+    "region": "EAS"
   },
   "AUT": {
+    "income": "HIC",
     "iso2": "AT",
     "name": "Austria",
-    "name_pt": "Áustria"
+    "name_pt": "Áustria",
+    "region": "ECS"
   },
   "AZE": {
+    "income": "UMC",
     "iso2": "AZ",
     "name": "Azerbaijan",
-    "name_pt": "Azerbaijão"
+    "name_pt": "Azerbaijão",
+    "region": "ECS"
   },
   "BDI": {
+    "income": "LIC",
     "iso2": "BI",
     "name": "Burundi",
-    "name_pt": "Burundi"
+    "name_pt": "Burundi",
+    "region": "SSF"
   },
   "BEL": {
+    "income": "HIC",
     "iso2": "BE",
     "name": "Belgium",
-    "name_pt": "Bélgica"
+    "name_pt": "Bélgica",
+    "region": "ECS"
   },
   "BEN": {
+    "income": "LMC",
     "iso2": "BJ",
     "name": "Benin",
-    "name_pt": "Benin"
+    "name_pt": "Benin",
+    "region": "SSF"
   },
   "BFA": {
+    "income": "LIC",
     "iso2": "BF",
     "name": "Burkina Faso",
-    "name_pt": "Burquina Faso"
+    "name_pt": "Burquina Faso",
+    "region": "SSF"
   },
   "BGD": {
+    "income": "LMC",
     "iso2": "BD",
     "name": "Bangladesh",
-    "name_pt": "Bangladesh"
+    "name_pt": "Bangladesh",
+    "region": "SAS"
   },
   "BGR": {
+    "income": "HIC",
     "iso2": "BG",
     "name": "Bulgaria",
-    "name_pt": "Bulgária"
+    "name_pt": "Bulgária",
+    "region": "ECS"
   },
   "BHR": {
+    "income": "HIC",
     "iso2": "BH",
     "name": "Bahrain",
-    "name_pt": "Barein"
+    "name_pt": "Barein",
+    "region": "MEA"
   },
   "BHS": {
+    "income": "HIC",
     "iso2": "BS",
     "name": "Bahamas, The",
-    "name_pt": "Bahamas"
+    "name_pt": "Bahamas",
+    "region": "LCN"
   },
   "BIH": {
+    "income": "UMC",
     "iso2": "BA",
     "name": "Bosnia and Herzegovina",
-    "name_pt": "Bósnia e Herzegovina"
+    "name_pt": "Bósnia e Herzegovina",
+    "region": "ECS"
   },
   "BLR": {
+    "income": "UMC",
     "iso2": "BY",
     "name": "Belarus",
-    "name_pt": "Bielorrússia"
+    "name_pt": "Bielorrússia",
+    "region": "ECS"
   },
   "BLZ": {
+    "income": "UMC",
     "iso2": "BZ",
     "name": "Belize",
-    "name_pt": "Belize"
+    "name_pt": "Belize",
+    "region": "LCN"
   },
   "BMU": {
+    "income": "HIC",
     "iso2": "BM",
     "name": "Bermuda",
-    "name_pt": "Bermudas"
+    "name_pt": "Bermudas",
+    "region": "NAC"
   },
   "BOL": {
+    "income": "LMC",
     "iso2": "BO",
     "name": "Bolivia",
-    "name_pt": "Bolívia"
+    "name_pt": "Bolívia",
+    "region": "LCN"
   },
   "BRA": {
+    "income": "UMC",
     "iso2": "BR",
     "name": "Brazil",
-    "name_pt": "Brasil"
+    "name_pt": "Brasil",
+    "region": "LCN"
   },
   "BRB": {
+    "income": "HIC",
     "iso2": "BB",
     "name": "Barbados",
-    "name_pt": "Barbados"
+    "name_pt": "Barbados",
+    "region": "LCN"
   },
   "BRN": {
+    "income": "HIC",
     "iso2": "BN",
     "name": "Brunei Darussalam",
-    "name_pt": "Brunei"
+    "name_pt": "Brunei",
+    "region": "EAS"
   },
   "BTN": {
+    "income": "LMC",
     "iso2": "BT",
     "name": "Bhutan",
-    "name_pt": "Butão"
+    "name_pt": "Butão",
+    "region": "SAS"
   },
   "BWA": {
+    "income": "UMC",
     "iso2": "BW",
     "name": "Botswana",
-    "name_pt": "Botsuana"
+    "name_pt": "Botsuana",
+    "region": "SSF"
   },
   "CAF": {
+    "income": "LIC",
     "iso2": "CF",
     "name": "Central African Republic",
-    "name_pt": "República Centro-Africana"
+    "name_pt": "República Centro-Africana",
+    "region": "SSF"
   },
   "CAN": {
+    "income": "HIC",
     "iso2": "CA",
     "name": "Canada",
-    "name_pt": "Canadá"
+    "name_pt": "Canadá",
+    "region": "NAC"
   },
   "CHE": {
+    "income": "HIC",
     "iso2": "CH",
     "name": "Switzerland",
-    "name_pt": "Suíça"
+    "name_pt": "Suíça",
+    "region": "ECS"
   },
   "CHI": {
+    "income": "HIC",
     "iso2": "JG",
     "name": "Channel Islands",
-    "name_pt": "Channel Islands"
+    "name_pt": "Channel Islands",
+    "region": "ECS"
   },
   "CHL": {
+    "income": "HIC",
     "iso2": "CL",
     "name": "Chile",
-    "name_pt": "Chile"
+    "name_pt": "Chile",
+    "region": "LCN"
   },
   "CHN": {
+    "income": "UMC",
     "iso2": "CN",
     "name": "China",
-    "name_pt": "China"
+    "name_pt": "China",
+    "region": "EAS"
   },
   "CIV": {
+    "income": "LMC",
     "iso2": "CI",
     "name": "Cote d'Ivoire",
-    "name_pt": "Costa do Marfim"
+    "name_pt": "Costa do Marfim",
+    "region": "SSF"
   },
   "CMR": {
+    "income": "LMC",
     "iso2": "CM",
     "name": "Cameroon",
-    "name_pt": "Camarões"
+    "name_pt": "Camarões",
+    "region": "SSF"
   },
   "COD": {
+    "income": "LIC",
     "iso2": "CD",
     "name": "Congo, Dem. Rep.",
-    "name_pt": "Congo - Kinshasa"
+    "name_pt": "Congo - Kinshasa",
+    "region": "SSF"
   },
   "COG": {
+    "income": "LMC",
     "iso2": "CG",
     "name": "Congo, Rep.",
-    "name_pt": "República do Congo"
+    "name_pt": "República do Congo",
+    "region": "SSF"
   },
   "COL": {
+    "income": "UMC",
     "iso2": "CO",
     "name": "Colombia",
-    "name_pt": "Colômbia"
+    "name_pt": "Colômbia",
+    "region": "LCN"
   },
   "COM": {
+    "income": "LMC",
     "iso2": "KM",
     "name": "Comoros",
-    "name_pt": "Comores"
+    "name_pt": "Comores",
+    "region": "SSF"
   },
   "CPV": {
+    "income": "UMC",
     "iso2": "CV",
     "name": "Cabo Verde",
-    "name_pt": "Cabo Verde"
+    "name_pt": "Cabo Verde",
+    "region": "SSF"
   },
   "CRI": {
+    "income": "HIC",
     "iso2": "CR",
     "name": "Costa Rica",
-    "name_pt": "Costa Rica"
+    "name_pt": "Costa Rica",
+    "region": "LCN"
   },
   "CUB": {
+    "income": "UMC",
     "iso2": "CU",
     "name": "Cuba",
-    "name_pt": "Cuba"
+    "name_pt": "Cuba",
+    "region": "LCN"
   },
   "CUW": {
+    "income": "HIC",
     "iso2": "CW",
     "name": "Curacao",
-    "name_pt": "Curaçao"
+    "name_pt": "Curaçao",
+    "region": "LCN"
   },
   "CYM": {
+    "income": "HIC",
     "iso2": "KY",
     "name": "Cayman Islands",
-    "name_pt": "Ilhas Cayman"
+    "name_pt": "Ilhas Cayman",
+    "region": "LCN"
   },
   "CYP": {
+    "income": "HIC",
     "iso2": "CY",
     "name": "Cyprus",
-    "name_pt": "Chipre"
+    "name_pt": "Chipre",
+    "region": "ECS"
   },
   "CZE": {
+    "income": "HIC",
     "iso2": "CZ",
     "name": "Czechia",
-    "name_pt": "Tchéquia"
+    "name_pt": "Tchéquia",
+    "region": "ECS"
   },
   "DEU": {
+    "income": "HIC",
     "iso2": "DE",
     "name": "Germany",
-    "name_pt": "Alemanha"
+    "name_pt": "Alemanha",
+    "region": "ECS"
   },
   "DJI": {
+    "income": "LMC",
     "iso2": "DJ",
     "name": "Djibouti",
-    "name_pt": "Djibuti"
+    "name_pt": "Djibuti",
+    "region": "MEA"
   },
   "DMA": {
+    "income": "UMC",
     "iso2": "DM",
     "name": "Dominica",
-    "name_pt": "Dominica"
+    "name_pt": "Dominica",
+    "region": "LCN"
   },
   "DNK": {
+    "income": "HIC",
     "iso2": "DK",
     "name": "Denmark",
-    "name_pt": "Dinamarca"
+    "name_pt": "Dinamarca",
+    "region": "ECS"
   },
   "DOM": {
+    "income": "UMC",
     "iso2": "DO",
     "name": "Dominican Republic",
-    "name_pt": "República Dominicana"
+    "name_pt": "República Dominicana",
+    "region": "LCN"
   },
   "DZA": {
+    "income": "UMC",
     "iso2": "DZ",
     "name": "Algeria",
-    "name_pt": "Argélia"
+    "name_pt": "Argélia",
+    "region": "MEA"
   },
   "ECU": {
+    "income": "UMC",
     "iso2": "EC",
     "name": "Ecuador",
-    "name_pt": "Equador"
+    "name_pt": "Equador",
+    "region": "LCN"
   },
   "EGY": {
+    "income": "LMC",
     "iso2": "EG",
     "name": "Egypt, Arab Rep.",
-    "name_pt": "Egito"
+    "name_pt": "Egito",
+    "region": "MEA"
   },
   "EMU": {
     "iso2": "XC",
@@ -295,24 +411,32 @@
     "name_pt": "Zona Euro"
   },
   "ERI": {
+    "income": "LIC",
     "iso2": "ER",
     "name": "Eritrea",
-    "name_pt": "Eritreia"
+    "name_pt": "Eritreia",
+    "region": "SSF"
   },
   "ESP": {
+    "income": "HIC",
     "iso2": "ES",
     "name": "Spain",
-    "name_pt": "Espanha"
+    "name_pt": "Espanha",
+    "region": "ECS"
   },
   "EST": {
+    "income": "HIC",
     "iso2": "EE",
     "name": "Estonia",
-    "name_pt": "Estônia"
+    "name_pt": "Estônia",
+    "region": "ECS"
   },
   "ETH": {
+    "income": "LIC",
     "iso2": "ET",
     "name": "Ethiopia",
-    "name_pt": "Etiópia"
+    "name_pt": "Etiópia",
+    "region": "SSF"
   },
   "EUU": {
     "iso2": "EU",
@@ -320,254 +444,354 @@
     "name_pt": "União Europeia"
   },
   "FIN": {
+    "income": "HIC",
     "iso2": "FI",
     "name": "Finland",
-    "name_pt": "Finlândia"
+    "name_pt": "Finlândia",
+    "region": "ECS"
   },
   "FJI": {
+    "income": "UMC",
     "iso2": "FJ",
     "name": "Fiji",
-    "name_pt": "Fiji"
+    "name_pt": "Fiji",
+    "region": "EAS"
   },
   "FRA": {
+    "income": "HIC",
     "iso2": "FR",
     "name": "France",
-    "name_pt": "França"
+    "name_pt": "França",
+    "region": "ECS"
   },
   "FRO": {
+    "income": "HIC",
     "iso2": "FO",
     "name": "Faroe Islands",
-    "name_pt": "Ilhas Faroé"
+    "name_pt": "Ilhas Faroé",
+    "region": "ECS"
   },
   "FSM": {
+    "income": "UMC",
     "iso2": "FM",
     "name": "Micronesia, Fed. Sts.",
-    "name_pt": "Micronésia"
+    "name_pt": "Micronésia",
+    "region": "EAS"
   },
   "GAB": {
+    "income": "UMC",
     "iso2": "GA",
     "name": "Gabon",
-    "name_pt": "Gabão"
+    "name_pt": "Gabão",
+    "region": "SSF"
   },
   "GBR": {
+    "income": "HIC",
     "iso2": "GB",
     "name": "United Kingdom",
-    "name_pt": "Reino Unido"
+    "name_pt": "Reino Unido",
+    "region": "ECS"
   },
   "GEO": {
+    "income": "UMC",
     "iso2": "GE",
     "name": "Georgia",
-    "name_pt": "Geórgia"
+    "name_pt": "Geórgia",
+    "region": "ECS"
   },
   "GHA": {
+    "income": "LMC",
     "iso2": "GH",
     "name": "Ghana",
-    "name_pt": "Gana"
+    "name_pt": "Gana",
+    "region": "SSF"
   },
   "GIB": {
+    "income": "HIC",
     "iso2": "GI",
     "name": "Gibraltar",
-    "name_pt": "Gibraltar"
+    "name_pt": "Gibraltar",
+    "region": "ECS"
   },
   "GIN": {
+    "income": "LMC",
     "iso2": "GN",
     "name": "Guinea",
-    "name_pt": "Guiné"
+    "name_pt": "Guiné",
+    "region": "SSF"
   },
   "GMB": {
+    "income": "LIC",
     "iso2": "GM",
     "name": "Gambia, The",
-    "name_pt": "Gâmbia"
+    "name_pt": "Gâmbia",
+    "region": "SSF"
   },
   "GNB": {
+    "income": "LIC",
     "iso2": "GW",
     "name": "Guinea-Bissau",
-    "name_pt": "Guiné-Bissau"
+    "name_pt": "Guiné-Bissau",
+    "region": "SSF"
   },
   "GNQ": {
+    "income": "UMC",
     "iso2": "GQ",
     "name": "Equatorial Guinea",
-    "name_pt": "Guiné Equatorial"
+    "name_pt": "Guiné Equatorial",
+    "region": "SSF"
   },
   "GRC": {
+    "income": "HIC",
     "iso2": "GR",
     "name": "Greece",
-    "name_pt": "Grécia"
+    "name_pt": "Grécia",
+    "region": "ECS"
   },
   "GRD": {
+    "income": "UMC",
     "iso2": "GD",
     "name": "Grenada",
-    "name_pt": "Granada"
+    "name_pt": "Granada",
+    "region": "LCN"
   },
   "GRL": {
+    "income": "HIC",
     "iso2": "GL",
     "name": "Greenland",
-    "name_pt": "Groenlândia"
+    "name_pt": "Groenlândia",
+    "region": "ECS"
   },
   "GTM": {
+    "income": "UMC",
     "iso2": "GT",
     "name": "Guatemala",
-    "name_pt": "Guatemala"
+    "name_pt": "Guatemala",
+    "region": "LCN"
   },
   "GUM": {
+    "income": "HIC",
     "iso2": "GU",
     "name": "Guam",
-    "name_pt": "Guam"
+    "name_pt": "Guam",
+    "region": "EAS"
   },
   "GUY": {
+    "income": "HIC",
     "iso2": "GY",
     "name": "Guyana",
-    "name_pt": "Guiana"
+    "name_pt": "Guiana",
+    "region": "LCN"
   },
   "HKG": {
+    "income": "HIC",
     "iso2": "HK",
     "name": "Hong Kong SAR, China",
-    "name_pt": "Hong Kong, RAE da China"
+    "name_pt": "Hong Kong, RAE da China",
+    "region": "EAS"
   },
   "HND": {
+    "income": "LMC",
     "iso2": "HN",
     "name": "Honduras",
-    "name_pt": "Honduras"
+    "name_pt": "Honduras",
+    "region": "LCN"
   },
   "HRV": {
+    "income": "HIC",
     "iso2": "HR",
     "name": "Croatia",
-    "name_pt": "Croácia"
+    "name_pt": "Croácia",
+    "region": "ECS"
   },
   "HTI": {
+    "income": "LMC",
     "iso2": "HT",
     "name": "Haiti",
-    "name_pt": "Haiti"
+    "name_pt": "Haiti",
+    "region": "LCN"
   },
   "HUN": {
+    "income": "HIC",
     "iso2": "HU",
     "name": "Hungary",
-    "name_pt": "Hungria"
+    "name_pt": "Hungria",
+    "region": "ECS"
   },
   "IDN": {
+    "income": "UMC",
     "iso2": "ID",
     "name": "Indonesia",
-    "name_pt": "Indonésia"
+    "name_pt": "Indonésia",
+    "region": "EAS"
   },
   "IMN": {
+    "income": "HIC",
     "iso2": "IM",
     "name": "Isle of Man",
-    "name_pt": "Ilha de Man"
+    "name_pt": "Ilha de Man",
+    "region": "ECS"
   },
   "IND": {
+    "income": "LMC",
     "iso2": "IN",
     "name": "India",
-    "name_pt": "Índia"
+    "name_pt": "Índia",
+    "region": "SAS"
   },
   "IRL": {
+    "income": "HIC",
     "iso2": "IE",
     "name": "Ireland",
-    "name_pt": "Irlanda"
+    "name_pt": "Irlanda",
+    "region": "ECS"
   },
   "IRN": {
+    "income": "UMC",
     "iso2": "IR",
     "name": "Iran, Islamic Rep.",
-    "name_pt": "Irã"
+    "name_pt": "Irã",
+    "region": "MEA"
   },
   "IRQ": {
+    "income": "UMC",
     "iso2": "IQ",
     "name": "Iraq",
-    "name_pt": "Iraque"
+    "name_pt": "Iraque",
+    "region": "MEA"
   },
   "ISL": {
+    "income": "HIC",
     "iso2": "IS",
     "name": "Iceland",
-    "name_pt": "Islândia"
+    "name_pt": "Islândia",
+    "region": "ECS"
   },
   "ISR": {
+    "income": "HIC",
     "iso2": "IL",
     "name": "Israel",
-    "name_pt": "Israel"
+    "name_pt": "Israel",
+    "region": "MEA"
   },
   "ITA": {
+    "income": "HIC",
     "iso2": "IT",
     "name": "Italy",
-    "name_pt": "Itália"
+    "name_pt": "Itália",
+    "region": "ECS"
   },
   "JAM": {
+    "income": "UMC",
     "iso2": "JM",
     "name": "Jamaica",
-    "name_pt": "Jamaica"
+    "name_pt": "Jamaica",
+    "region": "LCN"
   },
   "JOR": {
+    "income": "UMC",
     "iso2": "JO",
     "name": "Jordan",
-    "name_pt": "Jordânia"
+    "name_pt": "Jordânia",
+    "region": "MEA"
   },
   "JPN": {
+    "income": "HIC",
     "iso2": "JP",
     "name": "Japan",
-    "name_pt": "Japão"
+    "name_pt": "Japão",
+    "region": "EAS"
   },
   "KAZ": {
+    "income": "UMC",
     "iso2": "KZ",
     "name": "Kazakhstan",
-    "name_pt": "Cazaquistão"
+    "name_pt": "Cazaquistão",
+    "region": "ECS"
   },
   "KEN": {
+    "income": "LMC",
     "iso2": "KE",
     "name": "Kenya",
-    "name_pt": "Quênia"
+    "name_pt": "Quênia",
+    "region": "SSF"
   },
   "KGZ": {
+    "income": "LMC",
     "iso2": "KG",
     "name": "Kyrgyz Republic",
-    "name_pt": "Quirguistão"
+    "name_pt": "Quirguistão",
+    "region": "ECS"
   },
   "KHM": {
+    "income": "LMC",
     "iso2": "KH",
     "name": "Cambodia",
-    "name_pt": "Camboja"
+    "name_pt": "Camboja",
+    "region": "EAS"
   },
   "KIR": {
+    "income": "LMC",
     "iso2": "KI",
     "name": "Kiribati",
-    "name_pt": "Quiribati"
+    "name_pt": "Quiribati",
+    "region": "EAS"
   },
   "KNA": {
+    "income": "HIC",
     "iso2": "KN",
     "name": "St. Kitts and Nevis",
-    "name_pt": "São Cristóvão e Névis"
+    "name_pt": "São Cristóvão e Névis",
+    "region": "LCN"
   },
   "KOR": {
+    "income": "HIC",
     "iso2": "KR",
     "name": "Korea, Rep.",
-    "name_pt": "Coreia do Sul"
+    "name_pt": "Coreia do Sul",
+    "region": "EAS"
   },
   "KWT": {
+    "income": "HIC",
     "iso2": "KW",
     "name": "Kuwait",
-    "name_pt": "Kuwait"
+    "name_pt": "Kuwait",
+    "region": "MEA"
   },
   "LAO": {
+    "income": "LMC",
     "iso2": "LA",
     "name": "Lao PDR",
-    "name_pt": "Laos"
+    "name_pt": "Laos",
+    "region": "EAS"
   },
   "LBN": {
+    "income": "LMC",
     "iso2": "LB",
     "name": "Lebanon",
-    "name_pt": "Líbano"
+    "name_pt": "Líbano",
+    "region": "MEA"
   },
   "LBR": {
+    "income": "LIC",
     "iso2": "LR",
     "name": "Liberia",
-    "name_pt": "Libéria"
+    "name_pt": "Libéria",
+    "region": "SSF"
   },
   "LBY": {
+    "income": "UMC",
     "iso2": "LY",
     "name": "Libya",
-    "name_pt": "Líbia"
+    "name_pt": "Líbia",
+    "region": "MEA"
   },
   "LCA": {
+    "income": "UMC",
     "iso2": "LC",
     "name": "St. Lucia",
-    "name_pt": "Santa Lúcia"
+    "name_pt": "Santa Lúcia",
+    "region": "LCN"
   },
   "LCN": {
     "iso2": "ZJ",
@@ -575,499 +799,697 @@
     "name_pt": "América Latina"
   },
   "LIE": {
+    "income": "HIC",
     "iso2": "LI",
     "name": "Liechtenstein",
-    "name_pt": "Liechtenstein"
+    "name_pt": "Liechtenstein",
+    "region": "ECS"
   },
   "LKA": {
+    "income": "UMC",
     "iso2": "LK",
     "name": "Sri Lanka",
-    "name_pt": "Sri Lanka"
+    "name_pt": "Sri Lanka",
+    "region": "SAS"
   },
   "LSO": {
+    "income": "LMC",
     "iso2": "LS",
     "name": "Lesotho",
-    "name_pt": "Lesoto"
+    "name_pt": "Lesoto",
+    "region": "SSF"
   },
   "LTU": {
+    "income": "HIC",
     "iso2": "LT",
     "name": "Lithuania",
-    "name_pt": "Lituânia"
+    "name_pt": "Lituânia",
+    "region": "ECS"
   },
   "LUX": {
+    "income": "HIC",
     "iso2": "LU",
     "name": "Luxembourg",
-    "name_pt": "Luxemburgo"
+    "name_pt": "Luxemburgo",
+    "region": "ECS"
   },
   "LVA": {
+    "income": "HIC",
     "iso2": "LV",
     "name": "Latvia",
-    "name_pt": "Letônia"
+    "name_pt": "Letônia",
+    "region": "ECS"
   },
   "MAC": {
+    "income": "HIC",
     "iso2": "MO",
     "name": "Macao SAR, China",
-    "name_pt": "Macau, RAE da China"
+    "name_pt": "Macau, RAE da China",
+    "region": "EAS"
   },
   "MAF": {
+    "income": "HIC",
     "iso2": "MF",
     "name": "St. Martin (French part)",
-    "name_pt": "São Martinho"
+    "name_pt": "São Martinho",
+    "region": "LCN"
   },
   "MAR": {
+    "income": "LMC",
     "iso2": "MA",
     "name": "Morocco",
-    "name_pt": "Marrocos"
+    "name_pt": "Marrocos",
+    "region": "MEA"
   },
   "MCO": {
+    "income": "HIC",
     "iso2": "MC",
     "name": "Monaco",
-    "name_pt": "Mônaco"
+    "name_pt": "Mônaco",
+    "region": "ECS"
   },
   "MDA": {
+    "income": "UMC",
     "iso2": "MD",
     "name": "Moldova",
-    "name_pt": "Moldávia"
+    "name_pt": "Moldávia",
+    "region": "ECS"
   },
   "MDG": {
+    "income": "LIC",
     "iso2": "MG",
     "name": "Madagascar",
-    "name_pt": "Madagascar"
+    "name_pt": "Madagascar",
+    "region": "SSF"
   },
   "MDV": {
+    "income": "UMC",
     "iso2": "MV",
     "name": "Maldives",
-    "name_pt": "Maldivas"
+    "name_pt": "Maldivas",
+    "region": "SAS"
   },
   "MEX": {
+    "income": "UMC",
     "iso2": "MX",
     "name": "Mexico",
-    "name_pt": "México"
+    "name_pt": "México",
+    "region": "LCN"
   },
   "MHL": {
+    "income": "UMC",
     "iso2": "MH",
     "name": "Marshall Islands",
-    "name_pt": "Ilhas Marshall"
+    "name_pt": "Ilhas Marshall",
+    "region": "EAS"
   },
   "MKD": {
+    "income": "UMC",
     "iso2": "MK",
     "name": "North Macedonia",
-    "name_pt": "Macedônia do Norte"
+    "name_pt": "Macedônia do Norte",
+    "region": "ECS"
   },
   "MLI": {
+    "income": "LIC",
     "iso2": "ML",
     "name": "Mali",
-    "name_pt": "Mali"
+    "name_pt": "Mali",
+    "region": "SSF"
   },
   "MLT": {
+    "income": "HIC",
     "iso2": "MT",
     "name": "Malta",
-    "name_pt": "Malta"
+    "name_pt": "Malta",
+    "region": "MEA"
   },
   "MMR": {
+    "income": "LMC",
     "iso2": "MM",
     "name": "Myanmar",
-    "name_pt": "Mianmar (Birmânia)"
+    "name_pt": "Mianmar (Birmânia)",
+    "region": "EAS"
   },
   "MNE": {
+    "income": "UMC",
     "iso2": "ME",
     "name": "Montenegro",
-    "name_pt": "Montenegro"
+    "name_pt": "Montenegro",
+    "region": "ECS"
   },
   "MNG": {
+    "income": "UMC",
     "iso2": "MN",
     "name": "Mongolia",
-    "name_pt": "Mongólia"
+    "name_pt": "Mongólia",
+    "region": "EAS"
   },
   "MNP": {
+    "income": "HIC",
     "iso2": "MP",
     "name": "Northern Mariana Islands",
-    "name_pt": "Ilhas Marianas do Norte"
+    "name_pt": "Ilhas Marianas do Norte",
+    "region": "EAS"
   },
   "MOZ": {
+    "income": "LIC",
     "iso2": "MZ",
     "name": "Mozambique",
-    "name_pt": "Moçambique"
+    "name_pt": "Moçambique",
+    "region": "SSF"
   },
   "MRT": {
+    "income": "LMC",
     "iso2": "MR",
     "name": "Mauritania",
-    "name_pt": "Mauritânia"
+    "name_pt": "Mauritânia",
+    "region": "SSF"
   },
   "MUS": {
+    "income": "UMC",
     "iso2": "MU",
     "name": "Mauritius",
-    "name_pt": "Maurício"
+    "name_pt": "Maurício",
+    "region": "SSF"
   },
   "MWI": {
+    "income": "LIC",
     "iso2": "MW",
     "name": "Malawi",
-    "name_pt": "Malaui"
+    "name_pt": "Malaui",
+    "region": "SSF"
   },
   "MYS": {
+    "income": "UMC",
     "iso2": "MY",
     "name": "Malaysia",
-    "name_pt": "Malásia"
+    "name_pt": "Malásia",
+    "region": "EAS"
   },
   "NAM": {
+    "income": "LMC",
     "iso2": "NA",
     "name": "Namibia",
-    "name_pt": "Namíbia"
+    "name_pt": "Namíbia",
+    "region": "SSF"
   },
   "NCL": {
+    "income": "HIC",
     "iso2": "NC",
     "name": "New Caledonia",
-    "name_pt": "Nova Caledônia"
+    "name_pt": "Nova Caledônia",
+    "region": "EAS"
   },
   "NER": {
+    "income": "LIC",
     "iso2": "NE",
     "name": "Niger",
-    "name_pt": "Níger"
+    "name_pt": "Níger",
+    "region": "SSF"
   },
   "NGA": {
+    "income": "LMC",
     "iso2": "NG",
     "name": "Nigeria",
-    "name_pt": "Nigéria"
+    "name_pt": "Nigéria",
+    "region": "SSF"
   },
   "NIC": {
+    "income": "LMC",
     "iso2": "NI",
     "name": "Nicaragua",
-    "name_pt": "Nicarágua"
+    "name_pt": "Nicarágua",
+    "region": "LCN"
   },
   "NLD": {
+    "income": "HIC",
     "iso2": "NL",
     "name": "Netherlands",
-    "name_pt": "Países Baixos"
+    "name_pt": "Países Baixos",
+    "region": "ECS"
   },
   "NOR": {
+    "income": "HIC",
     "iso2": "NO",
     "name": "Norway",
-    "name_pt": "Noruega"
+    "name_pt": "Noruega",
+    "region": "ECS"
   },
   "NPL": {
+    "income": "LMC",
     "iso2": "NP",
     "name": "Nepal",
-    "name_pt": "Nepal"
+    "name_pt": "Nepal",
+    "region": "SAS"
   },
   "NRU": {
+    "income": "HIC",
     "iso2": "NR",
     "name": "Naoero",
-    "name_pt": "Nauru"
+    "name_pt": "Nauru",
+    "region": "EAS"
   },
   "NZL": {
+    "income": "HIC",
     "iso2": "NZ",
     "name": "New Zealand",
-    "name_pt": "Nova Zelândia"
+    "name_pt": "Nova Zelândia",
+    "region": "EAS"
   },
   "OMN": {
+    "income": "HIC",
     "iso2": "OM",
     "name": "Oman",
-    "name_pt": "Omã"
+    "name_pt": "Omã",
+    "region": "MEA"
   },
   "PAK": {
+    "income": "LMC",
     "iso2": "PK",
     "name": "Pakistan",
-    "name_pt": "Paquistão"
+    "name_pt": "Paquistão",
+    "region": "MEA"
   },
   "PAN": {
+    "income": "HIC",
     "iso2": "PA",
     "name": "Panama",
-    "name_pt": "Panamá"
+    "name_pt": "Panamá",
+    "region": "LCN"
   },
   "PER": {
+    "income": "UMC",
     "iso2": "PE",
     "name": "Peru",
-    "name_pt": "Peru"
+    "name_pt": "Peru",
+    "region": "LCN"
   },
   "PHL": {
+    "income": "UMC",
     "iso2": "PH",
     "name": "Philippines",
-    "name_pt": "Filipinas"
+    "name_pt": "Filipinas",
+    "region": "EAS"
   },
   "PLW": {
+    "income": "HIC",
     "iso2": "PW",
     "name": "Palau",
-    "name_pt": "Palau"
+    "name_pt": "Palau",
+    "region": "EAS"
   },
   "PNG": {
+    "income": "LMC",
     "iso2": "PG",
     "name": "Papua New Guinea",
-    "name_pt": "Papua-Nova Guiné"
+    "name_pt": "Papua-Nova Guiné",
+    "region": "EAS"
   },
   "POL": {
+    "income": "HIC",
     "iso2": "PL",
     "name": "Poland",
-    "name_pt": "Polônia"
+    "name_pt": "Polônia",
+    "region": "ECS"
   },
   "PRI": {
+    "income": "HIC",
     "iso2": "PR",
     "name": "Puerto Rico (US)",
-    "name_pt": "Porto Rico"
+    "name_pt": "Porto Rico",
+    "region": "LCN"
   },
   "PRK": {
+    "income": "LIC",
     "iso2": "KP",
     "name": "Korea, Dem. People's Rep.",
-    "name_pt": "Coreia do Norte"
+    "name_pt": "Coreia do Norte",
+    "region": "EAS"
   },
   "PRT": {
+    "income": "HIC",
     "iso2": "PT",
     "name": "Portugal",
-    "name_pt": "Portugal"
+    "name_pt": "Portugal",
+    "region": "ECS"
   },
   "PRY": {
+    "income": "UMC",
     "iso2": "PY",
     "name": "Paraguay",
-    "name_pt": "Paraguai"
+    "name_pt": "Paraguai",
+    "region": "LCN"
   },
   "PSE": {
+    "income": "LMC",
     "iso2": "PS",
     "name": "West Bank and Gaza",
-    "name_pt": "Territórios palestinos"
+    "name_pt": "Territórios palestinos",
+    "region": "MEA"
   },
   "PYF": {
+    "income": "HIC",
     "iso2": "PF",
     "name": "French Polynesia",
-    "name_pt": "Polinésia Francesa"
+    "name_pt": "Polinésia Francesa",
+    "region": "EAS"
   },
   "QAT": {
+    "income": "HIC",
     "iso2": "QA",
     "name": "Qatar",
-    "name_pt": "Catar"
+    "name_pt": "Catar",
+    "region": "MEA"
   },
   "ROU": {
+    "income": "HIC",
     "iso2": "RO",
     "name": "Romania",
-    "name_pt": "Romênia"
+    "name_pt": "Romênia",
+    "region": "ECS"
   },
   "RUS": {
+    "income": "HIC",
     "iso2": "RU",
     "name": "Russian Federation",
-    "name_pt": "Rússia"
+    "name_pt": "Rússia",
+    "region": "ECS"
   },
   "RWA": {
+    "income": "LIC",
     "iso2": "RW",
     "name": "Rwanda",
-    "name_pt": "Ruanda"
+    "name_pt": "Ruanda",
+    "region": "SSF"
   },
   "SAU": {
+    "income": "HIC",
     "iso2": "SA",
     "name": "Saudi Arabia",
-    "name_pt": "Arábia Saudita"
+    "name_pt": "Arábia Saudita",
+    "region": "MEA"
   },
   "SDN": {
+    "income": "LIC",
     "iso2": "SD",
     "name": "Sudan",
-    "name_pt": "Sudão"
+    "name_pt": "Sudão",
+    "region": "SSF"
   },
   "SEN": {
+    "income": "LMC",
     "iso2": "SN",
     "name": "Senegal",
-    "name_pt": "Senegal"
+    "name_pt": "Senegal",
+    "region": "SSF"
   },
   "SGP": {
+    "income": "HIC",
     "iso2": "SG",
     "name": "Singapore",
-    "name_pt": "Singapura"
+    "name_pt": "Singapura",
+    "region": "EAS"
   },
   "SLB": {
+    "income": "LMC",
     "iso2": "SB",
     "name": "Solomon Islands",
-    "name_pt": "Ilhas Salomão"
+    "name_pt": "Ilhas Salomão",
+    "region": "EAS"
   },
   "SLE": {
+    "income": "LIC",
     "iso2": "SL",
     "name": "Sierra Leone",
-    "name_pt": "Serra Leoa"
+    "name_pt": "Serra Leoa",
+    "region": "SSF"
   },
   "SLV": {
+    "income": "UMC",
     "iso2": "SV",
     "name": "El Salvador",
-    "name_pt": "El Salvador"
+    "name_pt": "El Salvador",
+    "region": "LCN"
   },
   "SMR": {
+    "income": "HIC",
     "iso2": "SM",
     "name": "San Marino",
-    "name_pt": "San Marino"
+    "name_pt": "San Marino",
+    "region": "ECS"
   },
   "SOM": {
+    "income": "LIC",
     "iso2": "SO",
     "name": "Somalia, Fed. Rep.",
-    "name_pt": "Somália"
+    "name_pt": "Somália",
+    "region": "SSF"
   },
   "SRB": {
+    "income": "UMC",
     "iso2": "RS",
     "name": "Serbia",
-    "name_pt": "Sérvia"
+    "name_pt": "Sérvia",
+    "region": "ECS"
   },
   "SSD": {
+    "income": "LIC",
     "iso2": "SS",
     "name": "South Sudan",
-    "name_pt": "Sudão do Sul"
+    "name_pt": "Sudão do Sul",
+    "region": "SSF"
   },
   "STP": {
+    "income": "LMC",
     "iso2": "ST",
     "name": "Sao Tome and Principe",
-    "name_pt": "São Tomé e Príncipe"
+    "name_pt": "São Tomé e Príncipe",
+    "region": "SSF"
   },
   "SUR": {
+    "income": "UMC",
     "iso2": "SR",
     "name": "Suriname",
-    "name_pt": "Suriname"
+    "name_pt": "Suriname",
+    "region": "LCN"
   },
   "SVK": {
+    "income": "HIC",
     "iso2": "SK",
     "name": "Slovak Republic",
-    "name_pt": "Eslováquia"
+    "name_pt": "Eslováquia",
+    "region": "ECS"
   },
   "SVN": {
+    "income": "HIC",
     "iso2": "SI",
     "name": "Slovenia",
-    "name_pt": "Eslovênia"
+    "name_pt": "Eslovênia",
+    "region": "ECS"
   },
   "SWE": {
+    "income": "HIC",
     "iso2": "SE",
     "name": "Sweden",
-    "name_pt": "Suécia"
+    "name_pt": "Suécia",
+    "region": "ECS"
   },
   "SWZ": {
+    "income": "LMC",
     "iso2": "SZ",
     "name": "Eswatini",
-    "name_pt": "Essuatíni"
+    "name_pt": "Essuatíni",
+    "region": "SSF"
   },
   "SXM": {
+    "income": "HIC",
     "iso2": "SX",
     "name": "Sint Maarten (Dutch part)",
-    "name_pt": "Sint Maarten"
+    "name_pt": "Sint Maarten",
+    "region": "LCN"
   },
   "SYC": {
+    "income": "HIC",
     "iso2": "SC",
     "name": "Seychelles",
-    "name_pt": "Seicheles"
+    "name_pt": "Seicheles",
+    "region": "SSF"
   },
   "SYR": {
+    "income": "LIC",
     "iso2": "SY",
     "name": "Syrian Arab Republic",
-    "name_pt": "Síria"
+    "name_pt": "Síria",
+    "region": "MEA"
   },
   "TCA": {
+    "income": "HIC",
     "iso2": "TC",
     "name": "Turks and Caicos Islands",
-    "name_pt": "Ilhas Turcas e Caicos"
+    "name_pt": "Ilhas Turcas e Caicos",
+    "region": "LCN"
   },
   "TCD": {
+    "income": "LIC",
     "iso2": "TD",
     "name": "Chad",
-    "name_pt": "Chade"
+    "name_pt": "Chade",
+    "region": "SSF"
   },
   "TGO": {
+    "income": "LMC",
     "iso2": "TG",
     "name": "Togo",
-    "name_pt": "Togo"
+    "name_pt": "Togo",
+    "region": "SSF"
   },
   "THA": {
+    "income": "UMC",
     "iso2": "TH",
     "name": "Thailand",
-    "name_pt": "Tailândia"
+    "name_pt": "Tailândia",
+    "region": "EAS"
   },
   "TJK": {
+    "income": "LMC",
     "iso2": "TJ",
     "name": "Tajikistan",
-    "name_pt": "Tadjiquistão"
+    "name_pt": "Tadjiquistão",
+    "region": "ECS"
   },
   "TKM": {
+    "income": "UMC",
     "iso2": "TM",
     "name": "Turkmenistan",
-    "name_pt": "Turcomenistão"
+    "name_pt": "Turcomenistão",
+    "region": "ECS"
   },
   "TLS": {
+    "income": "LMC",
     "iso2": "TL",
     "name": "Timor-Leste",
-    "name_pt": "Timor-Leste"
+    "name_pt": "Timor-Leste",
+    "region": "EAS"
   },
   "TON": {
+    "income": "UMC",
     "iso2": "TO",
     "name": "Tonga",
-    "name_pt": "Tonga"
+    "name_pt": "Tonga",
+    "region": "EAS"
   },
   "TTO": {
+    "income": "HIC",
     "iso2": "TT",
     "name": "Trinidad and Tobago",
-    "name_pt": "Trinidad e Tobago"
+    "name_pt": "Trinidad e Tobago",
+    "region": "LCN"
   },
   "TUN": {
+    "income": "LMC",
     "iso2": "TN",
     "name": "Tunisia",
-    "name_pt": "Tunísia"
+    "name_pt": "Tunísia",
+    "region": "MEA"
   },
   "TUR": {
+    "income": "UMC",
     "iso2": "TR",
     "name": "Turkiye",
-    "name_pt": "Turquia"
+    "name_pt": "Turquia",
+    "region": "ECS"
   },
   "TUV": {
+    "income": "UMC",
     "iso2": "TV",
     "name": "Tuvalu",
-    "name_pt": "Tuvalu"
+    "name_pt": "Tuvalu",
+    "region": "EAS"
   },
   "TZA": {
+    "income": "LMC",
     "iso2": "TZ",
     "name": "Tanzania",
-    "name_pt": "Tanzânia"
+    "name_pt": "Tanzânia",
+    "region": "SSF"
   },
   "UGA": {
+    "income": "LIC",
     "iso2": "UG",
     "name": "Uganda",
-    "name_pt": "Uganda"
+    "name_pt": "Uganda",
+    "region": "SSF"
   },
   "UKR": {
+    "income": "UMC",
     "iso2": "UA",
     "name": "Ukraine",
-    "name_pt": "Ucrânia"
+    "name_pt": "Ucrânia",
+    "region": "ECS"
   },
   "URY": {
+    "income": "HIC",
     "iso2": "UY",
     "name": "Uruguay",
-    "name_pt": "Uruguai"
+    "name_pt": "Uruguai",
+    "region": "LCN"
   },
   "USA": {
+    "income": "HIC",
     "iso2": "US",
     "name": "United States",
-    "name_pt": "Estados Unidos"
+    "name_pt": "Estados Unidos",
+    "region": "NAC"
   },
   "UZB": {
+    "income": "LMC",
     "iso2": "UZ",
     "name": "Uzbekistan",
-    "name_pt": "Uzbequistão"
+    "name_pt": "Uzbequistão",
+    "region": "ECS"
   },
   "VCT": {
+    "income": "UMC",
     "iso2": "VC",
     "name": "St. Vincent and the Grenadines",
-    "name_pt": "São Vicente e Granadinas"
+    "name_pt": "São Vicente e Granadinas",
+    "region": "LCN"
   },
   "VEN": {
+    "income": "LMC",
     "iso2": "VE",
     "name": "Venezuela, RB",
-    "name_pt": "Venezuela"
+    "name_pt": "Venezuela",
+    "region": "LCN"
   },
   "VGB": {
+    "income": "HIC",
     "iso2": "VG",
     "name": "British Virgin Islands",
-    "name_pt": "Ilhas Virgens Britânicas"
+    "name_pt": "Ilhas Virgens Britânicas",
+    "region": "LCN"
   },
   "VIR": {
+    "income": "HIC",
     "iso2": "VI",
     "name": "Virgin Islands (U.S.)",
-    "name_pt": "Ilhas Virgens Americanas"
+    "name_pt": "Ilhas Virgens Americanas",
+    "region": "LCN"
   },
   "VNM": {
+    "income": "UMC",
     "iso2": "VN",
     "name": "Viet Nam",
-    "name_pt": "Vietnã"
+    "name_pt": "Vietnã",
+    "region": "EAS"
   },
   "VUT": {
+    "income": "LMC",
     "iso2": "VU",
     "name": "Vanuatu",
-    "name_pt": "Vanuatu"
+    "name_pt": "Vanuatu",
+    "region": "EAS"
   },
   "WLD": {
     "iso2": "1W",
@@ -1075,33 +1497,45 @@
     "name_pt": "Mundo"
   },
   "WSM": {
+    "income": "UMC",
     "iso2": "WS",
     "name": "Samoa",
-    "name_pt": "Samoa"
+    "name_pt": "Samoa",
+    "region": "EAS"
   },
   "XKX": {
+    "income": "UMC",
     "iso2": "XK",
     "name": "Kosovo",
-    "name_pt": "Kosovo"
+    "name_pt": "Kosovo",
+    "region": "ECS"
   },
   "YEM": {
+    "income": "LIC",
     "iso2": "YE",
     "name": "Yemen, Rep.",
-    "name_pt": "Iêmen"
+    "name_pt": "Iêmen",
+    "region": "MEA"
   },
   "ZAF": {
+    "income": "UMC",
     "iso2": "ZA",
     "name": "South Africa",
-    "name_pt": "África do Sul"
+    "name_pt": "África do Sul",
+    "region": "SSF"
   },
   "ZMB": {
+    "income": "LMC",
     "iso2": "ZM",
     "name": "Zambia",
-    "name_pt": "Zâmbia"
+    "name_pt": "Zâmbia",
+    "region": "SSF"
   },
   "ZWE": {
+    "income": "LMC",
     "iso2": "ZW",
     "name": "Zimbabwe",
-    "name_pt": "Zimbábue"
+    "name_pt": "Zimbábue",
+    "region": "SSF"
   }
 }

@@ -7,6 +7,7 @@ Consumed by the agent's `list_regions`/`fetch_region_membership` tools
 """
 
 import json
+import re
 import unicodedata
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -64,14 +65,22 @@ def resolve_region(query: str, *, top_k: int = 3) -> list[tuple[str, str, float]
     é o `list_regions`, que o modelo pode sempre chamar.
     """
     alvo = _sem_acentos(query).lower().strip()
+    palavra = re.compile(rf"\b{re.escape(alvo)}\b") if alvo else None
+
+    def _pontua(nome: str) -> float:
+        nome = _sem_acentos(nome).lower()
+        # "Africa" inside "Sub-Saharan Africa" is a ratio of 0.5, below any sensible
+        # floor, and the country resolver offered the Central African Republic and
+        # South Africa instead (simulated, 2026-12-23). A whole word of the group's
+        # name counts as resembling it.
+        contida = 0.7 if palavra and palavra.search(nome) else 0.0
+        return max(SequenceMatcher(None, alvo, nome).ratio(), contida)
+
     pontuadas = [
         (
             codigo,
             dados["name"],
-            max(
-                SequenceMatcher(None, alvo, _sem_acentos(nome).lower()).ratio()
-                for nome in (dados["name"], dados.get("name_pt") or dados["name"])
-            ),
+            max(_pontua(nome) for nome in (dados["name"], dados.get("name_pt") or dados["name"])),
         )
         for codigo, dados in _load_regions().items()
     ]

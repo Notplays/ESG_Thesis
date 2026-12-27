@@ -2475,11 +2475,9 @@ def _busca(*resultados):
 
 
 @pytest.mark.asyncio
-async def test_a_mention_that_already_scores_well_is_never_translated():
-    """O detetor de língua não serve para uma frase de duas palavras — "forest
-    area", que já é inglês, é detetado como ROMENO. Traduzir por palpite pagava
-    uma chamada ao LLM em quase todas as resoluções, agora que o esquema pede as
-    menções em inglês. O gatilho é o sintoma: o top-1 não clarear o chão."""
+async def test_a_low_scoring_mention_is_not_translated():
+    """ADR 461: a menção já vem em inglês do contextualizador; uma pontuação baixa
+    não paga uma chamada ao LLM para traduzir e tentar de novo."""
     traduziu = AsyncMock()
 
     with (
@@ -2487,59 +2485,26 @@ async def test_a_mention_that_already_scores_well_is_never_translated():
         patch.object(
             tools_registry.qdrant,
             "search_indicators",
-            _busca([("AG.LND.FRST.ZS", "Forest area", 0.72)]),
+            _busca([("EN.MAM.THRD.NO", "Threatened mammals", 0.33)]),
         ),
         patch.object(tools_registry.context_rag, "in_english", traduziu),
     ):
-        matches = await tools_registry._semantic_fallback("forest area", [], "t")
+        await tools_registry._semantic_fallback("مساحة الغابات", [], "t")
 
     traduziu.assert_not_awaited()
-    assert matches[0].code == "AG.LND.FRST.ZS"
 
 
 @pytest.mark.asyncio
-async def test_a_low_scoring_mention_is_retried_in_english():
-    """Medido sobre 3 indicadores × 47 línguas: sem tradução 76/141 resolvem,
-    com tradução 136/141, e a pontuação média dos certos sobe de 0.41 para
-    0.646 — para a escala em que o limiar foi calibrado."""
+async def test_a_mention_that_scores_well_resolves_from_the_embedding_search():
     with (
         patch.object(tools_registry.embeddings, "embed", AsyncMock(return_value=[[0.0]])),
         patch.object(
             tools_registry.qdrant,
             "search_indicators",
-            _busca(
-                [("EN.MAM.THRD.NO", "Threatened mammals", 0.33)],
-                [("AG.LND.FRST.ZS", "Forest area", 0.66)],
-            ),
-        ),
-        patch.object(
-            tools_registry.context_rag, "in_english", AsyncMock(return_value="forest area")
+            _busca([("AG.LND.FRST.ZS", "Forest area", 0.72)]),
         ),
     ):
-        matches = await tools_registry._semantic_fallback("مساحة الغابات", [], "t")
-
-    assert matches[0].code == "AG.LND.FRST.ZS"
-    assert matches[0].score == pytest.approx(0.66)
-
-
-@pytest.mark.asyncio
-async def test_a_translation_that_scores_worse_is_discarded():
-    """Medido: três casos que acertavam passaram a errar com a tradução (`ro`,
-    `sl`, `sq`). Ficar com o melhor dos dois não os salva todos — o `ro` erra nos
-    dois —, mas impede que uma tradução má deite fora uma resolução boa."""
-    with (
-        patch.object(tools_registry.embeddings, "embed", AsyncMock(return_value=[[0.0]])),
-        patch.object(
-            tools_registry.qdrant,
-            "search_indicators",
-            _busca(
-                [("AG.LND.FRST.ZS", "Forest area", 0.44)],
-                [("EN.MAM.THRD.NO", "Threatened mammals", 0.30)],
-            ),
-        ),
-        patch.object(tools_registry.context_rag, "in_english", AsyncMock(return_value="woodland")),
-    ):
-        matches = await tools_registry._semantic_fallback("padure", [], "t")
+        matches = await tools_registry._semantic_fallback("forest area", [], "t")
 
     assert matches[0].code == "AG.LND.FRST.ZS"
 
@@ -3097,6 +3062,8 @@ async def test_uma_serie_de_apoio_pedida_por_si_nao_da_candidatos_e_leva_a_nota(
         ("population density", None),
         ("labor force participation", None),
         ("GDP growth", None),
+        ("GDP per capita", "NY.GDP.PCAP.CD"),
+        ("gross domestic product per person", "NY.GDP.PCAP.CD"),
     ],
 )
 def test_que_frases_nomeiam_uma_serie_de_apoio(frase, codigo):
@@ -3379,8 +3346,7 @@ async def test_a_phrase_with_no_indicator_in_the_catalog_is_said_so():
     modelo andou 22 chamadas (HF-01) e inventou indicadores de inflação (HF2-01)."""
     with (
         patch.object(tools_registry.embeddings, "embed", AsyncMock(return_value=[[0.0]])),
-        patch.object(tools_registry.qdrant, "search_indicators", _busca([], [])),
-        patch.object(tools_registry.context_rag, "in_english", AsyncMock(return_value="inflation")),
+        patch.object(tools_registry.qdrant, "search_indicators", _busca([])),
     ):
         resultado = await tools_registry.resolve_indicators_in_question(
             {"mentions": ["inflation rate"]}, _base_state()

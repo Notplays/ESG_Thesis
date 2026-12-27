@@ -52,6 +52,7 @@ margin), no clustering needed for that case either.
 import json
 import re
 import unicodedata
+from functools import lru_cache
 from pathlib import Path
 from typing import Literal, NamedTuple
 
@@ -339,6 +340,24 @@ def country_names(codes: list[str]) -> dict[str, str]:
     a direct lookup by already-known code, no query/matching involved."""
     _, variants_by_code = _load_countries()
     return {code: variants_by_code[code][0] for code in codes if code in variants_by_code}
+
+
+@lru_cache(maxsize=1)
+def _peer_groups_by_code() -> dict[str, tuple[str, str]]:
+    raw: dict[str, dict[str, str]] = json.loads(COUNTRIES_PATH.read_text())
+    return {
+        code: (entry["region"], entry["income"])
+        for code, entry in raw.items()
+        if entry.get("region") and entry.get("income")
+    }
+
+
+def peer_groups(code: str) -> tuple[str, str] | None:
+    """The World Bank region and income-group aggregate codes of a country, e.g.
+    ("ECS", "HIC") for Portugal — both fetchable as country codes. None for an
+    aggregate or an unknown code. From the World Bank's own classification in
+    countries.json (ADR 454), not from regions.json's member lists."""
+    return _peer_groups_by_code().get(code)
 
 
 def iso3_codes() -> list[str]:

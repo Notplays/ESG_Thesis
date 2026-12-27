@@ -272,6 +272,7 @@ async def _metadados(args: argparse.Namespace, caminho: pathlib.Path, n: int) ->
         "HYDE_ENABLED",
         "RERANK_TRANSLATE",
         "VERIFY_NUMBERS_ENABLED",
+        "PROSE_CHECK_ENABLED",
         "SANDBOX_ENABLED",
         "FORCE_RETRIEVAL",
         "PRERESOLVE_ENABLED",

@@ -78,6 +78,14 @@ async def main() -> None:
             "name": e["name"].strip(),
             "iso2": e["iso2Code"],
             "name_pt": PT_NAMES.get(e["id"], pt_names.get(e["iso2Code"], e["name"].strip())),
+            # The World Bank's own region and income-group aggregate codes (ECS, HIC…):
+            # the peers the server compares a country with when a question asks
+            # "is that high?" without naming a comparison (ADR 454).
+            **(
+                {"region": e["region"]["id"], "income": e["incomeLevel"]["id"]}
+                if e["region"]["value"] != "Aggregates"
+                else {}
+            ),
         }
         for e in entries
         if include(e)

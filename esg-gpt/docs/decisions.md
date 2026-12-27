@@ -20541,6 +20541,144 @@ um bot, e o site faz vários pedidos por página.
   IP qualquer: o `<HOST>` é o início da linha, o `$remote_addr`, que o cliente não controla). Se acontecer ao
   operador, o IP dele entra no `ignoreip`.
 
+## ADR 449 — H2a nos dois braços: os defeitos injetados também no modo em que o modelo escreve (2026-12-21)
+
+**Porquê.** H1c (C2 vs C3) deu empate na exatidão; a H2 só testava o C3, e por isso não dizia nada sobre a escolha
+entre os dois. O David levantou a regra pós-tese para esta análise.
+
+**O quê.** `evals/h2_prosa.py` aplica D3, D4, D5, D7 e D9 ao texto servido das 63 bases `verified` e confere-o com a
+régua da prosa (`evals/numeros.py` no `1a5247d`; `--regua servidor` usa `_conferir_a_prosa` do código atual). D1, D2,
+D6 e D8 não se aplicam: não há marcadores nem moradas. Resultado: valor 47/51 (os 4 restantes coincidem com outro
+valor da fonte), referenciais 0/104, falsos positivos 0/63, igual nas duas réguas. Dados em
+`h2_estados/prosa/`, tabela emparelhada em `resultados_fase7_H2.md`.
+
+**Leitura.** Os dois braços falham nos mesmos defeitos referenciais. A proveniência não os separa: o modelo que
+escreve também pode citar a morada (e então as verificações da ADR 447 aplicam-se). Separa-os quem escreve o número:
+no C3 vem da morada, e um valor errado não chega à resposta (o risco passa para a morada); na prosa número e morada
+são duas afirmações a conferir uma contra a outra, e um valor errado tem de ser detetado e devolvido ao modelo (uma
+ida extra; hoje, em produção, a régua só avisa). Produção não muda.
+
+## ADR 450 — Morada inferida: a verificação de referência para os números que o modelo escreve (2026-12-21)
+
+**Porquê.** Na H2a dos dois braços (ADR 449) a régua da prosa falhava todos os defeitos referenciais: só pergunta se o
+número existe na fonte. O David pediu uma verificação determinista melhor para o modo em que o modelo escreve.
+
+**O quê.** `src/agents/morada_inferida.py`: os pontos (indicador, país, ano) cujo valor, arredondado às casas
+escritas, é o número da frase; se a frase nomeia anos ou, com vários países no turno, países, e nenhum desses pontos
+bate, o número está atribuído a um ponto que não é o seu. Sem modelo, sem citações, sem tokens. Números do nome do
+indicador não contam. Desenvolvida no retido 1, testada no retido 2: D4 0/24 → 23/24, D7 0/31 → 23/31, D5 0/5, 0/34
+falsos positivos; nas respostas reais do C2, alertas em 1 caso de 40 (aproximação: resultados de ferramenta de outra
+corrida da mesma pergunta; um valor calculado que coincide com um ponto). Detalhe em
+`resultados_fase7_H2.md`.
+
+**R3, acrescentada depois do teste (decisão do David).** Numa frase sem ano, a morada inferida tem de ser do ano que
+a pergunta pede, ou do último com dados: é o `ano_pedido` do v2 (ADR 447) aplicado à morada inferida, sem regra nova.
+Retido 1: D4 16/19 → 17/19, 0/29 e 0/120 falsos positivos. Retido 2 (já visto por esta família de regras, declarado):
+sem mudança, 23/24, 0/34, 1 caso em 40. A ordem fica: um número com morada é julgado pela morada (R2, R3); a régua da prosa
+(R1, existe na fonte) só decide os números sem morada.
+
+**Produção não muda.** Não está ligada ao verificador. Ligá-la (como recusa no modo da prosa, ADR 406) é decisão do
+David.
+
+## ADR 451 — H2b no braço da prosa: o modelo corrige depois de uma recusa (2026-12-21)
+
+**Porquê.** Com a H2 reformulada (a verificação da escrita pelo modelo chega ao nível da inserção pelo servidor?), a
+metade da correção tinha de ser medida no modo em que o modelo escreve. O sistema avaliado não recusa números em prosa.
+
+**O quê.** `evals/h2_correcao_prosa.py`: as 129 variantes detetadas na H2a da prosa, retomadas no `1a5247d` em
+configuração C2, com o prompt do C2 da H1c (1.1.0) e uma recusa simulada com a forma das do servidor. 118/129
+corrigidas (valor 44/48, ano 74/81), quase sempre numa ida (115). Detalhe e falhas em `resultados_fase7_H2.md`.
+
+**Nota para o futuro.** 6 das 11 falhas são uma correção para outro ponto coerente com a frase, mas não do ano pedido.
+Aplicar o "ano pedido" também a frases com ano apanhá-las-ia; não se mudou a regra depois de ver estes dados.
+
+## ADR 452 — Morada inferida para valores calculados (R4) (2026-12-22)
+
+**Porquê.** Na H2a da prosa, 10 dos 14 anos errados na frase que escapavam estavam junto a um valor calculado
+("cresceu 30,6 % entre 2013 e 2024"). Um resultado do `compute` não é um ponto, por isso não tinha morada. Mas o
+próprio resultado já diz o que leu: `inputs_used` (indicador, país, ano de cada entrada, ADR 384). Não é um limite do
+modelo; era um limite da regra.
+
+**O quê.** `morada_inferida.py` trata o resultado do `compute` como mais uma morada: os pontos que a conta leu. A frase
+não pode escrever um ano que tem dados nessa série (no turno) e que a conta não leu. A primeira versão ("todos os anos
+da frase são anos da conta") apanhava mais (22/24 e 28/31), mas assinalava uma resposta correta ("última década,
+2015–2024, anos disponíveis 2016–2024", sem dado de 2015); a versão final não. Código livre (`run_analysis`) não lista
+o que leu e fica com o R1.
+
+**Resultado.** Ano errado na frase: retido 1 18/24 → 21/24, retido 2 23/31 → 26/31; nada deixou de ser detetado.
+Respostas intactas: 1 alerta em 63, o HD2-05, que é um erro real (média de 2016–2023 escrita como "2014–2023", com
+dados de 2014 e 2015; é o erro da ADR 384). C2 real: 0/120 no retido 1, retido 2 HD2-15 (já conhecido) e HD2-05.
+H2b nas 6 novas: 6/6 corrigidas; total 124/135. Escapam: 4 séries com o mesmo valor nos dois anos (a frase continua
+certa), 3 anos injetados fora do que a resposta foi buscar, e "2.008 %", que em português também se lê como o ano 2008.
+
+**Declarado.** O R4 nasceu de ver os falhanços do retido 2: para ele, o retido 2 não é um teste limpo. Produção não
+muda.
+
+## ADR 453 — Perguntas de seguimento um pouco fora do âmbito: comparar sem termo, menu repetido, "Africa", premissa (2026-12-23)
+
+**Porquê.** Uma utilizadora real (widget, 2026-12-22) perguntou pelas emissões de GEE per capita de
+Portugal e depois "is that a lot?" e "is that more than average?". A primeira devolveu o número repetido
+(o modelo escreveu limiares de memória, "often above 10.00 t", que o servidor cortou); a segunda disse que
+não havia média com que comparar. Uma simulação de 20 conversas com seguimentos fora do âmbito
+(`scratchpad`, não versionada) mostrou a mesma classe e mais três defeitos.
+
+**O que mudou (orquestrador e resolução; prompts não mudaram).**
+1. `_referencia_de_comparacao`: quando a pergunta pede um juízo ("a lot", "average", "normal", "is that
+   good/high/dangerous", "good?") sobre um só indicador e país, sem termo de comparação, o servidor busca o
+   agregado WLD (e EUU para membros da UE) no mesmo ano, sem ida ao modelo, com uma `server_note` a dizer
+   para que serve e a proibir limiares de memória. A regra lê o inglês do sistema (`text_en` e a pergunta
+   reescrita), nunca a língua do utilizador; "why/how" ficam de fora.
+2. `_resolvido_pela_conversa`: uma menção de indicador ambígua cujo único candidato já foi buscado num turno
+   anterior da conversa resolve-se com ele; o seguimento deixava de reabrir o mesmo menu.
+3. Regiões: "Africa" casava a 1.0 com CAF e ZAF por ser uma palavra dos nomes, e o menu oferecia esses dois
+   países. Uma palavra inteira do nome de um grupo passa a parecer-se com o grupo (`resolve_region`), e só
+   um nome inteiro de país, ou um único país plausível, trava a procura do grupo. "South Africa", "Europe"
+   e os restantes nomes de países ficaram iguais (comparação antes/depois de 24 menções).
+4. `_e_um_total`: "t CO2e/capita" contava como total e o servidor dividia-o pela população (4.9e-07
+   "t CO2e/capita per person"). Uma unidade com "/" já é uma razão.
+5. `_com_a_nota_da_premissa`: comparava a premissa com todos os países do resultado, incluindo o Mundo
+   buscado ao lado, e abria com "The premise is incorrect" sobre um valor certo. Só os países da premissa.
+
+**Resultado (simulação, antes → depois).** "is that a lot?", "isso é bom?", "is that dangerous?", "is that
+normal?" passaram de repetir o número a comparar com o Mundo e a UE; "more than average" continua certo;
+o menu de indicador já não se repete no seguimento.
+
+**Por resolver (registado, não corrigido).** "neighbours" vai ao resolvedor de países e oferece Brunei,
+China, Curaçau (anterior a esta mudança); "my country" responde com uma síntese genérica em vez de
+perguntar qual; o modelo às vezes põe em `unsupported_parts` o que não respondeu, e o aviso diz que veio
+"do conhecimento do modelo".
+
+## ADR 454 — Comparar com o grupo, com os vizinhos, e perguntar pelo país: campos do Contextualizador (2026-12-23)
+
+**Porquê.** A ADR 453 comparava só com o Mundo e a UE, e decidia por regex sobre o inglês do sistema.
+Duas objeções do David: a média mundial diz pouco de um país de rendimento baixo, e uma regex vê palavras,
+não a intenção ("how does that stack up?" escapava; "average" disparava num pedido de média). E três casos
+da simulação ficavam por resolver: "neighbours", "my country" e o PIB per capita.
+
+**O que mudou.**
+1. Dois campos novos por pedido no Contextualizador (prompt 2.26.0): `compare_with` ("unnamed" para um juízo
+   sem termo, "neighbours" para os vizinhos) e `user_country` (o país de quem pergunta, sem nome). A regex da
+   ADR 453 sai: o campo lê a intenção em qualquer língua, na chamada que já se paga, como o
+   `selection_criterion` (ADR 273).
+2. "unnamed": o servidor busca o Mundo, a região do Banco Mundial (ou a UE, para um membro) e o grupo de
+   rendimento do país — a classificação do próprio Banco Mundial, guardada em `countries.json`
+   (`region`, `income`) pelo `fetch_countries`. A nota nomeia cada grupo com valor e pede a comparação com
+   todos; sem os nomes, o LMC ficava de fora.
+3. "neighbours": fronteiras terrestres do GeoNames (CC BY 4.0) em `scripts/neighbours.json`
+   (`fetch_neighbours`). Um vizinho é uma relação, não um lugar: o resolvedor de países nunca o resolveria.
+   Uma ilha sem fronteiras terrestres compara com os grupos e diz porquê.
+4. `user_country` sem país: o servidor responde "de que país?", texto fixo do catálogo, sem ida ao modelo.
+   Uma clarificação com menu teria 217 opções; inferir pela língua seria errar (português: Portugal ou Brasil).
+5. PIB per capita: NY.GDP.PCAP.CD entra nas séries de apoio (decisão do David) e responde por si, como o PIB
+   (ADR 369). Antes caía na pobreza a 3 dólares por dia.
+6. `worldbank.fetch_indicator_multi`: os quatro grupos de rendimento chegam com `countryiso3code` vazio (só o
+   id "XD", "XT", "XN", "XM"), e o valor era descartado — o modelo dizia "no value for high-income countries"
+   com 12.97 na resposta da API. Mapeados pelo id. As entradas de cache vazias desses grupos foram apagadas
+   (Redis e `api_cache`; os snapshots ficaram).
+
+**Produção.** O prompt 2.26.0 só fica ativo no deploy (`seed_prompts`); as simulações carregam-no do
+ficheiro, porque a tabela de prompts é partilhada com a produção.
+
 ## ADR 455 — RGPD: apagar contas aos 12 meses, fontes no próprio site, política completa (2026-12-23)
 
 Auditoria com o plugin `gdpr-compliance@grc-skills`, a pedido do David. Três correções:
@@ -20556,3 +20694,185 @@ Auditoria com o plugin `gdpr-compliance@grc-skills`, a pedido do David. Três co
 
 Ficam por resolver: email por uma conta Gmail pessoal, sem contrato de subcontratação (DPA); hash do IP sem salt
 (reversível em IPv4); falta um endereço de contacto dedicado.
+
+## ADR 456 — Descoberta, país descrito, entrega direta e números legíveis (2026-12-24)
+
+**Porquê.** O chat respondia mal a tudo o que não cabia numa ferramenta de dados: uma cidade, uma empresa, uma
+previsão, uma pergunta de conceito. E três defeitos do uso real: "o país mais rico" levava o modelo a escolher um
+país de memória; a resposta da `answer_system_question` passava por `submit_final_answer` sem necessidade; em
+prosa, "92830000000" chegava ao leitor e a unidade (US$) caía.
+
+**O que mudou.**
+1. **`answer_general_question` (descoberta).** Diz o que o sistema não cobre, nomeia os indicadores próximos e
+   sugere até 3 perguntas completas que sabe responder (`GeneralAnswer`, prompt `general_answer` 1.0.0, sem
+   números). Duas portas: o servidor força-a quando todas as intenções estão fora de âmbito com motivo
+   (`city_or_region`, `former_state`, `fictional_place`, `company`); e numa pergunta só de conceito
+   (`concept_question`) o servidor não força a cadeia de dados e o orquestrador escolhe. Sem recusa: o modelo
+   decide quando a usar. As sugestões chegam ao site como botões (`suggested_questions`).
+2. **País descrito, não nomeado** (`described_country`): o servidor pergunta qual é (`ask_named_country`, 47
+   línguas), sem nota de cobertura.
+3. **Entrega direta.** Quando só respondem ferramentas que escrevem texto (`answer_system_question`,
+   `answer_general_question`), a resposta vai ao leitor sem `submit_final_answer` (~6 s). A resposta do sistema
+   recebe a língua da pergunta.
+4. **Números legíveis em prosa** (`src/i18n/numeros.py`, Babel, sem regex): valores ≥ 1 milhão chegam ao modelo
+   como "92.83 billion (current US$)", com a unidade do nome do indicador. Formas que o verificador da prosa não
+   reconhece (sw, bn; zh/ja sem forma longa) ficam como estavam. O verificador aceita o valor certo e assinala um
+   errado (teste nas 47 línguas). Variações e CAGR não mudam.
+5. **U05.** "total population" deixava de ir para o indicador 65+ por semelhança: a série de apoio pela frase
+   inteira tem precedência, sem sugerir o indicador secundário.
+
+**Prompts.** contextualizer 2.27.0 → 2.28.0, system_answer 1.2.0, general_answer 1.0.0, orchestrator_system 1.49.0,
+prose_numbers 1.5.0. O dataset dourado dispensa a ferramenta nova (`POSTERIORES_AOS_RESULTADOS`): os resultados
+da tese estão fixos em `1a5247d`.
+
+**Simulações.** Descoberta em D01–D08 (cidade, empresa, Scope 3, PIB e bem-estar, vago, previsão, Wakanda,
+URSS); controlos de dados intactos. Cálculos U01–U08 certos e verificados.
+
+**`forecast` retirado (decisão do David, 2026-12-24).** Como motivo de descoberta perdia a resposta de dados +
+relatórios (D04). Uma previsão volta a estar em âmbito, com a nota da ADR 389 (último valor observado, sem
+extrapolar): contextualizer 2.28.0 sem o motivo, `_FORA_MAS_PERTO` e o `Literal` sem ele.
+
+## ADR 457 — Retido 3: o R4 testado em dados não vistos (2026-12-24)
+
+**Porquê.** O R4 (ADR 452) nasceu de ver as falhas do retido 2, que por isso não era um teste limpo para ele.
+
+**O quê.** 20 derivadas escritas por um subagente sem contexto do sistema, a partir só das 20 formas derivadas do
+retido 2 e da lista de pares já usados; aprovadas pelo David (`evals/retido3_perguntas.md`). Valores de referência
+da API, calculados fora do sistema (`scripts/thesis/build_retido3_dataset.py`). Verificador, R4 e conjunto fixados
+por sha256 antes da corrida (`h2_estados/retido3/congelamento.sha256`). Captura ×1 no `1a5247d`, contra uma cópia
+da BD com os prompts da captura do retido 2 (produção intocada). Uma primeira captura parou a meio com a API do
+Banco Mundial indisponível; os resultados não foram vistos e a corrida recomeçou do zero
+(`retido3/interrompida_2026-12-24/`).
+
+**Resultado.** 15 bases `verified` (4 normalizações e 1 razão saíram `delivered_incomplete`). H2a da prosa, sem → com
+R4: ano errado na frase 4/8 → 7/8; valor 4/4 e ano errado com morada válida 4/4 nos dois; país trocado 0/1; respostas
+intactas assinaladas 0/15 nos dois. O R4 sem o R4 é o mesmo código com `_contas` vazio
+(`h2_prosa_sem_r4.py`), validado no retido 2 (23/31 → 26/31, igual à ADR 452).
+
+## ADR 458 — Um número na prosa vem de uma ferramenta; o servidor deixa de adivinhar contas (2026-12-25)
+
+**Decisão do David.** Mesmo quando o modelo escreve o número, ele tem de vir das nossas ferramentas; o servidor não
+deve prever se um número sem fonte é ou não uma conta certa. Retira a ADR 443 na parte das contas de cabeça.
+
+**O que sai.** `numeros.contas_entre_os_escritos` e a sua chamada em `verifier._conferir_a_prosa`: "a decrease of
+3.13" entre 21.88 e 18.75 já não ganha fonte por o servidor refazer a diferença.
+
+**O que entra.** No modo prosa (verificador desligado, a produção), um número que a régua da ADR 397 não encontra
+nos resultados das ferramentas, nos excertos ou na pergunta devolve a resposta ao modelo pela recusa
+`unsourced_number_retry` (`number_without_a_source`), antes do juiz ou de qualquer outra chamada a um modelo. A
+mensagem nomeia os números e diz: se é uma conta, corre-a com `run_analysis` e escreve o resultado; se é um valor,
+escreve-o como a ferramenta o devolveu; senão tira-o. Uma por turno, como as outras recusas, e conta no orçamento
+como elas (`_RECUSAS`).
+
+**Porque não só tirar as contas.** Sem a recusa, esses números iam ao juiz (ADR 435), que também adivinha, e pior: o
+número ficaria ou sairia pela opinião de um modelo em vez de uma correspondência exata.
+
+**Custo.** Nesses turnos, mais uma ida ao modelo e uma chamada ao sandbox. Raro: dois casos na conversa de 38
+perguntas que motivou a ADR 443.
+
+**Limite declarado.** Se o modelo insistir depois da recusa, o caminho antigo continua como último recurso: o juiz
+julga as frases (ADR 435) e o que ficar sem fonte leva a nota ao leitor. A resposta é sempre entregue.
+
+**Teses e métricas.** Não muda nada em 1a5247d. Em produção desde 2026-12-25 (deploy da api, sem prompts novos);
+o site (`architecture.html`) e a tese (parágrafo do sistema implementado e Figura 3.1) atualizados no mesmo dia.
+
+## ADR 459 — Tentado e revertido: o `asks_about` como argumento do `explain_indicator` (2026-12-25)
+
+**A ideia (do David).** O `asks_about` (ADR 340) não impede o modelo de inventar um atributo que o catálogo não
+tem — quem o retira é o juiz da ADR 441. Daí a proposta: tirá-lo do Contextualizador e deixar que o orquestrador
+diga o que pede quando chama o `explain_indicator`.
+
+**Teste do juiz em comparações (`grounding_judge` 1.6.0, sem mudanças).** Três pares do catálogo, 10 frases em
+português: descrições e diferenças que decorrem de ler as duas descrições deram `supported` (7/7); consequências
+que nenhuma descrição diz deram `partially_supported` (3/3). Uma comparação entre indicadores sai verificada sem
+mudar o prompt. Isto fica.
+
+**O que se viu em produção (três perguntas, argumentos lidos nos checkpoints).** O orquestrador pediu quase tudo:
+"explica o Control of Corruption e as suas limitações" → os 8 atributos; "o que mede o acesso à eletricidade" →
+7; "a diferença entre CC e GE" → definition + limitations. Cada atributo pedido e vazio deu uma nota "o catálogo
+não documenta…" que ninguém pediu (até 5 por resposta). Duas correções pelo texto não mudaram nada: a regra do
+Contextualizador, com exemplos, na descrição do argumento; e a descrição da ferramenta sem a lista de atributos.
+
+**Porquê.** O Contextualizador descreve o que foi pedido, antes de ver o catálogo e sem interesse na resposta. O
+orquestrador decide como responder, e para ele o argumento parece um pedido de dados: pedir tudo é o seguro, e as
+notas a mais não as vê. Quem responde não deve declarar o que foi pedido.
+
+**Revertido no mesmo dia.** Código como antes; Contextualizador 2.28.0 reativado. A versão 2.29.0 (sem o
+`asks_about`) ficou em `prompt_versions`, inativa — o número não se reutiliza. Não muda nada em 1a5247d.
+
+## ADR 460 — O servidor chama o `explain_indicator` quando o pedido traz `asks_about` (2026-12-25)
+
+**Porquê (decisão do David).** Numa pergunta sobre o indicador, o servidor já sabe tudo o que a chamada precisa: o
+indicador, resolvido por ele, e que se pergunta pelo indicador e não pelos valores (`asks_about`, ADR 340). Mesmo
+assim, o modelo gasta uma ida só para pedir o `explain_indicator`. É a ordem de preferência do projeto: o servidor
+decide o que pode determinar. A ADR 338 deixou ao modelo decidir SE a pergunta quer explicações ("nada corre antes
+de ele pedir uma"), mas é anterior ao `asks_about`; com ele, essa decisão já está tomada pelo Contextualizador.
+
+**Desenho.** Uma chamada forçada na cadeia do `agent_step` (ao lado do `_fetch_antecipado` e do
+`_explicacoes_encadeadas`): para cada pedido em âmbito com `asks_about` e o indicador resolvido com confiança, o
+servidor monta `explain_indicator(indicator_code)` antes da primeira ida do modelo, um por iteração e sem LLM,
+marcado `servidor decide` no trace. Com vários indicadores, o encadeamento da ADR 338 segue como hoje. O modelo
+recebe o catálogo já lido e escreve a resposta; o juiz (ADR 441) e a nota do `asks_about` (ADR 340) ficam iguais.
+
+**A verificar antes de implementar.** (1) Se num pedido só com `asks_about` o `_fetch_antecipado` também vai buscar
+os valores; se sim, é uma ida à API que a pergunta não pediu e deve sair. (2) A fonte do código do indicador: a
+resolução do turno (`resolve_indicators_in_question`), não o fetch, para servir também perguntas sem dados.
+
+**Custo de errar.** Um `asks_about` mal posto pelo Contextualizador põe texto do catálogo a mais no contexto, nunca
+uma resposta errada — o mesmo custo aceite na ADR 338.
+
+**Medir.** As mesmas perguntas da ADR 459 (CC e limitações, CC × GE, o que mede o acesso à eletricidade): idas ao
+modelo e latência antes e depois, e a resposta igual. Não muda nada em 1a5247d.
+
+**Implementado (2026-12-25, em produção).** `_explicacao_pedida` na cadeia de chamadas forçadas. Um ponto que o
+desenho não previa: "qual a diferença entre o CC e o GE?" vinha com `concept_question`, e a porta dos conceitos
+(ADR 456) desligava o servidor — o modelo resolvia e explicava sozinho, quatro idas. Agora um conceito com
+`indicator` e `asks_about` é um indicador do catálogo e vai pelo servidor (`_sobre_um_indicador`); "o que é o
+Scope 3?" continua com o modelo. Os dois pontos a verificar: sem países não há fetch antecipado; o código vem da
+resolução. Medido numa instância de teste, uma corrida por pergunta: idas do orquestrador 3→1, 4→1, 2→1; latência
+16,8→14,5 s, 13,8→14,2 s, 8,6→9,2 s — o ganho em idas não apareceu no tempo, que o juiz e o catálogo dominam.
+
+## ADR 461 — A resolução de indicadores deixa de traduzir por LLM (2026-12-26)
+
+**Contexto.** O patamar semântico do `resolve_indicators_in_question` traduzia a menção para inglês com um LLM
+quando o top-1 dos embeddings não clareava o piso, e repetia a pesquisa (ADR 228). Era de antes de o contextualizador
+escrever o indicador em inglês: hoje o servidor passa esse `indicator_en` à ferramenta e o esquema pede menções em
+inglês ao agente. No caminho do servidor a tradução já não chamava o LLM (o `in_english` devolve o texto quando o
+detetor diz inglês); só sobrava para uma menção noutra língua escrita pelo próprio agente.
+
+**Decisão.** Tirar a tradução: fuzzy matching e, se não houver confiança, pesquisa por embeddings da menção contra o
+catálogo. Uma menção que não clareia o piso fica sem candidatos semânticos e a rede é a clarificação.
+
+**Consequências.** Uma ferramenta a menos com LLM, e a tabela das ferramentas (README, site) diz-o. A tabela da tese
+(sistema avaliado, `1a5247d`) também a omite: lá a tradução existia, mas no caminho do servidor a menção já chegava
+em inglês e o LLM não era chamado. Os testes da tradução foram
+substituídos por um que confirma que uma pontuação baixa já não traduz.
+
+## ADR 462 — "Última década": o servidor diz o período ao lado dos dados e da conta (2026-12-27)
+
+**Porquê.** "What is Egypt's average PM2.5 exposure over the last decade?" saía em produção como "2014–2023: 43.28",
+confirmado. O valor é a média de 2016–2023 (a década do calendário, ADR 288, com os anos que há); a de 2014–2023 é
+43.55. A reparação da ADR 384 já não existe no código, e o `years_used` que ficou não chegava: dizia os anos, não
+que diferiam do que "década" sugere. Segundo defeito: quando o Contextualizador não declara a operação, a conta é do
+modelo, que escolhia 2014–2023, e a mesma pergunta dava dois valores.
+
+**O que mudou.** Só com janela relativa (`last_n_years`), no resultado da ferramenta e sem idas a mais:
+1. `_com_a_janela_relativa`: o fetch diz a janela (2016–2025) e os anos com dados de cada país.
+2. `_periodo_do_calculo`: o cálculo diz o período que cobre e os anos sem dados, quando não enche a janela.
+
+**Medido ao vivo (API local, modo de produção).** Egito, Indonésia e Peru, 6 vezes cada: 18/18 com o período da
+conta e o mesmo valor. Janela cheia (Colômbia, 2016–2025) e anos nomeados (Egito, 2014–2023: 43.55) sem mudança.
+
+**Também.** `CHAT_RATE_LIMIT` sobe o limite de pedidos numa API de teste local; sem ela, 5/minuto.
+
+**Tese.** Os resultados em `1a5247d` não mudam; as respostas gravadas das corridas finais têm este defeito.
+
+## ADR 463 — Conjunto de teste novo, corrido uma vez na versão atual (2026-12-27)
+
+**Problema.** Os dois retidos foram corridos, serviram para corrigir o sistema e voltaram a ser corridos. Os números finais da tese vêm dessa segunda corrida, por isso não são de perguntas nunca vistas.
+
+**Decisão.** `evals/teste_dataset.yaml`: 55 perguntas novas (20 consulta, 20 cálculo, 15 interpretativas), escritas por um agente separado que só recebeu o catálogo, os pares já usados e os 12 relatórios. O agente não foi totalmente cego: o contexto dele trazia as instruções e notas curtas do projeto. O gold foi fixado antes de qualquer resposta (`gold_chunks_teste.md`). O conjunto corre uma vez, com o sistema congelado neste commit, e nada se corrige por causa dele.
+
+**Versão.** A atual, e não a 1a5247d: é a que tem as correções feitas desde então e a que está descrita na tese. Os retidos 1 e 2 passam a validação.
+
+**Interruptor.** `PROSE_CHECK_ENABLED` (ligado por omissão). Desde o ADR 458, desligar o verificador deixa uma segunda verificação ativa: recusa números sem fonte. C1 e C2 medem o sistema sem verificação, por isso correm com os dois desligados. Produção não muda.

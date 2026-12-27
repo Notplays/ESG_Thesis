@@ -1,0 +1,1297 @@
+[
+ {
+  "id": "HL4-01",
+  "language": "pt",
+  "type": "lookup",
+  "question": "Quantas camas de hospital por mil habitantes tem a Coreia do Sul?",
+  "indicator": "SH.MED.BEDS.ZS",
+  "country": "KOR",
+  "year": 2022,
+  "year_in_question": false,
+  "value": 12.81
+ },
+ {
+  "id": "HL4-02",
+  "language": "en",
+  "type": "lookup",
+  "question": "What percentage of Namibia's territory, land and sea combined, was under protected status in 2020?",
+  "indicator": "ER.PTD.TOTL.ZS",
+  "country": "NAM",
+  "year": 2020,
+  "year_in_question": true,
+  "value": 23.2
+ },
+ {
+  "id": "HL4-03",
+  "language": "es",
+  "type": "lookup",
+  "question": "¿Cuál fue la tasa de finalización de la enseñanza primaria en Guatemala en 2019?",
+  "indicator": "SE.PRM.CMPT.ZS",
+  "country": "GTM",
+  "year": 2019,
+  "year_in_question": true,
+  "value": 85.4153137207031
+ },
+ {
+  "id": "HL4-04",
+  "language": "pt",
+  "type": "lookup",
+  "question": "Que percentagem da população da Estónia usa a Internet, segundo os dados mais recentes?",
+  "indicator": "IT.NET.USER.ZS",
+  "country": "EST",
+  "year": 2024,
+  "year_in_question": false,
+  "value": 92.23796204
+ },
+ {
+  "id": "HL4-05",
+  "language": "en",
+  "type": "lookup",
+  "question": "How long could a baby born in Costa Rica in 2015 expect to live?",
+  "indicator": "SP.DYN.LE00.IN",
+  "country": "CRI",
+  "year": 2015,
+  "year_in_question": true,
+  "value": 80.407
+ },
+ {
+  "id": "HL4-06",
+  "language": "en",
+  "type": "lookup",
+  "question": "What's the latest figure for average annual PM2.5 exposure in Pakistan?",
+  "indicator": "EN.ATM.PM25.MC.M3",
+  "country": "PAK",
+  "year": 2023,
+  "year_in_question": false,
+  "value": 58.3745179541935
+ },
+ {
+  "id": "HL4-07",
+  "language": "pt",
+  "type": "lookup",
+  "question": "Qual era a percentagem de lugares ocupados por mulheres no parlamento do Ruanda em 2020?",
+  "indicator": "SG.GEN.PARL.ZS",
+  "country": "RWA",
+  "year": 2020,
+  "year_in_question": true,
+  "value": 61.25
+ },
+ {
+  "id": "HL4-08",
+  "language": "en",
+  "type": "lookup",
+  "question": "What was Botswana's governance estimate for control of corruption in 2020?",
+  "indicator": "GOV_WGI_CC.EST",
+  "country": "BWA",
+  "year": 2020,
+  "year_in_question": true,
+  "value": 0.7196776
+ },
+ {
+  "id": "HL4-09",
+  "language": "fr",
+  "type": "lookup",
+  "question": "Quelle part du PIB du Mali provenait de l'agriculture, de la sylviculture et de la pêche en 2019 ?",
+  "indicator": "NV.AGR.TOTL.ZS",
+  "country": "MLI",
+  "year": 2019,
+  "year_in_question": true,
+  "value": 32.2682205547332
+ },
+ {
+  "id": "HL4-10",
+  "language": "en",
+  "type": "lookup",
+  "question": "How dependent is Japan on imported energy? I need net imports as a share of its energy use, most recent year available.",
+  "indicator": "EG.IMP.CONS.ZS",
+  "country": "JPN",
+  "year": 2024,
+  "year_in_question": false,
+  "value": 87.2760175203616
+ },
+ {
+  "id": "HL4-11",
+  "language": "pt",
+  "type": "lookup",
+  "question": "Em 2016, que proporção dos adultos das Fiji tinha excesso de peso?",
+  "indicator": "SH.STA.OWAD.ZS",
+  "country": "FJI",
+  "year": 2016,
+  "year_in_question": true,
+  "value": 62.37
+ },
+ {
+  "id": "HL4-12",
+  "language": "en",
+  "type": "lookup",
+  "question": "How much does Israel spend on research and development as a percentage of GDP?",
+  "indicator": "GB.XPD.RSDV.GD.ZS",
+  "country": "ISR",
+  "year": 2023,
+  "year_in_question": false,
+  "value": 6.33094
+ },
+ {
+  "id": "HL4-13",
+  "language": "es",
+  "type": "lookup",
+  "question": "¿Qué porcentaje de la población de Haití padece subalimentación actualmente?",
+  "indicator": "SN.ITK.DEFC.ZS",
+  "country": "HTI",
+  "year": 2024,
+  "year_in_question": false,
+  "value": 51.4
+ },
+ {
+  "id": "HL4-14",
+  "language": "pt",
+  "type": "lookup",
+  "question": "Que percentagem da população do Camboja usava serviços de água potável geridos de forma segura em 2020?",
+  "indicator": "SH.H2O.SMDW.ZS",
+  "country": "KHM",
+  "year": 2020,
+  "year_in_question": true,
+  "value": 27.7007769523382
+ },
+ {
+  "id": "HL4-15",
+  "language": "en",
+  "type": "lookup",
+  "question": "In 2010, how many children out of every 1,000 born alive in Afghanistan died before turning five?",
+  "indicator": "SH.DYN.MORT",
+  "country": "AFG",
+  "year": 2010,
+  "year_in_question": true,
+  "value": 88
+ },
+ {
+  "id": "HL4-16",
+  "language": "pt",
+  "type": "lookup",
+  "question": "Qual foi o índice de Gini da Eslovénia em 2019?",
+  "indicator": "SI.POV.GINI",
+  "country": "SVN",
+  "year": 2019,
+  "year_in_question": true,
+  "value": 24.4
+ },
+ {
+  "id": "HL4-17",
+  "language": "en",
+  "type": "lookup",
+  "question": "What share of people living in rural Zambia have electricity, going by the latest data?",
+  "indicator": "EG.ELC.ACCS.RU.ZS",
+  "country": "ZMB",
+  "year": 2024,
+  "year_in_question": false,
+  "value": 31.3
+ },
+ {
+  "id": "HL4-18",
+  "language": "pt",
+  "type": "lookup",
+  "question": "Nos Camarões, que percentagem das mortes em 2015 se deveu a doenças transmissíveis e a causas maternas, pré-natais e nutricionais?",
+  "indicator": "SH.DTH.COMM.ZS",
+  "country": "CMR",
+  "year": 2015,
+  "year_in_question": true,
+  "value": 61.42385823547
+ },
+ {
+  "id": "HL4-19",
+  "language": "en",
+  "type": "lookup",
+  "question": "How many mammal species are threatened in Madagascar?",
+  "indicator": "EN.MAM.THRD.NO",
+  "country": "MDG",
+  "year": 2022,
+  "year_in_question": false,
+  "value": 133
+ },
+ {
+  "id": "HL4-20",
+  "language": "pt",
+  "type": "lookup",
+  "question": "Qual é a taxa de alfabetização dos adultos em Timor-Leste?",
+  "indicator": "SE.ADT.LITR.ZS",
+  "country": "TLS",
+  "year": 2022,
+  "year_in_question": false,
+  "value": 70.1699981689453
+ },
+ {
+  "id": "HD4-01",
+  "language": "en",
+  "type": "derived",
+  "question": "By what percentage did the United Kingdom's total greenhouse gas emissions, not counting land use and forestry, change between 1990 and 2020?",
+  "operation": "percentage_change",
+  "inputs": [
+   {
+    "indicator": "EN.GHG.ALL.MT.CE.AR5",
+    "country": "GBR",
+    "years": {
+     "1990": 778.1311,
+     "2020": 421.5411
+    }
+   }
+  ],
+  "unit": "%",
+  "formula": "(v2020 / v1990 - 1) * 100",
+  "answer": -45.82646805917408
+ },
+ {
+  "id": "HD4-02",
+  "language": "pt",
+  "type": "derived",
+  "question": "Qual foi a variação percentual das emissões totais de CO2 da Ucrânia, sem contar com o uso do solo e florestas, entre 2010 e 2020?",
+  "operation": "percentage_change",
+  "inputs": [
+   {
+    "indicator": "EN.GHG.CO2.MT.CE.AR5",
+    "country": "UKR",
+    "years": {
+     "2010": 315.9087,
+     "2020": 198.8972
+    }
+   }
+  ],
+  "unit": "%",
+  "formula": "(v2020 / v2010 - 1) * 100",
+  "answer": -37.03965734403643
+ },
+ {
+  "id": "HD4-03",
+  "language": "pt",
+  "type": "derived",
+  "question": "Em média, qual foi a taxa de desemprego na Grécia entre 2010 e 2015, inclusive?",
+  "operation": "average",
+  "inputs": [
+   {
+    "indicator": "SL.UEM.TOTL.ZS",
+    "country": "GRC",
+    "years": {
+     "2010": 12.719,
+     "2011": 17.973,
+     "2012": 24.731,
+     "2013": 27.686,
+     "2014": 26.708,
+     "2015": 24.981
+    }
+   }
+  ],
+  "unit": "% of total labour force",
+  "formula": "sum(v2010..v2015) / 6",
+  "answer": 22.466333333333335
+ },
+ {
+  "id": "HD4-04",
+  "language": "en",
+  "type": "derived",
+  "question": "Averaged over 2015 to 2019 inclusive, what share of Finland's final energy consumption was renewable?",
+  "operation": "average",
+  "inputs": [
+   {
+    "indicator": "EG.FEC.RNEW.ZS",
+    "country": "FIN",
+    "years": {
+     "2015": 43.2,
+     "2016": 42.4,
+     "2017": 44.4,
+     "2018": 44.2,
+     "2019": 45.4
+    }
+   }
+  ],
+  "unit": "% of total final energy consumption",
+  "formula": "sum(v2015..v2019) / 5",
+  "answer": 43.92
+ },
+ {
+  "id": "HD4-05",
+  "language": "en",
+  "type": "derived",
+  "question": "How many times higher was the fertility rate in Niger than in South Korea in 2022?",
+  "operation": "ratio",
+  "inputs": [
+   {
+    "indicator": "SP.DYN.TFRT.IN",
+    "country": "NER",
+    "years": {
+     "2022": 6.135
+    }
+   },
+   {
+    "indicator": "SP.DYN.TFRT.IN",
+    "country": "KOR",
+    "years": {
+     "2022": 0.778
+    }
+   }
+  ],
+  "unit": "times",
+  "formula": "NER2022 / KOR2022",
+  "answer": 7.885604113110539
+ },
+ {
+  "id": "HD4-06",
+  "language": "es",
+  "type": "derived",
+  "question": "¿Cuántas veces mayor era en 2019 la exposición media anual a partículas PM2.5 en China que en Suecia?",
+  "operation": "ratio",
+  "inputs": [
+   {
+    "indicator": "EN.ATM.PM25.MC.M3",
+    "country": "CHN",
+    "years": {
+     "2019": 37.20244673057
+    }
+   },
+   {
+    "indicator": "EN.ATM.PM25.MC.M3",
+    "country": "SWE",
+    "years": {
+     "2019": 5.99033026849403
+    }
+   }
+  ],
+  "unit": "times",
+  "formula": "CHN2019 / SWE2019",
+  "answer": 6.21041663199026
+ },
+ {
+  "id": "HD4-07",
+  "language": "en",
+  "type": "derived",
+  "question": "What was the average annual growth rate (compound) of Bangladesh's total CO2 emissions, excluding land use and forestry, from 2000 to 2020?",
+  "operation": "cagr",
+  "inputs": [
+   {
+    "indicator": "EN.GHG.CO2.MT.CE.AR5",
+    "country": "BGD",
+    "years": {
+     "2000": 26.9773,
+     "2020": 104.1229
+    }
+   }
+  ],
+  "unit": "% per year",
+  "formula": "((v2020 / v2000)^(1/20) - 1) * 100",
+  "answer": 6.986107974263089
+ },
+ {
+  "id": "HD4-08",
+  "language": "pt",
+  "type": "derived",
+  "question": "A que taxa média anual composta cresceram as emissões de metano da Mongólia, excluindo o uso do solo e florestas, entre 2005 e 2020?",
+  "operation": "cagr",
+  "inputs": [
+   {
+    "indicator": "EN.GHG.CH4.MT.CE.AR5",
+    "country": "MNG",
+    "years": {
+     "2005": 10.3088,
+     "2020": 35.5714
+    }
+   }
+  ],
+  "unit": "% per year",
+  "formula": "((v2020 / v2005)^(1/15) - 1) * 100",
+  "answer": 8.607426482047043
+ },
+ {
+  "id": "HD4-09",
+  "language": "en",
+  "type": "derived",
+  "question": "How many percentage points did access to clean cooking fuels and technologies in India gain between 2010 and 2020?",
+  "operation": "pp_difference_over_time",
+  "inputs": [
+   {
+    "indicator": "EG.CFT.ACCS.ZS",
+    "country": "IND",
+    "years": {
+     "2010": 34,
+     "2020": 68
+    }
+   }
+  ],
+  "unit": "percentage points",
+  "formula": "v2020 - v2010",
+  "answer": 34
+ },
+ {
+  "id": "HD4-10",
+  "language": "fr",
+  "type": "derived",
+  "question": "De combien de points de pourcentage la part du charbon dans la production d'électricité de la Grèce a-t-elle varié entre 2005 et 2020 ?",
+  "operation": "pp_difference_over_time",
+  "inputs": [
+   {
+    "indicator": "EG.ELC.COAL.ZS",
+    "country": "GRC",
+    "years": {
+     "2005": 59.218593802066,
+     "2020": 13.68883546455
+    }
+   }
+  ],
+  "unit": "percentage points",
+  "formula": "v2020 - v2005",
+  "answer": -45.529758337516
+ },
+ {
+  "id": "HD4-11",
+  "language": "en",
+  "type": "derived",
+  "question": "In which year between 2005 and 2015 did unemployment in Ireland peak?",
+  "operation": "year_of_max",
+  "inputs": [
+   {
+    "indicator": "SL.UEM.TOTL.ZS",
+    "country": "IRL",
+    "years": {
+     "2005": 4.237,
+     "2006": 4.355,
+     "2007": 4.98,
+     "2008": 6.774,
+     "2009": 12.609,
+     "2010": 14.534,
+     "2011": 15.354,
+     "2012": 15.451,
+     "2013": 13.735,
+     "2014": 11.858,
+     "2015": 9.908
+    }
+   }
+  ],
+  "unit": "year",
+  "formula": "argmax(v2005..v2015)",
+  "answer": 2012
+ },
+ {
+  "id": "HD4-12",
+  "language": "pt",
+  "type": "derived",
+  "question": "Entre 1990 e 2010, em que ano foi mais baixa a esperança de vida à nascença na Rússia?",
+  "operation": "year_of_min",
+  "inputs": [
+   {
+    "indicator": "SP.DYN.LE00.IN",
+    "country": "RUS",
+    "years": {
+     "1990": 68.8860975609756,
+     "1991": 68.4743902439024,
+     "1992": 66.8731707317073,
+     "1993": 64.9358536585366,
+     "1994": 64.4670731707317,
+     "1995": 64.6907317073171,
+     "1996": 65.8541463414634,
+     "1997": 66.6987804878049,
+     "1998": 67.029756097561,
+     "1999": 65.9821951219512,
+     "2000": 65.4836585365854,
+     "2001": 65.3834146341463,
+     "2002": 65.1287804878049,
+     "2003": 65.0275609756098,
+     "2004": 65.4709756097561,
+     "2005": 65.529756097561,
+     "2006": 66.7275609756098,
+     "2007": 67.5868292682927,
+     "2008": 67.9492682926829,
+     "2009": 68.6846341463415,
+     "2010": 68.8412195121951
+    }
+   }
+  ],
+  "unit": "year",
+  "formula": "argmin(v1990..v2010)",
+  "answer": 1994
+ },
+ {
+  "id": "HD4-13",
+  "language": "en",
+  "type": "derived",
+  "question": "How many scientific and technical journal articles did Switzerland publish per million inhabitants in 2020?",
+  "operation": "normalisation_per_person",
+  "inputs": [
+   {
+    "indicator": "IP.JRN.ARTC.SC",
+    "country": "CHE",
+    "years": {
+     "2020": 23197.82
+    }
+   },
+   {
+    "indicator": "SP.POP.TOTL",
+    "country": "CHE",
+    "years": {
+     "2020": 8638167
+    }
+   }
+  ],
+  "unit": "articles per million inhabitants",
+  "formula": "articles2020 / population2020 * 1e6",
+  "answer": 2685.502607208219
+ },
+ {
+  "id": "HD4-14",
+  "language": "pt",
+  "type": "derived",
+  "question": "Quantos quilogramas de CO2 emitiu o Cazaquistão por cada dólar de PIB (a preços correntes) em 2021, sem contar com o uso do solo e florestas?",
+  "operation": "normalisation_per_gdp",
+  "inputs": [
+   {
+    "indicator": "EN.GHG.CO2.MT.CE.AR5",
+    "country": "KAZ",
+    "years": {
+     "2021": 241.9078
+    }
+   },
+   {
+    "indicator": "NY.GDP.MKTP.CD",
+    "country": "KAZ",
+    "years": {
+     "2021": 197112255360.612
+    }
+   }
+  ],
+  "unit": "kg CO2 per current US$",
+  "formula": "CO2_2021 (Mt) * 1e9 / GDP2021",
+  "answer": 1.227259053768299
+ },
+ {
+  "id": "HD4-15",
+  "language": "en",
+  "type": "derived",
+  "question": "How many tonnes of greenhouse gases (CO2 equivalent, land use and forestry excluded) did the Netherlands emit per square kilometre of land in 2019?",
+  "operation": "normalisation_per_km2",
+  "inputs": [
+   {
+    "indicator": "EN.GHG.ALL.MT.CE.AR5",
+    "country": "NLD",
+    "years": {
+     "2019": 186.7
+    }
+   },
+   {
+    "indicator": "AG.LND.TOTL.K2",
+    "country": "NLD",
+    "years": {
+     "2019": 33670
+    }
+   }
+  ],
+  "unit": "t CO2e per km2 of land",
+  "formula": "GHG2019 (Mt) * 1e6 / land area2019",
+  "answer": 5544.995544995545
+ },
+ {
+  "id": "HD4-16",
+  "language": "en",
+  "type": "derived",
+  "question": "For every 100,000 people in its labour force, how many patent applications did residents of Finland file in 2021?",
+  "operation": "normalisation_per_worker",
+  "inputs": [
+   {
+    "indicator": "IP.PAT.RESD",
+    "country": "FIN",
+    "years": {
+     "2021": 1557
+    }
+   },
+   {
+    "indicator": "SL.TLF.TOTL.IN",
+    "country": "FIN",
+    "years": {
+     "2021": 2799945
+    }
+   }
+  ],
+  "unit": "applications per 100,000 people in the labour force",
+  "formula": "patents2021 / labour force2021 * 1e5",
+  "answer": 55.6082351617621
+ },
+ {
+  "id": "HD4-17",
+  "language": "es",
+  "type": "derived",
+  "question": "Entre Túnez, Jordania, España y Argelia, ¿qué país tenía el mayor nivel de estrés hídrico en 2020?",
+  "operation": "highest_among",
+  "inputs": [
+   {
+    "indicator": "ER.H2O.FWST.ZS",
+    "country": "TUN",
+    "years": {
+     "2020": 98.11339918
+    }
+   },
+   {
+    "indicator": "ER.H2O.FWST.ZS",
+    "country": "JOR",
+    "years": {
+     "2020": 106.0493964
+    }
+   },
+   {
+    "indicator": "ER.H2O.FWST.ZS",
+    "country": "ESP",
+    "years": {
+     "2020": 43.25403923
+    }
+   },
+   {
+    "indicator": "ER.H2O.FWST.ZS",
+    "country": "DZA",
+    "years": {
+     "2020": 149.556775
+    }
+   }
+  ],
+  "unit": "ISO3",
+  "formula": "argmax over countries, 2020",
+  "answer": "DZA"
+ },
+ {
+  "id": "HD4-18",
+  "language": "pt",
+  "type": "derived",
+  "question": "México, Japão, Brasil ou Hungria: qual destes países tinha a menor percentagem de mulheres no parlamento nacional em 2022?",
+  "operation": "lowest_among",
+  "inputs": [
+   {
+    "indicator": "SG.GEN.PARL.ZS",
+    "country": "MEX",
+    "years": {
+     "2022": 50
+    }
+   },
+   {
+    "indicator": "SG.GEN.PARL.ZS",
+    "country": "JPN",
+    "years": {
+     "2022": 9.91379310344828
+    }
+   },
+   {
+    "indicator": "SG.GEN.PARL.ZS",
+    "country": "BRA",
+    "years": {
+     "2022": 17.7387914230019
+    }
+   },
+   {
+    "indicator": "SG.GEN.PARL.ZS",
+    "country": "HUN",
+    "years": {
+     "2022": 14.070351758794
+    }
+   }
+  ],
+  "unit": "ISO3",
+  "formula": "argmin over countries, 2022",
+  "answer": "JPN"
+ },
+ {
+  "id": "HD4-19",
+  "language": "pt",
+  "type": "derived",
+  "question": "Em 2020, quantos pontos percentuais separavam a Dinamarca da Eslováquia no peso das renováveis na produção de eletricidade?",
+  "operation": "pp_difference_between_countries",
+  "inputs": [
+   {
+    "indicator": "EG.ELC.RNEW.ZS",
+    "country": "DNK",
+    "years": {
+     "2020": 81.6167850181008
+    }
+   },
+   {
+    "indicator": "EG.ELC.RNEW.ZS",
+    "country": "SVK",
+    "years": {
+     "2020": 24.7555308967335
+    }
+   }
+  ],
+  "unit": "percentage points",
+  "formula": "DNK2020 - SVK2020",
+  "answer": 56.861254121367296
+ },
+ {
+  "id": "HD4-20",
+  "language": "en",
+  "type": "derived",
+  "question": "Which had the most unequal income distribution in 2019 according to the Gini index: Costa Rica, Panama or El Salvador?",
+  "operation": "highest_among",
+  "inputs": [
+   {
+    "indicator": "SI.POV.GINI",
+    "country": "CRI",
+    "years": {
+     "2019": 48.2
+    }
+   },
+   {
+    "indicator": "SI.POV.GINI",
+    "country": "PAN",
+    "years": {
+     "2019": 49.8
+    }
+   },
+   {
+    "indicator": "SI.POV.GINI",
+    "country": "SLV",
+    "years": {
+     "2019": 38.8
+    }
+   }
+  ],
+  "unit": "ISO3",
+  "formula": "argmax over countries, 2019",
+  "answer": "PAN"
+ },
+ {
+  "id": "HI4-01",
+  "language": "en",
+  "type": "interpretive",
+  "question": "Why can't Angola count on oil to carry its economy in the long run?",
+  "reports": [
+   "ccdr_angola_2022"
+  ],
+  "evidence": [
+   {
+    "report": "ccdr_angola_2022",
+    "section": "Climate and development context (1.1) and summary",
+    "pdf_page": 24,
+    "quote": "Angola remains heavily dependent on oil for its exports (91 percent in 2020)"
+   },
+   {
+    "report": "ccdr_angola_2022",
+    "section": "Climate and development context (1.1) and summary",
+    "pdf_page": 24,
+    "quote": "as a result of the limited investments in new exploration and extraction in recent years, oil production has declined considerably"
+   },
+   {
+    "report": "ccdr_angola_2022",
+    "section": "Climate and development context (1.1) and summary",
+    "pdf_page": 18,
+    "quote": "oil prices are highly volatile and expected to decline in the coming decades with the global transition to a low-carbon pathway"
+   }
+  ],
+  "key_points": [
+   "Exports and public revenue depend heavily on oil",
+   "Production has been falling since its 2008 peak because of limited investment in exploration and extraction",
+   "Prices are volatile and global demand is expected to weaken with decarbonisation",
+   "Remaining oil revenue should be managed well and used to diversify the economy"
+  ]
+ },
+ {
+  "id": "HI4-02",
+  "language": "pt",
+  "type": "interpretive",
+  "question": "O que falta ao Brasil para ter um mercado regulado de carbono e por que setor faria mais sentido começar?",
+  "reports": [
+   "ccdr_brazil_2023"
+  ],
+  "evidence": [
+   {
+    "report": "ccdr_brazil_2023",
+    "section": "3.1",
+    "pdf_page": 30,
+    "quote": "A required step towards the setting-up of an ETS is the implementation of a national mandatory GHG measurement, reporting, and verification (MRV) system for large emitters."
+   },
+   {
+    "report": "ccdr_brazil_2023",
+    "section": "3.1",
+    "pdf_page": 30,
+    "quote": "In the Brazilian context, the industrial sector is the best candidate for inclusion in an ETS."
+   },
+   {
+    "report": "ccdr_brazil_2023",
+    "section": "3.1",
+    "pdf_page": 31,
+    "quote": "because of the technical challenges of regulating emissions from enteric fermentation and the illegal nature of deforestation"
+   }
+  ],
+  "key_points": [
+   "Falta um sistema nacional obrigatório de medição, reporte e verificação para os grandes emissores",
+   "A lei do sistema de comércio de emissões ainda estava no Congresso; o decreto de 2022 só lançou as bases",
+   "A indústria é o melhor setor para começar; a energia é mais complexa",
+   "Agricultura e uso do solo não são bons candidatos à inclusão direta, mas podem entrar através de créditos florestais verificados"
+  ]
+ },
+ {
+  "id": "HI4-03",
+  "language": "pt",
+  "type": "interpretive",
+  "question": "Que fragilidades tem o modelo de turismo de Cabo Verde e como poderia o país torná-lo mais resistente?",
+  "reports": [
+   "ccdr_cabo_verde_2025"
+  ],
+  "evidence": [
+   {
+    "report": "ccdr_cabo_verde_2025",
+    "section": "Tourism sector discussion",
+    "pdf_page": 50,
+    "quote": "limits local supply chains and economic spillovers by discouraging spending outside resorts"
+   },
+   {
+    "report": "ccdr_cabo_verde_2025",
+    "section": "Tourism sector discussion",
+    "pdf_page": 50,
+    "quote": "the country’s tourism is concentrated on only two islands, Sal Island and Boa Vista"
+   },
+   {
+    "report": "ccdr_cabo_verde_2025",
+    "section": "Tourism sector discussion",
+    "pdf_page": 93,
+    "quote": "higher international tourism arrivals for nature and culture activities could offset about half of the projected losses in “beach and sun” tourism caused by climate change"
+   }
+  ],
+  "key_points": [
+   "Domínio de grandes resorts com tudo incluído, com pouca ligação à economia local",
+   "Concentração em duas ilhas (Sal e Boa Vista) e na oferta de sol e praia",
+   "Pressão sobre água, resíduos e costa, e exposição ao calor e à subida do mar",
+   "Diversificar para turismo de natureza e cultura compensaria cerca de metade das perdas projetadas"
+  ]
+ },
+ {
+  "id": "HI4-04",
+  "language": "en",
+  "type": "interpretive",
+  "question": "What would Ethiopia gain from restoring degraded land, and where should it focus those efforts?",
+  "reports": [
+   "ccdr_ethiopia_2024"
+  ],
+  "evidence": [
+   {
+    "report": "ccdr_ethiopia_2024",
+    "section": "Land and landscape management (chapter 3)",
+    "pdf_page": 46,
+    "quote": "reduce crop yield losses from erosion by half; improved targeting under the RES scenario reduces these losses by nearly 90 percent"
+   },
+   {
+    "report": "ccdr_ethiopia_2024",
+    "section": "Land and landscape management (chapter 3)",
+    "pdf_page": 46,
+    "quote": "healthy forests and other natural landscapes will significantly mitigate flood risks, as they can hold large amounts of water"
+   },
+   {
+    "report": "ccdr_ethiopia_2024",
+    "section": "Land and landscape management (chapter 3)",
+    "pdf_page": 46,
+    "quote": "investments are focused in areas with the greatest potential to improve ecosystem services"
+   }
+  ],
+  "key_points": [
+   "Smaller crop yield losses from erosion",
+   "Less flood damage to infrastructure and other capital",
+   "Target areas with the most ecosystem-service potential, climate risk and benefit to rural people, not only the most degraded land",
+   "Better targeting brings larger gains at little additional cost; degradation hotspots are shifting to the lowlands"
+  ]
+ },
+ {
+  "id": "HI4-05",
+  "language": "en",
+  "type": "interpretive",
+  "question": "Why is it risky for Guinea-Bissau to depend so much on cashew nuts, and what could farmers do instead?",
+  "reports": [
+   "ccdr_guinea_bissau_2024"
+  ],
+  "evidence": [
+   {
+    "report": "ccdr_guinea_bissau_2024",
+    "section": "Agriculture section",
+    "pdf_page": 33,
+    "quote": "This heavy dependence on cashew monoculture makes smallholder farmers and the economy vulnerable to external shocks."
+   },
+   {
+    "report": "ccdr_guinea_bissau_2024",
+    "section": "Agriculture section",
+    "pdf_page": 32,
+    "quote": "Cashew is mainly sold as a raw product with limited processing."
+   },
+   {
+    "report": "ccdr_guinea_bissau_2024",
+    "section": "Agriculture section",
+    "pdf_page": 35,
+    "quote": "Guinea-Bissau must diversify its agricultural sector beyond the predominant cashew monoculture, modernize its farming practices, and increase values with in-country transformation of the raw products"
+   }
+  ],
+  "key_points": [
+   "One crop dominates exports and rural incomes, so price falls hit households and the economy",
+   "Low yields, little processing, and climate-related harvest losses",
+   "Diversify into rice and other food crops, with agroforestry",
+   "Process cashews in the country and improve access to credit, irrigation and training"
+  ]
+ },
+ {
+  "id": "HI4-06",
+  "language": "pt",
+  "type": "interpretive",
+  "question": "Porque é que Moçambique está a perder as suas florestas e o que se propõe para inverter essa tendência?",
+  "reports": [
+   "ccdr_mozambique_2023"
+  ],
+  "evidence": [
+   {
+    "report": "ccdr_mozambique_2023",
+    "section": "4.1.2",
+    "pdf_page": 70,
+    "quote": "The main causes of forest loss and land degradation in Mozambique are slash and burn agriculture (65 percent)"
+   },
+   {
+    "report": "ccdr_mozambique_2023",
+    "section": "4.1.2",
+    "pdf_page": 71,
+    "quote": "Lack of institutional capacity for the enforcement of forest and conservation law and a low level of land rights registration"
+   },
+   {
+    "report": "ccdr_mozambique_2023",
+    "section": "4.1.2",
+    "pdf_page": 72,
+    "quote": "Uphold and scale-up woodlot plots and planted forest schemes to revert dependence on native charcoal."
+   }
+  ],
+  "key_points": [
+   "Causa principal: agricultura de corte e queima; seguem-se expansão urbana, abate ilegal e uso de biomassa",
+   "Fraca aplicação da lei e poucos direitos de terra registados",
+   "Agrofloresta, restauração, reflorestação e cadeias de valor sustentáveis",
+   "Nova lei florestal, reforma das concessões e alternativas ao carvão vegetal nativo"
+  ]
+ },
+ {
+  "id": "HI4-07",
+  "language": "es",
+  "type": "interpretive",
+  "question": "¿Por qué a los hogares pobres de Polonia les cuesta tanto cambiar a una calefacción más limpia?",
+  "reports": [
+   "ccdr_poland_2024"
+  ],
+  "evidence": [
+   {
+    "report": "ccdr_poland_2024",
+    "section": "Household heating discussion (near Figure 4.16)",
+    "pdf_page": 86,
+    "quote": "socially vulnerable households find it harder to take the grants up due to concerns about heating bill impacts"
+   },
+   {
+    "report": "ccdr_poland_2024",
+    "section": "Household heating discussion (near Figure 4.16)",
+    "pdf_page": 86,
+    "quote": "The costs of installation and concerns about the operational costs of a new fuel source dominate the decisions and timeline for action."
+   },
+   {
+    "report": "ccdr_poland_2024",
+    "section": "Household heating discussion (near Figure 4.16)",
+    "pdf_page": 86,
+    "quote": "avoid price fluctuations by using inefficient solid-fuel boilers that allow for multiple solid fuel types"
+   }
+  ],
+  "key_points": [
+   "Coste de instalación y miedo a facturas más altas con el nuevo combustible",
+   "Menor capacidad para gestionar inversiones complejas y acceder a las ayudas",
+   "Viven más en casas sin aislar y usan combustible gratuito o barato, como leña o basura",
+   "Hace falta acompañamiento además de subvenciones"
+  ]
+ },
+ {
+  "id": "HI4-08",
+  "language": "fr",
+  "type": "interpretive",
+  "question": "Qu'est-ce qui freine le développement de la pêche à São Tomé-et-Príncipe, et comment le changement climatique aggrave-t-il la situation ?",
+  "reports": [
+   "ccdr_sao_tome_principe_2026"
+  ],
+  "evidence": [
+   {
+    "report": "ccdr_sao_tome_principe_2026",
+    "section": "3.1",
+    "pdf_page": 52,
+    "quote": "Operational hurdles include poor port infrastructure, lack of supporting services, and weak governance."
+   },
+   {
+    "report": "ccdr_sao_tome_principe_2026",
+    "section": "3.1",
+    "pdf_page": 52,
+    "quote": "there is a lack of an integrated cold chain, which is exacerbated by limited access to power and ice"
+   },
+   {
+    "report": "ccdr_sao_tome_principe_2026",
+    "section": "3.1",
+    "pdf_page": 53,
+    "quote": "fishery output could decline by up to 14.8 percent between 2041 and 2050"
+   }
+  ],
+  "key_points": [
+   "Infrastructures portuaires insuffisantes, faible gouvernance et petit marché",
+   "Absence de chaîne du froid : manque de glace, d'électricité et de stockage, d'où des pertes",
+   "Le réchauffement des eaux réduit les stocks ; la production pourrait baisser jusqu’à 14,8 % vers le milieu du siècle",
+   "Enjeu pour l'emploi et l'alimentation ; investir dans le froid hors réseau, le transport et le soutien aux femmes transformatrices"
+  ]
+ },
+ {
+  "id": "HI4-09",
+  "language": "en",
+  "type": "interpretive",
+  "question": "How could South Africa's dependence on coal end up hurting its exports?",
+  "reports": [
+   "ccdr_south_africa_2022"
+  ],
+  "evidence": [
+   {
+    "report": "ccdr_south_africa_2022",
+    "section": "Chapter 2 and industry section",
+    "pdf_page": 12,
+    "quote": "The country’s high carbon intensity (largely due to heavy reliance on coal) is also expected to reduce its competitiveness in international markets."
+   },
+   {
+    "report": "ccdr_south_africa_2022",
+    "section": "Chapter 2 and industry section",
+    "pdf_page": 12,
+    "quote": "about half of SA’s current exports are at high risk of being penalized by the Carbon Border Adjustment Mechanism"
+   },
+   {
+    "report": "ccdr_south_africa_2022",
+    "section": "Chapter 2 and industry section",
+    "pdf_page": 12,
+    "quote": "By 2030, SA could lose about 1 percent of its GDP because of this kind of trade exposure."
+   }
+  ],
+  "key_points": [
+   "Coal makes the economy, and so its exports, very carbon-intensive",
+   "Trading partners, notably the EU, plan border charges on carbon-intensive imports",
+   "Buyers and multinationals are moving to greener supply chains",
+   "About half of exports are at high risk, with a possible loss of about 1 percent of GDP by 2030"
+  ]
+ },
+ {
+  "id": "HI4-10",
+  "language": "en",
+  "type": "interpretive",
+  "question": "Why do subsidies for energy, water and farming often backfire in developing countries, and how could that money be put to better use?",
+  "reports": [
+   "ccdr_synthesis_2023"
+  ],
+  "evidence": [
+   {
+    "report": "ccdr_synthesis_2023",
+    "section": "6.2",
+    "pdf_page": 45,
+    "quote": "they often fail to achieve their well-intentioned goals and come at a high cost in terms of efficiency, equity, and the environment"
+   },
+   {
+    "report": "ccdr_synthesis_2023",
+    "section": "6.2",
+    "pdf_page": 47,
+    "quote": "for each dollar spent, only 35 cents reach the farmers"
+   },
+   {
+    "report": "ccdr_synthesis_2023",
+    "section": "6.2",
+    "pdf_page": 46,
+    "quote": "with a well-targeted cash transfer program to offset the negative impacts on disadvantaged households"
+   }
+  ],
+  "key_points": [
+   "They are costly, inefficient and often miss the people they are meant to help",
+   "They encourage overuse of fuel, water and fertiliser",
+   "Redirect support to greener practices, extension services and innovation",
+   "Pair price reform with targeted compensation for poor households and good communication"
+  ]
+ },
+ {
+  "id": "HI4-11",
+  "language": "pt",
+  "type": "interpretive",
+  "question": "Porque é que os países mais pobres precisam de apoio internacional em condições favoráveis para investir no clima?",
+  "reports": [
+   "ccdr_synthesis_2023"
+  ],
+  "evidence": [
+   {
+    "report": "ccdr_synthesis_2023",
+    "section": "End of 4.1",
+    "pdf_page": 29,
+    "quote": "LICs and LMICs require larger upfront investments (relative to their GDP) than UMICs"
+   },
+   {
+    "report": "ccdr_synthesis_2023",
+    "section": "End of 4.1",
+    "pdf_page": 29,
+    "quote": "hold relatively low levels of domestic resources and have limited access to capital markets and private capital"
+   },
+   {
+    "report": "ccdr_synthesis_2023",
+    "section": "End of 4.1",
+    "pdf_page": 29,
+    "quote": "international concessional climate finance will be vital in addressing their climate and development challenges"
+   }
+  ],
+  "key_points": [
+   "As necessidades de investimento são maiores em proporção do PIB",
+   "Têm de investir em resiliência e colmatar atrasos de infraestruturas e desenvolvimento",
+   "Têm poucos recursos internos e acesso limitado a capital privado e aos mercados",
+   "São os que menos contribuíram para o aquecimento global"
+  ]
+ },
+ {
+  "id": "HI4-12",
+  "language": "pt",
+  "type": "interpretive",
+  "question": "De onde vem a poluição do ar em Hanói e o que se pode fazer para a reduzir?",
+  "reports": [
+   "ccdr_vietnam_2022"
+  ],
+  "evidence": [
+   {
+    "report": "ccdr_vietnam_2022",
+    "section": "Box 5",
+    "pdf_page": 47,
+    "quote": "nearly 35 percent comes from industry, including large power and industrial plants around Hanoi"
+   },
+   {
+    "report": "ccdr_vietnam_2022",
+    "section": "Box 5",
+    "pdf_page": 47,
+    "quote": "about 25 percent comes from transport"
+   },
+   {
+    "report": "ccdr_vietnam_2022",
+    "section": "Box 5",
+    "pdf_page": 47,
+    "quote": "Effective improvements to Hanoi’s air quality will require urgent actions, in close coordination with neighboring provinces."
+   }
+  ],
+  "key_points": [
+   "Principais fontes: indústria e centrais elétricas, transportes, e amoníaco da pecuária e dos fertilizantes",
+   "Contributos menores da queima de biomassa em casa e de resíduos agrícolas",
+   "Reduzir o carvão, melhorar os transportes públicos e apertar as normas dos veículos",
+   "Incentivar os agricultores a usar menos fatores poluentes e coordenar com as províncias vizinhas"
+  ]
+ },
+ {
+  "id": "HI4-13",
+  "language": "pt",
+  "type": "interpretive",
+  "question": "O que explica que os incêndios rurais em Portugal sejam tão intensos, para além do clima quente e seco?",
+  "reports": [
+   "oecd_epr_portugal_2023"
+  ],
+  "evidence": [
+   {
+    "report": "oecd_epr_portugal_2023",
+    "section": "2.4.4",
+    "pdf_page": 103,
+    "quote": "Most fire ignitions are due to human activity"
+   },
+   {
+    "report": "oecd_epr_portugal_2023",
+    "section": "2.4.4",
+    "pdf_page": 103,
+    "quote": "Large parts of rural landscapes are poorly managed, if at all, because of unclear ownership."
+   },
+   {
+    "report": "oecd_epr_portugal_2023",
+    "section": "2.4.4",
+    "pdf_page": 103,
+    "quote": "The ageing population in rural areas leads to agriculture land abandonment"
+   }
+  ],
+  "key_points": [
+   "A maioria das ignições tem origem humana",
+   "Terrenos mal geridos por falta de dono claro e cadastro incompleto",
+   "Propriedade muito fragmentada, que torna a gestão pouco rentável",
+   "Envelhecimento e abandono agrícola, que deixam crescer a vegetação"
+  ]
+ },
+ {
+  "id": "HI4-14",
+  "language": "en",
+  "type": "interpretive",
+  "question": "If South Africa and Vietnam tax carbon more heavily, who stands to lose, and how could the revenue be used to soften the blow?",
+  "reports": [
+   "ccdr_south_africa_2022",
+   "ccdr_vietnam_2022"
+  ],
+  "evidence": [
+   {
+    "report": "ccdr_south_africa_2022",
+    "section": "Box 9",
+    "pdf_page": 42,
+    "quote": "it will also negatively affect some segments of the local economy, including workers and businesses (and SOEs) in high-emitting sectors, and poor households"
+   },
+   {
+    "report": "ccdr_south_africa_2022",
+    "section": "Box 9",
+    "pdf_page": 42,
+    "quote": "supporting affected parties through financial assistance is important both to ensure a fair transition and to consolidate political support in favor of reforms"
+   },
+   {
+    "report": "ccdr_vietnam_2022",
+    "section": "Recommendations after Figure 19, and later labour recommendations",
+    "pdf_page": 65,
+    "quote": "earmark part of the revenue from the carbon tax to subsidize electricity prices for poor households"
+   },
+   {
+    "report": "ccdr_vietnam_2022",
+    "section": "Recommendations after Figure 19, and later labour recommendations",
+    "pdf_page": 68,
+    "quote": "However, carbon tax revenue is also needed to finance crucial major investments in clean technologies."
+   }
+  ],
+  "key_points": [
+   "Poor households, and workers and firms in high-emitting sectors, are the most exposed",
+   "South Africa: use revenue for financial assistance to affected households and businesses, which also builds political support",
+   "Vietnam: subsidised electricity for the poor, cheaper public transport, lower other taxes, stronger safety nets",
+   "There is a trade-off between social spending and clean investment"
+  ]
+ },
+ {
+  "id": "HI4-15",
+  "language": "es",
+  "type": "interpretive",
+  "question": "¿Cómo afecta el cambio climático a la producción hidroeléctrica en Angola y Mozambique, y qué pueden hacer para protegerse?",
+  "reports": [
+   "ccdr_angola_2022",
+   "ccdr_mozambique_2023"
+  ],
+  "evidence": [
+   {
+    "report": "ccdr_angola_2022",
+    "section": "Renewable energy section, Priority Area 1",
+    "pdf_page": 48,
+    "quote": "Relying heavily on hydropower holds down Angola’s energy-related GHG emissions, but also exposes the electricity supply to the impacts of climate variability and change."
+   },
+   {
+    "report": "ccdr_angola_2022",
+    "section": "Renewable energy section, Priority Area 1",
+    "pdf_page": 48,
+    "quote": "carrying sediment to reservoirs and reducing their storage capacity"
+   },
+   {
+    "report": "ccdr_angola_2022",
+    "section": "Renewable energy section, Priority Area 1",
+    "pdf_page": 49,
+    "quote": "Wind and solar can also be integrated with hydropower systems, using reservoirs to offset the intermittency of these resources."
+   },
+   {
+    "report": "ccdr_mozambique_2023",
+    "section": "4.2.3",
+    "pdf_page": 79,
+    "quote": "four out of five GCMs projecting more than 10 percent reduction in generated hydro-energy by 2050"
+   },
+   {
+    "report": "ccdr_mozambique_2023",
+    "section": "4.2.3",
+    "pdf_page": 80,
+    "quote": "adjusting power system operation and expansion planning processes to incorporate the physical and economic risks of changing hydrological behavior"
+   }
+  ],
+  "key_points": [
+   "Ambos dependen mucho de la hidroeléctrica",
+   "Angola: caudales menos previsibles, sur y sudeste más secos, y sedimentos en los embalses",
+   "Mozambique: menos caudal en el Zambeze, más evaporación y daños por ciclones",
+   "Planificar el sistema eléctrico con el riesgo climático, mejorar la gestión de embalses y diversificar con solar y eólica (y gas en Mozambique)"
+  ]
+ }
+]

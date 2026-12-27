@@ -3512,3 +3512,23 @@ def test_a_country_mention_does_not_hide_the_shared_indicator_phrase():
     )
 
     assert report.uncovered_intent_entries(state) == []
+
+
+@pytest.mark.parametrize(("quantos", "esperado"), [(2, "numeric"), (0, "none")])
+def test_in_prose_the_regime_comes_from_the_numbers_in_the_text(quantos, esperado):
+    """Production writes numbers in prose with no structured citations: every
+    numeric answer was logged as regime "none" (smoke 2026-12-23, HL-04)."""
+    from src.models.contracts import VerificationReport
+
+    state = {
+        "cited_values": [],
+        "verification": VerificationReport(
+            enabled=False,
+            checked_count=0,
+            verified_count=0,
+            prose_checked=True,
+            prose_number_count=quantos,
+        ),
+        "grounding": None,
+    }
+    assert report._answer_regime(state, knowledge_mode=False) == esperado

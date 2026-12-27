@@ -47,6 +47,15 @@ _FLOAT_TOLERANCE = 1e-6
 _verify_enabled: bool | None = None
 
 
+def _is_prose_check_enabled() -> bool:
+    """Whether prose mode checks that each written number has a source (ADR 406, 458).
+
+    On in production. The evaluation turns it off for the conditions defined as
+    "no verification" (C1 and C2 of H1): without this switch they would still
+    refuse unsourced numbers, and C2 vs C3 would compare two verifiers."""
+    return os.environ.get("PROSE_CHECK_ENABLED", "true").strip().lower() in {"1", "true", "yes"}
+
+
 def _is_verification_enabled() -> bool:
     global _verify_enabled
     if _verify_enabled is None:
@@ -687,6 +696,21 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             )
             return {**state, "recusa_pendente": recusa}
     verificado = await _verify_numbers(state)
+    if not _is_verification_enabled():
+        from src.agents import orchestrator
+
+        # Prose mode: a number no tool explains goes back to the model, before the
+        # judge or anything else that calls a model (ADR 458).
+        if orchestrator._should_demand_sources_for_numbers(verificado):
+            logger.info(
+                "verifier_sends_the_answer_back",
+                extra={"trace_id": state["trace_id"], "refusal": "unsourced_number_retry"},
+            )
+            return {
+                **state,
+                "verification": verificado["verification"],
+                "recusa_pendente": "unsourced_number_retry",
+            }
     # Só o que os excertos sustentam sai (ADR 373), antes da fundamentação,
     # que pontua a prosa final.
     verificado = await _check_sentences(verificado)
@@ -1054,7 +1078,7 @@ async def _julgar_numeros_sem_fonte(state: ESGQueryState) -> ESGQueryState:
     # "não confere com fonte nenhuma" deixa de ser verdade para esses (ADR 443,
     # decisão do David: o juiz ganha). É a exceção declarada ao invariante #1: o
     # número foi conferido por um modelo, não por uma correspondência exata — e só
-    # chega aqui o que as contas da régua não explicaram.
+    # chega aqui o que a recusa da ADR 458 não resolveu.
     aceites_pelo_juiz = list(nova_verificacao.prose_unsourced)
     if aceites_pelo_juiz:
         nova_verificacao = nova_verificacao.model_copy(update={"prose_unsourced": []})
@@ -1100,15 +1124,13 @@ def _conferir_a_prosa(state: ESGQueryState, *, checked_count: int) -> Verificati
     resultados das ferramentas desta conversa, dos excertos recuperados ou da
     pergunta — arredondado (0 a 6 casas) ou numa potência de dez. Anos,
     potências de dez e enumerações não contam. Determinística, sem LLM."""
+    if not _is_prose_check_enabled():
+        return VerificationReport(enabled=False, checked_count=checked_count, verified_count=0)
     fontes = _numeros_da_fonte(state)
     resposta = state["final_answer"] or ""
+    # A number the model worked out in its head is NOT re-derived here (ADR 458,
+    # removing ADR 443): it goes back to the model, which must take it from a tool.
     sem_fonte = numeros.valores_sem_fonte(resposta, fontes)
-    if sem_fonte:
-        # Uma conta entre números da resposta que têm fonte também tem fonte
-        # (ADR 443): a diferença de cabeça estava certa e saía como sem fonte.
-        derivados = numeros.contas_entre_os_escritos(resposta, fontes)
-        if derivados:
-            sem_fonte = numeros.valores_sem_fonte(resposta, [*fontes, *derivados])
     if sem_fonte:
         logger.info(
             "verifier_prose_numbers_without_source",

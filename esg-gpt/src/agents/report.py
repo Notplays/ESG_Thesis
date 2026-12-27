@@ -1025,6 +1025,51 @@ def _sources_note(state: ESGQueryState, citados: list[dict] | None = None) -> st
     return "\n\n" + catalog.get("note_sources", _locale(state)) + "\n" + "\n".join(linhas)
 
 
+_RECUSA_POR_MOTIVO = {
+    "city_or_region": "note_out_of_scope_city",
+    "former_state": "note_out_of_scope_former_state",
+    "fictional_place": "note_out_of_scope_fictional",
+}
+
+
+def _recusa_com_motivo(state: ESGQueryState) -> str | None:
+    """A recusa de um pedido de dados sobre um lugar que os dados não cobrem, com
+    o motivo e o país que os cobre (ADR 456).
+
+    "What are Lisbon's CO2 emissions?" recebia "Sorry, I can't help with that":
+    verdade, mas a pessoa ficava sem saber porquê nem o que perguntar a seguir. O
+    contextualizador diz o motivo; o texto continua a ser do servidor."""
+    rewritten = state.get("rewritten")
+    for intent in getattr(rewritten, "intents", None) or []:
+        chave = _RECUSA_POR_MOTIVO.get(getattr(intent, "out_of_scope_reason", None) or "")
+        if intent.in_scope or not chave:
+            continue
+        locale = _locale(state)
+        texto = catalog.get(chave, locale)
+        if intent.nearest_country and (
+            achados := resolution.resolve_country(intent.nearest_country)
+        ):
+            melhor = achados[0]
+            if melhor.score >= 0.9:
+                pais = resolution.localized_country_name(melhor.code, locale)
+                texto += catalog.get("note_offer_country", locale, country=pais)
+        return texto
+    return None
+
+
+def _servidor_perguntou_o_pais(intent) -> bool:
+    """O servidor perguntou qual é o país (ADR 454, 456): o turno é essa pergunta."""
+    if getattr(intent, "concept_question", False):
+        # Um conceito não tem valor por servir (ADR 456): respondido pelo
+        # discovery ou pelo explain_indicator, não é uma parte em falta.
+        return True
+    if intent.countries:
+        return False
+    return bool(
+        getattr(intent, "user_country", False) or getattr(intent, "described_country", False)
+    )
+
+
 def _out_of_scope_note(state: ESGQueryState) -> str | None:
     """Fixed text, written here and never by the model.
 
@@ -1038,10 +1083,16 @@ def _out_of_scope_note(state: ESGQueryState) -> str | None:
     parts = state.get("out_of_scope") or []
     if not parts:
         return None
+    if _tool_calls_named(state, "answer_general_question") and not any(
+        i.in_scope for i in (getattr(state.get("rewritten"), "intents", None) or [])
+    ):
+        # O discovery já disse o que falta e para onde ir (ADR 456): a lista dos
+        # pedidos por servir repetia-o em forma de formulário.
+        return None
     if not (state.get("final_answer") or "").strip():
         # Nada mais foi respondido: a mensagem inteira estava fora. A pessoa sabe
         # o que escreveu, e devolver-lho em lista soava a recusa de formulário.
-        return catalog.get("note_out_of_scope_all", _locale(state))
+        return _recusa_com_motivo(state) or catalog.get("note_out_of_scope_all", _locale(state))
     return (
         catalog.get("note_out_of_scope", _locale(state))
         + "\n"
@@ -1060,7 +1111,7 @@ def _out_of_scope_note(state: ESGQueryState) -> str | None:
 def _tool_calls_named(state: ESGQueryState, name: str) -> list[dict]:
     return [
         tool_call
-        for message in state["messages"]
+        for message in state.get("messages") or []
         if message.get("role") == "assistant"
         for tool_call in (message.get("tool_calls") or [])
         if tool_call["function"]["name"] == name
@@ -1211,6 +1262,11 @@ def uncovered_intent_entries(state: ESGQueryState) -> list[tuple[int, QuestionIn
     for index, intent in enumerate(intents, start=1):
         if not intent.in_scope or not intent.indicator:
             continue
+        # "Como está o desemprego no meu país?" sem país: o servidor perguntou qual
+        # (ADR 454), e a pergunta É a resposta deste turno, não uma parte por servir.
+        # O mesmo para um país descrito sem nome (ADR 456).
+        if _servidor_perguntou_o_pais(intent):
+            continue
         # Também pela frase em INGLÊS (ADR 315): a pré-resolução manda o
         # `indicator_en` (ADR 269), e uma frase partilhada por dois pedidos vai
         # uma vez só, ligada ao primeiro. Medido no D-08: "Say which improved
@@ -1339,7 +1395,9 @@ def _parte_sem_valor_note(state: ESGQueryState) -> str | None:
     pedidos = [
         intent.text
         for intent in (getattr(state.get("rewritten"), "intents", None) or [])
-        if intent.in_scope and getattr(intent, "indicator", None)
+        if intent.in_scope
+        and getattr(intent, "indicator", None)
+        and not _servidor_perguntou_o_pais(intent)
     ]
     if not pedidos:
         return None
@@ -1839,6 +1897,12 @@ def _has_numeric_citation(state: ESGQueryState) -> bool:
     numérica. O valor corrigido é que decide: o verificador escreve uma string
     para um atributo e um número para um valor de série."""
     verification = state.get("verification")
+    # Em prosa (a produção) o modelo escreve os números na frase e não há citações
+    # estruturadas: é a conferência da prosa que diz se a resposta tem números.
+    # Sem isto, toda a resposta numérica da produção ficava com regime "none" no
+    # `question_trace` (smoke de 2026-12-23, HD-05 e HL-04).
+    if verification is not None and verification.prose_checked:
+        return verification.prose_number_count > 0
     if verification is None or not verification.checked_count:
         return False
     return any(

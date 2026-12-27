@@ -94,8 +94,8 @@ disponibilidade tem de estar fora da máquina.
 **O que verifica:** um pedido ao `/health/ready` de 5 em 5 minutos. Esse endpoint confirma também o
 Postgres, o Redis e o Qdrant. Avisa por email.
 
-**Quando:** depois de haver domínio e nginx. Antes disso a API não está aberta para fora e não há o que
-verificar.
+**Estado:** ativo desde a chegada do domínio. Dois monitores: `https://esg-gpt.me/health/ready` e
+`https://app.esg-gpt.me`, ambos de 5 em 5 minutos (confirmado nos logs do `edge` a 2026-12-24).
 
 ## O que nenhuma das três cobre
 
@@ -105,6 +105,4 @@ verificar.
 
 ## O que falta configurar
 
-| O quê | Quem | Onde |
-|---|---|---|
-| UptimeRobot | David, depois do domínio | Monitor HTTP para `https://<domínio>/health/ready` |
+Nada: o UptimeRobot foi o último e está ativo (ver acima).

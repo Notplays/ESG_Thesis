@@ -1096,6 +1096,22 @@ async def test_fetch_indicator_multi_makes_one_call_and_splits_by_country():
 
 
 @pytest.mark.asyncio
+async def test_an_income_group_with_an_empty_iso3_is_kept():
+    """The World Bank returns HIC with countryiso3code "" and id "XD" (ADR 454)."""
+    grupo = {
+        **MULTI_COUNTRY_PAYLOAD[1][1],
+        "country": {"id": "XD", "value": "High income"},
+        "countryiso3code": "",
+        "value": 12.97,
+    }
+    payload = [MULTI_COUNTRY_PAYLOAD[0], [MULTI_COUNTRY_PAYLOAD[1][0], grupo]]
+    with patch("httpx.AsyncClient", _fake_client([_FakeResponse(payload)])):
+        result = await fetch_indicator_multi("SP.POP.TOTL", ["HIC", "BRA"])
+
+    assert result["HIC"]["values"] == {"2021": 12.97}
+
+
+@pytest.mark.asyncio
 async def test_fetch_indicator_multi_country_with_no_entries_gets_empty_result():
     """A requested country absent from the combined response (e.g. no data
     at all in range) still gets an entry — empty values, coverage_ratio

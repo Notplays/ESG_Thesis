@@ -179,9 +179,23 @@ async def test_after_a_system_answer_the_model_may_still_fetch_data(mock_agent_l
         {"indicator_code": "EN.ATM.CO2E.PC", "country_codes": ["PRT"]},
         call_id="c2",
     )
-    result = await orchestrator.agent_step(_ja_respondeu_a_conversa())
+    from src.models.contracts import QuestionIntent, RewrittenQuestion
 
-    assert result["pending_tool_call"]["name"] == "fetch_indicator_data"
+    co2 = QuestionIntent(text="CO2 of Portugal", in_scope=True, indicator="CO2 per capita")
+    misto = RewrittenQuestion(
+        standalone_question="Hi, and the CO2 of Portugal?",
+        used_history=False,
+        confidence=1.0,
+        language="en",
+        intents=[co2],
+    )
+    result = await orchestrator.agent_step(_ja_respondeu_a_conversa(rewritten=misto))
+
+    # The server resolves the indicator first (ADR 269); either way, data, not an answer.
+    assert result["pending_tool_call"]["name"] in {
+        "fetch_indicator_data",
+        "resolve_indicators_in_question",
+    }
     assert result["final_answer"] is None
 
 

@@ -1114,6 +1114,12 @@ def avaliar(caso: dict, obs: Observacao) -> Resultado:
         r.falhas.append(f"marcador(es) literal(is) na resposta: {sorted(set(literais))}")
 
     citacoes = caso.get("expected_citations") or {}
+    if obs.prosa_e_a_unica_fonte and citacoes:
+        # Em prosa (a produção) não há citações estruturadas: o modelo escreve o
+        # ano na frase, e o F-02 falhava com a resposta certa ("a série começa em
+        # 1991"). Fica dito, não exigido (smoke de 2026-12-23).
+        r.notas.append("expected_citations não se aplica em prosa")
+        citacoes = {}
     for campo in citacoes.get("fields") or []:
         if campo not in obs.campos_citados:
             r.falhas.append(f"atributo {campo!r} não citado (citados: {obs.campos_citados})")

@@ -153,6 +153,11 @@ class ESGQueryState(TypedDict):
     # numbers; a wrong offer becomes impossible by not letting it write
     # offers.
     suggested_follow_ups: list[str]
+    # As perguntas que o discovery (`answer_general_question`) propõe, em texto
+    # livre e na língua da resposta (ADR 456). Separadas das chaves acima: essas
+    # são ofertas fixas que o report redige; estas são perguntas que o leitor
+    # envia com um clique, e cada uma volta a passar pelo pipeline todo.
+    suggested_questions: list[str]
     # Excertos do corpus que search_esg_documents realmente devolveu, na
     # forma que o RankedChunk espera. Escrito pela ferramenta e lido pelo
     # grounding (4.5): pontuar a prosa contra o que foi recuperado exige
@@ -196,6 +201,8 @@ class ESGQueryState(TypedDict):
     placeholder_retry_done: bool
     # Verifier v2: a citation that resolves to the wrong data point (referencias.py).
     reference_retry_done: bool
+    # Prose mode: a number no tool explains goes back to the model (ADR 458).
+    unsourced_number_retry_done: bool
     # O que a verificação por frase retirou ou reescreveu (ADR 373).
     sentence_check: dict | None
     # As recusas DESTE turno, com a resposta que cada uma rejeitou (ADR 215).

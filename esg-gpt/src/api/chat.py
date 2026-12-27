@@ -113,6 +113,9 @@ class ChatResponse(BaseModel):
     status_note: str | None = None
     # Como escrever um {vN} que não foi preenchido, na língua da resposta.
     gap_label: str | None = None
+    # Perguntas que o leitor pode enviar a seguir, quando o discovery as propôs
+    # (ADR 456). O widget mostra-as como botões que enviam a pergunta.
+    suggested_questions: list[str] = Field(default_factory=list)
 
 
 # Carried across turns by the checkpoint — never sent by a request.
@@ -165,6 +168,7 @@ def _new_turn_state(request: ChatRequest, *, user_sub: str, trace_id: str) -> di
         "unsupported_parts": [],
         "unservable_requests": [],
         "suggested_follow_ups": [],
+        "suggested_questions": [],
         "unmatched_mentions": [],
         # TODAS as recusas são uma por TURNO (ADR 372). Só a de cobertura era
         # reposta aqui; com o checkpointer, as outras ficavam True depois do
@@ -388,6 +392,7 @@ def _response_payload(result: dict, *, thread_id: str, trace_id: str) -> ChatRes
         locale=result.get("locale"),
         status_note=_status_note(result),
         gap_label=catalog.get("gap_value_not_available", result.get("locale")),
+        suggested_questions=list(result.get("suggested_questions") or []),
     )
 
 

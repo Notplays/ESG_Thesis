@@ -962,6 +962,47 @@ def test_os_ultimos_cinco_anos_sao_os_cinco_COMPLETOS():
         assert orchestrator._janela_crua(estado, anos) == ["2021", "2022", "2023", "2024", "2025"]
 
 
+def _conta_sobre(*anos):
+    return {"output": 43.28, "operation": "mean", "inputs_used": [{"year": str(a)} for a in anos]}
+
+
+def test_o_periodo_da_conta_e_dito_quando_os_dados_nao_enchem_a_janela():
+    """Produção, 2026-12-27: a média de 2016-2023 saiu como "2014-2023" (ADR 462).
+    Também num `compute` chamado pelo modelo, sem a marca do servidor."""
+    with patch.object(orchestrator, "_ano_corrente", return_value=2026):
+        estado, _ = _com_ultimos(10, 2023)
+        saida = orchestrator._com_a_leitura_do_calculo(
+            estado, {"id": "call_modelo"}, _conta_sobre(*range(2016, 2024))
+        )
+    assert "2016-2023" in saida["server_reading"]
+    assert "2016-2025" in saida["server_reading"]
+
+
+def test_a_janela_relativa_e_dita_ao_lado_dos_dados():
+    """Sem a operação declarada a conta é do modelo, e ele escolhia 2014-2023
+    (ADR 462): a janela tem de vir com os dados."""
+    with patch.object(orchestrator, "_ano_corrente", return_value=2026):
+        estado, _ = _com_ultimos(10, 2023)
+        serie = {str(a): float(a) for a in range(2005, 2024)}
+        saida = orchestrator._com_a_nota_do_servidor(
+            estado, {"bundles": [{"country_code": "EGY", "values": serie}]}
+        )
+        vazia = orchestrator._com_a_nota_do_servidor(
+            estado, {"bundles": [{"country_code": "EGY", "values": {"2001": 1.0}}]}
+        )
+    assert "2016-2025" in saida["server_note"]
+    assert "EGY: 2016-2023" in saida["server_note"]
+    assert "EGY: no year" in vazia["server_note"]
+
+
+def test_uma_janela_cheia_ou_com_anos_nomeados_nao_leva_nota_de_periodo():
+    with patch.object(orchestrator, "_ano_corrente", return_value=2026):
+        cheia, _ = _com_ultimos(10, 2025)
+        assert orchestrator._periodo_do_calculo(cheia, _conta_sobre(*range(2016, 2026))) is None
+        nomeada = _estado(de="2016", ate="2025")
+        assert orchestrator._periodo_do_calculo(nomeada, _conta_sobre(2016, 2023)) is None
+
+
 def test_o_ano_corrente_e_isolavel():
     """Uma janela ancorada no calendário muda de resposta todos os anos, e um
     teste que dependa do relógio real falha sozinho em Janeiro."""
@@ -3142,3 +3183,16 @@ def test_two_requests_naming_the_same_indicator_are_fetched_together():
     estado["rewritten"].intents[1].indicator_en = "access to electricity"
     chamada = orchestrator._fetch_antecipado(estado)
     assert chamada["arguments"]["country_codes"] == ["KEN", "GHA"]
+
+
+@pytest.mark.parametrize(
+    ("nome", "total"),
+    [
+        ("Total greenhouse gas emissions excluding LULUCF (Mt CO2e)", True),
+        ("Total greenhouse gas emissions excluding LULUCF per capita (t CO2e/capita)", False),
+        ("Renewable energy consumption (% of total final energy consumption)", False),
+        ("CO2 emissions (metric tons per capita)", False),
+    ],
+)
+def test_uma_serie_ja_por_habitante_nao_e_um_total(nome: str, total: bool) -> None:
+    assert orchestrator._e_um_total({"indicator_name": nome}) is total

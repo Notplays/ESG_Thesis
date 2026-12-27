@@ -47,6 +47,7 @@ from src.models.contracts import (
     ClarificationOption,
     ClarificationRequest,
     ExplainPreviousAnswer,
+    GeneralAnswer,
     GeneratedAnalysisCode,
     RankedChunk,
     RawDataBundle,
@@ -182,6 +183,24 @@ _PAIS_PLAUSIVEL = 0.9
 _REGIAO_PLAUSIVEL = 0.6
 
 
+def _e_o_nome_de_um_pais(mencao: str, matches: list[resolution.ScoredMatch]) -> bool:
+    """A menção é o nome INTEIRO de um dos países que casaram, e não uma palavra dele.
+
+    "Africa" casa a 1.0 com a República Centro-Africana e com a África do Sul por
+    ser uma palavra dos seus nomes, e o utilizador que perguntou "is that high for
+    Africa?" recebia esses dois países para escolher (simulado, 2026-12-23). Só um
+    nome inteiro trava a procura de um grupo; uma palavra deixa as regiões
+    competir."""
+    _, variantes = resolution._load_countries()
+    alvo = _sem_diacriticos(mencao).lower().strip()
+    return any(
+        _sem_diacriticos(nome).lower().strip() == alvo
+        for m in matches
+        if m.score >= _PAIS_PLAUSIVEL
+        for nome in [*variantes.get(m.code, []), getattr(m, "name", "") or ""]
+    )
+
+
 def _parece_um_grupo(mencao: str, matches: list[resolution.ScoredMatch]) -> dict | None:
     """A menção é um GRUPO de países, não um país.
 
@@ -198,7 +217,11 @@ def _parece_um_grupo(mencao: str, matches: list[resolution.ScoredMatch]) -> dict
     `INCOME_HIGH` e `INCOME_LOW` são finas (0.667 contra 0.645 para "alto
     rendimento": partilham a palavra "rendimento"). Quem decide é quem perguntou.
     """
-    if matches and matches[0].score >= _PAIS_PLAUSIVEL:
+    plausiveis = [m for m in matches if m.score >= _PAIS_PLAUSIVEL]
+    # One plausible country, or the mention is a country's whole name: a country.
+    # Several countries that only share a word of their names ("Africa"): the
+    # groups compete.
+    if plausiveis and (len(plausiveis) == 1 or _e_o_nome_de_um_pais(mencao, matches)):
         return None
     regioes = [r for r in regions.resolve_region(mencao) if r[2] >= _REGIAO_PLAUSIVEL]
     if not regioes:
@@ -313,55 +336,18 @@ async def _buscar_indicadores(texto: str) -> list[tuple[str, str, float]]:
 async def _semantic_fallback(
     question: str, fuzzy_matches: list[resolution.ScoredMatch], trace_id: str
 ) -> list[resolution.ScoredMatch]:
-    """O patamar semântico da cascata, com a menção traduzida para inglês.
+    """O patamar semântico da cascata: um embedding da menção contra o catálogo.
 
-    PORQUE A TRADUÇÃO. O catálogo está inteiramente em inglês, e a pontuação do
-    MESMO acerto não vive na mesma escala quando a pergunta vem noutra língua: o
-    `forest area` → AG.LND.FRST.ZS dá 0.660 em inglês e 0.336 em árabe, com o
-    indicador certo nos dois. Medido sobre 3 indicadores × 47 línguas
-    (`scripts/thesis/eval_semantic_bridge.py`, ADR 228):
-
-                               sem tradução   com tradução
-        acertos                 76/141 (54%)  136/141 (96%)
-        pontuação média         0.41          0.646
-        resolve sem perguntar   30            141
-
-    É a mesma correção que o reranker já faz pela mesma razão (ADR 168): um
-    modelo calibrado em inglês recebe a pergunta em inglês, e o limiar volta a
-    aplicar-se. Reutiliza-se o `in_english` do `context_rag` — tradução LITERAL,
-    com o prompt a proibir melhorar a frase, porque uma tradução que acrescenta
-    termos técnicos mede outra pergunta.
-
-    O CUSTO, declarado: uma tradução má passa a ser uma resolução má. Medido —
-    três casos que acertavam passaram a errar, e os errados servidos subiram de
-    3 para 5 em 141. Compra-se 60 acertos novos com 2 erros novos, e a rede de
-    segurança continua a ser a clarificação.
-
-    Degrada para a frase original: uma falha de tradução não pode custar a
-    resolução, pela mesma regra do reranker.
+    A menção chega em inglês: o contextualizador escreve o indicador em inglês e é
+    isso que o servidor passa à ferramenta, e o esquema pede menções em inglês ao
+    agente. Até à ADR 461 uma pontuação baixa disparava uma tradução por LLM
+    (ADR 228, de antes dos campos em inglês); tirou-se. Uma menção que não clareia
+    o piso fica sem candidatos semânticos e a rede é a clarificação.
     """
     if not question.strip():
         return fuzzy_matches
     try:
         semantic_results = await _buscar_indicadores(question)
-        # A tradução dispara pela PONTUAÇÃO, não por adivinhar a língua. O
-        # detetor não serve aqui: numa frase de duas palavras ele erra, e
-        # "forest area" — já inglês — é detetado como romeno, o que faria pagar
-        # uma chamada ao LLM em quase todas as resoluções, agora que o esquema
-        # pede as menções em inglês. O sintoma que interessa é o top-1 não
-        # clarear o chão; é esse que a dispara.
-        if not semantic_results or semantic_results[0][2] < SEMANTIC_FLOOR_THRESHOLD:
-            em_ingles = await context_rag.in_english(question)
-            if em_ingles != question:
-                traduzidos = await _buscar_indicadores(em_ingles)
-                if traduzidos and (
-                    not semantic_results or traduzidos[0][2] > semantic_results[0][2]
-                ):
-                    logger.info(
-                        "resolve_indicators_translated",
-                        extra={"trace_id": trace_id, "english": em_ingles},
-                    )
-                    semantic_results = traduzidos
     except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error("resolve_indicators_semantic_timeout", extra={"trace_id": trace_id})
         await _record_audit_event(trace_id, "llm_timeout", {"error": str(exc)})
@@ -670,13 +656,16 @@ async def _com_as_listas_partidas(
     return novas_frases, novos, pedido_de, origem_de
 
 
-# As quatro séries de apoio (scripts/denominators.json) pelas palavras que as
+# As séries de apoio (scripts/denominators.json) pelas palavras que as
 # nomeiam. A frase INTEIRA tem de ser a série, para "population density" e
 # "labor force participation" — que SÃO indicadores ESG — não caírem aqui; e a
 # nota só corre numa frase sem confiança.
 _SERIES_DE_APOIO: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
     (codigo, re.compile(rf"^\s*(total\s+)?({padrao})(\s*,?\s*total)?\s*$", re.IGNORECASE))
     for codigo, padrao in (
+        # The World Bank's own GDP per capita, asked for by itself (ADR 454): the
+        # English the server translates the mention into, never a word list.
+        ("NY.GDP.PCAP.CD", r"(gdp|gross domestic product) per (capita|person|head|inhabitant)"),
         ("SP.POP.TOTL", r"population|popula[çc][ãa]o|poblaci[óo]n"),
         (
             "NY.GDP.MKTP.CD",
@@ -818,8 +807,16 @@ async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) 
         state["trace_id"],
     )
     apoio_de: dict[int, tuple[str, str]] = {}
-    for i, (phrase, (confident, _, _)) in enumerate(zip(phrases, mention_data, strict=True)):
-        if codigo := _serie_de_apoio(phrase, confident):
+    for i, phrase in enumerate(phrases):
+        # A frase INTEIRA a ser a série ganha mesmo a uma resolução confiante (ADR
+        # 456): "total population" casava por inteiro, palavra a palavra, com
+        # "Population ages 65 and above (% of total population)", saía confiante,
+        # e o U05 respondeu com a percentagem de idosos à pergunta da população.
+        codigo = _serie_de_apoio(phrase, False)
+        confiante, _, candidatos = mention_data[i]
+        if codigo and confiante and candidatos and candidatos[0]["code"] == codigo:
+            codigo = None  # já resolveu para a própria série: nada a corrigir
+        if codigo:
             apoio_de[i] = (codigo, _NOTA_SERIE_DE_APOIO.format(phrase=phrase, code=codigo))
         elif codigo := calculadas.get(i):
             nome = _APOIO_POR_SEMELHANCA[codigo]
@@ -832,7 +829,7 @@ async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) 
         {
             "phrase": phrase,
             "request": pedido_de.get(phrase, _intent_index_for(state, phrase, as_country=False)),
-            "confident": confident,
+            "confident": confident and i not in apoio_de,
             "low_confidence": low_confidence,
             # Uma série de APOIO pedida por si (ADR 369): os candidatos ESG que a
             # frase trouxe não são o que ela pede, e oferecê-los era o HD2-01 —
@@ -860,6 +857,14 @@ async def resolve_indicators_in_question(arguments: dict, state: ESGQueryState) 
         )
     ]
 
+    # Os candidatos ESG de uma frase que é uma série de apoio não ficam
+    # resolvidos: o modelo não os deve poder ir buscar no lugar da série.
+    resolved_codes = set(state.get("resolved_indicator_codes", [])) | {
+        c["code"]
+        for i, (_, _, candidates) in enumerate(mention_data)
+        if i not in apoio_de
+        for c in candidates
+    }
     return ToolResult(
         content={"mentions": mention_results},
         state_updates={"resolved_indicator_codes": sorted(resolved_codes)},
@@ -875,6 +880,24 @@ async def resolve_countries_in_question(arguments: dict, state: ESGQueryState) -
             continue
         pedido = _intent_index_for(state, phrase, as_country=True)
         confiante = _pais_e_confiante(phrase, matches)
+        if (
+            not confiante
+            and not any(m.score >= 1.0 for m in matches)
+            and _pais_descrito(state)
+            and not _so_documentos(state, pedido)
+        ):
+            mention_results.append(
+                {
+                    "phrase": phrase,
+                    "request": pedido,
+                    "confident": False,
+                    "candidates": [],
+                    "described_country_note": NOTA_PAIS_DESCRITO.format(
+                        phrase=phrase, chosen_part=""
+                    ),
+                }
+            )
+            continue
         if not confiante and matches:
             # Só os candidatos a menos de 0.1 do melhor (ADR 388). Medido ao vivo:
             # "Corea" oferecia Coreia do Sul, Coreia do Norte e os Emirados Árabes
@@ -932,6 +955,32 @@ _NOTA_SO_DOCUMENTOS = (
     "data: call search_esg_documents now WITHOUT countries, and do not ask the user to pick "
     "a country."
 )
+
+
+# ADR 456, simulação de 2026-12-23: "the CO2 per capita of the richest country in the
+# world" — o modelo tentou resolver a descrição como nome de país, e o menu que daí
+# saiu oferecia "World". Nenhum pedido nomeia um país; o país tem de sair dos dados.
+NOTA_PAIS_DESCRITO = (
+    "{phrase!r} describes a country without naming it{chosen_part}. Do not pick one "
+    "from memory and do not rank countries by an indicator the question did not name. "
+    "Say this system cannot tell which country that is, and ask the user to name it."
+)
+
+
+def _pais_descrito(state: ESGQueryState) -> bool:
+    """Nenhum pedido em âmbito nomeia um país, nem é sobre o país do utilizador."""
+    intents = [
+        i
+        for i in (getattr(state.get("rewritten"), "intents", None) or [])
+        if getattr(i, "in_scope", True)
+    ]
+    return bool(intents) and not any(
+        getattr(i, "countries", None)
+        or getattr(i, "user_country", False)
+        or getattr(i, "compare_with", None)
+        or getattr(i, "selection_criterion", None)
+        for i in intents
+    )
 
 
 def _so_documentos(state: ESGQueryState, pedido: int | None) -> bool:
@@ -1733,13 +1782,19 @@ def _nome_da_lingua(state: ESGQueryState) -> str | None:
     """O nome inglês da língua da pergunta ("Portuguese"), pelo CLDR."""
     from babel import Locale, UnknownLocaleError
 
+    from src.i18n.catalog import SUPPORTED_LOCALES
+
     codigo = getattr(state.get("rewritten"), "language", None) or state.get("locale")
     if not codigo:
         return None
     try:
-        return Locale.parse(str(codigo).strip().replace("-", "_")).get_display_name("en")
+        nome = Locale.parse(str(codigo).strip().replace("-", "_")).get_display_name("en")
     except (ValueError, TypeError, UnknownLocaleError):
         return None
+    # Uma língua real que o sistema não escreve responde-se em inglês (ADR 456).
+    if str(codigo).strip().lower().replace("_", "-").split("-")[0] not in SUPPORTED_LOCALES:
+        return "English"
+    return nome
 
 
 def ids_no_texto() -> bool:
@@ -3145,7 +3200,13 @@ async def answer_system_question(arguments: dict, state: ESGQueryState) -> ToolR
     question = arguments["question"]
     loaded = await prompts.get_active_prompt(SYSTEM_PROMPT_NAME)
     # A 1.0.0 não tem `{catalog}`; format ignora argumentos que o modelo não usa.
-    prompt = loaded.template.format(question=question, catalog=indicator_themes.as_text())
+    # A língua decidida pelo servidor (ADR 456): o texto vai direto ao leitor, e
+    # "hi" sozinho saiu em espanhol quando o modelo a adivinhava.
+    prompt = loaded.template.format(
+        question=question,
+        catalog=indicator_themes.as_text(),
+        answer_language=_nome_da_lingua(state) or "English",
+    )
     prompt_version = f"{loaded.name}:{loaded.version}"
 
     try:
@@ -3171,6 +3232,86 @@ async def answer_system_question(arguments: dict, state: ESGQueryState) -> ToolR
             "token_usage": {
                 **state["token_usage"],
                 "answer_system_question": state["token_usage"].get("answer_system_question", 0)
+                + completion.token_usage["total_tokens"],
+            },
+        },
+    )
+
+
+GENERAL_PROMPT_NAME = "general_answer"
+
+# O que o servidor já sabe que falta, dito ao discovery em inglês (ADR 456). Vem
+# do `out_of_scope_reason` do Contextualizador, nunca de palavras da pergunta.
+_O_QUE_NAO_HA = {
+    "city_or_region": "This system has data for whole countries only, not cities or regions.",
+    "former_state": "This country no longer exists; the data covers today's countries only.",
+    "fictional_place": "This place is not a real country, so there is no data for it.",
+    "company": "This system has country data only, not data on companies.",
+}
+
+
+async def answer_general_question(arguments: dict, state: ESGQueryState) -> ToolResult:
+    """A question no data tool answers, turned into ones this system can (ADR 456).
+
+    The closest catalog indicators are found by the SERVER, with the same
+    resolution the data path uses, so the model can only point to indicators
+    that exist. The text and the suggested questions go straight to the reader
+    (`orchestrator._conversa_respondida_pela_ferramenta`)."""
+    question = arguments["question"]
+    topic = (arguments.get("topic") or question).strip()
+    try:
+        proximos = await _indicator_mentions(topic, state["trace_id"], state.get("locale"))
+    except Exception:  # noqa: BLE001 — without neighbours the themes still guide
+        logger.warning("general_answer_resolution_failed", extra={"trace_id": state["trace_id"]})
+        proximos = []
+    descricoes = (
+        await resolution.short_descriptions_for([m.code for m in proximos]) if proximos else {}
+    )
+    lista = (
+        "\n".join(
+            f"- {m.name}" + (f": {descricoes[m.code]}" if descricoes.get(m.code) else "")
+            for m in proximos
+        )
+        or "(none close: use the themes)"
+    )
+
+    falta = _O_QUE_NAO_HA.get(arguments.get("not_covered") or "", "")
+    if falta and (perto := arguments.get("nearest_country")):
+        falta += f" The nearest country it covers is {perto}."
+    loaded = await prompts.get_active_prompt(GENERAL_PROMPT_NAME)
+    prompt = loaded.template.format(
+        question=question,
+        catalog=indicator_themes.as_text(),
+        close_indicators=lista,
+        not_covered=falta or "(nothing the server knows of)",
+        answer_language=_nome_da_lingua(state) or "English",
+    )
+    prompt_version = f"{loaded.name}:{loaded.version}"
+    try:
+        completion = await llm.complete(
+            prompt,
+            response_model=GeneralAnswer,
+            prompt_version=prompt_version,
+            reasoning_effort=SYSTEM_ANSWER_REASONING_EFFORT or None,
+        )
+    except (TimeoutError, llm.SchemaRefused) as exc:
+        logger.error("answer_general_question_llm_timeout", extra={"trace_id": state["trace_id"]})
+        await _record_audit_event(state["trace_id"], "llm_timeout", {"error": str(exc)})
+        return ToolResult(content={"error": "llm_timeout", "message": str(exc)}, state_updates={})
+
+    return ToolResult(
+        content={
+            "answer": completion.parsed.answer,
+            "suggested_questions": completion.parsed.suggested_questions,
+        },
+        state_updates={
+            "prompt_versions": {
+                **state["prompt_versions"],
+                "answer_general_question": prompt_version,
+            },
+            "token_usage": {
+                **state["token_usage"],
+                "answer_general_question": state["token_usage"].get("answer_general_question", 0)
                 + completion.token_usage["total_tokens"],
             },
         },
@@ -3869,6 +4010,34 @@ TOOL_SCHEMAS: list[dict] = [
                 "type": "object",
                 "properties": {"question": {"type": "string"}},
                 "required": ["question"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "answer_general_question",
+            "description": (
+                "For a question NO other tool answers as asked: what an ESG concept or term "
+                "means, a place or level the data does not cover (a city, a company), or a "
+                "request too vague to fetch. It explains briefly, with no "
+                "figures, and suggests questions this system can answer. Never for a "
+                "request that names a country and an indicator — that is the data tools — "
+                "nor for small talk or what this system is (answer_system_question)."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "question": {"type": "string"},
+                    "topic": {
+                        "type": "string",
+                        "description": (
+                            "The subject in a few English words, e.g. 'air pollution', "
+                            "'carbon emissions of companies'."
+                        ),
+                    },
+                },
+                "required": ["question", "topic"],
             },
         },
     },
@@ -4893,5 +5062,6 @@ TOOL_DISPATCH: dict[str, ToolFn] = {
     "calculate": calculate,
     "list_catalog_indicators": list_catalog_indicators,
     "answer_system_question": answer_system_question,
+    "answer_general_question": answer_general_question,
     "explain_previous_answer": explain_previous_answer,
 }

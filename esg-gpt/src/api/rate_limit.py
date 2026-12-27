@@ -24,7 +24,8 @@ from slowapi.util import get_remote_address
 
 from src.api.auth import SESSION_COOKIE, resolve_user_sync, resolve_visitor_sync
 
-DEFAULT_RATE_LIMIT = "5/minute"
+# CHAT_RATE_LIMIT is for a local test API only; production leaves it unset.
+DEFAULT_RATE_LIMIT = os.environ.get("CHAT_RATE_LIMIT") or "5/minute"
 
 
 def client_ip(request: Request) -> str:

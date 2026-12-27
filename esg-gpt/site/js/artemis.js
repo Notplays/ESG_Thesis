@@ -212,7 +212,9 @@ function bubble(m) {
   const options = (m.options || []).map(o => m.chosen
     ? `<button type="button" disabled${o.value === m.chosen ? ' class="a-chosen"' : ''}>${esc(o.label || o.value)}</button>`
     : `<button type="button" data-resume="${esc(o.value)}">${esc(o.label || o.value)}</button>`).join('');
-  return `<div class="a-msg a-bot">${markdown(m.text)}${options ? `<div class="a-sugg">${options}</div>` : ''}${note}</div>`;
+  // Perguntas propostas pelo discovery (ADR 456): cada botão envia a pergunta.
+  const questions = (m.questions || []).map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('');
+  return `<div class="a-msg a-bot">${markdown(m.text)}${options ? `<div class="a-sugg">${options}</div>` : ''}${questions ? `<div class="a-sugg">${questions}</div>` : ''}${note}</div>`;
 }
 
 function viewChat() {
@@ -289,8 +291,8 @@ async function send(text, resume) {
   scrollEnd();
 
   const payload = resume
-    ? {thread_id: store.thread, resume}
-    : {thread_id: store.thread, message: text, history_window: history.length ? history : null};
+    ? {thread_id: store.thread, resume, locale: navigator.language || null}
+    : {thread_id: store.thread, message: text, history_window: history.length ? history : null, locale: navigator.language || null};
   let reply = null;
   try {
     const res = await fetch(API + '/chat/stream', {
@@ -326,7 +328,7 @@ async function send(text, resume) {
           if (!ev || !data) continue;
           const d = JSON.parse(data);
           if (ev === 'progress') progress.querySelector('.a-step').textContent = PHASES[d.phase] || 'Working';
-          else if (ev === 'result') reply = {role: 'bot', text: (d.answer || '…').replace(/\{[A-Za-z][A-Za-z0-9_]*\}/g, d.gap_label || '[—]'), note: d.status_note};
+          else if (ev === 'result') reply = {role: 'bot', text: (d.answer || '…').replace(/\{[A-Za-z][A-Za-z0-9_]*\}/g, d.gap_label || '[—]'), note: d.status_note, questions: d.suggested_questions || []};
           else if (ev === 'clarification') {
             const c = d.clarification || {};
             const options = (c.options || []).map(o => ({value: String(o.value), label: o.label || String(o.value)}));

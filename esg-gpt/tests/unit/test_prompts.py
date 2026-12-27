@@ -125,11 +125,18 @@ async def test_set_active_version_raises_for_unknown_version():
 # Kept in sync with the `.format(...)` call sites by hand — the point of
 # the test is exactly that these two can drift apart silently.
 _EXPECTED_FORMAT_ARGS: dict[str, set[str]] = {
-    "contextualizer_rewrite": {"history", "new_message"},
+    "contextualizer_rewrite": {"history", "new_message", "interface_language"},
     # pandas_version: a partir da 1.4.0 (ADR 404), a versão da imagem do sandbox.
     "analysis_generate_code": {"question", "data_shape", "data_json", "pandas_version"},
     # catalog: a partir da 1.1.0 (ADR 439), os indicadores por tema.
-    "system_answer": {"question", "catalog"},
+    "system_answer": {"question", "catalog", "answer_language"},
+    "general_answer": {
+        "question",
+        "catalog",
+        "close_indicators",
+        "answer_language",
+        "not_covered",
+    },
     "explain_previous_answer": {"question", "facts"},
     "orchestrator_system": {"question"},
     "translate_indicator_options": {"locale", "candidates"},

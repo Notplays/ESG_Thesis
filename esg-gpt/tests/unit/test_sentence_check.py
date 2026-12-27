@@ -402,8 +402,8 @@ async def test_um_numero_sem_fonte_vai_ao_juiz_e_sai(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_o_que_o_juiz_sustenta_fica_e_perde_a_nota(monkeypatch):
-    """ADR 443 (decisão do David): o número que nem a régua nem as contas
-    explicam vai ao juiz; o que ele sustenta fica, sem a nota "não confere com
+    """ADR 443 (decisão do David): o número que a régua não
+    explica vai ao juiz; o que ele sustenta fica, sem a nota "não confere com
     fonte nenhuma". A tolerância da régua não muda."""
     from src.agents import verifier
 

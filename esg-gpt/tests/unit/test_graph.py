@@ -75,6 +75,7 @@ def test_build_graph_wires_the_expected_nodes():
         "search_retry",
         "placeholder_retry",
         "reference_retry",
+        "unsourced_number_retry",
         # O texto da resposta levou o resto da chamada dentro (ADR 357).
         # A recusa que confronta a escolha de "qual deles" com os dados (ADR 267).
         "verify",

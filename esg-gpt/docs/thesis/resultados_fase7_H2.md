@@ -191,3 +191,210 @@ O detalhe (comparação defeito a defeito, McNemar, limitações, nota de proced
 `h2_estados/v2/` e `completo_v2/`. Não vai para o texto, para não duplicar números.
 
 
+
+### H2a nos dois braços — o modelo escreve vs o servidor insere (ADR 449)
+
+Pedido do David (2026-12-21) para H2 complementar H1c: os mesmos defeitos aplicados ao braço em que o **modelo
+escreve** cada número (C2, regra da prosa da ADR 397/406) e ao braço em que o **servidor insere** a partir de uma
+morada citada (C3, verificador). Emparelhado: as mesmas 63 bases `verified` e os mesmos resultados de ferramenta. No
+braço da prosa o defeito é aplicado ao texto servido (`evals/h2_prosa.py`) e conferido pela régua da prosa: todo o
+número escrito tem de existir nos resultados de ferramenta, excertos ou pergunta, em qualquer arredondamento ou escala.
+
+| Defeito | Família | Servidor insere (C3) | Modelo escreve (prosa) |
+|---|---|---|---|
+| D1, D2, D8 (citação, morada) | estrutural | 153/153 | não aplicável (não há moradas) |
+| D6 número à mão | estrutural | 0/16 | = D3 (todo o número é escrito) |
+| D3 valor ×1,1 | valor | 49/49 (o valor servido vem da morada) | 47/51 (só detetado) |
+| D4 ano errado, valor desse ano | referencial | 0/41 detetados (15 repostos pelo servidor, ADR 383) | 0/43 |
+| D5 país errado, valor desse país | referencial | 0/6 | 0/6 |
+| D7 ano errado na frase | referencial | 0/22 | 0/55 |
+| OK0 sem defeito | controlo | 0/63 | 0/63 |
+
+Os n diferem entre braços porque os pontos aplicáveis diferem (o texto servido tem mais anos e números do que as
+citações). Os 4 D3 que passam na prosa são coincidências: o número alterado existe noutra forma na fonte (70 e 53
+estão lá; 38 = 0,379 em escala; 9,0 ≈ 8,9 arredondado). A régua do servidor atual (`_conferir_a_prosa`, com a conta
+mental da ADR 443) dá exatamente os mesmos números (`prosa/h2a_prosa_regua_servidor_atual.json`).
+
+**Leitura.** Nos defeitos de valor, os dois braços detetam quase tudo. No C3 o defeito altera o valor declarado, que
+nunca é servido: o número vem sempre da morada, por isso um valor errado não chega à resposta. Na prosa tem de ser
+detetado e devolvido ao modelo, o que custa uma ida (hoje, em produção, a régua só avisa o leitor, ADR 406); uma
+coincidência com outro valor da fonte passa. Nos referenciais, nenhum dos dois
+garante a morada certa; o C3 só ganha onde o servidor repõe o ano (ADR 383). A proveniência não é exclusiva do C3: o
+modelo que escreve também pode citar a morada de cada número (fazia-o antes; foi retirado para poupar tokens), e então
+as verificações de referência do v2 (ADR 447, 34/43) aplicam-se aos dois. A diferença que fica é que no C3 o número
+vem da morada, e na prosa número e morada são duas afirmações que é preciso conferir uma contra a outra.
+
+### Morada inferida no braço da prosa (ADR 450)
+
+Regra nova (`src/agents/morada_inferida.py`), determinista: para cada número da prosa, os pontos do turno cujo valor,
+arredondado às casas escritas, é esse número (a "morada inferida"); se a frase nomeia anos (ou, com vários países,
+países) e nenhuma morada inferida bate com eles, deteta. Desenvolvida só no retido 1 (uma correção: números do nome do
+indicador, "15-64", não são valores), congelada, testada no retido 2. Régua = prosa (ADR 397) + morada inferida.
+
+| Retido 2 (teste) | Régua da prosa | + morada inferida |
+|---|---|---|
+| D3 valor ×1,1 | 26/28 | 27/28 |
+| D4 ano errado, valor desse ano | 0/24 | 23/24 |
+| D5 país errado | 0/5 | 0/5 |
+| D7 ano errado na frase | 0/31 | 23/31 |
+| OK0 falsos positivos | 0/34 | 0/34 |
+
+Falsos positivos em respostas reais do C2 (H1c, 240 corridas; aproximação: os resultados de ferramenta são os de outra
+corrida da mesma pergunta, capturados na H2): 1 caso em 40 (3 corridas, HD2-15), onde um valor calculado (2,99 t per capita) coincide com um ponto de 1984.
+Fica como medido. O que passa: frases sem ano nem país, valores derivados (sem ponto de origem), séries com o mesmo
+valor em anos seguidos, números com menos de 2 algarismos significativos, e a troca entre dois países nomeados na
+mesma frase (D5, a mesma limitação do v2).
+
+**R3 (depois do teste).** Frase sem ano → a morada inferida tem de ser do ano pedido ou do último com dados (o
+`ano_pedido` do v2). Retido 1: D4 16/19 → 17/19, sem falsos positivos; retido 2 igual. Dados em
+`prosa/h2a_inferida_r3_*.json`.
+
+**Custo dos dois modos (H1c, 68 casos emparelhados, média das 3 corridas por caso).** C3 − C2, mediana das diferenças
+com IC 95 % bootstrap: latência −2,3 s [−2,8; −1,5] (C2 9,9 s, C3 6,9 s), tokens +672 [+644; +705] por pergunta (o
+prompt dos marcadores), idas ao modelo +0, recusas +0. A latência depende do fornecedor e não se atribui ao modo. O
+mecanismo do C3 no `1a5247d` são ~1 550 linhas (`verifier.py` + `value_refs.py`); a régua da prosa e a morada inferida
+são ~460 (`numeros.py` + `morada_inferida.py`), sem marcadores no prompt. As linhas não se comparam como custo: o C3
+inclui a renderização, as unidades e as moradas.
+
+**Para a tese (revisão do subagente, 2026-12-21).** A H2a nos dois braços (ADR 449) fica no texto. A morada inferida
+fica fora do Abstract e do 1.5: uma frase no Cap. 5, junto à do v2, e uma no Cap. 6. Frase proposta para o Cap. 5:
+"After the evaluation, a deterministic rule that infers the data point from the written number and checks it against
+the years and countries named in the sentence was developed on held-out set 1 and tested once on held-out set 2. Like
+the post-diagnosis verifier in C3, it detected most wrong-year defects in prose, without false detections on unaltered
+answers, but not swapped countries; it is not part of the evaluated system." Custos na H1c, uma frase: o C3 gasta cerca
+de 5 % mais tokens por pergunta (as instruções dos marcadores), com as mesmas idas ao modelo; a latência não se
+atribui ao modo. Não afirmar: que um modo é melhor ou mais barato no conjunto, comparações entre 23/24 e 19/23, linhas
+de código, vantagem de latência.
+
+### H2b no braço da prosa (ADR 451)
+
+`evals/h2_correcao_prosa.py`, no `1a5247d` com `VERIFY_NUMBERS_ENABLED=false` (C2) e o prompt do C2 da H1c
+(`orchestrator_system_prose_numbers` 1.1.0, lido sem o ativar). Parte das 129 variantes que a verificação da prosa
+detetou na H2a (`prosa/h2a_inferida_variantes.json`), retoma o grafo real com o modelo real e uma recusa simulada com a
+forma das do servidor (o sistema avaliado não recusa números em prosa). Corrigida = a volta termina normalmente, a nova
+resposta passa a verificação da prosa e tem os valores que a base servia. Pontuação no código atual (`--pontuar`).
+
+| | Corrigidas |
+|---|---|
+| Valor errado | 44/48 |
+| Ano errado (valor de outro ano, ou ano mudado na frase) | 74/81 |
+| **Total** | **118/129 (91 %)** |
+
+Custo: 1 ida extra em 115, 2 em 11, 3 em 2, e 1 caso que esgotou o orçamento (16 idas, HD2-13); latência mediana 2,6 s
+(p95 5,2 s). As 11 falhas: 6 em que o modelo "corrigiu" para outro ponto coerente (número e ano de 2022 ou 2023, quando
+a pergunta pedia o mais recente: passa a verificação, porque o R3 só se aplica a frases sem ano); 3 em que voltou a
+escrever um valor de outro ano (HL-17, HD2-19 ×2); 1 sem resposta (orçamento); 1 artefacto de arredondamento (HD2-19:
+2,735 escrito 2,74, certo, marcado sem fonte pelo arredondamento em vírgula flutuante da régua). Não comparável com a
+H2b do C3 (152/153): lá os defeitos recusados eram estruturais (citação, morada); os de valor o servidor resolve sem o
+modelo, e os de ano o v1 não recusava.
+
+## Para o capítulo 5: mapa de controlos (rascunho, 2026-12-22)
+
+Ainda não está no docx (o capítulo 5 ainda não está escrito). Juiz: taxa de intervenção da H3 (secundária) e piloto de
+veracidade (`veracidade_do_nao_sustentado.md`, 14 frases parciais); o κ não entra (adenda ao ADR 380).
+
+Read as a model risk control map, the results assign each kind of error to the mechanism that addresses it and state
+how far the evidence for each goes (Table 5.x). Errors of recall and calculation are prevented by the architecture:
+access to the data removed most wrong or missing numbers, and server-side computation removed the calculation errors
+that remained (H1). Errors of value and reference in model-written numbers are detected by deterministic checks: in the
+defect-injection tests they caught almost every wrong value and wrong year without
+flagging correct answers, but not two countries swapped within one sentence
+(H2a); after a refusal, the model corrected nine in ten flagged answers (H2b). Unsupported qualitative claims are
+flagged by the grounding judge, which marked at least one sentence in about two thirds of the retrieval answers. This
+evidence is of a different kind. In a manual check of fourteen flagged sentences, most flagged elements were true but
+absent from the retrieved passages, so the judge measures support by the sources rather than truth, and its accuracy
+as a detector was not established. The map therefore separates three levels of assurance: prevention measured on real
+runs, detection measured on injected defects, and flagging that is described but not validated. A model risk function
+validating such a system could rely on the first two and would treat the third, together with the swapped country, as
+residual risk to be disclosed.
+
+| Error | Control | Evidence | Residual risk |
+|---|---|---|---|
+| Wrong or missing figure (recall) | Data access through tools | H1a, real runs | Few errors remain, all in calculations |
+| Calculation error | Server-side computation | H1b, real runs | None observed |
+| Wrong value | Deterministic check of model-written numbers | H2a, injected defects | Value that coincides with another source value |
+| Value of the wrong year | Inferred data point checked against the sentence and the question | H2a, injected defects | A year the answer never fetched |
+| Two countries swapped in one sentence | None | H2a, injected defects | Not detected |
+| Unsupported qualitative claim | Grounding judge | H3 flag rate; manual check | Flags missing support, not falsehood; accuracy not established |
+
+**Decisão (2026-12-22):** o braço do C3 sai da H2 na tese. A H2 descreve o que as verificações da escrita pelo modelo
+apanham e o que lhes escapa; os resultados do C3 ficam só nas ADRs 449 e 451 e neste ficheiro.
+
+## Morada inferida para valores calculados (R4, ADR 452)
+
+| | antes (R1+R2+R3) | com R4 |
+|---|---|---|
+| Valor errado (ambos os retidos) | 48/51 | 48/51 |
+| Valor de outro ano | 40/43 | 40/43 |
+| Ano errado na frase | 41/55 | 47/55 |
+| País trocado | 0/6 | 0/6 |
+| Respostas intactas assinaladas | 0/63 | 1/63 (HD2-05, erro real) |
+| Detetados no total | 129/155 | 135/155 |
+| H2b corrigidos | 118/129 | 124/135 |
+| De ponta a ponta | 118/155 (76 %) | 124/155 (80 %) |
+
+Anos no total: 81/98 → 87/98. Dados: `prosa/h2a_inferida_contas.json`, `prosa/h2b_prosa_contas_pontuado.json`.
+
+## Controlo preventivo vs detetivo: o servidor escrever mais do que o valor (ideia do David, 2026-12-22)
+
+**Importante, para os capítulos 5 e 6.** Já está uma versão curta no 2.5 (fim do P117).
+
+A ideia: o que as verificações sobre números escritos pelo modelo não apanham não é aleatório. Falha
+sempre porque o verificador tem de reconstruir, a partir do texto, a proveniência que o modelo não teve
+de dizer. Se o servidor escrevesse também o **ano**, o **país** e, numa seleção, o **critério** ("o
+maior", "o vencedor") ao lado de cada valor, e cada frase usasse **uma só fonte** (uma tool call, uma
+tabela), essas classes de erro deixavam de ser possíveis em vez de só detetáveis. Fica um só erro: citar
+o ponto errado, verificável contra a pergunta (R3).
+
+O que o H2 mostra que falha, e que isto resolveria por construção:
+- dois países trocados na mesma frase (0/6 no H2a);
+- o superlativo errado ("o maior foi 2015" com o par 2015/5.2 verdadeiro) — **não medido no H2a**,
+  encontrado por inspeção da regra (nenhuma regra verifica o critério);
+- ano ambíguo: "2.008 %" lido como o ano 2008 (HD2-08); o verificador não sabe se 2023 é ano ou valor;
+- país por adjetivo ("a economia brasileira") — o nome não está na lista, o país fica por verificar;
+- um ano que a resposta nunca foi buscar passa (HD-01, HD2-01, HD2-02);
+- falso alarme possível do R4 numa frase com um valor do lookup e um calculado ("em 2013 era 0.9 e
+  cresceu 30.6% entre 2014 e 2024"); não apareceu nas respostas reais.
+
+Porque NÃO virou o H2 (decisão de 2026-12-22): parte é verdade por construção; o H1c já mostrou que a
+inserção não muda a exatidão (o ganho é garantia, não menos erros); o H2 já mudou três vezes. A parte
+empírica (fluência, latência, se o modelo cumpre) fica para trabalho futuro.
+
+### Para o capítulo 5 (rascunho, inglês)
+
+> The errors that the checks on model-written numbers miss share one cause. Two countries swapped within
+> one sentence, a year that the answer never fetched, a year that cannot be told apart from a value, and
+> a country named by an adjective all arise because the verifier must reconstruct from the text the
+> provenance that the model never had to state. When the server inserts the numbers, that provenance is
+> known. In the evaluated system the server inserts only the value; the year and the country around it
+> are still written by the model. If the server also wrote the year, the country and, for a selection,
+> the criterion beside each value, and each sentence drew on a single data source, these errors would
+> become impossible rather than merely detectable; the only error left would be citing the wrong data
+> point, which can be checked against the question. In model risk terms, the checks on model-written
+> numbers are a detective control whose coverage H2 measures, and insertion extended in this way would be
+> a preventive control. H1c found that insertion did not change accuracy; its value lies in this
+> assurance, not in fewer errors.
+
+### Para o capítulo 6 (trabalho futuro, inglês)
+
+> Server insertion can be extended to the year, the country and the selection criterion beside each
+> value, with one data source per sentence. Whether answers remain fluent, how latency changes, and
+> whether the errors that H2 misses disappear in practice are open empirical questions.
+
+### Por tipo de erro: o que o servidor a escrever evitaria, e como (para a discussão do H2)
+
+Por construção, **não medido**. Escrever assim no capítulo 5 ("would be prevented by construction").
+
+| Erro (família H2a) | Verificação sobre a escrita do modelo (H2a) | Inserção atual (só o valor) | Inserção alargada (valor + ano + país + critério) | Como |
+|---|---|---|---|---|
+| Valor errado (D3) | quase todos apanhados; falha quando coincide com outro ponto | evitado | evitado | o valor é lido da morada citada |
+| Valor de outro ano (D4) | maioria; falha em séries com o mesmo valor | possível (o ano do texto é do modelo) | evitado | o servidor escreve o ano da morada ao lado do valor |
+| Ano errado na frase (D7) | maioria; falha num ano que a resposta não foi buscar | possível | evitado | idem |
+| País errado (D5) / troca na frase | 0/6 | possível | evitado | o servidor escreve o país da morada |
+| Janela de um cálculo | R4; falha com código livre | possível | evitado | o servidor escreve "entre 2014 e 2024" a partir do `inputs_used` |
+| Superlativo ("o maior") | não verificado | possível | evitado | o servidor escreve o critério a partir da seleção que calculou |
+| Ponto errado escolhido (ano ou país que a pergunta não pediu) | R3 quando a frase não tem ano | possível, verificável contra a pergunta | o único que sobra; verificável contra a pergunta (R3) | — |
+| Indicador errado | não verificado | possível | possível | nenhuma das duas resolve; fica para o juiz ou para o leitor |
+
+Ideia para o texto: cada falha do H2a corresponde a um campo que o modelo escreve e que o servidor sabe.
+O que nenhuma arquitetura resolve é a escolha do ponto, e sobretudo do indicador.

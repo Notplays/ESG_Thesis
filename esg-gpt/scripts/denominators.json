@@ -7,12 +7,16 @@
     "não está lá é apagado; estes não passam por esse crivo.",
     "Quatro, e não mais: são os que a ADR 109 confirmou obteníveis fora do",
     "catálogo curado. Acrescentar um é uma decisão, não um detalhe — cada um",
-    "alarga o que o sistema pode calcular sem alargar o que pode responder."
+    "alarga o que o sistema pode calcular sem alargar o que pode responder.",
+    "NY.GDP.PCAP.CD (2026-12-23, ADR 454, decisão do David): o PIB per capita",
+    "do próprio Banco Mundial, pedido por si; antes o PIB per capita caía na",
+    "pobreza a 3 dólares por dia."
   ],
   "denominators": [
     "SP.POP.TOTL",
     "NY.GDP.MKTP.CD",
     "AG.LND.TOTL.K2",
-    "SL.TLF.TOTL.IN"
+    "SL.TLF.TOTL.IN",
+    "NY.GDP.PCAP.CD"
   ]
 }

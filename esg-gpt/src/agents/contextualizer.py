@@ -67,6 +67,23 @@ async def _record_audit_event(trace_id: str, event_type: str, details: dict) -> 
     await audit.record_event(trace_id, event_type, details)
 
 
+def _nome_da_interface(locale: str | None) -> str:
+    """O locale declarado pelo cliente como o prompt o lê: "English (en)"."""
+    from babel import Locale, UnknownLocaleError
+
+    # Uma língua que o catálogo não escreve conta como não declarada: o modelo cai
+    # para o inglês, como o resto do sistema, em vez de escrever numa língua em que
+    # as notas do servidor sairiam em inglês.
+    if not locale or not _lingua_servivel(str(locale)):
+        return "not declared"
+    codigo = str(locale).strip().replace("-", "_")
+    try:
+        nome = Locale.parse(codigo).get_display_name("en")
+    except (ValueError, TypeError, UnknownLocaleError):
+        return "not declared"
+    return f"{nome} ({codigo.split('_')[0].lower()})"
+
+
 def _lingua_servivel(declarada: str | None) -> str | None:
     """A língua que o contextualizador leu, se o catálogo a souber escrever.
 
@@ -86,6 +103,17 @@ def _lingua_servivel(declarada: str | None) -> str | None:
         return None
     codigo = declarada.strip().lower().replace("_", "-").split("-")[0]
     return codigo if codigo in SUPPORTED_LOCALES else None
+
+
+def _lingua_da_resposta(declarada: str | None, detetada: str) -> str:
+    """A língua em que se responde: a que o modelo leu, se o sistema a escrever.
+
+    Uma língua que o modelo reconheceu e o sistema não escreve (tagalo) vai para o
+    inglês, a língua por omissão, e não para o palpite do detetor de n-gramas, que
+    escolhia uma vizinha suportada (ADR 456). Sem língua declarada, fica o detetor."""
+    if servivel := _lingua_servivel(declarada):
+        return servivel
+    return "en" if declarada else detetada
 
 
 async def run(state: ESGQueryState) -> ESGQueryState:
@@ -126,8 +154,14 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     # receive, which a separate step could not guarantee.
     capped = _cap_history(state.get("history_window") or [])
     loaded = await prompts.get_active_prompt(PROMPT_NAME)
+    # A língua que o cliente declarou vai ao modelo como valor por omissão (ADR
+    # 456): numa pergunta só de palavras-chave ("gdp brasil 2020") ele adivinhava
+    # pela grafia do país — "pt" em metade de 20 corridas. Uma versão antiga do
+    # prompt sem `{interface_language}` ignora o argumento.
     prompt = loaded.template.format(
-        history=_format_history(capped), new_message=state["raw_message"]
+        history=_format_history(capped),
+        new_message=state["raw_message"],
+        interface_language=_nome_da_interface(state.get("locale")),
     )
     prompt_version = f"{loaded.name}:{loaded.version}"
 
@@ -172,7 +206,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
             "prompt_versions": {**state["prompt_versions"], "contextualizer": prompt_version},
         }
 
-    lingua = _lingua_servivel(completion.parsed.language) or locale
+    lingua = _lingua_da_resposta(completion.parsed.language, locale)
     rewritten, tokens_da_traducao = await _indicadores_em_ingles(
         _previsoes_em_ambito(completion.parsed), lingua, state["trace_id"]
     )
@@ -181,7 +215,7 @@ async def run(state: ESGQueryState) -> ESGQueryState:
         "rewritten": rewritten,
         # A língua que o agente leu ganha ao palpite do langdetect, quando é
         # uma que o catálogo saiba escrever. Ver `_lingua_servivel`.
-        "locale": _lingua_servivel(completion.parsed.language) or locale,
+        "locale": lingua,
         "prompt_versions": {**state["prompt_versions"], "contextualizer": prompt_version},
         "token_usage": {
             **state["token_usage"],

@@ -207,7 +207,7 @@ Cada fase acaba com testes a passar, commit e o resultado visto em `esg-gpt.me`.
 
 | Fase | O quê | Quem | Depende de |
 |---|---|---|---|
-| 0 | UptimeRobot para `https://esg-gpt.me/health/ready` | David, guiado | — |
+| 0 ✅ | UptimeRobot para `https://esg-gpt.me/health/ready` (e `app.esg-gpt.me`) | David, guiado | — |
 | 1 ✅ | Decisões da §10 fechadas; ADR do acesso por pedido (ADR 437) | David | — |
 | 2 ✅ | Backend do acesso: migração, rotas, emails, orçamento, sessão; testes unitários e de integração (ADR 437) | Claude | 1 |
 | 3 | Site estático: página inicial, `/architecture`, `/privacy`; o `edge` serve `site/` | Claude; textos revistos pelo David | 1 (4, 6) |

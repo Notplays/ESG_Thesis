@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from src.agents import verifier
+from src.agents import sentence_check, verifier
 from src.models.state import ESGQueryState
 
 _RESULTADO_FRLS = {
@@ -53,7 +53,10 @@ def _estado_verificacao(cited_values: list[dict]) -> dict:
 
 
 @pytest.fixture(autouse=True)
-def _reset_verify_cache():
+def _reset_verify_cache(monkeypatch):
+    # The judge is on by default and deepeval loads the .env into pytest, so
+    # without this a unit test that leaves a sentence to judge calls the real model.
+    monkeypatch.setattr(sentence_check, "_sentence_check_enabled", False)
     verifier._verify_enabled = None
     yield
     verifier._verify_enabled = None
@@ -1845,3 +1848,96 @@ def test_each_excerpt_reaches_the_judge_with_its_source():
         "Mortality rose during the pandemic."
     )
     assert verifier._com_a_fonte({"text": "x"}) == "x"
+
+
+# --- prose mode: a number no tool explains goes back to the model (ADR 458) --
+
+_SUBMETIDA = [
+    {
+        "role": "assistant",
+        "tool_calls": [{"id": "sub1", "function": {"name": "submit_final_answer"}}],
+    }
+]
+
+
+def _prosa_com_conta_de_cabeca(**overrides) -> ESGQueryState:
+    return _base_state(
+        final_answer="In 2000 it was 21.88 and in 2021 it was 18.75, a decrease of 3.13.",
+        tool_call_results={"call_1": {"values": {"2000": 21.8764, "2021": 18.7507}}},
+        messages=_SUBMETIDA,
+        iteration_count=2,
+        terminal_reason=None,
+        **overrides,
+    )
+
+
+@pytest.mark.asyncio
+async def test_prose_number_without_a_source_goes_back_to_the_model():
+    verifier._verify_enabled = False
+    with patch.object(verifier, "_julgar_numeros_sem_fonte", AsyncMock()) as julgar:
+        resultado = await verifier.run(_prosa_com_conta_de_cabeca())
+
+    assert resultado["recusa_pendente"] == "unsourced_number_retry"
+    assert resultado["verification"].prose_unsourced == [3.13]
+    # The original text goes back, and no model is asked to judge the number.
+    assert resultado["final_answer"].endswith("a decrease of 3.13.")
+    julgar.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_after_one_refusal_the_answer_is_not_sent_back_again():
+    verifier._verify_enabled = False
+    with patch.object(verifier, "_julgar_numeros_sem_fonte", AsyncMock(side_effect=lambda s: s)):
+        resultado = await verifier.run(_prosa_com_conta_de_cabeca(unsourced_number_retry_done=True))
+
+    assert resultado["recusa_pendente"] is None
+
+
+@pytest.mark.asyncio
+async def test_a_prose_answer_whose_numbers_have_sources_is_not_sent_back():
+    verifier._verify_enabled = False
+    estado = _prosa_com_conta_de_cabeca()
+    estado["final_answer"] = "In 2000 it was 21.88 and in 2021 it was 18.75."
+
+    resultado = await verifier.run(estado)
+
+    assert resultado["recusa_pendente"] is None
+
+
+def test_the_refusal_names_the_number_and_points_to_a_tool():
+    from src.agents import orchestrator
+    from src.models.contracts import VerificationReport
+
+    estado = _prosa_com_conta_de_cabeca(
+        verification=VerificationReport(
+            enabled=False,
+            checked_count=0,
+            verified_count=0,
+            prose_checked=True,
+            prose_unsourced=[3.13],
+        ),
+    )
+    novo = orchestrator.unsourced_number_retry(estado)
+
+    resposta = novo["messages"][-1]
+    assert resposta["tool_call_id"] == "sub1"
+    assert "3.13" in resposta["content"] and "run_analysis" in resposta["content"]
+    assert novo["unsourced_number_retry_done"] is True
+    assert novo["refusals"][-1]["reason"] == "number_without_a_source" or novo["refusals"]
+
+
+@pytest.mark.asyncio
+async def test_prose_check_off_leaves_the_answer_untouched(monkeypatch):
+    """Conditions C1 and C2 of H1: no verifier, and no check of the prose either (ADR 463)."""
+    monkeypatch.setenv("PROSE_CHECK_ENABLED", "false")
+    verifier._verify_enabled = False
+    state = _base_state(
+        final_answer="Emissions were 4.2 t per person, and 7.9 in Spain.",
+        tool_call_results={"call_1": {"values": {"2021": 4.1873}}},
+    )
+
+    relatorio = (await verifier.run(state))["verification"]
+
+    assert relatorio.enabled is False
+    assert relatorio.prose_checked is False
+    assert relatorio.prose_unsourced == []

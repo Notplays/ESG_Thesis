@@ -259,7 +259,7 @@ async def fetch_indicator_multi(
 
     by_country: dict[str, dict[str, float | None]] = {code: {} for code in country_codes}
     for entry in entries:
-        code = entry.get("countryiso3code")
+        code = _iso3_da_entrada(entry)
         if code in by_country:
             by_country[code][entry["date"]] = entry["value"]
 
@@ -278,6 +278,19 @@ async def fetch_indicator_multi(
             "last_year": years[-1] if years else None,
         }
     return result
+
+
+# The four income groups come back with an EMPTY countryiso3code — only their
+# two-character id ("XD" for HIC). Measured 2026-12-23 on the per-capita GHG series:
+# the High income value (12.97) was in the response and dropped here, so the model
+# was told "no value for the high-income group" (ADR 454).
+_ISO3_DOS_GRUPOS_DE_RENDIMENTO = {"XD": "HIC", "XT": "UMC", "XN": "LMC", "XM": "LIC"}
+
+
+def _iso3_da_entrada(entry: dict) -> str | None:
+    return entry.get("countryiso3code") or _ISO3_DOS_GRUPOS_DE_RENDIMENTO.get(
+        (entry.get("country") or {}).get("id")
+    )
 
 
 def _cache_key(
