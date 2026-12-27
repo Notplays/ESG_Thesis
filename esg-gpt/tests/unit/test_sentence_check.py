@@ -90,6 +90,21 @@ async def test_uma_versao_muito_mais_longa_nao_e_aceite():
     assert rel["outcomes"][0]["outcome"] == "removed_too_long"
 
 
+@pytest.mark.asyncio
+async def test_a_reescrita_de_um_ponto_da_lista_fica_com_o_marcador():
+    """ADR 464, HI-01: o ponto reescrito perdia o "- " e saía da lista."""
+    julgar = AsyncMock(
+        return_value=[
+            _veredicto("supported"),
+            {**_veredicto("partially_supported", "x"), "supported_text": "Faltam investimentos."},
+        ]
+    )
+    resposta = "- A rede é antiga.\n- Faltam investimentos e técnicos."
+    with patch.object(sentence_check.grounding_judge, "julgar", julgar):
+        texto, _ = await sentence_check.verificar(resposta, ["excerto"], [])
+    assert texto == "- A rede é antiga.\n- Faltam investimentos."
+
+
 def test_reescrita_aceitavel():
     frase = "Afectam escolas, saúde e a pesca [e1]."
     assert sentence_check.reescrita_aceitavel(frase, "Afectam as escolas e a saúde [e1].")

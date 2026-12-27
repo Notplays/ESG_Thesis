@@ -128,8 +128,10 @@ def _split_sentences(text: str) -> list[str]:
 
     No abbreviation list (ADR 430; ADR 371 had one, in Portuguese and English
     only): "sec. 5.2" and "p. ej. la" continue because of what follows,
-    "z. B." because "z" is a single letter. "por ex. PAYGO" still splits; the
-    fragment carries no claim and the judge labels it `no_claim`, so it stays."""
+    "z. B." because "z" is a single letter. Nor does a sentence end inside a
+    parenthesis that closes later on the line (ADR 464): "(por ex. IRP2019)" was
+    cut in two, the judge removed the first half, and the answer kept
+    "IRP2019) que preveem...". Outside a parenthesis "por ex. PAYGO" still splits."""
     partes: list[str] = []
     for linha in text.split("\n"):
         inicio = 0
@@ -141,6 +143,9 @@ def _split_sentences(text: str) -> list[str]:
             # em qualquer língua ("z. B.", "J. Smith"), não o fim de uma frase.
             antes = linha[inicio : fim.start()].split()
             if fim.group().startswith(".") and antes and len(antes[-1].lstrip("(\"'«“")) == 1:
+                continue
+            aberto = linha[inicio : fim.start()]
+            if aberto.count("(") > aberto.count(")") and ")" in linha[fim.end() :]:
                 continue
             partes.append(linha[inicio : fim.start() + 1])
             inicio = fim.end()

@@ -74,6 +74,17 @@ def _declaradas(frases: list[str], partes: list[str]) -> set[int]:
     }
 
 
+_MARCADOR_DE_LISTA = re.compile(r"(?:[-•*]|\d+[.)])\s+")
+
+
+def _com_o_marcador(antes: str, depois: str) -> str:
+    """A versão do juiz com o marcador de lista da frase original (ADR 464).
+
+    O juiz devolve só o texto, e o ponto da lista saía sem o "- "."""
+    m = _MARCADOR_DE_LISTA.match(antes)
+    return m.group() + depois if m and not _MARCADOR_DE_LISTA.match(depois) else depois
+
+
 def _sem_as_frases(texto: str, trocas: dict[str, str]) -> str:
     """O texto com cada frase trocada (ou apagada, com "") — a primeira ocorrência.
 
@@ -198,6 +209,7 @@ async def verificar(
         for p in parciais:
             nova = p["supported_text"]
             if nova and reescrita_aceitavel(p["sentence"], nova):
+                nova = _com_o_marcador(p["sentence"], nova)
                 trocas[p["sentence"]] = nova
                 fontes.append({"sentence": nova, "excerpt": p.get("excerpt")})
                 relatorio["rewritten"].append({"before": p["sentence"], "after": nova})

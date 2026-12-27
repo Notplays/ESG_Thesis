@@ -170,14 +170,18 @@ def test_cada_linha_e_uma_frase():
     ]
 
 
-def test_uma_abreviatura_antes_de_maiuscula_ainda_parte():
-    """O caso que a regra não apanha, e porque se aceita: o bocado não tem
-    afirmação e o juiz deixa-o ficar como `no_claim`."""
+def test_uma_frase_nao_acaba_dentro_de_um_parentese():
+    """ADR 464, HI-01: o juiz tirou "(por ex." e ficou "IRP2019) que preveem...".
+    Um parêntese que nunca fecha não prende o resto da linha."""
     from src.agents import grounding
 
-    assert grounding._split_sentences("Modelos (por ex. PAYGO) funcionam.") == [
-        "Modelos (por ex.",
-        "PAYGO) funcionam.",
+    assert grounding._split_sentences("Há planos (por ex. IRP2019) que preveem isso. É lento.") == [
+        "Há planos (por ex. IRP2019) que preveem isso.",
+        "É lento.",
+    ]
+    assert grounding._split_sentences("Há planos (por exemplo. Outro ponto.") == [
+        "Há planos (por exemplo.",
+        "Outro ponto.",
     ]
 
 

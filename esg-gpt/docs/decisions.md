@@ -20876,3 +20876,11 @@ conta e o mesmo valor. Janela cheia (Colômbia, 2016–2025) e anos nomeados (Eg
 **Versão.** A atual, e não a 1a5247d: é a que tem as correções feitas desde então e a que está descrita na tese. Os retidos 1 e 2 passam a validação.
 
 **Interruptor.** `PROSE_CHECK_ENABLED` (ligado por omissão). Desde o ADR 458, desligar o verificador deixa uma segunda verificação ativa: recusa números sem fonte. C1 e C2 medem o sistema sem verificação, por isso correm com os dois desligados. Produção não muda.
+
+## ADR 464 — Duas falhas de texto do juiz, corrigidas antes do teste (2026-12-27)
+
+**Problema.** O smoke test, com perguntas antigas, deu uma resposta com meia frase: "IRP2019) que preveem…" (HI-01, R1). O separador de frases partia no ponto de "(por ex. IRP2019)" e o juiz tirou só a primeira metade. O mesmo padrão aparece em 4 de 413 respostas gravadas. Na mesma resposta, um ponto de lista reescrito pelo juiz perdeu o "- ".
+
+**Decisão.** Uma frase não acaba dentro de um parêntese que fecha mais à frente na mesma linha. A reescrita fica com o marcador de lista da frase original. As duas regras olham só para a estrutura do texto, sem listas de palavras. A HI-01 já está no retido 1 (validação); cada falha ganhou um teste unitário.
+
+**Versão do teste.** Substitui a do ADR 463: o sistema volta a congelar no commit desta correção, antes de qualquer pergunta do conjunto de teste ter sido enviada.
