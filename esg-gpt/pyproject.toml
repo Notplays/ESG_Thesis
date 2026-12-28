@@ -41,8 +41,9 @@ dependencies = [
     # CCDR em `src/ingestion/pipeline.py`. A 6.19.0 tinha 18 CVEs abertas,
     # fechadas entre a 6.20.0 e a 6.21.4 — e este projeto testa PDFs
     # adversariais de propósito (`scripts/thesis/make_adversarial_pdf.py`), pelo
-    # que é exactamente aqui que uma versão velha custa.
-    "pypdf>=6.21.4",
+    # que é exactamente aqui que uma versão velha custa. A 7.2.0 fecha a
+    # CVE-2026-150312 (memória esgotada por um CMap malicioso).
+    "pypdf>=7.2.0",
     # DIRETA só para fixar um chão de segurança, como o torch o é para fixar o
     # build CPU: a 12.3.0 tinha 10 CVEs abertas, fechadas na 13.0.0, e o
     # `pillow` parseia IMAGENS — que entram pelos PDFs dos CCDR, o único

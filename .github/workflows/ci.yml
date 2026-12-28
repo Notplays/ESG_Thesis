@@ -94,6 +94,14 @@ jobs:
       #   an attacker controls neither the object keys nor the nested-array
       #   shapes these bugs need. Drop the ignores as soon as a fixed release
       #   lands (`uv lock --upgrade-package orjson`).
+      # - CVE-2026-137940 (pillow, checked 2026-12-28): crash in ImageMath's
+      #   integer division. 13.0.0 is the latest release, so there is no fix.
+      #   Neither this code nor its dependencies call ImageMath.
+      # - CVE-2026-145808 (transformers, checked 2026-12-28, fix 5.25.0): model
+      #   pin bypass in the `transformers serve` HTTP server, which is never
+      #   run; transformers is only loaded in-process by the reranker. 5.25
+      #   needs huggingface-hub 2, and the resolver then drags the eval
+      #   packages (posthog, rich, tenacity...) down to older versions.
       #
       # LARGADO 2026-11-05 — PYSEC-2026-3740 (nltk): a correcao saiu na 3.10.4 e
       # foi tomada, como este bloco mandava. Custou uma coisa: a 3.10.3 tolerava
@@ -120,6 +128,8 @@ jobs:
           --ignore-vuln PYSEC-2026-4403
           --ignore-vuln PYSEC-2026-4405
           --ignore-vuln PYSEC-2026-4406
+          --ignore-vuln CVE-2026-137940
+          --ignore-vuln CVE-2026-145808
       # Catches committed secrets — relevant since .env.example documents the
       # Entra/Groq/Azure Foundry key names an accidental .env commit would leak.
       # Runs from repo root (not esg-gpt/) so it covers the whole monorepo.
