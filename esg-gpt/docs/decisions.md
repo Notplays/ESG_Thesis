@@ -20909,7 +20909,7 @@ conta e o mesmo valor. Janela cheia (Colômbia, 2016–2025) e anos nomeados (Eg
 
 **Por resolver.** A HI4-10 (subsídios) já não pergunta "que país?", mas cai em Knowledge Mode, porque os excertos ficam abaixo do limiar de relevância.
 
-**Estado.** Não está em produção. O deploy tem de semear a 2.29.0.
+**Estado.** Em produção desde 2026-12-28, com o prompt numerado 2.30.0 (ADR 468).
 
 ## ADR 467 — Segundo teste da H1, só de cálculo, com regras fixadas antes (2026-12-28)
 
@@ -20924,3 +20924,20 @@ conta e o mesmo valor. Janela cheia (Colômbia, 2016–2025) e anos nomeados (Eg
 - O resultado reporta-se seja qual for. O primeiro teste fica como desenvolvimento, e a tese diz que correu primeiro, que deu 0,50 → 0,80 na H1b (p de Holm 0,0625) e que levou às correções.
 - As 20 consultas HL4, a H2 e a H3 ficam com o resultado do primeiro teste, no `8a1d1e7`.
 - O Contextualizador 2.29.0 é lido de ficheiro em todas as condições, porque ativá-lo na base de dados mudava a produção.
+
+**Resultado (2026-12-28, 10:47 a 12:44 UTC, commit `94ced32`).** 480 respostas, sem erros de execução, dataset inalterado. Já com a regra da escala, que retira 9 respostas ao C1 e 1 ao C3:
+- **H1b confirmada:** acerto 0,475 → 0,975, Δ +0,500 [+0,350; +0,650], p < 0,0001 (Holm < 0,0001); 20 perguntas melhoram, nenhuma piora. Sem a regra da escala: 0,550 → 0,975, também p < 0,0001. Com tolerância de 0,1 %: 27 contra 39 em 40 (p = 0,0005); com 1 %: 29 contra 39 (p = 0,002).
+- **H1a não confirmada nas perguntas de cálculo:** erro 0,525 → 0,525 (p = 1). O acerto sobe de 0,200 para 0,475 e as abstenções descem de 0,275 para 0: com dados o modelo deixa de se abster, mas faz as contas de cabeça.
+- **H1c sem diferença:** 0,025 → 0,025.
+- Uma resposta do C3 (HD5-01) ficou por avaliar, por indisponibilidade da API do World Bank. Não foi repetida: as outras duas corridas estão certas e a maioria não muda.
+- Detalhe e falhas: `docs/thesis/resultados_teste.md`.
+
+## ADR 468 — O contextualizer 2.29.0 entra em produção como 2.30.0 (2026-12-28)
+
+**Problema.** No deploy da ADR 466, a base de dados já tinha uma linha 2.29.0, inativa, de 2026-12-25. Era um rascunho sem os campos da divisão. O seed salta as versões que existem, por isso nem a ativava nem a corrigia, e ativá-la à mão punha em produção um texto não testado.
+
+**Decisão.** As linhas de `prompt_versions` não se reescrevem. O ficheiro 2.29.0, usado no segundo teste (ADR 467), foi copiado sem alterações para a 2.30.0, semeado e ativado. A 2.30.0 em produção é igual ao texto avaliado como 2.29.0.
+
+**Verificado em produção.** Texto ativo igual ao ficheiro; Rússia 1994, Suíça 2685,50 e Cazaquistão 1,23 kg por dólar certos; Hanói responde com os relatórios; Países Baixos pede para escolher o indicador, com a opção certa na lista.
+
+**Reverter.** Imagem `esg-gpt-api:antes-adr466` e `set_active_version("contextualizer_rewrite", "2.28.0")`.
