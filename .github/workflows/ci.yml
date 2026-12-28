@@ -31,7 +31,7 @@ jobs:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v3
       - run: uv sync --frozen
       # pyproject.toml [tool.ruff.lint] select includes "S" (flake8-bandit) — security lint runs here too.
@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: lint
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v3
       - run: uv sync --frozen
       # Os corpora do divisor de frases do LlamaIndex. NAO vem com o pacote: a
@@ -60,7 +60,7 @@ jobs:
   security:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # full history so secret scanning covers past commits
       - uses: astral-sh/setup-uv@v3
