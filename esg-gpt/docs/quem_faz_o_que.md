@@ -20,6 +20,8 @@ Uma frase sobre "o servidor insere os números" só é verdade na configuração
 1. **Contextualizador (LLM)** — `src/agents/contextualizer.py`. Reescreve o seguimento como pergunta autónoma,
    traduz para inglês, divide em pedidos e preenche por pedido: `text_en`, `in_scope`, indicador e países em
    inglês, janela temporal, operação, critério, `concept_question`, `asks_about`, valor afirmado.
+   Desde a ADR 466 (por implantar) também `per_unit`, `per_quantity` e `mass_unit`: por que se divide, por quantos e
+   em que unidade de massa. Só lê o pedido; a divisão e a conversão são do servidor (`_razao_do_servidor`).
    Pode pedir confirmação. **Não chama ferramentas.**
 2. **Servidor: sequência fixa em código** — `orchestrator.agent_step`, a cadeia `_recuperacao_forcada or
    _resolucao_antecipada or antecipado or … or _pesquisa_do_pedido_interpretativo` (~linha 2975). Uma chamada por
@@ -57,5 +59,7 @@ Uma frase sobre "o servidor insere os números" só é verdade na configuração
   fixa `src/tools/operations.py`, no próprio servidor. A sandbox só corre código escrito por um LLM (`run_analysis`).
 - Contexto para o LLM ≠ o servidor fazer: quando o servidor só põe uma nota no resultado da ferramenta, quem age é
   o modelo. Dizer qual dos dois em cada frase.
+- O verificador **não vê uma unidade ou um "por X" errado na frase** quando o número existe nos dados: no primeiro
+  teste, "23 197,82 por milhão" (o total) saiu verificado.
 - Em produção **não** há marcadores `{v1}` nem inserção de valores (ver tabela acima).
 - O `asks_about` é preenchido pelo contextualizador, não pelo orquestrador (ADR 459 tentou e foi revertida).

@@ -812,10 +812,10 @@ def _pergunta_pelo_pais(state: ESGQueryState) -> str | None:
     if any(i.in_scope and i.user_country and not i.countries for i in intents):
         return catalog.get("ask_which_country", state.get("locale"))
     # Um país descrito sem nome (ADR 456): o servidor pergunta qual é, e não o
-    # modelo a escolher de memória ou por um critério que a pergunta não deu.
-    if any(
-        i.in_scope and getattr(i, "described_country", False) and not i.countries for i in intents
-    ):
+    # modelo a escolher de memória ou por um critério que a pergunta não deu. Só
+    # quando o pedido quer um VALOR: sem indicador, vai aos relatórios (ADR 466 —
+    # "que medidas se repetem entre países em desenvolvimento?" não tem um país).
+    if any(i.in_scope and i.described_country and i.indicator and not i.countries for i in intents):
         return catalog.get("ask_named_country", state.get("locale"))
     return None
 
@@ -1064,7 +1064,9 @@ def _paises_da_pergunta(state: ESGQueryState) -> list[str]:
     codigos = []
     for frase in dict.fromkeys(frases):
         correspondencias = resolution.resolve_country(frase)
-        if resolution.is_confident(correspondencias):
+        # The same rule as `resolve_countries_in_question`: the string margin alone
+        # rejected "Russia" (Belarus is 0.91) and with it every server-side help (ADR 466).
+        if tools_registry._pais_e_confiante(frase, correspondencias):
             codigos.append(correspondencias[0].code)
     return codigos
 
@@ -3610,8 +3612,41 @@ _POR_QUE_DIVISOR: tuple[tuple[str, str, re.Pattern[str]], ...] = (
 )
 
 
+_DIVISOR_DO_PEDIDO = {
+    "population": "SP.POP.TOTL",
+    "labour_force": "SL.TLF.TOTL.IN",
+    "gdp": "NY.GDP.MKTP.CD",
+    "land_area": "AG.LND.TOTL.K2",
+}
+
+
+def _escala_pedida(state: ESGQueryState) -> dict:
+    """The quantity and mass unit the question asks for, as `run_analysis` arguments."""
+    intent = next(
+        (i for i in getattr(state.get("rewritten"), "intents", None) or [] if i.in_scope), None
+    )
+    if intent is None or not intent.per_unit:
+        return {}
+    return {
+        k: v
+        for k, v in (("per_quantity", intent.per_quantity), ("mass_unit", intent.mass_unit))
+        if v
+    }
+
+
 def _divisor_pedido(state: ESGQueryState) -> tuple[str, str] | None:
-    """(código da série de apoio, "por ___") que a pergunta em inglês pede."""
+    """(código da série de apoio, "por ___") que a pergunta pede.
+
+    Primeiro o que o Contextualizador leu (`per_unit`, ADR 466); o padrão sobre o
+    texto em inglês fica para uma versão do prompt que não o preencha."""
+    lidos = {
+        i.per_unit
+        for i in getattr(state.get("rewritten"), "intents", None) or []
+        if i.in_scope and i.per_unit
+    }
+    if len(lidos) == 1:
+        codigo = _DIVISOR_DO_PEDIDO[lidos.pop()]
+        return codigo, next(por for c, por, _ in _POR_QUE_DIVISOR if c == codigo)
     pergunta = getattr(state.get("rewritten"), "standalone_question_en", None) or ""
     return next(((c, por) for c, por, padrao in _POR_QUE_DIVISOR if padrao.search(pergunta)), None)
 
@@ -3718,6 +3753,7 @@ def _normalizacao_do_servidor(state: ESGQueryState) -> dict | None:
             "divisor_tool_call_id": divisor_id,
             "server_ratio": True,
             **({"server_ratio_year": str(ano)} if ano else {}),
+            **_escala_pedida(state),
         },
     }
 
@@ -3933,10 +3969,7 @@ def _com_a_nota_da_normalizacao(state: ESGQueryState, pending: dict, content: ob
         return content
     if not isinstance(content, dict) or content.get("error") or not content.get("bundles"):
         return content
-    pergunta = getattr(state.get("rewritten"), "standalone_question_en", None) or ""
-    achado = next(
-        ((c, por) for c, por, padrao in _POR_QUE_DIVISOR if padrao.search(pergunta)), None
-    )
+    achado = _divisor_pedido(state)
     if achado is None:
         return content
     if _preresolucao_ligada() and sandbox.is_enabled() and _normalizacao_simples(state):
@@ -3949,6 +3982,12 @@ def _com_a_nota_da_normalizacao(state: ESGQueryState, pending: dict, content: ob
         # Já normalizado na origem (per capita, % do PIB): não há nada a dividir.
         return content
     codigo, por = achado
+    quantidade = _escala_pedida(state).get("per_quantity")
+    escala = (
+        f" Express the result per {quantidade:,.0f}, as the question asks."
+        if (quantidade and quantidade != 1)
+        else ""
+    )
     paises = sorted(
         {b.get("country_code") for b in content["bundles"] if isinstance(b, dict)} - {None}
     )
@@ -3959,7 +3998,7 @@ def _com_a_nota_da_normalizacao(state: ESGQueryState, pending: dict, content: ob
             f"({unidade or 'national total'}). Call fetch_denominator with indicator_code "
             f"{codigo} for {paises}, then run_analysis with this result as "
             f"source_tool_call_id and that one as divisor_tool_call_id. Never cite this total "
-            f"as a per-{por} value."
+            f"as a per-{por} value.{escala}"
         ),
     }
 
@@ -4045,7 +4084,7 @@ def _com_a_nota_da_premissa(state: ESGQueryState, pending: dict, content: object
         do_pedido = set()
         for frase in intent.countries or []:
             correspondencias = resolution.resolve_country(frase)
-            if resolution.is_confident(correspondencias):
+            if tools_registry._pais_e_confiante(frase, correspondencias):
                 do_pedido.add(correspondencias[0].code)
         for bundle in content["bundles"]:
             if do_pedido and bundle.get("country_code") not in do_pedido:

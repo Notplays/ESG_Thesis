@@ -174,6 +174,14 @@ class QuestionIntent(BaseModel):
     # Default None: sem a versão do prompt que os preenche, só as perguntas que
     # escrevem os anos são calculadas pelo servidor, que é o comportamento de
     # hoje.
+    # What the value is measured PER ("per million inhabitants", "for every 100,000
+    # people in the labour force", "per dollar of GDP"), how many of it, and the mass
+    # unit the question asks for (ADR 466). Read here in any language and wording: the
+    # server's pattern only saw "per inhabitant", so "per million inhabitants" got the
+    # national total written as a per-million value. Defaults None: nothing changes.
+    per_unit: Literal["population", "labour_force", "gdp", "land_area"] | None = None
+    per_quantity: float | None = None
+    mass_unit: Literal["g", "kg", "t", "kt", "Mt"] | None = None
     year_from: str | None = None
     year_to: str | None = None
     last_n_years: int | None = None

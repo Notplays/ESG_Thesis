@@ -2858,7 +2858,12 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
     if divisor_id and arguments.get("server_ratio"):
         # Só chamadas que o SERVIDOR montou trazem isto (ADR 425): o esquema
         # oferecido ao modelo não o tem.
-        feita = _razao_do_servidor(data, arguments.get("server_ratio_year"))
+        feita = _razao_do_servidor(
+            data,
+            arguments.get("server_ratio_year"),
+            por_quantos=arguments.get("per_quantity"),
+            massa=arguments.get("mass_unit"),
+        )
         if feita is not None:
             logger.info(
                 "normalisation_done_by_server",
@@ -3049,7 +3054,55 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
     )
 
 
-def _razao_do_servidor(data: dict, ano_pedido: str | None = None) -> dict | None:
+# How many of each mass unit one Mt holds, and how the unit is written.
+_DE_MT_PARA = {
+    "g": (1e12, "g"),
+    "kg": (1e9, "kg"),
+    "t": (1e6, "tonnes"),
+    "kt": (1e3, "kt"),
+    "Mt": (1.0, "Mt"),
+}
+
+
+def _na_escala_pedida(
+    data: dict, crus: dict[str, float], por_quantos: float | None, massa: str | None
+) -> tuple[float | dict[str, float], str] | None:
+    """The ratio per the quantity and in the mass unit the question asks for (ADR 466).
+
+    Measured on the test set: the server gave "1227.26 tonnes CO2e per million US$" to a
+    question about kilograms per dollar, and the answer kept the number and changed the
+    unit. A series with no unit in its name (articles, patents) is named by itself."""
+    sujeito, divisor = data.get("subject") or {}, data.get("divisor") or {}
+    bs, bd = sujeito.get("bundles") or [], divisor.get("bundles") or []
+    codigo = str(bd[0].get("indicator_code") or divisor.get("indicator_code"))
+    por = _POR_UNIDADE_DO_DIVISOR.get(codigo)
+    nome = sujeito.get("indicator_name") or bs[0].get("indicator_name")
+    unidade = operations.unidade_do_nome(nome) or nome
+    if por is None or not unidade:
+        return None
+    fator, quantos = 1.0, float(por_quantos or (1e6 if codigo == "NY.GDP.MKTP.CD" else 1))
+    if unidade.startswith("Mt "):
+        fator, escrita = _DE_MT_PARA[massa or "t"]
+        unidade = f"{escrita} {unidade[3:]}"
+    singular, plural = por
+    if quantos == 1:
+        divide = singular
+    elif quantos == 1e6:
+        divide = f"million {plural}"
+    else:
+        divide = f"{quantos:,.0f} {plural}"
+    valores = {p: v * fator * quantos for p, v in crus.items()}
+    valor = valores if len(valores) > 1 else next(iter(valores.values()))
+    return valor, f"{unidade} per {divide}"
+
+
+def _razao_do_servidor(
+    data: dict,
+    ano_pedido: str | None = None,
+    *,
+    por_quantos: float | None = None,
+    massa: str | None = None,
+) -> dict | None:
     """Sujeito ÷ divisor no último ano comum, na escala do servidor, sem código (ADR 425).
 
     É a conta que a `normalizacao_na_escala_do_servidor` já refazia para conferir o
@@ -3074,8 +3127,7 @@ def _razao_do_servidor(data: dict, ano_pedido: str | None = None) -> dict | None
         crus[pais] = float(a) / float(d)
     if not crus:
         return None
-    saida = crus if len(crus) > 1 else next(iter(crus.values()))
-    escala = normalizacao_na_escala_do_servidor(data, saida)
+    escala = _na_escala_pedida(data, crus, por_quantos, massa)
     if escala is None:
         return None
     nome_sujeito = (data.get("subject") or {}).get("indicator_name") or "the indicator"
@@ -3092,6 +3144,8 @@ def _razao_do_servidor(data: dict, ano_pedido: str | None = None) -> dict | None
         "formula_with_values": "",
         "normalised": True,
         "computed_by": "server",
+        # As the answer writes it: in prose the model cut 5544.9955 to 5544.99 (ADR 466).
+        **({"write_as": escrito} if (escrito := _como_escrever(escala[0])) else {}),
         "method_note": (
             "In the answer, state in one short clause, in the user's language, "
             f"the method used: {metodo}"

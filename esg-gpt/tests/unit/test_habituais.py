@@ -190,11 +190,23 @@ def test_pais_descrito_faz_o_servidor_perguntar() -> None:
     from src.models.contracts import QuestionIntent
 
     intent = QuestionIntent(
-        text="CO2 of the richest country", in_scope=True, described_country=True
+        text="CO2 of the richest country", in_scope=True, described_country=True, indicator="CO2"
     )
     estado = {"rewritten": _rw(intent), "locale": "pt"}
     pergunta = orchestrator._pergunta_pelo_pais(estado)
     assert pergunta is not None and "nome" in pergunta
+
+
+def test_um_tipo_de_pais_sem_indicador_vai_aos_relatorios() -> None:
+    """ "Developing countries" marked as a described country by mistake (HI-10, ADR 466)."""
+    from src.models.contracts import QuestionIntent
+
+    intent = QuestionIntent(
+        text="adaptation measures common to developing countries",
+        in_scope=True,
+        described_country=True,
+    )
+    assert orchestrator._pergunta_pelo_pais({"rewritten": _rw(intent), "locale": "pt"}) is None
 
 
 def test_pais_nomeado_nao_pergunta_mesmo_marcado() -> None:

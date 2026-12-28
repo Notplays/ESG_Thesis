@@ -33,6 +33,7 @@ PROMPT_REGISTRY = [
     ("calculator_llm", "1.0.0", "calculator_llm_v1.0.0.md"),
     ("contextualizer_rewrite", "2.27.0", "contextualizer_rewrite_v2.27.0.md"),
     ("contextualizer_rewrite", "2.28.0", "contextualizer_rewrite_v2.28.0.md"),
+    ("contextualizer_rewrite", "2.29.0", "contextualizer_rewrite_v2.29.0.md"),
     ("explain_previous_answer", "1.2.0", "explain_previous_answer_v1.2.0.md"),
     ("grounding_judge", "1.6.0", "grounding_judge_v1.6.0.md"),
     ("ingestion_context", "1.1.0", "ingestion_context_v1.1.0.md"),

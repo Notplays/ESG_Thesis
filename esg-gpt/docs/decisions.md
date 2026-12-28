@@ -20884,3 +20884,43 @@ conta e o mesmo valor. Janela cheia (Colômbia, 2016–2025) e anos nomeados (Eg
 **Decisão.** Uma frase não acaba dentro de um parêntese que fecha mais à frente na mesma linha. A reescrita fica com o marcador de lista da frase original. As duas regras olham só para a estrutura do texto, sem listas de palavras. A HI-01 já está no retido 1 (validação); cada falha ganhou um teste unitário.
 
 **Versão do teste.** Substitui a do ADR 463: o sistema volta a congelar no commit desta correção, antes de qualquer pergunta do conjunto de teste ter sido enviada.
+
+## ADR 465 — Resultados do conjunto de teste e dois defeitos da montagem (2026-12-28)
+
+**Problema.** O conjunto de teste (ADR 463) correu no `8a1d1e7`. Ao ler as respostas apareceram dois defeitos da montagem das condições, não do sistema avaliado. No C1, o prompt `mental_arithmetic` 1.1.0 pede marcadores que ninguém preenche sem verificador: 23 de 120 respostas saíram sem número, o que favorecia o nosso sistema na H1b. Na H2, a correção usava o prompt 1.1.0 em vez do congelado 1.5.0. O avaliador também aceitava uma escala errada no HD4-14, porque tolera potências de dez.
+
+**Decisão.** Repetir só o C1 (`evals/c1_prosa.py`, prompt 1.2.0 lido de ficheiro) e a correção da H2 (`--versao-prompt 1.5.0`). As respostas do HD4-14 com escala errada contam como erradas em todas as condições. Os três desvios ficam declarados na tese. Mais nada volta a correr.
+
+**Resultado.** H1a confirmada. H1b com o sentido esperado mas não significativa depois de Holm (p = 0,0625; com o C1 defeituoso dava 0,006). H1c e H3 sem efeito demonstrado. H2: 164 de 169 e 68 de 77 detetados, sem falsos alarmes, e 64 de 68 corrigidos. Números e leitura em `docs/thesis/resultados_teste.md`.
+
+## ADR 466 — Dividir na quantidade e na unidade pedidas, e outras correções depois do teste (2026-12-28)
+
+**Problema.** O primeiro teste (ADR 465) mostrou erros que o verificador não vê, porque o número existe nos dados e a frase é que o descreve mal. A divisão pelos quatro indicadores de apoio só estava testada nas formas simples ("por habitante", "por milhão de dólares").
+
+**Decisão.** O Contextualizador lê o que foi pedido, em qualquer língua, e o servidor faz a conta.
+1. **Divisão.** Campos novos `per_unit`, `per_quantity` e `mass_unit` no `QuestionIntent`. A regex antiga fica de reserva. "Por milhão de habitantes" e "por 100 000 trabalhadores" passam a ser divididos pelo servidor (`_divisor_pedido`, `_na_escala_pedida`), também em séries sem unidade no nome.
+2. **Unidade de massa.** O resultado sai na unidade pedida: 1,23 kg por dólar em vez de 1227 t por milhão.
+3. **Arredondamento.** O resultado traz `write_as`, o número já arredondado. O modelo cortava 5544,9955 para 5544,99.
+4. **País.** `_paises_da_pergunta` e a conferência da premissa usam a regra das ferramentas (`_pais_e_confiante`). "Russia" era recusada por ficar a 0,09 de Belarus, e o modelo não recebia o ano do mínimo.
+5. **"De que país?"** só é perguntado quando o pedido tem um indicador. A instrução no prompt não chegou: a HI-10 ("países em desenvolvimento") falhou na regressão, e a regra passou para o servidor.
+6. **Cidades.** Uma pergunta qualitativa sobre uma cidade pesquisa os relatórios do país; só o valor de uma cidade fica fora de âmbito (contextualizer 2.29.0).
+
+**Medido, modo de produção, modelo real.** Perguntas que falharam: numéricas 18 em 18 (inclui a HL4-19, sem correção própria), Hanói 3 em 3. Regressão nas 166 perguntas dos retidos 1 e 2: 157 passam. Das 9 que não passam, 4 são dados que o Banco Mundial atualizou (HL-16, HD-11, HD2-07, HD2-16), 4 são expectativas antigas que a versão anterior também não cumpre (HF2-03, HX2-03 e HQ2-01 confirmadas nela; a HF-03 é igual à HF2-03) e 1 é a HI-10, corrigida no ponto 5 (3 em 3). 2073 testes unitários.
+
+**Por resolver.** A HI4-10 (subsídios) já não pergunta "que país?", mas cai em Knowledge Mode, porque os excertos ficam abaixo do limiar de relevância.
+
+**Estado.** Não está em produção. O deploy tem de semear a 2.29.0.
+
+## ADR 467 — Segundo teste da H1, só de cálculo, com regras fixadas antes (2026-12-28)
+
+**Problema.** As falhas de cálculo do primeiro teste (ADR 465) levaram a correções no produto (ADR 466). As 20 perguntas HD4 deixam de ser novas para a versão corrigida e passam a desenvolvimento, como os retidos. A H1b tinha também pouca força: 20 perguntas.
+
+**Decisão, escrita antes de existirem as perguntas.**
+- 40 perguntas de cálculo novas (HD5), escritas por um agente separado, com as instruções do primeiro conjunto e a mesma mistura de operações. O pedido ao agente não diz o que falhou, mas o contexto dele trazia notas do projeto (Rússia, divisões por testar); declarou que não as usou.
+- Sistema congelado no commit das correções. C0, C1, C2 e C3, 3 corridas por pergunta, uma só vez. Nada se corrige por causa delas; só se repete uma resposta perdida por causa externa.
+- Principais: H1a erro numérico C0→C1; H1b acerto C1→C2; H1c erro numérico C2→C3. Maioria das 3 corridas, McNemar exato, IC95 % por bootstrap, Holm nas três.
+- O critério de acerto não muda: valor certo, arredondado às casas escritas. Secundária, já declarada: H1b com tolerância de 0,1 % e de 1 %.
+- Escala: toda a resposta aceite com erro relativo acima de 0,5 % é lida; se a unidade escrita não corresponde ao valor, conta como errada, em todas as condições.
+- O resultado reporta-se seja qual for. O primeiro teste fica como desenvolvimento, e a tese diz que correu primeiro, que deu 0,50 → 0,80 na H1b (p de Holm 0,0625) e que levou às correções.
+- As 20 consultas HL4, a H2 e a H3 ficam com o resultado do primeiro teste, no `8a1d1e7`.
+- O Contextualizador 2.29.0 é lido de ficheiro em todas as condições, porque ativá-lo na base de dados mudava a produção.

@@ -3196,3 +3196,123 @@ def test_two_requests_naming_the_same_indicator_are_fetched_together():
 )
 def test_uma_serie_ja_por_habitante_nao_e_um_total(nome: str, total: bool) -> None:
     assert orchestrator._e_um_total({"indicator_name": nome}) is total
+
+
+# --- "por ___" na quantidade e na unidade pedidas, e o país por extenso (ADR 466) ---
+
+
+def _estado_por(unidade, quantidade=None, massa=None):
+    """A frase não tem "per capita" nem nada que o padrão reconheça."""
+    estado = _estado_por_habitante()
+    estado["rewritten"] = estado["rewritten"].model_copy(
+        update={"standalone_question_en": "For every so many of them, how much was it?"}
+    )
+    intent = estado["rewritten"].intents[0]
+    intent.per_unit, intent.per_quantity, intent.mass_unit = unidade, quantidade, massa
+    return estado
+
+
+@pytest.mark.parametrize(
+    ("unidade", "codigo"),
+    [
+        ("population", "SP.POP.TOTL"),
+        ("labour_force", "SL.TLF.TOTL.IN"),
+        ("gdp", "NY.GDP.MKTP.CD"),
+        ("land_area", "AG.LND.TOTL.K2"),
+    ],
+)
+def test_o_divisor_vem_do_que_o_contextualizador_leu(unidade, codigo):
+    forcada = orchestrator._normalizacao_do_servidor(_estado_por(unidade, 100000))
+    assert forcada["name"] == "fetch_denominator"
+    assert forcada["arguments"]["indicator_code"] == codigo
+
+
+def test_sem_divisor_lido_nem_escrito_nao_ha_divisao():
+    assert orchestrator._normalizacao_do_servidor(_estado_por(None)) is None
+
+
+def test_a_escala_pedida_vai_na_conta_do_servidor():
+    estado = _estado_por("population", 1000000, "kg")
+    estado["messages"] = [
+        *estado["messages"],
+        _chamada("call_den", "fetch_denominator", {"indicator_code": "SP.POP.TOTL"}),
+    ]
+    estado["tool_call_results"] = {**estado["tool_call_results"], "call_den": _POPULACAO}
+    argumentos = orchestrator._normalizacao_do_servidor(estado)["arguments"]
+    assert argumentos["per_quantity"] == 1000000
+    assert argumentos["mass_unit"] == "kg"
+
+
+def _par(nome, codigo_divisor, valor, divisor):
+    from src.agents import tools_registry
+
+    def serie(codigo, nome_serie, v):
+        pacote = {"indicator_code": codigo, "country_code": "AAA", "values": {"2021": v}}
+        return {"indicator_code": codigo, "indicator_name": nome_serie, "bundles": [pacote]}
+
+    return tools_registry._alinhar_para_normalizacao(
+        serie("X", nome, valor), serie(codigo_divisor, "Divisor", divisor)
+    )
+
+
+@pytest.mark.parametrize(
+    ("nome", "divisor", "valores", "pedido", "saida", "unidade", "escrito"),
+    [
+        # Uma série sem unidade no nome conta-se a si própria.
+        (
+            "Patent applications, residents",
+            "SL.TLF.TOTL.IN",
+            (1557, 2799945),
+            {"por_quantos": 100000},
+            55.608235,
+            "Patent applications, residents per 100,000 members of the labour force",
+            "55.61",
+        ),
+        # Quilogramas por dólar, e não toneladas por milhão de dólares.
+        (
+            "CO2 emissions (Mt CO2e)",
+            "NY.GDP.MKTP.CD",
+            (241.9078, 197112255360.612),
+            {"por_quantos": 1, "massa": "kg"},
+            1.227259,
+            "kg CO2e per US$ of GDP",
+            "1.23",
+        ),
+        # Sem escala pedida fica a de sempre.
+        (
+            "CO2 emissions (Mt CO2e)",
+            "NY.GDP.MKTP.CD",
+            (241.9078, 197112255360.612),
+            {},
+            1227.259054,
+            "tonnes CO2e per million US$ of GDP",
+            "1227.26",
+        ),
+        # O número já arredondado: em prosa o modelo cortava 5544.9955 para 5544.99.
+        (
+            "GHG emissions (Mt CO2e)",
+            "AG.LND.TOTL.K2",
+            (186.7, 33670),
+            {"por_quantos": 1},
+            5544.995545,
+            "tonnes CO2e per sq. km",
+            "5545.00",
+        ),
+    ],
+)
+def test_a_divisao_sai_na_escala_pedida(nome, divisor, valores, pedido, saida, unidade, escrito):
+    from src.agents import tools_registry
+
+    feita = tools_registry._razao_do_servidor(_par(nome, divisor, *valores), "2021", **pedido)
+    assert feita["output"] == pytest.approx(saida, rel=1e-6)
+    assert feita["unit"] == unidade
+    assert feita["write_as"] == escrito
+
+
+def test_um_pais_escrito_por_extenso_conta_mesmo_com_um_nome_parecido():
+    """ "Russia" acerta em cheio e "Belarus" fica a 0.91: o veredicto do ano perdia-se."""
+    for nome, codigo in (("Russia", "RUS"), ("Gambia", "GMB")):
+        estado = _estado_por_habitante(paises=(nome,))
+        assert orchestrator._paises_da_pergunta(estado) == [codigo]
+    # Uma ambiguidade verdadeira continua por decidir.
+    assert orchestrator._paises_da_pergunta(_estado_por_habitante(paises=("Congo",))) == []

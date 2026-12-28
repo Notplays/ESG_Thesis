@@ -1066,7 +1066,8 @@ def _servidor_perguntou_o_pais(intent) -> bool:
     if intent.countries:
         return False
     return bool(
-        getattr(intent, "user_country", False) or getattr(intent, "described_country", False)
+        getattr(intent, "user_country", False)
+        or (getattr(intent, "described_country", False) and getattr(intent, "indicator", None))
     )
 
 
