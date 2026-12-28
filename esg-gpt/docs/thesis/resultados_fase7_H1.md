@@ -1,5 +1,7 @@
 # Resultados da Fase 7 — família H1 (dados, sandbox, verificador)
 
+> **Validação.** Os resultados principais da tese passam a ser os do conjunto de teste: `resultados_teste.md` (ADR 465 e, para o cálculo, o segundo teste da ADR 467).
+
 > **Revisão da orientadora (2026-12):** a H1 foi reanalisada como escada C0 → C3. O resumo do que cada peça
 > acrescenta (dados, sandbox, verificador) está na secção "Revisão da orientadora", no fim deste ficheiro.
 

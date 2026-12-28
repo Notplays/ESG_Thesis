@@ -1,5 +1,7 @@
 # Resultados da Fase 7 — família H2 (decisão de recuperar, ciclos, recusas)
 
+> **Validação.** Os resultados principais da tese passam a ser os do conjunto de teste: `resultados_teste.md` (ADR 465).
+
 A H2a corre no sistema final, commit `1a5247d`, gpt-5-mini (corridas `condicoes/{completo,forcada}_final/`,
 `final.sh`, 2026-12-06/07). A H2b e a H2c abaixo são o registo da 2.ª base, no `eb707c9` (ADR 390). As corridas da H2a
 no `eb707c9` (`forcada/`, `completo_rep/`, `estatistica_H2a.json`) ficam como registo.

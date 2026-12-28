@@ -90,10 +90,13 @@ def ler_casos(ds: str, ids: set[str]) -> dict[str, dict]:
     return {c["id"]: c for c in casos if c["id"] in ids and c.get("gold_chunks")}
 
 
-def respostas_do_sistema(ds: str, ids: set[str]) -> dict[str, list[str]]:
+def respostas_do_sistema(
+    ds: str, ids: set[str], ficheiro: Path | None = None
+) -> dict[str, list[str]]:
     """The delivered system's answers (three runs per case)."""
     saida: dict[str, list[str]] = {}
-    for r in json.loads((CONDICOES / "completo_final" / f"{ds}.json").read_text()):
+    ficheiro = ficheiro or CONDICOES / "completo_final" / f"{ds}.json"
+    for r in json.loads(ficheiro.read_text()):
         if r["id"] in ids and r.get("resposta") and not r.get("erro"):
             saida.setdefault(r["id"], []).append(r["resposta"])
     return saida
@@ -132,19 +135,28 @@ async def cobrir(caso: dict, pontos: list[str], resposta: str) -> dict:
     }
 
 
-async def correr(repeat: int, so: set[str] | None = None) -> dict:
+async def correr(
+    repeat: int,
+    so: set[str] | None = None,
+    dataset: str | None = None,
+    sistema_json: Path | None = None,
+) -> dict:
     import yaml
 
     from evals.arms import closed_book
 
     subs = yaml.safe_load((AQUI / "subconjuntos_fase7.yaml").read_text())
     linhas = []
-    for ds in ("retido1", "retido2"):
-        ids = set(subs["interpretativas_H3_H2a"][ds])
+    for ds in [dataset] if dataset else ("retido1", "retido2"):
+        if dataset:
+            casos_ds = yaml.safe_load((AQUI / f"{ds}_dataset.yaml").read_text())["cases"]
+            ids = {c["id"] for c in casos_ds if c["type"] == "interpretive"}
+        else:
+            ids = set(subs["interpretativas_H3_H2a"][ds])
         if so:
             ids &= so
         casos = ler_casos(ds, ids)
-        sistema = respostas_do_sistema(ds, set(casos))
+        sistema = respostas_do_sistema(ds, set(casos), sistema_json)
         for cid, caso in sorted(casos.items()):
             pontos = await pontos_chave(caso)
             sem = []
@@ -219,9 +231,13 @@ def main() -> None:
     p.add_argument("--out", required=True)
     p.add_argument("--ids", help="comma-separated case ids (default: the whole subset)")
     p.add_argument("--repeat", type=int, default=3, help="closed-book runs per case (system has 3)")
+    p.add_argument("--dataset", help="one dataset by name, e.g. teste (default: held-out 1 and 2)")
+    p.add_argument("--sistema", type=Path, help="run_full output with the system's answers")
     args = p.parse_args()
+    if bool(args.dataset) != bool(args.sistema):
+        p.error("--dataset and --sistema go together")
     so = set(args.ids.split(",")) if args.ids else None
-    resultado = asyncio.run(correr(args.repeat, so))
+    resultado = asyncio.run(correr(args.repeat, so, args.dataset, args.sistema))
     Path(args.out).write_text(json.dumps(resultado, ensure_ascii=False, indent=2))
     print(json.dumps(resultado["resumo"], ensure_ascii=False, indent=2))
 

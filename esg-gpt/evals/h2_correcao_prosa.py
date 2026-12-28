@@ -53,11 +53,11 @@ _spec.loader.exec_module(hc)
 
 PROMPT_PROSA = "orchestrator_system_prose_numbers"
 # The version C2 ran with in H1c (sem_verificador_final, ADR 397), not whatever is
-# active in the shared database now.
+# active in the shared database now. The test set runs with --versao-prompt 1.5.0.
 VERSAO_H1C = "1.1.0"
 
 
-async def _prompt_da_h1c():
+async def _prompt_da_h1c(versao: str):
     """The H1c version of the C2 prompt, read without activating it."""
     from sqlalchemy import select
 
@@ -68,11 +68,11 @@ async def _prompt_da_h1c():
     async with get_session_factory()() as session:
         row = await session.scalar(
             select(PromptVersion).where(
-                PromptVersion.name == PROMPT_PROSA, PromptVersion.version == VERSAO_H1C
+                PromptVersion.name == PROMPT_PROSA, PromptVersion.version == versao
             )
         )
     if row is None:
-        raise SystemExit(f"{PROMPT_PROSA} {VERSAO_H1C} not in the database")
+        raise SystemExit(f"{PROMPT_PROSA} {versao} not in the database")
     return prompts.LoadedPrompt(name=row.name, version=row.version, template=row.template)
 
 
@@ -108,11 +108,11 @@ def valores_no_texto(esperados: list[float], texto: str) -> bool:
     return all(nm.bate_arredondado(v, escritos) for v in esperados)
 
 
-async def _prompt_c2(antes: dict) -> tuple[str, str]:
+async def _prompt_c2(antes: dict, versao: str) -> tuple[str, str]:
     from src.agents import orchestrator
 
     question = orchestrator._servable_question(antes["rewritten"])
-    loaded = await _prompt_da_h1c()
+    loaded = await _prompt_da_h1c(versao)
     conteudo = (
         loaded.template.format(question=question)
         + orchestrator._intent_briefing(antes["rewritten"].intents)
@@ -121,10 +121,12 @@ async def _prompt_c2(antes: dict) -> tuple[str, str]:
     return conteudo, f"{loaded.name}:{loaded.version}"
 
 
-async def continuar(antes: dict, sub: dict, texto: str, conteudo: dict, checkpointer):
+async def continuar(
+    antes: dict, sub: dict, texto: str, conteudo: dict, checkpointer, versao_prompt: str
+):
     from src.agents.graph import build_graph
 
-    sistema, versao = await _prompt_c2(antes)
+    sistema, versao = await _prompt_c2(antes, versao_prompt)
     mensagens = [dict(m) for m in antes["messages"]]
     mensagens[0] = {**mensagens[0], "content": sistema}
     call_id = f"h2b-prosa-{uuid.uuid4().hex[:8]}"
@@ -167,7 +169,7 @@ async def continuar(antes: dict, sub: dict, texto: str, conteudo: dict, checkpoi
     }
 
 
-async def correr(variantes: str, caminhos: list[str]) -> dict:
+async def correr(variantes: str, caminhos: list[str], versao_prompt: str) -> dict:
     from src.agents import verifier
     from src.tools.checkpointer import get_checkpointer
 
@@ -201,7 +203,7 @@ async def correr(variantes: str, caminhos: list[str]) -> dict:
             "resposta_base": capturado.get("final_answer"),
         }
         try:
-            r = await continuar(antes, sub, c["texto"], conteudo, checkpointer)
+            r = await continuar(antes, sub, c["texto"], conteudo, checkpointer, versao_prompt)
         except Exception as exc:  # noqa: BLE001 — a failure is a result
             resultados.append({**linha_r, "erro": f"{type(exc).__name__}: {exc}"})
             print(f"{c['caso']:8} ERRO {exc}", flush=True)
@@ -285,13 +287,14 @@ def main() -> None:
     p.add_argument("--variantes", help="h2_prosa.py output with --regua inferida (to run)")
     p.add_argument("--pontuar", help="this script's output, to score (current checkout)")
     p.add_argument("estados", nargs="+", help="JSONL files from h2_captura.py")
+    p.add_argument("--versao-prompt", default=VERSAO_H1C, help="C2 prompt version")
     p.add_argument("--out", required=True)
     args = p.parse_args()
     if args.pontuar:
         resultado = pontuar(args.pontuar, args.estados)
         print(json.dumps(resultado["resumo"], ensure_ascii=False, indent=2))
     else:
-        resultado = asyncio.run(correr(args.variantes, args.estados))
+        resultado = asyncio.run(correr(args.variantes, args.estados, args.versao_prompt))
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(resultado, f, ensure_ascii=False, indent=2, default=str)
 

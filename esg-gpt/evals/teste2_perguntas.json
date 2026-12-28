@@ -1,0 +1,1098 @@
+[
+ {
+  "id": "HD5-01",
+  "language": "pt",
+  "type": "derived",
+  "question": "Entre 2005 e 2023, em que percentagem variaram as emissões totais de CO2 de Portugal, sem contar com o uso do solo e as florestas (LULUCF)?",
+  "operation": "percentage_change",
+  "inputs": [
+   {
+    "indicator": "EN.GHG.CO2.MT.CE.AR5",
+    "country": "PRT",
+    "years": {
+     "2005": 67.8316,
+     "2023": 37.4114
+    }
+   }
+  ],
+  "unit": "%",
+  "formula": "(end - start) / start * 100",
+  "answer": -44.84664964411866
+ },
+ {
+  "id": "HD5-02",
+  "language": "en",
+  "type": "derived",
+  "question": "By what percentage did Senegal's food production index (2014-2016 = 100) change from 2010 to 2022?",
+  "operation": "percentage_change",
+  "inputs": [
+   {
+    "indicator": "AG.PRD.FOOD.XD",
+    "country": "SEN",
+    "years": {
+     "2010": 97.29,
+     "2022": 177.66
+    }
+   }
+  ],
+  "unit": "%",
+  "formula": "(end - start) / start * 100",
+  "answer": 82.6086956521739
+ },
+ {
+  "id": "HD5-03",
+  "language": "en",
+  "type": "derived",
+  "question": "How much did the number of scientific and technical journal articles published by Ethiopia grow between 2010 and 2020, in percent?",
+  "operation": "percentage_change",
+  "inputs": [
+   {
+    "indicator": "IP.JRN.ARTC.SC",
+    "country": "ETH",
+    "years": {
+     "2010": 444.9,
+     "2020": 4147.28
+    }
+   }
+  ],
+  "unit": "%",
+  "formula": "(end - start) / start * 100",
+  "answer": 832.1825129242527
+ },
+ {
+  "id": "HD5-04",
+  "language": "es",
+  "type": "derived",
+  "question": "¿En qué porcentaje cambió la mortalidad de menores de cinco años en Bolivia entre 2000 y 2022?",
+  "operation": "percentage_change",
+  "inputs": [
+   {
+    "indicator": "SH.DYN.MORT",
+    "country": "BOL",
+    "years": {
+     "2000": 70.7,
+     "2022": 17.3
+    }
+   }
+  ],
+  "unit": "%",
+  "formula": "(end - start) / start * 100",
+  "answer": -75.53041018387555
+ },
+ {
+  "id": "HD5-05",
+  "language": "en",
+  "type": "derived",
+  "question": "I'm looking at the job market in Jordan. What was the mean total unemployment rate over the years 2015 to 2022, both included?",
+  "operation": "average",
+  "inputs": [
+   {
+    "indicator": "SL.UEM.TOTL.ZS",
+    "country": "JOR",
+    "years": {
+     "2015": 13.075,
+     "2016": 15.275,
+     "2017": 18.12,
+     "2018": 18.257,
+     "2019": 16.801,
+     "2020": 19.213,
+     "2021": 19.837,
+     "2022": 18.2
+    }
+   }
+  ],
+  "unit": "% of total labor force",
+  "formula": "sum of yearly values / number of years",
+  "answer": 17.34725
+ },
+ {
+  "id": "HD5-06",
+  "language": "pt",
+  "type": "derived",
+  "question": "Qual foi a exposição média anual a partículas finas PM2.5 no Nepal, fazendo a média de todos os anos de 2010 a 2019?",
+  "operation": "average",
+  "inputs": [
+   {
+    "indicator": "EN.ATM.PM25.MC.M3",
+    "country": "NPL",
+    "years": {
+     "2010": 50.3771052704765,
+     "2011": 52.7488588178893,
+     "2012": 54.5107288886808,
+     "2013": 49.8885406797596,
+     "2014": 50.6917645882859,
+     "2015": 52.0893526071468,
+     "2016": 51.9068894312371,
+     "2017": 53.0342594326735,
+     "2018": 59.5306238818063,
+     "2019": 54.2758746113853
+    }
+   }
+  ],
+  "unit": "micrograms per cubic meter",
+  "formula": "sum of yearly values / number of years",
+  "answer": 52.90539982093411
+ },
+ {
+  "id": "HD5-07",
+  "language": "en",
+  "type": "derived",
+  "question": "On average, how many hectares of tree cover did Malaysia lose per year over 2015-2022? I mean all tree cover, not just primary forest.",
+  "operation": "average",
+  "inputs": [
+   {
+    "indicator": "AG.LND.FRLS.HA",
+    "country": "MYS",
+    "years": {
+     "2015": 454491,
+     "2016": 565553,
+     "2017": 483499,
+     "2018": 438009,
+     "2019": 395405,
+     "2020": 268775,
+     "2021": 277597,
+     "2022": 248127
+    }
+   }
+  ],
+  "unit": "hectares per year",
+  "formula": "sum of yearly values / number of years",
+  "answer": 391432.0
+ },
+ {
+  "id": "HD5-08",
+  "language": "fr",
+  "type": "derived",
+  "question": "En moyenne sur la période 2015-2022 (années extrêmes comprises), quelle part du PIB de la Côte d'Ivoire provenait de la valeur ajoutée de l'agriculture, de la sylviculture et de la pêche ?",
+  "operation": "average",
+  "inputs": [
+   {
+    "indicator": "NV.AGR.TOTL.ZS",
+    "country": "CIV",
+    "years": {
+     "2015": 18.3620416868752,
+     "2016": 17.4349684074971,
+     "2017": 16.9409871496938,
+     "2018": 17.8526014022659,
+     "2019": 15.6880480775561,
+     "2020": 16.9334154768944,
+     "2021": 16.1805529630135,
+     "2022": 16.5843332097616
+    }
+   }
+  ],
+  "unit": "% of GDP",
+  "formula": "sum of yearly values / number of years",
+  "answer": 16.9971185466947
+ },
+ {
+  "id": "HD5-09",
+  "language": "en",
+  "type": "derived",
+  "question": "How many times more hospital beds per 1,000 people did Japan have than the United Kingdom in 2019? Just give me Japan divided by the UK.",
+  "operation": "ratio",
+  "inputs": [
+   {
+    "indicator": "SH.MED.BEDS.ZS",
+    "country": "JPN",
+    "years": {
+     "2019": 12.79
+    }
+   },
+   {
+    "indicator": "SH.MED.BEDS.ZS",
+    "country": "GBR",
+    "years": {
+     "2019": 2.44
+    }
+   }
+  ],
+  "unit": "times",
+  "formula": "first country / second country",
+  "answer": 5.241803278688525
+ },
+ {
+  "id": "HD5-10",
+  "language": "pt",
+  "type": "derived",
+  "question": "Em 2021, a despesa em investigação e desenvolvimento em percentagem do PIB na Suécia era quantas vezes a de Portugal?",
+  "operation": "ratio",
+  "inputs": [
+   {
+    "indicator": "GB.XPD.RSDV.GD.ZS",
+    "country": "SWE",
+    "years": {
+     "2021": 3.44536
+    }
+   },
+   {
+    "indicator": "GB.XPD.RSDV.GD.ZS",
+    "country": "PRT",
+    "years": {
+     "2021": 1.66711
+    }
+   }
+  ],
+  "unit": "times",
+  "formula": "first country / second country",
+  "answer": 2.0666662667730384
+ },
+ {
+  "id": "HD5-11",
+  "language": "en",
+  "type": "derived",
+  "question": "What was the ratio of Iceland's primary energy intensity (energy used per unit of GDP) to Ireland's in 2021?",
+  "operation": "ratio",
+  "inputs": [
+   {
+    "indicator": "EG.EGY.PRIM.PP.KD",
+    "country": "ISL",
+    "years": {
+     "2021": 12.33
+    }
+   },
+   {
+    "indicator": "EG.EGY.PRIM.PP.KD",
+    "country": "IRL",
+    "years": {
+     "2021": 1.09
+    }
+   }
+  ],
+  "unit": "times",
+  "formula": "first country / second country",
+  "answer": 11.311926605504587
+ },
+ {
+  "id": "HD5-12",
+  "language": "pt",
+  "type": "derived",
+  "question": "Quantas vezes maiores foram as emissões totais de metano da Nigéria face às da Austrália em 2022, excluindo LULUCF?",
+  "operation": "ratio",
+  "inputs": [
+   {
+    "indicator": "EN.GHG.CH4.MT.CE.AR5",
+    "country": "NGA",
+    "years": {
+     "2022": 164.7832
+    }
+   },
+   {
+    "indicator": "EN.GHG.CH4.MT.CE.AR5",
+    "country": "AUS",
+    "years": {
+     "2022": 135.1103
+    }
+   }
+  ],
+  "unit": "times",
+  "formula": "first country / second country",
+  "answer": 1.2196198217308376
+ },
+ {
+  "id": "HD5-13",
+  "language": "pt",
+  "type": "derived",
+  "question": "A que taxa média anual composta cresceram os pedidos de patente feitos por residentes na Índia de 2010 a 2021?",
+  "operation": "cagr",
+  "inputs": [
+   {
+    "indicator": "IP.PAT.RESD",
+    "country": "IND",
+    "years": {
+     "2010": 8853,
+     "2021": 26267
+    }
+   }
+  ],
+  "unit": "% per year",
+  "formula": "((end / start)^(1 / number of years) - 1) * 100",
+  "answer": 10.392147702274968
+ },
+ {
+  "id": "HD5-14",
+  "language": "en",
+  "type": "derived",
+  "question": "What was the compound annual growth rate of Saudi Arabia's total greenhouse gas emissions, leaving out land use and forestry, between 2000 and 2022?",
+  "operation": "cagr",
+  "inputs": [
+   {
+    "indicator": "EN.GHG.ALL.MT.CE.AR5",
+    "country": "SAU",
+    "years": {
+     "2000": 350.3148,
+     "2022": 804.6539
+    }
+   }
+  ],
+  "unit": "% per year",
+  "formula": "((end / start)^(1 / number of years) - 1) * 100",
+  "answer": 3.852256651599739
+ },
+ {
+  "id": "HD5-15",
+  "language": "en",
+  "type": "derived",
+  "question": "Paraguay's nitrous oxide emissions (without LULUCF) went up between 2000 and 2020. What average compound rate per year does that work out to?",
+  "operation": "cagr",
+  "inputs": [
+   {
+    "indicator": "EN.GHG.N2O.MT.CE.AR5",
+    "country": "PRY",
+    "years": {
+     "2000": 4.1488,
+     "2020": 6.725
+    }
+   }
+  ],
+  "unit": "% per year",
+  "formula": "((end / start)^(1 / number of years) - 1) * 100",
+  "answer": 2.444462807817538
+ },
+ {
+  "id": "HD5-16",
+  "language": "es",
+  "type": "derived",
+  "question": "¿Cuál fue la tasa de crecimiento anual compuesta del consumo de energía por habitante (en kg equivalentes de petróleo) en la República Dominicana entre 2005 y 2023?",
+  "operation": "cagr",
+  "inputs": [
+   {
+    "indicator": "EG.USE.PCAP.KG.OE",
+    "country": "DOM",
+    "years": {
+     "2005": 772.037711488806,
+     "2023": 970.624174131732
+    }
+   }
+  ],
+  "unit": "% per year",
+  "formula": "((end / start)^(1 / number of years) - 1) * 100",
+  "answer": 1.2798201819637534
+ },
+ {
+  "id": "HD5-17",
+  "language": "pt",
+  "type": "derived",
+  "question": "Quantos pontos percentuais subiu o acesso à eletricidade da população rural de Moçambique entre 2010 e 2024?",
+  "operation": "pp_difference_over_time",
+  "inputs": [
+   {
+    "indicator": "EG.ELC.ACCS.RU.ZS",
+    "country": "MOZ",
+    "years": {
+     "2010": 1.4,
+     "2024": 12.3
+    }
+   }
+  ],
+  "unit": "percentage points",
+  "formula": "end - start",
+  "answer": 10.9
+ },
+ {
+  "id": "HD5-18",
+  "language": "en",
+  "type": "derived",
+  "question": "Forest used to cover much more of Paraguay's land. By how many percentage points did forest area as a share of land area change from 2000 to 2021?",
+  "operation": "pp_difference_over_time",
+  "inputs": [
+   {
+    "indicator": "AG.LND.FRST.ZS",
+    "country": "PRY",
+    "years": {
+     "2000": 55.1465139692927,
+     "2021": 37.6346086081047
+    }
+   }
+  ],
+  "unit": "percentage points",
+  "formula": "end - start",
+  "answer": -17.511905361188
+ },
+ {
+  "id": "HD5-19",
+  "language": "en",
+  "type": "derived",
+  "question": "Comparing 2021 with 2000, what is the percentage point change in the share of renewables in Denmark's total final energy consumption?",
+  "operation": "pp_difference_over_time",
+  "inputs": [
+   {
+    "indicator": "EG.FEC.RNEW.ZS",
+    "country": "DNK",
+    "years": {
+     "2000": 10.7,
+     "2021": 39.5
+    }
+   }
+  ],
+  "unit": "percentage points",
+  "formula": "end - start",
+  "answer": 28.8
+ },
+ {
+  "id": "HD5-20",
+  "language": "fr",
+  "type": "derived",
+  "question": "De combien de points de pourcentage la proportion de sièges occupés par des femmes au parlement national a-t-elle évolué en France entre 2000 et 2023 ?",
+  "operation": "pp_difference_over_time",
+  "inputs": [
+   {
+    "indicator": "SG.GEN.PARL.ZS",
+    "country": "FRA",
+    "years": {
+     "2000": 10.9185441941075,
+     "2023": 37.7816291161178
+    }
+   }
+  ],
+  "unit": "percentage points",
+  "formula": "end - start",
+  "answer": 26.863084922010298
+ },
+ {
+  "id": "HD5-21",
+  "language": "pt",
+  "type": "derived",
+  "question": "Em 2023, qual era a diferença, em pontos percentuais, entre a Itália e a Irlanda no peso da população com 65 ou mais anos?",
+  "operation": "pp_difference_between_countries",
+  "inputs": [
+   {
+    "indicator": "SP.POP.65UP.TO.ZS",
+    "country": "ITA",
+    "years": {
+     "2023": 24.2187831541913
+    }
+   },
+   {
+    "indicator": "SP.POP.65UP.TO.ZS",
+    "country": "IRL",
+    "years": {
+     "2023": 15.5417068369309
+    }
+   }
+  ],
+  "unit": "percentage points",
+  "formula": "first country - second country",
+  "answer": 8.6770763172604
+ },
+ {
+  "id": "HD5-22",
+  "language": "en",
+  "type": "derived",
+  "question": "How many percentage points higher was the share of people using safely managed sanitation in Chile than in Mexico in 2022?",
+  "operation": "pp_difference_between_countries",
+  "inputs": [
+   {
+    "indicator": "SH.STA.SMSS.ZS",
+    "country": "CHL",
+    "years": {
+     "2022": 95.1081383080912
+    }
+   },
+   {
+    "indicator": "SH.STA.SMSS.ZS",
+    "country": "MEX",
+    "years": {
+     "2022": 62.5249597507002
+    }
+   }
+  ],
+  "unit": "percentage points",
+  "formula": "first country - second country",
+  "answer": 32.583178557391
+ },
+ {
+  "id": "HD5-23",
+  "language": "en",
+  "type": "derived",
+  "question": "Looking at 2010 through 2023, in which year did Spain record its highest net migration?",
+  "operation": "year_of_max",
+  "inputs": [
+   {
+    "indicator": "SM.POP.NETM",
+    "country": "ESP",
+    "years": {
+     "2010": 69406,
+     "2011": 60761,
+     "2012": -153486,
+     "2013": -250741,
+     "2014": -97870,
+     "2015": -1979,
+     "2016": 106474,
+     "2017": 201135,
+     "2018": 337467,
+     "2019": 464783,
+     "2020": 236854,
+     "2021": 144385,
+     "2022": 299779,
+     "2023": 119099
+    }
+   }
+  ],
+  "unit": "year",
+  "formula": "year with the highest value in the period",
+  "answer": 2019
+ },
+ {
+  "id": "HD5-24",
+  "language": "pt",
+  "type": "derived",
+  "question": "Em que ano, entre 2000 e 2020, teve a Itália mais graus-dia de arrefecimento (cooling degree days)?",
+  "operation": "year_of_max",
+  "inputs": [
+   {
+    "indicator": "EN.CLC.CDDY.XD",
+    "country": "ITA",
+    "years": {
+     "2000": 786.64,
+     "2001": 805.81,
+     "2002": 684.47,
+     "2003": 1160.06,
+     "2004": 756.52,
+     "2005": 738.17,
+     "2006": 823.94,
+     "2007": 814.1,
+     "2008": 844.79,
+     "2009": 912.42,
+     "2010": 745.83,
+     "2011": 857.69,
+     "2012": 1041.15,
+     "2013": 787.53,
+     "2014": 694.73,
+     "2015": 997.46,
+     "2016": 800.63,
+     "2017": 999.96,
+     "2018": 917.48,
+     "2019": 1003.52,
+     "2020": 879.67
+    }
+   }
+  ],
+  "unit": "year",
+  "formula": "year with the highest value in the period",
+  "answer": 2003
+ },
+ {
+  "id": "HD5-25",
+  "language": "es",
+  "type": "derived",
+  "question": "Entre 2005 y 2022, ¿en qué año obtuvo Guatemala su peor puntuación en la estimación de Estado de derecho de los indicadores de gobernanza?",
+  "operation": "year_of_min",
+  "inputs": [
+   {
+    "indicator": "GOV_WGI_RL.EST",
+    "country": "GTM",
+    "years": {
+     "2005": -0.9181373,
+     "2006": -0.9500111,
+     "2007": -0.9438141,
+     "2008": -0.97374,
+     "2009": -0.9406689,
+     "2010": -0.9283058,
+     "2011": -1.0430862,
+     "2012": -1.0006581,
+     "2013": -1.0677408,
+     "2014": -0.9644187,
+     "2015": -0.9187457,
+     "2016": -0.9573762,
+     "2017": -0.9308228,
+     "2018": -0.96256,
+     "2019": -0.9950319,
+     "2020": -0.961516,
+     "2021": -0.9736911,
+     "2022": -1.052879
+    }
+   }
+  ],
+  "unit": "year",
+  "formula": "year with the lowest value in the period",
+  "answer": 2013
+ },
+ {
+  "id": "HD5-26",
+  "language": "en",
+  "type": "derived",
+  "question": "When was labour force participation among 15-64 year olds in the Philippines at its lowest between 2010 and 2022? I need the year.",
+  "operation": "year_of_min",
+  "inputs": [
+   {
+    "indicator": "SL.TLF.ACTI.ZS",
+    "country": "PHL",
+    "years": {
+     "2010": 62.762,
+     "2011": 63.652,
+     "2012": 63.186,
+     "2013": 62.923,
+     "2014": 63.728,
+     "2015": 62.955,
+     "2016": 63.197,
+     "2017": 60.949,
+     "2018": 60.799,
+     "2019": 61.331,
+     "2020": 56.681,
+     "2021": 58.501,
+     "2022": 63.462
+    }
+   }
+  ],
+  "unit": "year",
+  "formula": "year with the lowest value in the period",
+  "answer": 2020
+ },
+ {
+  "id": "HD5-27",
+  "language": "en",
+  "type": "derived",
+  "question": "Ghana, Botswana, Namibia or Senegal: who had the best Voice and Accountability governance estimate in 2022?",
+  "operation": "highest_among",
+  "inputs": [
+   {
+    "indicator": "GOV_WGI_VA.EST",
+    "country": "GHA",
+    "years": {
+     "2022": 0.2825839
+    }
+   },
+   {
+    "indicator": "GOV_WGI_VA.EST",
+    "country": "BWA",
+    "years": {
+     "2022": 0.2314463
+    }
+   },
+   {
+    "indicator": "GOV_WGI_VA.EST",
+    "country": "NAM",
+    "years": {
+     "2022": 0.4444423
+    }
+   },
+   {
+    "indicator": "GOV_WGI_VA.EST",
+    "country": "SEN",
+    "years": {
+     "2022": 0.0771958
+    }
+   }
+  ],
+  "unit": "country",
+  "formula": "country with the highest value",
+  "answer": "NAM"
+ },
+ {
+  "id": "HD5-28",
+  "language": "pt",
+  "type": "derived",
+  "question": "De Portugal, Áustria, Suécia e Croácia, qual tinha em 2021 a maior percentagem de eletricidade produzida a partir de fontes renováveis?",
+  "operation": "highest_among",
+  "inputs": [
+   {
+    "indicator": "EG.ELC.RNEW.ZS",
+    "country": "PRT",
+    "years": {
+     "2021": 64.9061770532965
+    }
+   },
+   {
+    "indicator": "EG.ELC.RNEW.ZS",
+    "country": "AUT",
+    "years": {
+     "2021": 79.9114280061055
+    }
+   },
+   {
+    "indicator": "EG.ELC.RNEW.ZS",
+    "country": "SWE",
+    "years": {
+     "2021": 67.3919370423404
+    }
+   },
+   {
+    "indicator": "EG.ELC.RNEW.ZS",
+    "country": "HRV",
+    "years": {
+     "2021": 69.8809993425378
+    }
+   }
+  ],
+  "unit": "country",
+  "formula": "country with the highest value",
+  "answer": "AUT"
+ },
+ {
+  "id": "HD5-29",
+  "language": "en",
+  "type": "derived",
+  "question": "Which of these had the highest prevalence of overweight among adults in 2022: Egypt, Jordan, Kuwait or Tunisia?",
+  "operation": "highest_among",
+  "inputs": [
+   {
+    "indicator": "SH.STA.OWAD.ZS",
+    "country": "EGY",
+    "years": {
+     "2022": 73.35
+    }
+   },
+   {
+    "indicator": "SH.STA.OWAD.ZS",
+    "country": "JOR",
+    "years": {
+     "2022": 69.85
+    }
+   },
+   {
+    "indicator": "SH.STA.OWAD.ZS",
+    "country": "KWT",
+    "years": {
+     "2022": 77.75
+    }
+   },
+   {
+    "indicator": "SH.STA.OWAD.ZS",
+    "country": "TUN",
+    "years": {
+     "2022": 57.37
+    }
+   }
+  ],
+  "unit": "country",
+  "formula": "country with the highest value",
+  "answer": "KWT"
+ },
+ {
+  "id": "HD5-30",
+  "language": "pt",
+  "type": "derived",
+  "question": "Comparando Angola, Nigéria, Tanzânia e Uganda, onde é que as mulheres tinham mais filhos em média (taxa de fecundidade total) em 2022?",
+  "operation": "highest_among",
+  "inputs": [
+   {
+    "indicator": "SP.DYN.TFRT.IN",
+    "country": "AGO",
+    "years": {
+     "2022": 5.209
+    }
+   },
+   {
+    "indicator": "SP.DYN.TFRT.IN",
+    "country": "NGA",
+    "years": {
+     "2022": 4.552
+    }
+   },
+   {
+    "indicator": "SP.DYN.TFRT.IN",
+    "country": "TZA",
+    "years": {
+     "2022": 4.671
+    }
+   },
+   {
+    "indicator": "SP.DYN.TFRT.IN",
+    "country": "UGA",
+    "years": {
+     "2022": 4.388
+    }
+   }
+  ],
+  "unit": "country",
+  "formula": "country with the highest value",
+  "answer": "AGO"
+ },
+ {
+  "id": "HD5-31",
+  "language": "en",
+  "type": "derived",
+  "question": "Among Vietnam, Cambodia, Laos and the Philippines, which country had the smallest share of its population undernourished in 2021?",
+  "operation": "lowest_among",
+  "inputs": [
+   {
+    "indicator": "SN.ITK.DEFC.ZS",
+    "country": "VNM",
+    "years": {
+     "2021": 5.6
+    }
+   },
+   {
+    "indicator": "SN.ITK.DEFC.ZS",
+    "country": "KHM",
+    "years": {
+     "2021": 6.1
+    }
+   },
+   {
+    "indicator": "SN.ITK.DEFC.ZS",
+    "country": "LAO",
+    "years": {
+     "2021": 8.7
+    }
+   },
+   {
+    "indicator": "SN.ITK.DEFC.ZS",
+    "country": "PHL",
+    "years": {
+     "2021": 4.8
+    }
+   }
+  ],
+  "unit": "country",
+  "formula": "country with the lowest value",
+  "answer": "PHL"
+ },
+ {
+  "id": "HD5-32",
+  "language": "pt",
+  "type": "derived",
+  "question": "Qual destes países tinha a menor percentagem do território terrestre ocupada por terra agrícola em 2021: Estónia, Letónia, Lituânia ou Polónia?",
+  "operation": "lowest_among",
+  "inputs": [
+   {
+    "indicator": "AG.LND.AGRI.ZS",
+    "country": "EST",
+    "years": {
+     "2021": 23.0877192982456
+    }
+   },
+   {
+    "indicator": "AG.LND.AGRI.ZS",
+    "country": "LVA",
+    "years": {
+     "2021": 31.6567571910654
+    }
+   },
+   {
+    "indicator": "AG.LND.AGRI.ZS",
+    "country": "LTU",
+    "years": {
+     "2021": 46.9222168982591
+    }
+   },
+   {
+    "indicator": "AG.LND.AGRI.ZS",
+    "country": "POL",
+    "years": {
+     "2021": 47.3299575302189
+    }
+   }
+  ],
+  "unit": "country",
+  "formula": "country with the lowest value",
+  "answer": "EST"
+ },
+ {
+  "id": "HD5-33",
+  "language": "en",
+  "type": "derived",
+  "question": "How many tonnes of CO2 did Malaysia emit per inhabitant in 2022? Use total CO2 emissions excluding LULUCF.",
+  "operation": "normalisation_per_person",
+  "inputs": [
+   {
+    "indicator": "EN.GHG.CO2.MT.CE.AR5",
+    "country": "MYS",
+    "years": {
+     "2022": 276.9845
+    }
+   },
+   {
+    "indicator": "SP.POP.TOTL",
+    "country": "MYS",
+    "years": {
+     "2022": 34695493
+    }
+   }
+  ],
+  "scale": 1000000.0,
+  "unit": "tonnes of CO2 per person",
+  "formula": "EN.GHG.CO2.MT.CE.AR5 / SP.POP.TOTL * 1000000",
+  "answer": 7.983299156463925
+ },
+ {
+  "id": "HD5-34",
+  "language": "pt",
+  "type": "derived",
+  "question": "Quantos artigos científicos e técnicos publicou a Noruega por milhão de habitantes em 2022?",
+  "operation": "normalisation_per_person",
+  "inputs": [
+   {
+    "indicator": "IP.JRN.ARTC.SC",
+    "country": "NOR",
+    "years": {
+     "2022": 13494.16
+    }
+   },
+   {
+    "indicator": "SP.POP.TOTL",
+    "country": "NOR",
+    "years": {
+     "2022": 5457127
+    }
+   }
+  ],
+  "scale": 1000000.0,
+  "unit": "articles per million people",
+  "formula": "IP.JRN.ARTC.SC / SP.POP.TOTL * 1000000",
+  "answer": 2472.7590177029047
+ },
+ {
+  "id": "HD5-35",
+  "language": "en",
+  "type": "derived",
+  "question": "What was the emissions intensity of Canada's economy in 2022, in grams of CO2 equivalent per dollar of GDP? Take total greenhouse gases without LULUCF and GDP in current US dollars.",
+  "operation": "normalisation_per_gdp",
+  "inputs": [
+   {
+    "indicator": "EN.GHG.ALL.MT.CE.AR5",
+    "country": "CAN",
+    "years": {
+     "2022": 761.3626
+    }
+   },
+   {
+    "indicator": "NY.GDP.MKTP.CD",
+    "country": "CAN",
+    "years": {
+     "2022": 2200562785046.32
+    }
+   }
+  ],
+  "scale": 1000000000000.0,
+  "unit": "grams of CO2 equivalent per current US dollar of GDP",
+  "formula": "EN.GHG.ALL.MT.CE.AR5 / NY.GDP.MKTP.CD * 1000000000000",
+  "answer": 345.98540208611865
+ },
+ {
+  "id": "HD5-36",
+  "language": "pt",
+  "type": "derived",
+  "question": "Quantas toneladas de CO2 (sem LULUCF) emitiu Angola por cada milhão de dólares de PIB, a preços correntes, em 2022?",
+  "operation": "normalisation_per_gdp",
+  "inputs": [
+   {
+    "indicator": "EN.GHG.CO2.MT.CE.AR5",
+    "country": "AGO",
+    "years": {
+     "2022": 26.6839
+    }
+   },
+   {
+    "indicator": "NY.GDP.MKTP.CD",
+    "country": "AGO",
+    "years": {
+     "2022": 128233959333.275
+    }
+   }
+  ],
+  "scale": 1000000000000.0,
+  "unit": "tonnes of CO2 per million current US dollars of GDP",
+  "formula": "EN.GHG.CO2.MT.CE.AR5 / NY.GDP.MKTP.CD * 1000000000000",
+  "answer": 208.08762467241303
+ },
+ {
+  "id": "HD5-37",
+  "language": "en",
+  "type": "derived",
+  "question": "Relative to its land area, how much methane did Bangladesh emit in 2022? Please give tonnes of CO2 equivalent per square kilometre, excluding LULUCF.",
+  "operation": "normalisation_per_km2",
+  "inputs": [
+   {
+    "indicator": "EN.GHG.CH4.MT.CE.AR5",
+    "country": "BGD",
+    "years": {
+     "2022": 74.9812
+    }
+   },
+   {
+    "indicator": "AG.LND.TOTL.K2",
+    "country": "BGD",
+    "years": {
+     "2022": 130170
+    }
+   }
+  ],
+  "scale": 1000000.0,
+  "unit": "tonnes of CO2 equivalent per sq. km of land area",
+  "formula": "EN.GHG.CH4.MT.CE.AR5 / AG.LND.TOTL.K2 * 1000000",
+  "answer": 576.0251978182376
+ },
+ {
+  "id": "HD5-38",
+  "language": "es",
+  "type": "derived",
+  "question": "¿Cuántas hectáreas de cobertura arbórea (toda, no solo bosque primario) perdió Nicaragua en 2021 por cada 1.000 km² de superficie terrestre?",
+  "operation": "normalisation_per_km2",
+  "inputs": [
+   {
+    "indicator": "AG.LND.FRLS.HA",
+    "country": "NIC",
+    "years": {
+     "2021": 91835
+    }
+   },
+   {
+    "indicator": "AG.LND.TOTL.K2",
+    "country": "NIC",
+    "years": {
+     "2021": 120340
+    }
+   }
+  ],
+  "scale": 1000,
+  "unit": "hectares per 1,000 sq. km of land area",
+  "formula": "AG.LND.FRLS.HA / AG.LND.TOTL.K2 * 1000",
+  "answer": 763.1294665115505
+ },
+ {
+  "id": "HD5-39",
+  "language": "en",
+  "type": "derived",
+  "question": "Dividing Kuwait's total greenhouse gas emissions (excluding LULUCF) by its total labour force, how many tonnes of CO2 equivalent per worker do you get for 2022?",
+  "operation": "normalisation_per_worker",
+  "inputs": [
+   {
+    "indicator": "EN.GHG.ALL.MT.CE.AR5",
+    "country": "KWT",
+    "years": {
+     "2022": 159.6228
+    }
+   },
+   {
+    "indicator": "SL.TLF.TOTL.IN",
+    "country": "KWT",
+    "years": {
+     "2022": 2756750
+    }
+   }
+  ],
+  "scale": 1000000.0,
+  "unit": "tonnes of CO2 equivalent per person in the labour force",
+  "formula": "EN.GHG.ALL.MT.CE.AR5 / SL.TLF.TOTL.IN * 1000000",
+  "answer": 57.90253015326018
+ },
+ {
+  "id": "HD5-40",
+  "language": "pt",
+  "type": "derived",
+  "question": "Em 2021, quantos pedidos de patente de residentes houve em Itália por cada 100 mil pessoas da população ativa?",
+  "operation": "normalisation_per_worker",
+  "inputs": [
+   {
+    "indicator": "IP.PAT.RESD",
+    "country": "ITA",
+    "years": {
+     "2021": 10281
+    }
+   },
+   {
+    "indicator": "SL.TLF.TOTL.IN",
+    "country": "ITA",
+    "years": {
+     "2021": 25032297
+    }
+   }
+  ],
+  "scale": 100000.0,
+  "unit": "patent applications per 100,000 people in the labour force",
+  "formula": "IP.PAT.RESD / SL.TLF.TOTL.IN * 100000",
+  "answer": 41.07094127238903
+ }
+]

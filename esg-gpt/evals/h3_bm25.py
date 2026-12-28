@@ -5,10 +5,10 @@ retrieval. The corpus collection already stores a BM25 sparse vector per chunk
 (`Qdrant/bm25`, the lexical half of the hybrid RRF condition), so no index is
 built: this wrapper replaces the hybrid query in `qdrant.search_corpus` with the
 sparse prefetch alone and then runs the SAME measurer as C0–C3
-(`scripts/measure_h3.py`): same question translation, country filter, top-10
+(`scripts/thesis/measure_h3.py`): same question translation, country filter, top-10
 window and interleaving, no reranker.
 
-Run from a checkout of the system under test (1a5247d):
+Run from a checkout of the system under test:
 
     cd <worktree> && RETRIEVAL_MODE=hybrid RERANK_ENABLED=false \\
         python /path/to/evals/h3_bm25.py --datasets ... --out bm25.json
@@ -56,7 +56,7 @@ def main() -> None:
         sys.exit("run with RETRIEVAL_MODE=hybrid RERANK_ENABLED=false")
     _so_bm25()
     sys.argv = ["measure_h3", *sys.argv[1:]]
-    runpy.run_module("scripts.measure_h3", run_name="__main__")
+    runpy.run_module("scripts.thesis.measure_h3", run_name="__main__")
 
 
 if __name__ == "__main__":

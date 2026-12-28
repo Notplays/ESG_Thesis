@@ -1,5 +1,7 @@
 # Resultados da Fase 7 — H3 (ablação da recuperação)
 
+> **Validação.** Os resultados principais da tese passam a ser os do conjunto de teste: `resultados_teste.md` (ADR 465).
+
 Sistema congelado em `eb707c9` (ADR 390), gpt-5-mini. Subconjunto pré-registado
 `interpretativas_H3_H2a`: 14 casos do retido 1 + 14 do retido 2. Quatro condições, cada
 uma a mudar uma variável em relação à anterior:
