@@ -20941,3 +20941,22 @@ conta e o mesmo valor. Janela cheia (Colômbia, 2016–2025) e anos nomeados (Eg
 **Verificado em produção.** Texto ativo igual ao ficheiro; Rússia 1994, Suíça 2685,50 e Cazaquistão 1,23 kg por dólar certos; Hanói responde com os relatórios; Países Baixos pede para escolher o indicador, com a opção certa na lista.
 
 **Reverter.** Imagem `esg-gpt-api:antes-adr466` e `set_active_version("contextualizer_rewrite", "2.28.0")`.
+
+## ADR 469 — Os anos de uma conta são conferidos com os da pergunta (2026-12-28)
+
+**Problema.** O verificador compara com a pergunta o ano de um valor medido, mas não os anos de que parte um valor calculado. Uma conta de 2011 a 2020, quando se pede de 2010 a 2020, passava como verificada. O servidor já reconstruía os anos quando a janela não tem fim ("desde 2010", ADR 296); uma janela fechada ficava sem conferência.
+
+**Decisão.** Uma regra só, em `referencias.py`, contra a janela lida pelo Contextualizador:
+1. `compute`: recusa anos fora da janela, uma conta que não começa ou acaba onde ela começa ou acaba, e anos em falta no meio de uma média.
+2. `run_analysis`: recusa um pedido escrito com outros anos, e a sandbox só recebe os anos da pergunta.
+3. Verificação final (modo de moradas): os `inputs` citados de um valor calculado passam pela mesma regra.
+
+Não recusa: um ano que a pergunta nomeia; o último ano comum a todas as séries; o ano anterior à janela numa seleção ("a maior queda anual"); as duas leituras de "últimos n anos"; nada, se algum pedido de indicador não diz anos.
+
+**Medido.** Nas respostas guardadas dos dois testes (C3), 130 com conta citada: 0 recusas. Com o primeiro ano adiantado um ano, 72 em 72 recusadas. O pedido escrito para a sandbox não está nos registos e só foi visto ao vivo: 1 falso alarme ("últimos 5 anos" escrito até 2025), corrigido.
+
+**Rejeitado.** Dizer a janela no pedido ao gerador de código: na correlação, a C3 excedeu o tempo em 7 de 7, contra 6 em 12 na versão congelada. Sem a frase, 2 em 5.
+
+**Limite.** Dentro da janela, não se vê que anos o código gerado usou. Na C3 a conta é refeita a partir dos `inputs` citados, quando a biblioteca a cobre; em produção não.
+
+**Estado.** Posterior à avaliação: os resultados da tese são do sistema sem esta conferência. Por implantar.

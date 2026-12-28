@@ -29,7 +29,7 @@ Uma frase sobre "o servidor insere os números" só é verdade na configuração
    normalizar / explicar o indicador. Saltada inteira quando `_so_conceitos` (conceito que não é indicador do
    catálogo). O contextualizador é um parser SEM planeamento (campos planos, sem plano nem dependências); a sequência é código fixo.
 3. **Orquestrador (LLM, ReAct)** — mesmo `agent_step`, quando a cadeia não devolve nada. Escolhe uma ferramenta de
-   cada vez depois de ler a anterior (15 ferramentas, `tools_registry.py`) e termina com `submit_final_answer`.
+   cada vez depois de ler a anterior (17 ferramentas, 16 no primeiro turno: sem `explain_previous_answer`; `_ferramentas_para`) e termina com `submit_final_answer`.
    No caminho habitual depois da ADR 460 faz só o submit.
 4. **Verificador** — `src/agents/verifier.py:run`.
    - Números: conferências determinísticas contra os resultados das ferramentas. Em produção, um número que
@@ -61,5 +61,9 @@ Uma frase sobre "o servidor insere os números" só é verdade na configuração
   o modelo. Dizer qual dos dois em cada frase.
 - O verificador **não vê uma unidade ou um "por X" errado na frase** quando o número existe nos dados: no primeiro
   teste, "23 197,82 por milhão" (o total) saiu verificado.
+- Anos de uma conta (ADR 469, **posterior aos testes da tese, por implantar**): o servidor compara-os com a janela que o
+  contextualizador leu. No `compute` e no `run_analysis` recusa; à sandbox só chegam os anos pedidos; na C3 confere também
+  os `inputs` citados. A versão avaliada (`8a1d1e7`, `94ced32`) **não** tinha isto. **Não vê** que ano o código gerado
+  escolheu dentro da janela, nem nada quando a pergunta não diz anos.
 - Em produção **não** há marcadores `{v1}` nem inserção de valores (ver tabela acima).
 - O `asks_about` é preenchido pelo contextualizador, não pelo orquestrador (ADR 459 tentou e foi revertida).

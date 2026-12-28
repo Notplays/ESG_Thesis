@@ -38,7 +38,7 @@ from typing import Any, NamedTuple
 
 from sqlalchemy import select
 
-from src.agents import context_rag, value_refs
+from src.agents import context_rag, referencias, value_refs
 from src.agents.clarification import with_decline_option
 from src.api.db import get_session_factory
 from src.models.contracts import (
@@ -2502,7 +2502,9 @@ def _indicadores_do_turno(state: ESGQueryState, source_result: dict, source_id: 
     entradas: list[dict] = []
     candidatos = {source_id: source_result, **_usable_fetch_results(state)}
     for resultado in candidatos.values():
-        bundles = resultado.get("bundles") if isinstance(resultado, dict) else None
+        if not isinstance(resultado, dict):
+            continue
+        bundles = referencias.so_os_anos_pedidos(state, resultado).get("bundles")
         if not bundles:
             continue
         codigo = next((b.get("indicator_code") for b in bundles if b.get("indicator_code")), None)
@@ -2713,6 +2715,32 @@ def _calculo_que_o_servidor_ja_fez(state: ESGQueryState) -> tuple[str, dict] | N
 ALREADY_COMPUTED = "already_computed"
 
 
+def _tem_valores(resultado: dict) -> bool:
+    return any(
+        v is not None
+        for b in resultado.get("bundles") or []
+        for v in (b.get("values") or {}).values()
+    )
+
+
+def _recusa_pelos_anos(state: ESGQueryState, ferramenta: str, problemas: list[str]) -> ToolResult:
+    """Nada é calculado sobre anos que a pergunta não pede (ADR 469)."""
+    logger.warning(
+        "calculation_years_refused",
+        extra={"trace_id": state["trace_id"], "tool": ferramenta, "problems": problemas},
+    )
+    return ToolResult(
+        content={
+            "error": "years_not_asked",
+            "message": (
+                " ".join(problemas) + " Nothing was computed. Use the years of the user's "
+                "question; if they were not fetched, fetch them first."
+            ),
+        },
+        state_updates={},
+    )
+
+
 async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
     question = arguments["question"]
     source_tool_call_id = arguments["source_tool_call_id"]
@@ -2800,6 +2828,21 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
                 "actual": resolved_id,
             },
         )
+    # Os anos são os da pergunta (ADR 469): o que o modelo escreve aqui é o que o
+    # código gerado calcula, e um ano fora dela dá uma conta certa sobre os dados errados.
+    if anos_errados := referencias.anos_do_pedido_de_conta(state, question):
+        return _recusa_pelos_anos(state, "run_analysis", anos_errados)
+    tinha_valores = _tem_valores(source_result)
+    source_result = referencias.so_os_anos_pedidos(state, source_result)
+    if tinha_valores and not _tem_valores(source_result):
+        return _recusa_pelos_anos(
+            state,
+            "run_analysis",
+            [
+                "The fetched data has no value in the years the question asks about "
+                f"({referencias.anos_pedidos_em_palavras(state)})."
+            ],
+        )
     data, data_shape = _sourced_data_shape(source_result)
 
     indicadores = (
@@ -2835,7 +2878,9 @@ async def run_analysis(arguments: dict, state: ESGQueryState) -> ToolResult:
         # O divisor NÃO tem de ser um denominador do catálogo de apoio: dividir
         # um indicador ESG por outro é legítimo (emissões por unidade de energia).
         # O que o `role` decide é a LINHAGEM, não a permissão.
-        data = _alinhar_para_normalizacao(data, divisor_result)
+        data = _alinhar_para_normalizacao(
+            data, referencias.so_os_anos_pedidos(state, divisor_result)
+        )
         data_shape = _NORMALISED_DATA_SHAPE
         # O ano que a normalização vai usar, REGISTADO: sem isto, um rácio do ano
         # errado só se diagnostica a adivinhar qual dos dois lados chegou curto —
@@ -4738,6 +4783,11 @@ async def compute(arguments: dict, state: ESGQueryState) -> ToolResult:
     # (ADR 267). O modelo declara os candidatos e o que quer saber — "a maior
     # queda" — e nunca o sinal nem o extremo.
     if arguments.get("candidates"):
+        de_todos = [
+            e for c in arguments["candidates"] if isinstance(c, dict) for e in c.get("inputs") or []
+        ]
+        if anos_errados := referencias.anos_da_conta(state, de_todos):
+            return _recusa_pelos_anos(state, "compute", anos_errados)
         return await _compute_selecao(arguments, state, nome, question)
 
     if not entradas:
@@ -4751,6 +4801,9 @@ async def compute(arguments: dict, state: ESGQueryState) -> ToolResult:
             },
             state_updates={},
         )
+
+    if anos_errados := referencias.anos_da_conta(state, entradas):
+        return _recusa_pelos_anos(state, "compute", anos_errados)
 
     valores: list[float] = []
     anos: list[int | None] = []

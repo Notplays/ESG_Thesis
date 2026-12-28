@@ -20,7 +20,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from src.agents import orchestrator
+from src.agents import orchestrator, tools_registry
 from src.models.contracts import QuestionIntent, RewrittenQuestion
 from src.tools import operations
 from src.tools.prompts import LoadedPrompt
@@ -3316,3 +3316,71 @@ def test_um_pais_escrito_por_extenso_conta_mesmo_com_um_nome_parecido():
         assert orchestrator._paises_da_pergunta(estado) == [codigo]
     # Uma ambiguidade verdadeira continua por decidir.
     assert orchestrator._paises_da_pergunta(_estado_por_habitante(paises=("Congo",))) == []
+
+
+# --- the years of a calculation, in the two tools (ADR 469) --------------------
+
+_DE_2005_A_2023 = {
+    "tool_call_id": "call_fetch",
+    "bundles": [
+        {
+            "country_code": "BRA",
+            "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+            "values": {str(a): float(a) for a in range(2005, 2024)},
+        }
+    ],
+}
+
+
+def _entrada(ano: str) -> dict:
+    return {
+        "source_tool_call_id": "call_fetch",
+        "country_code": "BRA",
+        "indicator_code": "EN.GHG.ALL.MT.CE.AR5",
+        "year": ano,
+    }
+
+
+async def test_o_compute_recusa_anos_que_a_pergunta_nao_pede():
+    estado = _estado(fetch=_DE_2005_A_2023)
+    certo = await tools_registry.compute(
+        {"operation": "difference", "inputs": [_entrada("2010"), _entrada("2022")]}, estado
+    )
+    assert "error" not in certo.content
+    errado = await tools_registry.compute(
+        {"operation": "difference", "inputs": [_entrada("2011"), _entrada("2022")]}, estado
+    )
+    assert errado.content["error"] == "years_not_asked"
+    assert "2011" in errado.content["message"]
+
+
+async def test_a_sandbox_recusa_um_pedido_com_outros_anos_sem_gastar_o_modelo():
+    completar = AsyncMock()
+    with patch("src.agents.tools_registry.llm.complete", completar):
+        resultado = await tools_registry.run_analysis(
+            {"question": "Change from 2011 to 2022", "source_tool_call_id": "call_fetch"},
+            _estado(fetch=_DE_2005_A_2023),
+        )
+    assert resultado.content["error"] == "years_not_asked"
+    completar.assert_not_awaited()
+
+
+async def test_a_sandbox_so_recebe_os_anos_da_pergunta():
+    completar = AsyncMock(side_effect=TimeoutError("stop here"))
+    prompt = LoadedPrompt(
+        name="analysis_generate_code", version="1.4.0", template="{question}|{data_json}"
+    )
+    with (
+        patch("src.agents.tools_registry.llm.complete", completar),
+        patch(
+            "src.agents.tools_registry.prompts.get_active_prompt", AsyncMock(return_value=prompt)
+        ),
+        patch("src.agents.tools_registry._record_audit_event", AsyncMock()),
+    ):
+        await tools_registry.run_analysis(
+            {"question": "How volatile was it?", "source_tool_call_id": "call_fetch"},
+            _estado(fetch=_DE_2005_A_2023),
+        )
+    enviado = completar.await_args.args[0]
+    assert "'2010'" in enviado and "'2022'" in enviado
+    assert "'2009'" not in enviado and "'2023'" not in enviado

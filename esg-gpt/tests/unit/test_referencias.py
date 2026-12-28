@@ -186,3 +186,122 @@ def test_country_after_the_value_is_normal_phrasing():
         [_citacao("v1", "EGY", "2024", 74.6), _citacao("v2", "MAR", "2024", 91.2)],
     )
     assert referencias.pais_na_frase(s, s["final_answer"], s["cited_values"]) == []
+
+
+# --- the years of a calculation (ADR 469) ------------------------------------
+
+_FLORESTA = {
+    "c1": _fetch("AG.LND.FRST.ZS", {"BRA": {str(a): 60.0 + a % 7 for a in range(2005, 2024)}})
+}
+
+
+def _inputs(*anos: int, pais: str = "BRA", ind: str = "AG.LND.FRST.ZS") -> list[dict]:
+    return [
+        {
+            "source_tool_call_id": "c1",
+            "country_code": pais,
+            "indicator_code": ind,
+            "year": str(a),
+        }
+        for a in anos
+    ]
+
+
+def _conta(*intents: dict, resultados: dict | None = None, **extra) -> dict:
+    return _state("", [], list(intents), resultados=resultados or _FLORESTA, **extra)
+
+
+DESDE_2010 = {"indicator": "forest area", "year_from": "2010"}
+DE_2010_A_2020 = {"indicator": "forest area", "year_from": "2010", "year_to": "2020"}
+
+
+@pytest.mark.parametrize(
+    ("intent", "anos"),
+    [
+        (DESDE_2010, (2010, 2023)),
+        (DE_2010_A_2020, (2010, 2020)),
+        (DE_2010_A_2020, tuple(range(2010, 2021))),
+        ({"indicator": "x", "last_n_years": 10}, tuple(range(2014, 2024))),
+        ({"indicator": "x", "last_n_years": 10}, tuple(range(2016, 2024))),
+        ({"indicator": "x"}, (2011, 2019)),  # no window: any year may be meant
+    ],
+)
+def test_a_calculation_over_the_years_asked_passes(intent, anos):
+    assert referencias.anos_da_conta(_conta(intent), _inputs(*anos)) == []
+
+
+@pytest.mark.parametrize(
+    ("intent", "anos", "dito"),
+    [
+        (DESDE_2010, (2011, 2023), "2011"),
+        (DESDE_2010, (2010, 2022), "2022"),
+        (DE_2010_A_2020, (2009, 2020), "2009"),
+        (DE_2010_A_2020, (2010, 2021), "2021"),
+        (DE_2010_A_2020, tuple(a for a in range(2010, 2021) if a != 2015), "2015"),
+        ({"indicator": "x", "last_n_years": 5}, (2010, 2023), "2010"),
+    ],
+)
+def test_a_calculation_over_other_years_is_caught(intent, anos, dito):
+    achados = referencias.anos_da_conta(_conta(intent), _inputs(*anos))
+    assert achados and dito in achados[0]
+
+
+def test_a_year_named_in_the_question_is_always_allowed():
+    s = _conta(DE_2010_A_2020, raw_message="From 2010 to 2015, and from 2015 to 2020?")
+    assert referencias.anos_da_conta(s, _inputs(2010, 2015)) == []
+    assert referencias.anos_da_conta(s, _inputs(2010, 2016)) != []
+
+
+def test_a_ratio_ends_in_the_last_year_both_series_have():
+    pib = _fetch("NY.GDP.MKTP.CD", {"BRA": {str(a): 1.0 for a in range(2005, 2023)}})
+    s = _conta(DESDE_2010, resultados={**_FLORESTA, "c2": pib})
+    assert referencias.anos_da_conta(s, _inputs(2010, 2022)) == []
+
+
+def test_a_yearly_change_may_start_the_year_before_the_period():
+    s = _conta({**DE_2010_A_2020, "selection_criterion": "max_decrease"})
+    assert referencias.anos_da_conta(s, _inputs(*range(2009, 2021))) == []
+    assert referencias.anos_da_conta(s, _inputs(*range(2008, 2021))) != []
+
+
+def test_an_open_request_next_to_a_window_refuses_nothing():
+    s = _conta(DESDE_2010, {"indicator": "population"})
+    assert referencias.anos_da_conta(s, _inputs(2011, 2019)) == []
+
+
+def test_the_citation_of_a_calculation_is_checked():
+    citada = {"placeholder": "v1", "kind": "computed", "inputs": _inputs(2011, 2023)}
+    s = {**_conta(DESDE_2010), "final_answer": "It fell {v1} points.", "cited_values": [citada]}
+    assert any("2011" in p for p in referencias.problemas(s))
+    citada["inputs"] = _inputs(2010, 2023)
+    assert referencias.problemas(s) == []
+
+
+def test_the_request_written_for_the_sandbox_is_checked():
+    s = _conta(DESDE_2010)
+    assert referencias.anos_do_pedido_de_conta(s, "Change from 2010 to 2023") == []
+    assert "2011" in referencias.anos_do_pedido_de_conta(s, "Change from 2011 to 2023")[0]
+
+
+def test_the_last_years_may_be_written_up_to_today():
+    from datetime import UTC, datetime
+
+    hoje = datetime.now(UTC).year
+    s = _conta({"indicator": "x", "last_n_years": 5})
+    assert referencias.anos_do_pedido_de_conta(s, f"Median from {hoje - 5} to {hoje - 1}") == []
+    assert referencias.anos_do_pedido_de_conta(s, "Median from 2009 to 2023") != []
+
+
+def test_the_sandbox_only_gets_the_years_asked():
+    s = _conta(DE_2010_A_2020, raw_message="2010 to 2020, indexed to 2005")
+    valores = referencias.so_os_anos_pedidos(s, _FLORESTA["c1"])["bundles"][0]["values"]
+    assert sorted(valores) == ["2005", *(str(a) for a in range(2010, 2021))]
+    assert len(_FLORESTA["c1"]["bundles"][0]["values"]) == 19  # the fetched data is kept
+
+
+def test_everything_is_off_without_verifier_v2(monkeypatch):
+    monkeypatch.setenv("VERIFIER_V2_ENABLED", "false")
+    s = _conta(DESDE_2010)
+    assert referencias.anos_da_conta(s, _inputs(2011, 2023)) == []
+    assert referencias.anos_do_pedido_de_conta(s, "from 2011") == []
+    assert referencias.so_os_anos_pedidos(s, _FLORESTA["c1"]) is _FLORESTA["c1"]
