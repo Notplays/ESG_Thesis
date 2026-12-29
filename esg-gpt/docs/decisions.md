@@ -20960,3 +20960,25 @@ Não recusa: um ano que a pergunta nomeia; o último ano comum a todas as série
 **Limite.** Dentro da janela, não se vê que anos o código gerado usou. Na C3 a conta é refeita a partir dos `inputs` citados, quando a biblioteca a cobre; em produção não.
 
 **Estado.** Posterior à avaliação: os resultados da tese são do sistema sem esta conferência. Por implantar.
+
+## ADR 470 — Os anos esperados vêm da ferramenta de dados (2026-12-29)
+
+**Problema.** A ADR 469 confere os anos de uma conta com a pergunta, mas deixava passar:
+1. "Última década" com 2014–2023, porque aceitava contar para trás a partir do último ano com dados. O servidor usa 2016–2025 (ADR 288).
+2. "Última década" com 2016–2021 quando há dados até 2023: nas janelas relativas, o início e o fim não eram conferidos.
+3. Uma busca cortada em 2021: o verificador tomava 2021 por fim dos dados.
+4. "De 2016 a 2023 a média foi X" sobre uma conta de 2016–2021, porque a frase pode usar qualquer ano da pergunta.
+
+**Decisão.** Os anos esperados são os da pergunta (lidos pelo Contextualizador) que têm valor segundo a ferramenta de dados. A mesma regra para "última década" e para anos escritos:
+- `anos_da_conta`: a janela relativa é a do calendário, e o início e o fim conferem-se sempre. O `first_year`/`last_year` da série completa contam, mesmo que a busca seja mais curta.
+- `periodo_coberto`: o período da conta e os anos pedidos sem valor. Um ano que só não foi buscado não se dá como "sem dados".
+- O servidor diz ao modelo, no resultado da conta, o período coberto e os anos sem dados, agora também com anos escritos na pergunta. É o modelo que o escreve na resposta. O ponto 4 fica assim prevenido, não verificado: distinguir "de 2016 a 2023 foi X" de "2022 e 2023 não têm dados" pedia regras por língua.
+- A recusa do `run_analysis` diz os anos a escrever. Sem isso, o modelo repetiu o pedido até esgotar o orçamento (2 em 2, "Portugal ou Espanha, na última década").
+
+**Medido.** H2a repetida nos estados guardados: igual caso a caso (209 na morada, 117 na prosa). Ao vivo, 5 perguntas × 4 na C3 e em modo de produção: período certo em 40 de 40.
+
+**Rejeitado.** Uma linha do servidor no fim da resposta ("Período abrangido pelo cálculo: 2016–2021. Sem dados para: 2022, 2023"). O modelo já dizia o período na frase, e a linha repetia-o.
+
+**Âmbito.** Só na C3 (`confere_os_anos`: verificação dos números ligada), também para as recusas da ADR 469. Em produção não se recusa nenhuma conta pelos anos; fica o aviso da ADR 462 para janelas relativas. Decisão do David.
+
+**Estado.** Posterior à avaliação da tese. Por implantar.

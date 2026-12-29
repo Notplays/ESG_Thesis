@@ -61,9 +61,11 @@ Uma frase sobre "o servidor insere os números" só é verdade na configuração
   o modelo. Dizer qual dos dois em cada frase.
 - O verificador **não vê uma unidade ou um "por X" errado na frase** quando o número existe nos dados: no primeiro
   teste, "23 197,82 por milhão" (o total) saiu verificado.
-- Anos de uma conta (ADR 469, **posterior aos testes da tese, por implantar**): o servidor compara-os com a janela que o
-  contextualizador leu. No `compute` e no `run_analysis` recusa; à sandbox só chegam os anos pedidos; na C3 confere também
-  os `inputs` citados. A versão avaliada (`8a1d1e7`, `94ced32`) **não** tinha isto. **Não vê** que ano o código gerado
-  escolheu dentro da janela, nem nada quando a pergunta não diz anos.
+- Anos de uma conta (ADR 469 e 470, **posteriores aos testes da tese, por implantar**): **só na C3**, com a verificação dos números ligada; em
+  produção nada é recusado pelos anos. Os anos esperados são os da janela que o contextualizador leu **que têm valor segundo a ferramenta de dados**. "Última década" é a do calendário.
+  No `compute` e no `run_analysis` o servidor recusa outros anos; à sandbox só chegam os pedidos; na C3 confere também os
+  `inputs` citados. Se faltarem dados, o servidor **diz ao modelo** o período coberto e os anos sem dados, e é o
+  modelo que o escreve na resposta. (Em produção este aviso só existe para janelas relativas, ADR 462.)
+  A versão avaliada (`8a1d1e7`, `94ced32`) **não** tinha isto. **Não vê** que ano o código gerado escolheu dentro da janela, nem nada quando a pergunta não diz anos.
 - Em produção **não** há marcadores `{v1}` nem inserção de valores (ver tabela acima).
 - O `asks_about` é preenchido pelo contextualizador, não pelo orquestrador (ADR 459 tentou e foi revertida).

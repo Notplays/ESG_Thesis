@@ -20,7 +20,8 @@ model can act on (the refusal channel, CLAUDE.md "o servidor diz"):
   ..."), where any year may be the answer.
 - `ano_do_calculo`: the years a calculated value was computed from are not the
   ones the question asks (outside its window, not its ends, or with years
-  missing in the middle). Added after the evaluation (ADR 469).
+  missing in the middle). The years expected are those of the question that have a
+  value according to the data tool. Added after the evaluation (ADR 469, 470).
 - `ano_na_frase`: a year typed in a sentence with placeholders is none of the
   years its citations (or their inputs) or the question name.
 - `pais_na_frase`: in an answer about several countries, a measured
@@ -50,6 +51,15 @@ _FIM_DE_FRASE = re.compile(r"(?<=[.!?;])\s+|\n+")
 
 def ativo() -> bool:
     return os.environ.get("VERIFIER_V2_ENABLED", "true").strip().lower() in {"1", "true", "yes"}
+
+
+def confere_os_anos() -> bool:
+    """The years of a calculation are checked only where the numbers are verified (C3).
+    In production the model writes the numbers and nothing is refused for its years:
+    the server only says the period next to the data (ADR 470)."""
+    from src.agents import verifier
+
+    return ativo() and verifier._is_verification_enabled()
 
 
 def _campo(obj: object, nome: str):
@@ -84,6 +94,32 @@ def _series(resultados: dict) -> dict[tuple[str, str], set[int]]:
                 if valor is not None and str(ano).isdigit():
                     series[(b.get("indicator_code"), b.get("country_code"))].add(int(ano))
     return series
+
+
+def _series_inteiras(resultados: dict) -> dict[tuple[str, str], set[int]]:
+    """`_series` plus the first and last year each FULL series has a value for. The data
+    tool reports both even when the model fetched a shorter range, so a fetch cut at
+    2021 does not make 2021 look like the end of the data (ADR 470)."""
+    series = defaultdict(set, {k: set(v) for k, v in _series(resultados).items()})
+    for r in resultados.values():
+        if not isinstance(r, dict):
+            continue
+        for b in r.get("bundles") or []:
+            for ano in (b.get("first_year"), b.get("last_year")):
+                if str(ano or "").isdigit():
+                    series[(b.get("indicator_code"), b.get("country_code"))].add(int(ano))
+    return series
+
+
+def _ano_corrente() -> int:
+    """Today's year, on its own so that tests can fix it."""
+    return datetime.now(UTC).year
+
+
+def limites_relativos(n: int) -> tuple[int, int]:
+    """ "The last n years": the last n COMPLETE calendar years (ADR 288)."""
+    fim = _ano_corrente() - 1
+    return fim - n + 1, fim
 
 
 def _anos_da_pergunta(state: dict) -> set[str]:
@@ -142,10 +178,13 @@ def ano_pedido(state: dict, cited: list[dict]) -> list[str]:
                     + "."
                 )
         elif ultimos and serie:
-            if ano < max(serie) - max(ultimos) + 1:
+            inicio, fim = limites_relativos(max(ultimos))
+            # With no data inside the window, the latest value there is may be cited.
+            if ano < inicio and any(inicio <= a <= fim for a in serie):
                 problemas.append(
                     f"{{{c['placeholder']}}} cites {ano}, outside the last {max(ultimos)} "
-                    f"years the question asks about (the data goes to {max(serie)})."
+                    f"years the question asks about ({inicio}–{fim}; the data goes to "
+                    f"{max(serie)})."
                 )
         elif serie and ano != max(serie) and not (comuns and ano == max(comuns)):
             problemas.append(
@@ -182,11 +221,11 @@ def _com_selecao(state: dict) -> bool:
 
 
 def _dentro(janela: tuple, anos: set[int], folga: int = 0) -> set[int]:
-    """The years of `anos` inside the window. "The last n years" may be counted from
-    the latest year with data or from today: both readings are accepted."""
+    """The years of `anos` inside the window. "The last n years" are calendar years, as
+    the server counts them for its own calculations (ADR 288, 470)."""
     de, ate, ultimos = janela
-    if ultimos and anos:
-        de = min(max(anos), datetime.now(UTC).year - 1) - ultimos + 1
+    if ultimos:
+        de, ate = limites_relativos(ultimos)
     return {a for a in anos if (de is None or a >= de - folga) and (ate is None or a <= ate)}
 
 
@@ -197,7 +236,7 @@ def _pontas(janelas: list[tuple], conjuntos: list[set[int]]) -> set[int]:
 
 def _descreve(janelas: list[tuple]) -> str:
     return " and ".join(
-        f"the last {n} years"
+        "the last {} years ({}–{})".format(n, *limites_relativos(n))
         if n
         else (f"{de}" if de == ate else f"{de}–{ate}")
         if de and ate
@@ -209,6 +248,9 @@ def _descreve(janelas: list[tuple]) -> str:
 def anos_da_conta(state: dict, entradas: list[dict], *, parcial: bool = False) -> list[str]:
     """Are these the data years the question asks the calculation to start from?
 
+    The question gives the period; the data tool gives which of its years have a value.
+    The years expected are the ones in both (ADR 470).
+
     Three ways to be wrong, per series: a year outside the window, a calculation that
     does not start or end where the window does (2011 for "since 2010"), and years
     missing in the middle of an average. A year the question names is always allowed,
@@ -216,10 +258,10 @@ def anos_da_conta(state: dict, entradas: list[dict], *, parcial: bool = False) -
     ends. `parcial`: only the first test, for the citation of a selection, which names
     just the winner's years."""
     janelas = _janelas(state)
-    if not ativo() or not janelas:
+    if not confere_os_anos() or not janelas:
         return []
     nomeados = {int(a) for a in _anos_da_pergunta(state)}
-    series = _series(state.get("tool_call_results") or {})
+    series = _series_inteiras(state.get("tool_call_results") or {})
     comuns = set.intersection(*series.values()) if series else set()
     folga = 1 if _com_selecao(state) else 0
     por_serie: dict[tuple, set[int]] = defaultdict(set)
@@ -234,11 +276,11 @@ def anos_da_conta(state: dict, entradas: list[dict], *, parcial: bool = False) -
         if fora := fora - nomeados:
             problemas.append(
                 f"The calculation for {pais} uses {_lista(fora)}, but the question asks "
-                f"about {pedidos}."
+                f"about {pedidos}"
+                + (f", and the data covers {min(dados)}–{max(dados)}." if dados else ".")
             )
             continue
-        # "The last n years" has two accepted starts, so its ends are not compared.
-        if parcial or len(anos) < 2 or not dados or any(n for *_, n in janelas):
+        if parcial or len(anos) < 2 or not dados:
             continue
         certas = _pontas(janelas, [dados, comuns]) | nomeados
         if folga:
@@ -266,7 +308,7 @@ def anos_do_pedido_de_conta(state: dict, texto: str) -> list[str]:
     """The same comparison for the request the model WRITES for the sandbox: the code is
     generated from it, so "change from 2011" there is a calculation from 2011."""
     janelas = _janelas(state)
-    if not ativo() or not janelas:
+    if not confere_os_anos() or not janelas:
         return []
     resultados = state.get("tool_call_results") or {}
     series = _series(resultados)
@@ -275,16 +317,28 @@ def anos_do_pedido_de_conta(state: dict, texto: str) -> list[str]:
     if _com_selecao(state) or any(n for *_, n in janelas):
         # "The last 5 years" is often written up to today, past the data: a year the
         # data does not have yet is not a wrong year, it is one with no value.
-        hoje = set(range(1960, datetime.now(UTC).year + 1))
-        permitidos |= {a for j in janelas for c in [*conjuntos, hoje] for a in _dentro(j, c, 1)}
+        hoje = set(range(1960, _ano_corrente() + 1))
+        permitidos |= {_ano_corrente()} | {
+            a for j in janelas for c in [*conjuntos, hoje] for a in _dentro(j, c, 1)
+        }
     else:
         permitidos |= _pontas(janelas, conjuntos)
     erradas = {int(a) for a in _ANO.findall(texto or "")} - permitidos
     if not erradas:
         return []
+    # The years to write, spelled out: told only what was wrong, the model repeated the
+    # call until the budget ran out (ADR 470).
+    certos = {a for j in janelas for a in _dentro(j, conjuntos[-1])}
     return [
-        f"The calculation asks for {_lista(erradas)}, but the user's question asks about "
+        f"The request mentions {_lista(erradas)}, but the user's question asks about "
         f"{_descreve(janelas)}."
+        + (
+            f" Repeat the call and write only this period in it: "
+            f"{_intervalos(certos, juntar=True)}, the years with data. Do not mention "
+            f"{_lista(erradas)}, not even to exclude them."
+            if certos
+            else ""
+        )
     ]
 
 
@@ -293,7 +347,7 @@ def so_os_anos_pedidos(state: dict, resultado: dict) -> dict:
     a year that is not in the data cannot be used by the generated code. Years the
     question names stay (the base of an index may be outside the window)."""
     janelas = _janelas(state)
-    if not ativo() or not janelas or not resultado.get("bundles"):
+    if not confere_os_anos() or not janelas or not resultado.get("bundles"):
         return resultado
     nomeados = {int(a) for a in _anos_da_pergunta(state)}
     folga = 1 if _com_selecao(state) else 0
@@ -319,7 +373,71 @@ def so_os_anos_pedidos(state: dict, resultado: dict) -> dict:
 def anos_pedidos_em_palavras(state: dict) -> str | None:
     """ "2010–2023", to say in a refusal; None without a window."""
     janelas = _janelas(state)
-    return _descreve(janelas) if ativo() and janelas else None
+    return _descreve(janelas) if confere_os_anos() and janelas else None
+
+
+def periodo_coberto(state: dict, entradas: list[dict]) -> tuple[str, str] | None:
+    """("2016–2023", "2024, 2025"): the period a calculation covers and the years of the
+    question's window with no value in the data it read (ADR 470).
+
+    None when nothing is missing, when the question gives no single window, or when the
+    calculation left the window. A year counts as missing only if the data tool says so:
+    it came back empty, or it is outside the full series. A year that was simply not
+    fetched is not reported as having no data."""
+    janelas = set(_janelas(state))
+    if len(janelas) != 1:
+        return None
+    lidas = [
+        e for e in entradas if isinstance(e, dict) and str(e.get("year") or "").strip().isdigit()
+    ]
+    if not lidas:
+        return None
+    anos = {int(e["year"]) for e in lidas}
+    de, ate, ultimos = janelas.pop()
+    if ultimos:
+        de, ate = limites_relativos(ultimos)
+    inicio, fim = de or min(anos), ate or max(anos)
+    if min(anos) < inicio or max(anos) > fim:
+        return None
+    moradas = {(e.get("indicator_code"), e.get("country_code")) for e in lidas}
+    vazios: set[int] = set()
+    for r in (state.get("tool_call_results") or {}).values():
+        if not isinstance(r, dict):
+            continue
+        for b in r.get("bundles") or []:
+            if (b.get("indicator_code"), b.get("country_code")) not in moradas:
+                continue
+            valores = b.get("values") or {}
+            primeiro, ultimo = b.get("first_year"), b.get("last_year")
+            vazios |= {
+                a
+                for a in range(inicio, fim + 1)
+                if (str(a) in valores and valores[str(a)] is None)
+                or (primeiro and a < int(primeiro))
+                or (ultimo and a > int(ultimo))
+            }
+    vazios -= anos
+    if len(anos) <= 2:
+        # A change reads its two ends: a gap between them is not missing from it.
+        vazios = {a for a in vazios if not min(anos) < a < max(anos)}
+    if not vazios:
+        return None
+    return _intervalos({min(anos), max(anos)}, juntar=True), _intervalos(vazios)
+
+
+def _intervalos(anos: set[int], *, juntar: bool = False) -> str:
+    """{2016, 2017, 2018, 2021} -> "2016–2018, 2021"; `juntar`: first–last."""
+    if juntar:
+        return f"{min(anos)}–{max(anos)}" if len(anos) > 1 else str(min(anos))
+    grupos: list[list[int]] = []
+    for a in sorted(anos):
+        if grupos and a == grupos[-1][-1] + 1:
+            grupos[-1].append(a)
+        else:
+            grupos.append([a])
+    return ", ".join(
+        f"{g[0]}–{g[-1]}" if len(g) > 2 else ", ".join(str(a) for a in g) for g in grupos
+    )
 
 
 def ano_do_calculo(state: dict, cited: list[dict]) -> list[str]:
@@ -333,12 +451,32 @@ def ano_do_calculo(state: dict, cited: list[dict]) -> list[str]:
     return problemas
 
 
+def _anos_sem_dados(state: dict, citada: dict) -> set[str]:
+    """The years of the question's window with no data, for the sentence of a calculated
+    value: "16.2 (no data for 2022–2025)" is right, and refusing it cost a round trip.
+    The model is told the period the value covers next to the result (ADR 470)."""
+    if citada.get("kind") != "computed":
+        return set()
+    periodo = periodo_coberto(state, citada.get("inputs") or [])
+    if periodo is None:
+        return set()
+    anos: set[str] = set()
+    for parte in periodo[1].split(", "):
+        inicio, _, fim = parte.partition("–")
+        anos |= {str(a) for a in range(int(inicio), int(fim or inicio) + 1)}
+    return anos
+
+
 def ano_na_frase(state: dict, texto: str, cited: list[dict]) -> list[str]:
     por_marcador = {c["placeholder"]: c for c in cited if c.get("placeholder")}
     da_pergunta = _anos_da_pergunta(state) | _anos_dos_nomes(state.get("tool_call_results") or {})
     janelas = [
         int(_campo(i, "last_n_years")) for i in _intencoes(state) if _campo(i, "last_n_years")
     ]
+    # The window years that HAVE data: "the last decade (2016–2025)" over a series that
+    # ends in 2023 claims two years the value does not cover (ADR 470).
+    com_dados = {a for s in _series(state.get("tool_call_results") or {}).values() for a in s}
+    da_janela = {str(a) for n in janelas for a in _dentro((None, None, n), com_dados)}
     problemas = []
     for frase in _frases(texto):
         marcadores = [m for m, _ in _MARCADOR.findall(frase)]
@@ -348,10 +486,8 @@ def ano_na_frase(state: dict, texto: str, cited: list[dict]) -> list[str]:
         for m in marcadores:
             if m in por_marcador:
                 conhecidos |= _anos_da_citacao(por_marcador[m])
-        if janelas and conhecidos:
-            # "the last decade" is the window ending at the latest year cited
-            fim = max(int(a) for a in conhecidos)
-            conhecidos |= {str(a) for a in range(fim - max(janelas) + 1, fim + 1)}
+                conhecidos |= _anos_sem_dados(state, por_marcador[m])
+        conhecidos |= da_janela
         soltos = sorted(set(_ANO.findall(_MARCADOR.sub(" ", frase))) - conhecidos)
         if soltos:
             problemas.append(

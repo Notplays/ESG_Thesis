@@ -963,19 +963,37 @@ def test_os_ultimos_cinco_anos_sao_os_cinco_COMPLETOS():
 
 
 def _conta_sobre(*anos):
-    return {"output": 43.28, "operation": "mean", "inputs_used": [{"year": str(a)} for a in anos]}
+    morada = {"country_code": "EGY", "indicator_code": "PM25"}
+    return {
+        "output": 43.28,
+        "operation": "mean",
+        "inputs_used": [{**morada, "year": str(a)} for a in anos],
+    }
+
+
+def _com_a_serie_do_egito(estado, ultimo):
+    valores = {str(a): (float(a) if a <= ultimo else None) for a in range(2005, 2026)}
+    serie = {
+        "country_code": "EGY",
+        "indicator_code": "PM25",
+        "values": valores,
+        "first_year": 2005,
+        "last_year": ultimo,
+    }
+    return {**estado, "tool_call_results": {"c1": {"bundles": [serie]}}}
 
 
 def test_o_periodo_da_conta_e_dito_quando_os_dados_nao_enchem_a_janela():
     """Produção, 2026-12-27: a média de 2016-2023 saiu como "2014-2023" (ADR 462).
     Também num `compute` chamado pelo modelo, sem a marca do servidor."""
-    with patch.object(orchestrator, "_ano_corrente", return_value=2026):
+    with patch.object(orchestrator.referencias, "_ano_corrente", return_value=2026):
         estado, _ = _com_ultimos(10, 2023)
+        estado = _com_a_serie_do_egito(estado, 2023)
         saida = orchestrator._com_a_leitura_do_calculo(
             estado, {"id": "call_modelo"}, _conta_sobre(*range(2016, 2024))
         )
-    assert "2016-2023" in saida["server_reading"]
-    assert "2016-2025" in saida["server_reading"]
+    assert "2016–2023" in saida["server_reading"]
+    assert "2024, 2025" in saida["server_reading"]
 
 
 def test_a_janela_relativa_e_dita_ao_lado_dos_dados():
@@ -995,12 +1013,14 @@ def test_a_janela_relativa_e_dita_ao_lado_dos_dados():
     assert "EGY: no year" in vazia["server_note"]
 
 
-def test_uma_janela_cheia_ou_com_anos_nomeados_nao_leva_nota_de_periodo():
-    with patch.object(orchestrator, "_ano_corrente", return_value=2026):
-        cheia, _ = _com_ultimos(10, 2025)
+def test_o_periodo_so_se_diz_quando_faltam_dados_tambem_com_anos_nomeados():
+    """Uma regra só para "última década" e para "de 2016 a 2025" (ADR 470)."""
+    with patch.object(orchestrator.referencias, "_ano_corrente", return_value=2026):
+        cheia = _com_a_serie_do_egito(_com_ultimos(10, 2025)[0], 2025)
         assert orchestrator._periodo_do_calculo(cheia, _conta_sobre(*range(2016, 2026))) is None
-        nomeada = _estado(de="2016", ate="2025")
-        assert orchestrator._periodo_do_calculo(nomeada, _conta_sobre(2016, 2023)) is None
+        nomeada = _com_a_serie_do_egito(_estado(de="2016", ate="2025"), 2023)
+        dito = orchestrator._periodo_do_calculo(nomeada, _conta_sobre(2016, 2023))
+        assert "2016–2023" in dito and "2024, 2025" in dito
 
 
 def test_o_ano_corrente_e_isolavel():

@@ -4428,35 +4428,22 @@ def _vencedor_dos_calculos(state: ESGQueryState, pending: dict, content: dict) -
 
 
 def _periodo_do_calculo(state: ESGQueryState, content: dict) -> str | None:
-    """The period a calculation covers, when the data do not fill the relative
-    window the question asks for (ADR 462).
+    """The period a calculation covers, when the data do not fill the window the
+    question asks for: "the last decade" (ADR 462) or years it names (ADR 470).
 
-    "The last decade" is 2016-2025 (ADR 288); on a series that ends in 2023 the
-    server averages 2016-2023, and the model wrote "2014-2023": ten years counted
-    back from the last value. `years_used` already said it (ADR 384), but not that
-    it differs from what "decade" suggests. Said only when it does."""
+    On a series that ends in 2023 the server averages 2016-2023 for "the last decade",
+    and the model wrote "2014-2023". Which years are missing comes from the data tool."""
     janela = _janela_da_pergunta(state)
-    if janela is None or not janela["ultimos"]:
+    if janela is None or not (janela["ultimos"] or referencias.confere_os_anos()):
+        return None  # years the question names: only where the numbers are verified (C3)
+    periodo = referencias.periodo_coberto(state, content.get("inputs_used") or [])
+    if periodo is None:
         return None
-    anos = sorted(
-        {
-            int(e["year"])
-            for e in content.get("inputs_used") or []
-            if isinstance(e, dict) and str(e.get("year") or "").isdigit()
-        }
-    )
-    if not anos:
-        return None
-    inicio, fim = _limites_da_janela_relativa(int(janela["ultimos"]))
-    if anos[0] < inicio or (anos[0] == inicio and anos[-1] == fim):
-        # Outside the window is another calculation; filling it needs no note.
-        return None
-    usado = f"{anos[0]}-{anos[-1]}" if len(anos) > 1 else str(anos[0])
-    faltam = ", ".join(str(a) for a in range(inicio, fim + 1) if not anos[0] <= a <= anos[-1])
+    usado, faltam = periodo
     return (
-        f"PERIOD: the question's window is {inicio}-{fim}, but this result covers {usado}: "
-        f"there is no data for {faltam}. Write {usado} as the period, say in one short "
-        f"sentence that {faltam} has no data, and mention no other period."
+        f"PERIOD: this result covers {usado}; the question's window also has {faltam}, "
+        f"with no data. Write {usado} as the period, say once, in one short sentence, that "
+        f"{faltam} has no data, and mention no other period."
     )
 
 
