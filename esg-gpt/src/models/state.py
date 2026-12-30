@@ -203,6 +203,8 @@ class ESGQueryState(TypedDict):
     reference_retry_done: bool
     # Prose mode: a number no tool explains goes back to the model (ADR 458).
     unsourced_number_retry_done: bool
+    # The judge found that the passages do not support the answer (ADR 471).
+    uncovered_retry_done: bool
     # O que a verificação por frase retirou ou reescreveu (ADR 373).
     sentence_check: dict | None
     # As recusas DESTE turno, com a resposta que cada uma rejeitou (ADR 215).

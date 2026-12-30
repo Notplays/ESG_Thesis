@@ -2068,8 +2068,30 @@ def _knowledge_mode(state: ESGQueryState) -> bool:
 
     Exige as duas metades. Sem prosa própria não há nada para sinalizar — um
     lookup numérico cujo corpus não tinha nada é só um lookup. E sem uma
-    pesquisa que voltou vazia não se pode afirmar ausência de cobertura."""
+    pesquisa que voltou vazia não se pode afirmar ausência de cobertura.
+
+    Dois casos em que é o servidor a sabê-lo, sem depender de o modelo declarar
+    as suas afirmações (ADR 471): as passagens foram retiradas pelo juiz, ou a
+    resposta é a da ferramenta de conversa e nenhum documento cobre a pergunta."""
+    if not state.get("final_answer"):
+        return False
+    if state.get("uncovered_retry_done") and _corpus_outcome(state) == "no_coverage":
+        return True
+    if _conversa_sem_documentos(state):
+        return True
     return bool(_unsupported_claims(state)) and _corpus_outcome(state) == "no_coverage"
+
+
+def _conversa_sem_documentos(state: ESGQueryState) -> bool:
+    """The whole answer is the conversational tool's, and the search found nothing."""
+    results = state.get("tool_call_results") or {}
+    geral = _tool_calls_named(state, "answer_general_question")
+    return bool(geral) and any(
+        isinstance(r := results.get(c["id"]), dict)
+        and r.get("no_document_covers")
+        and (r.get("answer") or "").strip() == (state.get("final_answer") or "").strip()
+        for c in geral
+    )
 
 
 def _knowledge_mode_note(state: ESGQueryState, status: str) -> str:
@@ -2196,8 +2218,10 @@ def _status_for(state: ESGQueryState, unresolved: list[str], uncovered: list[str
         return "delivered_with_caveats"
     if verification is None or not (verification.enabled or verification.prose_checked):
         return "completed"
-    if _unsupported_claims(state) or (
-        _o_que_o_catalogo_nao_documenta(state) and not _juiz_julgou_tudo(state)
+    if (
+        _unsupported_claims(state)
+        or _knowledge_mode(state)
+        or (_o_que_o_catalogo_nao_documenta(state) and not _juiz_julgou_tudo(state))
     ):
         # O segundo caso (ADR 341): a pergunta pediu um atributo que o
         # catálogo não tem, e o que a resposta diz dele vem da memória do

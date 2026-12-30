@@ -714,6 +714,15 @@ async def run(state: ESGQueryState) -> ESGQueryState:
     # Só o que os excertos sustentam sai (ADR 373), antes da fundamentação,
     # que pontua a prosa final.
     verificado = await _check_sentences(verificado)
+    from src.agents import orchestrator
+
+    if orchestrator.should_withdraw_the_passages(verificado):
+        # The answer goes back whole, not with the sentences the judge left (ADR 471).
+        return {
+            **verificado,
+            "final_answer": state["final_answer"],
+            "recusa_pendente": "uncovered_retry",
+        }
     verificado = _reconferir_depois_do_juiz(verificado)
     verificado = await _julgar_numeros_sem_fonte(verificado)
     return {

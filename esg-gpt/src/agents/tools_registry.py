@@ -1970,6 +1970,16 @@ async def search_esg_documents(arguments: dict, state: ESGQueryState) -> ToolRes
             content={"error": "empty_query", "message": "query must not be empty."},
             state_updates={},
         )
+    if state.get("uncovered_retry_done"):
+        # The judge already found that the best passages are about another topic (ADR
+        # 471); the same question would bring the same ones back.
+        return ToolResult(
+            content={
+                "error": "corpus_does_not_cover_this",
+                "message": "The documents do not cover this. Answer from general knowledge.",
+            },
+            state_updates={},
+        )
 
     from src.ingestion import vocab
 
@@ -3349,6 +3359,27 @@ _O_QUE_NAO_HA = {
 }
 
 
+# Not questions the documents could answer: the place itself does not exist.
+_SEM_LUGAR = frozenset({"former_state", "fictional_place"})
+
+
+async def _no_document_covers(question: str, state: ESGQueryState, not_covered: str | None) -> bool:
+    """Whether a search finds nothing above the threshold for this question (ADR 471).
+
+    The conversational tool explains from the model's memory. Saying that no document
+    covers the question is only true after looking, so the server looks."""
+    if not_covered in _SEM_LUGAR:
+        return False
+    rewritten = state.get("rewritten")
+    pergunta = getattr(rewritten, "standalone_question_en", None) or question
+    try:
+        excertos, low_context = await _recuperar(pergunta, sorted(_paises_resolvidos(state)), None)
+    except Exception:  # noqa: BLE001 — not having looked is not having found nothing
+        logger.exception("general_answer_search_failed", extra={"trace_id": state["trace_id"]})
+        return False
+    return low_context or not excertos
+
+
 async def answer_general_question(arguments: dict, state: ESGQueryState) -> ToolResult:
     """A question no data tool answers, turned into ones this system can (ADR 456).
 
@@ -3387,11 +3418,14 @@ async def answer_general_question(arguments: dict, state: ESGQueryState) -> Tool
     )
     prompt_version = f"{loaded.name}:{loaded.version}"
     try:
-        completion = await llm.complete(
-            prompt,
-            response_model=GeneralAnswer,
-            prompt_version=prompt_version,
-            reasoning_effort=SYSTEM_ANSWER_REASONING_EFFORT or None,
+        completion, sem_documentos = await asyncio.gather(
+            llm.complete(
+                prompt,
+                response_model=GeneralAnswer,
+                prompt_version=prompt_version,
+                reasoning_effort=SYSTEM_ANSWER_REASONING_EFFORT or None,
+            ),
+            _no_document_covers(question, state, arguments.get("not_covered")),
         )
     except (TimeoutError, llm.SchemaRefused) as exc:
         logger.error("answer_general_question_llm_timeout", extra={"trace_id": state["trace_id"]})
@@ -3402,6 +3436,7 @@ async def answer_general_question(arguments: dict, state: ESGQueryState) -> Tool
         content={
             "answer": completion.parsed.answer,
             "suggested_questions": completion.parsed.suggested_questions,
+            "no_document_covers": sem_documentos,
         },
         state_updates={
             "prompt_versions": {

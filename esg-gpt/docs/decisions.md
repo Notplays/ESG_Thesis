@@ -20982,3 +20982,23 @@ Não recusa: um ano que a pergunta nomeia; o último ano comum a todas as série
 **Âmbito.** Só na C3 (`confere_os_anos`: verificação dos números ligada), também para as recusas da ADR 469. Em produção não se recusa nenhuma conta pelos anos; fica o aviso da ADR 462 para janelas relativas. Decisão do David.
 
 **Estado.** Posterior à avaliação da tese. Por implantar.
+
+## ADR 471 — Knowledge Mode quando as passagens são de outro tema (2026-12-30)
+
+**Problema.** Dez perguntas novas sem cobertura nos documentos (`evals/conhecimento_dataset.yaml`), na versão `8a1d1e7`: Knowledge Mode em 20 de 30 respostas.
+1. País com relatório e tema ausente (HK3-06, HK3-07): passagens do país certo e de outro tema passavam o limiar de 0,547. O juiz apagava as frases sem suporte, e o que sobrava, em duas respostas só a lista de fontes, saía `verified`.
+2. Perguntas gerais (HK3-09, HK3-10): a ferramenta de conversa explica de memória, sem pesquisar e sem o aviso.
+
+**Decisão.**
+1. `uncovered_retry`: se o juiz confirma menos de metade das afirmações, o servidor retira as passagens (das mensagens também), e o modelo responde outra vez, uma só vez. O regime é Knowledge Mode mesmo que o modelo não declare as afirmações. Uma nova pesquisa nesse turno é recusada.
+2. `answer_general_question` pesquisa os documentos em paralelo com a resposta. Se nada passa o limiar, a resposta é Knowledge Mode. Se a pesquisa falha, ou há documentos, fica como estava.
+
+**Porquê metade.** Em 637 respostas guardadas apoiadas em documentos, 4 ficam abaixo; nas quatro que falharam, 0 %, 0 %, 27 % e 80 %.
+
+**Rejeitado.** Subir o limiar: olha só para a pergunta e uma passagem, e podia tirar documentos a perguntas cobertas.
+
+**Medido (validação).** C3: 30 de 30 nas mesmas dez perguntas, e 20 de 20 perguntas cobertas continuam com documentos. Modo de produção: 9 de 10 e 19 de 20; na HI2-10 nenhuma passagem passou o limiar de 0,547, que já existia, e o código desta decisão não atuou.
+
+**Limite.** O juiz confere se a resposta tem suporte, não se responde à pergunta. Uma resposta ao lado, sustentada pelas passagens, continua a passar (HK3-07, 1 em produção).
+
+**Teste.** `evals/conhecimento2_dataset.yaml`, dez perguntas novas, corridas uma vez depois deste commit. Por implantar.

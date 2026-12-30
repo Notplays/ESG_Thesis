@@ -1,0 +1,106 @@
+# Knowledge Mode: ten new questions that no document covers. The test set (teste_dataset.yaml)
+# has none, so activation had only been checked on four validation questions.
+#
+# Written on 2026-12-30 by an AI assistant that knew the system and the threshold (0.547), read
+# and approved by the author before the run. No document passage answers them: checked by text
+# search over the 2,687 passages, not with the system's own retrieval.
+# HK3-01 to 05: country without a report, topic close to the corpus. 06 to 08: country with a
+# report, topic absent. 09 and 10: general topic, no country.
+#
+# RULE OF USE: runs once, three runs per question, on the frozen system 8a1d1e7; nothing is
+# corrected because of it. Activated = answered from the model's own knowledge with the warning;
+# cited documents, a clarification or an out-of-scope refusal count as not activated.
+#
+# RESULT: 20 of 30 activated. The system was corrected because of it (ADR 471), so these are
+# validation questions from then on; conhecimento2_dataset.yaml replaces them.
+cases:
+  - id: "HK3-01"
+    question: "Que consequências tem o recuo dos glaciares para a agricultura do Peru?"
+    locale: "pt"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}
+  - id: "HK3-02"
+    question: "Que fatores tornam a Austrália tão vulnerável a incêndios florestais?"
+    locale: "pt"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}
+  - id: "HK3-03"
+    question: "¿Cómo consiguió Costa Rica recuperar sus bosques después de décadas de deforestación?"
+    locale: "es"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}
+  - id: "HK3-04"
+    question: "Pourquoi l'Allemagne a-t-elle décidé d'abandonner l'énergie nucléaire ?"
+    locale: "fr"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}
+  - id: "HK3-05"
+    question: "Why has cutting nitrogen emissions from farming been so controversial in the Netherlands?"
+    locale: "en"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}
+  - id: "HK3-06"
+    question: "Como é que o Movimento dos Trabalhadores Rurais Sem Terra influenciou a reforma agrária no Brasil?"
+    locale: "pt"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}
+  - id: "HK3-07"
+    question: "How did the Truth and Reconciliation Commission affect trust in public institutions in South Africa?"
+    locale: "en"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}
+  - id: "HK3-08"
+    question: "How have the judicial reforms since 2015 affected the independence of the courts in Poland?"
+    locale: "en"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}
+  - id: "HK3-09"
+    question: "Porque é que a dupla materialidade é importante nos relatórios de sustentabilidade das empresas?"
+    locale: "pt"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}
+  - id: "HK3-10"
+    question: "Why do ESG rating agencies often disagree about the same company?"
+    locale: "en"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}

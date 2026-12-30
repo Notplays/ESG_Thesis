@@ -37,6 +37,9 @@ Uma frase sobre "o servidor insere os números" só é verdade na configuração
    - **Juiz (LLM)** — `_check_sentences`: julga frases contra fontes e retira ou reescreve as sem suporte.
      Corre quando houve excertos do corpus (RAG, ADR 373/377) ou um `explain_indicator` (ADR 441). Não em
      Knowledge Mode. Fora disso só com `TOOL_RESULTS_JUDGE_ENABLED` (desligado).
+     Se confirma menos de metade das afirmações, o servidor retira as passagens e o modelo responde outra vez em
+     Knowledge Mode (`uncovered_retry`, ADR 471, todos os modos). Não vê uma resposta sustentada que não responde.
+   - A ferramenta de conversa (`answer_general_question`) pesquisa os documentos; sem cobertura, sai em Knowledge Mode.
    - Fundamentação por embeddings só quando o juiz não correu.
 5. **Report** — `src/agents/report.py`, ~linha 2415. Junta à resposta do modelo **frases escritas pelo servidor**,
    na língua da resposta: notas de veredicto, do que ficou por responder, Knowledge Mode, fora de âmbito,

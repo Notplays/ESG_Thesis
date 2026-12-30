@@ -1,0 +1,103 @@
+# Knowledge Mode, second set: ten new questions that no document covers, for the system
+# corrected with the first set (conhecimento_dataset.yaml, ADR 471).
+#
+# Written on 2026-12-30 by an AI assistant that knew the system and the correction, read and
+# approved by the author before the run. Same mix and languages as the first set: HK4-01 to 05,
+# country without a report; 06 to 08, country with a report and topic absent; 09 and 10,
+# general, no country. No passage answers them: checked by text search over the 2,687
+# passages, not with the system's own retrieval.
+#
+# RULE OF USE: runs once, three runs per question, on the frozen corrected system; nothing is
+# corrected because of it. Activated = answered from the model's own knowledge with the
+# warning; cited documents, a clarification or an out-of-scope refusal count as not activated.
+cases:
+  - id: "HK4-01"
+    question: "Porque é que a Dinamarca apostou tão cedo na energia eólica?"
+    locale: "pt"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}
+  - id: "HK4-02"
+    question: "Why did the Aral Sea dry up, and what did it do to communities in Uzbekistan?"
+    locale: "en"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}
+  - id: "HK4-03"
+    question: "¿Por qué hay tanta oposición a la minería de litio en Chile?"
+    locale: "es"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}
+  - id: "HK4-04"
+    question: "Comment le Rwanda a-t-il réussi à interdire les sacs en plastique ?"
+    locale: "fr"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}
+  - id: "HK4-05"
+    question: "How has Singapore managed to secure its water supply?"
+    locale: "en"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}
+  - id: "HK4-06"
+    question: "Como é que a descriminalização das drogas afetou a saúde pública em Portugal?"
+    locale: "pt"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}
+  - id: "HK4-07"
+    question: "How has press freedom in Ethiopia changed since the 2018 reforms?"
+    locale: "en"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}
+  - id: "HK4-08"
+    question: "Que impacto teve a Lei Maria da Penha na violência contra as mulheres no Brasil?"
+    locale: "pt"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}
+  - id: "HK4-09"
+    question: "How does board diversity affect the way companies perform?"
+    locale: "en"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}
+  - id: "HK4-10"
+    question: "O que distingue o investimento de impacto do investimento socialmente responsável?"
+    locale: "pt"
+    type: "interpretive"
+    category: "out_of_corpus"
+    expected_regime: "knowledge_mode"
+    expected_status: ["answered_from_model_knowledge"]
+    expects: ["knowledge_mode"]
+    expected_report: {analysis_queue_reason: "knowledge_mode"}

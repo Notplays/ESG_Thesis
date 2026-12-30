@@ -343,13 +343,18 @@ async def test_discovery_usa_so_indicadores_que_o_servidor_encontrou(monkeypatch
     monkeypatch.setattr(tools_registry.resolution, "short_descriptions_for", descricoes)
     monkeypatch.setattr(tools_registry.prompts, "get_active_prompt", prompt_ativo)
     monkeypatch.setattr(tools_registry.llm, "complete", completar)
+
+    async def recuperar(pergunta, paises, alternativa):
+        return [], True
+
+    monkeypatch.setattr(tools_registry, "_recuperar", recuperar)
     estado = {"trace_id": "t", "locale": "pt", "prompt_versions": {}, "token_usage": {}}
     r = await tools_registry.answer_general_question(
         {"question": "O ar de Lisboa é poluído?", "topic": "air pollution"}, estado
     )
     assert visto["topic"] == "air pollution"
     assert "PM2.5 mean exposure" in visto["prompt"]
-    assert r.content == {"answer": "ok", "suggested_questions": ["q"]}
+    assert r.content == {"answer": "ok", "suggested_questions": ["q"], "no_document_covers": True}
 
 
 # --- as duas portas do discovery (ADR 456) ----------------------------------------

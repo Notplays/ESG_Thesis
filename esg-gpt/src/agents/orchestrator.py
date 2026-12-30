@@ -176,6 +176,7 @@ _RECUSAS = (
     "placeholder_retry_done",
     "reference_retry_done",
     "unsourced_number_retry_done",
+    "uncovered_retry_done",
 )
 
 
@@ -5846,6 +5847,100 @@ def unsourced_number_retry(state: ESGQueryState) -> ESGQueryState:
     }
 
 
+# Below this share of confirmed claims the passages are about something else (ADR 471).
+# Over 637 saved answers grounded in documents, 4 fall below it.
+MIN_SUPPORTED_SHARE = 0.5
+
+
+def should_withdraw_the_passages(state: ESGQueryState) -> bool:
+    """The judge confirmed fewer than half of the claims of a document answer.
+
+    The relevance threshold looks at the question and one passage; a passage about the
+    right country and another topic can pass it. The judge reads the answer against the
+    passages, so it sees what the threshold cannot."""
+    check = state.get("sentence_check") or {}
+    claims = check.get("claims") or 0
+    if state.get("uncovered_retry_done") or not (check.get("ran") and claims):
+        return False
+    if state.get("terminal_reason") is not None or not _ha_uma_submissao(state):
+        return False
+    if state["iteration_count"] >= _orcamento(state):
+        return False
+    if not report.texto_confirmado_pelo_juiz(state):
+        return False
+    return (check.get("supported_claims") or 0) / claims < MIN_SUPPORTED_SHARE
+
+
+def uncovered_retry(state: ESGQueryState) -> ESGQueryState:
+    """Withdraws the passages and asks for the answer again, in Knowledge Mode.
+
+    Without this, the judge deleted the unsupported sentences and what was left, at worst
+    only the list of sources, went out as verified (ADR 471). The passages leave the
+    messages too, or the model would lean on them again. They stay in the state as
+    withheld, like those below the threshold, so that retrieval can still be measured."""
+    searches = {c["id"] for c in report._tool_calls_named(state, "search_esg_documents")}
+    results = dict(state.get("tool_call_results") or {})
+    for call_id in searches & results.keys():
+        if isinstance(results[call_id], dict) and not results[call_id].get("error"):
+            results[call_id] = {
+                "query": results[call_id].get("query"),
+                "excerpt_count": 0,
+                "low_context": True,
+                "excerpts": [],
+            }
+    submit_id = next(
+        c["id"]
+        for m in reversed(state["messages"])
+        if m.get("role") == "assistant"
+        for c in m.get("tool_calls") or []
+        if c["function"]["name"] == "submit_final_answer"
+    )
+    check = state.get("sentence_check") or {}
+    logger.warning(
+        "uncovered_retry_triggered",
+        extra={
+            "trace_id": state["trace_id"],
+            "claims": check.get("claims"),
+            "supported_claims": check.get("supported_claims"),
+        },
+    )
+    content = {
+        "error": "documents_do_not_cover_this",
+        "message": (
+            "Your answer was NOT delivered. The passages found are about another topic and "
+            "do not support it, so they were withdrawn: no document in this system answers "
+            "this question. Do not search again. Call submit_final_answer with an answer to "
+            "the user's question from your own general knowledge, without mentioning or "
+            "citing any report, and list its claims in unsupported_parts. The reader is told "
+            "that it comes from the model and not from the documents."
+        ),
+    }
+    messages = [
+        {**m, "content": json.dumps(results[m["tool_call_id"]], ensure_ascii=False)}
+        if m.get("role") == "tool" and m.get("tool_call_id") in searches & results.keys()
+        else m
+        for m in state["messages"]
+    ]
+    return {
+        **state,
+        "messages": [
+            *messages,
+            {
+                "role": "tool",
+                "tool_call_id": submit_id,
+                "content": json.dumps(content, ensure_ascii=False),
+            },
+        ],
+        "tool_call_results": results,
+        "retrieved_chunks": [{**c, "withheld": True} for c in state.get("retrieved_chunks") or []],
+        "sentence_check": None,
+        "grounding": None,
+        "pending_tool_call": None,
+        "uncovered_retry_done": True,
+        "refusals": _com_recusa(state, "documents_do_not_cover_this"),
+    }
+
+
 def _answered_without_searching(state: ESGQueryState) -> bool:
     """A resposta apoia-se em conhecimento próprio e o corpus nunca foi lido.
 
@@ -7375,6 +7470,7 @@ NOS_DE_RECUSA = (
     "placeholder_retry",
     "reference_retry",
     "unsourced_number_retry",
+    "uncovered_retry",
 )
 
 
