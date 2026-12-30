@@ -70,7 +70,7 @@
   <ol>
     <li>The Contextualizer rewrites the message as a question that stands on its own ("and in Spain?" becomes the full question), translates it to English, and splits it into requests with their indicator, countries, time window and operation. It is the only step that sees the conversation history. Because everything downstream reads these fields instead of the raw text, the server can act on a question in any of the 47 languages without keyword lists.</li>
     <li>The agent is a LangGraph ReAct loop. Before each turn, a chain of server rules checks whether the next call can be built without the model: resolving names (fuzzy matching, then semantic search over the indicator catalogue), fetching a series, running a calculation, searching the reports for the part of a question that asks "why". When a name is ambiguous, the agent stops and asks, and the conversation resumes from that point when the user picks an option.</li>
-    <li>Data comes from the World Bank Indicators API, cached in Redis for 24 hours and snapshotted in PostgreSQL, with a coverage ratio so a missing year is reported and never filled in. Documents come from 2,687 passages of twelve World Bank Country Climate and Development Reports. Differences, percentage changes, growth rates and ratios are computed by the server; anything else (a correlation, the largest year-on-year increase) runs as pandas code in a container with no network, a read-only file system and 128 MB of memory, started by a separate service so the API never holds the Docker socket.</li>
+    <li>Data comes from the World Bank Indicators API, cached in Redis for 24 hours and snapshotted in PostgreSQL, with a coverage ratio so a missing year is reported and never filled in. Documents come from 2,687 passages of twelve reports: eleven World Bank climate and development reports and one OECD environmental review, of Portugal. Differences, percentage changes, growth rates and ratios are computed by the server; anything else (a correlation, the largest year-on-year increase) runs as pandas code in a container with no network, a read-only file system and 128 MB of memory, started by a separate service so the API never holds the Docker socket.</li>
     <li>The verifier matches every number in the text against the tool results. A number that matches none, including a calculation the model did in its head, sends the draft back: the model must take it from a tool or remove it. If it still has no source, an LLM judge checks the sentence and removes it if the sources don't support it. In answers built on reports, the judge checks every sentence against the passages and rewrites a partly supported one down to what the passages say.</li>
     <li>The report sends the answer whole, after verification. Only progress steps are streamed, so nothing unchecked reaches the screen. Each answer has a status (verified, with caveats, from model knowledge) and, for every number, the indicator, country, year and data snapshot it came from.</li>
   </ol>
@@ -116,7 +116,7 @@
 
   <h2>Retrieval</h2>
   <div class="rule"></div>
-  <p>Retrieval combines semantic and keyword search over the reports for the countries in the question, then a reranker orders the candidates. I measured each stage on interpretive questions with annotated answers. With the reranker, a passage containing the answer was in the top three for 86% of them (77% without), and the share of useful passages reaching the model rose from 0.95 to 0.98. HyDE lowered recall and added almost five seconds, so it is off. When even the best passage is a poor match, the model gets none, and the answer is labelled as model knowledge instead of being built on text that does not answer the question.</p>
+  <p>Retrieval combines semantic and keyword search over the reports for the countries in the question, then a reranker orders the candidates. I compared the pipelines on 15 unseen questions with annotated passages. The one in use put a relevant passage in the top three for 14 of them, against 11 for keyword search alone. No pipeline beat semantic search alone: all of them found 0.70 of the relevant passages in the top three. HyDE needs an extra model call and did not help, so it is off. The reranker stays because its score tells the server when no passage fits the question. When even the best passage is a poor match, the model gets none, and the answer is labelled as model knowledge instead of being built on text that does not answer the question.</p>
 
   <h2>Decisions that came from measurements</h2>
   <div class="rule"></div>
@@ -128,20 +128,22 @@
 
   <h2>Evaluation</h2>
   <div class="rule"></div>
-  <p>I built the system against 79 test questions, then tested it on new questions it had never seen, three times each, using gpt-5-mini. On those new questions, no answer stated a number that did not come from the World Bank.</p>
+  <p>I tested the system on questions it had never seen, three times each, using gpt-5-mini. The version under test was fixed before each run, and the results are reported as they came out.</p>
   <div class="scroll">
     <table>
       <thead><tr><th>Test</th><th>Result</th></tr></thead>
       <tbody>
-        <tr><td>Unseen questions, all types</td><td>220 of 240 runs passed (91.7%)</td></tr>
-        <tr><td>Numbers stated in those answers</td><td>101 correct, 3 wrong, 3 declined to answer; none invented</td></tr>
-        <tr><td>Lookup questions</td><td>204 of 204 values correct</td></tr>
-        <tr><td>Calculation questions, against the World Bank's own Data360 assistant</td><td>36 of 36 correct vs. 22 of 36, faster (7.9 s vs. 12.4 s median) and with a third of the tokens</td></tr>
-        <tr><td>Answer relevancy, judged per sentence</td><td>0.993</td></tr>
+        <tr><td>Calculation questions (40)</td><td>116 of 120 answers correct (97%)</td></tr>
+        <tr><td>The same questions, the model on its own</td><td>26 of 120 correct (22%)</td></tr>
+        <tr><td>The same questions, the model with the data but doing its own arithmetic</td><td>58 of 120 correct (48%)</td></tr>
+        <tr><td>Lookup questions (20)</td><td>60 of 60 answers correct</td></tr>
+        <tr><td>Claims in report-based answers supported by the passages (15 questions)</td><td>0.87</td></tr>
+        <tr><td>Context precision of the report passages (14 questions)</td><td>0.98</td></tr>
+        <tr><td>Answer relevancy, judged per sentence (85 questions)</td><td>0.99</td></tr>
       </tbody>
     </table>
   </div>
-  <p>The few failures each pointed to a specific gap, and I fixed most of them the next day.</p>
+  <p>Relevancy says whether a sentence addresses the question. It does not say whether the sentence is correct, which is what the first rows measure.</p>
 
   <h2>What I would change</h2>
   <div class="rule"></div>
@@ -155,7 +157,7 @@
     <li>nginx is the only public entry, with a Let's Encrypt certificate renewed automatically; the data services publish no ports.</li>
     <li>Every turn is written to an audit log. Grafana reads it for dashboards and sends email alerts for missing backups, failed restore tests, daily cost and degraded answers. LangSmith keeps a trace of every call.</li>
     <li>Backups run every night and are restored into a separate stack every week to check they work.</li>
-    <li>GitHub Actions runs ruff, about 1,900 unit tests, pip-audit and TruffleHog on every push, and Dependabot opens weekly update pull requests.</li>
+    <li>GitHub Actions runs ruff, more than 2,100 unit tests, pip-audit and TruffleHog on every push, and Dependabot opens weekly update pull requests.</li>
     <li>Access is by request. Each approved email gets a budget, checked before every question.</li>
   </ul>
 </article>

@@ -26,8 +26,8 @@ the sentences, the server owns the facts.**
   less latency, fewer places to go wrong. The model is left with what needs language:
   choosing tools for open questions and writing the answer.
 - **Four explicit regimes, one per request.** A factual request is answered from data
-  (*lookup*). A "why" request is answered from a curated corpus of World Bank Country
-  Climate and Development Reports (*RAG*), with every sentence checked against the
+  (*lookup*). A "why" request is answered from a curated corpus of eleven World Bank
+  climate and development reports and one OECD review (*RAG*), with every sentence checked against the
   excerpts. When the corpus has nothing relevant, the answer comes from the model's own
   knowledge and **says so** (*knowledge mode*). A request about the system, an
   indicator's definition or a clarification cites no values (*descriptive*). One message
@@ -38,7 +38,7 @@ the sentences, the server owns the facts.**
 
 ## The central idea: the model does not write the numbers
 
-In the evaluated system the model never types a number into the answer. It writes a
+In the strictest configuration evaluated, the model never types a number into the answer. It writes a
 placeholder and the *address* of the value in a tool result, and the server fills it in:
 
 ```
@@ -106,8 +106,7 @@ flowchart LR
   | Conversation | `ask_user_to_clarify` | Ends the turn with a choice for the user | None |
   | Conversation | `submit_final_answer` | Carries the answer the agent wrote to the verifier and ends the loop | None |
 
-  Most involve no model. The thesis evaluated 15; `list_catalog_indicators` and
-  `answer_general_question` came later.
+  Most involve no model.
   </details>
 
 - **RAG** — the corpus is ingested by a separate LlamaIndex pipeline. Retrieval uses the
@@ -125,23 +124,28 @@ flowchart LR
 
 | What was measured | Result |
 |---|---|
-| Numeric accuracy on lookup questions | 204 of 204 runs correct |
-| Derived questions (calculations), full system vs. the World Bank's own Data360 MCP server | 36 / 36 vs. 22 / 36 correct |
-| Latency on those questions (p50 / p95) | 7.9 s / 14.2 s vs. 12.4 s / 36.4 s, with ~⅓ of the tokens |
-| Retrieval, interpretive questions | gold passage in the top 3 for 86% (Hit@3) |
-| Faithfulness of RAG answers (judge, per claim) | 0.86–0.92 across pipeline variants |
+| Calculation questions (40), server does the calculation | 116 of 120 answers correct (97%) |
+| Same questions, model alone / model with the data doing its own arithmetic | 26 of 120 (22%) / 58 of 120 (48%) |
+| Lookup questions (20) | 60 of 60 answers correct |
+| Median latency on calculation questions | 8.0 s |
+| Retrieval (15 interpretive questions) | relevant passage in the top 3 for 14 of 15 (Hit@3); Recall@3 0.70, the same as dense search alone |
+| Faithfulness of RAG answers (15 questions; judge, per claim) | 0.87 |
+| Context precision (14 questions; judge) | 0.98 |
+| Answer relevancy (85 questions; judge, per sentence) | 0.99 |
+
+All questions were unseen and asked three times each.
 
 The evaluation is organised by hypothesis (verification, tool use, retrieval
-pipeline), uses held-out sets, and reports intervals and the cases that failed; see
-`esg-gpt/docs/thesis/` and `esg-gpt/docs/hipoteses/`. Results are frozen at commit
-`1a5247d`.
+pipeline) and reports intervals and the cases that failed; see `esg-gpt/docs/thesis/`
+and `esg-gpt/docs/hipoteses/`. The version under test was fixed before each run: commit
+`8a1d1e7` for lookups and retrieval, `94ced32` for calculations.
 
 ## Stack
 
 Python 3.12 · uv · FastAPI · LangGraph · LlamaIndex (ingestion) · Pydantic contracts
 between every step · Azure AI Foundry (gpt-5-mini, text-embedding-3-small) · Qdrant ·
 PostgreSQL · Redis · Docker Compose on a single VPS with nginx/TLS · sandboxed code
-execution · LangSmith traces · Prometheus/Grafana · GitHub Actions (ruff, ~1,900 unit
+execution · LangSmith traces · Prometheus/Grafana · GitHub Actions (ruff, 2,100+ unit
 tests, pip-audit, TruffleHog, Dependabot).
 
 ## Repository

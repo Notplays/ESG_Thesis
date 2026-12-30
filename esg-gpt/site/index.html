@@ -85,7 +85,7 @@
         <div class="body">
           <span class="type s">Explain</span>
           <h3>Context from climate and development reports</h3>
-          <p>For questions about causes and policies, Ártemis searches twelve country climate reports and cites the passages it used. Claims without support are removed.</p>
+          <p>For questions about causes and policies, Ártemis searches twelve climate and environment reports, eleven from the World Bank and one from the OECD, and cites the passages it used. Claims without support are removed.</p>
           <p class="credit">Photo: JopkeB, <a href="https://commons.wikimedia.org/wiki/File:Landscape_of_Faial_(Azores)_with_wind_turbines_2011.jpg">Landscape of Faial</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
           <button class="more" data-ask="What does the Country Climate and Development Report recommend for Mozambique's adaptation?">Try: Mozambique's adaptation →</button>
         </div>
@@ -172,13 +172,13 @@
   <div class="wrap">
     <h2>Results</h2>
     <div class="rule"></div>
-    <p class="intro">From the evaluation of the system. The held-out test set was written separately and run once, after development ended.</p>
+    <p class="intro">From tests on questions the system had not seen, each asked three times.</p>
     <div class="figs">
-      <div><b>91.7%</b><span>correct answers on a held-out test set (220 of 240). Most of the failures were fixed the following day.</span></div>
-      <div><b>0</b><span>invented numbers among the 104 numbers stated in the held-out test</span></div>
-      <div><b>0.993</b><span>answer relevancy, 124 questions</span></div>
-      <div><b>0.975</b><span>context precision of the passages, with the reranker</span></div>
-      <div><b>$0.006</b><span>average model cost per question</span></div>
+      <div><b>97%</b><span>correct answers on 40 calculation questions (116 of 120). The same model on its own: 22%.</span></div>
+      <div><b>60 of 60</b><span>correct answers on 20 questions that ask for a single value</span></div>
+      <div><b>0.99</b><span>answer relevancy, 85 questions</span></div>
+      <div><b>0.98</b><span>context precision of the report passages, 14 questions</span></div>
+      <div><b>$0.006</b><span>average model cost per question, measured in an earlier evaluation</span></div>
     </div>
   </div>
 </section>
