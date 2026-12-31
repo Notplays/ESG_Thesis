@@ -116,7 +116,7 @@
 
   <h2>Retrieval</h2>
   <div class="rule"></div>
-  <p>Retrieval combines semantic and keyword search over the reports for the countries in the question, then a reranker orders the candidates. I compared the pipelines on 15 unseen questions with annotated passages. The one in use put a relevant passage in the top three for 14 of them, against 11 for keyword search alone. No pipeline beat semantic search alone: all of them found 0.70 of the relevant passages in the top three. HyDE needs an extra model call and did not help, so it is off. The reranker stays because its score tells the server when no passage fits the question. When even the best passage is a poor match, the model gets none, and the answer is labelled as model knowledge instead of being built on text that does not answer the question.</p>
+  <p>Retrieval combines semantic and keyword search over the reports for the countries in the question, then a reranker orders the candidates. I compared the pipelines on 60 unseen questions with annotated passages. The one in use put a relevant passage in the top three for 57 of them, against 50 for keyword search alone. No pipeline clearly beat semantic search alone: each one scored about 0.7 on Recall@3. HyDE needs an extra model call and brought no clear gain in the top three, so it is off. The reranker stays because its score tells the server when no passage fits the question. When even the best passage is a poor match, the model gets none, and the answer is labelled as model knowledge instead of being built on text that does not answer the question.</p>
 
   <h2>Decisions that came from measurements</h2>
   <div class="rule"></div>

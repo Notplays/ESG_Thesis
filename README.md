@@ -128,12 +128,13 @@ flowchart LR
 | Same questions, model alone / model with the data doing its own arithmetic | 26 of 120 (22%) / 58 of 120 (48%) |
 | Lookup questions (20) | 60 of 60 answers correct |
 | Median latency on calculation questions | 8.0 s |
-| Retrieval (15 interpretive questions) | relevant passage in the top 3 for 14 of 15 (Hit@3); Recall@3 0.70, the same as dense search alone |
+| Retrieval (60 interpretive questions, search filtered by country) | relevant passage in the top 3 for 57 of 60 (Hit@3); Recall@3 0.69, the same as dense search alone |
 | Faithfulness of RAG answers (15 questions; judge, per claim) | 0.87 |
 | Context precision (14 questions; judge) | 0.98 |
 | Answer relevancy (85 questions; judge, per sentence) | 0.99 |
 
-All questions were unseen and asked three times each.
+All questions were unseen and asked three times each, except that the retrieval ranking was
+measured once per question.
 
 The evaluation is organised by hypothesis (verification, tool use, retrieval
 pipeline) and reports intervals and the cases that failed; see `esg-gpt/docs/thesis/`
